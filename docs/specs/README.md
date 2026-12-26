@@ -17,3 +17,4 @@ A line tagged `(default)` fills a silence and stands until a person confirms or 
 - ./009-sending/sending.md - when working on who is asked before anything is sent, or on the switch
 - ./009-sending/messages.md - when a product tells something, or Reflex takes, refuses or counts what it tells
 - ./010-places/places.md - when a product joins Reflex, or when something must differ between two products
+- ./011-logs/logs.md - when working on log lines at home: what is kept of them, how they are found, when they go

@@ -9,6 +9,11 @@ const MOST_RUNS_OF_A_SERVER = 10_000
 const MOST_LINES = 1000
 const LONGEST_LINE = 16_000
 
+const MINUTE = 60_000
+
+/** A day of lines is forgotten whole, so that none is ever kept for longer than 30. */
+const OLDEST_LINE = 29 * 24 * 60 * MINUTE
+
 /** A visit tells one word for a day, a week and a month, and two more for a month. */
 const MOST_WORDS_OF_A_VISIT = 5
 
@@ -163,6 +168,19 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
   )
 }
 
+/** What a message tells of another time than it may, for that takes the clock of Reflex. */
+const wrongMoment = (message: Message, now: Date): string | null => {
+  const { place, logs } = message
+  const daysAgo = place === 'browser' && message.visitor ? Day.of(now) - message.visitor.day : 0
+  if (daysAgo < 0 || daysAgo > 1) return `visitor.day ${A_DAY}`
+
+  const line = logs.findIndex(({ at }) => {
+    const ago = now.getTime() - at
+    return ago > OLDEST_LINE || ago < -MINUTE
+  })
+  return line === -1 ? null : `logs.${line}.at has to be of the last 29 days`
+}
+
 /** The fields of a message, which are all that a refusal names: any other name is a stranger's. */
 const OURS: ReadonlySet<unknown> = new Set(
   `place version by runs events errors step words on project number way folders
@@ -179,11 +197,10 @@ export const Message = {
 
     return (text, now) => {
       const reading = read(text)
-      if ('refused' in reading || reading.read.place !== 'browser') return reading
+      if ('refused' in reading) return reading
 
-      const day = reading.read.visitor?.day ?? Day.of(now)
-      const daysAgo = Day.of(now) - day
-      return daysAgo === 0 || daysAgo === 1 ? reading : { refused: `visitor.day ${A_DAY}` }
+      const wrong = wrongMoment(reading.read, now)
+      return wrong === null ? reading : { refused: wrong }
     }
   },
 } as const
