@@ -1,0 +1,22 @@
+# Sending
+
+## Who is asked
+
+- In a pipeline a product sends, unless that is turned off.
+- At a terminal it asks once and remembers the answer; until then it sends nothing.
+- Where there is no pipeline and nobody to ask, it sends nothing (default).
+
+## The switch
+
+- One switch turns everything off, counts and errors alike.
+- It is `REFLEX_TELEMETRY=0` in the environment, or `--no-telemetry` on a command.
+- `DO_NOT_TRACK=1` turns it off as well (default).
+
+## What is said
+
+- The log of a pipeline says in one line what is sent, and how to turn it off (default).
+- A product can print exactly what it would send, instead of sending it (default).
+
+## Never in the way
+
+- Sending never fails a run, and never makes one wait (default).

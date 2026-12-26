@@ -1,0 +1,34 @@
+# Scope
+
+## What it does
+
+- It counts how many projects use a product, how often it runs, and how many projects are onboarded and offboarded:
+  [counting](../006-counting/counting.md).
+- It takes the errors of anything that happens in a product, and gathers those that say the same into one problem:
+  [problems](../007-problems/problems.md).
+- It holds a queue of tasks that agents assign themselves, do elsewhere and resolve: [tasks](../008-tasks/tasks.md).
+- It turns what comes in into metrics, which stay after the errors are gone.
+- Adding it to a command-line tool is easy.
+
+## What it does not do
+
+- It runs no agents: [the platform runs no agents](../../adr/0001-the-platform-runs-no-agents.md).
+- It does not learn which projects there are:
+  [a project is a shared number](../../adr/0005-a-project-is-a-shared-number.md).
+- It takes no word of an error that the product or its tools did not write:
+  [an error carries known words only](../../adr/0004-an-error-carries-known-words-only.md).
+- It opens no data by itself: [a person opens the data](../../adr/0003-a-person-opens-the-data.md).
+
+## How long it keeps things
+
+- An error is kept for 30 days.
+- A metric is kept for good (default).
+
+## Technical constraints
+
+- **Performance comes first, everywhere**: at the edge of what current technology allows, so that it costs little and
+  every page and command is snappy.
+- **It stays cheap as it grows**: neither traffic nor retention may make it expensive.
+- **TypeScript at its newest standards**, with tools written in Rust.
+- `tsrs` checks the types: the Rust port of the TypeScript 7 compiler, by the makers of oxlint.
+- oxlint and oxfmt lint and format; oxlint reads its types through `tsrs` as well.

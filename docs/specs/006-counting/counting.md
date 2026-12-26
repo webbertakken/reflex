@@ -1,0 +1,53 @@
+# Counting
+
+Reflex counts the projects that use a product, for good, without knowing which projects they are.
+The measurements behind this page are in [the research](../../research/anonymity.md).
+
+## The shared number
+
+- A project is counted by its **shared number**, from 1 to 16,384.
+- Its own machine works the number out, from the name of the product and the address of the repository.
+- Only the number leaves the machine; the address never does.
+- It never changes, so a project counts as the same one for as long as it uses the product.
+- Thousands of repositories have the same number: about 24,000 of the public ones on GitHub.
+- One repository has unrelated numbers in two products, so that their counts cannot be laid side by side (default).
+- How it is worked out is fixed for good, because any change would make every project look new.
+  `packages/counting/src/shared-number.test.ts` holds numbers that must always come out the same.
+
+## The tally
+
+- A **tally** holds which numbers were seen in one month: one bit for each.
+- How full it is tells how many projects there were.
+- Each way in has a tally of its own, and one more holds all of them: a project with two ways in is one project.
+- There is no tally of a day or a week, because a pattern of days could tell one project from another (default).
+- How often a product runs is a plain count beside the tally, without any number in it.
+
+## A small crowd
+
+- A number hides a project only among many others.
+- With 200 projects on 16,384 places, somebody who gives a project a chance of 10 % to be among them could look its
+  number up, and be 90 % sure.
+- So a tally has no more places than suit its crowd: numbers are folded onto fewer places before anything is kept.
+- It has the fewest places at which at most half of them are in use, from 8 to 16,384 (default).
+  That chance of 10 % then becomes 28 % at most, from the third project on.
+- The count of one month sets the places of the next.
+  The first month takes them from the number of projects that the core maintainers expect (default).
+- Places double and halve evenly, so two months of different sizes are compared at the smaller size.
+
+| Projects | Places | Count off by | 6 % onboarded, off by | 5 % offboarded, off by |
+| -------- | ------ | ------------ | --------------------- | ---------------------- |
+| 200      | 512    | 3.3 %        | 12, by 2              | 10, by 2               |
+| 1,000    | 2,048  | 1.6 %        | 60, by 6              | 50, by 6               |
+| 5,000    | 8,192  | 0.9 %        | 300, by 16            | 250, by 14             |
+| 20,000   | 16,384 | 0.7 %        | 1,200, by 54          | 1,000, by 50           |
+
+## Onboarded and offboarded
+
+- A project is onboarded in a month when it was not seen in the month before (default).
+- It is offboarded in the first month in which it is no longer seen (default).
+- Both follow from how full three tallies are: that of the month before, that of this month, and the two together.
+
+## The address of a message
+
+- Every message reaches Reflex from an IP address.
+- That address is dropped before anything is written, and stands in no log.
