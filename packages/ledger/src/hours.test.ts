@@ -77,16 +77,17 @@ describe('the last 24 hours of a problem', () => {
 
   it('tell of a repair how many errors it kept away, by the runs that had it', () => {
     const ledger = open()
-    // Two errors after the first in four runs: one is to be expected in every two.
+    // Two errors after the first in ten runs of the version without the repair.
     for (const errors of [[gone], [gone], [gone], []]) ledger.visit(midnight - DAY, errors)
     ledger.repair('1.0.1', midnight + HOUR)
     ledger.visit(midnight - HOUR, [], '1.0.0', 'person')
     ledger.visit(midnight + 2 * HOUR, [], '1.0.1', 'person', 2)
     ledger.visit(midnight + 2 * HOUR, [], '1.0.1', 'test', 9)
+    ledger.visit(midnight + 3 * HOUR, [], '1.0.0', 'person', 5)
     ledger.visit(midnight + 4 * HOUR, [], '1.0.1', 'pipeline', 3)
     ledger.visit(midnight + 4 * HOUR, [], '1.0.1', 'agent', 2)
 
-    expect(ledger.hours()?.missed).toEqual(day({ 2: (2 / 5) * 2, 4: (2 / 5) * 5 }))
+    expect(ledger.hours()?.missed).toEqual(day({ 2: (2 / 10) * 2, 4: (2 / 10) * 5 }))
     expect(ledger.hours()?.came).toEqual(day())
   })
 

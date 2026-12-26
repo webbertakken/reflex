@@ -93,17 +93,17 @@ describe('what is found in a product', () => {
       ['build', 'end', 'well'],
       ['build', 'end', 'badly'],
     ]
-    ledger.tell(start + 9 * DAY, { events: [badly, well, well] })
+    ledger.tell(start + 9 * DAY, { events: [badly, well, badly] })
     ledger.tell(start + 9 * DAY, { by: 'test', events: [['build', 'start']] })
 
     expect(ledger.find(['build'], start + 14 * DAY).events).toEqual([
-      ['build end well', 2],
-      ['build end badly', 1],
+      ['build end badly', 2],
+      ['build end well', 1],
     ])
-    expect(ledger.find(['BADLY', 'end'], start + 14 * DAY).events).toEqual([['build end badly', 1]])
+    expect(ledger.find(['BADLY', 'end'], start + 14 * DAY).events).toEqual([['build end badly', 2]])
     expect(ledger.find(['build'], start - 40 * DAY).events).toEqual([])
     expect(ledger.find(['build'], start + 14 * DAY, 1)).toMatchObject({
-      events: [['build end well', 2]],
+      events: [['build end badly', 2]],
       all: [0, 2],
     })
   })

@@ -181,6 +181,13 @@ describe('the problems that a page tells of', () => {
     expect([waiting.all, waiting.first.map(({ number }) => number)]).toEqual([3, [3, 2]])
   })
 
+  it('stand in the order in which they came when they cost the same', () => {
+    const ledger = open()
+    for (let nth = 0; nth < 2; nth++) ledger.visit(start, [gone(1), gone(2), gone(3)])
+
+    expect(ledger.numbers(start, start + HOUR)).toEqual({ new: [1, 2, 3] })
+  })
+
   // The first error only starts the clock, as in a proof.
   it.each([
     ['one that came once', [20 * DAY], { errors: 0, during: 20 * DAY }],

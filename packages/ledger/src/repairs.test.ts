@@ -382,6 +382,9 @@ describe('the trust in a kind of repair', () => {
     expect([6, 7, 8, 9].map(ledger.state)).toEqual(['waiting', 'waiting', 'waiting', 'new'])
     expect(ledger.problem(6)?.wentByItself).toBe(true)
     expect(ledger.problem(1)?.wentByItself).toBe(false)
+    expect(ledger.whole(6, later)?.history).toEqual([
+      { at: later, did: { does: 'put', byItself: true } },
+    ])
 
     ledger.visit('2.0.0', later + DAY, [gone(10)])
     expect(ledger.state(10)).toBe('waiting')

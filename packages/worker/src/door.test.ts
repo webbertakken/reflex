@@ -39,6 +39,13 @@ describe('a message', () => {
     ])
   })
 
+  it('is for one product, and never for the first page', async () => {
+    expect(await open().ask('/', { method: 'POST', body: JSON.stringify(visit) })).toEqual([
+      404,
+      'There is nothing here.',
+    ])
+  })
+
   it('goes nowhere for a product that is listed, and has lost its vocabulary', async () => {
     const { post, names } = open()
     names.push('harbour')
