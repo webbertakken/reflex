@@ -9,6 +9,8 @@ export type Command =
   | { readonly at: string; readonly why: true }
   /** What the makers hand over: the source maps in a folder, each to be put below this path. */
   | { readonly below: string; readonly folder: string }
+  /** And all that a product may tell, out of a file, to be put at this path. */
+  | { readonly to: string; readonly file: string }
   | { readonly helps: true }
 
 export type Act = { readonly agent: string; readonly does: string } & Readonly<
@@ -44,6 +46,8 @@ export const HELP = `Reflex: what goes wrong in a product, and the work that com
 
   reflex why <address>              ask why a fact is as it is, for the person you work for
 
+  reflex vocabulary <product> <file>
+                                    hand over all that a product may tell
   reflex maps <product> <version> <folder>
                                     hand over the source maps of a site, without its code
 
@@ -52,7 +56,10 @@ With - in the place of the words they are read from what is piped in.
 
   --as <name>, or REFLEX_AGENT      who you are; each session has a name of its own
   REFLEX_URL                        where Reflex runs, or http://localhost:8787
-  REFLEX_KEY                        the key of its makers, for a hosted one`
+  REFLEX_KEY                        the key of its makers, for a hosted one
+
+How a product comes to tell Reflex something, step by step, for whoever sets it up:
+https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md`
 
 const wrong = (words: string): Wrong => ({ wrong: words })
 
@@ -147,6 +154,15 @@ const mapsOf = (words: readonly string[], reflex: URL): Command | Wrong => {
   return 'wrong' in link ? link : { below: `${link.pathname}/maps/${version}/`, folder }
 }
 
+const vocabularyOf = (words: readonly string[], reflex: URL): Command | Wrong => {
+  const [product, file, ...more] = words
+  if (product === undefined || file === undefined || more.length > 0) {
+    return wrong('Say of what: reflex vocabulary harbour src/vocabulary.ts.')
+  }
+  const link = linkTo(product, reflex)
+  return 'wrong' in link ? link : { to: link.pathname, file }
+}
+
 export const Command = {
   of: (args: readonly string[], beside: Beside): Command | Wrong => {
     const parts = partsOf(args)
@@ -158,6 +174,7 @@ export const Command = {
     const misuse = misused(name, values)
     if (misuse !== null) return misuse
     if (name === 'maps') return mapsOf(words, beside.reflex)
+    if (name === 'vocabulary') return vocabularyOf(words, beside.reflex)
     if (Object.hasOwn(ACTS, name)) return actOf(name, words, values, beside)
 
     const [address = ''] = words

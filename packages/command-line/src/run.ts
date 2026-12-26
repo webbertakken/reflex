@@ -13,6 +13,8 @@ export type Around = {
   readonly mapsIn: (
     folder: string,
   ) => AsyncIterable<{ readonly file: string; readonly text: string }>
+  /** The vocabulary that a file holds, or undefined when it holds none. */
+  readonly vocabularyIn: (file: string) => Promise<unknown>
   readonly say: (words: string) => void
   readonly complain: (words: string) => void
   readonly wait: (time: number) => Promise<unknown>
@@ -117,7 +119,25 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     return 0
   }
 
+  const teach = async ({ to, file }: { to: string; file: string }): Promise<End> => {
+    try {
+      const vocabulary = await around.vocabularyIn(file)
+      if (vocabulary === undefined) {
+        complain(`${file} has to export a vocabulary, or to be JSON.`)
+        return 1
+      }
+      const answer = await ask(to, { method: 'PUT', body: JSON.stringify(vocabulary) })
+      if (answer === null || answer.status >= 300) return endWith(answer)
+    } catch (error) {
+      complain(`${file} cannot be read: ${String(error)}`)
+      return 1
+    }
+    say(`Reflex knows what ${to.slice(1)} may tell.`)
+    return 0
+  }
+
   if ('below' in command) return handOver(command)
+  if ('to' in command) return teach(command)
   if ('reads' in command) {
     const answer = await ask(command.reads)
     const isTooSoon = command.waits && answer?.status === NOT_YET
