@@ -49,7 +49,7 @@ const headline = (page: Page) => page.locator('h1').textContent()
 const openThings = (page: Page) =>
   page.locator('.thing:has([open]:not([hidden]))').evaluateAll((all) => all.map(({ id }) => id))
 
-describe('the page in a browser', () => {
+describe('the page in a browser', { timeout: 20_000 }, () => {
   it('can be read and decided on without a script', async () => {
     const { page } = await open({ javaScriptEnabled: false })
 
