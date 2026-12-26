@@ -1,0 +1,49 @@
+import { Ledger, type LogQuestion } from '@reflex/ledger'
+import { DurableObject } from 'cloudflare:workers'
+import type { Env } from './env.ts'
+import { note } from './note.ts'
+import { sqlOf } from './sql-of.ts'
+
+const DAY = 86_400_000
+
+/**
+ * One product, with a database of its own. It does one thing at a time, so no task is ever taken
+ * twice. All that it knows is in its ledger, for it can be woken up anywhere, at any time.
+ */
+export class Product extends DurableObject<Env> {
+  readonly #ledger = Ledger.open(sqlOf(this.ctx.storage), { atHome: this.env.AT_HOME === 'yes' })
+
+  publish(text: string) {
+    return this.#ledger.publish(text, Date.now())
+  }
+
+  async take(text: string) {
+    const kept = this.#ledger.kept()
+    if (kept === null) return null
+
+    const outcome = kept.take(text, Date.now())
+    if ('counted' in outcome && outcome.toForget) await this.#wakeToForget()
+    return outcome
+  }
+
+  logs(asked: LogQuestion) {
+    return this.#ledger.kept()?.logs(asked) ?? null
+  }
+
+  async alarm() {
+    await this.#forget()
+    note({ level: 'info', what: 'whatever was 30 days old is forgotten' })
+  }
+
+  /** Sees to it that what has to be forgotten is, also when no message ever comes again. */
+  async #wakeToForget() {
+    if ((await this.ctx.storage.getAlarm()) === null) await this.#forget()
+  }
+
+  /** At least once a day, for a log line can be old already when it comes. */
+  async #forget() {
+    const now = Date.now()
+    const next = this.#ledger.kept()?.sweep(now) ?? null
+    if (next !== null) await this.ctx.storage.setAlarm(Math.min(next, now + DAY))
+  }
+}

@@ -2,10 +2,11 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
-    include: ['packages/*/src/**/*.test.ts'],
+    include: ['packages/*/src/**/*.test.ts', 'packages/*/smoke/**/*.test.ts'],
     coverage: {
       include: ['packages/*/src/**/*.ts'],
-      exclude: ['**/index.ts'],
+      // The Worker's own objects run in `workerd` alone, where packages/worker/smoke tries them.
+      exclude: ['**/index.ts', 'packages/worker/src/{product,products,sql-of}.ts'],
       thresholds: { 100: true },
     },
   },

@@ -5,12 +5,16 @@
 - Reflex is one Worker: it takes messages, serves the pages, answers the command-line tool and calls webhooks.
 - It runs on Cloudflare, or on any machine with `workerd`:
   [one Worker everywhere](../../adr/0006-one-worker-everywhere.md).
-- An experiment on 26 December 2026 proved the second: counts stayed on disk, and of two agents that asked for one task
-  only the first got it.
+- `packages/worker/smoke` proves the second on every change.
+  It starts a Reflex in `workerd`, asks it something, and starts it anew.
+- A product is there once its makers handed over its [vocabulary](../009-sending/messages.md#the-vocabulary).
+  A message for any other is refused and leaves nothing behind, for anybody can think up a name (default).
+- Reflex writes down what it refuses and why, and never a word or an address of who sent it.
 
 ## The rules
 
 - The rules are pure functions in `packages/`, one package for each concept, and none of them knows Cloudflare.
+- What is kept of a product is its **ledger**, which asks of its database only what any SQLite can do.
 - The Worker is a thin shell around them.
 
 ## The data
@@ -59,7 +63,9 @@
 
 - A Reflex on somebody's own machine is **at home**: nothing that it keeps ever leaves that machine.
 - It listens on that machine alone, and so asks nobody who they are (default).
+  It answers to that machine's own names only, so that no page of a stranger can lead there (default).
 - It keeps whole [log lines](../011-logs/logs.md) as well, for 30 days, so that an agent there can read all that a
   product wrote.
 - A hosted Reflex refuses them: [whole logs stay at home](../../adr/0011-whole-logs-stay-at-home.md).
+- A hosted one opens to its makers' key; to nobody while it has none (default).
 - One that is not told that it is at home is hosted, so forgetting to say so opens nothing (default).

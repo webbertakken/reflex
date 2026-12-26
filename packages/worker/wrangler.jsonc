@@ -1,0 +1,18 @@
+// A Reflex on somebody's own machine: `yarn workspace @reflex/worker start`.
+{
+  "name": "reflex",
+  "main": "dist/worker.js",
+  "no_bundle": true,
+  "compatibility_date": "2026-12-01",
+  "vars": { "AT_HOME": "yes" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "PRODUCT", "class_name": "Product" },
+      { "name": "PRODUCTS", "class_name": "Products" },
+    ],
+  },
+  "exports": {
+    "Product": { "type": "durable-object", "storage": "sqlite" },
+    "Products": { "type": "durable-object", "storage": "sqlite" },
+  },
+}

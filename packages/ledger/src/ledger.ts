@@ -20,6 +20,12 @@ const KEPT_FOR = 30 * 24 * HOUR
 
 type Setting = { readonly atHome: boolean }
 
+export type Counted = {
+  readonly counted: true
+  /** Whether something of it has to be forgotten one day, for which `sweep` has to be called. */
+  readonly toForget: boolean
+}
+
 /** What is kept of a product with this vocabulary, since the moment at which that began. */
 const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: number) => {
   const [versions, runs, events] = [Versions.in(sql), Runs.in(sql), Events.in(sql)]
@@ -60,12 +66,13 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     vocabulary,
 
     /** Adds a message to the counts, or says why it is refused. */
-    take: (text: string, now: number): { readonly counted: true } | Refused => {
+    take: (text: string, now: number): Counted | Refused => {
       const reading = read(text, new Date(now))
       if ('refused' in reading) return reading
 
-      sql.whole(() => count(reading.read, now))
-      return { counted: true }
+      const told = reading.read
+      sql.whole(() => count(told, now))
+      return { counted: true, toForget: told.errors.length > 0 || told.logs.length > 0 }
     },
 
     /** Forgets all that was kept for 30 days, and says when the next has to go, if anything has. */

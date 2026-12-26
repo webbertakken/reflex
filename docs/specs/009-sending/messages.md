@@ -47,6 +47,7 @@ A visit to a site that ran into an error:
 - A new one takes the place of the old one whole.
   So it still holds the words of every older version that somebody runs, or Reflex refuses what that version tells.
 - It reaches Reflex before the version that speaks it comes out (default).
+- It has at most 1 MB (default).
 
 ## What is refused
 

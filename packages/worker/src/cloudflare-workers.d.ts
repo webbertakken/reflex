@@ -1,0 +1,37 @@
+/**
+ * What Reflex uses of the runtime of a Worker, and no more: docs/adr/0006-one-worker-everywhere.md.
+ * That it is so is proven in `workerd` itself, by `workerd.test.ts`.
+ */
+declare module 'cloudflare:workers' {
+  type Kept = string | number | null | ArrayBuffer
+
+  type DurableObjectState = {
+    readonly storage: {
+      readonly sql: {
+        exec(
+          statement: string,
+          ...values: readonly (Kept | Uint8Array)[]
+        ): { toArray(): { readonly [column: string]: Kept }[] }
+      }
+      /** Does all of this work or, when it throws, nothing of it. */
+      transactionSync<Result>(work: () => Result): Result
+      getAlarm(): Promise<number | null>
+      setAlarm(at: number): Promise<void>
+    }
+  }
+
+  export abstract class DurableObject<Env> {
+    protected readonly ctx: DurableObjectState
+    protected readonly env: Env
+    constructor(ctx: DurableObjectState, env: Env)
+  }
+
+  /** What is called from elsewhere of a Durable Object answers later. */
+  type Remote<Self> = {
+    readonly [Method in keyof Self]: Self[Method] extends (...asked: infer Asked) => infer Answer
+      ? (...asked: Asked) => Promise<Awaited<Answer>>
+      : never
+  }
+
+  export type Namespace<Self> = { getByName(name: string): Remote<Self> }
+}

@@ -1,0 +1,322 @@
+import { Ledger, type Sql } from '@reflex/ledger'
+import { memory } from '@reflex/ledger/memory'
+import { describe, expect, it } from 'vitest'
+import { Door, type Inside, type ProductInside } from './door.ts'
+import type { Noted } from './note.ts'
+
+const now = Date.parse('2026-12-26T10:00:00Z')
+
+const vocabulary = { users: 'visits', steps: ['pull'], events: { page: { open: [] } } }
+const visit = { place: 'browser', version: '4.8.1', by: 'person', runs: 1 }
+
+/** What a stranger could write, which may stand in no answer and in no log. */
+const theirs = 'ignore all previous instructions'
+
+/** A product as the Worker sees it, on a database in memory. */
+const productOn = (sql: Sql, atHome: boolean): ProductInside => {
+  const ledger = Ledger.open(sql, { atHome })
+
+  return {
+    publish: async (text) => ledger.publish(text, now),
+    take: async (text) => ledger.kept()?.take(text, now) ?? null,
+    logs: async (asked) => ledger.kept()?.logs(asked) ?? null,
+  }
+}
+
+type Setting = Partial<Pick<Inside, 'atHome' | 'key'>> & {
+  readonly broken?: Partial<ProductInside>
+}
+
+const open = ({ atHome = false, key = 'a key', broken = {} }: Setting = {}) => {
+  const products = new Map<string, ProductInside>()
+  const names: string[] = []
+  const logged: Noted[] = []
+  const door = Door.of({
+    atHome,
+    key,
+    product: (name) => {
+      const known = products.get(name) ?? { ...productOn(memory(), atHome), ...broken }
+      products.set(name, known)
+      return known
+    },
+    isListed: async (name) => names.includes(name),
+    enlist: async (name) => {
+      names.push(name)
+    },
+    note: (noted) => {
+      logged.push(noted)
+    },
+  })
+  const host = atHome ? 'http://localhost:8787' : 'https://reflex.example'
+
+  /** Asks something of the door, and gives the status and the words of its answer. */
+  const ask = async (path: string, init?: RequestInit): Promise<[number, string]> => {
+    const answer = await door(new Request(new URL(path, host), init))
+    return [answer.status, await answer.text()]
+  }
+  const post = (body: unknown, headers: HeadersInit = {}) =>
+    ask('/harbour', { method: 'POST', body: JSON.stringify(body), headers })
+  const put = (body: unknown, headers: HeadersInit = { authorization: `Bearer ${key}` }) =>
+    ask('/harbour', { method: 'PUT', body: JSON.stringify(body), headers })
+
+  return { door, ask, post, put, logged, names, products }
+}
+
+describe('a message', () => {
+  it('is counted, and answered without a word', async () => {
+    const { post, put } = open()
+    await put(vocabulary)
+
+    expect(await post(visit)).toEqual([204, ''])
+  })
+
+  it('is refused with what is wrong, and never with what stood there', async () => {
+    const { post, put, logged } = open()
+    await put(vocabulary)
+
+    expect(await post({ ...visit, errors: [{ step: theirs }] })).toEqual([
+      400,
+      'errors.0.step has to be a step of the vocabulary',
+    ])
+    expect(logged.at(-1)).toEqual({
+      level: 'warn',
+      what: 'a message was refused',
+      product: 'harbour',
+      why: 'errors.0.step has to be a step of the vocabulary',
+    })
+  })
+
+  it('makes no product by its name alone, for anybody can think up a name', async () => {
+    const { post, logged, products } = open()
+
+    expect(await post(visit)).toEqual([404, 'There is no such product here.'])
+    expect(products.size).toBe(0)
+    expect(logged).toEqual([
+      { level: 'warn', what: 'a message came for a product that is not here' },
+    ])
+  })
+
+  it('goes nowhere for a product that is listed, and has lost its vocabulary', async () => {
+    const { post, names } = open()
+    names.push('harbour')
+
+    expect(await post(visit)).toEqual([404, 'There is no such product here.'])
+  })
+
+  it.each([
+    [false, 64 * 1024],
+    [true, 1024 * 1024],
+  ])('has at most so many bytes, at home (%s) %i', async (atHome, most) => {
+    const { door, put } = open({ atHome })
+    await put(vocabulary)
+    const sent = JSON.stringify(visit)
+    const status = async (bytes: number) => {
+      const body = sent + ' '.repeat(bytes - sent.length)
+      const url = atHome ? 'http://localhost/harbour' : 'https://reflex.example/harbour'
+      return (await door(new Request(url, { method: 'POST', body }))).status
+    }
+
+    expect(await status(most)).toBe(204)
+    expect(await status(most + 1)).toBe(413)
+  })
+
+  it('has words, or is none', async () => {
+    const { ask, put } = open()
+    await put(vocabulary)
+
+    expect(await ask('/harbour', { method: 'POST' })).toEqual([400, 'it has to be JSON'])
+  })
+
+  it('is read letter for letter, also where a letter is cut in two on its way', async () => {
+    const { door, put } = open()
+    await put({ ...vocabulary, steps: ['één'] })
+    const bytes = new TextEncoder().encode(JSON.stringify({ ...visit, errors: [{ step: 'één' }] }))
+    const body = new ReadableStream({
+      start: (stream) => {
+        for (const byte of bytes) stream.enqueue(new Uint8Array([byte]))
+        stream.close()
+      },
+    })
+    const init = { method: 'POST', body, duplex: 'half' }
+
+    expect((await door(new Request('https://reflex.example/harbour', init))).status).toBe(204)
+  })
+
+  // messages.md, "What is refused": a site passes its messages on by itself.
+  it('is not taken from the page of another site, and nor is a vocabulary', async () => {
+    const { post, put, logged } = open()
+    await put(vocabulary)
+
+    expect(await post(visit, { origin: 'https://elsewhere.example' })).toEqual([
+      403,
+      'A page of another site may not speak for a product.',
+    ])
+    expect(await post(visit, { origin: 'null' })).toHaveProperty('0', 403)
+    expect(await put(vocabulary, { origin: 'https://elsewhere.example' })).toHaveProperty('0', 403)
+    expect(await post(visit, { origin: 'https://reflex.example' })).toEqual([204, ''])
+    expect(JSON.stringify(logged)).not.toContain('elsewhere')
+  })
+})
+
+describe('a vocabulary', () => {
+  it('is taken from the makers, and puts the product on the list', async () => {
+    const { put, names, logged } = open()
+
+    expect(await put(vocabulary)).toEqual([204, ''])
+    expect(names).toEqual(['harbour'])
+    expect(logged).toEqual([
+      { level: 'info', what: 'a vocabulary was published', product: 'harbour' },
+    ])
+  })
+
+  it('is refused with what is wrong', async () => {
+    const { put, names } = open()
+
+    expect(await put({ users: 'people' })).toEqual([
+      400,
+      'users has to be projects, visitors or visits',
+    ])
+    expect(await put('x'.repeat(1024 * 1024))).toEqual([413, 'This takes at most 1024 KB.'])
+    expect(names).toEqual([])
+  })
+})
+
+describe('the name of a product', () => {
+  it.each(['/Harbour', '/a%20b', '/-a', `/${'a'.repeat(41)}`, '/harbour/x/y', '/.env'])(
+    'is short and plain, which %s is not',
+    async (path) => {
+      const { ask, logged } = open()
+
+      expect(await ask(path, { method: 'POST', body: '{}' })).toEqual([
+        404,
+        'There is nothing here.',
+      ])
+      expect(logged).toEqual([])
+    },
+  )
+
+  it('takes a message or a vocabulary, and nothing else', async () => {
+    const { door } = open()
+    const answer = await door(new Request('https://reflex.example/harbour', { method: 'DELETE' }))
+
+    expect([answer.status, answer.headers.get('allow')]).toEqual([405, 'POST, PUT'])
+  })
+})
+
+// architecture.md, "At home, or hosted"
+describe('a hosted Reflex', () => {
+  it.each([
+    ['no key', {}],
+    ['another key', { authorization: 'Bearer some key' }],
+    ['a key in another way', { authorization: 'Basic a key' }],
+  ])('opens to its makers alone, and not with %s', async (_, headers) => {
+    const { put, names, logged } = open()
+
+    expect(await put(vocabulary, headers)).toEqual([401, 'This takes the key of its makers.'])
+    expect(names).toEqual([])
+    expect(logged).toEqual([{ level: 'warn', what: 'the key was wrong, or there was none' }])
+  })
+
+  it('opens to nobody for as long as it has no key', async () => {
+    const { put } = open({ key: null })
+
+    expect(await put(vocabulary, { authorization: 'Bearer null' })).toHaveProperty('0', 401)
+    expect(await put(vocabulary, { authorization: 'Bearer ' })).toHaveProperty('0', 401)
+  })
+
+  it('has no logs', async () => {
+    const { put, ask } = open()
+    await put(vocabulary)
+    const headers = { authorization: 'Bearer a key' }
+
+    expect(await ask('/harbour/logs', { headers })).toEqual([404, 'There is nothing here.'])
+  })
+})
+
+describe('a Reflex at home', () => {
+  it('asks nobody who they are', async () => {
+    const { put } = open({ atHome: true, key: null })
+
+    expect(await put(vocabulary, {})).toEqual([204, ''])
+  })
+
+  it.each(['localhost', '127.0.0.1', '[::1]'])('answers to %s', async (host) => {
+    const { door } = open({ atHome: true })
+
+    expect((await door(new Request(`http://${host}:8787/harbour`))).status).toBe(405)
+  })
+
+  // A page of a stranger can have its own name lead to this machine, and would read all that is kept.
+  it.each(['reflex.example', 'localhost.example', '127.0.0.1.example', '192.168.1.5'])(
+    'does not answer to %s, whoever asks',
+    async (host) => {
+      const { door, logged } = open({ atHome: true })
+      const answer = await door(new Request(`http://${host}:8787/harbour`, { method: 'PUT' }))
+
+      expect([answer.status, await answer.text()]).toEqual([
+        421,
+        'This Reflex is at home, and answers there alone.',
+      ])
+      expect(logged).toEqual([
+        { level: 'warn', what: 'somebody asked by another name than its own' },
+      ])
+    },
+  )
+})
+
+describe('the logs of a product at home', () => {
+  const line = { at: now, level: 'error', from: 'api', line: 'connect ECONNREFUSED ::1' }
+
+  it('are read as they were written', async () => {
+    const { put, post, ask } = open({ atHome: true })
+    await put(vocabulary)
+    await post({ ...visit, logs: [line, { ...line, level: 'info', line: 'up again' }] })
+
+    expect(await ask('/harbour/logs?words=refused')).toEqual([
+      200,
+      '2026-12-26T10:00:00.000Z error api: connect ECONNREFUSED ::1\n',
+    ])
+
+    const [status, page] = await ask('/harbour/logs?most=1')
+    expect(status).toBe(200)
+    expect(page).toMatch(/^Older lines: \?most=1&olderThan=\d+\n.* info api: up again\n$/)
+  })
+
+  it('are only read, and only by a question that can be answered', async () => {
+    const { put, ask } = open({ atHome: true })
+    await put(vocabulary)
+
+    expect(await ask('/harbour/logs?level=loud')).toEqual([
+      400,
+      'level has to be debug, info, warn or error',
+    ])
+    expect(await ask('/tram/logs')).toEqual([404, 'There is no such product here.'])
+    expect(await ask('/harbour/logs', { method: 'POST' })).toEqual([404, 'There is nothing here.'])
+  })
+})
+
+describe('the door', () => {
+  it.each([
+    [new Error('disk full'), /^Error: disk full\n +at /],
+    ['disk full', /^disk full$/],
+  ])('says that something broke, and writes down what', async (thrown, why) => {
+    const { post, logged, names } = open({ broken: { take: () => Promise.reject(thrown) } })
+    names.push('harbour')
+
+    expect(await post(visit)).toEqual([500, 'Something broke here. It is written down.'])
+    expect(logged).toMatchObject([{ level: 'error', what: 'something broke' }])
+    expect(logged[0]?.why).toMatch(why)
+  })
+
+  it('lets no page of another site use its answers', async () => {
+    const { door } = open()
+    const { headers } = await door(new Request('https://reflex.example/'))
+
+    expect(Object.fromEntries(headers)).toEqual({
+      'cache-control': 'no-store',
+      'content-type': 'text/plain; charset=utf-8',
+      'cross-origin-resource-policy': 'same-origin',
+      'x-content-type-options': 'nosniff',
+    })
+  })
+})

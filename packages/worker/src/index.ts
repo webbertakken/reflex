@@ -1,0 +1,31 @@
+import { Door } from './door.ts'
+import type { Env } from './env.ts'
+import { note } from './note.ts'
+
+export { Product } from './product.ts'
+export { Products } from './products.ts'
+
+/** Every product is on one list. */
+const listIn = (env: Env) => env.PRODUCTS.getByName('all')
+
+/** The products that were found on the list before. None is ever taken off it. */
+const known = new Set<string>()
+
+const isListed = async (name: string, env: Env): Promise<boolean> => {
+  if (!known.has(name)) for (const one of await listIn(env).all()) known.add(one)
+  return known.has(name)
+}
+
+export default {
+  fetch: (request: Request, env: Env): Promise<Response> => {
+    const door = Door.of({
+      atHome: env.AT_HOME === 'yes',
+      key: env.REFLEX_KEY || null,
+      isListed: (name) => isListed(name, env),
+      enlist: (name) => listIn(env).add(name),
+      product: (name) => env.PRODUCT.getByName(name),
+      note,
+    })
+    return door(request)
+  },
+}

@@ -1,4 +1,4 @@
-export { Ledger, type Kept } from './ledger.ts'
+export { Ledger, type Counted, type Kept } from './ledger.ts'
 export type { EventsOfDay } from './events.ts'
 export type { LogPage, LogQuestion } from './logs.ts'
 export type { ProblemKept, RanOn } from './problems.ts'
@@ -7,5 +7,5 @@ export type { Decision, Done, Happened, ProblemNow, Refused } from './repairs.ts
 export type { ActKept } from './tasks.ts'
 export type { Asking } from './trusts.ts'
 export type { ByCause, Span } from './runs.ts'
-export type { Sql, Value } from './sql.ts'
+export { Column, type Sql, type Value } from './sql.ts'
 export type { Used } from './users.ts'

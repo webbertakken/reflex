@@ -1,0 +1,105 @@
+import { readdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { Reflex } from './reflex.ts'
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+
+const vocabulary = { users: 'visits', steps: ['pull'], platforms: ['ubuntu'] }
+const visit = { place: 'server', version: '1.0.4', by: 'person', runs: 3 }
+
+beforeAll(async () => {
+  await Reflex.build()
+})
+
+describe('a Reflex at home', () => {
+  it('counts what it is told, and still knows it after a restart', async () => {
+    const data = await Reflex.newFolder()
+    const reflex = await Reflex.start(data)
+    const line = { at: Date.now(), level: 'error', from: 'api', line: 'connect ECONNREFUSED' }
+
+    expect(await reflex.ask('PUT', '/harbour', { body: vocabulary })).toEqual([204, ''])
+    expect(await reflex.ask('POST', '/harbour', { body: { ...visit, logs: [line] } })).toEqual([
+      204,
+      '',
+    ])
+    expect(await reflex.ask('POST', '/harbour', { body: { place: 'nowhere' } })).toEqual([
+      400,
+      'place has to be machine, browser or server',
+    ])
+    await reflex.stop()
+
+    const again = await Reflex.start(data)
+    const answer = await again.ask('GET', '/harbour/logs?words=refused')
+    await again.stop()
+
+    expect(answer).toEqual([
+      200,
+      `${new Date(line.at).toISOString()} error api: connect ECONNREFUSED\n`,
+    ])
+  })
+
+  // The pledge says that errors go after 30 days, also those of a product that never speaks again.
+  it('wakes by itself to forget, at least once a day while there is something to forget', async () => {
+    const data = await Reflex.newFolder()
+    const folder = join(data, 'reflex-Product')
+    const reflex = await Reflex.start(data)
+    await reflex.ask('PUT', '/harbour', { body: vocabulary })
+    await reflex.ask('POST', '/harbour', { body: { ...visit, errors: [{ step: 'pull' }] } })
+    await reflex.stop()
+
+    const alarms = new DatabaseSync(join(folder, 'metadata.sqlite'))
+    const ringsIn = () => {
+      const [alarm] = alarms.prepare('SELECT scheduled_time / 1000000 AS at FROM _cf_ALARM').all()
+      return Number(alarm?.['at']) - Date.now()
+    }
+    expect(ringsIn()).toBeGreaterThan(DAY - HOUR)
+    expect(ringsIn()).toBeLessThanOrEqual(DAY)
+
+    // The same moment 31 days later: the error is that old, and the alarm rings.
+    const files = (await readdir(folder)).filter((file) => /^[\da-f]+\.sqlite$/.test(file))
+    const product = new DatabaseSync(join(folder, String(files)))
+    product.exec(`UPDATE errors SET began = began - ${31 * DAY}`)
+    product.exec('UPDATE _cf_METADATA SET value = 1 WHERE key = 1')
+    alarms.exec('UPDATE _cf_ALARM SET scheduled_time = 1')
+    for (const database of [product, alarms]) database.close()
+
+    const later = await Reflex.start(data)
+    await expect.poll(later.said, { timeout: 10_000 }).toContain('is forgotten')
+    await later.stop()
+
+    product.open()
+    expect(product.prepare('SELECT began FROM errors').all()).toEqual([{ began: 0 }])
+  })
+})
+
+describe('a hosted Reflex', () => {
+  it('opens to its key alone, and has no logs', async () => {
+    const [data, folder] = [await Reflex.newFolder(), await Reflex.newFolder()]
+    await Reflex.hostedIn(folder, 'a key')
+    const reflex = await Reflex.start(data, folder)
+    const headers = { authorization: 'Bearer a key' }
+    const line = { at: Date.now(), level: 'error', from: 'api', line: 'a word of a user' }
+
+    const answers = [
+      await reflex.ask('PUT', '/harbour', { body: vocabulary }),
+      await reflex.ask('PUT', '/harbour', { body: vocabulary, headers }),
+      await reflex.ask('POST', '/harbour', { body: visit }),
+      await reflex.ask('POST', '/harbour', { body: { ...visit, logs: [line] } }),
+      await reflex.ask('GET', '/harbour/logs', { headers }),
+    ]
+    await reflex.stop()
+
+    expect(answers).toEqual([
+      [401, 'This takes the key of its makers.'],
+      [204, ''],
+      [204, ''],
+      [400, 'logs has to go to a Reflex at home'],
+      [404, 'There is nothing here.'],
+    ])
+    expect(reflex.said()).toContain('logs has to go to a Reflex at home')
+    expect(reflex.said()).not.toContain('a word of a user')
+  })
+})
