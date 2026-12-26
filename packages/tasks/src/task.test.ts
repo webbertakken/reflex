@@ -41,6 +41,26 @@ const inHand = {
   question: null,
 }
 
+const quietAt = (minute: number, ...acts: [minute: number, act: Act][]) => {
+  const task = after(repair, [1, take], ...acts)
+  return 'state' in task && task.state === 'in hand'
+    ? Task.quietFor(task, minute * MINUTE) / MINUTE
+    : null
+}
+
+describe('Task.quietFor', () => {
+  it('counts from the last sign, or from the answer when that came later', () => {
+    expect(quietAt(30)).toBe(29)
+    expect(quietAt(30, [20, alive])).toBe(10)
+    expect(quietAt(30, [2, ask], [25, choose(0)])).toBe(5)
+    expect(quietAt(30, [2, ask], [25, choose(0)], [27, alive])).toBe(3)
+  })
+
+  it('is nothing while the agent waits for a person', () => {
+    expect(quietAt(600, [2, ask])).toBe(0)
+  })
+})
+
 describe('taking a task', () => {
   it('puts it in the hands of the agent', () => {
     expect(repair).toEqual({ asks: 'repair', state: 'waiting', since: 0 })

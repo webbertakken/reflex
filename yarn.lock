@@ -572,13 +572,22 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@reflex/handover@workspace:packages/handover":
+  version: 0.0.0-use.local
+  resolution: "@reflex/handover@workspace:packages/handover"
+  dependencies:
+    "@reflex/problems": "workspace:*"
+    "@reflex/tasks": "workspace:*"
+  languageName: unknown
+  linkType: soft
+
 "@reflex/problems@workspace:*, @reflex/problems@workspace:packages/problems":
   version: 0.0.0-use.local
   resolution: "@reflex/problems@workspace:packages/problems"
   languageName: unknown
   linkType: soft
 
-"@reflex/tasks@workspace:packages/tasks":
+"@reflex/tasks@workspace:*, @reflex/tasks@workspace:packages/tasks":
   version: 0.0.0-use.local
   resolution: "@reflex/tasks@workspace:packages/tasks"
   dependencies:

@@ -31,6 +31,7 @@
 | new facts while it is open | counts them in the bar, "3 new", and changes nothing under the eyes until that is pressed |
 | a product does not answer  | keeps its last facts, and says since when they stand still                                |
 | no message for an hour     | says so in the first sentence, for silence may be a fault as well                         |
+| no message ever            | says "No message came yet." (default)                                                     |
 | more than it can hold      | shows what waiting costs most, and one row that says how many more                        |
 | printed, or without colour | reads the same: every colour also has a shape and a word                                  |
 

@@ -65,6 +65,7 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 ## 8. Reflex speaks from counts
 
 - Its own sentences are made from counts by a rule; no model writes them.
+- They are the same in the page, in its text and aloud, for they are made once.
 - There is no chat box, for there is no agent in Reflex to talk to.
 - What a person or an agent said is quoted, with who said it and when.
 
