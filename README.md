@@ -6,7 +6,11 @@
 
 **Reflex** is an open-source, agent-native telemetry and error-reporting backend built to turn runtime signals into resolved bugs, without the eye-watering observability bill. Designed to stay lean and privacy-first, Reflex distils noisy events into durable metrics, tracks adoption anonymously, and keeps only the error context that actually matters.
 
-Reflex turns problems into a structured task queue that your own AI agents can pick up via webhooks and resolve through a clean CLI, leaving execution entirely under your control. Free and open source forever, with a hosted option when you'd rather just ship.
+Reflex turns problems into a **structured task queue** that your own AI agents can pick up via webhooks and resolve through a clean CLI, leaving execution entirely under your control. 
+
+Use it **standalone, or embed live views** for telemetry, errors, logs, and agent work straight into your coding harness or personal software, so runtime signals live right where you already build. 
+
+Free and open source forever, with a hosted option when you'd rather just ship.
 
 ## Architecture: Signal in, fix out
 
@@ -14,9 +18,10 @@ Reflex is deliberately boring where it counts and ruthless about what it keeps. 
 
 1. **Scrub at the edge:** The CLI/SDK hashes project identity one-way and strips secrets, personal paths, and PII _before_ anything leaves the machine.
 2. **Distil, don't hoard:** Raw error reports auto-expire after 30 days. Adoption and health signals roll straight into compact, durable metrics, dodging the classic observability bill.
-3. **Queue from the UI:** Maintainers promote real crashes into structured tasks inside the **Task Queue** with one click.
+3. **Queue with one click**: Maintainers promote real crashes into structured tasks inside the Task Queue, from the standalone dashboard or an embedded view.
 4. **BYO Agent loop:** Queued work fires a webhook. External agents self-assign, fix the bug on your own infrastructure, and resolve the task via the reflex CLI.
-5. **Lean stack:** Written in modern TypeScript (tsrs) with Rust-based tooling so self-hosting stays fast, predictable, and cheap to run.
+5. **Embed where you work**: Drop live telemetry, error, log, and agent-work views directly into your own harness, internal tools, or personal apps—no extra dashboard tab to babysit.
+6. **Lean stack:** Written in modern TypeScript (tsrs) with Rust-based tooling so self-hosting stays fast, predictable, and cheap to run.
 
 ## Our Telemetry Pledge: Bugs, not biographies.
 
