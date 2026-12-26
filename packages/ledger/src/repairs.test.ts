@@ -382,6 +382,7 @@ describe('the trust in a kind of repair', () => {
 
     const told = [6, 7, 8, 9].map((page) => ledger.visit('2.0.0', later, [gone(page)]).toTell)
     expect(told).toEqual([true, true, true, false])
+    expect(ledger.visit('2.0.0', later, [gone(6)]).toTell).toBe(false)
     expect([6, 7, 8, 9].map(ledger.state)).toEqual(['waiting', 'waiting', 'waiting', 'new'])
     expect(ledger.problem(6)?.wentByItself).toBe(true)
     expect(ledger.problem(1)?.wentByItself).toBe(false)
