@@ -1,4 +1,4 @@
-# Checks every pull request, and main: the same `yarn check` that runs before a push.
+# Checks every pull request, and main. No hook runs the tests, so this is where they run.
 name: CI
 
 on:

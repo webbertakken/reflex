@@ -39,6 +39,7 @@ We use anonymous telemetry, opt-out in pipelines and asked first at your termina
 
 - Run `mise install`, then `yarn install`.
 - `yarn check` runs all that a pull request must pass: format, lint, types and tests.
+- A commit checks the first three by itself; the tests run on the pull request.
 
 ## Licence
 
