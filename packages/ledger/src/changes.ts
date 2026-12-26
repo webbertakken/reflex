@@ -23,6 +23,26 @@ export const CHANGES: readonly (readonly string[])[] = [
   ],
   [`ALTER TABLE tasks ADD COLUMN told INTEGER`],
   [`CREATE TABLE tables (only INTEGER PRIMARY KEY CHECK (only = 1), number INTEGER NOT NULL)`],
+  [
+    `CREATE TABLE spots (
+      problem INTEGER NOT NULL,
+      version TEXT NOT NULL,
+      file TEXT NOT NULL,
+      line INTEGER NOT NULL,
+      came INTEGER NOT NULL,
+      last INTEGER NOT NULL,
+      PRIMARY KEY (problem, version, file, line)
+    ) WITHOUT ROWID`,
+    `CREATE TABLE maps (
+      version TEXT NOT NULL,
+      file TEXT NOT NULL,
+      line INTEGER NOT NULL,
+      column INTEGER NOT NULL,
+      block TEXT NOT NULL,
+      put INTEGER NOT NULL,
+      PRIMARY KEY (version, file, line, column)
+    )`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

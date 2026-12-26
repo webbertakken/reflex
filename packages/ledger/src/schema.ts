@@ -98,6 +98,26 @@ const TABLES = [
     PRIMARY KEY (problem, platform, version)
   ) WITHOUT ROWID`,
 
+  `CREATE TABLE spots (
+    problem INTEGER NOT NULL,
+    version TEXT NOT NULL,
+    file TEXT NOT NULL, -- of the makers
+    line INTEGER NOT NULL,
+    came INTEGER NOT NULL,
+    last INTEGER NOT NULL, -- when its last error came
+    PRIMARY KEY (problem, version, file, line)
+  ) WITHOUT ROWID`,
+
+  `CREATE TABLE maps (
+    version TEXT NOT NULL,
+    file TEXT NOT NULL, -- that is packed
+    line INTEGER NOT NULL, -- of it, where this block begins
+    column INTEGER NOT NULL,
+    block TEXT NOT NULL, -- in JSON
+    put INTEGER NOT NULL, -- when the makers handed it over
+    PRIMARY KEY (version, file, line, column)
+  )`,
+
   `CREATE TABLE tasks (
     id INTEGER PRIMARY KEY,
     problem INTEGER, -- that it repairs; none has a why

@@ -10,6 +10,7 @@
     "@reflex/counting": "workspace:*",
     "@reflex/problems": "workspace:*",
     "@reflex/reading": "workspace:*",
+    "@reflex/spots": "workspace:*",
     "valibot": "^1.6.0"
   }
 }

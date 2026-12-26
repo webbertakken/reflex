@@ -40,6 +40,12 @@ export type ProblemPage = {
   /** How many versions there are besides, or null when these are all. */
   readonly moreVersions: Wording | null
   readonly platforms: readonly { readonly name: string; readonly errors: string }[]
+  /** Where in the makers' own code it arose. */
+  readonly spots: readonly {
+    readonly name: string
+    readonly version: string
+    readonly errors: string
+  }[]
 }
 
 const hoursOf = (
@@ -69,7 +75,7 @@ const versionIn = ({ version, runs, errors }: InVersion, clock: Clock): VersionT
 export const ProblemPage = {
   of: (product: string, whole: ProblemWhole, clock: Clock): ProblemPage => {
     const { problem, history, whys, users } = whole
-    const { step, place, versions, ranOn, first } = problem
+    const { step, place, versions, ranOn, spots, first } = problem
     const newest = versions.toReversed()
     const more = newest.length - MOST_VERSIONS
     return {
@@ -82,6 +88,11 @@ export const ProblemPage = {
       moreVersions: more > 0 ? say`${Count.of(more, 'version')} came out before those.` : null,
       platforms: ranOn.map(({ platform, version, errors }) => ({
         name: version === null ? platform : `${platform} ${version}`,
+        errors: Count.inDigits(errors),
+      })),
+      spots: spots.map(({ file, line, version, errors }) => ({
+        name: `${file}:${line}`,
+        version,
         errors: Count.inDigits(errors),
       })),
     }

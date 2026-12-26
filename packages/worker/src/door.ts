@@ -27,7 +27,9 @@ import {
   type Refused,
 } from '@reflex/ledger'
 import { PageHtml, styleWith, type Setting } from '@reflex/page'
+import { Version } from '@reflex/problems'
 import type { Reading } from '@reflex/reading'
+import { PackedSpot, SourceMap, type Block } from '@reflex/spots'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
 import type { ActOfAgent, Task } from '@reflex/tasks'
 import { AgentAct } from './agent-act.ts'
@@ -43,6 +45,7 @@ const KILOBYTE = 1024
 const MOST = 64 * KILOBYTE
 const MOST_WITH_LOGS = 1024 * KILOBYTE
 const MOST_OF_A_VOCABULARY = 1024 * KILOBYTE
+const MOST_OF_A_MAP = 8 * 1024 * KILOBYTE
 const MOST_OF_A_DECISION = KILOBYTE
 const MOST_OF_AN_ACT = 32 * KILOBYTE
 
@@ -53,6 +56,11 @@ export type AboutTask = number | FactAt
 export type ProductInside = {
   readonly publish: (text: string) => Promise<{ readonly published: true } | Refused>
   readonly take: (text: string) => Promise<Counted | Refused | null>
+  readonly keepMap: (
+    version: string,
+    file: string,
+    blocks: readonly Block[],
+  ) => Promise<{ readonly kept: true } | null>
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>
@@ -111,6 +119,9 @@ const aboutIn = (within: string): Decided['about'] | null =>
 
 /** What lies behind this within a product is for agents: `queue` itself, and each task on it. */
 const QUEUE = /^queue(?:\/(?<task>.+))?$/
+
+/** What lies behind this within a product are source maps, each of a packed file of a version. */
+const MAPS = /^maps\/(?<version>[^/]+)\/(?<file>.+)$/
 
 /** The names of this machine, for itself alone. */
 const OWN_NAMES: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -266,6 +277,35 @@ export const Door = {
 
       await enlist(name)
       note({ level: 'info', what: 'a vocabulary was published', product: name })
+      return say(204, '')
+    }
+
+    const sourceMap = async (
+      name: string,
+      { version = '', file = '' }: Partial<Record<string, string>>,
+      request: Request,
+    ): Promise<Response> => {
+      if (request.method !== 'PUT') {
+        return say(405, 'This takes the source map of a file.', { allow: 'PUT' })
+      }
+      if (!(await isMaker(request))) return keyless()
+      if (!Version.isName(version) || !PackedSpot.isFile(file)) {
+        return say(
+          400,
+          'the address has to be maps, a version and a script, such as maps/1.0.4/main.js',
+        )
+      }
+
+      const words = await sentText(request, MOST_OF_A_MAP)
+      if (words === null) return tooLong(MOST_OF_A_MAP)
+
+      const reading = SourceMap.blocks(words)
+      if ('refused' in reading) return say(400, reading.refused)
+
+      const kept = await (await listed(name))?.keepMap(version, file, reading.read)
+      if (!kept) return noProduct()
+
+      note({ level: 'info', what: 'a source map was handed over', product: name })
       return say(204, '')
     }
 
@@ -479,7 +519,7 @@ export const Door = {
       return say(405, 'A product takes a message or a vocabulary.', { allow: 'GET, POST, PUT' })
     }
 
-    /** What lies behind the name of a product: its logs, its queue, its problems, and trust. */
+    /** What lies behind the name of a product: its logs, its source maps, its queue, its problems, and trust. */
     const inProduct = async (
       name: string,
       within: string,
@@ -489,6 +529,9 @@ export const Door = {
       if (within === 'logs') {
         return atHome && request.method === 'GET' ? logs(name, url) : nothingHere()
       }
+      const ofMap = MAPS.exec(within)?.groups
+      if (ofMap !== undefined) return sourceMap(name, ofMap, request)
+
       const onQueue = QUEUE.exec(within)
       if (onQueue !== null) {
         const task = onQueue.groups?.['task']

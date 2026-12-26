@@ -155,6 +155,10 @@ export const PageText = {
       ...about.map((one) => one.trimStart()),
       '',
       ...section(
+        'Where in the code',
+        page.spots.map(({ name, version, errors }) => `- ${name} in ${version}: ${errors}`),
+      ),
+      ...section(
         'By the hour',
         hours.map(({ at, says }) => `- ${at}: ${text(says)}`),
       ),

@@ -13,7 +13,9 @@
     "@reflex/handover": "workspace:*",
     "@reflex/ledger": "workspace:*",
     "@reflex/page": "workspace:*",
+    "@reflex/problems": "workspace:*",
     "@reflex/reading": "workspace:*",
+    "@reflex/spots": "workspace:*",
     "@reflex/strangers": "workspace:*",
     "@reflex/tasks": "workspace:*",
     "valibot": "^1.6.0"

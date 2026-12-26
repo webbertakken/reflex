@@ -246,6 +246,7 @@ describe('after 30 days', () => {
       counted: true,
       toForget: true,
       toTell: false,
+      unmapped: null,
     })
 
     ledger.tell({ errors: [gone] }, begun)

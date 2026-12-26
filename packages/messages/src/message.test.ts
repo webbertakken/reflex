@@ -50,6 +50,33 @@ describe('a message', () => {
     })
   })
 
+  it('of a browser tells where in its packed code an error arose', () => {
+    const error = { step: '/timetable', on: {} }
+    const at = ['assets/main-BX3k.js:1:20480', 'main.js:2:9']
+
+    expect(read({ ...visit, errors: [{ ...error, at }] })).toMatchObject({
+      read: {
+        errors: [
+          {
+            at: [
+              { file: 'assets/main-BX3k.js', line: 1, column: 20_480 },
+              { file: 'main.js', line: 2, column: 9 },
+            ],
+          },
+        ],
+      },
+    })
+    expect(read({ ...visit, errors: [{ ...error, at: ['a word of anna'] }] })).toEqual({
+      refused: 'errors.0.at.0 has to be a spot such as assets/main.js:1:20480',
+    })
+    expect(read({ ...visit, errors: [{ ...error, at: Array(11).fill('main.js:2:9') }] })).toEqual({
+      refused: 'errors.0.at has to be at most 10',
+    })
+    expect(read({ ...run, errors: [{ step: '/timetable', at }] })).toEqual({
+      refused: 'errors.0.at is told by a browser only',
+    })
+  })
+
   it('needs its place, its version and who caused it, and nothing else', () => {
     expect(read(visit)).toEqual({ read: { ...visit, ...nothing } })
     expect(read(run)).toEqual({ read: { ...run, ...nothing } })
