@@ -66,6 +66,7 @@ describe('a fact by its address', () => {
       value: 5,
       isCounted: true,
       about: { step: '/start', sentence },
+      by: null,
       why: null,
     })
     expect(ledger.value('1/versions', now)).toBe(2)

@@ -133,12 +133,15 @@ describe('the problems that a page tells of', () => {
     }
     for (let nth = 0; nth < 5; nth++) ledger.visit(start + nth, [gone(1)])
     for (let nth = 0; nth < 5; nth++) ledger.visit(start + DAY + nth, [gone(2)])
+    for (let nth = 0; nth < 5; nth++) ledger.visit(start + DAY + nth, [gone(3)])
     prove(2, 60, start + DAY + HOUR)
-    prove(1, 200, start + 2 * DAY)
+    prove(3, 400, start + DAY + 3 * HOUR)
+    prove(1, 1000, start + 2 * DAY)
 
-    expect(ledger.numbers(start, start + 3 * DAY)).toEqual({ proven: [1, 2] })
-    expect(ledger.numbers(start + 2 * DAY, start + 3 * DAY)).toEqual({ proven: [1] })
-    expect(ledger.numbers(start + 3 * DAY, start + 3 * DAY)).toEqual({})
+    const now = start + 3 * DAY
+    expect(ledger.numbers(start, now)).toEqual({ proven: [1, 3, 2] })
+    expect(ledger.numbers(start + 2 * DAY, now)).toEqual({ proven: [1] })
+    expect(ledger.numbers(now, now)).toEqual({})
   })
 
   it('stand in the order in which they came when they cost the same', () => {

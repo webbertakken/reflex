@@ -76,7 +76,7 @@ export type Inside = {
 }
 
 /** A short and plain name, and what is asked for of the product that has it. */
-const ADDRESS = /^\/(?<name>[a-z][\da-z-]{0,39})(?:\/(?<within>[\da-z-]+(?:\/[a-z-]+)?))?$/
+const ADDRESS = /^\/(?<name>[a-z][\da-z-]{0,39})(?:\/(?<within>.+))?$/
 
 const PROBLEM = /^[1-9]\d{0,14}$/
 

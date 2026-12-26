@@ -13,6 +13,7 @@ const pageOf = ({ fact = whys.waiting.fact, ...more }: More = {}) =>
   FactPage.of('harbour', factNow(fact, more), clock)
 const says = (more: More) => Wording.text(pageOf(more).says)
 const stands = (more: More) => Wording.text(pageOf(more).stands ?? [])
+const aboutOf = (more: More) => Wording.text(pageOf(more).about)
 const choices = (more: More) => pageOf(more).choices.map((one) => one.says)
 
 // docs/specs/004-interface-design/parts.md, "A fact"
@@ -54,6 +55,37 @@ describe('a fact at its own address', () => {
 
     expect(says({ fact, value: 5168, users: 'visitors' })).toBe('5,168 visitors')
     expect(says({ fact, value: 612, users: 'visits' })).toBe('612 visits')
+  })
+
+  it('says what happened, and who did it', () => {
+    const fact = { month, name: 'happened', event: ['build', 'end', 'badly'] } as const
+    const nobody = { person: 0, pipeline: 0, agent: 0, test: 9 }
+
+    expect(says({ fact, value: 30 })).toBe('30 times')
+    expect(pageOf({ fact }).address).toBe('harbour/2026-11/happened/build/end/badly')
+    expect(aboutOf({ fact, by: { ...nobody, person: 1, pipeline: 1200, agent: 3 } })).toBe(
+      '"build end badly" happened in November: 1 time by a person, 1,200 times by a pipeline, and 3 times by an agent.',
+    )
+    expect(aboutOf({ fact, by: { ...nobody, agent: 2 } })).toBe(
+      '"build end badly" happened in November: 2 times by an agent.',
+    )
+    expect(aboutOf({ fact, by: nobody, value: 0 })).toBe(
+      '"build end badly" did not happen in November.',
+    )
+    // It is on no list any more, but somebody asked after it.
+    expect(aboutOf({ fact, by: null })).toBe('"build end badly" happened in November.')
+  })
+
+  it('says by which way in projects came, and what a folder is', () => {
+    const used = { month, name: 'used', way: 'terminal' } as const
+    const folders = { month, name: 'folders' } as const
+
+    expect(aboutOf({ fact: used })).toBe('Who used it by terminal in November.')
+    expect(aboutOf({ fact: folders })).toBe('The folders that it was run on in November.')
+    expect(aboutOf({ fact: { ...folders, way: 'action' } })).toBe(
+      'The folders that it was run on by action in November.',
+    )
+    expect(says({ fact: folders, value: 11.7 })).toBe('About 12 folders')
   })
 
   it('says in which month somebody used the product', () => {

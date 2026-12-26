@@ -1,9 +1,9 @@
-import { Period } from '@reflex/counting'
+import { Period, type ProductEvent } from '@reflex/counting'
 
-/** What is told of a problem, and what of who used a product in a month, a week or a day. */
+/** What is told of a problem, and what of a product in a month, a week or a day. */
 const NAMES = {
   problem: ['errors', 'versions', 'rate', 'runs', 'expected', 'after-repair'],
-  period: ['used', 'new', 'came-back', 'three-months'],
+  period: ['used', 'new', 'came-back', 'three-months', 'folders'],
 } as const
 
 export type FactOfProblem = {
@@ -11,35 +11,79 @@ export type FactOfProblem = {
   readonly name: (typeof NAMES)['problem'][number]
 }
 
-export type FactOfUse = Period & { readonly name: (typeof NAMES)['period'][number] }
+type OfUse = {
+  readonly name: (typeof NAMES)['period'][number]
+  /** Of who used it, or of their folders, those of one way in alone. */
+  readonly way?: string
+}
+
+type OfEvent = { readonly name: 'happened'; readonly event: ProductEvent }
+
+export type FactOfUse = Period & OfUse
+
+export type FactOfEvent = Period & OfEvent
 
 /** A fact of a product that can be asked after: docs/specs/004-interface-design/parts.md, "A fact". */
-export type FactAt = FactOfProblem | FactOfUse
+export type FactAt = FactOfProblem | FactOfUse | FactOfEvent
+
+/** What is told of a month alone. */
+const MONTHLY: ReadonlySet<string> = new Set(['three-months', 'folders'])
+
+/** What is told of each way in as well. */
+const BY_WAY: ReadonlySet<string> = new Set(['used', 'folders'])
 
 const PROBLEM = /^[1-9]\d{0,14}$/
 
 const nameIn = <const Name extends string>(names: readonly Name[], name: string): Name | null =>
   names.find((one) => one === name) ?? null
 
+/** The words of an address, or null when one of them was not written as they are. */
+const wordsIn = (address: string): readonly string[] | null => {
+  try {
+    return address.split('/').map(decodeURIComponent)
+  } catch {
+    return null
+  }
+}
+
+const ofUse = (period: Period, said: string, [way, ...more]: readonly string[]): FactAt | null => {
+  const name = nameIn(NAMES.period, said)
+  if (name === null || more.length > 0) return null
+  // Projects are counted by the month, and nobody comes for the third month in a row in a week.
+  if ((way !== undefined || MONTHLY.has(name)) && !('month' in period)) return null
+  if (way === undefined) return { ...period, name }
+  return way !== '' && BY_WAY.has(name) ? { ...period, name, way } : null
+}
+
+const ofEvent = (period: Period, words: readonly string[]): FactAt | null => {
+  const [category, action, type, ...more] = words
+  if (category === undefined || action === undefined || more.length > 0) return null
+  const event =
+    type === undefined ? ([category, action] as const) : ([category, action, type] as const)
+  return { ...period, name: 'happened', event }
+}
+
 export const FactAt = {
-  names: NAMES,
-
-  /** As in `51/errors`, `2026-11/used` and `2026-W48/new`. Null for what is the address of no fact. */
+  /** Null for what is the address of no fact: docs/specs/004-interface-design/parts.md, "A fact". */
   read: (address: string): FactAt | null => {
-    const [within = '', said = '', ...more] = address.split('/')
-    if (more.length > 0) return null
-
+    const [within = '', said = '', ...more] = wordsIn(address) ?? []
     if (PROBLEM.test(within)) {
-      const name = nameIn(NAMES.problem, said)
+      const name = more.length > 0 ? null : nameIn(NAMES.problem, said)
       return name && { problem: Number(within), name }
     }
 
-    const [name, period] = [nameIn(NAMES.period, said), Period.fromText(within)]
-    if (name === null || period === null) return null
-    // Nobody comes for the third month in a row in a week.
-    return name === 'three-months' && !('month' in period) ? null : { ...period, name }
+    const period = Period.fromText(within)
+    if (period === null) return null
+    return said === 'happened' ? ofEvent(period, more) : ofUse(period, said, more)
   },
 
   address: (fact: FactAt): string =>
-    'problem' in fact ? `${fact.problem}/${fact.name}` : `${Period.toText(fact)}/${fact.name}`,
+    `${'problem' in fact ? fact.problem : Period.toText(fact)}/${FactAt.behind(fact)}`,
+
+  /** What stands in its address behind the problem or the time, as in `used/terminal`. */
+  behind: (fact: OfUse | OfEvent | FactOfProblem): string => {
+    const more = 'event' in fact ? fact.event : 'way' in fact ? [fact.way] : []
+    const words = [fact.name, ...more].filter((word) => word !== undefined)
+    return words.map(encodeURIComponent).join('/')
+  },
 } as const

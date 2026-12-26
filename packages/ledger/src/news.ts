@@ -1,9 +1,11 @@
-import { Day } from '@reflex/counting'
+import { Day, Period } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Problem } from '@reflex/problems'
+import { Events, type EventsLately } from './events.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import { Problems } from './problems.ts'
+import { Projects, type WaysLately } from './projects.ts'
 import { Rates, type Rate } from './rates.ts'
 import { Repairs, type Happened, type ProblemNow } from './repairs.ts'
 import { Runs } from './runs.ts'
@@ -52,6 +54,9 @@ export type ProductWhole = {
   /** What nobody is asked to repair: a person chose so, or it is an error of its user. */
   readonly onlyCounted: ProblemsInState
   readonly usedOverTime: UsedOverTime
+  /** Null where projects are not counted by their way in, or no month was seen whole. */
+  readonly ways: WaysLately | null
+  readonly events: EventsLately
 }
 
 /** All that is known of one problem. */
@@ -84,13 +89,33 @@ const stateOf = (kept: TaskKept | null, isAlive: boolean): ProblemState | null =
 
 const MONTH = 30 * 86_400_000
 
+/** How many events the page of a product has room for. */
+const MOST_EVENTS = 60
+
 const costOf = ({ rate: { errors, during } }: Candidate): number => errors / during
 
 export const News = {
-  in: (sql: Sql, vocabulary: Vocabulary, { used, overTime }: ReturnType<typeof Users.in>) => {
+  in: (sql: Sql, vocabulary: Vocabulary, users: ReturnType<typeof Users.in>) => {
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
+    const [events, projects] = [
+      Events.in(sql, vocabulary.events),
+      Projects.in(sql, vocabulary.ways),
+    ]
+
+    /** The ways in of the last month, or null when nobody can tell. */
+    const waysLately = (now: number): WaysLately | null => {
+      const month = Day.month(Day.of(new Date(now))) - 1
+      const isTold = Object.keys(vocabulary.ways).length > 0 && vocabulary.users === 'projects'
+      if (!isTold || !users.isWhole({ month }, now)) return null
+
+      const before = users.isWhole({ month: month - 1 }, now) ? projects.byWay(month - 1) : []
+      const ways = projects
+        .byWay(month)
+        .map((one, nth) => ({ ...one, before: before[nth]?.projects ?? null }))
+      return { month, ways }
+    }
 
     /** Every problem that was not proven before this moment. */
     const candidates = (since: number, now: number): Candidate[] =>
@@ -162,7 +187,7 @@ export const News = {
       },
       whys: whys.since(since, most),
       trusts: trusts(),
-      used: used({ month: Day.month(Day.of(new Date(now))) - 1 }, vocabulary.users, now),
+      used: users.used(Period.overBefore(Day.of(new Date(now))).month, vocabulary.users, now),
     })
 
     return {
@@ -173,7 +198,13 @@ export const News = {
         return {
           news: newsOf(standing, since, now, most),
           onlyCounted: standing('only counted'),
-          usedOverTime: overTime(vocabulary.users, now),
+          usedOverTime: users.overTime(vocabulary.users, now),
+          ways: waysLately(now),
+          events: events.lately(
+            (period) => users.isWhole(period, now),
+            Day.of(new Date(now)),
+            MOST_EVENTS,
+          ),
         }
       },
 

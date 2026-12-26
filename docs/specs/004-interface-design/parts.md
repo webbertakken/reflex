@@ -170,6 +170,10 @@ A part is designed when each of these is answered, or left out because it does n
 - **Address**: a fact of a problem is `product/number/name`, such as `harbour/51/errors`.
   One of who used a product is `product/time/name`, such as `harbour/2026-11/came-back`.
   That time is a month, a week as in `2026-W48`, or a day as in `2026-11-30`.
+  One of a way in has its name behind it, such as `harbour/2026-11/used/terminal` and `harbour/2026-11/folders/action`.
+  How often an event happened is `product/time/happened` with its words, such as
+  `harbour/2026-11/happened/build/end/badly`.
+  Pressed, that says how often a person, a pipeline and an agent did it.
 - **States**: pressed, it says how it was counted, in place, and offers **Find out why**.
   Within what is pressed as a whole it is only a word in bold.
   Asked, it says so until the answer is there: "Asked 9 hours ago. It waits for an agent."

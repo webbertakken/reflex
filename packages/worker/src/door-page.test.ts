@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { Ledger } from '@reflex/ledger'
+import { Ledger, type FactAt } from '@reflex/ledger'
 import { memory } from '@reflex/ledger/memory'
 import type { Act } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
@@ -394,6 +394,21 @@ describe('a fact at its address', () => {
 
     const [, text] = await ask('/harbour/1/errors?zone=Asia/Tokyo', { headers: key })
     expect(text).toContain('- said: "It was moved." by mender-1, 19:00\n')
+  })
+
+  it('is asked of its product in the words that its makers wrote', async () => {
+    const asked: FactAt[] = []
+    const fact = async (at: FactAt) => {
+      asked.push(at)
+      return null
+    }
+    const { ask, put } = open({ broken: { fact } })
+    await put(vocabulary)
+
+    await ask('/harbour/2026-11/happened/sign%20in/ask%2Fagain', { headers: key })
+    expect(asked).toEqual([
+      { month: 2026 * 12 + 10, name: 'happened', event: ['sign in', 'ask/again'] },
+    ])
   })
 
   it('is only ever read or decided on', async () => {

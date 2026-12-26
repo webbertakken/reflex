@@ -1,13 +1,13 @@
 import { Day, type Period } from '@reflex/counting'
 import { Message, Vocabulary, type Message as Told, type Place } from '@reflex/messages'
 import type { Act, Task } from '@reflex/tasks'
-import { Events, type EventsOfDay } from './events.ts'
+import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
 import { News, type ProblemWhole, type ProductWhole } from './news.ts'
 import { Problems } from './problems.ts'
-import { Projects, type CameBy } from './projects.ts'
+import { Projects } from './projects.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
 import { Runs, type ByCause, type Span } from './runs.ts'
 import { Schema } from './schema.ts'
@@ -31,7 +31,11 @@ export type Counted = {
 
 /** What is kept of a product with this vocabulary, since the moment at which that began. */
 const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: number) => {
-  const [versions, runs, events] = [Versions.in(sql), Runs.in(sql), Events.in(sql)]
+  const [versions, runs, events] = [
+    Versions.in(sql),
+    Runs.in(sql),
+    Events.in(sql, vocabulary.events),
+  ]
   const [visitors, projects, users] = [
     Visitors.in(sql),
     Projects.in(sql, vocabulary.ways),
@@ -129,11 +133,6 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     trust: repairs.trust,
 
     runs: (place: Place, span: Span): ByCause => runs.during(place, span),
-
-    events: (days: { readonly from: Day; readonly to: Day }): EventsOfDay[] => events.during(days),
-
-    /** How many projects and folders each way in brought in a month. */
-    waysIn: (month: number): CameBy[] => projects.byWay(month),
 
     /** All that the page of the product tells, with at most so many problems in each state. */
     product: (now: number, most: number): ProductWhole => news.product(now, most),

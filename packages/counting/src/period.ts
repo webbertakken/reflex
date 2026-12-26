@@ -44,6 +44,15 @@ export const Period = {
     return 'week' in period ? { week: period.week - many } : { month: period.month - many }
   },
 
+  /** The last month, the last week and the last day that were over when this one began. */
+  overBefore: (
+    day: Day,
+  ): { readonly month: Period; readonly week: Period; readonly day: Period } => ({
+    month: { month: Day.month(day) - 1 },
+    week: { week: Day.week(day) - 1 },
+    day: { day: day - 1 },
+  }),
+
   /** As in `2026-12-26`, `2026-W52` and `2026-12`. */
   toText: (period: Period): string => {
     if ('day' in period) return Day.toText(period.day)

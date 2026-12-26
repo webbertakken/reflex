@@ -15,17 +15,17 @@ const IN_THE_CHART = 4
 /** How many things each part shows: docs/specs/004-interface-design/pages.md, "The page of a product". */
 const MOST = { Decide: 12, Check: 6, Look: 12 } as const
 
-/** Who used it in one kind of time, the newest first. */
-export type UsageTable = {
+/** What stands before a row or above a column, and the time that its facts are of, as in `2026-11`. */
+export type Head = { readonly name: string; readonly at?: string }
+
+/** Numbers of a product, of which each row or each column is of one time. */
+export type Table = {
   readonly name: string
   /** What stands above each number. */
-  readonly heads: readonly string[]
-  readonly rows: readonly {
-    readonly name: string
-    /** Where the facts of this time are, as in `2026-11`. */
-    readonly at: string
-    readonly counts: readonly Wording[]
-  }[]
+  readonly heads: readonly Head[]
+  readonly rows: readonly (Head & { readonly counts: readonly Wording[] })[]
+  /** How many more rows there are, or null when these are all. */
+  readonly more: Wording | null
 }
 
 /** A month of the chart: docs/specs/004-interface-design/parts.md, "The months". */
@@ -53,7 +53,7 @@ export type ProductPage = {
   /** What needs a person, what goes on without one, and what is only counted. */
   readonly parts: readonly Part[]
   /** Those that have something in them. */
-  readonly tables: readonly UsageTable[]
+  readonly tables: readonly Table[]
   /** The oldest first. Empty while one month alone would have nothing to be compared with. */
   readonly chart: readonly MonthColumn[]
 }
@@ -76,20 +76,76 @@ const headline = ([last, before]: readonly UsedIn[], who: Who, now: number): Wor
 
 const HEADS = { projects: 'Projects', visitors: 'Visitors', visits: 'Visits' } as const
 
-const tableOf = (name: string, used: readonly UsedIn[], who: Who, now: number): UsageTable[] => {
+const timeOf = (period: Period, now: number): Head => ({
+  name: capital(Times.name(period, now).replace('the ', '')),
+  at: Period.toText(period),
+})
+
+const tableOf = (name: string, used: readonly UsedIn[], who: Who, now: number): Table[] => {
   // Visits tell nothing else, and only months can come in a row.
   const more = ['New', 'Came back', ...(name === 'By the month' ? ['Three months in a row'] : [])]
-  const heads = [HEADS[who], ...(who === 'visits' ? [] : more)]
+  const heads = [HEADS[who], ...(who === 'visits' ? [] : more)].map((head) => ({ name: head }))
   const rows = used.map((one) => {
     const { by, fresh, cameBack, threeMonths } = usageIn(one, who)
     return {
-      name: capital(Times.name(one.period, now).replace('the ', '')),
-      at: Period.toText(one.period),
+      ...timeOf(one.period, now),
       // The unit stands above them all.
       counts: [by.slice(0, 1), fresh, cameBack, threeMonths].slice(0, heads.length),
     }
   })
-  return rows.length === 0 ? [] : [{ name, heads, rows }]
+  return rows.length === 0 ? [] : [{ name, heads, rows, more: null }]
+}
+
+/** A number that has its unit above it, or that nobody knows. */
+const bare = (its: { name: 'used' | 'folders'; way?: string }, value: number | null): Wording =>
+  value === null
+    ? say`not known`
+    : say`${Fact.part(its, `about ${Count.inDigits(Math.round(value))}`)}`
+
+const waysIn = (lately: ProductWhole['ways'], now: number): Table[] => {
+  if (lately === null) return []
+
+  const [last, theOneBefore] = [
+    timeOf({ month: lately.month }, now),
+    timeOf({ month: lately.month - 1 }, now),
+  ]
+  return [
+    {
+      name: 'Projects by way in',
+      heads: [last, theOneBefore, { ...last, name: 'Folders' }],
+      rows: lately.ways.map(({ way, projects, before, folders }) => {
+        const by = way === null ? {} : { way }
+        return {
+          name: way ?? 'All together',
+          counts: [
+            bare({ name: 'used', ...by }, projects),
+            bare({ name: 'used', ...by }, before),
+            bare({ name: 'folders', ...by }, folders),
+          ],
+        }
+      }),
+      more: null,
+    },
+  ]
+}
+
+const happened = ({ periods, all, first }: ProductWhole['events'], now: number): Table[] => {
+  if (all === 0) return []
+
+  const more = all - first.length
+  return [
+    {
+      name: 'What happened',
+      heads: periods.map((period) => timeOf(period, now)),
+      rows: first.map(({ event, counts }) => ({
+        name: event.join(' '),
+        counts: counts.map(
+          (count) => say`${Fact.part({ name: 'happened', event }, Count.inDigits(count))}`,
+        ),
+      })),
+      more: more === 0 ? null : say`${Count.of(more, 'other event')} happened less often.`,
+    },
+  ]
 }
 
 const alone = (name: 'new' | 'three-months', value: number, who: Who): string =>
@@ -142,6 +198,8 @@ export const ProductPage = {
       tables: [
         ...tableOf('By the month', months, users, clock.now),
         ...tableOf('By the week', weeks, users, clock.now),
+        ...waysIn(whole.ways, clock.now),
+        ...happened(whole.events, clock.now),
         ...tableOf('By the day', days, users, clock.now),
       ],
       chart:

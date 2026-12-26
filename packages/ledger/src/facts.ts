@@ -1,8 +1,11 @@
 import type { Vocabulary } from '@reflex/messages'
 import { Task, type Act } from '@reflex/tasks'
-import type { FactAt, FactOfUse, FactOfProblem } from './fact-at.ts'
+import { Events } from './events.ts'
+import type { FactAt, FactOfEvent, FactOfProblem, FactOfUse } from './fact-at.ts'
+import { Projects } from './projects.ts'
 import { Rates } from './rates.ts'
 import { Repairs, type Done, type Refused } from './repairs.ts'
+import type { ByCause } from './runs.ts'
 import type { Sql } from './sql.ts'
 import type { Users } from './users.ts'
 import { Whys, type AboutProblem, type WhyNow } from './whys.ts'
@@ -10,8 +13,10 @@ import { Whys, type AboutProblem, type WhyNow } from './whys.ts'
 /** A fact as it is now, and what somebody asked there last. */
 export type FactNow = (
   | { readonly fact: FactOfProblem; readonly about: AboutProblem }
-  | { readonly fact: FactOfUse; readonly about: null }
+  | { readonly fact: FactOfUse | FactOfEvent; readonly about: null }
 ) & {
+  /** Who did what happened. Null for every other fact, and once it is on no list any more. */
+  readonly by: ByCause | null
   readonly users: Vocabulary['users']
   /** What it says, or what it said last when it is not counted any more. */
   readonly value: number
@@ -25,8 +30,12 @@ const DONE: Done = { done: true }
 
 /** What a page tells of a product as a number, each by its address. */
 export const Facts = {
-  in: (sql: Sql, vocabulary: Vocabulary, { used }: ReturnType<typeof Users.in>) => {
+  in: (sql: Sql, vocabulary: Vocabulary, { used, isWhole }: ReturnType<typeof Users.in>) => {
     const [repairs, whys] = [Repairs.in(sql, vocabulary), Whys.in(sql, vocabulary)]
+    const [events, projects] = [
+      Events.in(sql, vocabulary.events),
+      Projects.in(sql, vocabulary.ways),
+    ]
 
     const ofProblem = ({ problem: number, name }: FactOfProblem, now: number): number | null => {
       const problem = repairs.find(number)
@@ -43,13 +52,32 @@ export const Facts = {
       return errors > 0 ? errors / during : null
     }
 
+    /** What came by a way in, or null for what is none. */
+    const byWay = ({ name, way }: FactOfUse, month: number): number | null => {
+      const came = projects.byWay(month).find((one) => one.way === (way ?? null))
+      return (name === 'used' ? came?.projects : came?.folders) ?? null
+    }
+
     const ofUse = (fact: FactOfUse, now: number): number | null => {
+      if (fact.way !== undefined || fact.name === 'folders') {
+        const isCounted = vocabulary.users === 'projects' && 'month' in fact && isWhole(fact, now)
+        return isCounted ? byWay(fact, fact.month) : null
+      }
+
       const { by, fresh, cameBack, threeMonths } = used(fact, vocabulary.users, now) ?? NOTHING
       return { used: by, new: fresh, 'came-back': cameBack, 'three-months': threeMonths }[fact.name]
     }
 
-    const valueOf = (fact: FactAt, now: number): number | null =>
-      'problem' in fact ? ofProblem(fact, now) : ofUse(fact, now)
+    const causesOf = (fact: FactOfEvent, now: number): ByCause | null =>
+      events.isKnown(fact.event) && isWhole(fact, now) ? events.during(fact)(fact.event) : null
+
+    const valueOf = (fact: FactAt, now: number): number | null => {
+      if ('problem' in fact) return ofProblem(fact, now)
+      if (!('event' in fact)) return ofUse(fact, now)
+
+      const by = causesOf(fact, now)
+      return by && Events.many(by)
+    }
 
     return {
       /** A fact by its address, or null when the product tells of no such thing. */
@@ -59,7 +87,8 @@ export const Facts = {
         if (value === undefined) return null
 
         const { users } = vocabulary
-        const said = { users, value, isCounted: counted !== null, why }
+        const by = 'event' in fact ? causesOf(fact, now) : null
+        const said = { users, value, isCounted: counted !== null, by, why }
         return 'problem' in fact
           ? { fact, about: whys.aboutProblem(fact.problem), ...said }
           : { fact, about: null, ...said }

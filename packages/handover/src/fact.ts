@@ -1,6 +1,7 @@
-import type { FactAt, FactOfProblem, FactOfUse, News } from '@reflex/ledger'
+import { FactAt, type News } from '@reflex/ledger'
 import { Count } from './count.ts'
 import { Often } from './often.ts'
+import type { Part } from './wording.ts'
 
 /** How each fact is counted: docs/specs/004-interface-design/parts.md, "A fact". */
 const HOW = {
@@ -23,13 +24,17 @@ const HOW = {
   new: 'Visitors who were never here before, by what their own browser knows; and projects that were not seen in the month before.',
   'came-back': 'The share of those of the month, week or day before who came again in this one.',
   'three-months': 'Those who came in this month and in each of the two before it.',
+  folders:
+    'The places in projects that it was run on, such as one package of several. Worked out from the numbers that they share, so it is about right.',
+  happened:
+    'How often the product told it in this time, which is in UTC. What a test does is not counted.',
 } as const
 
 /** What can be pressed: each number of a sentence says what it counts. */
 export type FactName = keyof typeof HOW
 
 /** What can be asked after, for it has an address. */
-type Asked = FactOfProblem['name'] | FactOfUse['name']
+type Asked = FactAt['name']
 
 type Who = News['users']
 
@@ -60,6 +65,8 @@ const SAYS: Readonly<Record<Asked, (value: number, who: Who) => string>> = {
   // A share that is worked out can be a little more than all of them.
   'came-back': (value) => `${Math.round(100 * Math.min(Math.max(value, 0), 1))} %`,
   'three-months': users,
+  folders: (value) => `about ${Count.of(Math.round(value), 'folder')}`,
+  happened: (value) => Count.of(value, 'time'),
 }
 
 export const Fact = {
@@ -69,6 +76,14 @@ export const Fact = {
   hasAddress: (name: FactName): name is Asked => name in SAYS,
 
   how: (name: FactName): string => HOW[name],
+
+  /** A fact within a sentence, for whoever asks after it to find that one alone. */
+  part: (fact: Parameters<typeof FactAt.behind>[0], text: string): Part => ({
+    is: 'fact',
+    text,
+    fact: fact.name,
+    at: FactAt.behind(fact),
+  }),
 
   /** What a fact says, alone. */
   says: ({ name }: Pick<FactAt, 'name'>, value: number, who: Who): string => SAYS[name](value, who),

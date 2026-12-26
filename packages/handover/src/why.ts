@@ -7,7 +7,7 @@ import {
 } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Fact } from './fact.ts'
-import { fact, Handover } from './handover.ts'
+import { Handover } from './handover.ts'
 import { Times } from './times.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
@@ -25,16 +25,19 @@ const ofUse = (its: Part, within: string): Readonly<Record<FactOfUse['name'], Wo
   new: say`Why ${its} for the first time ${within}?`,
   'came-back': say`Why did ${its} come back ${within}?`,
   'three-months': say`Why ${its} for the third month in a row ${within}?`,
+  folders: say`Why ${its} ${within}?`,
 })
 
 /** What somebody asked at a fact, in words: docs/specs/004-interface-design/parts.md, "A why". */
 export const Why = {
   /** As in `Why 188 errors?`, with what the fact said when somebody asked. */
   asks: ({ fact: at, value }: WhyNow, who: News['users'], clock: Clock): Wording => {
-    const its = fact(at.name, Fact.says(at, value, who))
-    return 'problem' in at
-      ? ofProblem(its, value)[at.name]
-      : ofUse(its, Times.within(at, clock.now))[at.name]
+    const its = Fact.part(at, Fact.says(at, value, who))
+    if ('problem' in at) return ofProblem(its, value)[at.name]
+
+    const within = Times.within(at, clock.now)
+    if ('event' in at) return say`Why did "${at.event.join(' ')}" happen ${its} ${within}?`
+    return ofUse(its, at.way === undefined ? within : `by ${at.way} ${within}`)[at.name]
   },
 
   /** Since when it is asked, and what the fact said then unless it says the same now. */

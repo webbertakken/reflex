@@ -4,7 +4,7 @@ import type { FirstPage } from './first-page.ts'
 import { InHand, type Said } from './in-hand.ts'
 import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
-import type { ProductPage } from './product-page.ts'
+import type { Head, ProductPage } from './product-page.ts'
 import type { Thing } from './thing.ts'
 import { Wording } from './wording.ts'
 
@@ -47,6 +47,9 @@ const partIn = ({ name, things, more }: Part): string[] => [
   '',
 ]
 
+/** A time has its name behind it as an address has it, for whoever asks after a fact of it. */
+const headIn = ({ name, at }: Head): string => (at === undefined ? name : `${name}, ${at}`)
+
 const section = (name: string, lines: readonly string[]): readonly string[] =>
   lines.length === 0 ? [] : [`## ${name}`, '', ...lines, '']
 
@@ -82,14 +85,12 @@ export const PageText = {
       ...(needs === null ? [] : [`- ${text(needs)}`]),
       '',
       ...parts.flatMap(partIn),
-      ...tables.flatMap(({ name, heads, rows }) =>
+      ...tables.flatMap(({ name, heads, rows, more }) =>
         section(name, [
-          `| ${['Time', ...heads].join(' | ')} |`,
+          `| ${['', ...heads.map(headIn)].join(' | ')} |`,
           `| ${['---', ...heads.map(() => '---')].join(' | ')} |`,
-          ...rows.map(
-            ({ name: time, at, counts }) =>
-              `| ${[`${time}, ${at}`, ...counts.map(text)].join(' | ')} |`,
-          ),
+          ...rows.map((row) => `| ${[headIn(row), ...row.counts.map(text)].join(' | ')} |`),
+          ...(more === null ? [] : ['', text(more)]),
         ]),
       ),
     ].join('\n'),

@@ -6,7 +6,6 @@ import type { Sql } from './sql.ts'
 
 const at = (moment: string) => Date.parse(`${moment}Z`)
 const month = (text: string) => Day.month(Day.of(new Date(`${text}-01`)))
-const day = (text: string) => Day.of(new Date(text))
 
 const vocabulary = {
   users: 'visitors',
@@ -173,25 +172,6 @@ describe('runs', () => {
   })
 })
 
-describe('events', () => {
-  it('are counted by day and by who did them', () => {
-    const ledger = open()
-    const ticket = ['page', 'open', 'ticket']
-    ledger.tell({ ...visit, events: [ticket, ['page', 'close'], ticket] }, '2026-12-25T23:59')
-    ledger.tell({ ...visit, events: [ticket] }, '2026-12-26T00:00')
-    ledger.tell({ ...visit, by: 'agent', events: [ticket] }, '2026-12-26T00:01')
-
-    const nobody = { person: 0, pipeline: 0, agent: 0, test: 0 }
-
-    expect(ledger.events({ from: day('2026-12-25'), to: day('2026-12-26') })).toEqual([
-      { day: day('2026-12-25'), event: ['page', 'close'], ...nobody, person: 1 },
-      { day: day('2026-12-25'), event: ticket, ...nobody, person: 2 },
-      { day: day('2026-12-26'), event: ticket, ...nobody, person: 1, agent: 1 },
-    ])
-    expect(ledger.events({ from: day('2026-12-26'), to: day('2026-12-26') })).toHaveLength(1)
-  })
-})
-
 describe('who used a product in a month', () => {
   it('is told by the words of its visitors, of whom a test is none', () => {
     const ledger = open()
@@ -282,34 +262,6 @@ describe('who used a product in a month', () => {
       threeMonths: 0,
     })
     expect(ledger.used({ month: month('2026-12') }, later)?.cameBack).toBeNull()
-  })
-
-  it('counts a project once for each way in, and once for all of them, and its folders beside it', () => {
-    const ledger = open({ ...vocabulary, users: 'projects' })
-    const use = (way: string, project: object) =>
-      ledger.tell({ ...run, project: { ...project, way } }, '2026-11-10T10:00')
-    use('action', { number: 1, folders: [11, 12] })
-    use('terminal', { number: 1, folders: [12, 13] })
-    use('action', { number: 2 })
-    const inAll = (counted: string) =>
-      ledger
-        .waysIn(month(counted))
-        .map(({ way, projects, folders }) => [
-          way,
-          Math.round(projects ?? 0),
-          Math.round(folders ?? 0),
-        ])
-
-    expect(inAll('2026-11')).toEqual([
-      [null, 2, 3],
-      ['terminal', 1, 2],
-      ['action', 2, 2],
-    ])
-    expect(inAll('2026-10')).toEqual([
-      [null, 0, 0],
-      ['terminal', 0, 0],
-      ['action', 0, 0],
-    ])
   })
 
   it('is only how many visits people made, for a product that counts no more', () => {

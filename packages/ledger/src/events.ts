@@ -1,48 +1,93 @@
-import type { Day, ProductEvent } from '@reflex/counting'
+import { Period, ProductEvent, type Day, type EventList } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
 import { byCause, countsIn, type ByCause } from './runs.ts'
-import { Column, type Sql } from './sql.ts'
+import type { Sql } from './sql.ts'
 
-/** How often an event happened on one day. */
-export type EventsOfDay = ByCause & { readonly day: Day; readonly event: ProductEvent }
+/** How often an event happened in each of some times, whoever did it, but for a test. */
+export type EventCounted = { readonly event: ProductEvent; readonly counts: readonly number[] }
 
+/** What happened in the last two times that are whole, the newest first. */
+export type EventsLately = {
+  readonly periods: readonly Period[]
+  /** How many different events happened. */
+  readonly all: number
+  /** The most frequent of them, in the order of the vocabulary. */
+  readonly first: readonly EventCounted[]
+}
+
+const NEVER: ByCause = { person: 0, pipeline: 0, agent: 0, test: 0 }
+
+const keyOf = (event: ProductEvent): string => JSON.stringify(event)
+
+const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
+
+/** How often something was done, whoever did it. A test does things on purpose. */
+const many = ({ person, pipeline, agent }: ByCause): number => person + pipeline + agent
+
+/** The last two months that are whole, or weeks, or days: the longest of which there are two. */
+const lastTwo = (isWhole: (period: Period) => boolean, today: Day): readonly Period[] => {
+  const { month, week, day } = Period.overBefore(today)
+  const pairs = [month, week, day].map((last) => [last, Period.before(last)])
+  return pairs.find((pair) => pair.every(isWhole)) ?? [day].filter(isWhole)
+}
+
+/** The events of a product with this list of them. */
 export const Events = {
-  in: (sql: Sql) => ({
-    /** Adds events to the counts of a day: one row for each that differs, however many came. */
-    add: (events: readonly ProductEvent[], cause: Cause, day: Day): void => {
-      if (events.length === 0) return
+  in: (sql: Sql, list: EventList) => {
+    const all = ProductEvent.all(list)
 
-      sql.run(
-        `INSERT INTO events (day, category, action, type, person, pipeline, agent, test)
-        SELECT ?1, value ->> 0, value ->> 1, coalesce(value ->> 2, ''),
-          count(*) * ?3, count(*) * ?4, count(*) * ?5, count(*) * ?6
-        FROM json_each(?2)
-        GROUP BY 2, 3, 4
-        ON CONFLICT DO UPDATE SET person = person + excluded.person,
-          pipeline = pipeline + excluded.pipeline, agent = agent + excluded.agent,
-          test = test + excluded.test`,
-        day,
-        JSON.stringify(events),
-        ...byCause(cause, 1),
+    /** Answers how often an event happened in a time, by who did it. */
+    const during = (period: Period): ((event: ProductEvent) => ByCause) => {
+      const { from, to } = Period.days(period)
+      const rows = sql.run(
+        `SELECT CASE type WHEN '' THEN json_array(category, action)
+            ELSE json_array(category, action, type) END AS event,
+          sum(person) AS person, sum(pipeline) AS pipeline, sum(agent) AS agent, sum(test) AS test
+        FROM events WHERE day >= ? AND day < ? GROUP BY category, action, type`,
+        from,
+        to,
       )
-    },
+      const counts = new Map(rows.map((row) => [row['event'], countsIn(row)]))
+      return (event) => counts.get(keyOf(event)) ?? NEVER
+    }
 
-    /** The events from the one day up to and with the other. */
-    during: ({ from, to }: { readonly from: Day; readonly to: Day }): EventsOfDay[] =>
-      sql
-        .run(
-          `SELECT * FROM events WHERE day BETWEEN ? AND ? ORDER BY day, category, action, type`,
-          from,
-          to,
+    return {
+      during,
+
+      isKnown: ProductEvent.among(list),
+
+      /** What happened lately, with at most so many events. */
+      lately: (isWhole: (period: Period) => boolean, today: Day, most: number): EventsLately => {
+        const periods = lastTwo(isWhole, today)
+        const countsOf = periods.map(during)
+        const told = all
+          .map((event) => ({ event, counts: countsOf.map((counts) => many(counts(event))) }))
+          .filter(({ counts }) => sumOf(counts) > 0)
+        const frequent = new Set(
+          told.toSorted((one, other) => sumOf(other.counts) - sumOf(one.counts)).slice(0, most),
         )
-        .map((row) => {
-          const type = Column.text(row, 'type')
-          const event = [Column.text(row, 'category'), Column.text(row, 'action')] as const
-          return {
-            day: Column.number(row, 'day'),
-            event: type === '' ? event : [...event, type],
-            ...countsIn(row),
-          }
-        }),
-  }),
+        return { periods, all: told.length, first: told.filter((one) => frequent.has(one)) }
+      },
+
+      /** Adds events to the counts of a day: one row for each that differs, however many came. */
+      add: (events: readonly ProductEvent[], cause: Cause, day: Day): void => {
+        if (events.length === 0) return
+
+        sql.run(
+          `INSERT INTO events (day, category, action, type, person, pipeline, agent, test)
+          SELECT ?1, value ->> 0, value ->> 1, coalesce(value ->> 2, ''),
+            count(*) * ?3, count(*) * ?4, count(*) * ?5, count(*) * ?6
+          FROM json_each(?2)
+          GROUP BY 2, 3, 4
+          ON CONFLICT DO UPDATE SET person = person + excluded.person,
+            pipeline = pipeline + excluded.pipeline, agent = agent + excluded.agent,
+            test = test + excluded.test`,
+          day,
+          JSON.stringify(events),
+          ...byCause(cause, 1),
+        )
+      },
+    }
+  },
+  many,
 } as const

@@ -36,20 +36,20 @@ describe('the page of a product', () => {
 
 ## By the month
 
-| Time | Visitors | New | Came back | Three months in a row |
+|  | Visitors | New | Came back | Three months in a row |
 | --- | --- | --- | --- | --- |
 | November, 2026-11 | 1,000 | 400 | 50 % | 200 |
 | October, 2026-10 | 900 | 400 | not known | not known |
 
 ## By the week
 
-| Time | Visitors | New | Came back |
+|  | Visitors | New | Came back |
 | --- | --- | --- | --- |
 | Week of 23 November, 2026-W48 | 90 | 30 | 61 % |
 
 ## By the day
 
-| Time | Visitors | New | Came back |
+|  | Visitors | New | Came back |
 | --- | --- | --- | --- |
 | 30 November, 2026-11-30 | 9 | 3 | not known |
 `)
@@ -76,7 +76,9 @@ describe('the page of a product', () => {
     const page = pageOf({ months: [month(0, nothing), month(1, nothing)] }, { users: 'visits' })
 
     expect(saysOf(page)).toBe('1,000 visits came in November.')
-    expect(page.tables).toMatchObject([{ heads: ['Visits'], rows: [{ counts: [{}] }, {}] }])
+    expect(page.tables).toMatchObject([
+      { heads: [{ name: 'Visits' }], rows: [{ counts: [{}] }, {}] },
+    ])
     expect(page.tables[0]?.rows[0]?.counts).toHaveLength(1)
   })
 
@@ -146,6 +148,78 @@ describe('the problems on the page of a product', () => {
     const { needs, parts } = pageOf()
 
     expect([needs, parts]).toEqual([null, []])
+  })
+})
+
+describe('what happened, on the page of a product', () => {
+  const whole = {
+    ...wholeOf({ users: 'projects' }, { months: [month(0)] }),
+    ways: {
+      month: november,
+      ways: [
+        { way: null, projects: 1203.6, before: 960.4, folders: 2020 },
+        { way: 'terminal', projects: 400, before: null, folders: 12 },
+      ],
+    },
+    events: {
+      periods: [{ month: november }, { month: november - 1 }],
+      all: 5,
+      first: [
+        { event: ['build', 'start'], counts: [1200, 900] },
+        { event: ['build', 'end', 'badly'], counts: [30, 0] },
+      ],
+    },
+  } as const satisfies ProductWhole
+  const page = ProductPage.of('harbour', whole, clock)
+
+  it('is told to an agent beside the projects of each way in', () => {
+    expect(PageText.ofProduct(page)).toContain(`## Projects by way in
+
+|  | November, 2026-11 | October, 2026-10 | Folders, 2026-11 |
+| --- | --- | --- | --- |
+| All together | about 1,204 | about 960 | about 2,020 |
+| terminal | about 400 | not known | about 12 |
+
+## What happened
+
+|  | November, 2026-11 | October, 2026-10 |
+| --- | --- | --- |
+| build start | 1,200 | 900 |
+| build end badly | 30 | 0 |
+
+3 other events happened less often.
+`)
+  })
+
+  it('leads from each number to its own fact', () => {
+    const at = page.tables
+      .slice(1)
+      .flatMap(({ rows }) =>
+        rows.flatMap(({ counts }) =>
+          counts.flatMap(([count]) => (count?.is === 'fact' ? [count.at] : [])),
+        ),
+      )
+
+    expect(at).toEqual(
+      [
+        ['used', 'used', 'folders'],
+        ['used/terminal', 'folders/terminal'],
+        ['happened/build/start', 'happened/build/start'],
+        ['happened/build/end/badly', 'happened/build/end/badly'],
+      ].flat(),
+    )
+  })
+
+  it('says of one other event that it is one, and nothing where nothing happened', () => {
+    const [first] = whole.events.first
+    const moreOf = (events: ProductWhole['events']) =>
+      ProductPage.of('harbour', { ...whole, events }, clock)
+        .tables.filter(({ name }) => name === 'What happened')
+        .map(({ more }) => more && Wording.text(more))
+
+    expect(moreOf({ ...whole.events, all: 3 })).toEqual(['1 other event happened less often.'])
+    expect(moreOf({ ...whole.events, all: 1, first: [first] })).toEqual([null])
+    expect(moreOf({ ...whole.events, all: 0, first: [] })).toEqual([])
   })
 })
 
