@@ -1,1 +1,2 @@
 mise exec -- yarn lint-staged
+mise exec -- yarn typecheck
