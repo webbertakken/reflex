@@ -572,6 +572,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@reflex/problems@workspace:packages/problems":
+  version: 0.0.0-use.local
+  resolution: "@reflex/problems@workspace:packages/problems"
+  languageName: unknown
+  linkType: soft
+
 "@rolldown/binding-android-arm-eabi@npm:1.5.1":
   version: 1.5.1
   resolution: "@rolldown/binding-android-arm-eabi@npm:1.5.1"

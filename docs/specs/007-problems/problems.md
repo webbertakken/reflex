@@ -7,6 +7,15 @@
 - Reflex refuses an error that holds any other word, because anybody can send it one without the product.
 - An error in which the product recognises nothing is **unknown**: it tells its step, versions and platform.
 
+## Known sentences
+
+- A product keeps a list of the sentences that it, or a tool it runs, may write in an error.
+- In `can't load [file]` the word in brackets is a **blank**: it says what stood there, and never which one.
+- The product looks for its sentences in the error, and tells the first of its list that is in there.
+  So the list goes by what explains most, for a log often begins with a line that does no harm (default).
+- What is sent is the sentence as it stands in the list, so that anybody can read what leaves a machine.
+- A sentence is found on any line, whatever stands around it, but never inside a longer word (default).
+
 ## Whose an error is
 
 - Every known sentence has an **owner**: the product, or its user.

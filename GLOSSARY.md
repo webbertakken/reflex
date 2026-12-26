@@ -91,6 +91,11 @@ What the product, or a tool that it runs, wrote in an error, as far as the produ
 Nothing else of an error leaves a machine: every other word is blanked first.
 _Avoid_: excerpt, sanitised log
 
+**Blank**:
+What stands in a known sentence for a word of somebody else, such as `[file]`.
+It tells what kind of word stood there, and never which.
+_Avoid_: placeholder, variable, redaction
+
 **Unknown error**:
 An error in which the product recognises nothing; only the step it happened in is told.
 _Avoid_: other, uncategorised
