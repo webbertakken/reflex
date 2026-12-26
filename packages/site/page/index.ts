@@ -31,10 +31,8 @@ const isFromOutside = (): boolean => {
 }
 
 /** Tabs of one site do this one after the other, where the browser knows how. */
-const inTurn = (what: () => Promise<void>): void => {
-  if ('locks' in navigator) void navigator.locks.request(KEY, what)
-  else void what()
-}
+const inTurn = async <Answer>(what: () => Promise<Answer>): Promise<Answer> =>
+  'locks' in navigator ? navigator.locks.request(KEY, what) : what()
 
 /** Calls it whenever the address changes in a page that stays. An older browser has no event for that. */
 const whenItMoves = (then: () => void): void => {
@@ -83,7 +81,7 @@ export const tellReflex = <const Words extends SiteVocabulary>({
       path: () => location.pathname,
       after: (milliseconds, then) => setTimeout(then, milliseconds),
       send,
-      inTurn,
+      inTurn: (what) => void inTurn(what),
     })
   type Started = ReturnType<typeof start>
 
@@ -117,6 +115,18 @@ export const tellReflex = <const Words extends SiteVocabulary>({
     if (document.visibilityState === 'hidden') teller?.leave()
   })
 
+  const isOn = async (): Promise<boolean> => {
+    const answer = await fetch(path)
+    if (!answer.ok) throw new Error(`${path} answered ${answer.status}`)
+    return (await answer.text()) === 'on'
+  }
+
+  /** A browser that keeps no cookie forgets the switch, so it is asked how that stands now. */
+  const turnNow = async (to: 'on' | 'off'): Promise<boolean> => {
+    const { ok } = await fetch(path, { method: 'PUT', body: to })
+    return ok && (await isOn()) === (to === 'on')
+  }
+
   return {
     /** Something that happened, in the words of the vocabulary. */
     event: (...event: EventOf<Words['events']>): void => tell((one) => one.event(...event)),
@@ -124,11 +134,14 @@ export const tellReflex = <const Words extends SiteVocabulary>({
     /** An error that the site caught itself. */
     error: (thrown: unknown): void => tell((one) => one.error(thrown)),
 
-    /** Whether this browser is counted. It asks the server, for no script can read the cookie. */
-    isOn: async (): Promise<boolean> => (await (await fetch(path)).text()) === 'on',
+    /**
+     * Whether this browser is counted. It asks the server, for no script can read the cookie, and
+     * throws when that does not say.
+     */
+    isOn,
 
-    /** The switch. It says whether that was done. */
+    /** The switch. It says whether that was done, and waits for a visit whose answer is under way. */
     turn: async (to: 'on' | 'off'): Promise<boolean> =>
-      (await fetch(path, { method: 'PUT', body: to })).ok,
+      inTurn(() => turnNow(to)).catch(() => false),
   }
 }
