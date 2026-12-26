@@ -10,7 +10,7 @@ import {
 import { dots } from './dots.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
-import { howOf, Sentence } from './sentence.ts'
+import { howOf, Sentence, withBlanks } from './sentence.ts'
 import { styleWith, type Faces } from './style.ts'
 
 /** What a page needs besides what it tells. */
@@ -71,17 +71,7 @@ const whoOf = ({ product, number }: Thing): Html =>
     ${product} ${number !== undefined && html`<span class="id">${number}</span>`}
   </div>`
 
-/** Known words, in which a blank is a box that says what kind of word stood there. */
-const wordsOf = (words: string): Html =>
-  html`<p class="words">
-    ${words
-      .split(/(\[[^\]]+\])/)
-      .map((part, at) =>
-        at % 2 === 0
-          ? part
-          : html`<span class="blank"><span class="vh">blank, </span>${part.slice(1, -1)}</span>`,
-      )}
-  </p>`
+const wordsOf = (words: string): Html => html`<p class="words">${withBlanks(words)}</p>`
 
 const saidOf = ({ words, by, at }: NonNullable<Thing['said']>): Html =>
   html`<p class="said">
@@ -229,6 +219,7 @@ export const PageHtml = {
           <title>${Wording.text(headline)} Reflex</title>
           <link rel="icon" href="${ICON}" />
           <link rel="preload" href="${files.sentences}" as="font" type="font/woff2" crossorigin />
+          <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
           <style>${{ html: styleWith(files) }}</style>
           <script type="module" src="${files.script}"></script>
         </head>

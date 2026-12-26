@@ -9,7 +9,7 @@
 - A core maintainer puts a problem on the queue with one press on its page.
 - A kind of repair that earned it goes there by itself: [trust](#trust).
 - No agent puts one there (default).
-- They can take it back until an agent has it.
+- They can take it back until an agent has it, or once that gave no sign for an hour.
 - Whoever listens is told by webhook.
 
 ## Off the queue
@@ -45,5 +45,6 @@
   A day is any 24 hours, so no night brings more than three (default).
 - A repair of that kind that does not hold takes the yes back, and the counting begins again (default).
 - A person can take the yes back, or give it after a no, at any time (default).
+  Undo makes the question stand again.
 - An unknown error has no kind, so it always waits for a person (default).
 - What went by itself stands on the page like everything else, and says that it did.

@@ -46,4 +46,5 @@
 ## How fast
 
 - The first page is one document of at most 50 KB, readable without any script (default).
+- Its typefaces and its script are files of their own, which a browser asks for once.
 - It answers within 100 ms at the server, and a press answers within 100 ms on the screen (default).

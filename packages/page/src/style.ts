@@ -69,6 +69,8 @@ h3 { font-size: 23px; font-weight: 600; line-height: 1.28; letter-spacing: -.012
 .thing { border-top: 1px solid var(--line) }
 .thing summary { padding: 12px 0; align-items: start; min-height: 66px }
 .thing summary:hover h3 { text-decoration: underline 1.5px; text-underline-offset: 5px; text-decoration-color: var(--faint) }
+.thing summary:focus-visible { outline: none }
+.thing summary:focus-visible h3 { width: fit-content; outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 3px }
 .thing h3 .mark { margin-right: 10px; vertical-align: -1px }
 .who { font-weight: 600; padding-top: 3px; overflow-wrap: anywhere }
 .who .id { display: block; font-weight: 400; font-size: 14px; color: var(--faint) }
@@ -82,9 +84,10 @@ h3 { font-size: 23px; font-weight: 600; line-height: 1.28; letter-spacing: -.012
 .body > * { grid-column: 2; margin-bottom: 8px }
 .body > .chart { position: absolute; top: 12px; right: 0; width: 420px }
 .words { color: var(--quiet); overflow-wrap: anywhere }
-.blank { color: var(--key); border: 1px dashed; border-radius: 5px; padding: 1px 7px }
+.blank { font: 400 .86em var(--mono); color: var(--key); border: 1px dashed; border-radius: 5px; padding: 1px 7px }
 .said { display: flex; gap: 12px; align-items: baseline; color: var(--ink) }
 .said .mark { transform: translateY(3px) }
+.words .blank { font-size: 1em }
 q { quotes: "\\201C" "\\201D"; overflow-wrap: anywhere }
 
 .mark { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2 }
@@ -96,7 +99,7 @@ q { quotes: "\\201C" "\\201D"; overflow-wrap: anywhere }
 .choice:hover { background: var(--raised) }
 .choice.first { background: var(--you); border-color: var(--you); color: var(--on-you) }
 .choice.first:hover { filter: brightness(1.08) }
-.later { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--quiet); text-underline-offset: 5px }
+.later { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: var(--quiet); text-underline-offset: 5px }
 .pick { color: var(--faint); font-size: 14px }
 
 .side { display: grid; grid-template-columns: minmax(0, 1fr) 580px; gap: 0 64px }

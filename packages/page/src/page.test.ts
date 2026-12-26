@@ -171,6 +171,12 @@ describe('a thing', () => {
     expect(trust).toContain('action="/tram/trust"')
   })
 
+  it('shows a blank as a box also where its known words are all that it is called by', () => {
+    const [, heading = ''] = /<h3>([^]*?)<\/h3>/.exec(thing(drawn(night), 'harbour-48')) ?? []
+
+    expect(heading).toContain('<span class="blank"><span class="vh">blank, </span>registry</span>')
+  })
+
   it('has a red ring when its repair did not hold', () => {
     expect(thing(drawn(night), 'tram-49')).toContain('class="mark bad"')
   })
