@@ -237,6 +237,18 @@ describe('who used a product in a month', () => {
     expect(used?.threeMonths).toBeLessThan(75 * 1.15)
   })
 
+  it('is not told by a month that more projects came in than its tally can hold', () => {
+    const ledger = open({ ...vocabulary, users: 'projects', ways: { action: 1 } })
+    for (const number of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      ledger.tell({ ...run, project: { number, way: 'action' } }, '2026-10-10T10:00')
+    }
+    ledger.tell({ ...run, project: { number: 1, way: 'action' } }, '2026-11-10T10:00')
+
+    expect(ledger.used(month('2026-10'))?.by).toBeNull()
+    expect(ledger.used(month('2026-11'))).toMatchObject({ cameBack: null, threeMonths: null })
+    expect(ledger.used(month('2026-12'))).toMatchObject({ by: 0, threeMonths: null })
+  })
+
   it('is nobody when no project came, and then nobody was there three months in a row', () => {
     const ledger = open({ ...vocabulary, users: 'projects' })
     ledger.tell({ ...run, project: { number: 7, way: 'action' } }, '2026-10-10T10:00')
@@ -284,10 +296,20 @@ describe('who used a product in a month', () => {
     expect(ledger.used(month('2026-11'))).toEqual({ by: 2, cameBack: null, threeMonths: null })
   })
 
-  it('is not told of a month that Reflex did not see whole', () => {
-    const ledger = open(vocabulary, at('2026-10-02T00:00'))
+  it('is not told of a month that Reflex did not see whole, nor compared with one', () => {
+    const ledger = open(vocabulary, at('2026-10-01T00:01'))
+    const came = ['Month.New', 'Month.Returning', 'ThreeMonthsInARow']
+    for (const ninth of ['2026-10-09', '2026-11-09', '2026-12-09', '2027-01-09']) {
+      ledger.tell(words(ninth, came), `${ninth}T10:00`)
+    }
 
     expect(ledger.used(month('2026-10'))).toBeNull()
-    expect(ledger.used(month('2026-11'))).toEqual({ by: 0, cameBack: null, threeMonths: null })
+    expect(ledger.used(month('2026-11'))).toEqual({ by: 2, cameBack: null, threeMonths: null })
+    expect(ledger.used(month('2026-12'))).toEqual({ by: 2, cameBack: 0.5, threeMonths: null })
+    expect(ledger.used(month('2027-01'))).toEqual({ by: 2, cameBack: 0.5, threeMonths: 1 })
+  })
+
+  it('is told of the month that began with the first word of it', () => {
+    expect(open(vocabulary, at('2026-10-01T00:00')).used(month('2026-10'))).not.toBeNull()
   })
 })
