@@ -75,11 +75,32 @@ describe('Visitor.visit', () => {
     ])
   })
 
+  it('tells of the row alone, once those three months are over', () => {
+    expect(tells('2026-09-30', '2026-10-31', '2026-11-30', '2026-12-31', '2027-01-31')[4]).toEqual([
+      'Day.Regained',
+      'Week.Regained',
+      'Month.Returning',
+      'ThreeMonthsInARow',
+    ])
+  })
+
   it('tells nothing on the day a wrong clock is put right, and is itself again the day after', () => {
     const [, putRight, dayAfter] = tells('2027-10-07', '2026-10-07', '2026-10-08')
 
     expect(putRight).toEqual([])
     expect(dayAfter).toEqual(['Day.Returning'])
+  })
+
+  it('counts its months from the day a wrong clock is put right', () => {
+    const third = tells('2027-10-07', '2026-10-07', '2026-11-08', '2026-12-09')[3]
+
+    expect(third).toEqual([
+      'Day.Regained',
+      'Week.Regained',
+      'Month.Returning',
+      'ThreeMonthsInARow',
+      'After2Months',
+    ])
   })
 })
 
