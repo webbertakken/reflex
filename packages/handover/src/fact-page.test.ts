@@ -1,29 +1,19 @@
-import type { FactNow } from '@reflex/ledger'
+import type { FactAt } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { FactPage } from './fact-page.ts'
-import { clock, whys } from './night.ts'
+import { clock, factNow, whys } from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
 const month = 2026 * 12 + 10
 
-const pageOf = (more: Partial<FactNow> = {}) =>
-  FactPage.of(
-    'harbour',
-    {
-      fact: whys.waiting.fact,
-      users: 'projects',
-      value: 188,
-      isCounted: true,
-      about: whys.waiting.about,
-      why: null,
-      ...more,
-    },
-    clock,
-  )
-const says = (more: Partial<FactNow>) => Wording.text(pageOf(more).says)
-const stands = (more: Partial<FactNow>) => Wording.text(pageOf(more).stands ?? [])
-const choices = (more: Partial<FactNow>) => pageOf(more).choices.map((one) => one.says)
+type More = Parameters<typeof factNow>[1] & { readonly fact?: FactAt }
+
+const pageOf = ({ fact = whys.waiting.fact, ...more }: More = {}) =>
+  FactPage.of('harbour', factNow(fact, more), clock)
+const says = (more: More) => Wording.text(pageOf(more).says)
+const stands = (more: More) => Wording.text(pageOf(more).stands ?? [])
+const choices = (more: More) => pageOf(more).choices.map((one) => one.says)
 
 // docs/specs/004-interface-design/parts.md, "A fact"
 describe('a fact at its own address', () => {
@@ -67,13 +57,12 @@ describe('a fact at its own address', () => {
   })
 
   it('says in which month somebody used the product', () => {
-    const about = (at: number) =>
-      Wording.text(pageOf({ fact: { month: at, name: 'used' }, about: null }).about)
+    const about = (at: number) => Wording.text(pageOf({ fact: { month: at, name: 'used' } }).about)
 
     expect(about(month)).toBe('Who used it in November.')
     expect(about(month - 10)).toBe('Who used it in January.')
     expect(about(month - 11)).toBe('Who used it in December 2025.')
-    expect(pageOf({ fact: { month, name: 'used' }, about: null })).not.toHaveProperty('number')
+    expect(pageOf({ fact: { month, name: 'used' } })).not.toHaveProperty('number')
   })
 })
 
@@ -112,7 +101,7 @@ describe('what somebody asked at a fact', () => {
 
   it('offers what its agent asks', () => {
     const { fact, value } = whys.asking
-    const page = pageOf({ fact, value, about: null, why: whys.asking })
+    const page = pageOf({ fact, value, why: whys.asking })
 
     expect(page.said).toEqual({
       words: 'Do the runs of a fork count?',
