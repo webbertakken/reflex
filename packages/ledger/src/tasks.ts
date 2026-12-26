@@ -14,11 +14,9 @@ export type TaskKept = {
 
 export type ActKept = { readonly at: number; readonly act: Act }
 
-const isTask = (value: unknown): value is Task =>
-  typeof value === 'object' && value !== null && 'asks' in value && 'state' in value
+const isTask = (value: object): value is Task => 'asks' in value
 
-const isAct = (value: unknown): value is Act =>
-  typeof value === 'object' && value !== null && 'does' in value
+const isAct = (value: object): value is Act => 'does' in value
 
 const keptIn = (row: Row): TaskKept => ({
   id: Column.number(row, 'id'),

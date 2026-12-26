@@ -44,9 +44,9 @@ export const Column = {
   },
 
   /** What the ledger wrote there as JSON, once a look at it tells that it is that. */
-  json: <T>(row: Row, column: string, is: (value: unknown) => value is T): T => {
+  json: <T extends object>(row: Row, column: string, is: (value: object) => value is T): T => {
     const value: unknown = JSON.parse(Column.text(row, column))
-    if (!is(value)) throw isNot(column, 'JSON of its kind')
+    if (!(value instanceof Object && is(value))) throw isNot(column, 'JSON of its kind')
     return value
   },
 

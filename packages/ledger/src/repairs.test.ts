@@ -65,6 +65,7 @@ describe('what a person decides about a problem', () => {
     const ledger = open()
     ledger.visit('1.0.0', start, [gone(1)])
     expect(ledger.state(1)).toBe('new')
+    expect(ledger.problem(1)).toMatchObject({ task: null, wentByItself: false, acts: [] })
 
     expect(ledger.decide(1, 'repair', start + 1)).toEqual({ done: true })
     expect(ledger.decide(1, 'repair', start + 2)).toEqual({ done: true })
@@ -238,8 +239,6 @@ describe('a repair', () => {
   })
 })
 
-const since = (ledger: ReturnType<typeof open>, moment: number) => ledger.happened(moment)
-
 describe('what happened since a moment', () => {
   it('counts the problems that came, but no error of a user', () => {
     const ledger = open()
@@ -248,9 +247,9 @@ describe('what happened since a moment', () => {
     ledger.visit('1.0.0', start + HOUR, [{ step: '/page/3', words: 'not your file: [file]' }])
     ledger.visit('1.0.0', start + HOUR, [{ step: '/page/3' }])
 
-    expect(since(ledger, start)).toMatchObject({ came: 3 })
-    expect(since(ledger, start + 1)).toMatchObject({ came: 2 })
-    expect(since(ledger, start + HOUR + 1)).toMatchObject({ came: 0 })
+    expect(ledger.happened(start)).toMatchObject({ came: 3 })
+    expect(ledger.happened(start + 1)).toMatchObject({ came: 2 })
+    expect(ledger.happened(start + HOUR + 1)).toMatchObject({ came: 0 })
   })
 
   it('counts a proof once, when it is noticed: with the first visit of an hour, or when asked', () => {
@@ -258,33 +257,41 @@ describe('what happened since a moment', () => {
     ledger.quiet('1.0.1', 60, start + 3 * HOUR)
     ledger.quiet('1.0.1', 60, start + 4 * HOUR)
     expect(ledger.state(1)).toBe('proven')
-    expect(since(ledger, start)).toMatchObject({ proven: 0, failed: 0 })
+    expect(ledger.happened(start)).toMatchObject({ proven: 0, failed: 0 })
 
     ledger.visit('1.0.1', start + 5 * HOUR)
-    expect(since(ledger, start + 5 * HOUR)).toMatchObject({ proven: 1, failed: 0 })
-    expect(since(ledger, start + 5 * HOUR + 1)).toMatchObject({ proven: 0 })
+    expect(ledger.happened(start + 5 * HOUR)).toMatchObject({ proven: 1, failed: 0 })
+    expect(ledger.happened(start + 5 * HOUR + 1)).toMatchObject({ proven: 0 })
 
     ledger.settle(start + 6 * HOUR)
     ledger.visit('1.0.1', start + 6 * HOUR)
-    expect(since(ledger, start + 5 * HOUR + 1)).toMatchObject({ proven: 0 })
+    expect(ledger.happened(start + 5 * HOUR + 1)).toMatchObject({ proven: 0 })
 
     const asked = repaired()
     asked.quiet('1.0.1', 120, start + 3 * HOUR)
     asked.settle(start + 5 * HOUR + 7)
-    expect(since(asked, start + 5 * HOUR + 7)).toMatchObject({ proven: 1 })
+    expect(asked.happened(start + 5 * HOUR + 7)).toMatchObject({ proven: 1 })
   })
 
   it('counts a repair that did not hold at its first error, and then as no proof', () => {
     const ledger = repaired()
     ledger.quiet('1.0.1', 120, start + 3 * HOUR)
     ledger.settle(start + 6 * HOUR)
-    expect(since(ledger, start)).toMatchObject({ proven: 1, failed: 0 })
+    expect(ledger.happened(start)).toMatchObject({ proven: 1, failed: 0 })
 
     ledger.visit('1.0.1', start + 7 * HOUR, [gone(1)])
     ledger.visit('1.0.1', start + 8 * HOUR, [gone(1)])
-    expect(since(ledger, start)).toMatchObject({ proven: 0, failed: 1 })
-    expect(since(ledger, start + 7 * HOUR)).toMatchObject({ failed: 1 })
-    expect(since(ledger, start + 7 * HOUR + 1)).toMatchObject({ failed: 0 })
+    expect(ledger.happened(start)).toMatchObject({ proven: 0, failed: 1 })
+    expect(ledger.happened(start + 7 * HOUR)).toMatchObject({ failed: 1 })
+    expect(ledger.happened(start + 7 * HOUR + 1)).toMatchObject({ failed: 0 })
+  })
+
+  it('counts no repair as failed for the errors of an older version', () => {
+    const ledger = repaired()
+    ledger.visit('1.0.1', start + 3 * HOUR)
+    ledger.visit('1.0.0', start + 4 * HOUR, [gone(1)])
+
+    expect(ledger.happened(start)).toMatchObject({ failed: 0 })
   })
 
   it('counts a repair that had failed before its agent told of it', () => {
@@ -295,7 +302,7 @@ describe('what happened since a moment', () => {
     ledger.visit('1.0.1', start + HOUR, [gone(1)])
     ledger.act(1, done('1.0.1'), start + 2 * HOUR)
 
-    expect(since(ledger, start + 2 * HOUR)).toMatchObject({ failed: 1 })
+    expect(ledger.happened(start + 2 * HOUR)).toMatchObject({ failed: 1 })
   })
 })
 
@@ -401,5 +408,23 @@ describe('the trust in a kind of repair', () => {
 
     expect(ledger.trust(kind, 'no')).toEqual({ done: true })
     expect(ledger.trusts()).toEqual([])
+  })
+})
+
+describe('what a ledger wrote itself', () => {
+  it.each([
+    ['tasks', 'task'],
+    ['acts', 'act'],
+    ['trusts', 'trust'],
+  ])('is read again or, when somebody changed it, fails loudly: %s', (table, column) => {
+    const sql = memory()
+    const ledger = open(sql)
+    ledger.visit('1.0.0', start, [gone(1)])
+    ledger.decide(1, 'repair', start)
+    ledger.act(1, take, start)
+    ledger.trust(kind, 'no')
+    sql.run(`UPDATE ${table} SET ${column} = '{"state":"waiting"}'`)
+
+    expect(() => [ledger.problem(1), ledger.trusts()]).toThrow(`${column} is no JSON of its kind`)
   })
 })
