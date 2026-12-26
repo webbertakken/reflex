@@ -239,6 +239,7 @@ describe('who used a product in a month', () => {
 
   it('is not told by a month that more projects came in than its tally can hold', () => {
     const ledger = open({ ...vocabulary, users: 'projects', ways: { action: 1 } })
+    ledger.tell({ ...run, project: { number: 1, way: 'action' } }, '2026-09-10T10:00')
     for (const number of [1, 2, 3, 4, 5, 6, 7, 8]) {
       ledger.tell({ ...run, project: { number, way: 'action' } }, '2026-10-10T10:00')
     }

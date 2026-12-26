@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest'
+import { Ledger } from './ledger.ts'
+import { memory } from './memory.ts'
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+const start = Date.parse('2026-12-01T00:00:00Z')
+
+const vocabulary = {
+  users: 'visits',
+  steps: Array.from({ length: 20 }, (_, page) => `/page/${page}`),
+  sentences: [
+    { words: "can't load [file]", owner: 'product', repair: 'a file that is gone' },
+    { words: 'not your file: [file]', owner: 'user' },
+  ],
+}
+
+const agent = 'mender-1'
+const gone = (page: number) => ({ step: `/page/${page}`, words: "can't load [file]" })
+
+const open = () => {
+  const ledger = Ledger.open(memory(), { atHome: false })
+  ledger.publish(JSON.stringify(vocabulary), start - 40 * DAY)
+  const kept = ledger.kept()
+  if (kept === null) throw new Error('nothing is kept')
+
+  return {
+    ...kept,
+    visit: (now: number, errors: object[] = [], version = '1.0.0') => {
+      const message = { place: 'browser', version, by: 'person', runs: 1, errors }
+      expect(kept.take(JSON.stringify(message), now)).toMatchObject({ counted: true })
+    },
+    repair: (number: number, version: string, now: number) => {
+      kept.decide(number, 'repair', now)
+      kept.act(number, { does: 'take', agent }, now)
+      kept.act(number, { does: 'done', agent, version }, now)
+    },
+    /** The numbers of the problems in each state, as the first page tells of them. */
+    numbers: (since: number, now: number, most = 10) =>
+      Object.fromEntries(
+        Object.entries(kept.news(since, now, most).problems)
+          .filter(([, { all }]) => all > 0)
+          .map(([state, { first }]) => [state, first.map(({ number }) => number)]),
+      ),
+  }
+}
+
+describe('the news of a product', () => {
+  it('is that nothing ever came, before its first message', () => {
+    const news = open().news(start, start, 10)
+
+    expect(news).toMatchObject({ users: 'visits', lastMessage: null, came: 0, trusts: [] })
+    expect(news.used).toEqual({ by: 0, cameBack: null, threeMonths: null })
+  })
+
+  it('tells when the last message came, whichever place or version it came from', () => {
+    const ledger = open()
+    ledger.visit(start + 10 * MINUTE)
+    ledger.take('{"place":"machine","version":"1.0.4","by":"test"}', start + 20 * MINUTE)
+    // A new problem begins a stretch of its own, in its own place alone.
+    ledger.visit(start + 15 * MINUTE, [gone(1)])
+
+    expect(ledger.news(start, start + HOUR, 10).lastMessage).toBe(start + 20 * MINUTE)
+  })
+
+  it('tells who used it in the last whole month', () => {
+    const ledger = open()
+    ledger.visit(start - DAY)
+    ledger.visit(start - DAY)
+    ledger.visit(start)
+
+    expect(ledger.news(start, start + HOUR, 10).used?.by).toBe(2)
+    expect(ledger.news(start, start - HOUR, 10).used).toBeNull()
+  })
+
+  it('counts what came, what was proven and what did not hold since a moment', () => {
+    const ledger = open()
+    ledger.visit(start, [gone(1)])
+    ledger.visit(start + HOUR, [gone(2)])
+    ledger.repair(1, '1.0.1', start + HOUR)
+    ledger.visit(start + 2 * HOUR, [gone(1)], '1.0.1')
+
+    expect(ledger.news(start + 1, start + 2 * HOUR, 10)).toMatchObject({
+      came: 1,
+      proven: 0,
+      failed: 1,
+    })
+  })
+})
+
+describe('the problems that a page tells of', () => {
+  it('stand by what is asked of a person, or goes on without one', () => {
+    const ledger = open()
+    const now = start + 5 * HOUR
+    for (const page of [1, 2, 3, 4, 5, 6, 7]) {
+      ledger.visit(start, [gone(page)])
+      ledger.visit(start + page, [gone(page)])
+    }
+    ledger.decide(2, 'only count', start + HOUR)
+    ledger.decide(3, 'repair', start + HOUR)
+    ledger.decide(4, 'repair', start + HOUR)
+    ledger.act(4, { does: 'take', agent }, start + HOUR)
+    ledger.decide(5, 'repair', start + HOUR)
+    ledger.act(5, { does: 'take', agent }, start + HOUR)
+    const question = { words: 'Wait?', choices: ['Yes', 'No'], pick: 0 }
+    ledger.act(5, { does: 'ask', agent, question }, start + HOUR)
+    ledger.repair(6, '1.0.6', start + HOUR)
+    ledger.repair(7, '1.0.7', start + HOUR)
+    ledger.visit(start + 2 * HOUR, [gone(7)], '1.0.7')
+
+    expect(ledger.numbers(start, now)).toEqual({
+      new: [1],
+      asking: [5],
+      back: [7],
+      repaired: [6],
+      'in hand': [4],
+      waiting: [3],
+    })
+
+    ledger.act(5, { does: 'choose', choice: 0 }, start + 3 * HOUR)
+    ledger.visit(start + 3 * HOUR, [], '1.0.8')
+    expect(ledger.numbers(start, now)).toMatchObject({ 'in hand': [4, 5], repaired: [6] })
+  })
+
+  it('are told as proven to whoever was away since, the last one first', () => {
+    const ledger = open()
+    const prove = (number: number, now: number) => {
+      for (let nth = 0; nth < 5; nth++) ledger.visit(now + nth, [gone(number)])
+      ledger.repair(number, `1.0.${number}`, now + HOUR)
+      for (let nth = 0; nth < 60; nth++) ledger.visit(now + HOUR + nth, [], `1.0.${number}`)
+      ledger.settle(now + 2 * HOUR)
+    }
+    prove(1, start)
+    prove(2, start + DAY)
+
+    expect(ledger.numbers(start, start + 2 * DAY)).toEqual({ proven: [2, 1] })
+    expect(ledger.numbers(start + DAY, start + 2 * DAY)).toEqual({ proven: [2] })
+    expect(ledger.numbers(start + 2 * DAY, start + 2 * DAY)).toEqual({})
+  })
+
+  it('are none of its users, and none that is forgotten', () => {
+    const ledger = open()
+    ledger.visit(start, [{ step: '/page/1', words: 'not your file: [file]' }])
+    ledger.visit(start, [gone(2)])
+    ledger.visit(start, [gone(3)])
+    ledger.repair(3, '1.0.1', start)
+    ledger.visit(start + HOUR, [gone(3)], '1.0.1')
+    expect(ledger.numbers(start, start + DAY)).toEqual({ new: [2], back: [3] })
+
+    ledger.sweep(start + 31 * DAY)
+    expect(ledger.numbers(start, start + 31 * DAY)).toEqual({})
+  })
+
+  it('stand by what waiting costs, and no more of them than asked for', () => {
+    const ledger = open()
+    const now = start + 10 * DAY
+    const tell = (page: number, from: number, errors: number, every: number) => {
+      for (let nth = 0; nth < errors; nth++) ledger.visit(from + nth * every, [gone(page)])
+    }
+    // Two a day since long ago, one an hour since yesterday, and ten in the last hour.
+    tell(1, start, 20, 12 * HOUR)
+    tell(2, now - 24 * HOUR, 24, HOUR)
+    tell(3, now - HOUR, 10, 5 * MINUTE)
+
+    expect(ledger.numbers(start, now)).toEqual({ new: [3, 2, 1] })
+
+    const { new: waiting } = ledger.news(start, now, 2).problems
+    expect([waiting.all, waiting.first.map(({ number }) => number)]).toEqual([3, [3, 2]])
+  })
+
+  // The first error only starts the clock, as in a proof.
+  it.each([
+    ['one that came once', [20 * DAY], { errors: 0, during: 20 * DAY }],
+    ['the last day, when there were some', [0, 39 * DAY + HOUR], { errors: 1, during: DAY }],
+    ['the last 30 days, when there were none', [0, 20 * DAY], { errors: 1, during: 30 * DAY }],
+    ['all its time, when it is younger', [39.5 * DAY, 39.75 * DAY], { errors: 1, during: DAY / 2 }],
+    // Ten errors in a second say nothing of the hours to come.
+    [
+      'an hour, however young it is',
+      [40 * DAY - 2, 40 * DAY - 1, 40 * DAY],
+      { errors: 2, during: HOUR },
+    ],
+  ])('are told with how often they come: %s', (_, moments, rate) => {
+    const ledger = open()
+    const errors = moments.map((moment) => start + moment)
+    for (const moment of errors) ledger.visit(moment, [gone(1)])
+    const now = start + 40 * DAY
+
+    expect(ledger.news(start, now, 10).problems.new.first[0]?.rate).toEqual(rate)
+  })
+})

@@ -1,6 +1,8 @@
 import type { Cause, Place } from '@reflex/messages'
 import { Column, type Row, type Sql } from './sql.ts'
 
+const HOUR = 3_600_000
+
 /** How often something was done, by who did it. */
 export type ByCause = { readonly [cause in Cause]: number }
 
@@ -47,6 +49,16 @@ export const Runs = {
         now,
         ...byCause(by, runs),
       )
+    },
+
+    /** When the last message came, or null when none ever did: in the newest stretches of all. */
+    lastMessage: (): number | null => {
+      const [row] = sql.run(
+        `SELECT max(last) AS last FROM versions JOIN runs
+          ON runs.place = versions.place AND version = name AND began = heard
+        WHERE heard > (SELECT max(heard) FROM versions) - ${HOUR} HAVING last IS NOT NULL`,
+      )
+      return row === undefined ? null : Column.number(row, 'last')
     },
 
     /** How often all versions in a place ran, by the hour. */

@@ -6,6 +6,7 @@ import { say, type FactName, type Part, type Wording } from './wording.ts'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
+const YEAR = 365 * DAY
 
 /** Without a message for so long, the page says so: silence may be a fault as well. */
 const SILENCE = HOUR
@@ -117,8 +118,9 @@ const fromVersions = (versions: readonly string[], errors: number): Wording => {
 const beingProven = (its: Part, runs: number, provenAt: number | null, clock: Clock): Wording => {
   const none = say`No error came in ${fact('runs', Count.of(runs, 'run'))} of ${its}.`
 
-  return provenAt === null
-    ? say`${none} Too few came before to prove the repair.`
+  if (provenAt === null) return say`${none} Too few came before to prove the repair.`
+  return provenAt - clock.now > YEAR
+    ? say`${none} As things go now, it is proven in more than a year.`
     : say`${none} It is proven ${clock.toCome(provenAt)}, if none comes.`
 }
 
@@ -209,8 +211,8 @@ export const Handover = {
   },
 
   /** Whether an agent has a task, and whether it is alive. */
-  inHand: (task: Task, clock: Clock): Wording => {
-    if (task.state !== 'in hand') return say`It waits for an agent.`
+  inHand: (task: Task | null, clock: Clock): Wording => {
+    if (task?.state !== 'in hand') return say`It waits for an agent.`
 
     const { question, lastSign } = task
     const chosen = question?.chosen
@@ -225,9 +227,26 @@ export const Handover = {
       : say`An agent has it, and gave a sign ${clock.ago(lastSign)}.`
   },
 
+  /** What a task tells of itself that no person put on the queue. */
+  byItself: say`It went onto the queue by itself.`,
+
   /** The question that a kind of repair has earned. */
   trust: (held: number): Wording => {
     const repairs = fact('held', capital(Count.ofInWords(held, 'repair')))
     return say`${repairs} of one kind held. May the next go without you?`
+  },
+
+  /** Since when the page tells. */
+  since: (since: number, clock: Clock): Wording => say`Since ${clock.moment(since)}.`,
+
+  /** That a product did not answer, so that nobody takes its silence for health. */
+  silent: (product: string): Wording =>
+    say`${capital(product)} did not answer, so nothing of it is counted here.`,
+
+  /** How many things there are besides those that are shown. */
+  more: (count: number, needYou: boolean): Wording => {
+    const more = `${Count.inDigits(count)} more`
+    if (needYou) return say`${more} ${count === 1 ? 'needs' : 'need'} you.`
+    return say`${more} ${count === 1 ? 'goes' : 'go'} on without you.`
   },
 } as const

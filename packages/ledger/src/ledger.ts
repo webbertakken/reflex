@@ -3,6 +3,7 @@ import { Message, Vocabulary, type Message as Told, type Place } from '@reflex/m
 import type { Act, Task } from '@reflex/tasks'
 import { Events, type EventsOfDay } from './events.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
+import { News } from './news.ts'
 import { Problems } from './problems.ts'
 import { Projects, type CameBy } from './projects.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
@@ -35,7 +36,7 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     Users.in(sql, began),
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
-  const logs = Logs.in(sql)
+  const [logs, news] = [Logs.in(sql), News.in(sql, vocabulary, users)]
   const read = Message.reader(vocabulary, { atHome })
 
   const count = (told: Told, now: number): void => {
@@ -101,6 +102,9 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
 
     /** Notes which repairs are proven by now. The first message of an hour does so as well. */
     settle: (now: number): void => sql.whole(() => repairs.settle(now)),
+
+    /** All that the first page tells of it, with at most so many problems in each state. */
+    news: (since: number, now: number, most: number): News => news.of(since, now, most),
 
     happened: repairs.happened,
 

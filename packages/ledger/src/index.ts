@@ -1,6 +1,7 @@
 export { Ledger, type Counted, type Kept } from './ledger.ts'
 export type { EventsOfDay } from './events.ts'
 export type { LogPage, LogQuestion } from './logs.ts'
+export type { News, ProblemInNews, ProblemState, Rate } from './news.ts'
 export type { ProblemKept, RanOn } from './problems.ts'
 export type { CameBy } from './projects.ts'
 export type { Decision, Done, Happened, ProblemNow, Refused } from './repairs.ts'

@@ -6,6 +6,9 @@ import { sqlOf } from './sql-of.ts'
 
 const DAY = 86_400_000
 
+/** How many problems of each state the first page has room for, if they are all of one product. */
+const MOST_OF_A_STATE = 4
+
 /**
  * One product, with a database of its own. It does one thing at a time, so no task is ever taken
  * twice. All that it knows is in its ledger, for it can be woken up anywhere, at any time.
@@ -28,6 +31,14 @@ export class Product extends DurableObject<Env> {
 
   logs(asked: LogQuestion) {
     return this.#ledger.kept()?.logs(asked) ?? null
+  }
+
+  /** What the first page tells of it. Its repairs are judged first, so it tells how they stand now. */
+  news(since: number) {
+    const now = Date.now()
+    const kept = this.#ledger.kept()
+    kept?.settle(now)
+    return kept?.news(since, now, MOST_OF_A_STATE) ?? null
   }
 
   async alarm() {

@@ -20,6 +20,7 @@ const productOn = (sql: Sql, atHome: boolean): ProductInside => {
     publish: async (text) => ledger.publish(text, now),
     take: async (text) => ledger.kept()?.take(text, now) ?? null,
     logs: async (asked) => ledger.kept()?.logs(asked) ?? null,
+    news: async (since) => ledger.kept()?.news(since, now, 4) ?? null,
   }
 }
 
@@ -39,6 +40,9 @@ const open = ({ atHome = false, key = 'a key', broken = {} }: Setting = {}) => {
       products.set(name, known)
       return known
     },
+    now: () => now,
+    zone: 'Europe/Amsterdam',
+    list: async () => names,
     isListed: async (name) => names.includes(name),
     enlist: async (name) => {
       names.push(name)
@@ -264,6 +268,66 @@ describe('a Reflex at home', () => {
   )
 })
 
+describe('the first page', () => {
+  const headers = { authorization: 'Bearer a key' }
+
+  it('is a text for the makers, of every product that there is', async () => {
+    const { door, ask, put, post, products, names } = open()
+    await put(vocabulary)
+    await post({ ...visit, errors: [{ step: 'pull' }] })
+    names.push('tram')
+    products.set('tram', { ...productOn(memory(), false) })
+    await products.get('tram')?.publish(JSON.stringify(vocabulary))
+
+    const answer = await door(new Request('https://reflex.example/', { headers }))
+    const text = await answer.text()
+
+    expect([answer.status, answer.headers.get('content-type')]).toEqual([
+      200,
+      'text/markdown; charset=utf-8',
+    ])
+    expect(text).toContain('# One thing needs you.\n')
+    expect(text).toContain('- harbour/1: An unknown error in the step "pull".\n')
+    expect(text).toMatch(/\| harbour \|.*\n\| tram \|/)
+    expect(await ask('/')).toEqual([401, 'This takes the key of its makers.'])
+  })
+
+  it.each([
+    ['', 'Since yesterday, 11:00.'],
+    ['?since=2026-12-26T05:00Z', 'Since 06:00.'],
+    ['?since=2026-12-26T05:00Z&zone=Asia/Tokyo', 'Since 14:00.'],
+    ['?since=2026-12-26T05:00Z&zone=Mars', 'Since 05:00.'],
+    ['?since=2027-12-26', 'Since 11:00.'],
+  ])('tells since when, in the time of who reads it: %s', async (query, since) => {
+    const [status, text] = await open().ask(`/${query}`, { headers })
+
+    expect(status).toBe(200)
+    expect(text).toContain(`\n${since}\n`)
+  })
+
+  it.each([
+    ['?since=lately', 'since has to be a moment, such as 2026-12-26T10:00Z'],
+    ['?colour=red', 'it has an unknown field: colour'],
+  ])('is refused for %s', async (query, refused) => {
+    expect(await open().ask(`/${query}`, { headers })).toEqual([400, refused])
+  })
+
+  it('is there also when a product is not, and says so', async () => {
+    const { ask, names, logged } = open({
+      broken: { news: () => Promise.reject(new Error('it is overloaded')) },
+    })
+    names.push('harbour')
+    const [status, text] = await ask('/', { headers })
+
+    expect(status).toBe(200)
+    expect(text).toContain('Harbour did not answer, so nothing of it is counted here.')
+    expect(logged).toMatchObject([
+      { level: 'error', what: 'a product did not answer', product: 'harbour' },
+    ])
+    expect(logged[0]?.why).toMatch(/^Error: it is overloaded\n/)
+  })
+})
+
 describe('the logs of a product at home', () => {
   const line = { at: now, level: 'error', from: 'api', line: 'connect ECONNREFUSED ::1' }
 
@@ -310,7 +374,7 @@ describe('the door', () => {
 
   it('lets no page of another site use its answers', async () => {
     const { door } = open()
-    const { headers } = await door(new Request('https://reflex.example/'))
+    const { headers } = await door(new Request('https://reflex.example/.env'))
 
     expect(Object.fromEntries(headers)).toEqual({
       'cache-control': 'no-store',

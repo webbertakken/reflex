@@ -114,6 +114,7 @@ export const Problems = {
 
     return {
       find,
+      sentenceOf,
 
       /** A problem that the ledger itself knows of. */
       get: (number: number): ProblemKept => {

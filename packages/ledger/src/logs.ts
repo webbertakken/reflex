@@ -154,20 +154,17 @@ export const Logs = {
 
       /** One page of the lines that are asked for: the newest that there are. */
       find: (asked: LogQuestion): LogPage => {
-        const { since, until, olderThan, most } = asked
+        const { until, olderThan, most } = asked
         const end = until === null ? Number.MAX_SAFE_INTEGER : firstNumberOf(until) + IN_A_SECOND
         const before = Math.min(end, olderThan ?? end)
-        const [first, last] = [dayOf(firstNumberOf(since ?? 0)), dayOf(before)]
 
-        const found = days()
-          .filter((day) => day >= first && day <= last)
-          .reduce<readonly Row[]>(
-            (rows, day) =>
-              rows.length > most
-                ? rows
-                : [...rows, ...newestOf(day, asked, before, most + 1 - rows.length)],
-            [],
-          )
+        const found = days().reduce<readonly Row[]>(
+          (rows, day) =>
+            rows.length > most
+              ? rows
+              : [...rows, ...newestOf(day, asked, before, most + 1 - rows.length)],
+          [],
+        )
         const page = found.slice(0, most)
         const oldest = page.at(-1)
         return {

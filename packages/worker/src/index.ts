@@ -21,6 +21,9 @@ export default {
     const door = Door.of({
       atHome: env.AT_HOME === 'yes',
       key: env.REFLEX_KEY || null,
+      now: Date.now,
+      zone: env.AT_HOME === 'yes' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
+      list: () => listIn(env).all(),
       isListed: (name) => isListed(name, env),
       enlist: (name) => listIn(env).add(name),
       product: (name) => env.PRODUCT.getByName(name),

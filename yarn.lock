@@ -607,10 +607,11 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@reflex/handover@workspace:packages/handover":
+"@reflex/handover@workspace:*, @reflex/handover@workspace:packages/handover":
   version: 0.0.0-use.local
   resolution: "@reflex/handover@workspace:packages/handover"
   dependencies:
+    "@reflex/ledger": "workspace:*"
     "@reflex/problems": "workspace:*"
     "@reflex/tasks": "workspace:*"
   languageName: unknown
@@ -664,6 +665,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@reflex/worker@workspace:packages/worker"
   dependencies:
+    "@reflex/handover": "workspace:*"
     "@reflex/ledger": "workspace:*"
     "@reflex/reading": "workspace:*"
     "@types/node": "npm:^26.6.12"
