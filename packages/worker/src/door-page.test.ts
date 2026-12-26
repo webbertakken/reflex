@@ -254,7 +254,42 @@ describe('what a person decides', () => {
       status: 413,
       says: 'This takes at most 1 KB.',
     })
-    expect(await ask('/harbour/1')).toEqual([405, 'This takes what a person decides.'])
+    expect(await ask('/harbour/trust')).toEqual([405, 'This takes what a person decides.'])
+  })
+})
+
+// docs/specs/004-interface-design/pages.md, "The page of a problem"
+describe('a problem at its address', () => {
+  it('is a page for a person and a text for anybody else, for the makers alone', async () => {
+    const { ask, door } = await withProblem()
+    const page = await door(new Request(`${host}/harbour/1`, { headers: person }))
+
+    expect(await ask('/harbour/1', { headers: key })).toEqual([
+      200,
+      expect.stringMatching(/^# can't load \[file\]\n\n- problem: harbour\/1, needs a person\n/),
+    ])
+    expect(page.headers.get('content-type')).toBe('text/html; charset=utf-8')
+    expect(await page.text()).toContain('<article class="problem">')
+    expect(await ask('/harbour/1')).toHaveProperty('0', 401)
+  })
+
+  it.each(['/harbour/2', '/tram/1'])('is not there at %s', async (path) => {
+    const { ask, products } = await withProblem()
+
+    expect(await ask(path, { headers: key })).toEqual([404, 'There is nothing here.'])
+    expect([...products.keys()]).toEqual(['harbour'])
+  })
+
+  it('lets a problem that is only counted ask again, long after that was decided', async () => {
+    const { ask, decide, text } = await withProblem()
+    await decide('/harbour/1', { does: 'only count' })
+    expect(await text()).toContain('# Nothing needs you.')
+
+    const [, page] = await ask('/harbour/1', { headers: key })
+    expect(page).toContain('- choices: repair | undo\n')
+    expect(page).toContain('- 11:00: Somebody chose to only count it.\n')
+    await decide('/harbour/1', { does: 'undo' })
+    expect(await text()).toContain('# One thing needs you.')
   })
 })
 

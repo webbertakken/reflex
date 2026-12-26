@@ -71,7 +71,6 @@ export const problem = (number: number, about: Partial<ProblemInNews> = {}): Pro
   standing: { state: 'new' },
   task: null,
   wentByItself: false,
-  acts: [],
   rate: { errors: 187, during: 5.5 * HOUR },
   hours: hoursOf({}),
   ...about,

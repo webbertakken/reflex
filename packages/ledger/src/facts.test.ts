@@ -204,7 +204,8 @@ describe('asking why', () => {
   it('leaves the repair of its problem alone', () => {
     const ledger = open()
     ledger.askWhy(errors, now)
-    expect(ledger.problem(1)).toMatchObject({ task: null, standing: { state: 'new' }, acts: [] })
+    expect(ledger.problem(1)).toMatchObject({ task: null, standing: { state: 'new' } })
+    expect(ledger.whole(1, now)?.history).toEqual([])
 
     ledger.repair('1.0.2', now)
     ledger.actOnWhy(errors, take, now)

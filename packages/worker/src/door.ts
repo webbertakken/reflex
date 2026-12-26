@@ -4,6 +4,7 @@ import {
   FactPage,
   FirstPage,
   PageText,
+  ProblemPage,
   type Answer,
   type Decided,
 } from '@reflex/handover'
@@ -15,6 +16,7 @@ import {
   type LogPage,
   type LogQuestion,
   type News,
+  type ProblemWhole,
   type Refused,
 } from '@reflex/ledger'
 import { PageHtml, styleWith, type Setting } from '@reflex/page'
@@ -39,6 +41,7 @@ export type ProductInside = {
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>
+  readonly problem: (number: number) => Promise<ProblemWhole | null>
   readonly decide: (decided: Decided) => Promise<Done | Refused | null>
 }
 
@@ -269,6 +272,18 @@ export const Door = {
         }
       })
 
+    const problem = (name: string, number: number, request: Request, url: URL): Promise<Response> =>
+      inBothWays(request, url, async (_, clock) => {
+        const found = await (await listed(name))?.problem(number)
+        if (!found) return null
+
+        const page = ProblemPage.of(name, found, clock)
+        return {
+          text: () => PageText.ofProblem(page),
+          html: (setting) => PageHtml.ofProblem(page, setting),
+        }
+      })
+
     const file = (path: string): Response => {
       const found = files.at(path)
       if (found === null) return nothingHere()
@@ -340,10 +355,12 @@ export const Door = {
       const about = aboutIn(within)
       if (about === null) return nothingHere()
       if (request.method === 'POST') return decision(name, about, request, url)
-      if (request.method === 'GET' && typeof about === 'object') {
-        return fact(name, about, request, url)
+      if (request.method !== 'GET' || about === 'trust') {
+        return say(405, 'This takes what a person decides.', { allow: 'POST' })
       }
-      return say(405, 'This takes what a person decides.', { allow: 'POST' })
+      return typeof about === 'number'
+        ? problem(name, about, request, url)
+        : fact(name, about, request, url)
     }
 
     const answer = async (request: Request): Promise<Response> => {

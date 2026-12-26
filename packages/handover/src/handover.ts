@@ -41,7 +41,11 @@ export type CountedProblem = {
 }
 
 export type WaitsFor =
-  | { readonly waitsFor: 'a go'; readonly errors: number; readonly during: number }
+  | {
+      readonly waitsFor: 'a go' | 'nothing'
+      readonly errors: number
+      readonly during: number
+    }
   | { readonly waitsFor: 'an answer' }
   | { readonly waitsFor: 'trust' }
 
@@ -179,12 +183,15 @@ export const Handover = {
     if (thing.waitsFor === 'an answer') return say`The agent stands still.`
     if (thing.waitsFor === 'trust') return say`The next one waits for you.`
 
-    const { errors, during } = thing
-    const rate = errors / during
-    if (Often.isHardlyEver(rate)) return say`It waits.`
+    const { errors, during, waitsFor } = thing
+    const [rate, itIs] = [
+      errors / during,
+      waitsFor === 'nothing' ? 'It is only counted' : 'It waits',
+    ]
+    if (Often.isHardlyEver(rate)) return say`${itIs}.`
 
     const { count, more, each } = Often.of(rate)
-    return say`It waits, and ${fact('rate', `about ${more}`)} ${count === 1 ? 'comes' : 'come'} ${each}.`
+    return say`${itIs}, and ${fact('rate', `about ${more}`)} ${count === 1 ? 'comes' : 'come'} ${each}.`
   },
 
   /** Where a repair stands, by the errors that came after it, or did not. */
@@ -204,6 +211,9 @@ export const Handover = {
 
   /** Whether an agent has a task, and whether it is alive. */
   inHand: (task: Task | null, clock: Clock): Wording => {
+    if (task?.state === 'waiting' && task.givenBack) {
+      return say`An agent gave it back, so it waits for the next one.`
+    }
     if (task?.state !== 'in hand') return say`It waits for an agent.`
 
     const { question, lastSign } = task
@@ -237,6 +247,10 @@ export const Handover = {
   /** What stands under a chart: a moment, or a version. */
   at: (at: number, clock: Clock): Wording => say`${clock.time(at)}`,
   in: (name: string): Wording => say`${version(name)}`,
+
+  needsYou: say`It waits for you.`,
+  onlyCounted: say`Somebody chose to only count it.`,
+  ofItsUser: say`It is an error of its user, so nobody here is asked to repair it.`,
 
   /** What a task tells of itself that no person put on the queue. */
   byItself: say`It went onto the queue by itself.`,

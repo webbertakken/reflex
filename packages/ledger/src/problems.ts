@@ -105,7 +105,7 @@ export const Problems = {
         step: Column.text(row, 'step'),
         sentence: sentenceOf(Column.text(row, 'words')),
         first,
-        onlyCounted: Column.number(row, 'only_counted') === 1,
+        onlyCounted: Column.orNull(row, 'only_counted') !== null,
         errors: versions.reduce((sum, { errors }) => sum + errors, 0),
         versions,
         ranOn: ranOn(number),
@@ -185,13 +185,9 @@ export const Problems = {
         }
       },
 
-      /** Whether a problem is only counted, by what a person chose. */
-      onlyCount: (number: number, isOnlyCounted: boolean): void => {
-        sql.run(
-          `UPDATE problems SET only_counted = ? WHERE number = ?`,
-          isOnlyCounted ? 1 : 0,
-          number,
-        )
+      /** Since when a problem is only counted, by what a person chose, or null when it is not. */
+      onlyCount: (number: number, since: number | null): void => {
+        sql.run(`UPDATE problems SET only_counted = ? WHERE number = ?`, since, number)
       },
 
       /** What the errors since a moment said that no error said before. */

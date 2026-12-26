@@ -32,8 +32,10 @@ const inHtml = (part: WordingPart, whose: Whose): Html | string => {
 
 export const Sentence = {
   /** A sentence of which each number can be pressed. */
-  of: (wording: Wording, whose = ''): Html => html`${wording.map((part) => inHtml(part, whose))}`,
+  of: (wording: Wording | undefined, whose = ''): Html =>
+    html`${wording?.map((part) => inHtml(part, whose))}`,
 
   /** The same sentence inside of something that is pressed as a whole. */
-  plain: (wording: Wording): Html => html`${wording.map((part) => inHtml(part, null))}`,
+  plain: (wording: Wording | undefined): Html =>
+    html`${wording?.map((part) => inHtml(part, null))}`,
 } as const

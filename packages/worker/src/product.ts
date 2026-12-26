@@ -49,6 +49,14 @@ export class Product extends DurableObject<Env> {
     return kept?.fact(fact, now) ?? null
   }
 
+  /** All that is known of one of its problems. */
+  problem(number: number) {
+    const now = Date.now()
+    const kept = this.#ledger.kept()
+    kept?.settle(now)
+    return kept?.whole(number, now) ?? null
+  }
+
   /** What the first page tells of it. Its repairs are judged first, so it tells how they stand now. */
   news(since: number) {
     const now = Date.now()

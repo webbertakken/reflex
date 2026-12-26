@@ -2,6 +2,7 @@ import type { Choice } from './choice.ts'
 import type { FactPage } from './fact-page.ts'
 import type { FirstPage, Part } from './first-page.ts'
 import { InHand, type Said } from './in-hand.ts'
+import type { ProblemPage } from './problem-page.ts'
 import type { Thing } from './thing.ts'
 import { Wording } from './wording.ts'
 
@@ -44,6 +45,9 @@ const partIn = ({ name, things, more }: Part): string[] => [
   '',
 ]
 
+const section = (name: string, lines: readonly string[]): readonly string[] =>
+  lines.length === 0 ? [] : [`## ${name}`, '', ...lines, '']
+
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
   of: ({ headline, below, since, silent, parts, month, usage }: FirstPage): string =>
@@ -65,6 +69,43 @@ export const PageText = {
       ),
       '',
     ].join('\n'),
+
+  /** A problem as an agent reads it, which needs no other page to begin with its repair. */
+  ofProblem: ({ thing, where, hours, done, whys, ...page }: ProblemPage): string => {
+    const [, ...about] = thingIn(thing)
+    return [
+      `# ${text(thing.says)}`,
+      '',
+      `- problem: ${thing.product}/${thing.number}, ${thing.mark}`,
+      `- where: ${text(where)}`,
+      ...about.map((one) => one.trimStart()),
+      '',
+      ...section(
+        'By the hour',
+        hours.map(({ at, says }) => `- ${at}: ${text(says)}`),
+      ),
+      ...section(
+        'What was done',
+        done.flatMap(({ at, says, said }) => [
+          `- ${at}: ${text(says)}`,
+          ...line('said', said && `"${InHand.onOneLine(said)}"`),
+        ]),
+      ),
+      ...section('What was asked', whys.flatMap(thingIn)),
+      ...section('Where it came', [
+        '| Version | Came out | Runs | Errors |',
+        '| --- | --- | --- | --- |',
+        ...page.versions.map(
+          ({ name, cameOut, runs, errors }) => `| ${name} | ${cameOut} | ${runs} | ${errors} |`,
+        ),
+        ...(page.moreVersions === null ? [] : ['', text(page.moreVersions)]),
+      ]),
+      ...section(
+        'What it ran on',
+        page.platforms.map(({ name, errors }) => `- ${name}: ${errors}`),
+      ),
+    ].join('\n')
+  },
 
   /** A fact as an agent reads it. */
   ofFact: ({ address, says, about, how, stands, said, choices }: FactPage): string =>

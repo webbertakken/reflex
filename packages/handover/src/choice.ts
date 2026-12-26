@@ -64,6 +64,9 @@ export const Choice = {
   why: choice('why', 'Find out why', { does: 'why' }),
   whyAgain: choice('why', 'Ask again', { does: 'why' }),
 
+  /** Lets a problem that is only counted need a person again. */
+  askAgain: choice('undo', 'Let it ask me again', { does: 'undo' }),
+
   /** Takes a task off the queue again. */
   undo: choice('undo', 'Take it back', { does: 'undo' }),
   /** Takes the answer to an agent back. */

@@ -25,6 +25,23 @@
 - Problems without an error in the last 30 days are on no page, for nothing is left to go by (default).
 - Deciding one thing opens the next, so all of them can be gone through by key (default).
 
+## The page of a problem
+
+A problem has a page at its own address, such as `/harbour/51`, and its number leads there from anywhere.
+It is for who wants to judge it, and for the agent that repairs it.
+
+1. **The problem**: what it means, its known words, where it stands and what was counted.
+2. **What can be done**: the same choices as on the first page, with what happens without this person.
+   One that is only counted can be repaired after all, or ask again.
+3. **By the hour**: the dots; the text names each hour in which errors came or were missed.
+4. **What was done**: every act of a person, an agent and Reflex, the last one first, each with its time.
+5. **What was asked**: each why at its facts, with its answer.
+6. **Where it came**: the errors and the runs of each version, and the errors on each platform.
+
+- An error of its user has this page too, and says that nobody here is asked to repair it.
+- A part with nothing in it is not there.
+- It holds when an agent that takes the task needs no other page to begin.
+
 ## In every state
 
 | State                      | What the page does                                                                        |

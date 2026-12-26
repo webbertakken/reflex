@@ -1,6 +1,7 @@
 import { Day } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Problem } from '@reflex/problems'
+import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import { Problems } from './problems.ts'
 import { Rates, type Rate } from './rates.ts'
@@ -10,7 +11,7 @@ import { Column, type Sql } from './sql.ts'
 import { taskIn, type TaskKept } from './tasks.ts'
 import type { Asking } from './trusts.ts'
 import type { Users, Used } from './users.ts'
-import { Whys, type WhyInState, type WhyState } from './whys.ts'
+import { Whys, type WhyInNews, type WhyInState, type WhyState } from './whys.ts'
 
 export type ProblemState =
   /** What is asked of a person. */
@@ -44,6 +45,15 @@ export type News = Happened & {
   readonly used: Used | null
 }
 
+/** All that is known of one problem. */
+export type ProblemWhole = {
+  readonly problem: ProblemInNews
+  readonly history: readonly Happening[]
+  /** What was asked at its facts, the last one first. */
+  readonly whys: readonly WhyInNews[]
+  readonly users: Vocabulary['users']
+}
+
 type Candidate = {
   readonly number: number
   readonly state: ProblemState | null
@@ -68,7 +78,7 @@ const costOf = ({ rate: { errors, during } }: Candidate): number => errors / dur
 export const News = {
   in: (sql: Sql, vocabulary: Vocabulary, { used }: ReturnType<typeof Users.in>) => {
     const { sentenceOf } = Problems.in(sql, vocabulary)
-    const { get, happened, trusts } = Repairs.in(sql, vocabulary)
+    const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
 
     /** Every problem that is not only counted, and was not proven before this moment. */
@@ -80,7 +90,7 @@ export const News = {
           FROM problems JOIN counted ON counted.problem = number
           LEFT JOIN tasks ON tasks.id = (SELECT max(id) FROM tasks
             WHERE tasks.problem = number AND task ->> 'state' <> 'taken back')
-          WHERE only_counted = 0 AND (proven IS NULL OR failed IS NOT NULL OR proven >= ?3)`,
+          WHERE only_counted IS NULL AND (proven IS NULL OR failed IS NOT NULL OR proven >= ?3)`,
           ...Rates.moments(now),
           since,
         )
@@ -95,7 +105,26 @@ export const News = {
           }
         })
 
+    const inNews = (problem: ProblemNow, rate: Rate, now: number): ProblemInNews => ({
+      ...problem,
+      rate,
+      hours: hours.of(problem, problem.task, now),
+    })
+
     return {
+      /** All that the page of a problem tells, or null when there is no such problem. */
+      whole: (number: number, now: number): ProblemWhole | null => {
+        const problem = find(number)
+        return (
+          problem && {
+            problem: inNews(problem, Rates.of(sql, problem, now), now),
+            history: History.of(sql, number),
+            whys: whys.ofProblem(number),
+            users: vocabulary.users,
+          }
+        )
+      },
+
       of: (since: number, now: number, most: number): News => {
         const byState = Map.groupBy(candidates(since, now), ({ state }) => state)
         const standing = (state: ProblemState) => {
@@ -108,10 +137,7 @@ export const News = {
           )
           return {
             all: all.length,
-            first: inOrder.slice(0, most).map(({ number, rate }) => {
-              const problem = get(number)
-              return { ...problem, rate, hours: hours.of(problem, problem.task, now) }
-            }),
+            first: inOrder.slice(0, most).map(({ number, rate }) => inNews(get(number), rate, now)),
           }
         }
 

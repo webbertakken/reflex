@@ -6,7 +6,7 @@ import {
   type ProblemInNews,
   type WhyInNews,
 } from '@reflex/ledger'
-import { Proof, type Standing } from '@reflex/problems'
+import { Problem, Proof, type Standing } from '@reflex/problems'
 import { Chart } from './chart.ts'
 import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
@@ -24,6 +24,7 @@ export type Mark =
   | 'said'
   | 'in hand'
   | 'waiting'
+  | 'only counted'
 
 /** A problem on the page, a kind of repair that asks for trust, or a why. What is not there is not told. */
 export type Thing = {
@@ -185,12 +186,44 @@ export const Thing = {
   toLookAt: (found: Found, clock: Clock): Thing => {
     const { words: _, ...rest } = problemIn(found, clock)
     const stands = standsOf(found.problem, clock)
-    const back = found.problem.task && InHand.toTakeBack(found.problem.task, clock.now)
+    const { task } = found.problem
+    const [back, said] = [
+      task && InHand.toTakeBack(task, clock.now),
+      task && InHand.said(task, clock),
+    ]
     return {
       ...rest,
+      ...(said === null ? {} : { said: InHand.short(said) }),
       mark: markOf(found.problem.standing),
       ...(back === null ? {} : { choices: [back] }),
       stands: found.problem.wentByItself ? say`${stands} ${Handover.byItself}` : stands,
     }
+  },
+
+  /** All that a problem is and asks, wherever it stands. */
+  whole: (found: Found, clock: Clock): Thing => {
+    const { standing, sentence, task, rate } = found.problem
+    const thing = {
+      ...problemIn(found, clock),
+      counted: countedOf(found.problem, clock),
+    }
+    if (!Problem.isMadeBy(sentence)) {
+      return { ...thing, mark: 'only counted', stands: Handover.ofItsUser }
+    }
+    if (standing.state === 'only counted') {
+      return {
+        ...thing,
+        mark: 'only counted',
+        stands: Handover.onlyCounted,
+        withoutYou: Handover.withoutYou({ waitsFor: 'nothing', ...rate }),
+        choices: [Choice.repair, Choice.askAgain],
+      }
+    }
+    if (standing.state === 'back') return { ...thing, ...Thing.toCheck(found, clock) }
+    if (standing.state === 'new' || (task && InHand.asking(task, clock))) {
+      const stands = standing.state === 'new' ? Handover.needsYou : Handover.inHand(task, clock)
+      return { ...thing, stands, ...Thing.toDecide(found, clock) }
+    }
+    return { ...thing, ...Thing.toLookAt(found, clock) }
   },
 } as const

@@ -3,6 +3,7 @@ import {
   type FactPage,
   type FirstPage,
   type Part,
+  type ProblemPage,
   type Thing,
   type Usage,
 } from '@reflex/handover'
@@ -11,6 +12,7 @@ import { dots } from './dots.ts'
 import { factOf } from './fact.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
+import { problemOf } from './problem.ts'
 import { Sentence, withBlanks } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
 
@@ -60,9 +62,14 @@ const whoOf = ({ product, number }: Thing): Html =>
 
 const wordsOf = (words: string): Html => html`<p class="words">${withBlanks(words)}</p>`
 
-const choicesOf = (thing: Thing, first: 'first' | '', next: string): Html | undefined =>
+const choicesOf = (
+  thing: Thing,
+  first: 'first' | '',
+  next: string,
+  more: Html | false = false,
+): Html | undefined =>
   thing.choices &&
-  formsOf(thing.choices, { to: `/${thing.product}/${withinOf(thing)}`, first, next })
+  formsOf(thing.choices, { to: `/${thing.product}/${withinOf(thing)}`, first, next, more })
 
 /** What a thing shows for it: its errors, or the repairs that held. */
 const evidenceOf = ({ chart, held }: Thing, away: number): Html | null => {
@@ -77,8 +84,9 @@ type Place = { readonly away: number; readonly isOpen: boolean; readonly next: s
 
 /** What needs a person: one sentence with its evidence, which opens. */
 const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
-  const { mark, says, about, stands, words, counted, chart, said, withoutYou } = thing
+  const { number, mark, says, about, stands, words, counted, chart, said, withoutYou } = thing
   const whose = factsOf(thing)
+  const more = number !== undefined && html`<a class="more-of" href="${whose}">More about it</a>`
   return html`<li class="thing" id="${nameOf(thing)}">
     <details${isOpen && html` open`}>
       <summary>
@@ -96,7 +104,7 @@ const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
         ${counted && html`<p class="quiet">${Sentence.of(counted, whose)}</p>`}
         ${chart && html`<div class="chart">${dots(chart, 'large', away)}</div>`}
         ${withoutYou && html`<p class="quiet"><b>Without you:</b> ${Sentence.of(withoutYou, whose)}</p>`}
-        ${choicesOf(thing, 'first', next)}
+        ${choicesOf(thing, 'first', next, more)}
       </div>
     </details>
   </li>`
@@ -104,19 +112,33 @@ const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
 
 /** What goes on without anybody. */
 const rowOf = (thing: Thing, away: number): Html => {
-  const { product, number, fact, mark, says, about, stands, said, chart } = thing
+  const { product, number, mark, says, stands, said, chart } = thing
   const whose = factsOf(thing)
-  return html`<li class="row${fact !== undefined && ' why'}" id="${nameOf(thing)}">
+  return html`<li class="row" id="${nameOf(thing)}">
     ${markOf(mark)}
     <div>
-      <h3>${fact === undefined ? Sentence.plain(says) : Sentence.of(says, whose)}</h3>
-      <p>
-        ${product}${number !== undefined && html` <span class="id">${number}</span>`}.
-        ${about && Sentence.plain(about)} ${stands && Sentence.of(stands, whose)}
-      </p>
+      <h3><a href="${whose}">${Sentence.plain(says)}</a></h3>
+      <p>${product} <span class="id">${number}</span>. ${Sentence.of(stands, whose)}</p>
       ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
     </div>
     ${chart && dots(chart, 'tiny', away)}
+  </li>`
+}
+
+/** What somebody asked at a fact, on the page of its problem or on one that has to say whose it is. */
+const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
+  const { product, number, mark, says, about, stands, said } = thing
+  const whose = factsOf(thing)
+  const id = number !== undefined && html` <a class="id" href="${whose}">${number}</a>`
+  return html`<li class="row why" id="${nameOf(thing)}">
+    ${markOf(mark)}
+    <div>
+      <h3>${Sentence.of(says, whose)}</h3>
+      <p>
+        ${isAmongOthers && html`${product}${id}. ${Sentence.plain(about)} `}${Sentence.plain(stands)}
+      </p>
+      ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
+    </div>
   </li>`
 }
 
@@ -191,7 +213,9 @@ export const PageHtml = {
         ${look.map((part) =>
           partOf(
             part,
-            part.things.map((thing) => rowOf(thing, page.away)),
+            part.things.map((thing) =>
+              thing.fact === undefined ? rowOf(thing, page.away) : whyOf(thing, true),
+            ),
           ),
         )}${usageIn(page)}
       </div>`
@@ -201,6 +225,20 @@ export const PageHtml = {
         asText: address(setting.asked, { as: 'text' }),
         bar: sinceOf(page, setting.asked),
         main,
+      },
+      setting,
+    )
+  },
+
+  /** All that is known of one problem. */
+  ofProblem: (page: ProblemPage, setting: Setting): string => {
+    const { thing } = page
+    const itsAddress = `/${thing.product}/${thing.number}`
+    return shell(
+      {
+        title: `${Wording.text(thing.says)} ${thing.product} ${thing.number}. Reflex`,
+        asText: `${itsAddress}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
+        main: problemOf(page, (why) => whyOf(why, false)),
       },
       setting,
     )

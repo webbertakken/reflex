@@ -27,7 +27,6 @@ const problem: ProblemInNews = {
   standing: { state: 'new' },
   task: null,
   wentByItself: false,
-  acts: [],
   rate: { errors: 34, during: 2 * HOUR },
   hours: { from, came: day({ 18: 12, 23: 8 }), missed: day() },
 }

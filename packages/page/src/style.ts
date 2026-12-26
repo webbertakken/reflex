@@ -65,10 +65,22 @@ h3 { font-size: 23px; font-weight: 600; line-height: 1.28; letter-spacing: -.012
 .fact:hover, .fact:focus-visible, .fact[aria-expanded] { text-decoration-style: solid }
 .sheet { position: fixed; inset: auto; width: 340px; max-width: calc(100vw - 32px); padding: 14px 16px; border-radius: 9px; background: var(--raised); color: var(--ink); border: 1px solid var(--edge); position-area: bottom span-right; position-try-fallbacks: flip-inline, flip-block; margin: 8px 0; font-size: 15px; max-height: 60vh; overflow: auto }
 .sheet:focus, article:focus { outline: none }
-article { display: grid; gap: 10px; max-width: 640px; overflow-wrap: anywhere }
+.row h3 a:not(.fact), a.id, .more-of { color: inherit; text-decoration: none }
+.row h3 a:not(.fact) { display: inline-block; padding: 2px 0 }
+.row h3 a:not(.fact):hover, a.id:hover { text-decoration: underline 1.5px; text-underline-offset: 4px; text-decoration-color: var(--faint) }
+.more-of { color: var(--quiet); text-decoration: underline; text-underline-offset: 5px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px }
+h1 .mark { width: 24px; height: 24px; margin-right: 14px }
+.problem > .said { margin-top: 10px }
+.about { display: grid; grid-template-columns: minmax(0, 1fr) 580px; gap: 0 64px; margin-top: 18px }
+.about > div { display: grid; gap: 8px; align-content: start }
+.about .chart { min-height: 166px }
+.story { list-style: none }
+.story li { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 14px; border-top: 1px solid var(--line); padding: 9px 0; overflow-wrap: anywhere }
+.story q { white-space: pre-line }
+article:not(.problem) { display: grid; gap: 10px; max-width: 640px; overflow-wrap: anywhere }
 article .said q { white-space: pre-line }
-article > .choices { padding-top: 2px }
-main > article { margin-top: 24px }
+article:not(.problem) > .choices { padding-top: 2px }
+main > article:not(.problem) { margin-top: 24px }
 .row.why { align-items: start } .why > div { grid-column: 2 / -1; max-width: 620px } .why > .mark { margin-top: 3px } .why q { color: var(--ink) }
 
 .thing summary, .thing .body { display: grid; grid-template-columns: 176px minmax(0, 1fr) 420px; column-gap: 32px }
@@ -106,7 +118,7 @@ q { quotes: "\\201C" "\\201D"; overflow-wrap: anywhere }
 .choice.first { background: var(--you); border-color: var(--you); color: var(--on-you) }
 .choice.first:hover { filter: brightness(1.08) }
 .later { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: var(--quiet); text-underline-offset: 5px }
-.pick { color: var(--faint); font-size: 14px }
+.pick { margin-left: 10px; color: var(--faint); font-size: 14px }
 
 .side { display: grid; grid-template-columns: minmax(0, 1fr) 580px; gap: 0 64px }
 .row { display: grid; grid-template-columns: 16px minmax(0, 1fr) 170px; gap: 14px; align-items: center; min-height: 62px; border-top: 1px solid var(--line); padding: 9px 0 }
@@ -147,7 +159,7 @@ td .fact { white-space: nowrap }
 .dots line { stroke: var(--ink); stroke-width: 1.8 } .unit { fill: var(--bad) }
 
 @media (max-width: 1180px) {
-  .side { grid-template-columns: 1fr }
+  .side, .about { grid-template-columns: minmax(0, 1fr); row-gap: 12px }
   .thing summary, .thing .body { grid-template-columns: 120px minmax(0, 1fr) 300px; column-gap: 24px }
   .body > .chart { width: 300px }
   .large { --dot: 6.4px; --hole: 3.8px } .small { --dot: 6.4px; --hole: 3.8px }
@@ -161,6 +173,7 @@ td .fact { white-space: nowrap }
   .thing summary, .thing .body { grid-template-columns: minmax(0, 1fr); row-gap: 12px }
   .thing summary { padding: 18px 0 }
   .thing .body { row-gap: 0 }
+  .story li { grid-template-columns: minmax(0, 1fr); gap: 0 }
   .done { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px } .done h3, .done p { grid-column: 1 } .done .choice { grid-column: 2 } .done .refused { grid-column: 1 / span 2 }
   .bar { padding: 0 11px }
   .who { display: flex; gap: 12px } .who .id { display: inline }

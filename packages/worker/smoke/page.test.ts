@@ -114,6 +114,23 @@ describe('the page in a browser', () => {
     await page.getByRole('heading', { name: 'Why 3 errors?' }).waitFor()
   })
 
+  // pages.md, "The page of a problem"
+  it('lets somebody decide on the page of a problem, and tells what was done', async () => {
+    const { page, faults } = await open()
+    await page.getByRole('link', { name: 'More about it' }).first().click()
+    await page.getByRole('heading', { name: 'Downloads run out of disk' }).waitFor()
+
+    await page.keyboard.press('2')
+    await page.getByText('Somebody chose to only count it.').first().waitFor()
+    await page.getByRole('button', { name: 'Let it ask me again' }).click()
+    await page.getByRole('button', { name: 'Let an agent repair it' }).click()
+    await page.getByText('Somebody put it on the queue.').waitFor()
+
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([])
+    expect(faults).toEqual([])
+  })
+
   it('says what each hour held', async () => {
     const { page, faults } = await open()
 

@@ -18,7 +18,18 @@ const fieldsOf = (asks: Asked): Html[] =>
 /** What can be done, each a form that works without a script as well. */
 export const formsOf = (
   choices: readonly Choice[],
-  { to, first, next }: { readonly to: string; readonly first: 'first' | ''; readonly next: string },
+  {
+    to,
+    first,
+    next,
+    more,
+  }: {
+    readonly to: string
+    readonly first: 'first' | ''
+    readonly next: string
+    /** What stands beside them. */
+    readonly more?: Html | false
+  },
 ): Html => {
   const drawn = choices.map((choice, nth) => {
     if (choice.asks === null) return html`<a class="later" href="#${next}">${choice.says}</a>`
@@ -29,5 +40,5 @@ export const formsOf = (
       ${fieldsOf(choice.asks)}<button class="${look}">${choice.says}</button>${pick}
     </form>`
   })
-  return html`<div class="choices">${drawn}</div>`
+  return html`<div class="choices">${drawn}${more}</div>`
 }

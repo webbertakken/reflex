@@ -10,7 +10,7 @@ const articleAt = async (address: string): Promise<HTMLElement> => {
 
 /** Shows what came of a decision at a fact, in the place where that was made. */
 export const answerAgain = async (article: HTMLElement, address: string): Promise<void> => {
-  const now = await articleAt(address)
+  const now = await articleAt(article.closest('.sheet') ? address : location.href)
   article.replaceWith(now)
   now.tabIndex = -1
   now.focus()
