@@ -229,6 +229,17 @@ describe('what runs in the page of a site', { timeout: 20_000 }, () => {
     expect(await page.evaluate(() => window.tram.turn('off'))).toBe(false)
   })
 
+  it('does not take another page of the site for an answer', async () => {
+    const { page, context, told } = await open()
+    await told()
+    await context.route('**/reflex', (route) => route.fulfill({ body: '<title>Tram</title>' }))
+
+    expect(
+      await page.evaluate(() => window.tram.isOn().catch((error: unknown) => String(error))),
+    ).toContain('neither on nor off')
+    expect(await page.evaluate(() => window.tram.turn('off'))).toBe(false)
+  })
+
   it('is never in the way while Reflex is away', async () => {
     const { reflex, page, told, faults } = await open()
     await reflex.stop()
