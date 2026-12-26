@@ -1,7 +1,9 @@
-import type { EventList, EventOf, ProductEvent } from '@reflex/counting'
+import type { EventOf, ProductEvent } from '@reflex/counting'
 import { KnownSentence } from '@reflex/problems'
 import { Stack } from '@reflex/spots/stack'
 import { BrowserName } from './browser-name.ts'
+import { PageOfSite } from './page-of-site.ts'
+import type { SiteVocabulary } from './site-vocabulary.ts'
 
 /** As many events and errors as go into one message: docs/specs/009-sending/messages.md. */
 const MOST = 100
@@ -12,16 +14,6 @@ const A_SECOND = 1000
 const NO_FAULT = 'ResizeObserver loop'
 
 const OF_AN_EXTENSION = /-extension:\/\//
-
-/** The vocabulary of a site, as its makers hand it to Reflex. */
-export type SiteVocabulary = {
-  readonly users: 'visitors' | 'visits'
-  readonly events: EventList
-  /** The pages of the site, each by how its path begins. */
-  readonly steps: readonly ['/', ...string[]]
-  readonly platforms?: readonly string[]
-  readonly sentences?: readonly KnownSentence[]
-}
 
 /** What a tab remembers until it closes. */
 export type Tab = { readonly read: () => string | null; readonly write: (text: string) => void }
@@ -58,15 +50,6 @@ type Waiting = {
   }[]
 }
 
-const isWithin = (path: string, step: string): boolean =>
-  path === step || path.startsWith(step.endsWith('/') ? step : `${step}/`)
-
-/** The longest that fits. Every path begins with `/`, which is always a step. */
-const stepOf = (path: string, steps: SiteVocabulary['steps']): string =>
-  steps
-    .filter((step) => isWithin(path, step))
-    .reduce((longest, step) => (step.length > longest.length ? step : longest), '/')
-
 /** Whatever was thrown, as words. What cannot be written has none. */
 const wordsOf = (error: unknown): string => {
   try {
@@ -81,7 +64,7 @@ const stackOf = (error: unknown): string => (error instanceof Error && error.sta
 /** What a page tells of a visit: docs/specs/009-sending/site.md, "What runs in the page". */
 export const Teller = {
   of: <const Words extends SiteVocabulary>(
-    { users, steps, platforms = [], sentences = [] }: Words,
+    { users, events: list, steps, platforms = [], sentences = [] }: Words,
     version: string,
     { isFromOutside, isSteered, userAgent, origin, path, after, send, inTurn, ...page }: InPage,
   ) => {
@@ -123,7 +106,7 @@ export const Teller = {
     }
 
     const error = (thrown: unknown): void => {
-      const step = stepOf(path(), steps)
+      const step = PageOfSite.part(path(), steps)
       const said = wordsOf(thrown)
       const words = KnownSentence.in(said, sentences)?.words
       const at = Stack.spotsIn(stackOf(thrown), said, origin)
@@ -132,13 +115,29 @@ export const Teller = {
       }))
     }
 
+    const happened = (event: ProductEvent): void => {
+      once(JSON.stringify(event), ({ events }) => ({ events: [...events, event] }))
+    }
+
+    const { part: parts = [], page: pages = [] } = list['visit'] ?? {}
+
+    /** Tells which page this is, and in which part of the site, as far as the vocabulary has them. */
+    const seen = (): void => {
+      const part = PageOfSite.part(path(), parts)
+      if (parts.includes(part)) happened(['visit', 'part', part])
+      const itself = PageOfSite.page(path(), pages)
+      if (itself !== null) happened(['visit', 'page', itself])
+    }
+
     if (tab !== null) once('visit', () => ({ runs: 1, visitor: true }))
     else if (isFromOutside) add(() => ({ runs: 1 }))
+    seen()
 
     return {
-      event: (...event: EventOf<Words['events']>): void => {
-        once(JSON.stringify(event), ({ events }) => ({ events: [...events, event] }))
-      },
+      event: (...event: EventOf<Words['events']>): void => happened(event),
+
+      /** For a page that is shown without loading another one. */
+      seen,
 
       /** For an error that the site caught itself. */
       error,

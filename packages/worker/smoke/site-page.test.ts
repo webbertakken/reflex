@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { gzipSync } from 'node:zlib'
+import { SiteVocabulary } from '@reflex/site'
 import { chromium, type Browser } from 'playwright-core'
 import { build, rolldown } from 'rolldown'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
@@ -47,6 +48,8 @@ const pack = async (users: 'visitors' | 'visits'): Promise<Packed> => {
   return { script: output[0].code, map: JSON.stringify(output[0].map) }
 }
 
+const ferry = SiteVocabulary.of({ pages: ['/', '/news', '/orders/[order]'] })
+
 let scripts: Record<'visitors' | 'visits', Packed>
 let browser: Browser
 
@@ -86,7 +89,7 @@ const open = async (users: 'visitors' | 'visits' = 'visitors', by = browser) => 
   return { ...tram, context, page, faults, told }
 }
 
-describe('what runs in the page of a site', () => {
+describe('what runs in the page of a site', { timeout: 20_000 }, () => {
   it('is small', () => {
     expect(gzipSync(scripts.visitors.script).length).toBeLessThan(3000)
   })
@@ -201,7 +204,51 @@ describe('what runs in the page of a site', () => {
   })
 })
 
-describe('a page that a browser prepares', () => {
+describe('a site that names its pages alone', { timeout: 20_000 }, () => {
+  it.each([
+    ['newer', false],
+    ['older', true],
+  ])(
+    'has them counted with its parts and its errors as it moves in a %s browser',
+    async (_, isOld) => {
+      const packed = await rolldown({ input: join(import.meta.dirname, 'ferry-page.ts') })
+      const { output } = await packed.generate({ format: 'esm', minify: true })
+      const old = isOld ? 'Reflect.deleteProperty(window, "navigation");' : ''
+      const { visitedBy, counted, logged } = await Tram.start(ferry, old + output[0].code)
+      expect(gzipSync(output[0].code).length).toBeLessThan(3600)
+      const { page } = await visitedBy(browser)
+      expect(await page.evaluate(() => 'navigation' in window)).toBe(!isOld)
+      await page.evaluate(() => {
+        history.pushState(null, '', '/orders/of-ada')
+        history.pushState(null, '', '/orders/of-ben')
+        history.replaceState(null, '', '/a-secret')
+        dispatchEvent(new Event('break'))
+      })
+      await page.goBack()
+      await page.evaluate(() => history.pushState(null, '', '/news'))
+      const answer = page.waitForResponse((one) => one.url().endsWith('/reflex'))
+      await page.clock.runFor(1000)
+      await answer
+
+      expect(logged).toEqual([])
+      expect(await counted()).toMatchObject({
+        visits: { person: 1 },
+        visitors: { 'Day.New': 1 },
+        events: [
+          ['visit', 'page', '/', 1],
+          ['visit', 'page', '/news', 1],
+          ['visit', 'page', '/orders/[order]', 1],
+          ['visit', 'part', '/', 1],
+          ['visit', 'part', '/news', 1],
+          ['visit', 'part', '/orders', 1],
+        ],
+        problems: [['/', "Cannot read properties of undefined (reading '[name]')"]],
+      })
+    },
+  )
+})
+
+describe('a page that a browser prepares', { timeout: 20_000 }, () => {
   it('tells of its visit and what happened once somebody opens it', async () => {
     const { context, told, site, answered, counted } = await open()
     await told()
@@ -224,7 +271,7 @@ describe('a page that a browser prepares', () => {
   })
 })
 
-describe('where a site counts visits alone', () => {
+describe('where a site counts visits alone', { timeout: 20_000 }, () => {
   it('counts whoever comes from elsewhere, and leaves nothing in the browser', async () => {
     const { counted, context, page, told, site } = await open('visits')
     const elsewhere = await Site.start(

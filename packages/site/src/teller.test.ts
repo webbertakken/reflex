@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Teller, type InPage, type SiteVocabulary } from './teller.ts'
+import type { SiteVocabulary } from './site-vocabulary.ts'
+import { Teller, type InPage } from './teller.ts'
 
 const vocabulary = {
   users: 'visitors',
@@ -293,5 +294,41 @@ describe('an error that nothing caught', () => {
     ],
   ])('is not told when it is not: %s in %s', (thrown, file) => {
     expect(isTold(thrown, file)).toBe(false)
+  })
+})
+
+// docs/specs/009-sending/site.md, "What needs no words"
+describe('the pages of a visit', () => {
+  const visit = { part: ['/', '/orders'], page: ['/', '/orders/[order]'] }
+  const site = { ...vocabulary, events: { visit } } as const
+
+  it('are told by themselves, once each, and never by the path of a visitor', () => {
+    const { at, seen, wait, sent } = open(site)
+    at.path = '/orders/of-ada'
+    seen()
+    at.path = '/orders/of-ben'
+    seen()
+    wait()
+
+    expect(sent).toEqual([
+      {
+        ...visitor,
+        events: [
+          ['visit', 'part', '/'],
+          ['visit', 'part', '/orders'],
+          ['visit', 'page', '/orders/[order]'],
+        ],
+      },
+    ])
+  })
+
+  it('are told as their part alone when they are not in the vocabulary', () => {
+    const { at, seen, sent, wait } = open(site)
+    wait()
+    at.path = '/orders'
+    seen()
+    wait()
+
+    expect(sent[1]).toEqual({ ...nothing, events: [['visit', 'part', '/orders']] })
   })
 })

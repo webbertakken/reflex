@@ -1,7 +1,8 @@
 import type { EventOf } from '@reflex/counting'
-import { Teller, type SiteVocabulary, type Tab } from '../src/teller.ts'
+import { SiteVocabulary, type SaidOfSite } from '../src/site-vocabulary.ts'
+import { Teller, type Tab } from '../src/teller.ts'
 
-export type { SiteVocabulary }
+export { SiteVocabulary, type SaidOfSite }
 
 const KEY = 'reflex'
 
@@ -33,6 +34,21 @@ const isFromOutside = (): boolean => {
 const inTurn = (what: () => Promise<void>): void => {
   if ('locks' in navigator) void navigator.locks.request(KEY, what)
   else void what()
+}
+
+/** Calls it whenever the address changes in a page that stays. An older browser has no event for that. */
+const whenItMoves = (then: () => void): void => {
+  if ('navigation' in window) {
+    window.navigation.addEventListener('currententrychange', then)
+    return
+  }
+  for (const move of ['pushState', 'replaceState'] as const) {
+    const before = history[move].bind(history)
+    history[move] = (...to) => {
+      before(...to)
+      then()
+    }
+  }
 }
 
 export type ToldBySite<Words extends SiteVocabulary> = {
@@ -89,6 +105,7 @@ export const tellReflex = <const Words extends SiteVocabulary>({
     document.addEventListener('prerenderingchange', begin, { once: true })
   else begin()
 
+  whenItMoves(() => tell((one) => one.seen()))
   addEventListener('error', ({ error, message, filename }) => {
     tell(({ uncaught }) => uncaught(error ?? message, filename))
   })

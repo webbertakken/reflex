@@ -1,4 +1,4 @@
-import { Period, ProductEvent, type Day, type EventList } from '@reflex/counting'
+import { Period, ProductEvent, type Day, type EventList, type OfVisit } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
 import { byCause, countsIn, type ByCause } from './runs.ts'
 import type { Sql } from './sql.ts'
@@ -12,8 +12,17 @@ export type EventsLately = {
   readonly periods: readonly Period[]
   /** How many different events happened. */
   readonly all: number
-  /** The most frequent of them, in the order of the vocabulary. */
+  /** The most frequent of them. */
   readonly first: readonly EventCounted[]
+}
+
+/** Each kind of event apart, so that many pages never hide what else happened. */
+export type HappenedLately = {
+  /** In the order of the vocabulary, as the parts are. */
+  readonly events: EventsLately
+  readonly parts: EventsLately
+  /** The most visited first. */
+  readonly pages: EventsLately
 }
 
 export type EventFound = {
@@ -80,17 +89,28 @@ export const Events = {
           .toSorted((one, other) => other.count - one.count)
       },
 
-      /** What happened lately, with at most so many events. */
-      lately: (isWhole: (period: Period) => boolean, today: Day, most: number): EventsLately => {
+      /** What happened lately, with at most so many events of each kind. */
+      lately: (isWhole: (period: Period) => boolean, today: Day, most: number): HappenedLately => {
         const periods = lastTwo(isWhole, today)
         const countsOf = periods.map(during)
         const told = all
           .map((event) => ({ event, counts: countsOf.map((counts) => many(counts(event))) }))
           .filter(({ counts }) => sumOf(counts) > 0)
-        const frequent = new Set(
-          told.toSorted((one, other) => sumOf(other.counts) - sumOf(one.counts)).slice(0, most),
-        )
-        return { periods, all: told.length, first: told.filter((one) => frequent.has(one)) }
+
+        const frequent = (kind: OfVisit | null): EventsLately => {
+          const its = told.filter(({ event }) => ProductEvent.visited(event) === kind)
+          const inOrder = its.toSorted((one, other) => sumOf(other.counts) - sumOf(one.counts))
+          return { periods, all: its.length, first: inOrder.slice(0, most) }
+        }
+        const inPlace = ({ first, ...rest }: EventsLately): EventsLately => {
+          const shown = new Set(first)
+          return { ...rest, first: told.filter((one) => shown.has(one)) }
+        }
+        return {
+          events: inPlace(frequent(null)),
+          parts: inPlace(frequent('part')),
+          pages: frequent('page'),
+        }
       },
 
       /** Adds events to the counts of a day: one row for each that differs, however many came. */
