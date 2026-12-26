@@ -34,6 +34,8 @@ export type Clock = {
   readonly moment: (at: number) => string
   /** Of something that is only expected: `about 14:45`, `tomorrow`, `about 29 December`. */
   readonly toCome: (at: number) => string
+  /** As in `03:12`, for somebody who knows the day. */
+  readonly time: (at: number) => string
   /** As in `40 seconds ago`. */
   readonly ago: (at: number) => string
 }
@@ -80,6 +82,8 @@ export const Clock = {
         if (days === 0) return `about ${time.format(at)}`
         return days === 1 ? 'tomorrow' : `about ${dateOf(at)}`
       },
+
+      time: (at) => time.format(at),
 
       ago: (at) => {
         const passed = whole(now - at)

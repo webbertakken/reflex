@@ -38,7 +38,20 @@ const total = (counts: readonly InVersion[]): Counted =>
     },
   )
 
+const isIn =
+  (repairedIn: Version) =>
+  ({ version }: InVersion): boolean =>
+    Version.holds(version, repairedIn)
+
+/** What was counted in the versions that do not have a repair. */
+const without = (repairedIn: Version, counts: readonly InVersion[]): Counted => {
+  const has = isIn(repairedIn)
+  return total(counts.filter((count) => !has(count)))
+}
+
 export const Problem = {
+  without,
+
   /** Whether an error makes a problem, by its known sentence, or null for an unknown error. */
   isMadeBy: (sentence: KnownSentence | null): boolean => sentence?.owner !== 'user',
 
@@ -47,10 +60,10 @@ export const Problem = {
     if (typeof handling === 'string') return { state: handling }
 
     const { repairedIn, foundProven } = handling
-    const isIn = ({ version }: InVersion) => Version.holds(version, repairedIn)
-    const having = counts.filter((count) => isIn(count) && (count.runs > 0 || count.errors > 0))
+    const has = isIn(repairedIn)
+    const having = counts.filter((count) => has(count) && (count.runs > 0 || count.errors > 0))
     const { errors, runs } = total(having)
-    const before = total(counts.filter((count) => !isIn(count)))
+    const before = without(repairedIn, counts)
     const expected = Proof.expected(before, runs)
     if (errors > 0) return { state: 'back', expected, came: errors }
 

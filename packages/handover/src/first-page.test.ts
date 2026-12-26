@@ -1,8 +1,21 @@
-import type { News, ProblemInNews, ProblemState } from '@reflex/ledger'
-import { Task, type Question } from '@reflex/tasks'
+import type { News } from '@reflex/ledger'
+import { Task } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
 import { FirstPage, type Answer } from './first-page.ts'
+import {
+  answer,
+  clock,
+  ferry,
+  harbour,
+  inHand,
+  NONE,
+  now,
+  problem,
+  repairedIn,
+  since,
+  tram,
+} from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
@@ -10,184 +23,12 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
-const at = (moment: string) => Date.parse(moment)
-const now = at('2026-12-26T08:40:00Z')
-const since = at('2026-12-25T23:10:00Z')
-const clock = Clock.at(now, 'UTC')
-
-const NONE = { all: 0, first: [] }
-
-const quiet: News = {
-  users: 'visits',
-  lastMessage: now - 2000,
-  came: 0,
-  proven: 0,
-  failed: 0,
-  problems: {
-    new: NONE,
-    asking: NONE,
-    back: NONE,
-    proven: NONE,
-    repaired: NONE,
-    'in hand': NONE,
-    waiting: NONE,
-  },
-  trusts: [],
-  used: { by: 612, cameBack: null, threeMonths: null },
-}
-
-const problem = (number: number, about: Partial<ProblemInNews> = {}): ProblemInNews => ({
-  number,
-  place: 'machine',
-  step: 'unpack',
-  sentence: {
-    words: 'no space left on device while unpacking [archive]',
-    owner: 'product',
-    means: 'Downloads run out of disk while they unpack.',
-  },
-  first: at('2026-12-26T03:12:00Z'),
-  onlyCounted: false,
-  errors: 188,
-  versions: [
-    { version: { name: '1.0.4', cameOut: since }, errors: 188, runs: 900 },
-    { version: { name: '1.0.5', cameOut: since }, errors: 0, runs: 9 },
-  ],
-  ranOn: [],
-  standing: { state: 'new' },
-  task: null,
-  wentByItself: false,
-  acts: [],
-  rate: { errors: 187, during: 5.5 * HOUR },
-  ...about,
-})
-
-const answer = (
-  product: string,
-  problems: Partial<Record<ProblemState, readonly ProblemInNews[]>>,
-  news: Partial<News> = {},
-): Answer => ({
-  product,
-  news: {
-    ...quiet,
-    problems: {
-      ...quiet.problems,
-      ...Object.fromEntries(
-        Object.entries(problems).map(([state, first]) => [state, { all: first.length, first }]),
-      ),
-    },
-    ...news,
-  },
-})
-
 const pageOf = (...answers: Answer[]) => FirstPage.of(answers, since, clock)
 const textOf = (...answers: Answer[]) => PageText.of(pageOf(...answers))
 
-const inHand = (question?: Question): Task => {
-  const agent = 'mender-1'
-  const taken = Task.after(Task.put('repair', since), { does: 'take', agent }, now - HOUR)
-  if ('refused' in taken) throw new Error(taken.refused)
-  if (question === undefined) {
-    const alive = Task.after(taken.task, { does: 'alive', agent }, now - 40_000)
-    if ('refused' in alive) throw new Error(alive.refused)
-    return alive.task
-  }
-
-  const asked = Task.after(taken.task, { does: 'ask', agent, question }, at('2026-12-26T07:52:00Z'))
-  if ('refused' in asked) throw new Error(asked.refused)
-  return asked.task
-}
-
-const repairedIn = (version: string): Task => ({
-  asks: 'repair',
-  state: 'repaired',
-  agent: 'mender-1',
-  version,
-  at: since,
-})
-
-const harbour = answer(
-  'harbour',
-  {
-    new: [problem(51)],
-    asking: [
-      problem(48, {
-        sentence: { words: 'too many requests: [registry]', owner: 'product' },
-        first: at('2026-12-24T10:00:00Z'),
-        errors: 240,
-        versions: ['1.0.3', '1.0.4', '1.0.5'].map((name) => ({
-          version: { name, cameOut: since },
-          errors: 80,
-          runs: 900,
-        })),
-        task: inHand({
-          words: 'Wait and try again, or download from the mirror instead?',
-          choices: ['Wait', 'Use the mirror'],
-          pick: 0,
-        }),
-        rate: { errors: 120, during: DAY },
-      }),
-    ],
-    proven: [
-      problem(42, {
-        sentence: { words: 'x', owner: 'product', means: 'The licence file is written again.' },
-        standing: { state: 'proven', expected: 31.2 },
-        task: repairedIn('1.0.4'),
-      }),
-    ],
-    'in hand': [
-      problem(50, {
-        standing: { state: 'in hand' },
-        task: inHand(),
-        sentence: null,
-        wentByItself: true,
-      }),
-    ],
-  },
-  {
-    came: 9,
-    proven: 6,
-    users: 'projects',
-    used: { by: 9654.7, cameBack: 0.951, threeMonths: 8612.2 },
-  },
-)
-
-const tram = answer(
-  'tram',
-  {
-    back: [
-      problem(49, {
-        sentence: { words: 'cannot read parentNode of null', owner: 'product' },
-        standing: { state: 'back', expected: 6.1, came: 6 },
-        task: repairedIn('2.31.0'),
-        rate: { errors: 6, during: DAY },
-      }),
-    ],
-    repaired: [
-      problem(46, {
-        standing: {
-          state: 'being proven',
-          expected: 1,
-          thirds: 1,
-          runs: 300,
-          needed: 900,
-          since: now - 3 * HOUR,
-        },
-        task: repairedIn('4.8.1'),
-      }),
-    ],
-  },
-  {
-    failed: 1,
-    users: 'visitors',
-    trusts: [{ kind: 'a picture that is gone', held: 5 }],
-    used: { by: 5168, cameBack: 0.08, threeMonths: 213 },
-  },
-)
-
 describe('the first page as text', () => {
   it('tells an agent all that it tells a person, in the same order', () => {
-    expect(textOf(harbour, tram, answer('ferry', {})))
-      .toBe(`# Four things need you. The rest went on without you.
+    expect(textOf(harbour, tram, ferry)).toBe(`# Four things need you. The rest went on without you.
 
 In 9½ hours 9 problems came, 6 repairs were proven, and 1 did not hold.
 Since yesterday, 23:10.
@@ -197,6 +38,7 @@ Since yesterday, 23:10.
 - harbour/51: Downloads run out of disk while they unpack.
   - words: no space left on device while unpacking [archive]
   - counted: 188 errors since 03:12, all from 1.0.4.
+  - lately: In the last 24 hours 188 errors came.
   - without you: It waits, and about 34 more errors come an hour.
   - choices: repair | only count
 - harbour/48: too many requests: [registry]
@@ -220,6 +62,7 @@ Since yesterday, 23:10.
 
 - harbour/42, proven: The licence file is written again.
   - stands: 31 errors were expected after 1.0.4, and none came.
+  - lately: In the last 24 hours about 31 errors were expected, and none came.
 - tram/46, proving 1 of 3: Downloads run out of disk while they unpack.
   - stands: No error came in 300 runs of 4.8.1. It is proven about 14:40, if none comes.
 - harbour/50, in hand: An unknown error in the step "unpack".
@@ -432,12 +275,14 @@ describe('who used it', () => {
     (news, told) => {
       const usage = usageOf(news)
 
-      expect([usage?.by, usage?.cameBack, usage?.threeMonths]).toEqual(told)
+      expect(
+        [usage?.by, usage?.cameBack, usage?.threeMonths].map((says) => says && Wording.text(says)),
+      ).toEqual(told)
     },
   )
 
   it('is of the last whole month, also in January', () => {
-    const january = Clock.at(at('2027-01-01T00:00:00Z'), 'UTC')
+    const january = Clock.at(Date.parse('2027-01-01T00:00:00Z'), 'UTC')
 
     expect(FirstPage.of([], since, january).month).toBe('December')
   })

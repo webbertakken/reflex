@@ -33,8 +33,12 @@ export const Trust = {
   /** Whether to ask a person if the next may go without them. */
   asks: ({ held, said }: Trust): boolean => held >= ENOUGH && said === null,
 
-  /** After a person said yes, or no, which also takes a yes back. */
-  answer: (trust: Trust, said: 'yes' | 'no'): TrustOutcome => {
+  /**
+   * After a person said yes, or no, which also takes a yes back. Undo takes back what was said, so
+   * that the question stands again.
+   */
+  answer: (trust: Trust, said: 'yes' | 'no' | 'undo'): TrustOutcome => {
+    if (said === 'undo') return { trust: { ...trust, said: null } }
     if (trust.held >= ENOUGH) return { trust: { ...trust, said } }
 
     return said === 'no'

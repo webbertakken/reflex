@@ -1,20 +1,9 @@
-/** What can be asked after: each number of a sentence says what it counts. */
-export type FactName =
-  | 'came'
-  | 'proven'
-  | 'failed'
-  | 'errors'
-  | 'projects'
-  | 'versions'
-  | 'rate'
-  | 'runs'
-  | 'expected'
-  | 'held'
+import type { FactName } from './fact.ts'
 
 /** A part of a sentence: plain words, or words that are more than that. */
 export type Part =
   | { readonly is: 'words'; readonly text: string }
-  /** What needs this person, which is all that has a colour. */
+  /** What needs this person. */
   | { readonly is: 'you'; readonly text: string }
   /** What must be copied to the letter. */
   | { readonly is: 'version'; readonly text: string }

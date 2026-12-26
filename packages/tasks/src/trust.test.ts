@@ -57,6 +57,14 @@ describe('the question whether a kind may go by itself', () => {
 })
 
 describe('an answer', () => {
+  it('can be taken back, and then the question stands again', () => {
+    for (const said of ['yes', 'no'] as const) {
+      const undone = Trust.answer(answered(said, proven(5)), 'undo')
+      expect(undone).toEqual({ trust: proven(5) })
+    }
+    expect(Trust.answer(proven(1), 'undo')).toEqual({ trust: proven(1) })
+  })
+
   it('cannot be yes before it was earned', () => {
     expect(Trust.answer(proven(4), 'yes')).toEqual({
       refused: 'five repairs of this kind in a row have to hold first',
