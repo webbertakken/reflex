@@ -133,6 +133,26 @@ describe('what happened in a product', () => {
     expect(first[0]?.event).toEqual(['page', 'open', 'type-10'])
     expect(first[59]?.event).toEqual(['page', 'open', 'type-69'])
   })
+
+  it('stands apart from the parts and the pages that were visited', () => {
+    const pages = Array.from({ length: 70 }, (_, nth) => `/news/${nth}`)
+    const visit = { part: ['/', '/news'], page: pages, leave: [] }
+    const ledger = open('2026-11-01T00:00', {
+      users: 'visits',
+      events: { visit, ticket: { buy: [] } },
+    })
+    const tell = (...events: string[][]) => ledger.tell('2026-11-10T10:00', { events })
+    tell(...pages.map((page) => ['visit', 'page', page]))
+    tell(['visit', 'part', '/news'], ['visit', 'part', '/news'], ['visit', 'part', '/'])
+    tell(['visit', 'page', '/news/69'], ['visit', 'leave'], ['ticket', 'buy'])
+    const lately = ledger.lately('2026-11-23T00:00')
+    const names = ({ first }: (typeof lately)['events']) => first.map(({ event }) => event.at(-1))
+
+    expect(names(lately.events)).toEqual(['leave', 'buy'])
+    expect(names(lately.parts)).toEqual(['/', '/news'])
+    expect([lately.pages.all, lately.pages.first.length]).toEqual([70, 60])
+    expect(names(lately.pages).slice(0, 2)).toEqual(['/news/69', '/news/0'])
+  })
 })
 
 describe('the ways in of a product', () => {

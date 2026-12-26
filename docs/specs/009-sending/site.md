@@ -26,6 +26,30 @@ How the pages of a site tell Reflex something, without ever talking to it.
 - `yarn workspace @reflex/site build` makes it, as a folder that can be installed as it is.
   It has no name on npm yet, so no registry takes it (default).
 
+## What needs no words
+
+- A site names its pages, and all of this is told without another word from its makers:
+
+| What                         | How                                                        |
+| ---------------------------- | ---------------------------------------------------------- |
+| visits                       | one for each tab                                           |
+| visitors                     | new, returning or regained, in a day, a week and a month   |
+| the parts that a visit saw   | the event `visit part`, with the first folder of each page |
+| the pages that a visit saw   | the event `visit page`, with the page as it is listed      |
+| errors that nothing caught   | their step, their browser and their line in the code       |
+| the sentences of most errors | what browsers, React and packers say, after the site's own |
+
+- `SiteVocabulary.of({ pages })` writes the vocabulary that has all of it, for the page and for Reflex alike.
+  The steps of its errors are its parts as well.
+  Whatever the makers say themselves takes the place of that answer: `users`, `steps`, `platforms`.
+  Finer steps tell better where an error happened, and split one that is on every page.
+  Their own `events` and `sentences` come beside it.
+- A page may hold a blank, as in `/orders/[order]`, which fits any one word of a path.
+  The page is told with its blank, so the word of a visitor stays in the browser.
+- A page that is not listed is told as its part alone (default).
+- A site that leaves out `pages` has no page and no part counted, and one that says `users: 'visits'` has no visitor.
+- A page that is shown without loading another one is told as well.
+
 ## What a page tells it
 
 - The fields of a [message](messages.md#what-a-message-holds) that a browser has: `version`, `by`, `runs`, `events` and
@@ -91,6 +115,7 @@ How the pages of a site tell Reflex something, without ever talking to it.
 ### When it is sent
 
 - What is told within a second goes together (default), and at once when the page is left.
+  A site on HTTP/1.1 may lose that last one, when the browser still waits for a connection; one on HTTP/2 does not.
 - Tabs that open together tell of their visitor one after the other, so the second one has the cookie of the first.
 - It waits for nothing, shows nothing and tells nothing twice.
   When Reflex or the small address is away, the site goes on as it was.

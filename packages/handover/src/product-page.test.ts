@@ -169,6 +169,16 @@ describe('what happened, on the page of a product', () => {
         { event: ['build', 'end', 'badly'], counts: [30, 0] },
       ],
     },
+    parts: {
+      periods: [{ month: november }, { month: november - 1 }],
+      all: 1,
+      first: [{ event: ['visit', 'part', '/news'], counts: [70, 60] }],
+    },
+    pages: {
+      periods: [{ month: november }, { month: november - 1 }],
+      all: 2,
+      first: [{ event: ['visit', 'page', '/news/storm'], counts: [50, 0] }],
+    },
   } as const satisfies ProductWhole
   const page = ProductPage.of('harbour', whole, clock)
 
@@ -179,6 +189,20 @@ describe('what happened, on the page of a product', () => {
 | --- | --- | --- | --- |
 | All together | about 1,204 | about 960 | about 2,020 |
 | terminal | about 400 | not known | about 12 |
+
+## Visits by part of the site
+
+|  | November, 2026-11 | October, 2026-10 |
+| --- | --- | --- |
+| /news | 70 | 60 |
+
+## Visits by page
+
+|  | November, 2026-11 | October, 2026-10 |
+| --- | --- | --- |
+| /news/storm | 50 | 0 |
+
+1 other page had fewer visits.
 
 ## What happened
 
@@ -204,6 +228,8 @@ describe('what happened, on the page of a product', () => {
       [
         ['used', 'used', 'folders'],
         ['used/terminal', 'folders/terminal'],
+        ['happened/visit/part/%2Fnews', 'happened/visit/part/%2Fnews'],
+        ['happened/visit/page/%2Fnews%2Fstorm', 'happened/visit/page/%2Fnews%2Fstorm'],
         ['happened/build/start', 'happened/build/start'],
         ['happened/build/end/badly', 'happened/build/end/badly'],
       ].flat(),

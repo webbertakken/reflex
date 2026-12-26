@@ -26,8 +26,15 @@ const all = (list: EventList): ProductEvent[] =>
     ),
   )
 
+/** What the events name that a site tells by itself. */
+export type OfVisit = 'part' | 'page'
+
 export const ProductEvent = {
   all,
+
+  /** What a visit came to: a part of the site or a page of it. Null for any other event. */
+  visited: ([category, action]: ProductEvent): OfVisit | null =>
+    category === 'visit' && (action === 'part' || action === 'page') ? action : null,
 
   /** Tells whether something is an event of this list, word for word; anything else is refused. */
   among: <List extends EventList>(list: List) => {

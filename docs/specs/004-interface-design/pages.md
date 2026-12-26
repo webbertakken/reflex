@@ -60,15 +60,18 @@ It is for who wonders whether people stay, and for who wants all of its problems
 5. **The weeks** and **the days**: the last eight and the last fourteen whole ones, each as a table (default).
 6. **Projects by way in**: of the last whole month, beside the month before and with the folders in them.
    The first row is all of them together, for a project with two ways in is still one project.
-7. **What happened**: how often each [event](../010-places/places.md#the-same-everywhere) did.
+7. **Visits by part of the site** and **Visits by page**: how many visits came there.
+   A site has them once it [names its pages](../009-sending/site.md#what-needs-no-words).
+8. **What happened**: how often each other [event](../010-places/places.md#the-same-everywhere) did.
 
 - A product that counts projects has months alone, for their numbers are kept by the month.
 - One that counts visits says how many there were, and that nobody asks there who comes back.
 - What is over the most of a part is counted under it, and comes in its place once something there is decided.
-- What happened stands in two columns: the last two whole months, or weeks, or days, whichever is the longest that
-  there are two of (default).
-  The events stand in the order of the vocabulary, so that the eye learns where to look.
-  At most 60 that happened are there, the most frequent ones, and what a test does is not counted (default).
+- What happened and the visits stand in two columns: the last two whole months, or weeks, or days (default).
+  It is the longest of these that there are two of.
+  Events and parts stand in the order of the vocabulary, so that the eye learns where to look.
+  Pages stand by their visits, the most visited first (default).
+  At most 60 of each are there, the most frequent ones, and what a test does is not counted (default).
 - A month, a week or a day that was not seen whole is on no page, and neither is the running one.
 
 ## In every state

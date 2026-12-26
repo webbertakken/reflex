@@ -1,5 +1,5 @@
-import { Period } from '@reflex/counting'
-import type { News, ProductWhole, UsedIn } from '@reflex/ledger'
+import { Period, type ProductEvent } from '@reflex/counting'
+import type { EventsLately, News, ProductWhole, UsedIn } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { Fact } from './fact.ts'
@@ -129,21 +129,56 @@ const waysIn = (lately: ProductWhole['ways'], now: number): Table[] => {
   ]
 }
 
-const happened = ({ periods, all, first }: ProductWhole['events'], now: number): Table[] => {
+/** How a table of what happened is called, how its rows are, and what it says of those that it leaves out. */
+type Happened = {
+  readonly name: string
+  readonly row: (event: ProductEvent) => string
+  readonly other: string
+  readonly less: string
+}
+
+const HAPPENED: Happened = {
+  name: 'What happened',
+  row: (event) => event.join(' '),
+  other: 'other event',
+  less: 'happened less often',
+}
+
+const toWhere = ([, , where = '']: ProductEvent): string => where
+
+const PARTS: Happened = {
+  name: 'Visits by part of the site',
+  row: toWhere,
+  other: 'other part',
+  less: 'had fewer visits',
+}
+
+const PAGES: Happened = {
+  name: 'Visits by page',
+  row: toWhere,
+  other: 'other page',
+  less: 'had fewer visits',
+}
+
+const happened = (
+  { name, row, other, less }: Happened,
+  { periods, all, first }: EventsLately,
+  now: number,
+): Table[] => {
   if (all === 0) return []
 
   const more = all - first.length
   return [
     {
-      name: 'What happened',
+      name,
       heads: periods.map((period) => timeOf(period, now)),
       rows: first.map(({ event, counts }) => ({
-        name: event.join(' '),
+        name: row(event),
         counts: counts.map(
           (count) => say`${Fact.part({ name: 'happened', event }, Count.inDigits(count))}`,
         ),
       })),
-      more: more === 0 ? null : say`${Count.of(more, 'other event')} happened less often.`,
+      more: more === 0 ? null : say`${Count.of(more, other)} ${less}.`,
     },
   ]
 }
@@ -196,7 +231,9 @@ export const ProductPage = {
         ...tableOf('By the month', months, users, clock.now),
         ...tableOf('By the week', weeks, users, clock.now),
         ...waysIn(whole.ways, clock.now),
-        ...happened(whole.events, clock.now),
+        ...happened(PARTS, whole.parts, clock.now),
+        ...happened(PAGES, whole.pages, clock.now),
+        ...happened(HAPPENED, whole.events, clock.now),
         ...tableOf('By the day', days, users, clock.now),
       ],
       chart:

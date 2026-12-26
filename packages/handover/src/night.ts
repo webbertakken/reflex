@@ -115,6 +115,8 @@ export const wholeOf = (
   usedOverTime: { months: [], weeks: [], days: [], ...used },
   ways: null,
   events: { periods: [], all: 0, first: [] },
+  parts: { periods: [], all: 0, first: [] },
+  pages: { periods: [], all: 0, first: [] },
 })
 
 export const inHand = (question?: Question): Task => {

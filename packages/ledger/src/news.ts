@@ -2,7 +2,7 @@ import { Day, Period } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Problem } from '@reflex/problems'
 import type { Task } from '@reflex/tasks'
-import { Events, type EventFound, type EventsLately } from './events.ts'
+import { Events, type EventFound, type HappenedLately } from './events.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import { Problems } from './problems.ts'
@@ -58,8 +58,7 @@ export type ProductWhole = {
   readonly usedOverTime: UsedOverTime
   /** Null where projects are not counted by their way in, or no month was seen whole. */
   readonly ways: WaysLately | null
-  readonly events: EventsLately
-}
+} & HappenedLately
 
 export type QueuedRepair = ProblemNow & { readonly task: Task; readonly rate: Rate }
 
@@ -233,7 +232,7 @@ export const News = {
           onlyCounted: standing('only counted'),
           usedOverTime: users.overTime(vocabulary.users, now),
           ways: waysLately(now),
-          events: events.lately(
+          ...events.lately(
             (period) => users.isWhole(period, now),
             Day.of(new Date(now)),
             MOST_EVENTS,

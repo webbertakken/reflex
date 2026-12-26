@@ -67,4 +67,4 @@ Projects are counted in another way: [counting](counting.md).
 
 - **Returning visitors**: then it counts visits alone, and needs no cookie.
   A visit begins when a page is opened from outside the site.
-- **Pages**: then it counts the site as a whole, and only an error names a page.
+- **Pages**: then it counts the site as a whole, and only an error names a part of it.
