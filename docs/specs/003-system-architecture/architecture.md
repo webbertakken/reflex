@@ -5,6 +5,7 @@
 - Reflex is one Worker: it takes messages, serves the pages, answers the command-line tool and calls webhooks.
 - It runs on Cloudflare, or on any machine with `workerd`:
   [one Worker everywhere](../../adr/0006-one-worker-everywhere.md).
+- It is one file: the typefaces and the script of the page lie in it.
 - `packages/worker/smoke` proves the second on every change.
   It starts a Reflex in `workerd`, asks it something, and starts it anew.
 - A product is there once its makers handed over its [vocabulary](../009-sending/messages.md#the-vocabulary).
@@ -16,6 +17,14 @@
 - The rules are pure functions in `packages/`, one package for each concept, and none of them knows Cloudflare.
 - What is kept of a product is its **ledger**, which asks of its database only what any SQLite can do.
 - The Worker is a thin shell around them.
+
+## The page
+
+- `packages/handover` makes the page once, as a model; the text and the HTML are two ways to write that down.
+- `packages/page` writes the HTML: whatever is put into it becomes words, so nothing that was sent can be a tag.
+- The browser is told to run and show nothing but what comes from this Reflex, and to put it in no frame.
+- A decision is a form, sent to `/product/number` or `/product/trust`; a program sends the same fields.
+- What a person decided is written down, with the product and without a name.
 
 ## The data
 

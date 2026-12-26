@@ -52,6 +52,7 @@ A part is designed when each of these is answered, or left out because it does n
 ### Type
 
 - **Figtree** for sentences and counts: 600 for a fact of Reflex, 400 for what is said or explained.
+- Both come from this Reflex itself, so a page asks nobody else for anything.
 - **Atkinson Hyperlegible Mono** for what must be copied exactly: a version, the number of a problem, an error's words.
   Its 0 and O, and its 1, l and I, cannot be mistaken.
 - Counts stand in figures of equal width, with the unit in faint ink.
@@ -62,6 +63,7 @@ A part is designed when each of these is answered, or left out because it does n
 - Focus is a ring of 2 px in ink, 3 px off the part, on every part that can be pressed.
 - `j` and `k` go to the next and the previous thing, and `Enter` opens it.
 - `1` to `3` choose, `L` is Later, and `T` shows the text.
+- A key first opens a thing that is closed, so nobody chooses what they did not read (default).
 - Whatever moves takes at most 200 ms, moves because something changed, and stands still for who asks for less motion.
 - Nothing above the finger or the pointer moves when something is pressed.
 
@@ -92,13 +94,14 @@ A part is designed when each of these is answered, or left out because it does n
   - A hollow dot is one that was to be expected: before now it did not come, after now it is still to come.
   - The hours this person was away have a lighter ground; now is a line.
 - **Words**: under it the first error, the version of the repair and now; over it what one dot stands for, such as
-  "5 errors", when that is not one.
-- **States**: columns grow to the height there is, then a dot stands for 2, 3, 5, 8 or 10 errors, and says so.
+  "5 errors".
+- **States**: columns grow to the height there is, then a dot stands for 2, 3, 5, 8, 10 or more errors, and says so.
+  An hour with an error always has a dot (default).
   Without an error there is no chart.
-- **Hands**: pressing a column shows its hour and its errors; the arrows walk through the columns.
-- **Aloud**: one sentence: "31 errors were expected after 1.0.4, and none came."
+- **Hands**: pointing at a column of the large one shows its hour and its errors; the arrows walk through the columns.
+- **Aloud**: one sentence: "In the last 24 hours 3 errors came, and about 9 that were expected did not."
 - **Small**: as wide as the page, with wider hours; in a list only the dots, without words.
-- **Text**: the counts and the rate: `31 expected after 1.0.4, 0 came`.
+- **Text**: the same sentence, after `lately`.
 - **Never**: a line drawn through a few errors, or an axis without its unit.
 
 ## The first sentence
@@ -135,7 +138,10 @@ A part is designed when each of these is answered, or left out because it does n
   One filled button in each thing that is open.
 - **States**: pressed, it answers within 100 ms by what it did: "On the queue, first in line".
   Refused, it says why, in the same place.
-- **Hands**: `1` to `3`, or a press. At most three choices, and Later is one of them where doing nothing is possible.
+- **Hands**: `1` to `3`, or a press. At most three buttons.
+  Later stands beside them as a quiet link, on everything that needs a person, and opens the next thing.
+- **Without a script**: each is a form, and leads back to the page.
+  Then a problem that is only counted has no Undo.
 - **Never**: "OK", "Submit" or "Are you sure?": there is Undo.
 
 ## What somebody said
@@ -151,7 +157,6 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: what the error itself said, as far as the product recognises it.
 - **Looks**: the mono face in quiet ink; each blank is a dashed blue box with its kind inside, such as "file".
-- **Hands**: a press copies them.
 - **Aloud**: "blank, file" for a blank.
 - **Text**: the same words, with `[file]` for a blank.
 - **Never**: a guess at what stood in a blank, or a word that is not on the product's list.
@@ -160,7 +165,8 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: a count within a sentence, and that it can be pressed. It serves wondering.
 - **Looks**: blue, with a dotted line under it, and a full one while it is pointed at or in focus.
-- **States**: pressed, it opens in place: how it was counted, since when, and **Find out why**.
+- **States**: pressed, it says how it was counted, in place, and offers **Find out why**.
+  Within what is pressed as a whole it is only a word in bold.
   Asked, it says so until the answer is there: "you asked this yesterday".
 - **Small**: the same, on a sheet from the foot of the screen.
 - **Text**: each fact has an address, and `reflex why <address>` asks the same.
@@ -169,7 +175,9 @@ A part is designed when each of these is answered, or left out because it does n
 ## The product
 
 - **Tells**: whose fact this is, and whether it leaves the machine.
-- **Looks**: its own logo on a light tile of 22 px, then its name; a house of 16 px behind one that lives here.
+- **Looks**: its name, and the number of the problem under it; a house of 16 px behind one that lives here, once
+  others are linked.
+  Its own logo stands on a light tile of 22 px before it, once a product can hand one over (default).
 - **Aloud**: its name, and "on this machine".
 - **Never**: a colour for each product, for every colour has a meaning of its own.
 
@@ -208,6 +216,8 @@ A part is designed when each of these is answered, or left out because it does n
 - **Words**: "Since yesterday, 23:10", "Find or ask", "As an agent reads it".
 - **Hands**: pressing the moment sets it back: yesterday, a week, a month. `/` finds or asks.
 - **States**: what came since it opened is counted there, "3 new", and a press lets it in.
+  It looks once a minute, and only while somebody can see it (default).
+  When Reflex does not answer, that stands there.
 - **Never**: a menu that has to be learned, or a chat box.
 
 ## The text
@@ -218,6 +228,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Words**: a problem is `product/number`, the same number a person says aloud.
   Every sentence is that of the page, letter for letter.
 - **Where**: at the same address, for whoever does not ask for a page in HTML.
+  `as=text` gives it to a browser as well.
   `since` sets the moment back and `zone` names the reader's time zone; an unknown one is UTC (default).
   Without a zone it is that of the machine at home, and UTC when hosted (default).
 - **States**: a first page takes at most 1,000 tokens; what is left out is named, with the command that gives it.
