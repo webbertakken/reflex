@@ -21,10 +21,11 @@ describe('a Reflex at home', () => {
     const line = { at: Date.now(), level: 'error', from: 'api', line: 'connect ECONNREFUSED' }
 
     expect(await reflex.ask('PUT', '/harbour', { body: vocabulary })).toEqual([204, ''])
-    expect(await reflex.ask('POST', '/harbour', { body: { ...visit, logs: [line] } })).toEqual([
-      204,
-      '',
-    ])
+    expect(
+      await reflex.ask('POST', '/harbour', {
+        body: { ...visit, errors: [{ step: 'pull' }], logs: [line] },
+      }),
+    ).toEqual([204, ''])
     expect(await reflex.ask('POST', '/harbour', { body: { place: 'nowhere' } })).toEqual([
       400,
       'place has to be machine, browser or server',
@@ -32,13 +33,17 @@ describe('a Reflex at home', () => {
     await reflex.stop()
 
     const again = await Reflex.start(data)
-    const answer = await again.ask('GET', '/harbour/logs?words=refused')
+    const lines = await again.ask('GET', '/harbour/logs?words=refused')
+    const [status, page] = await again.ask('GET', '/')
     await again.stop()
 
-    expect(answer).toEqual([
+    expect(lines).toEqual([
       200,
       `${new Date(line.at).toISOString()} error api: connect ECONNREFUSED\n`,
     ])
+    expect(status).toBe(200)
+    expect(page).toContain('# One thing needs you.\n')
+    expect(page).toContain('- harbour/1: An unknown error in the step "pull".\n')
   })
 
   // The pledge says that errors go after 30 days, also those of a product that never speaks again.

@@ -5,6 +5,14 @@ const at = (moment: string) => Date.parse(moment)
 
 const morning = Clock.at(at('2026-12-26T08:40:00+01:00'), 'Europe/Amsterdam')
 
+describe('a time zone', () => {
+  it('is the one with that name, or UTC when nobody knows it', () => {
+    const zones = ['Europe/Amsterdam', 'Mars/Olympus', '', 'UTC'].map(Clock.zone)
+
+    expect(zones).toEqual(['Europe/Amsterdam', 'UTC', 'UTC', 'UTC'])
+  })
+})
+
 describe('a moment', () => {
   it.each([
     ['2026-12-26T03:12:00+01:00', '03:12'],

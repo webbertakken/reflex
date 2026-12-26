@@ -20,6 +20,9 @@
 - Look and Who uses it stand side by side under them.
 - A part with nothing in it is not there, so the page gets shorter as things go well.
   Who uses it always stands, in the same order.
+- Within a part the first is what waiting costs most: the errors that come of it in an hour.
+- Decide holds four things, Check two and Look four; one row under them says how many more there are (default).
+- Problems without an error in the last 30 days are on no page, for nothing is left to go by (default).
 - Deciding one thing opens the next, so all of them can be gone through by key (default).
 
 ## In every state
@@ -29,7 +32,7 @@
 | nothing to do              | says "Nothing needs you.", what went on, and when the last message came                   |
 | loading                    | is there at once: the server sends it whole, so there is no skeleton and nothing jumps    |
 | new facts while it is open | counts them in the bar, "3 new", and changes nothing under the eyes until that is pressed |
-| a product does not answer  | keeps its last facts, and says since when they stand still                                |
+| a product does not answer  | says so, and counts nothing of it (default)                                               |
 | no message for an hour     | says so in the first sentence, for silence may be a fault as well                         |
 | no message ever            | says "No message came yet." (default)                                                     |
 | more than it can hold      | shows what waiting costs most, and one row that says how many more                        |

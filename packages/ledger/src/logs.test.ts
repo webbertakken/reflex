@@ -50,11 +50,11 @@ describe('log lines', () => {
   it('stand in the order in which they were written, however they came', () => {
     const ledger = open()
     ledger.write(now - 5 * SECOND, 'third')
+    ledger.write(now - 5 * SECOND + 1, 'fifth')
     ledger.write(now - DAY, 'first')
     ledger.write(now - 5 * SECOND, 'fourth')
     ledger.write(now - 6 * SECOND, 'second')
     ledger.write(now, 'sixth')
-    ledger.write(now - 5 * SECOND + 1, 'fifth')
 
     expect(ledger.found()).toEqual(['first', 'second', 'third', 'fourth', 'fifth', 'sixth'])
   })
@@ -104,19 +104,20 @@ describe('log lines', () => {
 
   it('come a page at a time, the newest page first', () => {
     const ledger = open()
-    for (let nth = 1; nth <= 5; nth++) ledger.write(now - DAY * (5 - nth), `line ${nth}`)
+    for (let nth = 1; nth <= 7; nth++) ledger.write(now - DAY * (7 - nth), `line ${nth}`)
     const page = (olderThan: number | null, words: string | null = null) =>
-      ledger.logs({ ...everything, most: 2, olderThan, words })
+      ledger.logs({ ...everything, most: 3, olderThan, words })
 
     const first = page(null)
     const second = page(first.olderThan)
     const third = page(second.olderThan)
 
-    expect(first.lines.map(({ line }) => line)).toEqual(['line 4', 'line 5'])
-    expect(second.lines.map(({ line }) => line)).toEqual(['line 2', 'line 3'])
+    expect(first.lines.map(({ line }) => line)).toEqual(['line 5', 'line 6', 'line 7'])
+    expect(second.lines.map(({ line }) => line)).toEqual(['line 2', 'line 3', 'line 4'])
     expect(third.lines.map(({ line }) => line)).toEqual(['line 1'])
     expect(third.olderThan).toBeNull()
     expect(page(page(null, 'line').olderThan, 'line').lines).toEqual(second.lines)
+    expect(ledger.logs({ ...everything, most: 7 }).olderThan).toBeNull()
   })
 
   // scope.md, "How long it keeps things"
@@ -151,11 +152,30 @@ describe('log lines', () => {
     ])
   })
 
+  it('go with the errors that are as old, whichever is the older', () => {
+    const error = { step: 'pull' }
+    const about = { place: 'server', version: '1.0.4', by: 'person' }
+    const vocabulary = '{"users":"visits","steps":["pull"]}'
+    const nextOf = (errorAt: number, lineAt: number) => {
+      const ledger = Ledger.open(memory(), { atHome: true })
+      ledger.publish(vocabulary, 0)
+      const logs = [{ at: lineAt, level: 'info', from: 'api', line: 'up' }]
+      ledger.kept()?.take(JSON.stringify({ ...about, errors: [error] }), errorAt)
+      ledger.kept()?.take(JSON.stringify({ ...about, logs }), now)
+      return ledger.kept()?.sweep(now)
+    }
+    const midnight = now - (now % DAY)
+
+    expect(nextOf(midnight - 3 * DAY, now)).toBe(midnight + 27 * DAY)
+    expect(nextOf(now, midnight - 3 * DAY)).toBe(midnight + 27 * DAY)
+  })
+
   // An agent asks for a rare word or a quiet source, and a day can have a million lines.
   it.each([
     ['words', { words: 'refused' }, /^SCAN w VIRTUAL TABLE INDEX \d+:.*L/],
     ['what wrote them', { from: 'api' }, /^SEARCH l USING INDEX sources_\d+ \(source=\?/],
     ['how grave they are', { level: 'error' }, /^SEARCH l USING INDEX grave_\d+/],
+    ['being grave at all', { level: 'warn' }, /^SEARCH l USING INDEX grave_\d+/],
     ['when', { since: now - 1 }, /^SEARCH l USING INTEGER PRIMARY KEY \(rowid>\? AND rowid<\?\)/],
   ] satisfies [string, Partial<LogQuestion>, RegExp][])(
     'are found by %s without reading the whole day',

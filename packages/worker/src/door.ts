@@ -1,7 +1,9 @@
-import type { Counted, LogPage, LogQuestion, Refused } from '@reflex/ledger'
+import { Clock, FirstPage, PageText, type Answer } from '@reflex/handover'
+import type { Counted, LogPage, LogQuestion, News, Refused } from '@reflex/ledger'
 import type { Reading } from '@reflex/reading'
 import { LogText } from './log-text.ts'
 import type { Noted } from './note.ts'
+import { PageQuestion } from './page-question.ts'
 
 const KILOBYTE = 1024
 
@@ -15,6 +17,7 @@ export type ProductInside = {
   readonly publish: (text: string) => Promise<{ readonly published: true } | Refused>
   readonly take: (text: string) => Promise<Counted | Refused | null>
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
+  readonly news: (since: number) => Promise<News | null>
 }
 
 /** All that is behind the door. */
@@ -22,6 +25,11 @@ export type Inside = {
   readonly atHome: boolean
   /** What the makers show to be let in. Without a key nobody is, but for at home. */
   readonly key: string | null
+  readonly now: () => number
+  /** The time zone of whoever reads, when they name none. */
+  readonly zone: string
+  /** The names of all products, in the order in which they came. */
+  readonly list: () => Promise<readonly string[]>
   /** Whether a product is on the list. One that is not is never asked anything, or it would exist. */
   readonly isListed: (name: string) => Promise<boolean>
   readonly enlist: (name: string) => Promise<void>
@@ -78,9 +86,12 @@ const isFromElsewhere = (request: Request, url: URL): boolean => {
   return origin !== null && origin !== url.origin
 }
 
+const whyOf = (error: unknown): string =>
+  error instanceof Error ? `${error.stack}` : String(error)
+
 /** The way in to a Reflex, for products, for their makers and for agents. */
 export const Door = {
-  of: ({ atHome, key, isListed, enlist, product, note }: Inside) => {
+  of: ({ atHome, key, now, zone, list, isListed, enlist, product, note }: Inside) => {
     const listed = async (name: string): Promise<ProductInside | null> =>
       (await isListed(name)) ? product(name) : null
 
@@ -115,11 +126,13 @@ export const Door = {
       return say(204, '')
     }
 
+    const keyless = (): Response => {
+      note({ level: 'warn', what: 'the key was wrong, or there was none' })
+      return say(401, 'This takes the key of its makers.', { 'www-authenticate': 'Bearer' })
+    }
+
     const vocabulary = async (name: string, request: Request): Promise<Response> => {
-      if (!(await isMaker(request))) {
-        note({ level: 'warn', what: 'the key was wrong, or there was none' })
-        return say(401, 'This takes the key of its makers.', { 'www-authenticate': 'Bearer' })
-      }
+      if (!(await isMaker(request))) return keyless()
 
       const words = await wordsOf(request, MOST_OF_A_VOCABULARY)
       if (words === null) return tooLong(MOST_OF_A_VOCABULARY)
@@ -130,6 +143,29 @@ export const Door = {
       await enlist(name)
       note({ level: 'info', what: 'a vocabulary was published', product: name })
       return say(204, '')
+    }
+
+    /** What a product tells, or that it does not answer: then the page is still there. */
+    const answerOf = async (name: string, since: number): Promise<Answer> => {
+      try {
+        return { product: name, news: await product(name).news(since) }
+      } catch (error) {
+        note({ level: 'error', what: 'a product did not answer', product: name, why: whyOf(error) })
+        return { product: name, news: null }
+      }
+    }
+
+    const firstPage = async (request: Request, { searchParams }: URL): Promise<Response> => {
+      if (!(await isMaker(request))) return keyless()
+
+      const clock = now()
+      const question = PageQuestion.of(searchParams, { now: clock, zone })
+      if ('refused' in question) return say(400, question.refused)
+
+      const { since } = question.read
+      const answers = await Promise.all((await list()).map((name) => answerOf(name, since)))
+      const page = FirstPage.of(answers, since, Clock.at(clock, question.read.zone))
+      return say(200, PageText.of(page), { 'content-type': 'text/markdown; charset=utf-8' })
     }
 
     const logs = async (name: string, { searchParams }: URL): Promise<Response> => {
@@ -153,6 +189,8 @@ export const Door = {
         return say(403, 'A page of another site may not speak for a product.')
       }
 
+      if (url.pathname === '/' && request.method === 'GET') return firstPage(request, url)
+
       const asked = ADDRESS.exec(url.pathname)?.groups
       if (asked?.['name'] === undefined) return nothingHere()
       const { name } = asked
@@ -169,8 +207,7 @@ export const Door = {
       try {
         return await answer(request)
       } catch (error) {
-        const why = error instanceof Error ? `${error.stack}` : String(error)
-        note({ level: 'error', what: 'something broke', why })
+        note({ level: 'error', what: 'something broke', why: whyOf(error) })
         return say(500, 'Something broke here. It is written down.')
       }
     }

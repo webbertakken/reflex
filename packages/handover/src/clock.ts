@@ -39,6 +39,15 @@ export type Clock = {
 }
 
 export const Clock = {
+  /** The time zone with this name, or UTC when there is none: a reader can ask for anything. */
+  zone: (name: string): string => {
+    try {
+      return new Intl.DateTimeFormat('en-GB', { timeZone: name }).resolvedOptions().timeZone
+    } catch {
+      return 'UTC'
+    }
+  },
+
   at: (now: number, zone: string): Clock => {
     const time = new Intl.DateTimeFormat('en-GB', {
       timeZone: zone,

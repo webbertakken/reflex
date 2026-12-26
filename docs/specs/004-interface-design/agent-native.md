@@ -39,6 +39,7 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 
 - A page tells what happened since this person last looked, and says since when.
 - They can set that moment back.
+- Who never looked before, or cannot be known again, is told of the last 24 hours (default).
 - The hours they were away are marked on every chart.
 - It holds when somebody who slept needs no other page to know what the night brought.
 

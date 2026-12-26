@@ -1,10 +1,7 @@
 import type { LogPage } from '@reflex/ledger'
 import { fields, Reader, shortText, wholeNumber } from '@reflex/reading'
 import * as v from 'valibot'
-
-const A_MOMENT = 'has to be a moment, such as 2026-12-26T10:00Z'
-
-const moment = v.pipe(v.string(), v.transform(Date.parse), v.number(A_MOMENT))
+import { moment } from './moment.ts'
 
 const numberUpTo = (most: number, needs: string) =>
   v.pipe(v.string(), v.transform(Number), wholeNumber(1, most, needs))

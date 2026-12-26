@@ -9,6 +9,7 @@
     "start": "yarn build && workerd serve ."
   },
   "dependencies": {
+    "@reflex/handover": "workspace:*",
     "@reflex/ledger": "workspace:*",
     "@reflex/reading": "workspace:*",
     "valibot": "^1.6.0"

@@ -117,6 +117,24 @@ describe('the line under it', () => {
   })
 })
 
+describe('what stands beside the things', () => {
+  it('says since when the page tells, and who did not answer', () => {
+    expect(text(Handover.since(night.since, clock))).toBe('Since yesterday, 23:10.')
+    expect(text(Handover.silent('harbour'))).toBe(
+      'Harbour did not answer, so nothing of it is counted here.',
+    )
+  })
+
+  it.each([
+    [1, true, '1 more needs you.'],
+    [2, true, '2 more need you.'],
+    [1, false, '1 more goes on without you.'],
+    [1200, false, '1,200 more go on without you.'],
+  ])('says how many more there are: %i, %s', (count, needYou, told) => {
+    expect(text(Handover.more(count, needYou))).toBe(told)
+  })
+})
+
 describe('the heading of a problem', () => {
   const words = "can't load [file]"
 
@@ -205,6 +223,9 @@ describe('where a repair stands', () => {
     )
     expect(stands({ ...proving, runs: 1, provenAt: now + 24 * HOUR })).toBe(
       'No error came in 1 run of 1.0.4. It is proven tomorrow, if none comes.',
+    )
+    expect(stands({ ...proving, provenAt: now + 366 * 24 * HOUR })).toBe(
+      'No error came in 1,200 runs of 1.0.4. As things go now, it is proven in more than a year.',
     )
     expect(stands({ ...proving, provenAt: null })).toBe(
       'No error came in 1,200 runs of 1.0.4. Too few came before to prove the repair.',

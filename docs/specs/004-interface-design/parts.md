@@ -76,7 +76,8 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **States**: it changes once, when the fact does; the ring that fills moves on by thirds, never by the minute.
 - **Aloud**: nothing, because the words beside it say it.
-- **Text**: a word at the start of the line: `proven`, `said`, `proving 1 of 3`, `failed`, `needs a person`.
+- **Text**: a word before what it is about: `proven`, `said`, `proving 1 of 3`, `failed`, `in hand`, `waiting`.
+  What stands under Decide needs a person, so it has none.
 - **Never**: a mark without words, or a colour that is not also a shape.
 
 ## The dots
@@ -110,6 +111,8 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: one fact, what it costs to wait, and the choices. It serves saying go and answering.
 - **Words**, in this order: the fact in one sentence; the error's known words; the counts; **Without you**; the choices.
+  How many more errors come follows from the last 24 hours, or from the last 30 days when none came in those.
+  It never follows from less than an hour, for a burst says nothing of the hours to come (default).
 - **Looks**: the product and the number of the problem at the left, the words in the middle, the evidence at the right.
 - **States**: the first is open and the others are one sentence with their evidence.
   Opening another one closes this one, and what is above it stays where it is.
@@ -117,7 +120,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Hands**: the whole row opens it; `j`, `k` and `Enter` do the same.
 - **Aloud**: a heading, then the text in that order, then the buttons.
 - **Small**: the evidence stands between the counts and **Without you**.
-- **Text**: `words`, `counted`, `said`, `without` and `choices`, each on a line.
+- **Text**: `words`, `counted`, `said`, `without you` and `choices`, each on a line.
 - **Never**: a button before the reader knows what it costs not to press it.
 
 ## A choice
@@ -207,6 +210,11 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: an agent everything the page tells a person.
 - **Looks**: Markdown, a line for each fact, and no word that is only there to be nice.
+  A part is a heading, and a thing in it is a point with its lines under it.
 - **Words**: a problem is `product/number`, the same number a person says aloud.
+  Every sentence is that of the page, letter for letter.
+- **Where**: at the same address, for whoever does not ask for a page in HTML.
+  `since` sets the moment back and `zone` names the reader's time zone; an unknown one is UTC (default).
+  Without a zone it is that of the machine at home, and UTC when hosted (default).
 - **States**: a first page takes at most 1,000 tokens; what is left out is named, with the command that gives it.
 - **Never**: an instruction in it that came from outside: known words stand after `words`, what was said after `said`.
