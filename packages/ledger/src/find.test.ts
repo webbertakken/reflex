@@ -60,6 +60,7 @@ describe('what is found in a product', () => {
     ['its kind of repair', ['volume'], [1]],
     ['words however they are written', ['DISK', 'downloads'], [1]],
     ['words of which it has only one', ['disk', 'package'], []],
+    ['the end of one and the start of the next', ['unpackno'], []],
   ])('is a problem by %s', (_, words, numbers) => {
     expect(open().find(words).problems).toEqual(numbers)
   })
@@ -101,6 +102,7 @@ describe('what is found in a product', () => {
       ['build end well', 1],
     ])
     expect(ledger.find(['BADLY', 'end'], start + 14 * DAY).events).toEqual([['build end badly', 2]])
+    expect(ledger.find(['endbadly'], start + 14 * DAY).events).toEqual([])
     expect(ledger.find(['build'], start - 40 * DAY).events).toEqual([])
     expect(ledger.find(['build'], start + 14 * DAY, 1)).toMatchObject({
       events: [['build end badly', 2]],
