@@ -135,7 +135,7 @@ describe('the page', () => {
   it('says how many more there are than it shows', () => {
     const crowd = answer('harbour', { new: [1, 2, 3, 4, 5].map((nth) => problem(nth)) })
 
-    expect(drawn(FirstPage.of([crowd], since, clock))).toContain('1 more needs you.')
+    expect(drawn(FirstPage.of([crowd], since, clock))).toContain('1 more needs you at')
   })
 
   it('asks for the same page with what was asked for before, but for the moment', () => {
@@ -143,6 +143,9 @@ describe('the page', () => {
 
     expect(page).toContain('href="/?zone=UTC&amp;since=2026-12-19T08%3A40%3A00.000Z"')
     expect(page).toContain('href="/?zone=UTC&amp;since=x&amp;as=text"')
+    // Only who set it back has something to go back to.
+    expect(page).toMatch(/href="\/\?zone=UTC"\s*>Since you last looked</)
+    expect(drawn(night, { zone: 'UTC' })).not.toContain('Since you last looked')
   })
 
   it('has room for all that it can hold in 50 KB', () => {
@@ -191,6 +194,22 @@ describe('a thing', () => {
     expect(asking).toContain('said by mender-1, 07:52')
     expect(asking.match(/what the agent would do/g)).toHaveLength(1)
     expect(asking).toMatch(/<a class="later" href="#tram-a-picture-that-is-gone"\s*>Later</)
+  })
+
+  it('shows its errors by the hour: small beside it, large in it, and tiny in a row', () => {
+    const hours = hoursOf({ 20: 3 })
+    const page = drawn(
+      FirstPage.of(
+        [answer('harbour', { new: [problem(1, { hours })], waiting: [problem(2, { hours })] })],
+        since,
+        clock,
+      ),
+    )
+    const sizesOf = (id: string) =>
+      [...thing(page, id).matchAll(/class="dots (\w+)"/g)].map(([, size]) => size)
+
+    expect(sizesOf('harbour-1')).toEqual(['small', 'large'])
+    expect(sizesOf('harbour-2')).toEqual(['tiny'])
   })
 
   it('shows the repairs that held, for a kind that asks for trust', () => {

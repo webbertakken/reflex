@@ -21,8 +21,10 @@
 - A part with nothing in it is not there, so the page gets shorter as things go well.
   Who uses it always stands, in the same order.
 - Within a part the first is what waiting costs most: the errors that come of it in an hour.
-- Decide holds four things, Check two and Look four; one row under them says how many more there are (default).
-- Problems without an error in the last 30 days are on no page, for nothing is left to go by (default).
+- Decide holds four things, Check two and Look four (default).
+  One row under them says how many more there are at which product, and leads to the same part of its page.
+- Problems without an error in the last 30 days are in no list, for nothing is left to go by (default).
+  Their own page stays.
 - Deciding one thing opens the next, so all of them can be gone through by key (default).
 
 ## The page of a problem
@@ -45,14 +47,20 @@ It is for who wants to judge it, and for the agent that repairs it.
 ## The page of a product
 
 A product has a page at its own address, such as `/harbour`, and its row under Who uses it leads there.
-It is for who wonders whether people stay.
+It is for who wonders whether people stay, and for who wants all of its problems together.
 
 1. **The first sentence**: which share of a month's users came back in the next, for the last whole month.
+   The line under it says how many things of this product need this person, and leads to them.
 2. **The months**: the last four whole ones as [columns](parts.md#the-months), and up to twelve as a table.
-3. **The weeks** and **the days**: the last eight and the last fourteen whole ones, each as a table (default).
+3. **Decide**, **Check** and **Look**: as on the first page, of this product alone and with more of each.
+   Decide holds twelve things, Check six and Look twelve, and none is open at first (default).
+   Look goes back 30 days, for whoever comes here wants more than what is new (default).
+4. **Only counted**: the errors that a person chose to only count, and those of its user, twelve at most (default).
+5. **The weeks** and **the days**: the last eight and the last fourteen whole ones, each as a table (default).
 
 - A product that counts projects has months alone, for their numbers are kept by the month.
 - One that counts visits says how many there were, and that nobody asks there who comes back.
+- What is over the most of a part is counted under it, and comes in its place once something there is decided.
 - A month, a week or a day that was not seen whole is on no page, and neither is the running one.
 
 ## In every state

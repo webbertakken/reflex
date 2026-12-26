@@ -57,6 +57,7 @@ kbd { font: 400 13px var(--mono); color: var(--faint); border: 1px solid var(--e
 
 h1 { font-size: 44px; font-weight: 600; line-height: 1.14; letter-spacing: -.024em; margin: 12px 0 6px; text-wrap: balance }
 .below { font-size: 19px; color: var(--quiet) }
+.below a:not(.fact), .more a { color: inherit; text-underline-offset: 5px }
 .silent { margin-top: 8px; color: var(--quiet) }
 h2 { font-size: 17px; font-weight: 600; line-height: 1.2; color: var(--quiet); margin: 24px 0 7px }
 h3 { font-size: 23px; font-weight: 600; line-height: 1.28; letter-spacing: -.012em; text-wrap: pretty; overflow-wrap: anywhere }
@@ -121,6 +122,7 @@ q { quotes: "\\201C" "\\201D"; overflow-wrap: anywhere }
 .pick { margin-left: 10px; color: var(--faint); font-size: 14px }
 
 .side { display: grid; grid-template-columns: minmax(0, 1fr) 580px; gap: 0 64px }
+.side > :only-child { grid-column: 1 / -1 }
 .row { display: grid; grid-template-columns: 16px minmax(0, 1fr) 170px; gap: 14px; align-items: center; min-height: 62px; border-top: 1px solid var(--line); padding: 9px 0 }
 .row h3 { font-size: 16px; line-height: 1.36; letter-spacing: 0 }
 .row p { line-height: 1.36; color: var(--quiet) }
@@ -195,7 +197,7 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
   .thing [open] .id { position: static }
   .row { grid-template-columns: 16px minmax(0, 1fr) } .row > .dots { grid-column: 2 }
   .row .choice, .bar { min-height: 44px }
-  td { height: 46px; white-space: normal; line-height: 1.3 } td, th { padding-left: 10px } table { font-size: 15.5px }
+  td { height: 46px; white-space: normal; line-height: 1.3 } td, th { padding-left: 7px } table { font-size: 14.5px } th { font-size: 14px }
   .of, .wide { display: none } .narrow { display: list-item }
   .sheet { inset: auto 0 0; position-area: none; width: 100%; max-width: none; margin: 0; border-radius: 14px 14px 0 0; padding: 22px 24px 30px; font-size: 16px }
 }

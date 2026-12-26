@@ -21,7 +21,7 @@ const open = (users: string, began: string) => {
     expect(taken).toMatchObject({ counted: true })
   }
   return {
-    used: (at = now) => kept.product(at).used,
+    used: (at = now) => kept.product(at, 0).usedOverTime,
     visit: (day: string, ...tells: string[]) =>
       tell(day, { place: 'browser', by: 'person', runs: 1, visitor: { day, tells } }),
     run: (day: string, number: number) =>

@@ -15,7 +15,7 @@ import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
 import { problemOf } from './problem.ts'
 import { productOf } from './product.ts'
-import { Sentence, withBlanks } from './sentence.ts'
+import { idOf, Sentence, withBlanks } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
 
 const DAY = 86_400_000
@@ -150,13 +150,53 @@ const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
 }
 
 const partOf = ({ name, more }: Part, drawn: readonly Html[]): Html =>
-  html`<section aria-labelledby="${name}">
-    <h2 id="${name}">${name}</h2>
+  html`<section aria-labelledby="${idOf(name)}">
+    <h2 id="${idOf(name)}">${name}</h2>
     <ul>
       ${drawn}
     </ul>
-    ${more && html`<p class="more">${Wording.text(more)}</p>`}
+    ${more && html`<p class="more">${Sentence.of(more)}</p>`}
   </section>`
+
+const isToDo = ({ name }: Part): boolean => name === 'Decide' || name === 'Check'
+
+/** What needs a person, each of which opens, and what goes on without one, each a row. */
+const partsOf = (
+  parts: readonly Part[],
+  away: number,
+  opens: 'the first is open' | 'all are closed',
+): { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] } => {
+  const toDo = parts.filter(isToDo)
+  // Later leads to the next thing, whichever part that is in, and after the last to who uses it.
+  const inOrder = [...toDo.flatMap(({ things }) => things.map(nameOf)), 'usage']
+  const placeOf = (thing: Thing): Place => {
+    const at = inOrder.indexOf(nameOf(thing))
+    return {
+      away,
+      isOpen: at === 0 && opens === 'the first is open',
+      next: String(inOrder[at + 1]),
+    }
+  }
+
+  return {
+    toDo: toDo.map((part) =>
+      partOf(
+        part,
+        part.things.map((thing) => thingOf(thing, placeOf(thing))),
+      ),
+    ),
+    goesOn: parts
+      .filter((part) => !isToDo(part))
+      .map((part) =>
+        partOf(
+          part,
+          part.things.map((thing) =>
+            thing.fact === undefined ? rowOf(thing, away) : whyOf(thing, true),
+          ),
+        ),
+      ),
+  }
+}
 
 /** A number and what it counts, of which a phone has room for the first alone. */
 const countOf = (by: Wording, whose: string): Html =>
@@ -198,34 +238,13 @@ const usageIn = ({ month, monthAt, usage }: FirstPage): Html => {
 /** The first page as a person reads it, whole: docs/specs/004-interface-design/pages.md. */
 export const PageHtml = {
   of: (page: FirstPage, setting: Setting): string => {
-    const { headline, below, silent, parts } = page
-    const look = parts.filter(({ name }) => name === 'Look')
-    const toDo = parts.filter(({ name }) => name !== 'Look')
-    // Later leads to the next thing, whichever part that is in, and after the last to who uses it.
-    const inOrder = [...toDo.flatMap(({ things }) => things.map(nameOf)), 'usage']
-    const placeOf = (thing: Thing): Place => {
-      const at = inOrder.indexOf(nameOf(thing))
-      return { away: page.away, isOpen: at === 0, next: String(inOrder[at + 1]) }
-    }
+    const { headline, below, silent } = page
+    const { toDo, goesOn } = partsOf(page.parts, page.away, 'the first is open')
 
     const main = html`<h1>${Sentence.plain(headline)}</h1>
       <p class="below">${Sentence.of(below)}</p>
-      ${silent.map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}${toDo.map((part) =>
-        partOf(
-          part,
-          part.things.map((thing) => thingOf(thing, placeOf(thing))),
-        ),
-      )}
-      <div class="side">
-        ${look.map((part) =>
-          partOf(
-            part,
-            part.things.map((thing) =>
-              thing.fact === undefined ? rowOf(thing, page.away) : whyOf(thing, true),
-            ),
-          ),
-        )}${usageIn(page)}
-      </div>`
+      ${silent.map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}${toDo}
+      <div class="side">${goesOn}${usageIn(page)}</div>`
     return shell(
       {
         title: `${Wording.text(headline)} Reflex`,
@@ -237,13 +256,14 @@ export const PageHtml = {
     )
   },
 
-  /** Who used a product, over time. */
+  /** Who used a product, and all that needs somebody or goes on in it. */
   ofProduct: (page: ProductPage, setting: Setting): string =>
     shell(
       {
         title: `${Wording.text(page.says)} ${page.product}. Reflex`,
         asText: `/${page.product}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
-        main: productOf(page),
+        // It tells of no time that somebody was away.
+        main: productOf(page, partsOf(page.parts, Infinity, 'all are closed')),
       },
       setting,
     ),

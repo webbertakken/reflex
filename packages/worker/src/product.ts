@@ -11,6 +11,9 @@ const DAY = 86_400_000
 /** How many problems of each state the first page has room for, if they are all of one product. */
 const MOST_OF_A_STATE = 4
 
+/** The same of its own page. */
+const MOST_ON_ITS_PAGE = 12
+
 /**
  * One product, with a database of its own. It does one thing at a time, so no task is ever taken
  * twice. All that it knows is in its ledger, for it can be woken up anywhere, at any time.
@@ -49,9 +52,12 @@ export class Product extends DurableObject<Env> {
     return kept?.fact(fact, now) ?? null
   }
 
-  /** Who used it, over time. */
-  used() {
-    return this.#ledger.kept()?.product(Date.now()) ?? null
+  /** All that its own page tells. Its repairs are judged first, as for the first page. */
+  whole() {
+    const now = Date.now()
+    const kept = this.#ledger.kept()
+    kept?.settle(now)
+    return kept?.product(now, MOST_ON_ITS_PAGE) ?? null
   }
 
   /** All that is known of one of its problems. */

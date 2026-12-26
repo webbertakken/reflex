@@ -200,6 +200,14 @@ export const Thing = {
     }
   },
 
+  /** Tells what came of an error that nobody is asked to repair. */
+  onlyCounted: (found: Found, clock: Clock): Thing => {
+    const { words: _, ...rest } = problemIn(found, clock)
+    const isMade = Problem.isMadeBy(found.problem.sentence)
+    const why = isMade ? Handover.onlyCounted : Handover.madeByItsUser
+    return { ...rest, mark: 'only counted', stands: say`${countedOf(found.problem, clock)} ${why}` }
+  },
+
   /** All that a problem is and asks, wherever it stands. */
   whole: (found: Found, clock: Clock): Thing => {
     const { standing, sentence, task, rate } = found.problem

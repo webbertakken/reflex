@@ -79,6 +79,6 @@ describe('whys on the first page', () => {
 
     expect(Wording.text(headline)).toBe('Five things need you. The rest went on without you.')
     expect(parts[0]?.things.map(({ number }) => number)).toEqual([1, 2, 3, 4])
-    expect(Wording.text(parts[0]?.more ?? [])).toBe('1 more needs you.')
+    expect(Wording.text(parts[0]?.more ?? [])).toBe('1 more needs you at harbour.')
   })
 })

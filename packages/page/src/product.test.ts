@@ -1,6 +1,6 @@
 import { FirstPage, PageText, ProductPage } from '@reflex/handover'
-import { clock, now, since, tram } from '@reflex/handover/night'
-import type { ProductWhole } from '@reflex/ledger'
+import { answer, clock, problem, since, tram, wholeOf } from '@reflex/handover/night'
+import type { News, ProductWhole } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
@@ -17,12 +17,11 @@ const months = [1000, 900, 800].map((by, nth) => ({
   threeMonths: nth === 0 ? 200 : null,
 }))
 
-const pageWith = (used: Partial<ProductWhole['used']>, users: ProductWhole['users'] = 'visitors') =>
-  ProductPage.of(
-    'tram',
-    { users, lastMessage: now - 2000, used: { months: [], weeks: [], days: [], ...used } },
-    clock,
-  )
+const pageWith = (
+  used: Partial<ProductWhole['usedOverTime']>,
+  users: News['users'] = 'visitors',
+  news: Partial<News> = {},
+) => ProductPage.of('tram', wholeOf({ ...news, users }, used, [problem(5)]), clock)
 
 const htmlOf = (page: ProductPage) => PageHtml.ofProduct(page, { files, asked: { zone: 'UTC' } })
 
@@ -68,6 +67,16 @@ describe('the page of a product', () => {
     expect(columnsOf(html, 'row')).toEqual(['100.00% 170.8 30 37.2'])
     expect(columnsOf(html, 'again')).toEqual(['0.00% 200.6 50.00% 7.4', '50.00% 124.3 50.00% 83.7'])
     expect(html).toMatch(/y="171.2" text-anchor="middle"[^>]*>50 %/)
+    // Its name and its count stand over a column, but those of the last end where the chart does.
+    const placesOf = (words: string) =>
+      [...html.matchAll(/<text[^>]*?x="([^"]*)" y="([^"]*)" text-anchor="(\w+)"[^>]*>([^<]*)/g)]
+        .filter(([, , , , says]) => says?.trim() === words)
+        .map(([, ...place]) => place.slice(0, 3).join(' '))
+    expect([placesOf('800'), placesOf('1,000')]).toEqual([['0.00% 52.2 start'], ['100% 15.0 end']])
+    expect([placesOf('October'), placesOf('November')]).toEqual([
+      ['50.00% 227 start'],
+      ['100% 227 end'],
+    ])
     // Words that have no room in a band stand over it.
     expect(html).toMatch(/x="25.00%" y="193.6" text-anchor="middle"[^>]*>5 %/)
     expect(html).toContain(
@@ -100,6 +109,34 @@ describe('the page of a product', () => {
 
     expect(htmlOf(pageWith({}))).not.toContain('class="months"')
     expect(htmlOf(pageWith({ months: nobody }))).not.toMatch(/NaN|Infinity/)
+  })
+
+  it('has its problems as the first page has them, each closed at first', () => {
+    const { news } = answer('tram', { new: [problem(9)], waiting: [problem(7)] })
+    const page = pageWith({ months }, 'visitors', news ?? {})
+    const html = htmlOf(page)
+
+    expect(missingIn(PageText.ofProduct(page), html)).toEqual([])
+    expect(html).toContain('<a href="#decide"><span class="you">One thing</span> needs you.</a>')
+    expect(html).toContain('<h2 id="decide">Decide</h2>')
+    expect(html).toContain('<h2 id="only-counted">Only counted</h2>')
+    expect(html).toContain('id="tram-9"')
+    expect(html).toContain('<h3><a href="/tram/7">')
+    expect(html).not.toMatch(/<details\s+open/)
+    // After the last of them Later leads to who uses it.
+    expect(html).toContain('<a class="later" href="#usage">')
+    expect(html).toContain('<div class="side" id="usage">')
+    // Nobody was away here, so no hours are marked as such.
+    expect(html).not.toContain('class="away"')
+  })
+
+  it('is where the first page leads for what that has no room for', () => {
+    const { news } = answer('tram', { new: [1, 2, 3, 4, 5].map((nth) => problem(nth)) })
+    const page = FirstPage.of([{ product: 'tram', news }], since, clock)
+
+    expect(PageHtml.of(page, { files, asked: {} })).toContain(
+      '<p class="more">1 more needs you at <a href="/tram#decide">tram</a>.</p>',
+    )
   })
 
   it('is one press away from who uses it', () => {

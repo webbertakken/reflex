@@ -1,7 +1,8 @@
 import type { Choice } from './choice.ts'
 import type { FactPage } from './fact-page.ts'
-import type { FirstPage, Part } from './first-page.ts'
+import type { FirstPage } from './first-page.ts'
 import { InHand, type Said } from './in-hand.ts'
+import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
 import type { ProductPage } from './product-page.ts'
 import type { Thing } from './thing.ts'
@@ -72,13 +73,15 @@ export const PageText = {
     ].join('\n'),
 
   /** Who used a product, as an agent reads it. */
-  ofProduct: ({ product, says, below, tables }: ProductPage): string =>
+  ofProduct: ({ product, says, below, needs, parts, tables }: ProductPage): string =>
     [
       `# ${text(says)}`,
       '',
       `- product: ${product}`,
       `- ${text(below)}`,
+      ...(needs === null ? [] : [`- ${text(needs)}`]),
       '',
+      ...parts.flatMap(partIn),
       ...tables.flatMap(({ name, heads, rows }) =>
         section(name, [
           `| ${['Time', ...heads].join(' | ')} |`,

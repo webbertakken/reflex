@@ -5,7 +5,14 @@ export type { LogPage, LogQuestion } from './logs.ts'
 export { FactAt, type FactOfUse, type FactOfProblem } from './fact-at.ts'
 export type { FactNow } from './facts.ts'
 export type { Did, Happening } from './history.ts'
-export type { News, ProblemInNews, ProblemState, ProblemWhole, ProductWhole } from './news.ts'
+export type {
+  News,
+  ProblemInNews,
+  ProblemsInState,
+  ProblemState,
+  ProblemWhole,
+  ProductWhole,
+} from './news.ts'
 export type { Rate } from './rates.ts'
 export type { About, AboutProblem, WhyInNews, WhyInState, WhyNow, WhyState } from './whys.ts'
 export type { ProblemKept, RanOn } from './problems.ts'

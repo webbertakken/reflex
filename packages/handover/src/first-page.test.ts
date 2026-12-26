@@ -183,11 +183,23 @@ Since yesterday, 23:10.
     expect(Wording.text(page.headline)).toBe('17 things need you. The rest went on without you.')
     expect(page.parts.map(({ things }) => things.length)).toEqual([4, 2, 4])
     expect(mores(page)).toEqual([
-      '10 more need you.',
-      '1 more needs you.',
-      '1 more goes on without you.',
+      '10 more need you at harbour.',
+      '1 more needs you at harbour.',
+      '1 more goes on without you at harbour.',
     ])
-    expect(PageText.of(page)).toContain('\n- 10 more need you.\n')
+    expect(PageText.of(page)).toContain('\n- 10 more need you at harbour.\n')
+  })
+
+  it('says at which products there is more, and only at those', () => {
+    const asked = { trusts: [{ kind: 'x', held: 5 }] }
+    const page = pageOf(
+      answer('harbour', { new: costing(9, 8), asking: costing(1) }),
+      answer('ferry', { new: costing(7) }),
+      answer('tram', { new: costing(6, 5) }, asked),
+    )
+
+    expect(numbers(page)).toEqual({ Decide: ['harbour/1', 'harbour/2', 'ferry/1', 'tram/1'] })
+    expect(mores(page)).toEqual(['3 more need you: 1 at harbour, and 2 at tram.'])
   })
 
   it('looks at one of each kind first, and then at more of them', () => {
@@ -199,7 +211,7 @@ Since yesterday, 23:10.
     expect(numbers(page)).toEqual({
       Look: ['harbour/1', 'harbour/2', 'tram/1', 'harbour/1'],
     })
-    expect(mores(page)).toEqual(['3 more go on without you.'])
+    expect(mores(page)).toEqual(['3 more go on without you: 1 at harbour, and 2 at tram.'])
   })
 
   it('tells how it knows where a repair stands', () => {

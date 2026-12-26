@@ -266,7 +266,9 @@ describe('a product at its address', () => {
 
     expect(await ask('/harbour', { headers: key })).toEqual([
       200,
-      '# No whole month yet.\n\n- product: harbour\n- The last message came just now.\n',
+      expect.stringMatching(
+        /^# No whole month yet\.\n\n- product: harbour\n- The last message came just now\.\n- One thing needs you\.\n\n## Decide\n\n- harbour\/1: can't load \[file\]\n/,
+      ),
     ])
     expect(await page.text()).toContain('<h1>No whole month yet.</h1>')
     expect(await ask('/harbour')).toHaveProperty('0', 401)
