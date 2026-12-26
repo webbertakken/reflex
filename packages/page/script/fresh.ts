@@ -1,0 +1,95 @@
+import { all, first, make } from './dom.ts'
+
+const MINUTE = 60_000
+
+/** The page as it is now at the server, or null when that does not answer. */
+const askAgain = async (): Promise<Document | null> => {
+  try {
+    const answer = await fetch(location.href, { headers: { accept: 'text/html' } })
+    if (!answer.ok) return null
+    return new DOMParser().parseFromString(await answer.text(), 'text/html')
+  } catch {
+    return null
+  }
+}
+
+/** Every thing, with where it stands and how it is known: when that changes, it is new. */
+const standingIn = (page: Document): string[] =>
+  all('.thing, .row', page).map((thing) => {
+    const part = thing.closest('section')?.getAttribute('aria-labelledby')
+    const mark = first('.mark', thing)?.getAttribute('class')
+    return [part, thing.id, mark].join(' ')
+  })
+
+const replace = (selector: string, page: Document): void => {
+  const [old, now] = [first(selector), first(selector, page)]
+  if (old !== null && now !== null) old.replaceWith(now)
+}
+
+/** Takes the headline of the server, which counts what is left to decide. */
+export const countAgain = async (): Promise<void> => {
+  const page = await askAgain()
+  if (page === null) return
+  for (const selector of ['h1', '.below']) replace(selector, page)
+  document.title = page.title
+}
+
+/** Takes the whole page of the server, in the place of this one. */
+export const showAgain = async (): Promise<void> => {
+  const page = await askAgain()
+  if (page === null) {
+    location.reload()
+    return
+  }
+  for (const selector of ['main', '.since']) replace(selector, page)
+  document.title = page.title
+  document.dispatchEvent(new Event('shown'))
+}
+
+/**
+ * Counts in the bar what came since the page was opened, and shows it once that is pressed: nothing
+ * changes under the eyes of who reads.
+ */
+export const watchForNews = (): void => {
+  const bar = make('button', { className: 'bar box news' })
+  bar.type = 'button'
+  const place = make('span', { role: 'status' })
+  first('.top nav')?.prepend(place)
+
+  const say = (...what: (string | HTMLElement)[]) => place.replaceChildren(...what)
+
+  let seen = new Set(standingIn(document))
+  const look = async (): Promise<void> => {
+    if (document.hidden) return
+    const page = await askAgain()
+    if (page === null) {
+      say('Reflex does not answer.')
+      return
+    }
+
+    const fresh = standingIn(page).filter((standing) => !seen.has(standing)).length
+    const says = `${fresh} new`
+    if (fresh === 0) say()
+    else if (bar.textContent !== says || !bar.isConnected) {
+      bar.textContent = says
+      say(bar)
+    }
+  }
+
+  const show = async (): Promise<void> => {
+    say()
+    await showAgain()
+    seen = new Set(standingIn(document))
+    first('main')?.focus()
+  }
+  const isKnown = async (): Promise<void> => {
+    const page = await askAgain()
+    if (page !== null) seen = new Set([...seen, ...standingIn(page)])
+  }
+
+  bar.addEventListener('click', () => void show())
+  // What a person decided here is no news to them.
+  document.addEventListener('decided', () => void isKnown())
+  setInterval(() => void look(), MINUTE)
+  document.addEventListener('visibilitychange', () => void look())
+}

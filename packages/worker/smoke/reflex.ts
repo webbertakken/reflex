@@ -58,12 +58,14 @@ export const Reflex = {
       await stopped
     }
 
+    const address = `http://127.0.0.1:${port}`
     return {
+      address,
+
       /** Asks something of it, and gives the status and the words of its answer. */
       ask: async (method: string, path: string, { body, headers = {} }: Asked = {}) => {
         const sent = body === undefined || typeof body === 'string' ? body : JSON.stringify(body)
-        const url = `http://127.0.0.1:${port}${path}`
-        const answer = await fetch(url, { method, body: sent ?? null, headers })
+        const answer = await fetch(`${address}${path}`, { method, body: sent ?? null, headers })
         return [answer.status, await answer.text()] as const
       },
 

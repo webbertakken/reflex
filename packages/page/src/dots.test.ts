@@ -10,6 +10,7 @@ const hours = (count: number, happened: Record<number, number> = {}) =>
 
 const chart = (about: Partial<Chart> = {}): Chart => ({
   from,
+  begins: '09:00',
   came: hours(24, { 2: 1, 23: 3 }),
   missed: hours(24),
   ahead: hours(12),

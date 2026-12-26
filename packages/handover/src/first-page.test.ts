@@ -40,7 +40,7 @@ Since yesterday, 23:10.
   - counted: 188 errors since 03:12, all from 1.0.4.
   - lately: In the last 24 hours 188 errors came.
   - without you: It waits, and about 34 more errors come an hour.
-  - choices: repair | only count
+  - choices: repair | only count | later
 - harbour/48: too many requests: [registry]
   - counted: 240 errors since 24 December, from 3 versions.
   - said: "Wait and try again, or download from the mirror instead?" by mender-1, 07:52
@@ -49,7 +49,7 @@ Since yesterday, 23:10.
 - tram: Five repairs of one kind held. May the next go without you?
   - kind: a picture that is gone
   - without you: The next one waits for you.
-  - choices: yes, at most 3 a day | no
+  - choices: yes, at most 3 a day | no | later
 
 ## Check
 

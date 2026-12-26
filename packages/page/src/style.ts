@@ -25,7 +25,7 @@ export const styleWith = ({ sentences, mono }: Faces): string =>
 @font-face { font-family: Atkinson; font-weight: 200 800; font-display: optional; src: url(${mono}) format("woff2") }
 :root { color-scheme: dark; ${named(Palette.dark)}; --mono: Atkinson, ui-monospace, monospace }
 @media (prefers-color-scheme: light) { :root { color-scheme: light; ${named(Palette.light)} } }
-@media print { :root { color-scheme: light; ${named(Palette.light)}; print-color-adjust: exact } .top nav, form, .more { display: none } }
+@media print { :root { color-scheme: light; ${named(Palette.light)}; print-color-adjust: exact } .top nav, form { display: none } }
 
 * { box-sizing: border-box; margin: 0; padding: 0 }
 html { background: var(--page); color: var(--ink); font: 400 16px/1.45 Figtree, system-ui, sans-serif; -webkit-text-size-adjust: 100% }
@@ -34,6 +34,7 @@ ul { list-style: none }
 button, summary { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; list-style: none }
 summary::-webkit-details-marker { display: none }
 b { font-weight: 600 }
+main:focus { outline: none }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .you { color: var(--you) } .good { color: var(--good) } .bad { color: var(--bad) }
@@ -104,6 +105,15 @@ q { quotes: "\\201C" "\\201D"; overflow-wrap: anywhere }
 .row p { line-height: 1.36; color: var(--quiet) }
 .row .choices { padding-top: 2px }
 .row .choice { min-height: 32px; padding: 3px 12px; font-size: 14px }
+.done { display: grid; grid-template-columns: 176px minmax(0, 1fr) auto; column-gap: 32px; align-items: center; min-height: 66px; padding: 12px 0 }
+.done h3, .done p { grid-column: 2 } .done h3 { font-size: 16px; color: var(--quiet) } .done .choice { grid-column: 3; grid-row: 1 / span 2 }
+.refused { width: 100% } .done .refused { grid-column: 2 / span 2 }
+[data-waiting] .choice { opacity: .6 }
+.hour { position: absolute; top: 0; right: 0; font-size: 13px; line-height: 19px; color: var(--ink); background: var(--page) }
+.at { position: absolute; top: 22px; width: calc(100% / 36); height: 120px; border: 1px solid var(--key); border-radius: 4px; display: none; pointer-events: none }
+[data-hour] .at { display: block }
+.chart { touch-action: pan-y }
+
 .more { border-top: 1px solid var(--line); padding: 13px 0; color: var(--quiet) }
 
 table { border-collapse: collapse; width: 100%; font-size: 16.5px }
@@ -142,10 +152,12 @@ td .fact { white-space: nowrap }
   .thing summary, .thing .body { grid-template-columns: minmax(0, 1fr); row-gap: 12px }
   .thing summary { padding: 18px 0 }
   .thing .body { row-gap: 0 }
+  .done { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px } .done h3, .done p { grid-column: 1 } .done .choice { grid-column: 2 } .done .refused { grid-column: 1 / span 2 }
+  .bar { padding: 0 11px }
   .who { display: flex; gap: 12px } .who .id { display: inline }
   .body { min-height: 0 }
   .body > * { grid-column: 1; min-width: 0 }
-  .body > .chart { position: static; width: auto }
+  .body > .chart { position: relative; top: 0; width: auto }
   .thing [open] .id { position: static }
   .row { grid-template-columns: 16px minmax(0, 1fr) } .row > .dots { grid-column: 2 }
   .row .choice, .bar { min-height: 44px }
