@@ -4,7 +4,7 @@ import type { Sql } from './sql.ts'
  * What a ledger keeps: docs/specs/003-system-architecture/architecture.md, "What is kept".
  *
  * Runs and errors are totals: how many there had been by the end of a stretch. A stretch begins with
- * each hour and with each new problem, so whatever ran since its first error is one subtraction.
+ * each hour, and with each new problem of a place: so what ran since then is one subtraction.
  */
 const TABLES = [
   `CREATE TABLE about (
@@ -20,6 +20,7 @@ const TABLES = [
     heard INTEGER NOT NULL, -- the stretch in which it last told something
     PRIMARY KEY (place, name)
   ) WITHOUT ROWID`,
+  `CREATE INDEX versions_by_heard ON versions (place, heard)`,
 
   `CREATE TABLE runs (
     place TEXT NOT NULL,
@@ -58,6 +59,59 @@ const TABLES = [
     way TEXT NOT NULL, -- empty for all of them together
     seen BLOB NOT NULL,
     PRIMARY KEY (month, counted, way)
+  ) WITHOUT ROWID`,
+
+  `CREATE TABLE problems (
+    number INTEGER PRIMARY KEY,
+    place TEXT NOT NULL,
+    step TEXT NOT NULL,
+    words TEXT NOT NULL, -- empty for an unknown error
+    first INTEGER NOT NULL, -- when its first error came
+    only_counted INTEGER NOT NULL DEFAULT 0, -- 1 once a person chose not to have it repaired
+    UNIQUE (place, step, words)
+  )`,
+  `CREATE INDEX problems_by_first ON problems (place, first)`,
+
+  `CREATE TABLE errors (
+    problem INTEGER NOT NULL,
+    version TEXT NOT NULL,
+    began INTEGER NOT NULL, -- when the stretch did; 0 for all that is too long ago to be kept
+    came INTEGER NOT NULL,
+    PRIMARY KEY (problem, version, began)
+  ) WITHOUT ROWID`,
+  `CREATE INDEX errors_by_age ON errors (began)`,
+
+  `CREATE TABLE ran_on (
+    problem INTEGER NOT NULL,
+    platform TEXT NOT NULL,
+    version TEXT NOT NULL, -- empty where it is not known
+    came INTEGER NOT NULL,
+    last INTEGER NOT NULL, -- when its last error came
+    PRIMARY KEY (problem, platform, version)
+  ) WITHOUT ROWID`,
+
+  `CREATE TABLE tasks (
+    id INTEGER PRIMARY KEY,
+    problem INTEGER NOT NULL,
+    by_itself INTEGER NOT NULL, -- 1 when its kind of repair had the trust to go without a person
+    task TEXT NOT NULL, -- as it stands, in JSON
+    proven INTEGER, -- when its repair was found proven
+    failed INTEGER -- when an error came in spite of it
+  )`,
+  `CREATE INDEX tasks_by_problem ON tasks (problem)`,
+  `CREATE INDEX tasks_to_judge ON tasks (id) WHERE proven IS NULL AND failed IS NULL`,
+
+  `CREATE TABLE acts (
+    task INTEGER NOT NULL,
+    nth INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    act TEXT NOT NULL, -- in JSON
+    PRIMARY KEY (task, nth)
+  ) WITHOUT ROWID`,
+
+  `CREATE TABLE trusts (
+    kind TEXT PRIMARY KEY, -- of repair
+    trust TEXT NOT NULL -- in JSON
   ) WITHOUT ROWID`,
 ]
 

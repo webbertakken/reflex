@@ -1,7 +1,10 @@
 import { Day } from '@reflex/counting'
 import { Message, Vocabulary, type Message as Told, type Place } from '@reflex/messages'
+import type { Act, Task } from '@reflex/tasks'
 import { Events, type EventsOfDay } from './events.ts'
+import { Problems } from './problems.ts'
 import { Projects, type CameBy } from './projects.ts'
+import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
 import { Runs, type ByCause, type Span } from './runs.ts'
 import { Schema } from './schema.ts'
 import { Column, type Sql } from './sql.ts'
@@ -11,7 +14,8 @@ import { Visitors } from './visitors.ts'
 
 const HOUR = 3_600_000
 
-type Refused = { readonly refused: string }
+/** For how long an error is kept, and a log line: docs/specs/002-project-scope/scope.md. */
+const KEPT_FOR = 30 * 24 * HOUR
 
 type Setting = { readonly atHome: boolean }
 
@@ -23,13 +27,23 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     Projects.in(sql, vocabulary.ways),
     Users.in(sql, began),
   ]
+  const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
   const read = Message.reader(vocabulary, { atHome })
 
   const count = (told: Told, now: number): void => {
-    const [day, hour] = [Day.of(new Date(now)), now - (now % HOUR)]
+    const day = Day.of(new Date(now))
+    // A test breaks things on purpose.
+    const errors = problems.meet(told.place, told.by === 'test' ? [] : told.errors, now)
+    const stretch = Math.max(now - (now % HOUR), problems.newest(told.place))
 
-    versions.hear(told.place, told.version, hour, now)
-    runs.add(told, hour, now)
+    const isFirstInStretch = versions.hear(told.place, told.version, stretch, now)
+    runs.add(told, stretch, now)
+    for (const error of errors) {
+      problems.add(error, told.version, stretch, now)
+      repairs.letGo(error, now)
+      repairs.notice(error, told, now)
+    }
+    if (isFirstInStretch) repairs.settle(now)
     events.add(told.events, told.by, day)
     if (told.place === 'browser' && told.visitor && told.by === 'person') {
       visitors.add(told.visitor)
@@ -50,6 +64,33 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
       sql.whole(() => count(reading.read, now))
       return { counted: true }
     },
+
+    /** Forgets all that was kept for 30 days, and says when the next has to go, if anything has. */
+    sweep: (now: number): number | null => {
+      sql.whole(() => problems.forget(now - KEPT_FOR))
+      const oldest = problems.oldest()
+      return oldest === null ? null : oldest + KEPT_FOR
+    },
+
+    /** All that is known of the problem with this number, or null when there is none. */
+    problem: repairs.find,
+
+    /** What a person decides about a problem. */
+    decide: (number: number, decision: Decision, now: number): Done | Refused =>
+      sql.whole(() => repairs.decide(number, decision, now)),
+
+    /** What an agent or a person does with the task of a problem. */
+    act: (number: number, act: Act, now: number): { readonly task: Task } | Refused =>
+      sql.whole(() => repairs.act(number, act, now)),
+
+    /** Notes which repairs are proven by now. The first message of an hour does so as well. */
+    settle: (now: number): void => sql.whole(() => repairs.settle(now)),
+
+    happened: repairs.happened,
+
+    trusts: repairs.trusts,
+
+    trust: repairs.trust,
 
     runs: (place: Place, span: Span): ByCause => runs.during(place, span),
 
