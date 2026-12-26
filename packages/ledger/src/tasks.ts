@@ -8,7 +8,9 @@ export type TaskKept = {
   readonly task: Task
   /** Whether it went onto the queue without a person, for its kind of repair was trusted. */
   readonly wentByItself: boolean
+  /** When its repair was found proven, and how many errors were to be expected by then. */
   readonly proven: number | null
+  readonly expected: number | null
   readonly failed: number | null
 }
 
@@ -18,12 +20,14 @@ const isTask = (value: object): value is Task => 'asks' in value
 
 const isAct = (value: object): value is Act => 'does' in value
 
-const keptIn = (row: Row): TaskKept => ({
+/** The task that is told in a row with all the columns of its table. */
+export const taskIn = (row: Row): TaskKept => ({
   id: Column.number(row, 'id'),
   problem: Column.number(row, 'problem'),
   task: Column.json(row, 'task', isTask),
   wentByItself: Column.number(row, 'by_itself') === 1,
   proven: Column.orNull(row, 'proven'),
+  expected: Column.orNull(row, 'expected'),
   failed: Column.orNull(row, 'failed'),
 })
 
@@ -52,7 +56,7 @@ export const Tasks = {
         ORDER BY id DESC LIMIT 1`,
         problem,
       )
-      return row === undefined ? null : keptIn(row)
+      return row === undefined ? null : taskIn(row)
     },
 
     /** The repairs of which nobody knows yet whether they hold. */
@@ -62,7 +66,7 @@ export const Tasks = {
           `SELECT * FROM tasks INDEXED BY tasks_to_judge
           WHERE proven IS NULL AND failed IS NULL AND task ->> 'state' = 'repaired'`,
         )
-        .map(keptIn),
+        .map(taskIn),
 
     /** Keeps how a task stands after an act, and the act too when it told something new. */
     done: ({ id, task: before }: TaskKept, act: Act, after: Task, now: number): void => {
@@ -78,8 +82,12 @@ export const Tasks = {
       )
     },
 
-    judge: ({ id }: TaskKept, verdict: 'proven' | 'failed', now: number): void => {
-      sql.run(`UPDATE tasks SET ${verdict} = ? WHERE id = ?`, now, id)
+    prove: ({ id }: TaskKept, expected: number, now: number): void => {
+      sql.run(`UPDATE tasks SET proven = ?, expected = ? WHERE id = ?`, now, expected, id)
+    },
+
+    fail: ({ id }: TaskKept, now: number): void => {
+      sql.run(`UPDATE tasks SET failed = ? WHERE id = ?`, now, id)
     },
 
     /** All that was done to every task of a problem, in its order. */

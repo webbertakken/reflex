@@ -6,12 +6,13 @@ import { Version } from './version.ts'
 export type InVersion = Counted & { readonly version: Version }
 
 /** What was decided or said about a problem last. The counts tell the rest. */
-export type Handling =
-  | 'new'
-  | 'only counted'
-  | 'waiting'
-  | 'in hand'
-  | { readonly repairedIn: Version }
+export type Handling = 'new' | 'only counted' | 'waiting' | 'in hand' | Repaired
+
+type Repaired = {
+  readonly repairedIn: Version
+  /** What was to be expected by the time that the repair was found proven, or null before that. */
+  readonly foundProven: { readonly expected: number } | null
+}
 
 export type Standing =
   | { readonly state: 'new' | 'only counted' | 'waiting' | 'in hand' | 'repaired' }
@@ -20,6 +21,10 @@ export type Standing =
       readonly expected: number
       /** How many thirds of the runs that it takes are there. */
       readonly thirds: number
+      readonly runs: number
+      readonly needed: number
+      /** When the first version came out that ran with the repair. */
+      readonly since: number
     }
   | { readonly state: 'proven'; readonly expected: number }
   | { readonly state: 'back'; readonly expected: number; readonly came: number }
@@ -41,18 +46,24 @@ export const Problem = {
   standing: (handling: Handling, counts: readonly InVersion[]): Standing => {
     if (typeof handling === 'string') return { state: handling }
 
-    const isIn = ({ version }: InVersion) => Version.holds(version, handling.repairedIn)
-    const since = total(counts.filter(isIn))
-    if (since.runs === 0 && since.errors === 0) return { state: 'repaired' }
-
+    const { repairedIn, foundProven } = handling
+    const isIn = ({ version }: InVersion) => Version.holds(version, repairedIn)
+    const having = counts.filter((count) => isIn(count) && (count.runs > 0 || count.errors > 0))
+    const { errors, runs } = total(having)
     const before = total(counts.filter((count) => !isIn(count)))
-    const expected = Proof.expected(before, since.runs)
-    if (since.errors > 0) return { state: 'back', expected, came: since.errors }
+    const expected = Proof.expected(before, runs)
+    if (errors > 0) return { state: 'back', expected, came: errors }
 
-    const share = since.runs / Proof.runsNeeded(before)
-    return share >= 1
-      ? { state: 'proven', expected }
-      : { state: 'being proven', expected, thirds: Math.floor(3 * share) }
+    // Older versions run on, so what was proven could look unproven again. It is not.
+    const needed = Proof.runsNeeded(before)
+    if (foundProven !== null || runs >= needed) {
+      return { state: 'proven', expected: Math.max(expected, foundProven?.expected ?? 0) }
+    }
+    if (having.length === 0) return { state: 'repaired' }
+
+    const thirds = Math.floor((3 * runs) / needed)
+    const since = Math.min(...having.map(({ version }) => version.cameOut))
+    return { state: 'being proven', expected, thirds, runs, needed, since }
   },
 
   /** How each state is known, which a page shows before it says what the state is. */

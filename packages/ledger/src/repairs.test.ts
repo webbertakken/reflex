@@ -195,6 +195,16 @@ describe('a repair', () => {
     expect(ledger.state(1)).toBe('proven')
   })
 
+  it('stays proven when the version before it runs on, and tells what was expected then', () => {
+    const ledger = repaired()
+    ledger.quiet('1.0.1', 120, start + 3 * HOUR)
+    ledger.settle(start + 6 * HOUR)
+    const expected = (120 * 4) / 100
+    ledger.quiet('1.0.0', 900, start + 7 * HOUR)
+
+    expect(ledger.problem(1)?.standing).toEqual({ state: 'proven', expected })
+  })
+
   it('does not hold when an error comes from its version, or from a later one', () => {
     const ledger = repaired()
     ledger.quiet('1.0.1', 10, start + 3 * HOUR)

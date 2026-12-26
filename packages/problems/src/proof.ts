@@ -22,4 +22,10 @@ export const Proof = {
    */
   runsNeeded: (before: Counted): number =>
     runsOf(before) * (WRONG_ONCE_IN ** (1 / afterTheFirst(before)) - 1),
+
+  /** When a repair is proven, if it goes on running as it did since then; null when that is never. */
+  provenAt: (
+    { runs, needed, since }: { runs: number; needed: number; since: number },
+    now: number,
+  ): number | null => (Number.isFinite(needed) ? since + ((now - since) * needed) / runs : null),
 } as const
