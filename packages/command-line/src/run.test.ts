@@ -14,6 +14,7 @@ const using = (answers: readonly Answered[] = [[200, 'It is so.\n']], env: Aroun
   ]
   const around: Around = {
     env,
+    zone: 'Asia/Tokyo',
     ask: async (request) => {
       const [status, words] = answers[asked.push(request) - 1] ?? [0, '']
       if (status === 0) throw new Error('nobody is there')
@@ -59,6 +60,7 @@ describe('what an agent reads', () => {
     expect(await tool.last()).toBe(`GET ${at}${path}`)
     expect(tool.asked[0]?.headers.get('accept')).toBe('text/markdown')
     expect(tool.asked[0]?.headers.get('authorization')).toBeNull()
+    expect(tool.asked[0]?.headers.get('cookie')).toBe('reflex-zone=Asia/Tokyo')
     expect(tool.said).toEqual(['It is so.'])
   })
 

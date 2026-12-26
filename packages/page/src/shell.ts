@@ -8,6 +8,8 @@ export type Setting = {
   readonly files: Faces & { readonly script: string }
   /** What was asked for in its address. */
   readonly asked: Readonly<Record<string, string>>
+  /** The time zone of its times. */
+  readonly zone: string
 }
 
 const LOGO = html`<svg viewBox="0 0 34 16" aria-hidden="true">
@@ -35,9 +37,9 @@ const HOW = Fact.names
   .map((name) => html`<p class="sheet" id="${howOf(name)}" popover>${Fact.how(name)}</p>`)
 
 /** What every page has around what it tells. */
-export const shell = ({ title, asText, bar, main }: Page, { files }: Setting): string =>
+export const shell = ({ title, asText, bar, main }: Page, { files, zone }: Setting): string =>
   html`<!doctype html>
-    <html lang="en-GB">
+    <html lang="en-GB" data-zone="${zone}">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />

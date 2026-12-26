@@ -18,7 +18,7 @@ const found = {
 }
 
 const htmlOf = (page: FindPage, asked: Record<string, string> = {}) =>
-  PageHtml.ofFound(page, { files, asked })
+  PageHtml.ofFound(page, { files, zone: 'UTC', asked })
 
 // docs/specs/004-interface-design/parts.md, "Find"
 describe('the page of what was found', () => {

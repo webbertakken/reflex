@@ -5,6 +5,7 @@ import { findHere } from './find.ts'
 import { watchForNews } from './fresh.ts'
 import { tellHours } from './hours.ts'
 import { listenToKeys } from './keys.ts'
+import { tellZone } from './zone.ts'
 
 /** A menu closes when somebody turns away from it. */
 const closeMenus = (): void => {
@@ -27,3 +28,4 @@ closeMenus()
 watchForNews()
 tellHours()
 document.addEventListener('shown', tellHours)
+void tellZone()

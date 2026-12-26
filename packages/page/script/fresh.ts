@@ -40,8 +40,8 @@ export const countAgain = async (): Promise<void> => {
 }
 
 /** Takes the whole page of the server, in the place of this one. */
-export const showAgain = async (): Promise<void> => {
-  const page = await askAgain(location.href, { isLook: true })
+export const showAgain = async ({ isLook = true } = {}): Promise<void> => {
+  const page = await askAgain(location.href, { isLook })
   if (page === null) {
     location.reload()
     return

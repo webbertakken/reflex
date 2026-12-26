@@ -42,6 +42,9 @@ const open = async (options: BrowserContextOptions = {}) => {
   return { page, faults, meets }
 }
 
+const timeIn = (timeZone: string, at: number) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone, timeStyle: 'short' }).format(at)
+
 const headline = (page: Page) => page.locator('h1').textContent()
 const openThings = (page: Page) =>
   page.locator('.thing:has([open]:not([hidden]))').evaluateAll((all) => all.map(({ id }) => id))
@@ -231,6 +234,20 @@ describe('the page in a browser', () => {
     expect(await headline(page)).toBe('Three things need you.')
     await news.click()
     await page.getByRole('heading', { name: 'Four things need you.' }).waitFor()
+  })
+
+  it('tells the time of the reader, also of one far from the server', async () => {
+    const { page, faults } = await open({ timezoneId: 'Pacific/Kiritimati' })
+    const cookies = await page.context().cookies()
+    const since = Number(cookies.find(({ name }) => name === 'reflex-looked')?.value.split('.')[0])
+    const there = timeIn('Pacific/Kiritimati', since)
+    expect(there).not.toBe(timeIn('UTC', since))
+
+    const told = () => page.locator('.since summary').textContent()
+    await expect.poll(told).toContain(there)
+    await page.reload()
+    expect(await told()).toContain(there)
+    expect(faults).toEqual([])
   })
 
   // agent-native.md, 4: "People come and go, the work goes on"
