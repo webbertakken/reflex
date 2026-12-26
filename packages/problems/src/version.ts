@@ -5,7 +5,13 @@ export type Version = {
   readonly cameOut: number
 }
 
-/** The number in a name, as in 1.0.4, v1.0.4 and cli@1.0.4-rc.1. */
+const LONGEST_NAME = 64
+
+/** Numbers and the names of stages, as in 1.0.4, v2.1.0-rc.1 and 2026.12.26; or a commit. */
+const NAME =
+  /^(?:v?\d+(?:[.-](?:\d+|alpha|beta|rc|pre|preview|next|canary|nightly|dev))*|[\da-f]{7,})$/
+
+/** The number in a name; a commit has none. */
 const NUMBER = /\d+(?:\.\d+)+/
 
 const byNumber = new Intl.Collator('en', { numeric: true })
@@ -17,6 +23,12 @@ const isLower = (one: Version, other: Version): boolean => {
 }
 
 export const Version = {
+  /**
+   * Whether this can be the name of a version. Anybody can send one, and an agent reads it, so a
+   * name has no room for a sentence.
+   */
+  isName: (name: string): boolean => name.length <= LONGEST_NAME && NAME.test(name),
+
   /**
    * Whether a version holds the repair that another one came out with. Time alone would find it in
    * an old version that somebody runs for the first time, and the number alone in a higher one that

@@ -5,6 +5,7 @@
 - An error tells its step, its known words, and the versions and the platform it happened on.
 - The product blanks every other word on the machine itself, before anything is sent.
 - Reflex refuses an error that holds any other word, because anybody can send it one without the product.
+  So steps and platforms are from closed lists too, and a version is a number like 1.0.4, or a commit (default).
 - An error in which the product recognises nothing is **unknown**: it tells its step, versions and platform.
 
 ## Known sentences

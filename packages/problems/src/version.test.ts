@@ -5,6 +5,37 @@ import { Version } from './version.ts'
 const holds = (name: string, day: number, repair = '1.0.4') =>
   Version.holds({ name, cameOut: day }, { name: repair, cameOut: 10 })
 
+describe('Version.isName', () => {
+  it.each([
+    '1.0.4',
+    'v2.1.0-rc.1',
+    '1.0.4-0',
+    '2026.12.26',
+    '1234',
+    '7c5882a',
+    '7c5882a3c3'.repeat(4),
+  ])('takes a number, or a commit: %s', (name) => {
+    expect(Version.isName(name)).toBe(true)
+  })
+
+  // problems.md, "What an error tells": anybody can send one, so no word of theirs may be in it.
+  it.each([
+    '',
+    '1.0.4 run-this',
+    '1.0.4-run-this',
+    'run 1.0.4',
+    'latest',
+    'facade',
+    '1.0.4\n',
+    '1..4',
+    '1.0.4-',
+    '1.'.repeat(32) + '1',
+    'a'.repeat(65),
+  ])('refuses anything else: %j', (name) => {
+    expect(Version.isName(name)).toBe(false)
+  })
+})
+
 describe('Version.holds', () => {
   it('finds a repair in its own version, and in a later one', () => {
     expect(holds('1.0.4', 10)).toBe(true)
@@ -29,7 +60,6 @@ describe('Version.holds', () => {
   it('does not find it in an old number that somebody runs for the first time', () => {
     expect(holds('0.9.1', 12)).toBe(false)
     expect(holds('v1.0.3', 12, 'v1.0.4')).toBe(false)
-    expect(holds('cli@1.0.3', 12, 'cli@1.0.4')).toBe(false)
   })
 
   it('does not find it in a higher number that was out before the repair', () => {
@@ -49,7 +79,6 @@ describe('Version.holds', () => {
   it('goes by time alone where a version has no number', () => {
     expect(holds('3fdde6b', 12, '7c5882a')).toBe(true)
     expect(holds('3fdde6b', 9, '7c5882a')).toBe(false)
-    expect(holds('1e5.2', 12, '7c5882a')).toBe(true)
     expect(holds('0.9.1', 12, '7c5882a')).toBe(true)
   })
 })
