@@ -581,7 +581,18 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@reflex/messages@workspace:packages/messages":
+"@reflex/ledger@workspace:packages/ledger":
+  version: 0.0.0-use.local
+  resolution: "@reflex/ledger@workspace:packages/ledger"
+  dependencies:
+    "@reflex/counting": "workspace:*"
+    "@reflex/messages": "workspace:*"
+    "@reflex/problems": "workspace:*"
+    "@reflex/tasks": "workspace:*"
+  languageName: unknown
+  linkType: soft
+
+"@reflex/messages@workspace:*, @reflex/messages@workspace:packages/messages":
   version: 0.0.0-use.local
   resolution: "@reflex/messages@workspace:packages/messages"
   dependencies:

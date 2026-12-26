@@ -20,6 +20,7 @@ The measurements behind this page are in [the research](../../research/anonymity
 - A **tally** holds which numbers were seen in one month: one bit for each.
 - How full it is tells how many projects there were.
 - Each way in has a tally of its own, and one more holds all of them: a project with two ways in is one project.
+- Folders have numbers and tallies in the same way, beside those of the projects (default).
 - There is no tally of a day or a week, because a pattern of days could tell one project from another (default).
 - How often a product runs is a plain count beside the tally, without any number in it.
 

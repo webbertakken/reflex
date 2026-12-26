@@ -1,0 +1,74 @@
+import type { Cause, Place } from '@reflex/messages'
+import { Column, type Row, type Sql } from './sql.ts'
+
+/** How often something was done, by who did it. */
+export type ByCause = { readonly [cause in Cause]: number }
+
+/** From the one moment on, and before the other. */
+export type Span = { readonly from: number; readonly to: number }
+
+const eachCause = (counted: (cause: Cause) => number): ByCause => ({
+  person: counted('person'),
+  pipeline: counted('pipeline'),
+  agent: counted('agent'),
+  test: counted('test'),
+})
+
+/** What a row counts, in a column for each who did it. */
+export const countsIn = (row: Row): ByCause => eachCause((cause) => Column.number(row, cause))
+
+/** As many by this one, and none by the others, in the order in which the tables have them. */
+export const byCause = (by: Cause, count: number): readonly number[] =>
+  Object.values(eachCause((cause) => (cause === by ? count : 0)))
+
+type Run = {
+  readonly place: Place
+  readonly version: string
+  readonly by: Cause
+  readonly runs: number
+}
+
+export const Runs = {
+  in: (sql: Sql) => ({
+    /** Adds to the totals of a version. When a clock was put back, that is still to its newest. */
+    add: ({ place, version, by, runs }: Run, began: number, now: number): void => {
+      sql.run(
+        `INSERT INTO runs (place, version, began, last, person, pipeline, agent, test)
+        SELECT ?1, ?2, max(?3, coalesce(max(began), 0)), ?4,
+          coalesce(max(person), 0) + ?5, coalesce(max(pipeline), 0) + ?6,
+          coalesce(max(agent), 0) + ?7, coalesce(max(test), 0) + ?8
+        FROM (SELECT * FROM runs WHERE place = ?1 AND version = ?2 ORDER BY began DESC LIMIT 1)
+        WHERE true
+        ON CONFLICT DO UPDATE SET last = excluded.last, person = excluded.person,
+          pipeline = excluded.pipeline, agent = excluded.agent, test = excluded.test`,
+        place,
+        version,
+        began,
+        now,
+        ...byCause(by, runs),
+      )
+    },
+
+    /** How often all versions in a place ran, by the hour. */
+    during: (place: Place, { from, to }: Span): ByCause => {
+      const totalsBefore = (moment: number): ByCause =>
+        sql
+          .run(
+            `SELECT person, pipeline, agent, test FROM versions JOIN runs
+              ON runs.place = versions.place AND version = name AND began =
+                (SELECT max(began) FROM runs WHERE place = ?1 AND version = name AND began < ?2)
+            WHERE versions.place = ?1`,
+            place,
+            moment,
+          )
+          .map(countsIn)
+          .reduce(
+            (sum, totals) => eachCause((cause) => sum[cause] + totals[cause]),
+            eachCause(() => 0),
+          )
+
+      const [before, after] = [totalsBefore(from), totalsBefore(to)]
+      return eachCause((cause) => after[cause] - before[cause])
+    },
+  }),
+} as const

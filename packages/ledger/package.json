@@ -1,0 +1,15 @@
+{
+  "name": "@reflex/ledger",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@reflex/counting": "workspace:*",
+    "@reflex/messages": "workspace:*",
+    "@reflex/problems": "workspace:*",
+    "@reflex/tasks": "workspace:*"
+  }
+}
