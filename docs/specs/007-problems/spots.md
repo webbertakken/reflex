@@ -1,0 +1,46 @@
+# Spots
+
+Where in the makers' own code an error of a browser arose.
+A page runs packed code, so it can only name a line of the packed file.
+A source map tells which line of the makers that was.
+
+## What a page tells
+
+- Each error has up to ten spots, those that were called last first (default).
+  A spot is a packed file with a line and a column, such as `assets/main-BX3k.js:1:20480`.
+- They are read from the stack that the browser itself writes, of which nothing else is sent.
+- Only a script of the site's own host is named, by its path alone: without the host, and without what follows a `?`.
+  The page itself is never named, for its address may hold a word of a user.
+
+## What the makers hand over
+
+- The source maps of a version, each with the packed file that it belongs to: `PUT`, at
+  `/harbour/maps/<version>/<file>`, with the key of the makers.
+- `reflex maps harbour 4.8.1 dist` hands over all that are in a folder.
+- They reach Reflex before the version comes out, as its vocabulary does.
+  One that comes later explains what is told from then on.
+- A source map holds the source code itself as well.
+  The tool takes that out before anything leaves the machine, and Reflex drops it from a map that still has it (default).
+- One map has at most 16 MB, without the source code (default).
+- A site need not show its source maps to anybody else.
+
+## What Reflex does with it
+
+- It looks up the spots of an error when the error comes.
+  It keeps one of them: the first that is in the makers' own code.
+  Code out of `node_modules` is not (default); when all of it is, the first spot of all is kept.
+- What it keeps is a file, a line and a version, such as `src/board.ts:42` in 4.8.1, and how many errors arose there.
+- A spot of a file that nobody handed over is dropped, and the error counts without it.
+  So no text of a stranger is kept or shown, and a map that is missing loses no error.
+- The log of Reflex says of which version a map was missing, never of which file.
+- An error is known by its step and its words, and where it arose stands beside that (default).
+
+## Where it is read
+
+- The page of a problem and the text of its task name the spots with the most errors, with the version of each.
+- An agent opens that line in the commit of that version.
+
+## How long it is kept
+
+- The maps of a version go 30 days after its last message, as its errors do (default).
+- The spots of a problem stay with the problem, as what it ran on does.
