@@ -1,0 +1,14 @@
+{
+  "name": "@reflex/messages",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@reflex/counting": "workspace:*",
+    "@reflex/problems": "workspace:*",
+    "valibot": "^1.6.0"
+  }
+}

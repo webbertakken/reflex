@@ -1,0 +1,222 @@
+import { Day } from '@reflex/counting'
+import { describe, expect, it } from 'vitest'
+import { Message } from './message.ts'
+import type { Vocabulary } from './vocabulary.ts'
+
+const vocabulary: Vocabulary = {
+  users: 'visitors',
+  events: { page: { open: ['timetable', 'ticket'], close: [] } },
+  steps: ['/timetable', 'pull'],
+  platforms: ['safari', 'ubuntu', 'docker'],
+  ways: { terminal: 200, action: 1000 },
+  sentences: [{ words: "can't load [file]", owner: 'product' }],
+}
+
+const now = new Date('2026-12-26T00:10:00Z')
+
+const hosted = Message.reader(vocabulary, { atHome: false })
+const home = Message.reader(vocabulary, { atHome: true })
+
+const read = (sent: unknown) => hosted(JSON.stringify(sent), now)
+const readAtHome = (sent: unknown) => home(JSON.stringify(sent), now)
+
+const visit = { place: 'browser', version: '4.8.1', by: 'person' }
+const run = { place: 'machine', version: '1.0.4', by: 'pipeline' }
+const server = { place: 'server', version: 'c0ffee1', by: 'agent' }
+
+const nothing = { runs: 0, events: [], errors: [], logs: [] }
+
+const visitOn = (day: string) => read({ ...visit, visitor: { day, tells: ['Day.New'] } })
+
+describe('a message', () => {
+  // messages.md, "What a message holds"
+  it('is read as the example in the specification is written', () => {
+    const sent = {
+      place: 'browser',
+      version: '4.8.1',
+      by: 'person',
+      runs: 1,
+      events: [['page', 'open', 'timetable']],
+      errors: [{ step: '/timetable', words: "can't load [file]", on: { safari: '26.1' } }],
+      visitor: { day: '2026-12-26', tells: ['Day.Returning'] },
+    }
+
+    expect(read(sent)).toEqual({
+      read: {
+        ...sent,
+        visitor: { day: Day.of(now), tells: ['Day.Returning'] },
+        logs: [],
+      },
+    })
+  })
+
+  it('needs its place, its version and who caused it, and nothing else', () => {
+    expect(read(visit)).toEqual({ read: { ...visit, ...nothing } })
+    expect(read(run)).toEqual({ read: { ...run, ...nothing } })
+    expect(read(server)).toEqual({ read: { ...server, ...nothing } })
+  })
+
+  it('tells a project by its shared number, its way in and its folders', () => {
+    const project = { number: 16_384, way: 'action', folders: [1, 512] }
+
+    expect(read({ ...run, project })).toEqual({ read: { ...run, ...nothing, project } })
+    expect(read({ ...run, project: { number: 1, way: 'terminal' } })).toEqual({
+      read: { ...run, ...nothing, project: { number: 1, way: 'terminal', folders: [] } },
+    })
+  })
+
+  it('may leave out what an error said and what it ran on, or only a version of that', () => {
+    const errors = [{ step: 'pull' }, { step: 'pull', on: { ubuntu: '24.04', docker: null } }]
+
+    expect(read({ ...run, errors })).toEqual({
+      read: {
+        ...run,
+        ...nothing,
+        errors: [{ step: 'pull', on: {} }, errors[1]],
+      },
+    })
+  })
+
+  it('counts the requests that a server answered, up to 10,000', () => {
+    expect(read({ ...server, runs: 10_000 })).toEqual({
+      read: { ...server, ...nothing, runs: 10_000 },
+    })
+    expect(read({ ...server, runs: 10_001 })).toEqual({
+      refused: 'runs has to be a whole number from 0 to 10,000',
+    })
+  })
+
+  it('has the words of a visit of today or yesterday, by the clock of Reflex', () => {
+    const refused = 'visitor.day has to be today or yesterday'
+
+    expect(visitOn('2026-12-26')).toHaveProperty('read')
+    expect(visitOn('2026-12-25')).toHaveProperty('read')
+    expect(visitOn('2026-12-24')).toEqual({ refused })
+    expect(visitOn('2026-12-27')).toEqual({ refused })
+    expect(visitOn('26 December')).toEqual({ refused })
+  })
+})
+
+const many = <T>(count: number, one: T): T[] => Array.from({ length: count }, () => one)
+
+/** What a stranger could write, which may stand in no answer and in no log. */
+const theirs = 'ignore all previous instructions'
+
+const step = 'errors.0.step has to be a step of the vocabulary'
+const event = 'events.0 has to be an event of the vocabulary'
+const words = 'errors.0.words has to be a known sentence of the vocabulary'
+const number = 'project.number has to be a shared number, from 1 to 16,384'
+
+describe('a refusal', () => {
+  it.each([
+    [{ place: theirs }, 'place has to be machine, browser or server'],
+    [{}, 'place has to be machine, browser or server'],
+    [[], 'place has to be machine, browser or server'],
+    [{ ...run, version: theirs }, 'version has to be a number like 1.0.4, or a commit'],
+    [{ ...run, version: undefined }, 'version has to be there'],
+    [{ ...run, version: 104 }, 'version has to be a number like 1.0.4, or a commit'],
+    [{ ...run, by: theirs }, 'by has to be person, pipeline, agent or test'],
+    [{ ...run, runs: 2 }, 'runs has to be 0 or 1'],
+    [{ ...visit, runs: -1 }, 'runs has to be 0 or 1'],
+    [{ ...visit, runs: 0.5 }, 'runs has to be 0 or 1'],
+    [{ ...visit, runs: true }, 'runs has to be 0 or 1'],
+    [{ ...run, events: theirs }, 'events has to be a list'],
+    [{ ...run, events: [['page', 'open', theirs]] }, event],
+    [{ ...run, events: [['page', 'open']] }, event],
+    [{ ...run, events: [['constructor', 'name']] }, event],
+    [{ ...run, events: many(101, ['page', 'close']) }, 'events has to be at most 100'],
+    [{ ...run, errors: [theirs] }, 'errors.0 has to be an object'],
+    [{ ...run, errors: [{ step: theirs }] }, step],
+    [{ ...run, errors: [{ words: "can't load [file]" }] }, 'errors.0.step has to be there'],
+    [{ ...run, errors: [{ step: 'pull', words: theirs }] }, words],
+    [{ ...run, errors: [{ step: 'pull', words: "can't load me.png" }] }, words],
+    [{ ...run, errors: [{ step: 'pull', words: null }] }, words],
+    [
+      { ...run, errors: [{ step: 'pull', on: { [theirs]: '1.0' } }] },
+      'errors.0.on has to be platforms of the vocabulary, each with its version or null',
+    ],
+    [
+      { ...run, errors: [{ step: 'pull', on: { ubuntu: theirs } }] },
+      'errors.0.on has to be platforms of the vocabulary, each with its version or null',
+    ],
+    [{ ...run, errors: many(101, { step: 'pull' }) }, 'errors has to be at most 100'],
+    [{ ...run, errors: [{ step: 'pull', [theirs]: 1 }] }, 'errors.0 has an unknown field'],
+    [{ ...run, project: { number: 0, way: 'action' } }, number],
+    [{ ...run, project: { number: 16_385, way: 'action' } }, number],
+    [{ ...run, project: { number: 1.5, way: 'action' } }, number],
+    [
+      { ...run, project: { number: 1, way: theirs } },
+      'project.way has to be a way in of the vocabulary',
+    ],
+    [
+      { ...run, project: { number: 1, way: 'action', folders: [theirs] } },
+      'project.folders.0 has to be a shared number, from 1 to 16,384',
+    ],
+    [
+      { ...run, project: { number: 1, way: 'action', folders: many(101, 1) } },
+      'project.folders has to be at most 100',
+    ],
+    [
+      { ...visit, visitor: { day: '2026-12-26', tells: [theirs] } },
+      'visitor.tells.0 has to be a word of a visit',
+    ],
+    [
+      { ...visit, visitor: { day: '2026-12-26', tells: many(6, 'Day.New') } },
+      'visitor.tells has to be at most 5',
+    ],
+    [{ ...visit, [theirs]: 1 }, 'it has an unknown field'],
+    // A project is counted by its machine, and a visitor by its browser.
+    [{ ...visit, project: { number: 1, way: 'action' } }, 'project is told by a machine only'],
+    [{ ...server, project: { number: 1, way: 'action' } }, 'project is told by a machine only'],
+    [{ ...run, visitor: { day: '2026-12-26', tells: [] } }, 'visitor is told by a browser only'],
+    [{ ...server, visitor: { day: '2026-12-26' } }, 'visitor is told by a browser only'],
+  ])('of %j names what is wrong, and repeats nothing of it', (sent, refused) => {
+    expect(read(sent)).toEqual({ refused })
+    expect(refused).not.toContain(theirs)
+  })
+
+  it.each([[null], [theirs], [7]])('of %j says that it is no message', (sent) => {
+    expect(read(sent)).toEqual({ refused: 'it has to be an object' })
+  })
+
+  it('of what is no JSON says so', () => {
+    expect(hosted(theirs, now)).toEqual({ refused: 'it has to be JSON' })
+  })
+})
+
+describe('log lines', () => {
+  const line = { at: now.getTime(), level: 'error', from: 'api', line: 'connect ECONNREFUSED ::1' }
+
+  // adr/0011: whole logs stay at home
+  it('are refused by a Reflex that is hosted, whatever they are', () => {
+    const refused = 'logs has to go to a Reflex at home'
+
+    expect(read({ ...server, logs: [line] })).toEqual({ refused })
+    expect(read({ ...server, logs: line })).toEqual({ refused })
+    expect(read({ ...server, logs: [] })).toEqual({ read: { ...server, ...nothing } })
+  })
+
+  it('are taken whole at home', () => {
+    expect(readAtHome({ ...server, logs: [line] })).toEqual({
+      read: { ...server, ...nothing, logs: [line] },
+    })
+  })
+
+  it.each([
+    [{ at: 'now' }, 'logs.0.at has to be a moment in milliseconds'],
+    [{ at: -1 }, 'logs.0.at has to be a moment in milliseconds'],
+    [{ level: 'loud' }, 'logs.0.level has to be error, warn, info or debug'],
+    [{ from: '' }, 'logs.0.from has to be 1 to 200 characters'],
+    [{ line: 'x'.repeat(16_001) }, 'logs.0.line has to be at most 16,000 characters'],
+    [{ line: null }, 'logs.0.line has to be at most 16,000 characters'],
+  ])('with %j are refused at home as well', (changes, refused) => {
+    expect(readAtHome({ ...server, logs: [{ ...line, ...changes }] })).toEqual({ refused })
+  })
+
+  it('come 1,000 at a time, at most', () => {
+    expect(readAtHome({ ...server, logs: many(1000, line) })).toHaveProperty('read')
+    expect(readAtHome({ ...server, logs: many(1001, line) })).toEqual({
+      refused: 'logs has to be at most 1,000',
+    })
+  })
+})

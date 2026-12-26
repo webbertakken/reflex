@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { Vocabulary } from './vocabulary.ts'
+
+const whole = {
+  users: 'projects',
+  events: { build: { start: [], end: ['well', 'badly'] } },
+  steps: ['pull', 'build'],
+  platforms: ['ubuntu', 'docker'],
+  ways: { terminal: 200, action: 1000 },
+  sentences: [
+    {
+      words: 'no space left on device while pulling [image]',
+      owner: 'product',
+      repair: 'a full disk',
+      means: 'Builds run out of disk while they pull an image.',
+    },
+    { words: 'file not found: [file]', owner: 'user' },
+  ],
+}
+
+const read = (sent: unknown) => Vocabulary.read(JSON.stringify(sent))
+
+describe('Vocabulary.read', () => {
+  it('reads all that a product may tell', () => {
+    expect(read(whole)).toEqual({ read: whole })
+  })
+
+  it('needs nothing but how users are counted, so that a product can begin with its runs', () => {
+    expect(read({ users: 'visits' })).toEqual({
+      read: { users: 'visits', events: {}, steps: [], platforms: [], ways: {}, sentences: [] },
+    })
+  })
+
+  it.each([
+    [{ users: 'people' }, 'users has to be projects, visitors or visits'],
+    [{ users: undefined }, 'users has to be there'],
+    [{ events: { build: 'start' } }, 'events.build has to be an object'],
+    [{ events: { build: ['start'] } }, 'events.build.0 has to be a list'],
+    [{ events: { build: { start: 'well' } } }, 'events.build.start has to be a list'],
+    [{ steps: ['pull', ''] }, 'steps.1 has to be 1 to 200 characters'],
+    [{ steps: ['x'.repeat(201)] }, 'steps.0 has to be 1 to 200 characters'],
+    [{ steps: [1] }, 'steps.0 has to be 1 to 200 characters'],
+    [{ platforms: 'ubuntu' }, 'platforms has to be a list'],
+    [{ ways: { terminal: 0 } }, 'ways.terminal has to be how many projects are expected'],
+    [{ ways: { terminal: 1.5 } }, 'ways.terminal has to be how many projects are expected'],
+    [{ ways: 'terminal' }, 'ways has to be an object'],
+    [{ sentences: [{ words: 'oops' }] }, 'sentences.0.owner has to be there'],
+    [
+      { sentences: [{ words: 'oops', owner: 'nobody' }] },
+      'sentences.0.owner has to be product or user',
+    ],
+    [
+      { sentences: [{ words: 'oops', owner: 'user', mends: 'x' }] },
+      'sentences.0.mends has an unknown field',
+    ],
+    [{ colours: [] }, 'colours has an unknown field'],
+  ])('refuses %j, and names what is wrong', (changes, refused) => {
+    expect(read({ ...whole, ...changes })).toEqual({ refused })
+  })
+
+  it.each([
+    ['null', 'it has to be an object'],
+    ['"projects"', 'it has to be an object'],
+    ['[]', 'users has to be there'],
+    ['{ users: visits }', 'it has to be JSON'],
+    ['', 'it has to be JSON'],
+  ])('refuses %j, which is none', (text, refused) => {
+    expect(Vocabulary.read(text)).toEqual({ refused })
+  })
+})
