@@ -26,7 +26,8 @@ A product that runs in several places follows the rules of each: a web app has a
 
 ## What an error needs from its place
 
-- In a browser the code is packed, so the makers hand Reflex the source maps of each version (default).
+- In a browser the code is packed, so the makers hand Reflex the source maps of each version (default):
+  [spots](../007-problems/spots.md).
   The names in their own code are known words.
 - What a runtime writes around a user's word is known; the user's word in it is blanked.
 

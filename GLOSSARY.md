@@ -114,6 +114,10 @@ _Avoid_: exception, incident
 What a run was doing when an error happened: a stage of a tool, or a page of a site.
 _Avoid_: phase, route
 
+**Spot**:
+Where in the makers' own code an error arose: a file, a line and the version that it is in.
+_Avoid_: frame, location
+
 **Known words**:
 What the product, or a tool that it runs, wrote in an error, as far as the product recognises it.
 Nothing else of an error leaves a machine: every other word is blanked first.
