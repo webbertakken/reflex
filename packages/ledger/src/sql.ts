@@ -13,6 +13,13 @@ export type Sql = {
   readonly whole: <Result>(work: () => Result) => Result
 }
 
+/** The row of a statement that always gives one. */
+export const onlyRow = (rows: readonly Row[]): Row => {
+  const [row, ...others] = rows
+  if (row === undefined || others.length > 0) throw new Error(`${rows.length} rows, and not one`)
+  return row
+}
+
 const isNot = (column: string, what: string): Error => new TypeError(`${column} is no ${what}`)
 
 /** Reads a column of a row as what it has to be, so that a wrong statement fails at once. */
@@ -28,6 +35,24 @@ export const Column = {
     if (typeof value !== 'string') throw isNot(column, 'text')
     return value
   },
+
+  /** One of these words, which the ledger itself wrote there. */
+  oneOf: <const Word extends string>(row: Row, column: string, words: readonly Word[]): Word => {
+    const word = words.find((one) => one === row[column])
+    if (word === undefined) throw isNot(column, words.join(' or '))
+    return word
+  },
+
+  /** What the ledger wrote there as JSON, once a look at it tells that it is that. */
+  json: <T>(row: Row, column: string, is: (value: unknown) => value is T): T => {
+    const value: unknown = JSON.parse(Column.text(row, column))
+    if (!is(value)) throw isNot(column, 'JSON of its kind')
+    return value
+  },
+
+  /** Null where nothing stands. */
+  orNull: (row: Row, column: string): number | null =>
+    row[column] === null ? null : Column.number(row, column),
 
   bytes: (row: Row, column: string): Uint8Array => {
     const value = row[column]

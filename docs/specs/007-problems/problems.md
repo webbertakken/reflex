@@ -26,6 +26,7 @@
 - The product's own errors, and unknown ones, make a problem.
 - A user's own errors, such as code that does not compile, are counted and make none.
 - They do make one when many projects suddenly have the same.
+- An error that a test caused makes none, for a test breaks things on purpose (default).
 
 ## One problem
 
@@ -64,6 +65,8 @@
 - A problem is solved in a version: the one that holds its repair.
 - An error from an older version is counted, and changes nothing.
 - The first error from that version, or from a later one, brings the problem back.
+  Then a person can have it repaired again, or have it only counted.
+- A repair is judged by every error that comes, by the first message of each hour, and when somebody looks (default).
 - A version is later when it came out later, and has no lower number (default).
   So a new 1.0.4 is not in the 2.0.0 of last month, nor in an old 0.9.1 that somebody still runs.
 - A version came out when Reflex first heard of it: from a message, or from who named it (default).

@@ -1,0 +1,254 @@
+import { describe, expect, it } from 'vitest'
+import { Ledger } from './ledger.ts'
+import { memory } from './memory.ts'
+import { Problems } from './problems.ts'
+
+const at = (moment: string) => Date.parse(`${moment}Z`)
+
+const lost = { words: "can't load [file]", owner: 'product', repair: 'a file that is gone' }
+
+const vocabulary = {
+  users: 'visitors',
+  steps: ['/timetable', 'pull'],
+  platforms: ['safari', 'ubuntu'],
+  sentences: [lost, { words: 'file not found: [file]', owner: 'user' }],
+}
+
+const visit = { place: 'browser', version: '4.8.1', by: 'person' }
+const gone = { step: '/timetable', words: "can't load [file]" }
+
+const open = (sql = memory()) => {
+  const ledger = Ledger.open(sql, { atHome: false })
+  ledger.publish(JSON.stringify(vocabulary), 0)
+  const kept = ledger.kept()
+  if (kept === null) throw new Error('nothing is kept')
+
+  return {
+    ...kept,
+    tell: (message: object, moment: string) => {
+      expect(kept.take(JSON.stringify({ ...visit, ...message }), at(moment))).toEqual({
+        counted: true,
+      })
+    },
+  }
+}
+
+/** How a problem fared in each version, as `errors/runs`. */
+const fared = (ledger: ReturnType<typeof open>, number: number) =>
+  ledger.problem(number)?.versions.map(({ version, errors, runs }) => ({
+    [version.name]: `${errors}/${runs}`,
+  }))
+
+// problems.md, "One problem"
+describe('one problem', () => {
+  it('is made of the errors that say the same in the same step and place', () => {
+    const ledger = open()
+    ledger.tell({ errors: [gone] }, '2026-12-26T10:00')
+    ledger.tell({ errors: [gone] }, '2026-12-26T10:05')
+
+    expect(ledger.problem(1)).toMatchObject({
+      number: 1,
+      place: 'browser',
+      step: '/timetable',
+      sentence: lost,
+      first: at('2026-12-26T10:00'),
+      errors: 2,
+    })
+    expect(ledger.problem(2)).toBeNull()
+  })
+
+  it('is another one in another step or place, or with other words', () => {
+    const ledger = open()
+    ledger.tell({ errors: [gone, { ...gone, step: 'pull' }] }, '2026-12-26T10:00')
+    ledger.tell({ errors: [{ step: '/timetable' }] }, '2026-12-26T10:00')
+    ledger.tell({ place: 'machine', errors: [gone] }, '2026-12-26T10:00')
+    const each = [1, 2, 3, 4].map((number) => ledger.problem(number))
+
+    expect(each.map((problem) => [problem?.place, problem?.step, problem?.sentence])).toEqual([
+      ['browser', '/timetable', lost],
+      ['browser', 'pull', lost],
+      ['browser', '/timetable', null],
+      ['machine', '/timetable', lost],
+    ])
+  })
+
+  // problems.md, "Proven": a run tells the same problem once.
+  it('has one error of a message that tells it twice, for that is one run', () => {
+    const ledger = open()
+    ledger.tell({ runs: 1, errors: [gone, gone] }, '2026-12-26T10:00')
+    ledger.tell({ place: 'machine', runs: 1, errors: [gone, gone] }, '2026-12-26T10:00')
+
+    expect(ledger.problem(1)?.errors).toBe(1)
+    expect(ledger.problem(2)?.errors).toBe(1)
+  })
+
+  it('has every error that a server tells, for each is of a request of its own', () => {
+    const ledger = open()
+    ledger.tell({ place: 'server', runs: 300, errors: [gone, gone, gone] }, '2026-12-26T10:00')
+
+    expect(ledger.problem(1)?.errors).toBe(3)
+  })
+
+  it('is never made by a test, which breaks things on purpose', () => {
+    const ledger = open()
+    ledger.tell({ by: 'test', runs: 1, errors: [gone] }, '2026-12-26T10:00')
+
+    expect(ledger.problem(1)).toBeNull()
+  })
+
+  it('keeps its words when the vocabulary no longer has them', () => {
+    const sql = memory()
+    const ledger = Ledger.open(sql, { atHome: false })
+    ledger.publish(JSON.stringify(vocabulary), 0)
+    ledger.kept()?.take(JSON.stringify({ ...visit, errors: [gone] }), at('2026-12-26T10:00'))
+    ledger.publish(JSON.stringify({ users: 'visitors' }), at('2026-12-26T11:00'))
+
+    expect(ledger.kept()?.problem(1)?.sentence).toEqual({
+      words: "can't load [file]",
+      owner: 'product',
+    })
+  })
+})
+
+// problems.md, "Proven": it counts runs and errors from the problem's first error on.
+describe('how a problem fares in each version', () => {
+  it('is counted from its first error on, to the minute', () => {
+    const ledger = open()
+    ledger.tell({ runs: 1 }, '2026-12-26T09:10')
+    ledger.tell({ runs: 1 }, '2026-12-26T10:10')
+    ledger.tell({ runs: 1, errors: [gone] }, '2026-12-26T10:20')
+    ledger.tell({ runs: 1 }, '2026-12-26T10:30')
+    ledger.tell({ runs: 1, errors: [gone] }, '2026-12-26T12:00')
+    ledger.tell({ runs: 1 }, '2026-12-27T12:00')
+
+    expect(fared(ledger, 1)).toEqual([{ '4.8.1': '2/4' }])
+  })
+
+  it('is counted for each problem by itself', () => {
+    const ledger = open()
+    ledger.tell({ runs: 1, errors: [gone] }, '2026-12-26T10:20')
+    ledger.tell({ runs: 1 }, '2026-12-26T10:21')
+    ledger.tell({ runs: 1, errors: [{ step: 'pull' }] }, '2026-12-26T10:22')
+    ledger.tell({ runs: 1 }, '2026-12-26T10:23')
+
+    expect(fared(ledger, 1)).toEqual([{ '4.8.1': '1/4' }])
+    expect(fared(ledger, 2)).toEqual([{ '4.8.1': '1/2' }])
+  })
+
+  it('tells of every version that spoke since, in the order in which they came out', () => {
+    const ledger = open()
+    ledger.tell({ version: '4.7.0', runs: 1 }, '2026-12-26T09:00')
+    ledger.tell({ version: '4.8.1', runs: 1, errors: [gone] }, '2026-12-26T10:20')
+    ledger.tell({ version: '4.10.0', runs: 1 }, '2026-12-26T11:00')
+    ledger.tell({ version: '4.8.1', runs: 1 }, '2026-12-26T11:01')
+    ledger.tell({ version: '4.8.0', runs: 1, errors: [gone] }, '2026-12-26T11:02')
+
+    expect(ledger.problem(1)?.versions).toEqual([
+      {
+        version: { name: '4.8.1', cameOut: at('2026-12-26T10:20') },
+        errors: 1,
+        runs: 2,
+      },
+      { version: { name: '4.10.0', cameOut: at('2026-12-26T11:00') }, errors: 0, runs: 1 },
+      { version: { name: '4.8.0', cameOut: at('2026-12-26T11:02') }, errors: 1, runs: 1 },
+    ])
+  })
+
+  it('leaves out the runs of another place, and those of a test', () => {
+    const ledger = open()
+    ledger.tell({ runs: 1, errors: [gone] }, '2026-12-26T10:20')
+    ledger.tell({ place: 'server', runs: 500 }, '2026-12-26T10:21')
+    ledger.tell({ by: 'test', runs: 1 }, '2026-12-26T10:22')
+    ledger.tell({ by: 'agent', runs: 1 }, '2026-12-26T10:23')
+    ledger.tell({ by: 'pipeline', runs: 1 }, '2026-12-26T10:24')
+
+    expect(fared(ledger, 1)).toEqual([{ '4.8.1': '1/3' }])
+  })
+})
+
+const on = (platforms: object) => ({ errors: [{ ...gone, on: platforms }] })
+
+describe('what a problem ran on', () => {
+  it('is counted for each platform and version of it, the most common first', () => {
+    const ledger = open()
+    ledger.tell(on({ safari: '26.1' }), '2026-12-26T10:00')
+    ledger.tell(on({ safari: null, ubuntu: '24.04' }), '2026-12-26T10:01')
+    ledger.tell(on({ safari: '26.1' }), '2026-12-26T10:02')
+
+    expect(ledger.problem(1)?.ranOn).toEqual([
+      { platform: 'safari', version: '26.1', errors: 2 },
+      { platform: 'safari', version: null, errors: 1 },
+      { platform: 'ubuntu', version: '24.04', errors: 1 },
+    ])
+  })
+})
+
+describe('a problem that the ledger knows of', () => {
+  it('is there, or something is badly wrong', () => {
+    const sql = memory()
+    open(sql)
+
+    expect(() => Problems.in(sql, { sentences: [] }).get(7)).toThrow('problem 7 is gone')
+  })
+})
+
+// scope.md, "How long it keeps things": an error is kept for 30 days.
+describe('after 30 days', () => {
+  const begun = '2026-11-20T10:20'
+  const thirtyDaysLater = at('2026-12-20T10:20')
+
+  it('only how many errors there were is left, and not when they came', () => {
+    const sql = memory()
+    const ledger = open(sql)
+    ledger.tell({ runs: 1, errors: [gone] }, begun)
+    ledger.tell({ runs: 1, errors: [gone] }, '2026-11-20T10:50')
+    ledger.tell({ runs: 1, errors: [gone] }, '2026-11-20T11:10')
+    ledger.tell({ version: '4.9.0', runs: 1, errors: [gone] }, '2026-12-20T09:00')
+    ledger.sweep(at('2026-12-20T11:30'))
+
+    expect(sql.run('SELECT version, began, came FROM errors ORDER BY version')).toEqual([
+      { version: '4.8.1', began: 0, came: 3 },
+      { version: '4.9.0', began: at('2026-12-20T09:00'), came: 1 },
+    ])
+    expect(ledger.problem(1)).toMatchObject({ first: at(begun), errors: 4 })
+    expect(fared(ledger, 1)).toEqual([{ '4.8.1': '3/3' }, { '4.9.0': '1/1' }])
+  })
+
+  it('goes on from there when the error comes again, and forgets that in its turn', () => {
+    const sql = memory()
+    const ledger = open(sql)
+    ledger.tell({ errors: [gone] }, begun)
+    ledger.sweep(thirtyDaysLater)
+    ledger.tell({ errors: [gone] }, '2026-12-20T10:30')
+    ledger.tell({ errors: [gone] }, '2026-12-20T10:40')
+
+    expect(ledger.problem(1)?.errors).toBe(3)
+
+    ledger.sweep(at('2027-01-20T00:00'))
+    expect(ledger.problem(1)?.errors).toBe(3)
+    expect(sql.run('SELECT began, came FROM errors')).toEqual([{ began: 0, came: 3 }])
+  })
+
+  it('goes what it ran on, once that had no error for so long', () => {
+    const ledger = open()
+    ledger.tell(on({ safari: '26.0' }), begun)
+    ledger.tell(on({ safari: '26.1' }), begun)
+    ledger.tell(on({ safari: '26.1' }), '2026-12-01T10:00')
+    ledger.sweep(thirtyDaysLater)
+
+    expect(ledger.problem(1)?.ranOn).toEqual([{ platform: 'safari', version: '26.1', errors: 2 }])
+  })
+
+  it('is told when the next has to go, so that nothing stays for want of a message', () => {
+    const ledger = open()
+    expect(ledger.sweep(at(begun))).toBeNull()
+
+    ledger.tell({ errors: [gone] }, begun)
+    ledger.tell(on({ safari: '26.1' }), '2026-11-25T10:00')
+
+    expect(ledger.sweep(at('2026-11-26T00:00'))).toBe(thirtyDaysLater)
+    expect(ledger.sweep(thirtyDaysLater - 1)).toBe(thirtyDaysLater)
+    expect(ledger.sweep(thirtyDaysLater)).toBe(at('2026-12-25T10:00'))
+    expect(ledger.sweep(at('2026-12-25T10:00'))).toBeNull()
+  })
+})
