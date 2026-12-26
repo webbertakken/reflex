@@ -1,0 +1,43 @@
+# The command-line tool
+
+`reflex` gives an agent all that a page gives a person, and a way to take work from [the queue](../008-tasks/tasks.md).
+It is one file without anything it depends on, and works nothing out: it passes on what Reflex says.
+
+## What it can do
+
+| Command                                         | What it does                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------- |
+| `reflex list [product]`                         | what is on the queue: first what can be taken                 |
+| `reflex show [address]`                         | the text of a page; without an address that of the first page |
+| `reflex find <words>`                           | the products, problems and events with these words            |
+| `reflex take <address>`                         | takes a task, and shows all that is known of it               |
+| `reflex alive <address>`                        | gives a sign of life, and tells what a person chose           |
+| `reflex ask <address> <words> --choice <words>` | asks a person to choose between two or three                  |
+| `reflex done <address> <version>`               | says which version holds the repair                           |
+| `reflex answer <address> <words>`               | answers a why                                                 |
+| `reflex back <address> <words>`                 | gives a task back, and says why                               |
+| `reflex why <address>`                          | asks why a fact is as it is, for the person whom it works for |
+
+- An address is what a text calls a thing by, such as `harbour/51/errors`, or the link to its page.
+- With `-` in the place of the words it reads them from what is piped in.
+- The first `--choice` is what the agent itself would do.
+- `ask --wait` ends once a person chose. Told again it goes on waiting, for the same question asked twice is one.
+  It asks every 15 seconds, and bears it when Reflex is away for a while (default).
+
+## Who it speaks for
+
+- `take`, `alive`, `ask`, `done`, `answer` and `back` need the name of the agent: `--as mender-7f3a`, or `REFLEX_AGENT`.
+  Without one it does nothing and makes one up to go on with, for two sessions of one name would have the same task.
+- `why` is what a person asks, so no agent does it by itself.
+  All else that a person decides is on a page alone.
+
+## Where it asks
+
+- `REFLEX_URL` is where Reflex runs; without it that is `http://localhost:8787`, on the same machine.
+- `REFLEX_KEY` is the key of its makers, which a hosted Reflex asks for. It is never a word on the command line.
+- The link of another Reflex is refused, so that a key never goes where it does not belong.
+
+## How it ends
+
+- What Reflex says goes to the output, and why something did not work to the errors.
+- It ends with 0 when it was done, with 1 when Reflex refused it or did not answer, and with 2 when the command is wrong.

@@ -626,6 +626,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@reflex/command-line@workspace:packages/command-line":
+  version: 0.0.0-use.local
+  resolution: "@reflex/command-line@workspace:packages/command-line"
+  dependencies:
+    "@types/node": "npm:^26.6.12"
+    rolldown: "npm:^1.5.1"
+  bin:
+    reflex: ./dist/reflex.js
+  languageName: unknown
+  linkType: soft
+
 "@reflex/counting@workspace:*, @reflex/counting@workspace:packages/counting":
   version: 0.0.0-use.local
   resolution: "@reflex/counting@workspace:packages/counting"

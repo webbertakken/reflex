@@ -21,7 +21,9 @@ export const ForAgent = {
       default: {
         const { question } = task
         if (question === null) {
-          return say`${called} is yours. After an hour without a sign of life another agent may take it.`
+          const end =
+            task.asks === 'repair' ? `done ${called} <version>` : `answer ${called} <words>`
+          return say`${called} is yours. After an hour without a sign of life another agent may take it. End it with: reflex ${end}`
         }
         if (question.chosen === null) {
           return say`Nobody has chosen yet. ${called} stays yours meanwhile, and no sign of life is asked of you.`

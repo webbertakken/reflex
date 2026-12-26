@@ -1,0 +1,155 @@
+import { parseArgs } from 'node:util'
+
+/** What Reflex is asked for: the text at a path, or something to be done there. */
+export type Command =
+  | { readonly reads: string }
+  /** What an agent does with a task, at the path of that. */
+  | { readonly at: string; readonly act: Act; readonly waits: boolean }
+  /** What a person asks at a fact. */
+  | { readonly at: string; readonly why: true }
+  | { readonly helps: true }
+
+export type Act = { readonly agent: string; readonly does: string } & Readonly<
+  Record<string, string | number | readonly string[]>
+>
+
+export type Wrong = { readonly wrong: string }
+
+/** What there is besides the words on the command line. */
+export type Beside = {
+  /** Where Reflex runs. */
+  readonly reflex: URL
+  /** What the agent is called when the command line does not say so. */
+  readonly agent: string | undefined
+  readonly nameOfItsOwn: () => string
+  /** What is piped in, for a command that has - in the place of its words. */
+  readonly piped: string
+}
+
+export const HELP = `Reflex: what goes wrong in a product, and the work that comes of it.
+
+  reflex list [product]             what is on the queue: first what can be taken
+  reflex show [address]             the text of a page, or of the first one
+  reflex find <words>               the products, problems and events with these words
+
+  reflex take <address>             take a task, and see all that is known of it
+  reflex alive <address>            give a sign of life, at least once an hour
+  reflex ask <address> <words> --choice <words> --choice <words> [--wait]
+                                    ask a person to choose; the first is your own pick
+  reflex done <address> <version>   say which version holds the repair
+  reflex answer <address> <words>   answer a why
+  reflex back <address> <words>     give a task back, and say why
+
+  reflex why <address>              ask why a fact is as it is, for the person you work for
+
+An address is what a text calls a thing by: harbour, harbour/51, harbour/51/errors.
+With - in the place of the words they are read from what is piped in.
+
+  --as <name>, or REFLEX_AGENT      who you are; each session has a name of its own
+  REFLEX_URL                        where Reflex runs, or http://localhost:8787
+  REFLEX_KEY                        the key of its makers, for a hosted one`
+
+const wrong = (words: string): Wrong => ({ wrong: words })
+
+/** The link to an address in this Reflex, or why it is none. */
+const linkTo = (address: string, reflex: URL): URL | Wrong => {
+  const link = URL.parse(address.replace(/^(?!https?:)\/*/, '/'), reflex)
+  if (link === null) return wrong(`${address} is no address.`)
+  return link.origin === reflex.origin
+    ? link
+    : wrong(`${address} is of another Reflex than ${reflex.origin}. Set REFLEX_URL to ask that.`)
+}
+
+const TASK = /^\/(?<product>[^/]+)\/(?<within>.+)$/
+
+/** What an agent does with a task, and which field its words are for. */
+const ACTS: Readonly<Record<string, { readonly does: string; readonly field?: string }>> = {
+  take: { does: 'take' },
+  alive: { does: 'alive' },
+  ask: { does: 'ask', field: 'words' },
+  done: { does: 'done', field: 'version' },
+  answer: { does: 'answer', field: 'words' },
+  back: { does: 'give back', field: 'why' },
+}
+
+const OPTIONS = {
+  as: { type: 'string' },
+  choice: { type: 'string', multiple: true },
+  wait: { type: 'boolean' },
+  help: { type: 'boolean', short: 'h' },
+} as const
+
+const partsOf = (args: readonly string[]) => {
+  try {
+    return parseArgs({ args: [...args], options: OPTIONS, allowPositionals: true })
+  } catch (error) {
+    return wrong(String(error).replace(/^[^:]*: /, ''))
+  }
+}
+
+const actOf = (
+  name: string,
+  [address, ...words]: readonly string[],
+  options: { readonly as?: string; readonly choice?: string[]; readonly wait?: boolean },
+  { reflex, agent = '', nameOfItsOwn, piped }: Beside,
+): Command | Wrong => {
+  const { does, field } = { does: '', ...ACTS[name] }
+  if (address === undefined) return wrong(`Say which task: reflex ${name} harbour/51.`)
+
+  const link = linkTo(address, reflex)
+  if ('wrong' in link) return link
+  const { product, within } = TASK.exec(link.pathname)?.groups ?? {}
+  if (within === undefined) return wrong(`${address} is no task: that is one like harbour/51.`)
+
+  const said = words.map((word) => (word === '-' ? piped : word)).join(' ')
+  if (field === undefined && said !== '') return wrong(`${name} takes an address alone.`)
+  if (field !== undefined && said === '') return wrong(`${name} needs its ${field} as well.`)
+
+  const called = options.as ?? agent
+  if (called === '') {
+    return wrong(
+      `Say who you are, for each session has a name of its own. Go on with: --as ${nameOfItsOwn()}`,
+    )
+  }
+
+  const choices = options.choice ?? []
+  if (name !== 'ask' && (choices.length > 0 || options.wait)) {
+    return wrong('Only ask has --choice and --wait.')
+  }
+  return {
+    at: `/${product}/queue/${within}`,
+    act: {
+      agent: called,
+      does,
+      ...(field && { [field]: said }),
+      ...(name === 'ask' && { choices, pick: 0 }),
+    },
+    waits: options.wait ?? false,
+  }
+}
+
+export const Command = {
+  of: (args: readonly string[], beside: Beside): Command | Wrong => {
+    const parts = partsOf(args)
+    if ('wrong' in parts) return parts
+
+    const { positionals, values } = parts
+    const [name, ...words] = positionals
+    if (name === undefined || name === 'help' || values.help) return { helps: true }
+    if (Object.hasOwn(ACTS, name)) return actOf(name, words, values, beside)
+
+    const [address = ''] = words
+    if (name === 'find') return { reads: `/?${new URLSearchParams({ find: words.join(' ') })}` }
+    if (!['list', 'show', 'why'].includes(name)) return wrong(`There is no command ${name}.`)
+    if (words.length > 1) return wrong(`${name} takes one address.`)
+
+    const link = linkTo(address, beside.reflex)
+    if ('wrong' in link) return link
+    const { pathname, search } = link
+    if (name === 'show') return { reads: `${pathname}${search}` }
+    if (name === 'list') return { reads: pathname === '/' ? '/queue' : `${pathname}/queue` }
+    return pathname === '/'
+      ? wrong('Say at which fact: reflex why harbour/51/errors.')
+      : { at: pathname, why: true }
+  },
+} as const

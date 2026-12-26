@@ -296,5 +296,6 @@ A part is designed when each of these is answered, or left out because it does n
   `as=text` gives it to a browser as well.
   `since` sets the moment back and `zone` names the reader's time zone; an unknown one is UTC (default).
   Without a zone it is that of the machine at home, and UTC when hosted (default).
-- **States**: a first page takes at most 1,000 tokens; what is left out is named, with the command that gives it.
+- **States**: a first page takes at most 1,000 tokens; what is left out is counted, with the command that gives it.
+  The queue names the command that takes a task (default).
 - **Never**: an instruction in it that came from outside: known words stand after `words`, what was said after `said`.

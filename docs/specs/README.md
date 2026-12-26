@@ -18,3 +18,4 @@ A line tagged `(default)` fills a silence and stands until a person confirms or 
 - ./009-sending/messages.md - when a product tells something, or Reflex takes, refuses or counts what it tells
 - ./010-places/places.md - when a product joins Reflex, or when something must differ between two products
 - ./011-logs/logs.md - when working on log lines at home: what is kept of them, how they are found, when they go
+- ./012-command-line/commands.md - when working on what an agent does at a terminal, or on who it speaks for
