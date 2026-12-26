@@ -1,6 +1,5 @@
+import { Day } from './day.ts'
 import { Visitor, type Memory, type VisitorWord } from './visitor.ts'
-
-const DAY_IN_MS = 86_400_000
 
 /** 400 days: Chrome keeps no cookie for longer. */
 const LASTS = 400 * 86_400
@@ -13,32 +12,24 @@ export type CookieVisit = {
   readonly setCookie: string
 }
 
-const isoDate = (moment: number): string => new Date(moment).toISOString()
+const written = ({ last, first, since }: Memory): string =>
+  `last=${Day.toText(last)}&first=${Day.monthToText(first)}&since=${Day.monthToText(since)}`
 
-const written = ({ last, first, since }: Memory): string => {
-  const month = (number: number) => isoDate(Date.UTC(Math.floor(number / 12), number % 12))
-  return [
-    `last=${isoDate(last * DAY_IN_MS).slice(0, 10)}`,
-    `first=${month(first).slice(0, 7)}`,
-    `since=${month(since).slice(0, 7)}`,
-  ].join('&')
-}
-
-/** Dates that are none, or that contradict each other, cannot be read. */
-const read = (text: string): Memory | null => {
+/** Null when one of the three dates is none, or when they contradict each other. */
+const read = (text: string | undefined): Memory | null => {
   const dates = new URLSearchParams(text)
-  const day = (name: keyof Memory) => Date.parse(dates.get(name) ?? '') / DAY_IN_MS
-  const month = (name: keyof Memory) => Visitor.period.Month(day(name))
-  const memory = { last: day('last'), first: month('first'), since: month('since') }
-  const inOrder = memory.first <= memory.since && memory.since <= month('last')
+  const last = Day.fromText(`${dates.get('last')}`)
+  const first = Day.fromText(`${dates.get('first')}-01`)
+  const since = Day.fromText(`${dates.get('since')}-01`)
+  if (last === null || first === null || since === null) return null
+  if (first > since || since > last) return null
 
-  // `Date.parse` takes 30 February for 2 March, so only what comes out as it went in was a date.
-  return inOrder && written(memory) === text ? memory : null
+  return { last, first: Day.month(first), since: Day.month(since) }
 }
 
 /** What the cookie named `reflex` holds, among all that a request brings along. */
-const valueIn = (cookies: string | null): string =>
-  /(?:^|;) ?reflex=([^;]*)/.exec(cookies ?? '')?.[1] ?? ''
+const valueIn = (cookies: string | null): string | undefined =>
+  cookies?.match(/(?:^|;) ?reflex=([^;]*)/)?.[1]
 
 /**
  * The three dates of a visitor, in a cookie that the site's own server sets. The dates never come
@@ -62,8 +53,7 @@ export const VisitorCookie = {
       visit: (cookies: string | null, now: Date): CookieVisit => {
         if (isOff(cookies)) return { tells: [], setCookie: off }
 
-        const today = Math.floor(now.getTime() / DAY_IN_MS)
-        const { tells, remembers } = Visitor.visit(read(valueIn(cookies)), today)
+        const { tells, remembers } = Visitor.visit(read(valueIn(cookies)), Day.of(now))
         return { tells, setCookie: setCookie(written(remembers)) }
       },
 

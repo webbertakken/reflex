@@ -41,6 +41,12 @@ describe('a visit', () => {
     ])
   })
 
+  it('knows a visitor whose first visit was on the first day of a month', () => {
+    const { setCookie } = cookie.visit(null, at('2026-10-01'))
+
+    expect(cookie.visit(sent(setCookie), at('2026-10-02')).tells).toEqual(['Day.Returning'])
+  })
+
   it('finds its own among the other cookies of the site', () => {
     const cookies = 'theme=dark; reflex=last=2026-10-07&first=2026-09&since=2026-09; reflexes=off'
 
@@ -68,8 +74,9 @@ describe('a visit', () => {
     ['something else', 'reflex=hello'],
     ['a day that no month has', 'reflex=last=2026-02-30&first=2026-01&since=2026-01'],
     ['a month that no year has', 'reflex=last=2026-10-07&first=2026-00&since=2026-10'],
-    ['a date too few', 'reflex=last=2026-10-07&first=2026-10'],
-    ['a word too many', 'reflex=last=2026-10-07&first=2026-10&since=2026-10&name=somebody'],
+    ['no last visit', 'reflex=first=2026-10&since=2026-10'],
+    ['no first month', 'reflex=last=2026-10-07&since=2026-10'],
+    ['no row of months', 'reflex=last=2026-10-07&first=2026-10'],
     ['a first month after the last visit', 'reflex=last=2026-10-07&first=2026-11&since=2026-11'],
     ['a row from before the first month', 'reflex=last=2026-10-07&first=2026-09&since=2026-08'],
     ['another cookie', 'not-reflex=last=2026-10-07&first=2026-10&since=2026-10'],

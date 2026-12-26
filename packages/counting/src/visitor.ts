@@ -1,7 +1,9 @@
+import { Day } from './day.ts'
+
 /** What a browser remembers of itself: three dates, and nothing that tells it from another. */
 export type Memory = {
   /** The day of its last visit. */
-  readonly last: number
+  readonly last: Day
   /** The month of its first visit. */
   readonly first: number
   /** The month in which it began to come every month. */
@@ -30,17 +32,12 @@ export type Visitors = {
 
 const PERIODS = ['Day', 'Week', 'Month'] as const
 
-const DAY_IN_MS = 86_400_000
-
-/** Numbers the days, the weeks from Monday and the months, so that each is one more than the last. */
+/** Each day, week and month has a number that is one more than the one before. */
 const period = {
-  Day: (day: number): number => day,
-  Week: (day: number): number => Math.floor((day + 3) / 7),
-  Month: (day: number): number => {
-    const date = new Date(day * DAY_IN_MS)
-    return date.getUTCFullYear() * 12 + date.getUTCMonth()
-  },
-} as const satisfies Record<PeriodName, (day: number) => number>
+  Day: (day: Day): number => day,
+  Week: Day.week,
+  Month: Day.month,
+} as const satisfies Record<PeriodName, (day: Day) => number>
 
 const AFTER: readonly (VisitorWord | undefined)[] = [
   undefined,
@@ -66,7 +63,7 @@ export const Visitor = {
    * What a visit on this UTC day tells, each word once per period, and what is remembered after it.
    * The words are counted apart, so nothing links two visits, or two words of one visit.
    */
-  visit: (memory: Memory | null, today: number): Visit => {
+  visit: (memory: Memory | null, today: Day): Visit => {
     const month = period.Month(today)
     if (memory === null) {
       return {

@@ -1,3 +1,4 @@
+export { Day } from './day.ts'
 export { SharedNumber } from './shared-number.ts'
 export {
   Visitor,
@@ -8,4 +9,5 @@ export {
   type Visitors,
   type VisitorWord,
 } from './visitor.ts'
+export { VisitorCookie, type CookieVisit } from './visitor-cookie.ts'
 export { Tally, type Moves } from './tally.ts'
