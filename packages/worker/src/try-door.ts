@@ -1,5 +1,6 @@
 import { Ledger, type Sql } from '@reflex/ledger'
 import { memory } from '@reflex/ledger/memory'
+import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
 import { Door, type Inside, type PageFiles, type ProductInside } from './door.ts'
 import type { Noted } from './note.ts'
@@ -30,6 +31,11 @@ export const productOn = (sql: Sql, atHome: boolean): ProductInside => {
     find: async (words) => ledger.kept()?.find(words, now, 8) ?? null,
     whole: async () => ledger.kept()?.product(now, 12) ?? null,
     problem: async (number) => ledger.kept()?.whole(number, now) ?? null,
+    queue: async () => ledger.kept()?.queue(now) ?? null,
+    act: async (about, act) => {
+      const kept = ledger.kept()
+      return kept && AgentAct.carryOut(kept, about, act, now)
+    },
     decide: async (decided) => {
       const kept = ledger.kept()
       return kept && Decision.carryOut(kept, decided, now)

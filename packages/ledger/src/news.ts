@@ -1,6 +1,7 @@
 import { Day, Period } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Problem } from '@reflex/problems'
+import type { Task } from '@reflex/tasks'
 import { Events, type EventFound, type EventsLately } from './events.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
@@ -60,6 +61,15 @@ export type ProductWhole = {
   readonly events: EventsLately
 }
 
+export type QueuedRepair = ProblemNow & { readonly task: Task; readonly rate: Rate }
+
+/** What agents can take, and what they have. */
+export type Queue = {
+  readonly users: Vocabulary['users']
+  readonly repairs: readonly QueuedRepair[]
+  readonly whys: readonly WhyInNews[]
+}
+
 /** All that is known of one problem. */
 export type ProblemWhole = {
   readonly problem: ProblemInNews
@@ -83,7 +93,11 @@ type Candidate = {
   readonly state: ProblemState | 'only counted' | null
   readonly rate: Rate
   readonly proven: number | null
+  readonly task: Task | null
 }
+
+/** The states of a problem whose task is on the queue. */
+const OPEN: ReadonlySet<Candidate['state']> = new Set(['waiting', 'in hand', 'asking'])
 
 const stateOf = (kept: TaskKept | null, isAlive: boolean): ProblemState | null => {
   if (kept === null || kept.failed !== null) {
@@ -158,6 +172,7 @@ export const News = {
             state: isForRepair ? stateOf(kept, isAlive) : isAlive ? 'only counted' : null,
             rate: Rates.in(row, Column.number(row, 'first'), now),
             proven: kept?.proven ?? null,
+            task: kept?.task ?? null,
           }
         })
 
@@ -223,6 +238,17 @@ export const News = {
             Day.of(new Date(now)),
             MOST_EVENTS,
           ),
+        }
+      },
+
+      queue: (now: number): Queue => {
+        const { asking, waiting, 'in hand': inHand } = whys.since(now, Infinity)
+        return {
+          users: vocabulary.users,
+          repairs: candidates(now, now).flatMap(({ number, rate, state, task }) =>
+            task !== null && OPEN.has(state) ? [{ ...get(number), rate, task }] : [],
+          ),
+          whys: [asking, waiting, inHand].flatMap(({ first }) => first),
         }
       },
 

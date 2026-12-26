@@ -90,6 +90,43 @@ describe('the news of a product', () => {
   })
 })
 
+// docs/specs/008-tasks/tasks.md, "The way in for agents"
+describe('the queue', () => {
+  it('has every task that is open, and nothing else', () => {
+    const ledger = open()
+    const month = { month: 2026 * 12 + 10, name: 'used' } as const
+    ledger.visit(start - DAY)
+    ledger.visit(start, [1, 2, 3, 4, 5, 6].map(gone))
+    for (const number of [2, 3, 4, 5]) ledger.decide(number, 'repair', start)
+    ledger.act(3, { does: 'take', agent }, start)
+    ledger.act(4, { does: 'take', agent }, start)
+    const question = { words: 'Which mirror?', choices: ['Ours', 'Theirs'], pick: 0 }
+    ledger.act(4, { does: 'ask', agent, question }, start)
+    ledger.repair(5, '1.0.1', start)
+    ledger.decide(6, 'only count', start)
+    ledger.askWhy({ problem: 1, name: 'errors' }, start)
+    ledger.askWhy(month, start)
+    ledger.actOnWhy(month, { does: 'take', agent }, start)
+    ledger.askWhy({ problem: 1, name: 'versions' }, start)
+    const answer = { does: 'answer', agent, words: 'There is one.' } as const
+    ledger.actOnWhy({ problem: 1, name: 'versions' }, { does: 'take', agent }, start)
+    ledger.actOnWhy({ problem: 1, name: 'versions' }, answer, start)
+
+    const { users, repairs, whys } = ledger.queue(start + 40 * DAY)
+    expect(users).toBe('visits')
+    expect(repairs.map(({ number, task }) => [number, task.state])).toEqual([
+      [2, 'waiting'],
+      [3, 'in hand'],
+      [4, 'in hand'],
+    ])
+    expect(repairs[0]).toMatchObject({ step: '/page/2', rate: { errors: 0 } })
+    expect(whys.map(({ fact, task }) => [fact.name, task.state])).toEqual([
+      ['errors', 'waiting'],
+      ['used', 'in hand'],
+    ])
+  })
+})
+
 describe('the problems that a page tells of', () => {
   it('stand by what is asked of a person, or goes on without one', () => {
     const ledger = open()

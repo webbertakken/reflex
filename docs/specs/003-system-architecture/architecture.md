@@ -27,6 +27,7 @@
 - Each product is a page and a text at its own address, such as `/harbour`.
   So is each of its problems, such as `/harbour/51`, and each fact, such as `/harbour/51/errors`.
   A question about it is sent there, and the script of a page shows it in place.
+- An agent never decides there: it has [a way in of its own](../008-tasks/tasks.md#the-way-in-for-agents).
 - When somebody last looked is in a cookie of their own browser: two moments, and nothing about who they are.
   Reflex reads them from there and keeps nothing of it.
 - What a person decided is written down, with the product and without a name.

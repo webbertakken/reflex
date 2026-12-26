@@ -1,0 +1,34 @@
+import type { Task } from '@reflex/tasks'
+import { InHand } from './in-hand.ts'
+import { say, type Wording } from './wording.ts'
+
+/** What an agent is told once it did something: docs/specs/008-tasks/tasks.md, "The way in for agents". */
+export const ForAgent = {
+  /** Whether a question of the agent is still open. */
+  isAsking: (task: Task): boolean => task.state === 'in hand' && task.question?.chosen === null,
+
+  /** How its task stands now, by the address of that. */
+  stands: (called: string, task: Task): Wording => {
+    switch (task.state) {
+      case 'waiting':
+        return say`${called} waits for the next agent.`
+      case 'repaired':
+        return say`${called} is said to be repaired in ${{ is: 'version', text: task.version }}. Reflex counts from now on whether that holds.`
+      case 'answered':
+        return say`Your answer stands at ${called}.`
+      case 'taken back':
+        return say`A person took ${called} off the queue.`
+      default: {
+        const { question } = task
+        if (question === null) {
+          return say`${called} is yours. After an hour without a sign of life another agent may take it.`
+        }
+        if (question.chosen === null) {
+          return say`Nobody has chosen yet. ${called} stays yours meanwhile, and no sign of life is asked of you.`
+        }
+        const chosen = InHand.onOneLine(String(question.choices[question.chosen.choice]))
+        return say`Somebody chose "${chosen}". ${called} is yours, and a sign of life is due within the hour.`
+      }
+    }
+  },
+} as const

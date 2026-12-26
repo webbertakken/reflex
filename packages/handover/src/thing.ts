@@ -39,6 +39,8 @@ export type Thing = {
   readonly about?: Wording
   /** Where its repair stands, or the finding out. */
   readonly stands?: Wording
+  /** Who has its task. */
+  readonly agent?: string
   /** The known words of its errors, unless it says those already. */
   readonly words?: string
   readonly kind?: string

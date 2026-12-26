@@ -6,6 +6,7 @@ import { InHand, type Said } from './in-hand.ts'
 import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
 import type { Head, ProductPage } from './product-page.ts'
+import type { QueuePage } from './queue-page.ts'
 import type { Done } from './story.ts'
 import type { Thing } from './thing.ts'
 import { Wording } from './wording.ts'
@@ -31,6 +32,7 @@ const thingIn = ({ product, number, fact, mark, says, ...thing }: Thing): string
     `- ${mark === 'needs a person' ? name : `${name}, ${mark}`}: ${text(says)}`,
     ...line('about', words(thing.about)),
     ...line('stands', words(thing.stands)),
+    ...line('agent', thing.agent),
     ...line('words', thing.words),
     ...line('kind', thing.kind),
     ...line('counted', words(thing.counted)),
@@ -99,6 +101,20 @@ export const PageText = {
       ...(more === null ? [] : [`- ${text(more)}`]),
       ...silent.map((says_) => `- ${text(says_)}`),
       '',
+    ].join('\n'),
+
+  /** What can be taken, and what others have. */
+  ofQueue: ({ says, free, inHand, silent }: QueuePage): string =>
+    [
+      `# ${text(says)}`,
+      '',
+      ...silent.flatMap((one) => [text(one), '']),
+      ...[
+        { name: 'To take', ...free },
+        { name: 'In hand', ...inHand },
+      ].flatMap(({ name, tasks, more }) =>
+        section(name, [...tasks.flatMap(thingIn), ...(more === null ? [] : [`- ${text(more)}`])]),
+      ),
     ].join('\n'),
 
   /** Who used a product, as an agent reads it. */

@@ -1,0 +1,77 @@
+import type { Queue, QueuedRepair } from '@reflex/ledger'
+import { Task } from '@reflex/tasks'
+import { describe, expect, it } from 'vitest'
+import { clock, inHand, now, problem, whys } from './night.ts'
+import { PageText } from './page-text.ts'
+import { QueuePage, type QueueOf } from './queue-page.ts'
+
+const HOUR = 3_600_000
+
+const waiting = Task.put('repair', now - HOUR)
+
+const repair = (number: number, errors: number, during = HOUR, task: Task = waiting) => {
+  const { hours: _, ...its } = problem(number)
+  return { ...its, task, rate: { errors, during } } satisfies QueuedRepair
+}
+const queueOf = (product: string, queue: Partial<Queue> = {}): QueueOf => ({
+  product,
+  queue: { users: 'visits', repairs: [], whys: [], ...queue },
+})
+const textOf = (...told: QueueOf[]) => PageText.ofQueue(QueuePage.of(told, clock))
+
+// docs/specs/008-tasks/tasks.md, "The way in for agents"
+describe('the queue, for an agent', () => {
+  it('has what can be taken first: repairs by what waiting costs, and then whys', () => {
+    const { waiting: why, inHand: silent, asking } = whys
+    const harbour = queueOf('harbour', {
+      repairs: [repair(51, 1), repair(52, 6), repair(53, 9, HOUR, inHand())],
+      whys: [why, silent, asking],
+    })
+    const tram = queueOf('tram', { repairs: [repair(7, 4, HOUR / 2)] })
+
+    expect(textOf(harbour, tram)).toBe(`# Five tasks can be taken.
+
+## To take
+
+- tram/7, waiting: Downloads run out of disk while they unpack.
+  - stands: It waits for an agent.
+- harbour/52, waiting: Downloads run out of disk while they unpack.
+  - stands: It waits for an agent.
+- harbour/51, waiting: Downloads run out of disk while they unpack.
+  - stands: It waits for an agent.
+- harbour/51/errors, waiting: Why 66 errors?
+  - about: Downloads run out of disk while they unpack.
+  - stands: It waits for an agent.
+- harbour/51/rate, in hand: Why about 34 more errors an hour?
+  - about: Downloads run out of disk while they unpack.
+  - stands: An agent has it, and gave no sign for 1 hour.
+  - agent: finder-1
+
+## In hand
+
+- harbour/53, in hand: Downloads run out of disk while they unpack.
+  - stands: An agent has it, and gave a sign 40 seconds ago.
+  - agent: mender-1
+- harbour/2026-11/came-back, in hand: Why did 95 % come back in November?
+  - stands: An agent has it, and waits for an answer.
+  - agent: finder-1
+`)
+  })
+
+  it('says so when nothing waits, and names who did not answer', () => {
+    expect(textOf(queueOf('harbour'), { product: 'tram', queue: null }))
+      .toBe(`# No tasks can be taken.
+
+Tram did not answer, so nothing of it is counted here.
+`)
+  })
+
+  it('names twenty of each, and counts the rest', () => {
+    const repairs = Array.from({ length: 23 }, (_, nth) => repair(nth + 1, 1))
+    const { free } = QueuePage.of([queueOf('harbour', { repairs })], clock)
+
+    expect(free.tasks).toHaveLength(20)
+    expect(textOf(queueOf('harbour', { repairs }))).toContain('- 3 more.\n')
+    expect(textOf(queueOf('harbour', { repairs: repairs.slice(3) }))).not.toContain('more.')
+  })
+})
