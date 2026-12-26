@@ -13,9 +13,9 @@ const foundIn = (product: string, found: Partial<FoundHere> = {}): FoundIn => ({
   found: { lastMessage: now - 2000, problems: NONE, events: NONE, ...found },
 })
 
-/** A problem that brings so many errors an hour. */
-const costing = (number: number, errors: number) =>
-  problem(number, { rate: { errors, during: HOUR } })
+/** A problem that brings so many errors in this time. */
+const costing = (number: number, errors: number, during = HOUR) =>
+  problem(number, { rate: { errors, during } })
 
 const happened = (count: number, ...event: [string, string, string]) => ({
   event,
@@ -69,7 +69,7 @@ describe('what was found', () => {
   it('stands by what waiting costs in all products, but for the one with that very number', () => {
     const answers = [
       foundIn('harbour', { problems: { all: 2, first: [costing(1, 9), costing(51, 1)] } }),
-      foundIn('tram', { problems: { all: 1, first: [costing(7, 20)] } }),
+      foundIn('tram', { problems: { all: 1, first: [costing(7, 6, HOUR / 2)] } }),
     ]
 
     expect(problemsOf(pageOf('disk', ...answers))).toEqual(['tram/7', 'harbour/1', 'harbour/51'])

@@ -36,6 +36,7 @@ export const History = {
       .run(`SELECT only_counted FROM problems WHERE number = ?`, problem)
       .flatMap((row) => whenever(Column.orNull(row, 'only_counted'), { does: 'only count' }))
 
-    return [...ofTasks, ...onlyCounted].toSorted((one, other) => one.at - other.at)
+    // It is only counted for as long as nothing else is done about it.
+    return [...ofTasks, ...onlyCounted]
   },
 } as const
