@@ -15,4 +15,5 @@ A line tagged `(default)` fills a silence and stands until a person confirms or 
 - ./007-problems/problems.md - when working on what an error tells, whose it is, or when a problem is solved
 - ./008-tasks/tasks.md - when working on the queue, on how an agent takes a task and ends it, or on trust
 - ./009-sending/sending.md - when working on who is asked before anything is sent, or on the switch
+- ./009-sending/messages.md - when a product tells something, or Reflex takes, refuses or counts what it tells
 - ./010-places/places.md - when a product joins Reflex, or when something must differ between two products

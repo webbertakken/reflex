@@ -17,6 +17,10 @@ holds secrets.
 A product may run in several.
 _Avoid_: platform, environment
 
+**At home**, **hosted**:
+Where a Reflex runs: on somebody's own machine, which nothing that it keeps ever leaves; or where others can reach it.
+_Avoid_: local, on-premise, self-hosted
+
 **Project**:
 A repository in which a product is used: one project, however many folders it holds and however often it runs.
 _Avoid_: account, customer
@@ -31,10 +35,30 @@ A program that takes a task from the queue and does it somewhere else.
 No agent runs in Reflex.
 _Avoid_: bot, worker, runner
 
+### What is told
+
+**Vocabulary**:
+All that a product may tell: its events, its steps, its platforms, its ways in and its known sentences.
+Whatever is not in it is refused.
+_Avoid_: schema, dictionary, configuration
+
+**Message**:
+What a product tells Reflex in one go.
+It is added to the counts, and is not kept.
+_Avoid_: payload, beacon, request
+
+**Log line**:
+A line that a product wrote about itself, kept whole, and only at home.
+_Avoid_: log entry, log event
+
 ### What is counted
 
+**Run**:
+One run of a tool, one visit to a site, or one request that a server answered.
+_Avoid_: session, execution, invocation
+
 **Event**:
-Something that happened in a product, told in three words from the product's own list: a category, an action and a type.
+Something that happened in a product, told in three words from its vocabulary: a category, an action and a type.
 No word of a user is ever among them.
 _Avoid_: log, hit
 
@@ -85,6 +109,10 @@ _Avoid_: stat, counter
 **Error**:
 One thing that went wrong in a product.
 _Avoid_: exception, incident
+
+**Step**:
+What a run was doing when an error happened: a stage of a tool, or a page of a site.
+_Avoid_: phase, route
 
 **Known words**:
 What the product, or a tool that it runs, wrote in an error, as far as the product recognises it.

@@ -5,12 +5,13 @@ A product that runs in several places follows the rules of each: a web app has a
 
 ## The same everywhere
 
-- **Events** are three words from the product's own list: a category, an action and a type.
-  Reflex refuses an event that is not on that list, word for word.
+- **Events** are three words from the product's vocabulary: a category, an action and a type.
+  Reflex refuses an event that is not in it, word for word.
   An action that says it all has no types; then the event is two words (default).
 - **Errors** carry known words only, and become problems and tasks: [problems](../007-problems/problems.md).
-- Every message names the version of the product.
-- Every event tells whether a person, a test or an agent caused it, so that people can be counted apart (default).
+- Every [message](../009-sending/messages.md) names the place, and the version of the product there.
+- It tells whether a person, a pipeline, an agent or a test caused it, so that people can be counted apart (default).
+  Only a person is a visitor, and what a test does counts for no project (default).
 - An IP address is dropped before anything is written.
 - One switch turns everything off, and sending is never in the way.
 
