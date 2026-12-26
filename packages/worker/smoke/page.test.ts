@@ -140,6 +140,58 @@ describe('the page in a browser', () => {
     expect(faults).toEqual([])
   })
 
+  // parts.md, "Find"
+  it('finds in place while somebody types, and opens the first by Enter', async () => {
+    const { page, faults } = await open()
+    await page.keyboard.press('/')
+    const sheet = page.getByRole('dialog', { name: 'Find' })
+    await sheet.getByRole('link', { name: 'harbour' }).waitFor()
+
+    // The keys of the page are letters here.
+    await page.keyboard.type('unknown 1j')
+    await sheet.getByText('Nothing found for "unknown 1j".').waitFor()
+    await sheet.getByRole('searchbox').fill('harbour disk')
+    await sheet.getByRole('link', { name: 'Downloads run out of disk' }).waitFor()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toMatch(/^Downloads/)
+    await sheet.getByRole('button', { name: 'Close' }).focus()
+    await page.keyboard.press('2')
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([])
+
+    await page.keyboard.press('Escape')
+    expect(await sheet.isVisible()).toBe(false)
+    // Nor did the 2 choose anything on the page behind it.
+    await page.reload()
+    expect(await headline(page)).toBe('Three things need you.')
+    expect(await openThings(page)).toEqual(['harbour-1'])
+
+    await page.keyboard.press('/')
+    await sheet.getByRole('searchbox').fill('1')
+    await page.keyboard.press('Enter')
+    await page.waitForURL('**/harbour/1')
+
+    // Its own page takes the words as they are sent, and the same key leads to its field.
+    await page.goto(new URL('/?find=', page.url()).href)
+    await page.keyboard.press('/')
+    await page.keyboard.type('disk')
+    await page.keyboard.press('Enter')
+    await page.getByRole('heading', { name: '1 found for "disk".' }).waitFor()
+    expect(faults).toEqual([])
+  })
+
+  it('finds without a script as well', async () => {
+    const { page } = await open({ javaScriptEnabled: false })
+    await page.getByRole('link', { name: 'Find', exact: true }).click()
+    await page.getByRole('searchbox').fill('disk')
+    await page.getByRole('button', { name: 'Find' }).click()
+
+    expect(await headline(page)).toBe('1 found for "disk".')
+    await page.getByRole('link', { name: 'Downloads run out of disk' }).click()
+    expect(new URL(page.url()).pathname).toBe('/harbour/1')
+  })
+
   // pages.md, "The page of a problem"
   it('lets somebody decide on the page of a problem, and tells what was done', async () => {
     const { page, faults } = await open()

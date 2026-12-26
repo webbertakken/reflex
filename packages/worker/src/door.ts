@@ -2,11 +2,11 @@ import {
   Choice,
   Clock,
   FactPage,
+  FindPage,
   FirstPage,
   PageText,
   ProblemPage,
   ProductPage,
-  type Answer,
   type Decided,
 } from '@reflex/handover'
 import {
@@ -14,6 +14,7 @@ import {
   type Counted,
   type Done,
   type FactNow,
+  type FoundHere,
   type LogPage,
   type LogQuestion,
   type News,
@@ -44,6 +45,7 @@ export type ProductInside = {
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>
+  readonly find: (words: readonly string[]) => Promise<FoundHere | null>
   readonly whole: () => Promise<ProductWhole | null>
   readonly problem: (number: number) => Promise<ProblemWhole | null>
   readonly decide: (decided: Decided) => Promise<Done | Refused | null>
@@ -155,8 +157,8 @@ const wantsHtml = (request: Request): boolean =>
   request.headers.get('accept')?.includes('text/html') === true
 
 /** Whether somebody sees the first page by this. The page itself asks for it as well, once a minute. */
-const isLook = (request: Request, path: string): boolean =>
-  path === '/' && request.headers.get('reflex-peeks') === null
+const isLook = (request: Request, { pathname, searchParams }: URL): boolean =>
+  pathname === '/' && !searchParams.has('find') && request.headers.get('reflex-peeks') === null
 
 /** The page that somebody came from, with what they had asked of it. */
 const cameFrom = (request: Request, url: URL): string => {
@@ -226,24 +228,44 @@ export const Door = {
       return say(204, '')
     }
 
-    /** What a product tells, or that it does not answer: then the page is still there. */
-    const answerOf = async (name: string, since: number): Promise<Answer> => {
-      try {
-        return { product: name, news: await product(name).news(since) }
-      } catch (error) {
-        note({ level: 'error', what: 'a product did not answer', product: name, why: whyOf(error) })
-        return { product: name, news: null }
+    /** What every product says, or null of one that does not answer: then the page is still there. */
+    const askAll = async <Said>(
+      ask: (inside: ProductInside, name: string) => Promise<Said>,
+    ): Promise<readonly { readonly name: string; readonly said: Said | null }[]> =>
+      Promise.all(
+        (await list()).map(async (name) => {
+          try {
+            return { name, said: await ask(product(name), name) }
+          } catch (error) {
+            const why = whyOf(error)
+            note({ level: 'error', what: 'a product did not answer', product: name, why })
+            return { name, said: null }
+          }
+        }),
+      )
+
+    const foundBy = async (asked: string, clock: Clock): Promise<Written> => {
+      const answers = await askAll((one, name) => one.find(FindPage.within(name, asked)))
+      const page = FindPage.of(
+        asked,
+        answers.map(({ name, said }) => ({ product: name, found: said })),
+        clock,
+      )
+      return {
+        text: () => PageText.ofFound(page),
+        html: (setting) => PageHtml.ofFound(page, setting),
       }
     }
 
     /** A page for whoever asks for one, or its text, once what was asked of it is understood. */
     const inBothWays = async (
       request: Request,
-      { searchParams, pathname, protocol }: URL,
-      write: (since: number, clock: Clock) => Promise<Written | null>,
+      url: URL,
+      write: (since: number, clock: Clock, find: string | null) => Promise<Written | null>,
     ): Promise<Response> => {
       if (!(await isMaker(request))) return keyless()
 
+      const { searchParams, protocol } = url
       const [at, cookies] = [now(), request.headers.get('cookie')]
       const question = PageQuestion.of(searchParams, {
         now: at,
@@ -252,7 +274,11 @@ export const Door = {
       })
       if ('refused' in question) return say(400, question.refused)
 
-      const written = await write(question.read.since, Clock.at(at, question.read.zone))
+      const written = await write(
+        question.read.since,
+        Clock.at(at, question.read.zone),
+        question.read.find,
+      )
       if (written === null) return nothingHere()
       if (question.read.asText || !wantsHtml(request))
         return say(200, written.text(), { 'content-type': MARKDOWN, vary: 'accept' })
@@ -262,16 +288,22 @@ export const Door = {
         'content-type': 'text/html; charset=utf-8',
         'content-security-policy': await bounds,
         vary: 'accept',
-        ...(isLook(request, pathname) && {
+        ...(isLook(request, url) && {
           'set-cookie': Looked.now(cookies, at, protocol === 'https:'),
         }),
       })
     }
 
     const firstPage = (request: Request, url: URL): Promise<Response> =>
-      inBothWays(request, url, async (since, clock) => {
-        const answers = await Promise.all((await list()).map((name) => answerOf(name, since)))
-        const page = FirstPage.of(answers, since, clock)
+      inBothWays(request, url, async (since, clock, find) => {
+        if (find !== null) return foundBy(find, clock)
+
+        const answers = await askAll((one) => one.news(since))
+        const page = FirstPage.of(
+          answers.map(({ name, said }) => ({ product: name, news: said })),
+          since,
+          clock,
+        )
         return { text: () => PageText.of(page), html: (setting) => PageHtml.of(page, setting) }
       })
 

@@ -102,7 +102,7 @@ const decide = async (form: HTMLFormElement): Promise<void> => {
 /** Lets a person decide without leaving the page. */
 export const decideHere = (): void => {
   document.addEventListener('submit', (event) => {
-    if (!(event.target instanceof HTMLFormElement)) return
+    if (!(event.target instanceof HTMLFormElement) || event.target.method !== 'post') return
     event.preventDefault()
     void decide(event.target)
   })

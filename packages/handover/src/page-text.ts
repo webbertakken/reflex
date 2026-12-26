@@ -1,5 +1,6 @@
 import type { Choice } from './choice.ts'
 import type { FactPage } from './fact-page.ts'
+import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
 import { InHand, type Said } from './in-hand.ts'
 import type { Part } from './parts.ts'
@@ -72,6 +73,21 @@ export const PageText = {
         ({ product, by, cameBack, threeMonths }) =>
           `| ${[product, ...[by, cameBack, threeMonths].map(text)].join(' | ')} |`,
       ),
+      '',
+    ].join('\n'),
+
+  /** What was found, each by the address that tells more of it. */
+  ofFound: ({ says, products, problems, events, more, silent }: FindPage): string =>
+    [
+      `# ${text(says)}`,
+      '',
+      ...products.map(({ product, says: last }) => `- ${product}: ${text(last)}`),
+      ...problems.flatMap(({ product, number, mark, says: its, stands }) =>
+        thingIn({ product, number: Number(number), mark, says: its, ...(stands && { stands }) }),
+      ),
+      ...events.map(({ at, name, says: its }) => `- ${at}: ${name}. ${text(its)}`),
+      ...(more === null ? [] : [`- ${text(more)}`]),
+      ...silent.map((says_) => `- ${text(says_)}`),
       '',
     ].join('\n'),
 

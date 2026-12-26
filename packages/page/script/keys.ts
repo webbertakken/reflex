@@ -38,10 +38,12 @@ const DOES: Readonly<Record<string, () => void>> = {
 }
 
 /** The keys of the page: docs/specs/004-interface-design/parts.md, "Focus, keys and motion". */
-export const listenToKeys = (): void => {
+export const listenToKeys = (find: () => void): void => {
   document.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
-    const does = DOES[event.key.toLowerCase()]
+    // Who types means the letters, and who finds is not on the page.
+    if (event.target instanceof HTMLInputElement || first('dialog[open]') !== null) return
+    const does = event.key === '/' ? find : DOES[event.key.toLowerCase()]
     if (does === undefined) return
     event.preventDefault()
     does()

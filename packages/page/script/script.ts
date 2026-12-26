@@ -1,6 +1,7 @@
 import { decideHere } from './decide.ts'
 import { first } from './dom.ts'
 import { openFacts } from './facts.ts'
+import { findHere } from './find.ts'
 import { watchForNews } from './fresh.ts'
 import { tellHours } from './hours.ts'
 import { listenToKeys } from './keys.ts'
@@ -21,7 +22,7 @@ const closeMenus = (): void => {
 
 decideHere()
 openFacts()
-listenToKeys()
+listenToKeys(findHere().open)
 closeMenus()
 watchForNews()
 tellHours()

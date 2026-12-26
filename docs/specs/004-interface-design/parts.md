@@ -62,7 +62,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 - Focus is a ring of 2 px in ink, 3 px off the part, on every part that can be pressed.
 - `j` and `k` go to the next and the previous thing, and `Enter` opens it.
-- `1` to `3` choose, `L` is Later, and `T` shows the text.
+- `/` finds, `1` to `3` choose, `L` is Later, and `T` shows the text.
 - A key first opens a thing that is closed, so nobody chooses what they did not read (default).
 - Whatever moves takes at most 200 ms, moves because something changed, and stands still for who asks for less motion.
 - Nothing above the finger or the pointer moves when something is pressed.
@@ -252,13 +252,35 @@ A part is designed when each of these is answered, or left out because it does n
 ## The bar
 
 - **Tells**: since when this page tells, and the way to anything else.
-- **Words**: "Since yesterday, 23:10", "Find or ask", "As an agent reads it".
-- **Hands**: pressing the moment sets it back: a day, a week, a month, or to when they last looked. `/` finds or asks.
+- **Words**: "Since yesterday, 23:10", "Find", "As an agent reads it".
+- **Hands**: pressing the moment sets it back: a day, a week, a month, or to when they last looked.
+  `/` opens [find](#find).
+- **Small**: find is a button with a glass alone, and the text is behind the moment.
 - **States**: what came since it opened is counted there, "3 new", and a press lets it in.
   It looks once a minute, and only while somebody can see it (default).
   That is no look of the person, but letting in what is new is one.
   When Reflex does not answer, that stands there.
 - **Never**: a menu that has to be learned, or a chat box.
+
+## Find
+
+- **Tells**: which product, problem or event somebody means by a few words. It serves wondering.
+- **Words**: a field, and under it each that was found, by its own name and with where it stands.
+  All words have to be in a thing, in any order: "harbour disk", "51", "harbour/51", "end badly".
+  A problem is found by its number, its step, its known words, what it means and its kind of repair.
+- **Order**: products, then problems, then events.
+  The problem of that very number stands first, and after it the others by what waiting costs.
+- **Looks**: a sheet of 640 px at the top of the page, with the field at its head and at most 8 of each kind (default).
+- **States**: without a word it shows the products.
+  When nothing is found it says so; what has no room is counted, for another word makes it fewer.
+  A product that does not answer is named, for what was asked may be there.
+- **Hands**: it finds while somebody types. The arrows walk through what was found, and `Enter` opens the first.
+  `Escape` closes it, and leaves the page as it was.
+- **Aloud**: how much was found, each time that changes.
+- **Small**: as wide as the page.
+- **Without a script**: it is a page of its own, at `/?find=disk`, and the button leads there.
+- **Text**: the same address, for an agent that has only the words of an error.
+- **Never**: an answer in words of its own, for nobody in Reflex can be asked.
 
 ## The text
 

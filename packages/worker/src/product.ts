@@ -1,4 +1,4 @@
-import type { Decided } from '@reflex/handover'
+import { FindPage, type Decided } from '@reflex/handover'
 import { Ledger, type FactAt, type LogQuestion } from '@reflex/ledger'
 import { DurableObject } from 'cloudflare:workers'
 import { Decision } from './decision.ts'
@@ -66,6 +66,11 @@ export class Product extends DurableObject<Env> {
     const kept = this.#ledger.kept()
     kept?.settle(now)
     return kept?.whole(number, now) ?? null
+  }
+
+  /** What it has by some words. */
+  find(words: readonly string[]) {
+    return this.#ledger.kept()?.find(words, Date.now(), FindPage.most) ?? null
   }
 
   /** What the first page tells of it. Its repairs are judged first, so it tells how they stand now. */

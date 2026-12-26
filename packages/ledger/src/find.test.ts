@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest'
+import { Ledger } from './ledger.ts'
+import { memory } from './memory.ts'
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+
+const start = Date.parse('2026-12-01T00:00:00Z')
+
+const disk = 'no space left on device while unpacking [archive]'
+
+const vocabulary = {
+  users: 'visits',
+  steps: ['fetch', 'unpack', 'pull 1'],
+  events: { build: { start: [], end: ['well', 'badly'] } },
+  sentences: [
+    { words: disk, owner: 'product', means: 'Downloads fill the disk.', repair: 'a full Volume' },
+    { words: 'no such package: [package]', owner: 'user' },
+  ],
+}
+
+const agent = 'mender-1'
+const later = start + 2 * DAY
+
+/** Three problems: a full disk, a package that is not there, and an unknown error that comes most. */
+const open = () => {
+  const ledger = Ledger.open(memory(), { atHome: false })
+  ledger.publish(JSON.stringify(vocabulary), start - 40 * DAY)
+  const kept = ledger.kept()
+  if (kept === null) throw new Error('nothing is kept')
+
+  const tell = (now: number, message: object) =>
+    kept.take(
+      JSON.stringify({ place: 'browser', version: '1.0.0', by: 'person', runs: 1, ...message }),
+      now,
+    )
+  tell(start, { errors: [{ step: 'unpack', words: disk }] })
+  tell(start + 1, { errors: [{ step: 'fetch', words: 'no such package: [package]' }] })
+  for (let nth = 2; nth < 9; nth++) tell(start + nth * HOUR, { errors: [{ step: 'fetch' }] })
+
+  const find = (words: readonly string[], now = later, most = 9) => {
+    const { problems, events } = kept.find(words, now, most)
+    return {
+      problems: problems.first.map(({ number }) => number),
+      events: events.first.map(({ event, count }) => [event.join(' '), count]),
+      all: [problems.all, events.all],
+    }
+  }
+  return { ...kept, tell, find }
+}
+
+// docs/specs/004-interface-design/parts.md, "Find"
+describe('what is found in a product', () => {
+  it.each([
+    ['its number', ['2'], [2]],
+    ['its step', ['unpack'], [1]],
+    ['its known words', ['package:'], [2]],
+    ['a blank in them', ['[archive]'], [1]],
+    ['what it means', ['fill'], [1]],
+    ['its kind of repair', ['volume'], [1]],
+    ['words however they are written', ['DISK', 'downloads'], [1]],
+    ['words of which it has only one', ['disk', 'package'], []],
+  ])('is a problem by %s', (_, words, numbers) => {
+    expect(open().find(words).problems).toEqual(numbers)
+  })
+
+  it('stands by what waiting costs, but for the one with that very number', () => {
+    const ledger = open()
+
+    expect(ledger.find([]).problems).toEqual([3, 2, 1])
+    expect(ledger.find(['fetch']).problems).toEqual([3, 2])
+    // The first costs less than this one does, which has a 1 in its step.
+    for (let nth = 2; nth < 9; nth++) {
+      ledger.tell(start + nth * HOUR, { errors: [{ step: 'pull 1' }] })
+    }
+    expect(ledger.find(['1']).problems).toEqual([1, 4])
+  })
+
+  it('is also what was proven, is only counted, or was forgotten long ago', () => {
+    const ledger = open()
+    ledger.decide(3, 'only count', later)
+    ledger.decide(1, 'repair', later)
+    ledger.act(1, { does: 'take', agent }, later)
+    ledger.act(1, { does: 'done', agent, version: '1.0.1' }, later)
+
+    ledger.sweep(start + 60 * DAY)
+    expect(ledger.find([], start + 60 * DAY).problems).toEqual([3, 2, 1])
+  })
+
+  it('is an event that happened in the last time that was seen whole, the most frequent first', () => {
+    const ledger = open()
+    const [well, badly] = [
+      ['build', 'end', 'well'],
+      ['build', 'end', 'badly'],
+    ]
+    ledger.tell(start + 9 * DAY, { events: [badly, well, well] })
+    ledger.tell(start + 9 * DAY, { by: 'test', events: [['build', 'start']] })
+
+    expect(ledger.find(['build'], start + 14 * DAY).events).toEqual([
+      ['build end well', 2],
+      ['build end badly', 1],
+    ])
+    expect(ledger.find(['BADLY', 'end'], start + 14 * DAY).events).toEqual([['build end badly', 1]])
+    expect(ledger.find(['build'], start - 40 * DAY).events).toEqual([])
+    expect(ledger.find(['build'], start + 14 * DAY, 1)).toMatchObject({
+      events: [['build end well', 2]],
+      all: [0, 2],
+    })
+  })
+
+  it('has no more of each than there is room for, and says how many there are', () => {
+    expect(open().find([], later, 2)).toEqual({ problems: [3, 2], events: [], all: [3, 0] })
+  })
+})

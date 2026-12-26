@@ -189,10 +189,7 @@ export const ProductPage = {
     return {
       product,
       says: headline(months, users, clock.now),
-      below:
-        lastMessage === null
-          ? say`No message came yet.`
-          : say`The last message came ${clock.ago(lastMessage)}.`,
+      below: Handover.lastCame(lastMessage, clock),
       needs: needYou === 0 ? null : Handover.needs(needYou),
       parts: [...parts, ...Parts.onlyCounted(product, onlyCounted, clock)],
       tables: [

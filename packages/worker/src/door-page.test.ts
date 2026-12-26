@@ -276,6 +276,37 @@ describe('a product at its address', () => {
   })
 })
 
+// docs/specs/004-interface-design/parts.md, "Find"
+describe('what is found', () => {
+  it('is a page for a person and a text for anybody else, for the makers alone', async () => {
+    const { ask, door } = await withProblem()
+    const page = await door(new Request(`${host}/?find=load`, { headers: person }))
+
+    expect(await ask('/?find=harbour%20load', { headers: key })).toEqual([
+      200,
+      expect.stringMatching(/^# 2 found for "harbour load"\.\n\n- harbour: [^\n]*\n- harbour\/1: /),
+    ])
+    expect(await page.text()).toContain('<h1>1 found for &quot;load&quot;.</h1>')
+    expect(await ask('/?find=load')).toHaveProperty('0', 401)
+    expect(await ask(`/?find=${'x'.repeat(201)}`, { headers: key })).toEqual([
+      400,
+      'find has to be at most 200 characters',
+    ])
+  })
+
+  it('is every product without a word, and says which one does not answer', async () => {
+    const opened = open({ broken: { find: () => Promise.reject(new Error('it is overloaded')) } })
+    opened.names.push('tram')
+
+    expect(await (await withProblem()).ask('/?find=', { headers: key })).toEqual([
+      200,
+      '# Find a product, a problem or an event.\n\n- harbour: The last message came just now.\n',
+    ])
+    const [, text] = await opened.ask('/?find=load', { headers: key })
+    expect(text).toContain('- Tram did not answer, so it may have more.')
+  })
+})
+
 // docs/specs/004-interface-design/pages.md, "The page of a problem"
 describe('a problem at its address', () => {
   it('is a page for a person and a text for anybody else, for the makers alone', async () => {
@@ -348,6 +379,7 @@ describe('since this person last looked', () => {
     expect(await cookieOf('/', key)).toBeNull()
     expect(await cookieOf('/?as=text', person)).toBeNull()
     expect(await cookieOf('/harbour/1', person)).toBeNull()
+    expect(await cookieOf('/?find=disk', person)).toBeNull()
   })
 
   it('can be set to any moment, and back to that look', async () => {

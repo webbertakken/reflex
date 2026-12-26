@@ -7,6 +7,7 @@ const read = Reader.by(
   fields({
     since: v.exactOptional(moment),
     zone: v.exactOptional(shortText),
+    find: v.exactOptional(v.pipe(v.string(), v.maxLength(200, 'has to be at most 200 characters'))),
     as: v.exactOptional(v.picklist(['text'], 'has to be text')),
   }),
   () => true,
@@ -17,7 +18,12 @@ export const PageQuestion = {
   of: (
     query: URLSearchParams,
     reader: { readonly now: number; readonly zone: string; readonly since: number },
-  ): Reading<{ readonly since: number; readonly zone: string; readonly asText: boolean }> => {
+  ): Reading<{
+    readonly since: number
+    readonly zone: string
+    readonly asText: boolean
+    readonly find: string | null
+  }> => {
     const question = read(Object.fromEntries(query))
     if ('refused' in question) return question
 
@@ -28,6 +34,7 @@ export const PageQuestion = {
         since: Math.min(since, reader.now),
         zone: Clock.zone(zone),
         asText: question.read.as === 'text',
+        find: question.read.find ?? null,
       },
     }
   },
