@@ -10,7 +10,7 @@ import { Runs } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
 import { taskIn, type TaskKept } from './tasks.ts'
 import type { Asking } from './trusts.ts'
-import type { Users, Used } from './users.ts'
+import type { Users, Used, UsedOverTime } from './users.ts'
 import { Whys, type WhyInNews, type WhyInState, type WhyState } from './whys.ts'
 
 export type ProblemState =
@@ -45,6 +45,13 @@ export type News = Happened & {
   readonly used: Used | null
 }
 
+/** What the page of a product tells. */
+export type ProductWhole = {
+  readonly users: Vocabulary['users']
+  readonly lastMessage: number | null
+  readonly used: UsedOverTime
+}
+
 /** All that is known of one problem. */
 export type ProblemWhole = {
   readonly problem: ProblemInNews
@@ -76,7 +83,7 @@ const stateOf = (kept: TaskKept | null, isAlive: boolean): ProblemState | null =
 const costOf = ({ rate: { errors, during } }: Candidate): number => errors / during
 
 export const News = {
-  in: (sql: Sql, vocabulary: Vocabulary, { used }: ReturnType<typeof Users.in>) => {
+  in: (sql: Sql, vocabulary: Vocabulary, { used, overTime }: ReturnType<typeof Users.in>) => {
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
@@ -112,6 +119,13 @@ export const News = {
     })
 
     return {
+      /** All that the page of a product tells. */
+      product: (now: number): ProductWhole => ({
+        users: vocabulary.users,
+        lastMessage: Runs.in(sql).lastMessage(),
+        used: overTime(vocabulary.users, now),
+      }),
+
       /** All that the page of a problem tells, or null when there is no such problem. */
       whole: (number: number, now: number): ProblemWhole | null => {
         const problem = find(number)
@@ -156,7 +170,7 @@ export const News = {
           },
           whys: whys.since(since, most),
           trusts: trusts(),
-          used: used(Day.month(Day.of(new Date(now))) - 1, vocabulary.users),
+          used: used({ month: Day.month(Day.of(new Date(now))) - 1 }, vocabulary.users, now),
         }
       },
     }

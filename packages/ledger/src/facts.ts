@@ -1,7 +1,6 @@
-import { Day } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Task, type Act } from '@reflex/tasks'
-import type { FactAt, FactOfMonth, FactOfProblem } from './fact-at.ts'
+import type { FactAt, FactOfUse, FactOfProblem } from './fact-at.ts'
 import { Rates } from './rates.ts'
 import { Repairs, type Done, type Refused } from './repairs.ts'
 import type { Sql } from './sql.ts'
@@ -18,6 +17,8 @@ export type FactNow = {
   readonly about: About
   readonly why: WhyNow | null
 }
+
+const NOTHING = { by: null, fresh: null, cameBack: null, threeMonths: null }
 
 const DONE: Done = { done: true }
 
@@ -41,17 +42,13 @@ export const Facts = {
       return errors > 0 ? errors / during : null
     }
 
-    const ofMonth = ({ month, name }: FactOfMonth, now: number): number | null => {
-      // A month that is not over is told nowhere, for it would look like a bad one.
-      if (month >= Day.month(Day.of(new Date(now)))) return null
-
-      const who = used(month, vocabulary.users)
-      if (name === 'used') return who?.by ?? null
-      return (name === 'came-back' ? who?.cameBack : who?.threeMonths) ?? null
+    const ofUse = (fact: FactOfUse, now: number): number | null => {
+      const { by, fresh, cameBack, threeMonths } = used(fact, vocabulary.users, now) ?? NOTHING
+      return { used: by, new: fresh, 'came-back': cameBack, 'three-months': threeMonths }[fact.name]
     }
 
     const valueOf = (fact: FactAt, now: number): number | null =>
-      'problem' in fact ? ofProblem(fact, now) : ofMonth(fact, now)
+      'problem' in fact ? ofProblem(fact, now) : ofUse(fact, now)
 
     return {
       /** A fact by its address, or null when the product tells of no such thing. */

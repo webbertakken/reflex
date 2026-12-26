@@ -143,7 +143,19 @@ td { height: 36px; border-top: 1px solid var(--line); text-align: right; padding
 tbody th { font-size: inherit; color: var(--ink); border-top: 1px solid var(--line) }
 th:first-child { text-align: left; padding-left: 0 }
 td .fact { white-space: nowrap }
+tbody th a { color: inherit; display: inline-block; padding: 3px 0; text-decoration: none }
+tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px; text-decoration-color: var(--faint) }
 .narrow { display: none }
+
+.months { margin-top: 26px; max-width: 1000px }
+.months > svg { display: block; width: 100%; overflow: visible }
+.months text { fill: var(--quiet); font-size: 13px } .months .top-of { fill: var(--ink) }
+.months rect { stroke: var(--page); stroke-width: 1.5px }
+.again { fill: var(--away) } .new { fill: var(--edge) } .before { fill: var(--faint) } .months .row { fill: var(--ink) }
+.months .all { fill: none; stroke: var(--edge) }
+.months figcaption { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; font-size: 14px; color: var(--quiet) }
+.months figcaption span { display: flex; align-items: center; gap: 8px }
+.months figcaption svg { width: 12px; height: 12px }
 
 .dots { display: block; width: 100%; --row: 10px; --dot: 7.4px; --hole: 4.6px }
 .large { height: 166px }

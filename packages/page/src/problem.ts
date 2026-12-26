@@ -4,30 +4,7 @@ import { dots } from './dots.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
 import { Sentence, withBlanks } from './sentence.ts'
-
-const section = (id: string, name: string, within: Html): Html =>
-  html`<section aria-labelledby="${id}">
-    <h2 id="${id}">${name}</h2>
-    ${within}
-  </section>`
-
-const table = (heads: readonly string[], rows: readonly (readonly string[])[]): Html =>
-  html`<table>
-    <thead>
-      <tr>
-        ${heads.map((head) => html`<th scope="col">${head}</th>`)}
-      </tr>
-    </thead>
-    <tbody>
-      ${rows.map(
-        ([name, ...counts]) =>
-          html`<tr>
-            <th scope="row"><code>${name}</code></th>
-            ${counts.map((count) => html`<td>${count}</td>`)}
-          </tr>`,
-      )}
-    </tbody>
-  </table>`
+import { section, table } from './table.ts'
 
 /** What it is, where it stands, and what can be done. */
 const headOf = ({ thing, where }: ProblemPage): Html => {
@@ -96,7 +73,10 @@ export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html 
           'Where it came',
           html`${table(
             ['Version', 'Came out', 'Runs', 'Errors'],
-            versions.map(({ name, cameOut, runs, errors }) => [name, cameOut, runs, errors]),
+            versions.map(({ name, cameOut, runs, errors }) => ({
+              name: html`<code>${name}</code>`,
+              cells: [cameOut, runs, errors],
+            })),
           )}${moreVersions && html`<p class="more">${Wording.text(moreVersions)}</p>`}`,
         )}
         ${
@@ -106,7 +86,10 @@ export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html 
             'What it ran on',
             table(
               ['Platform', 'Errors'],
-              platforms.map(({ name, errors }) => [name, errors]),
+              platforms.map(({ name, errors }) => ({
+                name: html`<code>${name}</code>`,
+                cells: [errors],
+              })),
             ),
           )
         }

@@ -17,6 +17,7 @@ import {
 import type { WhyInNews } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
+import { lettersOf, missingIn, numbersIn, readOf } from './read-page.ts'
 
 const HOUR = 3_600_000
 
@@ -34,35 +35,12 @@ const factOf = (why: WhyInNews) =>
 
 const drawnOf = (why: WhyInNews) => PageHtml.ofFact(factOf(why), { files, asked: {} })
 
-/** What stands on a page for whoever sees it or hears it, but for how the facts are counted. */
-const readOf = (page: string): string =>
-  page
-    .replace(/^[^]*<main[^>]*>/, '')
-    .replaceAll(/<p class="sheet"[^]*?<\/p>/g, '')
-    .replaceAll(/<text class="scale"[^]*?<\/text\s*>/g, '')
-    .replaceAll(/<[^>]*? aria-label="([^"]*)"[^>]*>/g, ' $1 ')
-    .replaceAll(/<[^>]*>/g, ' ')
-    .replaceAll(/\s+/g, ' ')
-    .replaceAll(' .', '.')
-
-/** Every number, as in `9,655`, `03:12`, `2.31.0` and `9½`. */
-const numbersIn = (text: string): ReadonlySet<string> => new Set(text.match(/\d(?:[\d.,:]*\d)?½?/g))
-
-const missingIn = (text: string, page: string): string[] => [
-  ...numbersIn(readOf(page)).difference(numbersIn(text)),
-]
-
-/** For tags leave spaces behind, and a blank is read aloud as one. */
-const lettersOf = (text: string): string =>
-  text.replaceAll(/blank, |&(quot|#39);/g, '').replaceAll(/[^\p{L}\d]/gu, '')
-
 describe('who uses it, on a phone', () => {
   it('has room for the numbers alone', () => {
     expect(drawn(night)).toMatch(/about 9,655<\/a><span class="of"> projects<\/span>/)
     expect(drawn(FirstPage.of([ferry], since, clock))).not.toContain('class="of">not')
   })
 })
-
 // agent-native.md, 3: "It holds when every number on the page is in the text."
 describe('the page and its text', () => {
   const text = PageText.of(night)

@@ -4,6 +4,7 @@ import {
   type FirstPage,
   type Part,
   type ProblemPage,
+  type ProductPage,
   type Thing,
   type Usage,
 } from '@reflex/handover'
@@ -13,6 +14,7 @@ import { factOf } from './fact.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
 import { problemOf } from './problem.ts'
+import { productOf } from './product.ts'
 import { Sentence, withBlanks } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
 
@@ -168,7 +170,7 @@ const usageIn = ({ month, monthAt, usage }: FirstPage): Html => {
   const usageOf = ({ product, by, cameBack, threeMonths }: Usage): Html => {
     const whose = `/${product}/${monthAt}`
     return html`<tr>
-      <th scope="row">${product}</th>
+      <th scope="row"><a href="/${product}">${product}</a></th>
       <td>${countOf(by, whose)}</td>
       <td>${Sentence.of(cameBack, whose)}</td>
       <td>${Sentence.of(threeMonths, whose)}</td>
@@ -234,6 +236,17 @@ export const PageHtml = {
       setting,
     )
   },
+
+  /** Who used a product, over time. */
+  ofProduct: (page: ProductPage, setting: Setting): string =>
+    shell(
+      {
+        title: `${Wording.text(page.says)} ${page.product}. Reflex`,
+        asText: `/${page.product}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
+        main: productOf(page),
+      },
+      setting,
+    ),
 
   /** All that is known of one problem. */
   ofProblem: (page: ProblemPage, setting: Setting): string => {

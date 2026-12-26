@@ -2,8 +2,8 @@ import { Day } from '@reflex/counting'
 import type { News, ProblemState, WhyState } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
-import { Months } from './months.ts'
 import { Thing, type Found, type FoundWhy } from './thing.ts'
+import { Times } from './times.ts'
 import { Usage } from './usage.ts'
 import type { Wording } from './wording.ts'
 
@@ -119,7 +119,7 @@ export const FirstPage = {
     const goOn = goesOn.reduce((sum, { all }) => sum + all, 0)
     const messages = told.flatMap(({ news: { lastMessage } }) => lastMessage ?? [])
 
-    const lastMonth = Months.of(clock.now) - 1
+    const lastMonth = Day.month(Day.of(new Date(clock.now))) - 1
     const { headline, below } = Handover.opening(
       {
         since,
@@ -155,7 +155,7 @@ export const FirstPage = {
         ),
         ...partOf('Look', someOfEach(goesOn, MOST.Look), goOn),
       ],
-      month: Months.name(lastMonth, clock.now),
+      month: Times.name({ month: lastMonth }, clock.now),
       monthAt: Day.monthToText(lastMonth),
       usage: told.map(({ product, news }) => Usage.of(product, news)),
     }

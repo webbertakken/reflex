@@ -20,6 +20,13 @@ describe('a why', () => {
     [{ month, name: 'used' }, 9655, 'Why about 9,655 projects in November?'],
     [{ month, name: 'came-back' }, 0.95, 'Why did 95 % come back in November?'],
     [
+      { week: 2969, name: 'new' },
+      9,
+      'Why about 9 projects for the first time in the week of 23 November?',
+    ],
+    [{ day: 20_787, name: 'used' }, 9, 'Why about 9 projects on 30 November?'],
+    [{ day: 20_787 - 366, name: 'used' }, 9, 'Why about 9 projects on 29 November 2025?'],
+    [
       { month, name: 'three-months' },
       8612,
       'Why about 8,612 projects for the third month in a row in November?',

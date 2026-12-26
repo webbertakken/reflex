@@ -1,0 +1,142 @@
+import { Period } from '@reflex/counting'
+import type { ProductWhole, UsedIn } from '@reflex/ledger'
+import type { Clock } from './clock.ts'
+import { Count } from './count.ts'
+import { Fact } from './fact.ts'
+import { capital, fact } from './handover.ts'
+import { Times } from './times.ts'
+import { usageIn } from './usage.ts'
+import { say, type Wording } from './wording.ts'
+
+/** So many of the last months stand in the chart. */
+const IN_THE_CHART = 4
+
+/** Who used it in one kind of time, the newest first. */
+export type UsageTable = {
+  readonly name: string
+  /** What stands above each number. */
+  readonly heads: readonly string[]
+  readonly rows: readonly {
+    readonly name: string
+    /** Where the facts of this time are, as in `2026-11`. */
+    readonly at: string
+    readonly counts: readonly Wording[]
+  }[]
+}
+
+/** A month of the chart: docs/specs/004-interface-design/parts.md, "The months". */
+export type MonthColumn = {
+  readonly name: string
+  readonly by: number
+  readonly count: string
+  /** Whether it is known who of them is new. */
+  readonly isApart: boolean
+  /** Those who came before, and among them those who came for the third month in a row. */
+  readonly before: number
+  readonly inARow: number
+  /** Those of the month before who came again, and which share of it they are. */
+  readonly again: { readonly count: number; readonly share: string } | null
+  /** The same aloud. */
+  readonly says: Wording
+}
+
+export type ProductPage = {
+  readonly product: string
+  readonly says: Wording
+  readonly below: Wording
+  /** Those that have something in them. */
+  readonly tables: readonly UsageTable[]
+  /** The oldest first. Empty while one month alone would have nothing to be compared with. */
+  readonly chart: readonly MonthColumn[]
+}
+
+type Who = ProductWhole['users']
+
+const ONE = { projects: 'project', visitors: 'visitor', visits: 'visit' } as const
+
+const headline = ([last, before]: readonly UsedIn[], who: Who, now: number): Wording => {
+  if (last === undefined) return say`No whole month yet.`
+
+  const within = Times.within(last.period, now)
+  if (last.by === 0) return say`No ${ONE[who]} came ${within}.`
+  if (last.cameBack === null || before === undefined) {
+    return say`${fact('used', capital(Fact.says({ name: 'used' }, Number(last.by), who)))} came ${within}.`
+  }
+  const share = fact('came-back', Fact.says({ name: 'came-back' }, last.cameBack, who))
+  return say`${share} of the ${who} of ${Times.name(before.period, now)} came back ${within}.`
+}
+
+const HEADS = { projects: 'Projects', visitors: 'Visitors', visits: 'Visits' } as const
+
+const tableOf = (name: string, used: readonly UsedIn[], who: Who, now: number): UsageTable[] => {
+  // Visits tell nothing else, and only months can come in a row.
+  const more = ['New', 'Came back', ...(name === 'By the month' ? ['Three months in a row'] : [])]
+  const heads = [HEADS[who], ...(who === 'visits' ? [] : more)]
+  const rows = used.map((one) => {
+    const { by, fresh, cameBack, threeMonths } = usageIn(one, who)
+    return {
+      name: capital(Times.name(one.period, now).replace('the ', '')),
+      at: Period.toText(one.period),
+      // The unit stands above them all.
+      counts: [by.slice(0, 1), fresh, cameBack, threeMonths].slice(0, heads.length),
+    }
+  })
+  return rows.length === 0 ? [] : [{ name, heads, rows }]
+}
+
+const alone = (name: 'new' | 'three-months', value: number, who: Who): string =>
+  Fact.says({ name }, value, who).replace(/ \w+$/, '')
+
+const columnOf = (used: UsedIn, before: UsedIn | undefined, who: Who, now: number): MonthColumn => {
+  const { period, fresh, cameBack, threeMonths } = used
+  const by = Number(used.by)
+  const count = Fact.says({ name: 'used' }, by, who)
+  const more = [
+    ...(fresh === null ? [] : [`${alone('new', fresh, who)} of them new`]),
+    ...(threeMonths === null
+      ? []
+      : [`${alone('three-months', threeMonths, who)} for the third month in a row`]),
+  ]
+  return {
+    name: Times.name(period, now),
+    by,
+    count: Count.inDigits(Math.round(by)),
+    isApart: fresh !== null,
+    before: fresh === null ? 0 : by - fresh,
+    inARow: threeMonths ?? 0,
+    again:
+      before === undefined || cameBack === null
+        ? null
+        : {
+            count: cameBack * Number(before.by),
+            share: Fact.says({ name: 'came-back' }, cameBack, who),
+          },
+    says: say`${capital(Times.within(period, now))} ${count} came${more.length === 0 ? '' : `, ${more.join(' and ')}`}.`,
+  }
+}
+
+export const ProductPage = {
+  of: (product: string, { users, used, lastMessage }: ProductWhole, clock: Clock): ProductPage => {
+    const { months, weeks, days } = used
+    const inChart = months.slice(0, IN_THE_CHART)
+    return {
+      product,
+      says: headline(months, users, clock.now),
+      below:
+        lastMessage === null
+          ? say`No message came yet.`
+          : say`The last message came ${clock.ago(lastMessage)}.`,
+      tables: [
+        ...tableOf('By the month', months, users, clock.now),
+        ...tableOf('By the week', weeks, users, clock.now),
+        ...tableOf('By the day', days, users, clock.now),
+      ],
+      chart:
+        inChart.length < 2
+          ? []
+          : inChart
+              .map((one, nth) => columnOf(one, inChart[nth + 1], users, clock.now))
+              .toReversed(),
+    }
+  },
+} as const
