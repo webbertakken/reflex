@@ -97,6 +97,10 @@ export const KnownSentence = {
   of: (words: string, sentences: readonly KnownSentence[]): KnownSentence | null =>
     sentences.find((sentence) => sentence.words === words) ?? null,
 
-  /** What trust is given to. A sentence that names no kind of repair is a kind of its own. */
-  kindOfRepair: ({ words, repair }: KnownSentence): string => repair ?? words,
+  /**
+   * What trust is given to. A sentence that names no kind of repair is a kind of its own; an
+   * unknown error has none, so it is never trusted.
+   */
+  kindOfRepair: (sentence: KnownSentence | null): string | null =>
+    sentence === null ? null : (sentence.repair ?? sentence.words),
 } as const

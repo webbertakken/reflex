@@ -14,6 +14,7 @@ describe('Version.isName', () => {
     '1234',
     '7c5882a',
     '7c5882a3c3'.repeat(4),
+    '7c5882a3'.repeat(8),
   ])('takes a number, or a commit: %s', (name) => {
     expect(Version.isName(name)).toBe(true)
   })
