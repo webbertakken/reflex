@@ -1,7 +1,10 @@
 import { FindPage, type Decided } from '@reflex/handover'
 import { Ledger, type FactAt, type LogQuestion } from '@reflex/ledger'
+import type { ActOfAgent } from '@reflex/tasks'
 import { DurableObject } from 'cloudflare:workers'
+import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
+import type { AboutTask } from './door.ts'
 import type { Env } from './env.ts'
 import { note } from './note.ts'
 import { sqlOf } from './sql-of.ts'
@@ -42,6 +45,17 @@ export class Product extends DurableObject<Env> {
   decide(decided: Decided) {
     const kept = this.#ledger.kept()
     return kept && Decision.carryOut(kept, decided, Date.now())
+  }
+
+  /** Does what an agent says with a task. */
+  act(about: AboutTask, act: ActOfAgent) {
+    const kept = this.#ledger.kept()
+    return kept && AgentAct.carryOut(kept, about, act, Date.now())
+  }
+
+  /** What is open. */
+  queue() {
+    return this.#ledger.kept()?.queue(Date.now()) ?? null
   }
 
   /** A fact by its address. Its repairs are judged first, as for the first page. */

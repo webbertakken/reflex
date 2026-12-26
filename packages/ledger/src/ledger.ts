@@ -126,6 +126,9 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     /** All that the first page tells of it, with at most so many problems in each state. */
     news: (since: number, now: number, most: number): News => news.of(since, now, most),
 
+    /** Every task that is open. */
+    queue: news.queue,
+
     happened: repairs.happened,
 
     trusts: repairs.trusts,

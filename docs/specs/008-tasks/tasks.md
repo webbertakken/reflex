@@ -31,6 +31,32 @@
 - A person can have a problem that is only counted repaired after all, or let it ask again.
 - All that was said and chosen stays with the task, so the next agent knows it and nobody is asked twice (default).
 
+## The way in for agents
+
+- Everything of an agent goes through the queue, and everything of a person through a page.
+  So Reflex never takes what the one did for what the other did.
+- `/queue` lists what is open in all products, and `/harbour/queue` in one of them.
+  First what an agent can take: repairs by what waiting costs, and then whys; after that what others have (default).
+  It names 20 of each, and counts the rest (default). What an agent has stands there with the name of that agent.
+- A task goes by the address of what it is about: `harbour/51` for a repair, `harbour/51/errors` for a why.
+  Its page has a text with all that an agent needs to begin.
+- An agent speaks to `/harbour/queue/51`, in JSON: its own name as `agent`, and what it `does`.
+
+| `does`      | with                          | what it says                                      |
+| ----------- | ----------------------------- | ------------------------------------------------- |
+| `take`      |                               | it has the task from now on                       |
+| `alive`     |                               | it is still at work                               |
+| `ask`       | `words`, `choices` and `pick` | it needs a person to choose; `pick` counts from 0 |
+| `done`      | `version`                     | which version holds the repair                    |
+| `answer`    | `words`                       | why the fact is as it is                          |
+| `give back` | `why`                         | it does not go on, and why                        |
+
+- The answer says in words how the task stands now, and what a person chose.
+  It is a 202 for as long as a question waits for a person, a 409 when nothing changed, and a 200 otherwise.
+- The name of an agent has 1 to 60 letters, digits, dots, dashes and underscores (default).
+- An agent has the same key as the makers, so only its own honesty keeps it from deciding as a person (default).
+- No product is called `queue` (default).
+
 ## How a task ends
 
 - The agent resolves it, and names the version that holds the repair; Reflex then proves it.

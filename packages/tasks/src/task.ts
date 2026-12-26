@@ -50,7 +50,7 @@ type Asks = { readonly asks: 'repair' | 'why' }
 export type Task = Asks & (Waiting | InHand | Ended)
 
 /** An agent goes by a name of its own: two that share one would both have the task. */
-type ActOfAgent = { readonly agent: string } & (
+export type ActOfAgent = { readonly agent: string } & (
   | { readonly does: 'take' }
   | { readonly does: 'alive' }
   | { readonly does: 'ask'; readonly question: Question }

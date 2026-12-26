@@ -4,9 +4,12 @@ import {
   FactPage,
   FindPage,
   FirstPage,
+  ForAgent,
   PageText,
   ProblemPage,
   ProductPage,
+  QueuePage,
+  Wording,
   type Decided,
 } from '@reflex/handover'
 import {
@@ -20,10 +23,13 @@ import {
   type News,
   type ProblemWhole,
   type ProductWhole,
+  type Queue,
   type Refused,
 } from '@reflex/ledger'
 import { PageHtml, styleWith, type Setting } from '@reflex/page'
 import type { Reading } from '@reflex/reading'
+import type { ActOfAgent, Task } from '@reflex/tasks'
+import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
 import { LogText } from './log-text.ts'
 import { Looked } from './looked.ts'
@@ -37,6 +43,10 @@ const MOST = 64 * KILOBYTE
 const MOST_WITH_LOGS = 1024 * KILOBYTE
 const MOST_OF_A_VOCABULARY = 1024 * KILOBYTE
 const MOST_OF_A_DECISION = KILOBYTE
+const MOST_OF_AN_ACT = 32 * KILOBYTE
+
+/** What a task is about: a problem by its number, or the fact at which somebody asked why. */
+export type AboutTask = number | FactAt
 
 /** What the door asks of a product. The answer is null for as long as that has no vocabulary. */
 export type ProductInside = {
@@ -49,6 +59,11 @@ export type ProductInside = {
   readonly whole: () => Promise<ProductWhole | null>
   readonly problem: (number: number) => Promise<ProblemWhole | null>
   readonly decide: (decided: Decided) => Promise<Done | Refused | null>
+  readonly queue: () => Promise<Queue | null>
+  readonly act: (
+    about: AboutTask,
+    act: ActOfAgent,
+  ) => Promise<{ readonly task: Task } | Refused | null>
 }
 
 /** What a page asks for by itself: its typefaces and its script. */
@@ -82,11 +97,15 @@ const ADDRESS = /^\/(?<name>[a-z][\da-z-]{0,39})(?:\/(?<within>.+))?$/
 
 const PROBLEM = /^[1-9]\d{0,14}$/
 
+const aboutTask = (within: string): AboutTask | null =>
+  PROBLEM.test(within) ? Number(within) : FactAt.read(within)
+
 /** What a person can decide about, by its address within a product. */
-const aboutIn = (within: string): Decided['about'] | null => {
-  if (within === 'trust') return within
-  return PROBLEM.test(within) ? Number(within) : FactAt.read(within)
-}
+const aboutIn = (within: string): Decided['about'] | null =>
+  within === 'trust' ? within : aboutTask(within)
+
+/** What lies behind this within a product is for agents: `queue` itself, and each task on it. */
+const QUEUE = /^queue(?:\/(?<task>.+))?$/
 
 /** The names of this machine, for itself alone. */
 const OWN_NAMES: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -124,6 +143,12 @@ const boundsOf = async (style: string): Promise<string> =>
 type Written = { readonly text: () => string; readonly html: (setting: Setting) => string }
 
 const nothingHere = (): Response => say(404, 'There is nothing here.')
+
+const isRead = (): Response => say(405, 'The queue is only read here.', { allow: 'GET' })
+
+const noProduct = (): Response => say(404, 'There is no such product here.')
+
+const nothingChanged = ({ refused }: Refused): Response => say(409, `Nothing changed: ${refused}.`)
 
 /** The words of a request, or null when there are too many: what it says of its own size is not believed. */
 const wordsOf = async ({ body }: Request, most: number): Promise<string | null> => {
@@ -195,7 +220,7 @@ export const Door = {
       const outcome = await (await listed(name))?.take(words)
       if (!outcome) {
         note({ level: 'warn', what: 'a message came for a product that is not here' })
-        return say(404, 'There is no such product here.')
+        return noProduct()
       }
       if ('refused' in outcome) {
         note({
@@ -231,9 +256,10 @@ export const Door = {
     /** What every product says, or null of one that does not answer: then the page is still there. */
     const askAll = async <Said>(
       ask: (inside: ProductInside, name: string) => Promise<Said>,
+      names?: readonly string[],
     ): Promise<readonly { readonly name: string; readonly said: Said | null }[]> =>
       Promise.all(
-        (await list()).map(async (name) => {
+        (names ?? (await list())).map(async (name) => {
           try {
             return { name, said: await ask(product(name), name) }
           } catch (error) {
@@ -359,12 +385,12 @@ export const Door = {
 
       const decided = question.read
       const outcome = await (await listed(name))?.decide(decided)
-      if (!outcome) return say(404, 'There is no such product here.')
+      if (!outcome) return noProduct()
 
       const what = `a person decided: ${decided.does}`
       if ('refused' in outcome) {
         note({ level: 'warn', what, product: name, why: outcome.refused })
-        return say(409, `Nothing changed: ${outcome.refused}.`)
+        return nothingChanged(outcome)
       }
       note({ level: 'info', what, product: name })
       const follows = Choice.follows(decided)
@@ -373,14 +399,48 @@ export const Door = {
         : say(200, follows)
     }
 
+    /** What an agent does with a task. A person does nothing here, nor an agent anywhere else. */
+    const act = async (name: string, within: string, request: Request): Promise<Response> => {
+      if (!(await isMaker(request))) return keyless()
+
+      const about = aboutTask(within)
+      if (about === null) return nothingHere()
+      const words = await wordsOf(request, MOST_OF_AN_ACT)
+      if (words === null) return tooLong(MOST_OF_AN_ACT)
+
+      const reading = AgentAct.read(words)
+      if ('refused' in reading) return say(400, reading.refused)
+
+      const outcome = await (await listed(name))?.act(about, reading.read)
+      if (!outcome) return noProduct()
+
+      const what = `an agent said: ${reading.read.does}`
+      if ('refused' in outcome) {
+        note({ level: 'warn', what, product: name, why: outcome.refused })
+        return nothingChanged(outcome)
+      }
+      note({ level: 'info', what, product: name })
+      const stands = Wording.text(ForAgent.stands(`${name}/${within}`, outcome.task))
+      return say(ForAgent.isAsking(outcome.task) ? 202 : 200, stands)
+    }
+
+    /** What is open in one product, or in all of them. */
+    const queue = async (request: Request, only: string | null): Promise<Response> => {
+      if (!(await isMaker(request))) return keyless()
+      if (only !== null && !(await isListed(only))) return noProduct()
+
+      const answers = await askAll((one) => one.queue(), only === null ? undefined : [only])
+      const told = answers.map(({ name, said }) => ({ product: name, queue: said }))
+      const page = QueuePage.of(told, Clock.at(now(), zone))
+      return say(200, PageText.ofQueue(page), { 'content-type': MARKDOWN })
+    }
+
     const logs = async (name: string, { searchParams }: URL): Promise<Response> => {
       const question: Reading<LogQuestion> = LogText.question(searchParams)
       if ('refused' in question) return say(400, question.refused)
 
       const page = await (await listed(name))?.logs(question.read)
-      return page
-        ? say(200, LogText.of(page, searchParams))
-        : say(404, 'There is no such product here.')
+      return page ? say(200, LogText.of(page, searchParams)) : noProduct()
     }
 
     const productPage = (name: string, request: Request, url: URL): Promise<Response> =>
@@ -402,7 +462,7 @@ export const Door = {
       return say(405, 'A product takes a message or a vocabulary.', { allow: 'GET, POST, PUT' })
     }
 
-    /** What lies behind the name of a product: its logs, its problems, and trust in its repairs. */
+    /** What lies behind the name of a product: its logs, its queue, its problems, and trust. */
     const inProduct = async (
       name: string,
       within: string,
@@ -411,6 +471,18 @@ export const Door = {
     ): Promise<Response> => {
       if (within === 'logs') {
         return atHome && request.method === 'GET' ? logs(name, url) : nothingHere()
+      }
+      const onQueue = QUEUE.exec(within)
+      if (onQueue !== null) {
+        const task = onQueue.groups?.['task']
+        if (task === undefined) {
+          return request.method === 'GET' ? queue(request, name) : isRead()
+        }
+        return request.method === 'POST'
+          ? act(name, task, request)
+          : say(405, `This takes what an agent does. Read it at /${name}/${task}.`, {
+              allow: 'POST',
+            })
       }
       const about = aboutIn(within)
       if (about === null) return nothingHere()
@@ -435,6 +507,8 @@ export const Door = {
       }
 
       if (url.pathname === '/' && request.method === 'GET') return firstPage(request, url)
+      if (url.pathname === '/queue')
+        return request.method === 'GET' ? queue(request, null) : isRead()
       if (url.pathname.startsWith('/_/') && request.method === 'GET') return file(url.pathname)
 
       const { name, within } = ADDRESS.exec(url.pathname)?.groups ?? {}

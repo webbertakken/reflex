@@ -13,6 +13,8 @@ export type {
   ProblemState,
   ProblemWhole,
   ProductWhole,
+  Queue,
+  QueuedRepair,
 } from './news.ts'
 export type { Rate } from './rates.ts'
 export type { About, AboutProblem, WhyInNews, WhyInState, WhyNow, WhyState } from './whys.ts'
