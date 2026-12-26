@@ -74,8 +74,10 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 
 - An empty page says that nothing needs anybody, and when the last message came.
   So it cannot be taken for a page that broke.
-- Colour means "you", and nothing else: an error is not red, and a repair is not green.
-- It holds when a page without anything to do has no colour on it.
+- Every colour has one meaning: green went well, red went wrong, and blue is what to take in first.
+- Orange is what needs this person, and nothing else, so one look tells whether anything does.
+- Every colour has a shape and a word beside it.
+- It holds when a page without anything to do has no orange on it.
 
 ## 10. Strangers write the errors
 

@@ -28,21 +28,25 @@ A part is designed when each of these is answered, or left out because it does n
 
 ### Colour
 
-| Name                  | Dark      | On the page | On a raised part | Used for                                  |
-| --------------------- | --------- | ----------- | ---------------- | ----------------------------------------- |
-| page                  | `#0f1a1f` |             |                  | the ground of everything                  |
-| raised                | `#17262c` |             |                  | a choice, and the bar's own buttons       |
-| away                  | `#14232a` |             |                  | the hours this person was away, in charts |
-| ink                   | `#eef4f3` | 15.9        | 14.0             | what is settled                           |
-| quiet ink             | `#b9c7ca` | 10.2        | 9.0              | what explains                             |
-| faint ink             | `#93a7ad` | 7.0         | 6.2              | units, numbers of problems, axes          |
-| you                   | `#ffb357` | 10.0        | 8.8              | what needs this person, and nothing else  |
-| hollow, did not come  | `#c9d6d8` | 11.9        | 10.4             | the edge of a dot                         |
-| hollow, still to come | `#6d868f` | 4.6         | 4.0              | the edge of a dot after now               |
-| edge of a choice      | `#63808b` | 4.2         | 3.7              | a button that is not filled               |
+| Name                  | Dark      | Light     | Used for                                              |
+| --------------------- | --------- | --------- | ----------------------------------------------------- |
+| page                  | `#0f1a1f` | `#f6f9f9` | the ground of everything                              |
+| raised                | `#17262c` | `#e9efef` | a choice, and the bar's own buttons                   |
+| away                  | `#14232a` | `#e6eded` | the hours this person was away, in charts             |
+| ink                   | `#eef4f3` | `#10201f` | what is settled                                       |
+| quiet ink             | `#b9c7ca` | `#3c5054` | what explains                                         |
+| faint ink             | `#93a7ad` | `#51666b` | units, numbers of problems, axes                      |
+| good                  | `#4fd08f` | `#0d6e42` | what went well: a repair that is proven               |
+| bad                   | `#ff7466` | `#bd2b1f` | what went wrong: an error, a repair that did not hold |
+| key                   | `#62b6ff` | `#0b62ab` | what to take in first: a count, and the way on        |
+| you                   | `#ffb357` | `#955000` | what needs this person, and nothing else              |
+| hollow, did not come  | `#c9d6d8` | `#3c5054` | the edge of a dot                                     |
+| hollow, still to come | `#6d868f` | `#728a92` | the edge of a dot after now                           |
+| edge of a choice      | `#63808b` | `#6b838b` | a button that is not filled                           |
 
-- The numbers are contrast ratios; text needs 4.5 and a shape 3.
-- A light motif follows the system, by the same names and the same test (default).
+- Text has a contrast of 4.5 at least, and a shape 3, on each ground it stands on; a test works them out.
+- The light motif follows the system, by the same names and the same test (default).
+- Paper gets the light one (default).
 - Whatever colour says, a shape and a word say too.
 
 ### Type
@@ -66,13 +70,13 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: how something is known. It serves judging.
 - **Looks**: a circle of 14 to 22 px, before the words it belongs to.
 
-| Mark                    | Means                                        |
-| ----------------------- | -------------------------------------------- |
-| solid                   | counted, proven or decided                   |
-| a ring                  | said, and not proven                         |
-| a ring that fills       | being proven: by thirds of the runs it takes |
-| a ring struck through   | did not hold                                 |
-| a coloured ring, dotted | waits for this person                        |
+| Mark                       | Means                                        |
+| -------------------------- | -------------------------------------------- |
+| solid, in green            | proven                                       |
+| a ring                     | said, and not proven                         |
+| a ring that fills          | being proven: by thirds of the runs it takes |
+| a red ring, struck through | did not hold                                 |
+| an orange ring, dotted     | waits for this person                        |
 
 - **States**: it changes once, when the fact does; the ring that fills moves on by thirds, never by the minute.
 - **Aloud**: nothing, because the words beside it say it.
@@ -84,7 +88,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: what came, what did not, and what will. It serves judging, and saying go.
 - **Looks**: 36 hours on one clock, the same in every chart: 24 behind now and 12 ahead.
-  - A solid dot is an error that came.
+  - A solid dot, in red, is an error that came.
   - A hollow dot is one that was to be expected: before now it did not come, after now it is still to come.
   - The hours this person was away have a lighter ground; now is a line.
 - **Words**: under it the first error, the version of the repair and now; over it what one dot stands for, such as
@@ -102,8 +106,8 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: how many things need this person. It serves all five acts.
 - **Words**: "Four things need you. The rest went on without you.", or "Nothing needs you."
   Numbers up to twelve are words. The next line counts what came, what was proven and what did not hold.
-- **Looks**: 44 px at 600, at most two lines; only the number and its noun are coloured.
-- **States**: while somebody decides, it counts down; at nought it says so and loses its colour.
+- **Looks**: 44 px at 600, at most two lines; only the number and its noun are orange.
+- **States**: while somebody decides, it counts down; at nought it says so and loses its orange.
 - **Small**: 31 px.
 - **Never**: a number that differs from the rows under it, a greeting, or an exclamation mark.
 
@@ -115,7 +119,7 @@ A part is designed when each of these is answered, or left out because it does n
   It never follows from less than an hour, for a burst says nothing of the hours to come (default).
 - **Looks**: the product and the number of the problem at the left, the words in the middle, the evidence at the right.
 - **States**: the first is open and the others are one sentence with their evidence.
-  Opening another one closes this one, and what is above it stays where it is.
+  Opening another one closes none, for then it would move away from under the finger.
   Decided, it folds to one line with **Undo**, which stands until an agent takes the task.
 - **Hands**: the whole row opens it; `j`, `k` and `Enter` do the same.
 - **Aloud**: a heading, then the text in that order, then the buttons.
@@ -127,8 +131,8 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: what a person can do, and what follows.
 - **Words**: a verb and its object, such as "Let an agent repair it"; the consequence stands beside it.
-- **Looks**: 44 px high at least. The first is filled with the colour that means "you", the others have an edge.
-  One filled button on a page.
+- **Looks**: 44 px high at least. The first is filled with orange, the others have an edge.
+  One filled button in each thing that is open.
 - **States**: pressed, it answers within 100 ms by what it did: "On the queue, first in line".
   Refused, it says why, in the same place.
 - **Hands**: `1` to `3`, or a press. At most three choices, and Later is one of them where doing nothing is possible.
@@ -146,7 +150,7 @@ A part is designed when each of these is answered, or left out because it does n
 ## Known words
 
 - **Tells**: what the error itself said, as far as the product recognises it.
-- **Looks**: the mono face in quiet ink; each blank is a dashed box with its kind inside, such as "file" or "image".
+- **Looks**: the mono face in quiet ink; each blank is a dashed blue box with its kind inside, such as "file".
 - **Hands**: a press copies them.
 - **Aloud**: "blank, file" for a blank.
 - **Text**: the same words, with `[file]` for a blank.
@@ -155,7 +159,7 @@ A part is designed when each of these is answered, or left out because it does n
 ## A fact
 
 - **Tells**: a count within a sentence, and that it can be pressed. It serves wondering.
-- **Looks**: a dotted line under it, and a full one while it is pointed at or in focus.
+- **Looks**: blue, with a dotted line under it, and a full one while it is pointed at or in focus.
 - **States**: pressed, it opens in place: how it was counted, since when, and **Find out why**.
   Asked, it says so until the answer is there: "you asked this yesterday".
 - **Small**: the same, on a sheet from the foot of the screen.
@@ -167,7 +171,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: whose fact this is, and whether it leaves the machine.
 - **Looks**: its own logo on a light tile of 22 px, then its name; a house of 16 px behind one that lives here.
 - **Aloud**: its name, and "on this machine".
-- **Never**: a colour for each product, for colour means "you".
+- **Never**: a colour for each product, for every colour has a meaning of its own.
 
 ## Work in hand
 
