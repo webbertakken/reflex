@@ -16,6 +16,7 @@ const { text } = Wording
 
 const night: Meanwhile = {
   since: at('2026-12-25T23:10:00Z'),
+  isSilent: false,
   lastMessage: now - 2000,
   needYou: 4,
   goOn: 8,

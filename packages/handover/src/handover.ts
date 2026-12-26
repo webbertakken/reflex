@@ -18,6 +18,8 @@ const NO_SIGN = HOUR / 6
 
 /** What went on since a person last looked. */
 export type Meanwhile = {
+  /** Whether there are products, and none of them answered. */
+  readonly isSilent: boolean
   readonly since: number
   /** When the last message of any product came, or null when there never was one. */
   readonly lastMessage: number | null
@@ -142,7 +144,13 @@ export const Handover = {
     meanwhile: Meanwhile,
     clock: Clock,
   ): { readonly headline: Wording; readonly below: Wording } => {
-    const { lastMessage, since, needYou } = meanwhile
+    const { lastMessage, since, needYou, isSilent } = meanwhile
+    if (isSilent) {
+      return {
+        headline: say`No product answers.`,
+        below: say`Nothing is known here until one does.`,
+      }
+    }
     if (lastMessage === null) {
       return {
         headline: say`No message came yet.`,

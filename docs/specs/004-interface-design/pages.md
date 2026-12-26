@@ -50,6 +50,7 @@ It is for who wants to judge it, and for the agent that repairs it.
 | loading                    | is there at once: the server sends it whole, so there is no skeleton and nothing jumps    |
 | new facts while it is open | counts them in the bar, "3 new", and changes nothing under the eyes until that is pressed |
 | a product does not answer  | says so, and counts nothing of it (default)                                               |
+| no product answers         | says "No product answers.", for nobody can tell whether anything needs them (default)     |
 | no message for an hour     | says so in the first sentence, for silence may be a fault as well                         |
 | no message ever            | says "No message came yet." (default)                                                     |
 | more than it can hold      | shows what waiting costs most, and one row that says how many more                        |

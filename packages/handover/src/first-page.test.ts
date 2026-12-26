@@ -130,6 +130,15 @@ Since yesterday, 23:10.
     expect(textOf(old, answer('tram', {}))).toContain('# Nothing needs you.\n')
   })
 
+  it('never takes products that do not answer for ones that never told anything', () => {
+    const silent = { product: 'harbour', news: null }
+
+    expect(textOf(silent)).toContain(
+      '# No product answers.\n\nNothing is known here until one does.',
+    )
+    expect(textOf(silent, answer('ferry', {}))).toContain('# Nothing needs you.')
+  })
+
   it('names a product that did not answer, and counts nothing of it', () => {
     const page = pageOf({ product: 'harbour', news: null }, answer('ferry', {}))
 

@@ -123,6 +123,7 @@ export const FirstPage = {
     const { headline, below } = Handover.opening(
       {
         since,
+        isSilent: told.length === 0 && answers.length > 0,
         lastMessage: messages.length === 0 ? null : Math.max(...messages),
         needYou: decide + back.all,
         goOn,
