@@ -337,6 +337,19 @@ describe('the first page', () => {
   })
 
   it.each([
+    ['', 'reflex-zone=Asia/Tokyo', 'Since 14:00.'],
+    ['', 'another=1; reflex-zone=Asia/Tokyo; reflex-looked=1.2', 'Since 14:00.'],
+    ['', 'reflex-zone=Mars', 'Since 05:00.'],
+    ['', 'not-reflex-zone=Asia/Tokyo', 'Since 06:00.'],
+    ['&zone=UTC', 'reflex-zone=Asia/Tokyo', 'Since 05:00.'],
+  ])('%s with the cookie %s tells the time of the reader', async (zone, cookie, since) => {
+    const asked = { headers: { ...headers, cookie } }
+    const [, text] = await open().ask(`/?since=2026-12-26T05:00Z${zone}`, asked)
+
+    expect(text).toContain(`\n${since}\n`)
+  })
+
+  it.each([
     ['?since=lately', 'since has to be a moment, such as 2026-12-26T10:00Z'],
     ['?colour=red', 'it has an unknown field: colour'],
   ])('is refused for %s', async (query, refused) => {

@@ -3,6 +3,8 @@ import { Command, HELP } from './command.ts'
 /** All that the tool has to do with the world. */
 export type Around = {
   readonly env: Readonly<Record<string, string | undefined>>
+  /** The time zone of whoever runs it. */
+  readonly zone: string
   readonly ask: (request: Request) => Promise<Response>
   /** What is piped in. */
   readonly piped: () => Promise<string>
@@ -51,7 +53,11 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
   /** Null when nobody answers there. */
   const ask = async (path: string, init: RequestInit = {}): Promise<Answer | null> => {
     const key = env['REFLEX_KEY']
-    const headers = { accept: 'text/markdown', ...(key && { authorization: `Bearer ${key}` }) }
+    const headers = {
+      accept: 'text/markdown',
+      cookie: `reflex-zone=${around.zone}`,
+      ...(key && { authorization: `Bearer ${key}` }),
+    }
     try {
       const answer = await around.ask(new Request(new URL(path, reflex), { ...init, headers }))
       return { status: answer.status, words: (await answer.text()).trimEnd() }

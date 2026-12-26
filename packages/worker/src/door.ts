@@ -36,6 +36,7 @@ import { Looked } from './looked.ts'
 import type { Noted } from './note.ts'
 import { PageQuestion } from './page-question.ts'
 import type { PerMinute } from './per-minute.ts'
+import { ReaderZone } from './reader-zone.ts'
 import { Stranger } from './stranger.ts'
 
 const KILOBYTE = 1024
@@ -325,7 +326,7 @@ export const Door = {
       const [at, cookies] = [now(), request.headers.get('cookie')]
       const question = PageQuestion.of(searchParams, {
         now: at,
-        zone,
+        zone: ReaderZone.of(cookies) ?? zone,
         since: Looked.since(cookies, at),
       })
       if ('refused' in question) return say(400, question.refused)
@@ -340,7 +341,7 @@ export const Door = {
         return say(200, written.text(), { 'content-type': MARKDOWN, vary: 'accept' })
 
       const asked = Object.fromEntries(searchParams)
-      return say(200, written.html({ files: files.paths, asked }), {
+      return say(200, written.html({ files: files.paths, asked, zone: question.read.zone }), {
         'content-type': 'text/html; charset=utf-8',
         'content-security-policy': await bounds,
         vary: 'accept',

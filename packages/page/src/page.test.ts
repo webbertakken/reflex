@@ -26,7 +26,7 @@ const files = { sentences: '/_/sentences.woff2', mono: '/_/mono.woff2', script: 
 
 const night = FirstPage.of([harbour, tram, ferry], since, clock)
 const drawn = (page: FirstPage, asked: Record<string, string> = {}) =>
-  PageHtml.of(page, { files, asked })
+  PageHtml.of(page, { files, zone: 'UTC', asked })
 
 const wondering = FirstPage.of([answer('harbour', {}, { whys: askedWhys })], since, clock)
 
@@ -34,7 +34,7 @@ const wondering = FirstPage.of([answer('harbour', {}, { whys: askedWhys })], sin
 const factOf = (why: WhyInNews) =>
   FactPage.of('harbour', factNow(why.fact, { value: why.value, why }), clock)
 
-const drawnOf = (why: WhyInNews) => PageHtml.ofFact(factOf(why), { files, asked: {} })
+const drawnOf = (why: WhyInNews) => PageHtml.ofFact(factOf(why), { files, zone: 'UTC', asked: {} })
 
 describe('who uses it, on a phone', () => {
   it('has room for the numbers alone', () => {
@@ -291,7 +291,11 @@ describe('a fact', () => {
   it('has what was done folded under it, once an agent had it', () => {
     const did = { does: 'answer', agent: 'finder-1', words: 'In 1.0.3.\n\nNot before.' } as const
     const fact = factNow({ problem: 51, name: 'versions' }, { history: [{ at: since, did }] })
-    const html = PageHtml.ofFact(FactPage.of('harbour', fact, clock), { files, asked: {} })
+    const html = PageHtml.ofFact(FactPage.of('harbour', fact, clock), {
+      files,
+      zone: 'UTC',
+      asked: {},
+    })
 
     expect(html).toMatch(/<details>\s*<summary>What was done<\/summary>/)
     expect(html).toContain('<p>finder-1 answered.</p>')
@@ -301,7 +305,7 @@ describe('a fact', () => {
 
   it('has a page of its own, which says and offers all that its text does', () => {
     const fact = factOf(whys.answered)
-    const html = PageHtml.ofFact(fact, { files, asked: { zone: 'UTC' } })
+    const html = PageHtml.ofFact(fact, { files, zone: 'UTC', asked: { zone: 'UTC' } })
 
     expect(html).toContain('<title>3 versions, harbour. Reflex</title>')
     expect(html).toContain('href="/harbour/51/versions?zone=UTC&amp;as=text"')
@@ -329,7 +333,7 @@ describe('a fact', () => {
   })
 })
 
-const problemIn = (page: ProblemPage) => PageHtml.ofProblem(page, { files, asked: {} })
+const problemIn = (page: ProblemPage) => PageHtml.ofProblem(page, { files, zone: 'UTC', asked: {} })
 
 // pages.md, "The page of a problem"
 describe('the page of a problem', () => {

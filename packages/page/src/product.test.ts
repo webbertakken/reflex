@@ -23,7 +23,8 @@ const pageWith = (
   news: Partial<News> = {},
 ) => ProductPage.of('tram', wholeOf({ ...news, users }, used, [problem(5)]), clock)
 
-const htmlOf = (page: ProductPage) => PageHtml.ofProduct(page, { files, asked: { zone: 'UTC' } })
+const htmlOf = (page: ProductPage) =>
+  PageHtml.ofProduct(page, { files, zone: 'UTC', asked: { zone: 'UTC' } })
 
 const columnsOf = (html: string, kind: string) =>
   [
@@ -170,13 +171,13 @@ describe('the page of a product', () => {
     const { news } = answer('tram', { new: [1, 2, 3, 4, 5].map((nth) => problem(nth)) })
     const page = FirstPage.of([{ product: 'tram', news }], since, clock)
 
-    expect(PageHtml.of(page, { files, asked: {} })).toContain(
+    expect(PageHtml.of(page, { files, zone: 'UTC', asked: {} })).toContain(
       '<p class="more">1 more needs you at <a href="/tram#decide">tram</a>.</p>',
     )
   })
 
   it('is one press away from who uses it', () => {
-    const page = PageHtml.of(FirstPage.of([tram], since, clock), { files, asked: {} })
+    const page = PageHtml.of(FirstPage.of([tram], since, clock), { files, zone: 'UTC', asked: {} })
 
     expect(page).toContain('<th scope="row"><a href="/tram">tram</a></th>')
   })
