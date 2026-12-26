@@ -497,7 +497,7 @@ describe('a fact at its address', () => {
       says: 'The agent reads your choice at its next sign.',
     })
     const [, text] = await ask('/harbour/1/errors', { headers: key })
-    expect(text).not.toContain('Since when?')
+    expect(text).toContain('Somebody chose "Ever".')
     expect(text).toContain('- choices: undo')
   })
 

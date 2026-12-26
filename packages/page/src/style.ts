@@ -83,6 +83,9 @@ h1 .mark { width: 24px; height: 24px; margin-right: 14px }
 article:not(.problem) { display: grid; gap: 10px; max-width: 640px; overflow-wrap: anywhere }
 article .said q { white-space: pre-line }
 article:not(.problem) > .choices { padding-top: 2px }
+article:not(.problem) summary { min-height: 40px; width: fit-content; display: flex; align-items: center; gap: 8px; color: var(--quiet) }
+article:not(.problem) summary::before { content: '+'; width: 1ch } article:not(.problem) [open] > summary::before { content: '−' }
+article:not(.problem) summary:hover { text-decoration: underline }
 main > article:not(.problem) { margin-top: 24px }
 .row.why { align-items: start } .why > div { grid-column: 2 / -1; max-width: 620px } .why > .mark { margin-top: 3px } .why q { color: var(--ink) }
 

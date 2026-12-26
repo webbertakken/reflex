@@ -4,6 +4,7 @@ import { dots } from './dots.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
 import { Sentence, withBlanks } from './sentence.ts'
+import { storyOf } from './story.ts'
 import { section, table } from './table.ts'
 
 /** What it is, where it stands, and what can be done. */
@@ -34,28 +35,11 @@ const headOf = ({ thing, where }: ProblemPage): Html => {
 /** A problem on a page of its own: docs/specs/004-interface-design/pages.md, "The page of a problem". */
 export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html => {
   const { done, whys, versions, moreVersions, platforms } = page
-  const story = done.map(
-    ({ at, says, said }) =>
-      html`<li>
-        <span class="faint">${at}</span>
-        <div>
-          <p>${Sentence.plain(says)}</p>
-          ${said !== undefined && html`<p class="quiet"><q>${said}</q></p>`}
-        </div>
-      </li>`,
-  )
-
   return html`<article class="problem">
     ${headOf(page)}
     <div class="side">
       <div>
-        ${section(
-          'done',
-          'What was done',
-          html`<ol class="story">
-            ${story}
-          </ol>`,
-        )}
+        ${section('done', 'What was done', storyOf(done))}
         ${
           whys.length > 0 &&
           section(

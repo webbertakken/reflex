@@ -14,14 +14,14 @@ export type TaskKept = Kept & {
   readonly failed: number | null
 }
 
-/** An answer ends a why, and no page tells how one of those came about. */
-type ActOfRepair = Exclude<Act, { readonly does: 'alive' | 'answer' }>
+/** A sign of life tells nothing once the next one came, so none is kept. */
+type ActThatTells = Exclude<Act, { readonly does: 'alive' }>
 
-export type ActKept = { readonly at: number; readonly did: ActOfRepair }
+export type ActKept = { readonly at: number; readonly did: ActThatTells }
 
 const isTask = (value: object): value is Task => 'asks' in value
 
-const isAct = (value: object): value is ActOfRepair => 'does' in value
+const isAct = (value: object): value is ActThatTells => 'does' in value
 
 export const taskOf = (row: Row): Task => Column.json(row, 'task', isTask)
 
@@ -110,7 +110,7 @@ export const Tasks = {
       sql.run(`UPDATE tasks SET failed = ? WHERE id = ?`, now, id)
     },
 
-    /** All that was done to a repair, in its order. */
+    /** All that was done to a task, in its order. */
     actsOf: (id: number): ActKept[] =>
       sql
         .run(`SELECT at, act FROM acts WHERE task = ? ORDER BY nth`, id)

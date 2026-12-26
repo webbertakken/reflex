@@ -175,7 +175,7 @@ export const whys = {
   ]),
 }
 
-type Told = Pick<FactNow, 'users' | 'value' | 'isCounted' | 'by' | 'why'> & {
+type Told = Pick<FactNow, 'users' | 'value' | 'isCounted' | 'by' | 'why' | 'history'> & {
   readonly about: AboutProblem
 }
 
@@ -189,6 +189,7 @@ export const factNow = (fact: FactAt, more: Partial<Told> = {}): FactNow => {
     isCounted: true,
     by: null,
     why: null,
+    history: [],
     ...more,
   } as const
   return 'problem' in fact ? { fact, about, ...told } : { fact, about: null, ...told }

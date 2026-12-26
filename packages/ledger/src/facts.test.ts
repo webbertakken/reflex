@@ -68,6 +68,7 @@ describe('a fact by its address', () => {
       about: { step: '/start', sentence },
       by: null,
       why: null,
+      history: [],
     })
     expect(ledger.value('1/versions', now)).toBe(2)
     expect(ledger.value('1/rate', now)).toBeCloseTo(4 / (6 * HOUR), 12)
@@ -183,6 +184,34 @@ describe('asking why', () => {
     expect(ledger.fact(errors, now)?.why).toBeNull()
     expect(ledger.fact(at('1/rate'), now)?.why).not.toBeNull()
     expect(ledger.actOnWhy(errors, take, now + 2)).toEqual({ refused: 'nobody asked why' })
+  })
+
+  it('has all that was done to it, and to those before it that an agent had', () => {
+    const ledger = open()
+    const answer = { does: 'answer', agent, words: 'The file has another name.' } as const
+    ledger.askWhy(errors, now)
+    ledger.actOnWhy(errors, { does: 'take back' }, now + 1)
+    ledger.askWhy(errors, now + 2)
+    expect(ledger.fact(errors, now + 2)?.history).toEqual([])
+
+    ledger.actOnWhy(errors, take, now + 3)
+    ledger.actOnWhy(errors, answer, now + 4)
+    ledger.askWhy(errors, now + 5)
+    ledger.askWhy(at('1/rate'), now + 5)
+    ledger.actOnWhy(at('1/rate'), take, now + 5)
+    const before = [
+      { at: now + 2, did: { does: 'ask why' } },
+      { at: now + 3, did: take },
+      { at: now + 4, did: answer },
+    ]
+    expect(ledger.fact(errors, now + 5)?.history).toEqual(before)
+
+    ledger.actOnWhy(errors, take, now + 6)
+    expect(ledger.fact(errors, now + 6)?.history).toEqual([
+      ...before,
+      { at: now + 5, did: { does: 'ask why' } },
+      { at: now + 6, did: take },
+    ])
   })
 
   it('fails at once when what is kept is the address of no fact', () => {

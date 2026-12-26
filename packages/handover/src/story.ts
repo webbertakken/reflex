@@ -4,7 +4,7 @@ import { Handover } from './handover.ts'
 import { InHand } from './in-hand.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
-/** One thing that was done about a problem: docs/specs/004-interface-design/parts.md, "What was done". */
+/** One thing that was done about a problem or a why: docs/specs/004-interface-design/parts.md, "What was done". */
 export type Done = {
   readonly at: string
   readonly says: Wording
@@ -27,6 +27,8 @@ const saysOf = (did: Did, offered: readonly string[]): Wording => {
   switch (did.does) {
     case 'put':
       return did.byItself ? Handover.byItself : say`Somebody put it on the queue.`
+    case 'ask why':
+      return say`Somebody asked why.`
     case 'take':
       return say`${nameOf(did.agent)} took it.`
     case 'ask':
@@ -37,6 +39,8 @@ const saysOf = (did: Did, offered: readonly string[]): Wording => {
         : say`Somebody chose "${InHand.onOneLine(String(offered[did.choice]))}".`
     case 'done':
       return say`${nameOf(did.agent)} said that it is repaired in ${version(did.version)}.`
+    case 'answer':
+      return say`${nameOf(did.agent)} answered.`
     case 'give back':
       return say`${nameOf(did.agent)} gave it back.`
     case 'take back':
@@ -52,13 +56,14 @@ const saysOf = (did: Did, offered: readonly string[]): Wording => {
 
 const saidIn = (did: Did): string | null => {
   if (did.does === 'ask') return did.question.words
+  if (did.does === 'answer') return did.words
   return did.does === 'give back' ? did.why : null
 }
 
 export const Story = {
-  /** The last one first, down to the first error of all. */
-  of: (history: readonly Happening[], first: number, clock: Clock): readonly Done[] => [
-    ...history
+  /** The last one first. */
+  of: (history: readonly Happening[], clock: Clock): readonly Done[] =>
+    history
       .map(({ at, did }, nth) => {
         const said = saidIn(did)
         return {
@@ -68,6 +73,10 @@ export const Story = {
         }
       })
       .toReversed(),
-    { at: clock.moment(first), says: say`The first error came.` },
-  ],
+
+  /** With what the story of a problem began. */
+  firstError: (at: number, clock: Clock): Done => ({
+    at: clock.moment(at),
+    says: say`The first error came.`,
+  }),
 } as const
