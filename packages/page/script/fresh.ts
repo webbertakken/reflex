@@ -3,9 +3,14 @@ import { all, first, make } from './dom.ts'
 const MINUTE = 60_000
 
 /** A page as it is now at the server, or null when that does not answer. */
-export const askAgain = async (address = location.href): Promise<Document | null> => {
+export const askAgain = async (
+  address = location.href,
+  { isLook = false } = {},
+): Promise<Document | null> => {
   try {
-    const answer = await fetch(address, { headers: { accept: 'text/html' } })
+    const answer = await fetch(address, {
+      headers: { accept: 'text/html', ...(isLook ? {} : { 'reflex-peeks': 'yes' }) },
+    })
     if (!answer.ok) return null
     return new DOMParser().parseFromString(await answer.text(), 'text/html')
   } catch {
@@ -36,7 +41,7 @@ export const countAgain = async (): Promise<void> => {
 
 /** Takes the whole page of the server, in the place of this one. */
 export const showAgain = async (): Promise<void> => {
-  const page = await askAgain()
+  const page = await askAgain(location.href, { isLook: true })
   if (page === null) {
     location.reload()
     return

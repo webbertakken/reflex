@@ -9,6 +9,7 @@ import {
   inHand,
   now,
   problem,
+  repairedIn,
   since,
   tram,
   whys,
@@ -54,6 +55,13 @@ const missingIn = (text: string, page: string): string[] => [
 /** For tags leave spaces behind, and a blank is read aloud as one. */
 const lettersOf = (text: string): string =>
   text.replaceAll(/blank, |&(quot|#39);/g, '').replaceAll(/[^\p{L}\d]/gu, '')
+
+describe('who uses it, on a phone', () => {
+  it('has room for the numbers alone', () => {
+    expect(drawn(night)).toMatch(/about 9,655<\/a><span class="of"> projects<\/span>/)
+    expect(drawn(FirstPage.of([ferry], since, clock))).not.toContain('class="of">not')
+  })
+})
 
 // agent-native.md, 3: "It holds when every number on the page is in the text."
 describe('the page and its text', () => {
@@ -349,7 +357,10 @@ describe('the page of a problem', () => {
     const { says, stands, counted, withoutYou } = full.thing
     for (const one of [says, stands, counted, withoutYou, full.where])
       expect(read).toContain(lettersOf(Wording.text(one ?? [])))
-    expect(read).toContain('105yesterday231090')
+    expect(read).toContain('VersionCameoutRunsErrors105yesterday231090')
+    expect(read).toContain('PlatformErrorsubuntu')
+    expect(read).toContain('nospaceleftondevicewhileunpackingarchive')
+    expect(read).toContain('WhatwasaskedWhyfrom3versions')
     expect(read).toContain('ubuntu2404188')
     expect(html).toContain('data-hours="0 0')
   })
@@ -408,6 +419,19 @@ describe('the page of a problem', () => {
 
     expect(readOf(page)).toContain('An agent gave it back, so it waits for the next one.')
     expect(readOf(page)).toContain('I may not read the logs. said by finder-1, 07:40')
+  })
+
+  it('offers in orange to repair again what did not hold', () => {
+    const back = { state: 'back', expected: 3, came: 9 } as const
+    const html = problemIn(whole({ standing: back, task: repairedIn('1.0.5') }))
+
+    expect(html).toContain('<button class="choice first">Let an agent repair it</button>')
+    expect(html).toMatch(/<h1><svg class="mark bad"/)
+  })
+
+  it('marks no hours as those that somebody was away, for it tells of no such time', () => {
+    expect(problemIn(full)).toContain('class="dots large"')
+    expect(problemIn(full)).not.toContain('class="away"')
   })
 
   it('is one press away from the first page', () => {

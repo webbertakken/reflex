@@ -36,7 +36,7 @@ const chartOf = (about: Partial<ProblemInNews> = {}) => Chart.of({ ...problem, .
 const repairedIn = (version: string, cameOut: number): Partial<ProblemInNews> => ({
   task: { asks: 'repair', state: 'repaired', agent: 'mender-1', version, at: cameOut },
   versions: ['1.0.4', version].map((name) => ({
-    version: { name, cameOut: name === version ? cameOut : from - HOUR },
+    version: { name, cameOut: name === version ? cameOut : from + HOUR },
     errors: 0,
     runs: 9,
   })),

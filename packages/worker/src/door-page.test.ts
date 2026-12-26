@@ -293,6 +293,64 @@ describe('a problem at its address', () => {
   })
 })
 
+const lookedAt = (since: string, last: string) =>
+  `reflex-looked=${Date.parse(since)}.${Date.parse(last)}`
+
+// docs/specs/004-interface-design/agent-native.md, 4: "People come and go, the work goes on"
+describe('since this person last looked', () => {
+  const cookie = lookedAt('2026-12-25T10:00:00Z', '2026-12-26T01:30:00Z')
+
+  it('is what the first page tells, which remembers this look', async () => {
+    const { door } = await withProblem()
+    const answer = await door(new Request(`${host}/`, { headers: { ...person, cookie } }))
+    const page = await answer.text()
+
+    expect(page).toContain('Since 02:30')
+    expect(page).toContain('In 8½ hours')
+    expect(answer.headers.get('set-cookie')).toBe(
+      `${lookedAt('2026-12-26T01:30:00Z', '2026-12-26T10:00:00Z')}; Max-Age=34560000; Path=/; HttpOnly; SameSite=Lax; Secure`,
+    )
+  })
+
+  it('is told the same in the text that they open from there', async () => {
+    const { ask } = await withProblem()
+
+    const [, text] = await ask('/?as=text', { headers: { ...person, cookie } })
+    expect(text).toContain('Since 02:30.')
+  })
+
+  it('is left alone by whatever is no look at the first page', async () => {
+    const { door } = await withProblem()
+    const cookieOf = async (path: string, headers: Record<string, string>) =>
+      (await door(new Request(host + path, { headers: { ...headers, cookie } }))).headers.get(
+        'set-cookie',
+      )
+
+    expect(await cookieOf('/', { ...person, 'reflex-peeks': 'yes' })).toBeNull()
+    expect(await cookieOf('/', key)).toBeNull()
+    expect(await cookieOf('/?as=text', person)).toBeNull()
+    expect(await cookieOf('/harbour/1', person)).toBeNull()
+  })
+
+  it('can be set to any moment, and back to that look', async () => {
+    const { ask } = await withProblem()
+    const headers = { ...person, cookie }
+    const [, chosen] = await ask('/?since=2026-12-26T09:00Z&zone=UTC', { headers })
+    const [, usual] = await ask('/', { headers })
+
+    expect(chosen).toContain('Since 09:00')
+    expect(chosen).toContain('<a class="bar" href="/?zone=UTC">Since you last looked</a>')
+    expect(usual).not.toContain('Since you last looked')
+  })
+
+  it('is remembered without a certificate at home alone', async () => {
+    const { door } = open({ atHome: true })
+    const answer = await door(new Request('http://localhost:8787/', { headers: person }))
+
+    expect(answer.headers.get('set-cookie')).toMatch(/SameSite=Lax$/)
+  })
+})
+
 // docs/specs/004-interface-design/parts.md, "A fact"
 describe('a fact at its address', () => {
   it('is a page for a person and a text for anybody else, for the makers alone', async () => {
