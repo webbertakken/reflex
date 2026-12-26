@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { HELP } from './command.ts'
 import { run, type Around } from './run.ts'
 
+const map = { version: 3, sources: ['src/a.ts'], mappings: 'AAAA' }
+const whole = JSON.stringify({ ...map, names: [], sourcesContent: ['a secret'] })
+
+/** What is in each folder on this machine. */
+const maps: Readonly<Record<string, readonly { file: string; text: string }[]>> = {
+  dist: [
+    { file: 'main.js', text: whole },
+    { file: 'assets/ticket.js', text: whole },
+  ],
+  one: [{ file: 'main.js', text: whole }],
+  wrong: [{ file: 'main.js', text: 'no map' }],
+}
+
 type Answered = readonly [status: number, words: string] | null
 
 /** The tool, with a Reflex that answers this in turn, and null when it is away. */
@@ -18,9 +31,13 @@ const using = (answers: readonly Answered[] = [[200, 'It is so.\n']], env: Aroun
     ask: async (request) => {
       const [status, words] = answers[asked.push(request) - 1] ?? [0, '']
       if (status === 0) throw new Error('nobody is there')
-      return new Response(words, { status })
+      return new Response(words || null, { status })
     },
     piped: async () => '- One of two.\n- The other.\n',
+    mapsIn: async function* (folder) {
+      if (folder === 'gone') throw new Error('no such folder')
+      yield* maps[folder] ?? []
+    },
     say: (words) => said.push(words),
     complain: (words) => complained.push(words),
     wait: async (time) => waited.push(time),
@@ -42,6 +59,72 @@ const using = (answers: readonly Answered[] = [[200, 'It is so.\n']], env: Aroun
 
 const at = 'http://localhost:8787'
 const me = { REFLEX_AGENT: 'mender-1' }
+
+// docs/specs/007-problems/spots.md, "What the makers hand over"
+describe('the source maps of a version', () => {
+  const done: Answered = [204, '']
+
+  it('go to Reflex one by one, without the code', async () => {
+    const tool = using([done, done], { REFLEX_KEY: 'secret' })
+
+    expect(await tool.reflex('maps', 'harbour', '1.0.4', 'dist')).toBe(0)
+    expect(tool.asked.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      `PUT ${at}/harbour/maps/1.0.4/main.js`,
+      `PUT ${at}/harbour/maps/1.0.4/assets/ticket.js`,
+    ])
+    expect(tool.asked[1]?.headers.get('authorization')).toBe('Bearer secret')
+    expect(await tool.asked[0]?.json()).toEqual(map)
+    expect(tool.said).toEqual(['Reflex has 2 source maps more.'])
+  })
+
+  it('may be a single one', async () => {
+    const tool = using([done])
+    await tool.reflex('maps', 'harbour', '1.0.4', 'one')
+
+    expect(tool.said).toEqual(['Reflex has one source map more.'])
+  })
+
+  it('stop at the first that Reflex refuses, and it says why', async () => {
+    const tool = using([[400, 'version has to be 3'], done])
+
+    expect(await tool.reflex('maps', 'harbour', '1.0.4', 'dist')).toBe(1)
+    expect([tool.asked.length, tool.complained]).toEqual([1, ['version has to be 3']])
+  })
+
+  it('stop when Reflex is away', async () => {
+    const tool = using([null])
+
+    expect(await tool.reflex('maps', 'harbour', '1.0.4', 'dist')).toBe(1)
+    expect(tool.complained[0]).toContain('No Reflex answers')
+  })
+
+  it.each([
+    ['empty', 'There is no source map in empty: nothing that ends in .js.map.'],
+    ['gone', 'gone cannot be read: Error: no such folder'],
+    ['wrong', 'main.js.map in wrong is no source map.'],
+  ])('are missed when a folder is %s', async (folder, why) => {
+    const tool = using()
+
+    expect(await tool.reflex('maps', 'harbour', '1.0.4', folder)).toBe(1)
+    expect([tool.asked, tool.complained]).toEqual([[], [why]])
+  })
+
+  it.each([[[]], [['harbour']], [['harbour', '1.0.4']], [['harbour', '1.0.4', 'a', 'b']]])(
+    'are of a product, a version and a folder, and not of %j',
+    async (words) => {
+      const tool = using()
+
+      expect(await tool.reflex('maps', ...words)).toBe(2)
+      expect(tool.complained).toEqual(['Say of what: reflex maps harbour 1.0.4 dist.'])
+    },
+  )
+
+  it('are not for another Reflex', async () => {
+    const tool = using()
+
+    expect(await tool.reflex('maps', 'https://reflex.example/harbour', '1.0.4', 'dist')).toBe(2)
+  })
+})
 
 // docs/specs/012-command-line/commands.md
 describe('what an agent reads', () => {

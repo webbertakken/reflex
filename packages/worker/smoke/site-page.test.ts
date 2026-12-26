@@ -1,14 +1,29 @@
+import { execFile } from 'node:child_process'
+import { readFile, writeFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { promisify } from 'node:util'
 import { gzipSync } from 'node:zlib'
 import { chromium, type Browser } from 'playwright-core'
-import { rolldown } from 'rolldown'
+import { build, rolldown } from 'rolldown'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import config from '../../command-line/rolldown.config.ts'
 import { Reflex } from './reflex.ts'
 import { Site } from './site.ts'
 import { vocabulary } from './tram-page.ts'
 import { Tram } from './tram.ts'
 
+const tool = resolve(import.meta.dirname, '../../command-line')
+
+type Packed = { readonly script: string; readonly map: string }
+
+/** The line of what the pages run that holds this. */
+const lineOf = async (code: string): Promise<number> => {
+  const file = await readFile(join(import.meta.dirname, 'tram-page.ts'), 'utf8')
+  return file.split('\n').findIndex((line) => line.includes(code)) + 1
+}
+
 /** Packs what the pages run, as a site does. */
-const pack = async (users: 'visitors' | 'visits'): Promise<string> => {
+const pack = async (users: 'visitors' | 'visits'): Promise<Packed> => {
   const packed = await rolldown({
     input: 'main',
     cwd: import.meta.dirname,
@@ -23,16 +38,22 @@ const pack = async (users: 'visitors' | 'visits'): Promise<string> => {
       },
     ],
   })
-  const { output } = await packed.generate({ format: 'esm', minify: true })
-  return output[0].code
+  const { output } = await packed.generate({
+    format: 'esm',
+    minify: true,
+    sourcemap: true,
+    file: 'dist/main.js',
+  })
+  return { script: output[0].code, map: JSON.stringify(output[0].map) }
 }
 
-let scripts: Record<'visitors' | 'visits', string>
+let scripts: Record<'visitors' | 'visits', Packed>
 let browser: Browser
 
 beforeAll(async () => {
-  const [, visitors, visits, opened] = await Promise.all([
+  const [, , visitors, visits, opened] = await Promise.all([
     Reflex.build(),
+    build({ ...config, cwd: tool }),
     pack('visitors'),
     pack('visits'),
     // Without this a page is told that a program steers it.
@@ -46,7 +67,13 @@ beforeAll(async () => {
 afterAll(() => browser.close())
 
 const open = async (users: 'visitors' | 'visits' = 'visitors', by = browser) => {
-  const tram = await Tram.start({ ...vocabulary, users }, scripts[users])
+  const { script, map } = scripts[users]
+  const tram = await Tram.start({ ...vocabulary, users }, script, async (env) => {
+    const folder = await Reflex.newFolder()
+    await writeFile(join(folder, 'main.js.map'), map)
+    const words = [join(tool, 'dist/reflex.js'), 'maps', 'tram', '4.8.1', folder]
+    await promisify(execFile)(process.execPath, words, { env })
+  })
   const { context, page } = await tram.visitedBy(by)
   const faults: string[] = []
   page.on('pageerror', ({ message }) => faults.push(message))
@@ -61,7 +88,7 @@ const open = async (users: 'visitors' | 'visits' = 'visitors', by = browser) => 
 
 describe('what runs in the page of a site', () => {
   it('is small', () => {
-    expect(gzipSync(scripts.visitors).length).toBeLessThan(3000)
+    expect(gzipSync(scripts.visitors.script).length).toBeLessThan(3000)
   })
 
   it('tells of a visit once, with its events and its errors', async () => {
@@ -89,6 +116,7 @@ describe('what runs in the page of a site', () => {
         ['page', 'open', 'timetable', 1],
         ['ticket', 'buy', '', 1],
       ],
+      spots: [['tram-page.ts', await lineOf('throw new Error(words)'), '4.8.1', 1]],
       problems: [
         ['/timetable', "can't load [file]"],
         ['/timetable', ''],

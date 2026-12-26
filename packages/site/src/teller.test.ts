@@ -219,6 +219,13 @@ describe('an error', () => {
     expect(tellsOf(thrown)).toEqual([{ ...nothing, errors }])
   })
 
+  it('tells where in the scripts of the site it arose', () => {
+    const stack = `Error: unknown\n    at t (https://tram.example/main.js:1:20480)`
+    const at = ['main.js:1:20480']
+
+    expect(tellsOf(stacked(stack))).toMatchObject([{ errors: [{ at }] }])
+  })
+
   it.each([
     ['/', '/'],
     ['/about/harbour', '/'],

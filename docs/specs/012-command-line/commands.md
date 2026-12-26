@@ -17,6 +17,7 @@ It is one file without anything it depends on, and works nothing out: it passes 
 | `reflex answer <address> <words>`               | answers a why                                                 |
 | `reflex back <address> <words>`                 | gives a task back, and says why                               |
 | `reflex why <address>`                          | asks why a fact is as it is, for the person whom it works for |
+| `reflex maps <product> <version> <folder>`      | hands over the source maps of a site, without its code        |
 
 - An address is what a text calls a thing by, such as `harbour/51/errors`, or the link to its page.
 - With `-` in the place of the words it reads them from what is piped in.
@@ -29,6 +30,8 @@ It is one file without anything it depends on, and works nothing out: it passes 
 
 - `take`, `alive`, `ask`, `done`, `answer` and `back` need the name of the agent: `--as mender-7f3a`, or `REFLEX_AGENT`.
   Without one it does nothing and makes one up to go on with, for two sessions of one name would have the same task.
+- `maps` is what the makers do before a version comes out, so it needs no name.
+  The folder is what the site shows at its root, so each file has the path that a browser knows it by.
 - `why` is what a person asks, so no agent does it by itself.
   All else that a person decides is on a page alone.
 
