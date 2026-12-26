@@ -54,9 +54,9 @@ describe('Vocabulary.read', () => {
     ],
     [
       { sentences: [{ words: 'oops', owner: 'user', mends: 'x' }] },
-      'sentences.0.mends has an unknown field',
+      'sentences.0 has an unknown field: mends',
     ],
-    [{ colours: [] }, 'colours has an unknown field'],
+    [{ colours: [] }, 'it has an unknown field: colours'],
   ])('refuses %j, and names what is wrong', (changes, refused) => {
     expect(read({ ...whole, ...changes })).toEqual({ refused })
   })

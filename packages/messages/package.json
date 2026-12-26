@@ -9,6 +9,7 @@
   "dependencies": {
     "@reflex/counting": "workspace:*",
     "@reflex/problems": "workspace:*",
+    "@reflex/reading": "workspace:*",
     "valibot": "^1.6.0"
   }
 }

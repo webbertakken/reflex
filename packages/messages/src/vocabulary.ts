@@ -1,7 +1,7 @@
 import type { EventList } from '@reflex/counting'
 import type { KnownSentence } from '@reflex/problems'
+import { fields, listOf, Reader, shortText, wholeNumber, type Reading } from '@reflex/reading'
 import * as v from 'valibot'
-import { fields, listOf, reader, shortText, wholeNumber, type Reading } from './reading.ts'
 
 const MOST = 5000
 
@@ -42,5 +42,5 @@ const vocabulary = fields({
 
 export const Vocabulary = {
   /** Reads what the makers of a product hand to Reflex. They wrote it, so any part may be named. */
-  read: reader(vocabulary, () => true) satisfies (text: string) => Reading<Vocabulary>,
+  read: Reader.ofJson(vocabulary, () => true) satisfies (text: string) => Reading<Vocabulary>,
 } as const

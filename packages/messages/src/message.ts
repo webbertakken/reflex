@@ -1,7 +1,7 @@
 import { Day, ProductEvent, SharedNumber, Visitor, type VisitorWord } from '@reflex/counting'
 import { KnownSentence, Version } from '@reflex/problems'
+import { fields, listOf, Reader, shortText, wholeNumber, type Reading } from '@reflex/reading'
 import * as v from 'valibot'
-import { fields, listOf, reader, shortText, wholeNumber, type Reading } from './reading.ts'
 import type { Vocabulary } from './vocabulary.ts'
 
 const MOST = 100
@@ -190,7 +190,7 @@ const OURS: ReadonlySet<unknown> = new Set(
 export const Message = {
   /** Reads what a product sends, by its vocabulary. */
   reader: (vocabulary: Vocabulary, { atHome }: { readonly atHome: boolean }): ReadMessage => {
-    const read = reader(
+    const read = Reader.ofJson(
       messageIn(vocabulary, atHome),
       (field) => typeof field === 'number' || OURS.has(field),
     )

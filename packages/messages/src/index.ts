@@ -9,4 +9,3 @@ export {
   type ToldVisit,
 } from './message.ts'
 export { Vocabulary } from './vocabulary.ts'
-export type { Reading } from './reading.ts'

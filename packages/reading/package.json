@@ -1,0 +1,12 @@
+{
+  "name": "@reflex/reading",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "valibot": "^1.6.0"
+  }
+}
