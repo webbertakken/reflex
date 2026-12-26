@@ -57,7 +57,7 @@ export const Repairs = {
       verdict: 'proven' | 'failed',
       now: number,
     ): void => {
-      if (kept.failed !== null || kept[verdict] !== null) return
+      if (kept[verdict] !== null) return
       tasks.judge(kept, verdict, now)
 
       const kind = KnownSentence.kindOfRepair(sentence)

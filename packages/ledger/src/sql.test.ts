@@ -6,11 +6,12 @@ const row = {
   word: 'Day.New',
   list: '[1,2]',
   object: '{}',
+  number: '7',
   seen: new Uint8Array([1, 128]).buffer,
   nothing: null,
 }
 
-const isList = (value: unknown): value is unknown[] => Array.isArray(value)
+const isList = (value: object): value is unknown[] => Array.isArray(value)
 
 describe('the only row', () => {
   it('is there, and there is no other', () => {
@@ -32,12 +33,19 @@ describe('a column', () => {
   })
 
   it('fails at once when it is something else, or not there', () => {
-    expect(() => Column.number(row, 'word')).toThrow('word is no number')
-    expect(() => Column.number(row, 'runz')).toThrow('runz is no number')
-    expect(() => Column.text(row, 'nothing')).toThrow('nothing is no text')
-    expect(() => Column.bytes(row, 'word')).toThrow('word is no bytes')
-    expect(() => Column.oneOf(row, 'word', ['yes', 'no'])).toThrow('word is no yes or no')
-    expect(() => Column.json(row, 'object', isList)).toThrow('object is no JSON of its kind')
-    expect(() => Column.orNull(row, 'word')).toThrow('word is no number')
+    const reads = {
+      'word is no number': () => Column.number(row, 'word'),
+      'runz is no number': () => Column.number(row, 'runz'),
+      'nothing is no text': () => Column.text(row, 'nothing'),
+      'word is no bytes': () => Column.bytes(row, 'word'),
+      'word is no yes or no': () => Column.oneOf(row, 'word', ['yes', 'no']),
+      'object is no JSON of its kind': () => Column.json(row, 'object', isList),
+      'number is no JSON of its kind': () => Column.json(row, 'number', isList),
+    }
+
+    for (const [told, read] of Object.entries(reads)) {
+      expect(read).toThrow(new TypeError(told))
+    }
+    expect(() => Column.orNull(row, 'word')).toThrow(new TypeError('word is no number'))
   })
 })

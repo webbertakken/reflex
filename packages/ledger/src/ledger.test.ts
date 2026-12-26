@@ -244,8 +244,10 @@ describe('who used a product in a month', () => {
     }
     ledger.tell({ ...run, project: { number: 1, way: 'action' } }, '2026-11-10T10:00')
 
-    expect(ledger.used(month('2026-10'))?.by).toBeNull()
-    expect(ledger.used(month('2026-11'))).toMatchObject({ cameBack: null, threeMonths: null })
+    const untold = { cameBack: null, threeMonths: null }
+
+    expect(ledger.used(month('2026-10'))).toEqual({ by: null, cameBack: null, threeMonths: null })
+    expect(ledger.used(month('2026-11'))).toMatchObject(untold)
     expect(ledger.used(month('2026-12'))).toMatchObject({ by: 0, threeMonths: null })
   })
 

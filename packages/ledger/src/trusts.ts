@@ -1,8 +1,7 @@
 import { Trust } from '@reflex/tasks'
 import { Column, type Sql } from './sql.ts'
 
-const isTrust = (value: unknown): value is Trust =>
-  typeof value === 'object' && value !== null && 'held' in value && 'went' in value
+const isTrust = (value: object): value is Trust => 'went' in value
 
 /** A kind of repair that earned the question whether the next may go without a person. */
 export type Asking = { readonly kind: string; readonly held: number }
