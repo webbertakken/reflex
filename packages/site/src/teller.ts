@@ -1,5 +1,6 @@
 import type { EventList, EventOf, ProductEvent } from '@reflex/counting'
 import { KnownSentence } from '@reflex/problems'
+import { Stack } from '@reflex/spots/stack'
 import { BrowserName } from './browser-name.ts'
 
 /** As many events and errors as go into one message: docs/specs/009-sending/messages.md. */
@@ -52,6 +53,8 @@ type Waiting = {
     /** Undefined when it is unknown, which JSON leaves out. */
     readonly words: string | undefined
     readonly on: object
+    /** The same goes for an error without a spot. */
+    readonly at: readonly string[] | undefined
   }[]
 }
 
@@ -121,9 +124,11 @@ export const Teller = {
 
     const error = (thrown: unknown): void => {
       const step = stepOf(path(), steps)
-      const words = KnownSentence.in(wordsOf(thrown), sentences)?.words
+      const said = wordsOf(thrown)
+      const words = KnownSentence.in(said, sentences)?.words
+      const at = Stack.spotsIn(stackOf(thrown), said, origin)
       once(JSON.stringify([step, words]), ({ errors }) => ({
-        errors: [...errors, { step, words, on }],
+        errors: [...errors, { step, words, on, at: at.length === 0 ? undefined : at }],
       }))
     }
 

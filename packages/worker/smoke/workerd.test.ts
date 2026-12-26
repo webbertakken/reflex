@@ -91,7 +91,9 @@ describe('a Reflex at home', () => {
     await reflex.stop()
 
     const product = await Reflex.onlyProductIn(data)
-    product.exec('DROP TABLE tables; ALTER TABLE tasks DROP COLUMN told')
+    product.exec(
+      'DROP TABLE tables; DROP TABLE spots; DROP TABLE maps; ALTER TABLE tasks DROP COLUMN told',
+    )
     product.close()
 
     const newer = await start(data)

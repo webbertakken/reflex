@@ -7,6 +7,8 @@ export type Command =
   | { readonly at: string; readonly act: Act; readonly waits: boolean }
   /** What a person asks at a fact. */
   | { readonly at: string; readonly why: true }
+  /** What the makers hand over: the source maps in a folder, each to be put below this path. */
+  | { readonly below: string; readonly folder: string }
   | { readonly helps: true }
 
 export type Act = { readonly agent: string; readonly does: string } & Readonly<
@@ -41,6 +43,9 @@ export const HELP = `Reflex: what goes wrong in a product, and the work that com
   reflex back <address> <words>     give a task back, and say why
 
   reflex why <address>              ask why a fact is as it is, for the person you work for
+
+  reflex maps <product> <version> <folder>
+                                    hand over the source maps of a site, without its code
 
 An address is what a text calls a thing by: harbour, harbour/51, harbour/51/errors.
 With - in the place of the words they are read from what is piped in.
@@ -133,6 +138,15 @@ const actOf = (
   }
 }
 
+const mapsOf = (words: readonly string[], reflex: URL): Command | Wrong => {
+  const [product, version, folder, ...more] = words
+  if (product === undefined || version === undefined || folder === undefined || more.length > 0) {
+    return wrong('Say of what: reflex maps harbour 1.0.4 dist.')
+  }
+  const link = linkTo(product, reflex)
+  return 'wrong' in link ? link : { below: `${link.pathname}/maps/${version}/`, folder }
+}
+
 export const Command = {
   of: (args: readonly string[], beside: Beside): Command | Wrong => {
     const parts = partsOf(args)
@@ -143,6 +157,7 @@ export const Command = {
     if (name === undefined || name === 'help' || values.help) return { helps: true }
     const misuse = misused(name, values)
     if (misuse !== null) return misuse
+    if (name === 'maps') return mapsOf(words, beside.reflex)
     if (Object.hasOwn(ACTS, name)) return actOf(name, words, values, beside)
 
     const [address = ''] = words

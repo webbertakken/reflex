@@ -16,10 +16,13 @@ declare global {
   }
 }
 
+/** What the makers do before the site comes out, with this in the environment of the tool. */
+type HandOver = (env: Readonly<Record<string, string>>) => Promise<unknown>
+
 /** The site of a made-up tram company. */
 export const Tram = {
   /** Starts it beside a hosted Reflex that it passes on to. Each of its pages runs this script. */
-  start: async (vocabulary: SiteVocabulary, script = '') => {
+  start: async (vocabulary: SiteVocabulary, script = '', handOver?: HandOver) => {
     const folder = await Reflex.newFolder()
     await Reflex.toldIn(folder, { REFLEX_KEY: 'a key', REFLEX_SITE_KEY: 'a site' })
     const data = await Reflex.newFolder()
@@ -27,6 +30,8 @@ export const Tram = {
     onTestFinished(reflex.stop)
     const [status, why] = await reflex.ask('PUT', '/tram', { body: vocabulary, headers })
     if (status !== 204) throw new Error(why)
+
+    await handOver?.({ REFLEX_URL: reflex.address, REFLEX_KEY: 'a key' })
 
     const clock = { now: Date.now() }
     const logged: Noted[] = []
@@ -97,6 +102,9 @@ export const Tram = {
           events: rows(
             'SELECT category, action, type, person FROM events ORDER BY category, action, type',
           ).map((row) => Object.values(row)),
+          spots: rows('SELECT file, line, version, came FROM spots ORDER BY file').map((row) =>
+            Object.values(row),
+          ),
           problems: rows('SELECT step, words FROM problems ORDER BY number').map((row) =>
             Object.values(row),
           ),

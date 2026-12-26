@@ -707,6 +707,7 @@ __metadata:
     "@reflex/counting": "workspace:*"
     "@reflex/problems": "workspace:*"
     "@reflex/reading": "workspace:*"
+    "@reflex/spots": "workspace:*"
     "@reflex/strangers": "workspace:*"
     valibot: "npm:^1.6.0"
   languageName: unknown

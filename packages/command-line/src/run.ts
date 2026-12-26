@@ -1,4 +1,5 @@
 import { Command, HELP } from './command.ts'
+import { withoutCode } from './source-map.ts'
 
 /** All that the tool has to do with the world. */
 export type Around = {
@@ -8,6 +9,10 @@ export type Around = {
   readonly ask: (request: Request) => Promise<Response>
   /** What is piped in. */
   readonly piped: () => Promise<string>
+  /** The source maps in a folder, each with the packed file that it belongs to. */
+  readonly mapsIn: (
+    folder: string,
+  ) => AsyncIterable<{ readonly file: string; readonly text: string }>
   readonly say: (words: string) => void
   readonly complain: (words: string) => void
   readonly wait: (time: number) => Promise<unknown>
@@ -87,6 +92,32 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     }
   }
 
+  const handOver = async ({ below, folder }: { below: string; folder: string }): Promise<End> => {
+    let count = 0
+    try {
+      for await (const { file, text } of around.mapsIn(folder)) {
+        const body = withoutCode(text)
+        if (body === null) {
+          complain(`${file}.map in ${folder} is no source map.`)
+          return 1
+        }
+        const answer = await ask(`${below}${file}`, { method: 'PUT', body })
+        if (answer === null || answer.status >= 300) return endWith(answer)
+        count += 1
+      }
+    } catch (error) {
+      complain(`${folder} cannot be read: ${String(error)}`)
+      return 1
+    }
+    if (count === 0) {
+      complain(`There is no source map in ${folder}: nothing that ends in .js.map.`)
+      return 1
+    }
+    say(`Reflex has ${count === 1 ? 'one source map' : `${count} source maps`} more.`)
+    return 0
+  }
+
+  if ('below' in command) return handOver(command)
   if ('reads' in command) {
     const answer = await ask(command.reads)
     const isTooSoon = command.waits && answer?.status === NOT_YET
