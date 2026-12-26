@@ -35,10 +35,15 @@ const sinceOf = ({ since, now }: FirstPage, asked: Setting['asked']): Html => {
     return html`<li><a class="bar" href="${address(asked, { since: from })}">Since ${says}</a></li>`
   })
 
+  const { since: chosen, ...rest } = asked
+  const lastLook =
+    chosen !== undefined &&
+    html`<li><a class="bar" href="${address(rest, {})}">Since you last looked</a></li>`
+
   return html`<details class="since">
     <summary class="bar box">${Wording.text(since).replace(/\.$/, '')}</summary>
     <ul>
-      ${earlier}
+      ${lastLook}${earlier}
       <li class="narrow">
         <a class="bar" href="${address(asked, { as: 'text' })}">As an agent reads it</a>
       </li>

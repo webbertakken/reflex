@@ -155,6 +155,25 @@ describe('the page in a browser', () => {
     await page.getByRole('heading', { name: 'Four things need you.' }).waitFor()
   })
 
+  // agent-native.md, 4: "People come and go, the work goes on"
+  it('remembers a look, and none that it takes by itself', async () => {
+    const { page } = await open()
+    const remembered = async () =>
+      (await page.context().cookies()).find(({ name }) => name === 'reflex-looked')?.value
+    const first = await remembered()
+    expect(first).toMatch(/^\d+\.\d+$/)
+
+    const peeked = page.waitForResponse((answer) => answer.request().method() === 'GET')
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    expect((await (await peeked).allHeaders())['set-cookie']).toBeUndefined()
+    expect(await remembered()).toBe(first)
+
+    await page.reload()
+    const again = await remembered()
+    expect(again).not.toBe(first)
+    expect(again?.split('.')[0]).toBe(first?.split('.')[0])
+  })
+
   it.each([
     ['wide and dark', 1440, 'dark'],
     ['wide and light', 1440, 'light'],

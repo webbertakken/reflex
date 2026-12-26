@@ -245,9 +245,10 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: since when this page tells, and the way to anything else.
 - **Words**: "Since yesterday, 23:10", "Find or ask", "As an agent reads it".
-- **Hands**: pressing the moment sets it back: yesterday, a week, a month. `/` finds or asks.
+- **Hands**: pressing the moment sets it back: a day, a week, a month, or to when they last looked. `/` finds or asks.
 - **States**: what came since it opened is counted there, "3 new", and a press lets it in.
   It looks once a minute, and only while somebody can see it (default).
+  That is no look of the person, but letting in what is new is one.
   When Reflex does not answer, that stands there.
 - **Never**: a menu that has to be learned, or a chat box.
 

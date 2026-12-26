@@ -54,7 +54,7 @@ describe('the page of a problem', () => {
   it('tells an agent all that it needs to begin', () => {
     const page = pageOf(
       {
-        hours: hoursOf({ 18: 100, 23: 1 }, { 20: 1.2, 21: 3.6, 23: 2 }),
+        hours: hoursOf({ 18: 100, 22: 2, 23: 1 }, { 22: 2, 20: 1.2, 21: 3.6, 23: 2 }),
         ranOn: [
           { platform: 'ubuntu', version: '24.04', errors: 1180 },
           { platform: 'docker', version: null, errors: 8 },
@@ -73,7 +73,7 @@ describe('the page of a problem', () => {
 - stands: It waits for you.
 - words: no space left on device while unpacking [archive]
 - counted: 188 errors since 03:12, all from 1.0.4.
-- lately: In the last 24 hours 101 errors came, and about 7 that were expected did not.
+- lately: In the last 24 hours 103 errors came, and about 9 that were expected did not.
 - without you: It waits, and about 34 more errors come an hour.
 - choices: repair | only count | later
 
@@ -82,6 +82,7 @@ describe('the page of a problem', () => {
 - 03:00: 100 errors
 - 05:00: about 1 was expected and did not come
 - 06:00: about 4 were expected and did not come
+- 07:00: 2 errors, and about 2 were expected and did not come
 - 08:00: 1 error, and about 2 were expected and did not come
 
 ## What was done

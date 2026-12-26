@@ -23,6 +23,7 @@ import { PageHtml, styleWith, type Setting } from '@reflex/page'
 import type { Reading } from '@reflex/reading'
 import { Decision } from './decision.ts'
 import { LogText } from './log-text.ts'
+import { Looked } from './looked.ts'
 import type { Noted } from './note.ts'
 import { PageQuestion } from './page-question.ts'
 
@@ -150,6 +151,10 @@ const isFromElsewhere = (request: Request, url: URL): boolean => {
 const wantsHtml = (request: Request): boolean =>
   request.headers.get('accept')?.includes('text/html') === true
 
+/** Whether somebody sees the first page by this. The page itself asks for it as well, once a minute. */
+const isLook = (request: Request, path: string): boolean =>
+  path === '/' && request.headers.get('reflex-peeks') === null
+
 /** The page that somebody came from, with what they had asked of it. */
 const cameFrom = (request: Request, url: URL): string => {
   const from = URL.parse(request.headers.get('referer') ?? '')
@@ -231,13 +236,17 @@ export const Door = {
     /** A page for whoever asks for one, or its text, once what was asked of it is understood. */
     const inBothWays = async (
       request: Request,
-      { searchParams }: URL,
+      { searchParams, pathname, protocol }: URL,
       write: (since: number, clock: Clock) => Promise<Written | null>,
     ): Promise<Response> => {
       if (!(await isMaker(request))) return keyless()
 
-      const at = now()
-      const question = PageQuestion.of(searchParams, { now: at, zone })
+      const [at, cookies] = [now(), request.headers.get('cookie')]
+      const question = PageQuestion.of(searchParams, {
+        now: at,
+        zone,
+        since: Looked.since(cookies, at),
+      })
       if ('refused' in question) return say(400, question.refused)
 
       const written = await write(question.read.since, Clock.at(at, question.read.zone))
@@ -250,6 +259,9 @@ export const Door = {
         'content-type': 'text/html; charset=utf-8',
         'content-security-policy': await bounds,
         vary: 'accept',
+        ...(isLook(request, pathname) && {
+          'set-cookie': Looked.now(cookies, at, protocol === 'https:'),
+        }),
       })
     }
 
