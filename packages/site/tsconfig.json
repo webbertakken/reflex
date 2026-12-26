@@ -5,5 +5,5 @@
     "resolveJsonModule": true
   },
   "include": ["src", "page", "rolldown.config.ts", "../*/src"],
-  "exclude": ["**/*.test.ts", "../command-line", "../worker", "../page"]
+  "exclude": ["**/*.test.ts", "../command-line", "../worker", "../page", "../program"]
 }

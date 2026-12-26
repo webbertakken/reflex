@@ -1,6 +1,7 @@
 export { Day } from './day.ts'
 export { Period } from './period.ts'
 export { ProductEvent, type EventList, type EventOf, type OfVisit } from './product-event.ts'
+export { Repository } from './repository.ts'
 export { SharedNumber } from './shared-number.ts'
 export {
   Visitor,

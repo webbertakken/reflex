@@ -88,17 +88,59 @@ First comes all that needs no setup, then what its makers choose.
 
 ## A tool
 
-- There is no package for it yet: it sends [a message](../specs/009-sending/messages.md) by itself.
+1. Build the package with `yarn workspace @reflex/program build`, and install the folder that it makes.
+   It is not on npm yet.
+2. Write one file, `vocabulary.ts`, with the commands from where the tool itself lists them:
 
-1. Ask first at a terminal, as [sending](../specs/009-sending/sending.md) says, and keep to its switch.
-2. Send one message at the end of a run: `POST` to the address of the product at Reflex, with the place `machine`.
-3. Work out the [shared number](../specs/006-counting/counting.md) of the project on the machine itself.
-4. Check: run it with the switch off, and see that nothing is sent.
-   Then run it with Reflex away, and see that it does not wait.
+   ```ts
+   import { ToolVocabulary } from 'reflex-program/tool'
+
+   export const vocabulary = ToolVocabulary.of({ commands: ['build', 'remote add'] })
+   ```
+
+3. Add a test that fails when a command exists and is not listed.
+4. Call it once, before the tool does anything else:
+
+   ```ts
+   import { tellReflex } from 'reflex-program/tool'
+   import { vocabulary } from './vocabulary.ts'
+
+   const reflex = await tellReflex({
+     reflex: 'https://reflex.example/harbour',
+     version: isReleased ? version : null,
+     vocabulary,
+     about: 'https://harbour.example/telemetry',
+   })
+   ```
+
+5. Let the tool's own parser take `--no-telemetry`, or it refuses that word before anybody hears it.
+6. Give it a command that is the switch, which calls `reflex.turn('on')` or `reflex.turn('off')`.
+   That run, and each whose output a script reads, passes `asks: false`.
+7. Call `reflex.error(thrown)` where the tool catches an error to say it in its own way.
+   A tool that catches all of them at the top has one such place.
+8. Call `await reflex.folder(path)` when the tool runs on a part of a repository, such as one package of many.
+9. Check: run it with `REFLEX_TELEMETRY=print`, and read what would be sent.
+   There may be no word of yours in it, no path and no name of the repository.
+10. Check: run it with `REFLEX_TELEMETRY=0`, and with an address where nobody answers.
+    It has to end as fast and with the same exit code.
 
 ## A server
 
-- There is no package for it yet either: it sends messages with the place `server`.
+1. Install the same package as [a tool](#a-tool), and write its vocabulary with the routes from its router:
 
-1. Add up its requests, its events and its errors, and send them together, such as once a minute.
-2. Check: stop Reflex, and see that the server answers as before.
+   ```ts
+   import { ServerVocabulary } from 'reflex-program/server'
+
+   export const vocabulary = ServerVocabulary.of({ routes: ['/orders', '/orders/[order]'] })
+   ```
+
+   With pages of the same product, give it their vocabulary as `beside`, and hand over only the one that comes out.
+
+2. Call `tellReflex` once from `reflex-program/server`, before the server listens, with that and its version.
+3. Call `reflex.error(thrown)` in the one place where its framework hands over an error.
+   Without that call, an answer of 500 is told as an unknown error in its route.
+4. In Bun, or with HTTP/2, call `reflex.answered(path, status)` after each answer.
+5. Check: cause an error in a route with a word of your own in the path, and run it with `REFLEX_TELEMETRY=print`.
+   The route has to be there within a second, and your word nowhere.
+6. Check: stop Reflex, and see that the server answers as before, with a line in its log.
+7. Leave a function that lives for one request alone, such as a Worker: this package is not for it yet.
