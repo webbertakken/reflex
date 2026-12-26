@@ -8,5 +8,5 @@
   "sortImports": {
     "newlinesBetween": false
   },
-  "ignorePatterns": ["AGENTS.md", "plans/**", "**/coverage/**", "**/dist/**"]
+  "ignorePatterns": ["/README.md", "AGENTS.md", "plans/**", "**/coverage/**", "**/dist/**"]
 }
