@@ -21,7 +21,7 @@ A source map tells which line of the makers that was.
   One that comes later explains what is told from then on.
 - A source map holds the source code itself as well.
   The tool takes that out before anything leaves the machine, and Reflex drops it from a map that still has it (default).
-- One map has at most 16 MB, without the source code (default).
+- One map has at most 8 MB, without the source code (default).
 - A site need not show its source maps to anybody else.
 
 ## What Reflex does with it

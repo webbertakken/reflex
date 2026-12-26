@@ -1,0 +1,14 @@
+{
+  "name": "@reflex/spots",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./stack": "./src/stack.ts"
+  },
+  "dependencies": {
+    "@reflex/reading": "workspace:*",
+    "valibot": "^1.6.0"
+  }
+}
