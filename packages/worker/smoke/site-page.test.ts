@@ -172,6 +172,63 @@ describe('what runs in the page of a site', { timeout: 20_000 }, () => {
     expect((await counted()).visits).toMatchObject({ person: 1 })
   })
 
+  it('turns off after what is under way, whose answer would else count the browser again', async () => {
+    const { page, context, site } = await open()
+    const { promise: isHeld, resolve: hold } = Promise.withResolvers<void>()
+    const { promise: isFree, resolve: free } = Promise.withResolvers<void>()
+    await context.route('**/reflex', async (route) => {
+      const response = await route.fetch()
+      if (route.request().method() === 'POST') {
+        hold()
+        await isFree
+      }
+      await route.fulfill({ response })
+    })
+    const visit = page.waitForResponse((one) => one.request().method() === 'POST')
+    await page.clock.runFor(1000)
+    await isHeld
+
+    let isTurned = false
+    const turned = page
+      .evaluate(() => window.tram.turn('off'))
+      .finally(() => {
+        isTurned = true
+      })
+    const waits = () => page.evaluate(async () => (await navigator.locks.query()).pending?.length)
+    await expect.poll(async () => isTurned || (await waits()) === 1).toBe(true)
+    free()
+    await visit
+
+    expect(await turned).toBe(true)
+    const [cookie] = await context.cookies(`${site.address}/reflex`)
+    expect(cookie?.value).toBe('off')
+  })
+
+  it('says that it did not turn off when the browser keeps no cookie', async () => {
+    const { page, context, told } = await open()
+    await told()
+    await context.route('**/reflex', async (route) => {
+      const response = await route.fetch()
+      await context.clearCookies()
+      const { 'set-cookie': _, ...headers } = response.headers()
+      await route.fulfill({ response, headers })
+    })
+
+    expect(await page.evaluate(() => window.tram.turn('off'))).toBe(false)
+    expect(await page.evaluate(() => window.tram.turn('on'))).toBe(true)
+  })
+
+  it('does not say how the switch stands when nobody answers that', async () => {
+    const { page, context, told } = await open()
+    await told()
+    await context.route('**/reflex', (route) => route.fulfill({ status: 500, body: 'off' }))
+
+    expect(
+      await page.evaluate(() => window.tram.isOn().catch((error: unknown) => String(error))),
+    ).toContain('500')
+    expect(await page.evaluate(() => window.tram.turn('off'))).toBe(false)
+  })
+
   it('is never in the way while Reflex is away', async () => {
     const { reflex, page, told, faults } = await open()
     await reflex.stop()

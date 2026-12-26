@@ -85,6 +85,9 @@ How the pages of a site tell Reflex something, without ever talking to it.
 
 - The site's own code calls one function once, `tellReflex`, with its vocabulary and its version.
   It gives back `event`, `error`, and `isOn` and `turn` for the switch.
+- The switch turns after a visit that is under way, for the answer to that would else count the browser again.
+  It asks how it stands afterwards, and says that it did not turn where the browser keeps no cookie.
+- Whether a browser is counted is never guessed: when the small address does not say, neither does the page.
 - The vocabulary is the same that the makers hand to Reflex, so a word that is not in it fails before the site is built.
 - It says whether visitors are counted, or visits alone, so that stands in one place.
 - Nothing is told while a browser only prepares a page that nobody has opened yet.
