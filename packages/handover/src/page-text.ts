@@ -43,11 +43,15 @@ const thingIn = ({ product, number, fact, mark, says, ...thing }: Thing): string
   ]
 }
 
+/** The commands that give what had no room. */
+const whereMoreIs = (more: Wording): string[] =>
+  more.flatMap((part) => (part.is === 'product' ? line('more', `reflex show ${part.text}`) : []))
+
 const partIn = ({ name, things, more }: Part): string[] => [
   `## ${name}`,
   '',
   ...things.flatMap(thingIn),
-  ...(more === null ? [] : [`- ${text(more)}`]),
+  ...(more === null ? [] : [`- ${text(more)}`, ...whereMoreIs(more)]),
   '',
 ]
 
@@ -109,6 +113,9 @@ export const PageText = {
       `# ${text(says)}`,
       '',
       ...silent.flatMap((one) => [text(one), '']),
+      ...(free.tasks.length > 0
+        ? ['Take one with: reflex take <its address> --as <a name of your own>', '']
+        : []),
       ...[
         { name: 'To take', ...free },
         { name: 'In hand', ...inHand },

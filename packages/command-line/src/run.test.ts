@@ -1,0 +1,232 @@
+import { describe, expect, it } from 'vitest'
+import { HELP } from './command.ts'
+import { run, type Around } from './run.ts'
+
+type Answered = readonly [status: number, words: string] | null
+
+/** The tool, with a Reflex that answers this in turn, and null when it is away. */
+const using = (answers: readonly Answered[] = [[200, 'It is so.\n']], env: Around['env'] = {}) => {
+  const [asked, said, complained, waited]: [Request[], string[], string[], number[]] = [
+    [],
+    [],
+    [],
+    [],
+  ]
+  const around: Around = {
+    env,
+    ask: async (request) => {
+      const [status, words] = answers[asked.push(request) - 1] ?? [0, '']
+      if (status === 0) throw new Error('nobody is there')
+      return new Response(words, { status })
+    },
+    piped: async () => '- One of two.\n- The other.\n',
+    say: (words) => said.push(words),
+    complain: (words) => complained.push(words),
+    wait: async (time) => waited.push(time),
+    nameOfItsOwn: () => 'agent-7f3a',
+  }
+  return {
+    asked,
+    said,
+    complained,
+    waited,
+    reflex: (...args: string[]) => run(args, around),
+    /** What was asked last, in one line. */
+    last: async () => {
+      const request = asked.at(-1)
+      return `${request?.method} ${request?.url} ${await request?.text()}`.trim()
+    },
+  }
+}
+
+const at = 'http://localhost:8787'
+const me = { REFLEX_AGENT: 'mender-1' }
+
+// docs/specs/012-command-line/commands.md
+describe('what an agent reads', () => {
+  it.each([
+    [['list'], '/queue'],
+    [['list', 'harbour'], '/harbour/queue'],
+    [['show'], '/'],
+    [['show', 'harbour/51'], '/harbour/51'],
+    [['show', '/harbour/2026-11/used'], '/harbour/2026-11/used'],
+    [['show', `${at}/harbour/logs?level=error`], '/harbour/logs?level=error'],
+    [['find', 'full', 'disk'], '/?find=full+disk'],
+  ])('is by %j the text at %s', async (args, path) => {
+    const tool = using()
+
+    expect(await tool.reflex(...args)).toBe(0)
+    expect(await tool.last()).toBe(`GET ${at}${path}`)
+    expect(tool.asked[0]?.headers.get('accept')).toBe('text/markdown')
+    expect(tool.asked[0]?.headers.get('authorization')).toBeNull()
+    expect(tool.said).toEqual(['It is so.'])
+  })
+
+  it('comes from the Reflex that it is told of, which is shown the key', async () => {
+    const env = { REFLEX_URL: 'https://reflex.example', REFLEX_KEY: 'secret' }
+    const tool = using(undefined, env)
+    await tool.reflex('show', 'harbour')
+
+    expect(await tool.last()).toBe('GET https://reflex.example/harbour')
+    expect(tool.asked[0]?.headers.get('authorization')).toBe('Bearer secret')
+  })
+
+  it('is what the tool can do, when it is asked for nothing', async () => {
+    for (const args of [[], ['help'], ['--help'], ['take', '-h']]) {
+      const tool = using()
+
+      expect(await tool.reflex(...args)).toBe(0)
+      expect(tool.said).toEqual([HELP])
+      expect(tool.asked).toHaveLength(0)
+    }
+  })
+})
+
+describe('what an agent does', () => {
+  it.each([
+    [['alive', 'harbour/51'], '51', '{"agent":"mender-1","does":"alive"}'],
+    [['done', 'harbour/51', '1.0.5'], '51', '{"agent":"mender-1","does":"done","version":"1.0.5"}'],
+    [
+      ['answer', 'harbour/51/errors', 'It', 'grew.'],
+      '51/errors',
+      '{"agent":"mender-1","does":"answer","words":"It grew."}',
+    ],
+    [
+      ['answer', `${at}/harbour/51/errors`, '-'],
+      '51/errors',
+      String.raw`{"agent":"mender-1","does":"answer","words":"- One of two.\n- The other."}`,
+    ],
+    [
+      ['back', 'harbour/51', 'I may not.', '--as', 'mender-2'],
+      '51',
+      '{"agent":"mender-2","does":"give back","why":"I may not."}',
+    ],
+    [
+      ['ask', 'harbour/51', 'Which?', '--choice', 'Ours', '--choice', 'Theirs'],
+      '51',
+      '{"agent":"mender-1","does":"ask","words":"Which?","choices":["Ours","Theirs"],"pick":0}',
+    ],
+  ])('is told by %j', async (args, task, body) => {
+    const tool = using(undefined, me)
+
+    expect(await tool.reflex(...args)).toBe(0)
+    expect(await tool.last()).toBe(`POST ${at}/harbour/queue/${task} ${body}`)
+    expect(tool.said).toEqual(['It is so.'])
+  })
+
+  it('is to take a task, and then it sees all that is known of it', async () => {
+    const tool = using(
+      [
+        [200, 'It is yours.'],
+        [200, '# Downloads fill the disk.\n'],
+      ],
+      me,
+    )
+
+    expect(await tool.reflex('take', 'harbour/51')).toBe(0)
+    expect(tool.said).toEqual(['It is yours.', '', '# Downloads fill the disk.'])
+    expect(await tool.last()).toBe(`GET ${at}/harbour/51`)
+  })
+
+  it('shows nothing of a task that another agent has', async () => {
+    const tool = using([[409, 'Nothing changed: another agent has it.']], me)
+
+    expect(await tool.reflex('take', 'harbour/51')).toBe(1)
+    expect(tool.asked).toHaveLength(1)
+    expect(tool.complained).toEqual(['Nothing changed: another agent has it.'])
+  })
+
+  it('asks why for the person whom it works for, and so without a name', async () => {
+    const tool = using()
+
+    expect(await tool.reflex('why', 'harbour/51/errors')).toBe(0)
+    expect(await tool.last()).toBe(`POST ${at}/harbour/51/errors does=why`)
+  })
+})
+
+describe('waiting for a person to choose', () => {
+  const ask = ['ask', 'harbour/51', 'Which?', '--choice', 'Ours', '--choice', 'Theirs', '--wait']
+
+  it('goes on until somebody did, also when Reflex is away for a while', async () => {
+    const [open, chosen] = [
+      [202, 'Nobody has chosen yet.'],
+      [200, 'Somebody chose "Ours".'],
+    ] as const
+    const tool = using([open, open, null, chosen], me)
+
+    expect(await tool.reflex(...ask)).toBe(0)
+    expect(tool.said).toEqual(['Nobody has chosen yet.', 'Somebody chose "Ours".'])
+    expect(tool.waited).toEqual([15_000, 15_000, 15_000])
+    expect(new Set(await Promise.all(tool.asked.map((one) => one.text()))).size).toBe(1)
+  })
+
+  it('is over at once when somebody had chosen, or when it is refused', async () => {
+    for (const [answer, end] of [
+      [[200, 'Somebody chose "Ours".'], 0],
+      [[409, 'Nothing changed: take it first.'], 1],
+    ] as const) {
+      const tool = using([answer], me)
+
+      expect(await tool.reflex(...ask)).toBe(end)
+      expect(tool.waited).toEqual([])
+    }
+  })
+})
+
+describe('what does not work', () => {
+  it.each([
+    [
+      [401, 'This takes the key of its makers.'],
+      'This takes the key of its makers. Set REFLEX_KEY.',
+    ],
+    [[404, 'There is nothing here.'], 'There is nothing here.'],
+    [null, `No Reflex answers at ${at}. REFLEX_URL says where.`],
+  ] as const)('is told when Reflex answers %j', async (answer, complaint) => {
+    const tool = using([answer])
+
+    expect(await tool.reflex('show')).toBe(1)
+    expect(tool.said).toEqual([])
+    expect(tool.complained).toEqual([complaint])
+  })
+
+  it.each([
+    [['mend'], 'There is no command mend.'],
+    [['toString'], 'There is no command toString.'],
+    [['show', 'harbour', '51'], 'show takes one address.'],
+    [['why'], 'Say at which fact: reflex why harbour/51/errors.'],
+    [['take'], 'Say which task: reflex take harbour/51.'],
+    [['take', 'harbour'], 'harbour is no task: that is one like harbour/51.'],
+    [['take', 'harbour/51', 'now'], 'take takes an address alone.'],
+    [['done', 'harbour/51'], 'done needs its version as well.'],
+    [['done', 'harbour/51', '1.0.5', '--wait'], 'Only ask has --choice and --wait.'],
+    [['alive', 'harbour/51', '--choice', 'Ours'], 'Only ask has --choice and --wait.'],
+    [['show', 'http://'], 'http:// is no address.'],
+    [
+      ['take', 'https://reflex.example/harbour/51'],
+      `https://reflex.example/harbour/51 is of another Reflex than ${at}. Set REFLEX_URL to ask that.`,
+    ],
+    [['show', '--loud'], "Unknown option '--loud'"],
+  ])('is a wrong command: %j', async (args, complaint) => {
+    const tool = using(undefined, me)
+
+    expect(await tool.reflex(...args)).toBe(2)
+    expect(tool.complained).toEqual([expect.stringContaining(complaint)])
+    expect(tool.asked).toHaveLength(0)
+  })
+
+  it('is to take a task without a name, for two of one name would both have it', async () => {
+    const tool = using()
+
+    expect(await tool.reflex('take', 'harbour/51')).toBe(2)
+    expect(tool.complained).toEqual([
+      'Say who you are, for each session has a name of its own. Go on with: --as agent-7f3a',
+    ])
+  })
+
+  it('is an address of Reflex that is none', async () => {
+    const tool = using(undefined, { REFLEX_URL: 'reflex' })
+
+    expect(await tool.reflex('show')).toBe(2)
+    expect(tool.complained).toEqual([`REFLEX_URL has to be an address like ${at}.`])
+  })
+})

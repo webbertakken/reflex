@@ -23,5 +23,6 @@
     "allowUnreachableCode": false,
     "allowUnusedLabels": false
   },
-  "include": ["packages/*/src/**/*.ts", "vitest.config.ts"]
+  "include": ["packages/*/src/**/*.ts", "vitest.config.ts"],
+  "exclude": ["packages/command-line"]
 }

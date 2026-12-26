@@ -31,6 +31,8 @@ describe('the queue, for an agent', () => {
 
     expect(textOf(harbour, tram)).toBe(`# Five tasks can be taken.
 
+Take one with: reflex take <its address> --as <a name of your own>
+
 ## To take
 
 - tram/7, waiting: Downloads run out of disk while they unpack.

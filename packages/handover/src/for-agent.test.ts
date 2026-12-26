@@ -23,7 +23,11 @@ describe('what an agent is told of its task', () => {
   it.each([
     [
       after('repair', take),
-      'harbour/51 is yours. After an hour without a sign of life another agent may take it.',
+      'harbour/51 is yours. After an hour without a sign of life another agent may take it. End it with: reflex done harbour/51 <version>',
+    ],
+    [
+      after('why', take),
+      'harbour/51 is yours. After an hour without a sign of life another agent may take it. End it with: reflex answer harbour/51 <words>',
     ],
     [
       after('repair', take, ask),

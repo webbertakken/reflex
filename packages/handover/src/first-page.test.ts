@@ -187,7 +187,9 @@ Since yesterday, 23:10.
       '1 more needs you at harbour.',
       '1 more goes on without you at harbour.',
     ])
-    expect(PageText.of(page)).toContain('\n- 10 more need you at harbour.\n')
+    expect(PageText.of(page)).toContain(
+      '\n- 10 more need you at harbour.\n  - more: reflex show harbour\n',
+    )
   })
 
   it('says at which products there is more, and only at those', () => {

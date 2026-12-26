@@ -11,13 +11,13 @@
 - They ask why at a fact with one press as well.
   A fact has one why at a time, and can be asked again once that is answered (default).
 - A kind of repair that earned it goes there by itself: [trust](#trust).
-- No agent puts one there (default).
+- No agent puts one there by itself (default).
 - They can take it back until an agent has it, or once that gave no sign for an hour.
 - Whoever listens is told by webhook.
 
 ## Off the queue
 
-- An agent assigns itself a task with the command-line tool.
+- An agent assigns itself a task with [the command-line tool](../012-command-line/commands.md).
 - One agent holds a task at a time.
 - It works wherever it runs, and Reflex knows only what it reports.
 - It can ask a person one question at a time, with two or three choices and its own pick (default).
