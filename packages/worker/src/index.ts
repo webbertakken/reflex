@@ -1,5 +1,6 @@
 import { Door } from './door.ts'
 import type { Env } from './env.ts'
+import { pageFiles } from './files.ts'
 import { note } from './note.ts'
 
 export { Product } from './product.ts'
@@ -27,6 +28,7 @@ export default {
       isListed: (name) => isListed(name, env),
       enlist: (name) => listIn(env).add(name),
       product: (name) => env.PRODUCT.getByName(name),
+      files: pageFiles,
       note,
     })
     return door(request)

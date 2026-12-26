@@ -1,5 +1,7 @@
+import type { Decided } from '@reflex/handover'
 import { Ledger, type LogQuestion } from '@reflex/ledger'
 import { DurableObject } from 'cloudflare:workers'
+import { Decision } from './decision.ts'
 import type { Env } from './env.ts'
 import { note } from './note.ts'
 import { sqlOf } from './sql-of.ts'
@@ -31,6 +33,12 @@ export class Product extends DurableObject<Env> {
 
   logs(asked: LogQuestion) {
     return this.#ledger.kept()?.logs(asked) ?? null
+  }
+
+  /** Does what a person decided. */
+  decide(decided: Decided) {
+    const kept = this.#ledger.kept()
+    return kept && Decision.carryOut(kept, decided, Date.now())
   }
 
   /** What the first page tells of it. Its repairs are judged first, so it tells how they stand now. */

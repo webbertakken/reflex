@@ -1,0 +1,29 @@
+import type { Mark } from '@reflex/handover'
+import { html, type Html } from './html.ts'
+
+const RING = html`<circle cx="8" cy="8" r="6.6" />`
+
+/** A ring that is filled by thirds, from the top on and clockwise. */
+const THIRDS: Readonly<Record<string, Html | null>> = {
+  'proving 1 of 3': html`<path d="M8 8V1.4A6.6 6.6 0 0 1 13.7 11.3Z" />`,
+  'proving 2 of 3': html`<path d="M8 8V1.4A6.6 6.6 0 1 1 2.3 11.3Z" />`,
+}
+
+const INSIDE: Readonly<Record<string, Html | null>> = {
+  ...THIRDS,
+  proven: html`<circle cx="8" cy="8" r="6.6" class="full" />`,
+  failed: html`<path d="M3.4 12.6 12.6 3.4" />`,
+  'needs a person': html`<circle cx="8" cy="8" r="2.2" class="full" />`,
+}
+
+const COLOURS: Readonly<Record<string, string>> = {
+  proven: 'good',
+  failed: 'bad',
+  'needs a person': 'you',
+}
+
+/** How something is known, before the words that say so: parts.md, "The mark". */
+export const markOf = (mark: Mark): Html =>
+  html`<svg class="mark ${COLOURS[mark] ?? ''}" viewBox="0 0 16 16" aria-hidden="true">
+    ${RING}${INSIDE[mark]}
+  </svg>`
