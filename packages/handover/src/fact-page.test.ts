@@ -1,11 +1,13 @@
 import type { FactAt } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { FactPage } from './fact-page.ts'
-import { clock, factNow, whys } from './night.ts'
+import { clock, factNow, now, whys } from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
+const HOUR = 3_600_000
 const month = 2026 * 12 + 10
+const agent = 'finder-1'
 
 type More = Parameters<typeof factNow>[1] & { readonly fact?: FactAt }
 
@@ -176,6 +178,48 @@ describe('what somebody asked at a fact', () => {
     expect(PageText.ofFact(page)).toContain(`- why: Asked 9 hours ago.
 - said: "The cache grew by 2 GB in 1.0.3. It is never emptied." by finder-1, 07:40
 `)
+  })
+
+  it('has what was done, the last one first, and all of what was said with it', () => {
+    const question = { words: 'Since which release?', choices: ['The last', 'All'], pick: 0 }
+    const history = [
+      { at: now - 5 * HOUR, did: { does: 'ask why' } },
+      { at: now - 4 * HOUR, did: { does: 'take', agent } },
+      { at: now - 3 * HOUR, did: { does: 'ask', agent, question } },
+      { at: now - 2 * HOUR, did: { does: 'choose', choice: 1 } },
+      { at: now - HOUR, did: { does: 'answer', agent, words: ' One of two.\n\nThe other. ' } },
+    ] as const
+    const page = pageOf({ why: whys.waiting, history })
+
+    expect(page.done.map((one) => Wording.text(one.says))).toEqual([
+      'finder-1 answered.',
+      'Somebody chose "All".',
+      'finder-1 asked what to do.',
+      'finder-1 took it.',
+      'Somebody asked why.',
+    ])
+    expect(page.done[0]?.said).toBe('One of two.\n\nThe other.')
+    expect(PageText.ofFact(page)).toContain(`## What was done
+
+- 07:40: finder-1 answered.
+  - said: "One of two. The other."
+`)
+  })
+
+  it('says nothing twice that stands above what was done', () => {
+    const { answered } = whys
+    if (answered.task.state !== 'answered') throw new Error('it is not answered')
+    const did = { does: 'answer', agent, words: answered.task.answer } as const
+    const before = { ...did, words: 'Nobody knows.' }
+    const history = [
+      { at: now - 2 * HOUR, did: before },
+      { at: now - HOUR, did },
+    ]
+
+    expect(pageOf({ why: answered, history }).done.map(({ said }) => said)).toEqual([
+      undefined,
+      'Nobody knows.',
+    ])
   })
 
   it('says why an agent gave it back', () => {

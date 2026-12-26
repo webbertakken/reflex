@@ -5,6 +5,7 @@ import { Count } from './count.ts'
 import { Fact } from './fact.ts'
 import { capital, Handover, listed } from './handover.ts'
 import { InHand, type Said } from './in-hand.ts'
+import { Story, type Done } from './story.ts'
 import { Times } from './times.ts'
 import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
@@ -23,6 +24,8 @@ export type FactPage = {
   readonly stands?: Wording
   readonly said?: Said
   readonly choices: readonly Choice[]
+  /** By whom it was asked, taken and answered, once an agent had it. */
+  readonly done: readonly Done[]
 }
 
 const choicesOf = ({ why }: FactNow, now: number): readonly Choice[] => {
@@ -61,7 +64,7 @@ const aboutOf = (now: FactNow, clock: Clock): Wording => {
     : say`Who used it ${by}${within}.`
 }
 
-const ofWhy = (now: FactNow, clock: Clock) => {
+const ofWhy = (now: FactNow, clock: Clock): { readonly stands?: Wording; readonly said?: Said } => {
   const { why } = now
   if (why === null) return {}
 
@@ -73,10 +76,16 @@ const ofWhy = (now: FactNow, clock: Clock) => {
   }
 }
 
+/** What was done, without the words that stand above it already. */
+const doneOf = ({ history }: FactNow, said: Said | undefined, clock: Clock): readonly Done[] =>
+  Story.of(history, clock).map(({ said: words, ...done }) =>
+    words === undefined || words === said?.words ? done : { ...done, said: words },
+  )
+
 export const FactPage = {
   of: (product: string, now: FactNow, clock: Clock): FactPage => {
     const { fact, users, value, why } = now
-    const asking = why && InHand.asking(why.task, clock)
+    const [asking, asked] = [why && InHand.asking(why.task, clock), ofWhy(now, clock)]
     return {
       product,
       address: `${product}/${FactAt.address(fact)}`,
@@ -84,8 +93,9 @@ export const FactPage = {
       says: say`${capital(Fact.says(fact, value, users))}`,
       about: aboutOf(now, clock),
       how: Fact.how(fact.name),
-      ...ofWhy(now, clock),
+      ...asked,
       choices: asking?.choices ?? choicesOf(now, clock.now),
+      done: doneOf(now, asked.said, clock),
     }
   },
 } as const

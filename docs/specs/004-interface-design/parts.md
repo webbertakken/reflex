@@ -178,6 +178,7 @@ A part is designed when each of these is answered, or left out because it does n
   Within what is pressed as a whole it is only a word in bold.
   Asked, it says so until the answer is there: "Asked 9 hours ago. It waits for an agent."
   Then the answer stands there whole, with who said it and when, and what the fact said when that differs from now.
+  Once an agent took it, [what was done](#what-was-done) stands under it, folded until somebody opens it.
 - **Without a why**: what went on, in the line under the first sentence, for each problem in it has facts of its own;
   and how many repairs of a kind held, for that is a question already (default).
 - **Small**: the same, on a sheet from the foot of the screen.
@@ -209,11 +210,13 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## What was done
 
-- **Tells**: how a problem came to stand where it stands. It serves judging, and the next agent.
+- **Tells**: how a problem, or a why, came to stand where it stands. It serves judging, and the next agent.
 - **Words**: who did what, one sentence each: "mender-1 took it.", "Somebody chose "Use the mirror"."
   Reflex knows an agent by its name, and of a person only that it was one.
 - **Looks**: the time at the left in faint ink, the sentence beside it, and what was said under it as a quote.
 - **States**: the last one first; the first error of all stands at the end.
+  At a fact it has every why that an agent ever took there, down to when the first of them was asked.
+  What an agent said is quoted there, unless it stands above it already.
 - **Text**: a line for each, with its time.
 - **Never**: a sign of life, for it tells nothing once the next one came.
 

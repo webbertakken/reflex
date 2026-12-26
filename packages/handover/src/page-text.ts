@@ -6,6 +6,7 @@ import { InHand, type Said } from './in-hand.ts'
 import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
 import type { Head, ProductPage } from './product-page.ts'
+import type { Done } from './story.ts'
 import type { Thing } from './thing.ts'
 import { Wording } from './wording.ts'
 
@@ -53,6 +54,15 @@ const headIn = ({ name, at }: Head): string => (at === undefined ? name : `${nam
 
 const section = (name: string, lines: readonly string[]): readonly string[] =>
   lines.length === 0 ? [] : [`## ${name}`, '', ...lines, '']
+
+const storyIn = (done: readonly Done[]): readonly string[] =>
+  section(
+    'What was done',
+    done.flatMap(({ at, says, said }) => [
+      `- ${at}: ${text(says)}`,
+      ...line('said', said && `"${InHand.onOneLine(said)}"`),
+    ]),
+  )
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
@@ -125,13 +135,7 @@ export const PageText = {
         'By the hour',
         hours.map(({ at, says }) => `- ${at}: ${text(says)}`),
       ),
-      ...section(
-        'What was done',
-        done.flatMap(({ at, says, said }) => [
-          `- ${at}: ${text(says)}`,
-          ...line('said', said && `"${InHand.onOneLine(said)}"`),
-        ]),
-      ),
+      ...storyIn(done),
       ...section('What was asked', whys.flatMap(thingIn)),
       ...section('Where it came', [
         '| Version | Came out | Runs | Errors |',
@@ -149,7 +153,7 @@ export const PageText = {
   },
 
   /** A fact as an agent reads it. */
-  ofFact: ({ address, says, about, how, stands, said, choices }: FactPage): string =>
+  ofFact: ({ address, says, about, how, stands, said, choices, done }: FactPage): string =>
     [
       `# ${text(says)}`,
       '',
@@ -160,5 +164,6 @@ export const PageText = {
       ...(said ? [`- said: ${quote({ ...said, words: InHand.onOneLine(said.words) })}`] : []),
       ...(choices.length === 0 ? [] : [`- choices: ${choicesIn(choices)}`]),
       '',
+      ...storyIn(done),
     ].join('\n'),
 } as const

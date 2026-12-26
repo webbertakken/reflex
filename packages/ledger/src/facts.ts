@@ -2,6 +2,7 @@ import type { Vocabulary } from '@reflex/messages'
 import { Task, type Act } from '@reflex/tasks'
 import { Events } from './events.ts'
 import type { FactAt, FactOfEvent, FactOfProblem, FactOfUse } from './fact-at.ts'
+import { History, type Happening } from './history.ts'
 import { Projects } from './projects.ts'
 import { Rates } from './rates.ts'
 import { Repairs, type Done, type Refused } from './repairs.ts'
@@ -22,6 +23,8 @@ export type FactNow = (
   readonly value: number
   readonly isCounted: boolean
   readonly why: WhyNow | null
+  /** All that was done to it, and to those before it that an agent had. */
+  readonly history: readonly Happening[]
 }
 
 const NOTHING = { by: null, fresh: null, cameBack: null, threeMonths: null }
@@ -88,7 +91,14 @@ export const Facts = {
 
         const { users } = vocabulary
         const by = 'event' in fact ? causesOf(fact, now) : null
-        const said = { users, value, isCounted: counted !== null, by, why }
+        const said = {
+          users,
+          value,
+          isCounted: counted !== null,
+          by,
+          why,
+          history: History.ofFact(sql, fact),
+        }
         return 'problem' in fact
           ? { fact, about: whys.aboutProblem(fact.problem), ...said }
           : { fact, about: null, ...said }

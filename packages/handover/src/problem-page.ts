@@ -76,7 +76,7 @@ export const ProblemPage = {
       thing: Thing.whole({ product, problem }, clock),
       where: say`It goes wrong in the step "${step}", ${PLACES[place]}.`,
       hours: hoursOf(problem, clock),
-      done: Story.of(history, first, clock),
+      done: [...Story.of(history, clock), Story.firstError(first, clock)],
       whys: whys.map((why) => Thing.ofWhy({ product, users, why }, clock)),
       versions: newest.slice(0, MOST_VERSIONS).map((one) => versionIn(one, clock)),
       moreVersions: more > 0 ? say`${Count.of(more, 'version')} came out before those.` : null,

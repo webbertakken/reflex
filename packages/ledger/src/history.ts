@@ -1,10 +1,13 @@
+import { FactAt } from './fact-at.ts'
 import { Column, type Sql } from './sql.ts'
 import { Tasks, type ActKept } from './tasks.ts'
 
-/** What was done about a problem: by a person or an agent, or by Reflex itself. */
+/** What was done about a problem or a why: by a person or an agent, or by Reflex itself. */
 export type Did =
   | ActKept['did']
   | { readonly does: 'put'; readonly byItself: boolean }
+  /** A person asked why a fact is as it is. */
+  | { readonly does: 'ask why' }
   /** A person chose not to have it repaired. */
   | { readonly does: 'only count' }
   /** Its repair was found proven, or an error came in spite of it. */
@@ -38,5 +41,21 @@ export const History = {
 
     // It is only counted for as long as nothing else is done about it.
     return [...ofTasks, ...onlyCounted]
+  },
+
+  /** All that was done to what people asked at a fact, for as far as an agent ever had it. */
+  ofFact: (sql: Sql, fact: FactAt): readonly Happening[] => {
+    const { actsOf } = Tasks.in(sql)
+    return sql
+      .run(
+        `SELECT id, put FROM tasks JOIN whys USING (id)
+        WHERE fact = ? AND EXISTS (SELECT 1 FROM acts WHERE task = id AND act ->> 'does' = 'take')
+        ORDER BY id`,
+        FactAt.address(fact),
+      )
+      .flatMap((row) => [
+        { at: Column.number(row, 'put'), did: { does: 'ask why' } as const },
+        ...actsOf(Column.number(row, 'id')),
+      ])
   },
 } as const

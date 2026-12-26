@@ -288,6 +288,17 @@ describe('a fact', () => {
     for (const summary of summaries) expect(summary).not.toMatch(/<button|<a /)
   })
 
+  it('has what was done folded under it, once an agent had it', () => {
+    const did = { does: 'answer', agent: 'finder-1', words: 'In 1.0.3.\n\nNot before.' } as const
+    const fact = factNow({ problem: 51, name: 'versions' }, { history: [{ at: since, did }] })
+    const html = PageHtml.ofFact(FactPage.of('harbour', fact, clock), { files, asked: {} })
+
+    expect(html).toMatch(/<details>\s*<summary>What was done<\/summary>/)
+    expect(html).toContain('<p>finder-1 answered.</p>')
+    expect(html).toContain('<q>In 1.0.3.\n\nNot before.</q>')
+    expect(drawnOf(whys.waiting)).not.toContain('What was done')
+  })
+
   it('has a page of its own, which says and offers all that its text does', () => {
     const fact = factOf(whys.answered)
     const html = PageHtml.ofFact(fact, { files, asked: { zone: 'UTC' } })
