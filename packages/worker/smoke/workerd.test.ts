@@ -16,6 +16,12 @@ const start = async (data: string, folder?: string) => {
   return reflex
 }
 
+/** The database of the only product in this folder. */
+const onlyProductIn = async (folder: string): Promise<DatabaseSync> => {
+  const files = (await readdir(folder)).filter((file) => /^[\da-f]+\.sqlite$/.test(file))
+  return new DatabaseSync(join(folder, String(files)))
+}
+
 beforeAll(async () => {
   await Reflex.build()
 })
@@ -70,8 +76,7 @@ describe('a Reflex at home', () => {
     expect(ringsIn()).toBeLessThanOrEqual(DAY)
 
     // The same moment 31 days later: the error is that old, and the alarm rings.
-    const files = (await readdir(folder)).filter((file) => /^[\da-f]+\.sqlite$/.test(file))
-    const product = new DatabaseSync(join(folder, String(files)))
+    const product = await onlyProductIn(folder)
     product.exec(`UPDATE errors SET began = began - ${31 * DAY}`)
     product.exec('UPDATE _cf_METADATA SET value = 1 WHERE key = 1')
     alarms.exec('UPDATE _cf_ALARM SET scheduled_time = 1')
@@ -83,6 +88,41 @@ describe('a Reflex at home', () => {
 
     product.open()
     expect(product.prepare('SELECT began FROM errors').all()).toEqual([{ began: 0 }])
+  })
+
+  it('brings the tables of an older one up to date, and refuses those of a newer one', async () => {
+    const data = await Reflex.newFolder()
+    const folder = join(data, 'reflex-Product')
+    const reflex = await start(data)
+    await reflex.ask('PUT', '/harbour', { body: vocabulary })
+    await reflex.ask('POST', '/harbour', { body: visit })
+    await reflex.stop()
+
+    const product = await onlyProductIn(folder)
+    product.exec('DROP TABLE tables; ALTER TABLE tasks DROP COLUMN told')
+    product.close()
+
+    const newer = await start(data)
+    const [status, page] = await newer.ask('GET', '/harbour')
+    await newer.stop()
+    expect([status, page]).toEqual([
+      200,
+      expect.stringContaining('The last message came just now.'),
+    ])
+    expect(newer.said()).toContain('its tables went from number 2 to 4')
+
+    product.open()
+    product.exec('UPDATE tables SET number = 99')
+    product.close()
+
+    const older = await start(data)
+    const answers = [await older.ask('GET', '/harbour'), await older.ask('GET', '/')]
+    await older.stop()
+    expect(answers).toEqual([
+      [500, 'Something broke here. It is written down.'],
+      [200, expect.stringContaining('Harbour did not answer')],
+    ])
+    expect(older.said()).toContain('these tables are number 99, of a newer Reflex')
   })
 })
 

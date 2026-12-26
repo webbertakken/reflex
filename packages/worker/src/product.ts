@@ -28,6 +28,15 @@ export class Product extends DurableObject<Env> {
   /** Whether it is telling somebody of a new task already. */
   #isTelling = false
 
+  constructor(...[ctx, env]: ConstructorParameters<typeof DurableObject<Env>>) {
+    super(ctx, env)
+    const updated = this.#ledger.updated()
+    if (updated === null) return
+
+    const what = `its tables went from number ${updated.from} to ${updated.to}`
+    note({ level: 'info', what, product: this.ctx.id.name ?? '' })
+  }
+
   publish(text: string) {
     return this.#ledger.publish(text, Date.now())
   }

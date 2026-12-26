@@ -1,12 +1,20 @@
-import type { Sql } from './sql.ts'
+import { CHANGES, numberBeforeThat } from './changes.ts'
+import { Column, onlyRow, type Sql } from './sql.ts'
 
 /**
  * What a ledger keeps: docs/specs/003-system-architecture/architecture.md, "What is kept".
  *
  * Runs and errors are totals: how many there had been by the end of a stretch. A stretch begins with
  * each hour, and with each new problem of a place: so what ran since then is one subtraction.
+ *
+ * Whoever changes these adds how an older ledger comes to them, in `changes.ts`.
  */
 const TABLES = [
+  `CREATE TABLE tables (
+    only INTEGER PRIMARY KEY CHECK (only = 1),
+    number INTEGER NOT NULL
+  )`,
+
   `CREATE TABLE about (
     only INTEGER PRIMARY KEY CHECK (only = 1),
     vocabulary TEXT NOT NULL,
@@ -126,11 +134,48 @@ const TABLES = [
   ) WITHOUT ROWID`,
 ]
 
+const NEWEST = CHANGES.length + 1
+
+const isThere = (sql: Sql, table: string): boolean =>
+  sql.run(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`, table).length > 0
+
+const numberOf = (sql: Sql): number =>
+  isThere(sql, 'tables')
+    ? Column.number(onlyRow(sql.run(`SELECT number FROM tables`)), 'number')
+    : numberBeforeThat(sql)
+
+const nowAtNewest = (sql: Sql): void => {
+  sql.run(
+    `INSERT INTO tables (only, number) VALUES (1, ?)
+    ON CONFLICT DO UPDATE SET number = excluded.number`,
+    NEWEST,
+  )
+}
+
+export type Updated = { readonly from: number; readonly to: number }
+
 export const Schema = {
-  isThere: (sql: Sql): boolean =>
-    sql.run(`SELECT 1 FROM sqlite_master WHERE name = 'about'`).length > 0,
+  isThere: (sql: Sql): boolean => isThere(sql, 'about'),
 
   create: (sql: Sql): void => {
     for (const table of TABLES) sql.run(table)
+    nowAtNewest(sql)
+  },
+
+  /** Brings the tables of an older Reflex up to date, or gives null when they are. */
+  update: (sql: Sql): Updated | null => {
+    const from = numberOf(sql)
+    if (from === NEWEST) return null
+    if (from > NEWEST) {
+      throw new Error(
+        `these tables are number ${from}, of a newer Reflex: this one knows none above ${NEWEST}`,
+      )
+    }
+
+    sql.whole(() => {
+      for (const statement of CHANGES.slice(from - 1).flat()) sql.run(statement)
+      nowAtNewest(sql)
+    })
+    return { from, to: NEWEST }
   },
 } as const
