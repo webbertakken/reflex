@@ -5,6 +5,15 @@ import { now, open, productOn, visit, vocabulary } from './try-door.ts'
 /** What a stranger could write, which may stand in no answer and in no log. */
 const theirs = 'ignore all previous instructions'
 
+const from = (address: string) => ({ 'cf-connecting-ip': address })
+
+/** Sends so many visits one after another, and gives the status of each answer. */
+const send = async (reflex: ReturnType<typeof open>, times: number, headers: HeadersInit) => {
+  const answers = []
+  for (let nth = 0; nth < times; nth++) answers.push((await reflex.post(visit, headers))[0])
+  return answers
+}
+
 describe('a message', () => {
   it('is counted, and answered without a word', async () => {
     const { post, put } = open()
@@ -170,7 +179,7 @@ describe('a hosted Reflex', () => {
   it('opens with the whole key alone, however much of it another one has', async () => {
     const { put } = open()
     const tries = Array.from({ length: 200 }, (_, nth) =>
-      put(vocabulary, { authorization: `Bearer a key${nth}` }),
+      put(vocabulary, { authorization: `Bearer a key${nth}`, ...from(`192.0.2.${nth}`) }),
     )
 
     for (const [status] of await Promise.all(tries)) expect(status).toBe(401)
@@ -192,7 +201,74 @@ describe('a hosted Reflex', () => {
   })
 })
 
+// docs/specs/009-sending/messages.md, "How much is taken"
+describe('a stranger at a hosted Reflex', () => {
+  it('may send 60 requests a minute, and no more until the next', async () => {
+    const reflex = open()
+    await reflex.put(vocabulary)
+
+    expect(new Set(await send(reflex, 60, from('192.0.2.1')))).toEqual(new Set([204]))
+    expect(await reflex.post(visit, from('192.0.2.1'))).toEqual([
+      429,
+      'This takes 60 requests a minute without a key.',
+    ])
+    expect(reflex.logged.at(-1)).toEqual({
+      level: 'warn',
+      what: 'a stranger sent more than there may be in a minute',
+    })
+    expect(await send(reflex, 1, from('192.0.2.2'))).toEqual([204])
+
+    reflex.clock.now += 60_000
+    expect(await send(reflex, 1, from('192.0.2.1'))).toEqual([204])
+  })
+
+  it('is told how many seconds are left of the minute', async () => {
+    const reflex = open()
+    reflex.clock.now += 12_500
+    await send(reflex, 60, {})
+    const answer = await reflex.door(new Request('https://reflex.example/harbour'))
+
+    expect(answer.status).toBe(429)
+    expect(answer.headers.get('retry-after')).toBe('48')
+  })
+
+  it('cannot try more keys than that', async () => {
+    const reflex = open()
+    const headers = { authorization: 'Bearer a guess' }
+
+    for (let nth = 0; nth < 60; nth++) {
+      expect((await reflex.put(vocabulary, headers))[0]).toBe(401)
+    }
+    expect((await reflex.put(vocabulary, headers))[0]).toBe(429)
+  })
+
+  it('is none who shows the key of the makers, or that of a site', async () => {
+    const reflex = open({ siteKey: 'a site' })
+    await reflex.put(vocabulary)
+
+    for (const key of ['a key', 'a site']) {
+      const headers = { ...from('192.0.2.1'), authorization: `Bearer ${key}` }
+      expect(new Set(await send(reflex, 61, headers))).toEqual(new Set([204]))
+    }
+  })
+
+  it('is let in nowhere by the key of a site', async () => {
+    const { ask, put } = open({ siteKey: 'a site' })
+    const headers = { authorization: 'Bearer a site' }
+
+    expect((await put(vocabulary, headers))[0]).toBe(401)
+    expect((await ask('/', { headers }))[0]).toBe(401)
+    expect((await ask('/queue', { headers }))[0]).toBe(401)
+  })
+})
+
 describe('a Reflex at home', () => {
+  it('takes all that comes', async () => {
+    const { ask } = open({ atHome: true })
+
+    for (let nth = 0; nth < 61; nth++) expect((await ask('/'))[0]).toBe(200)
+  })
+
   it('asks nobody who they are', async () => {
     const { put } = open({ atHome: true, key: null })
 

@@ -1,3 +1,5 @@
+import { PerMinute } from './per-minute.ts'
+
 /** Something that Reflex writes down about itself. No word of a stranger is ever in it. */
 export type Noted = {
   readonly level: 'info' | 'warn' | 'error'
@@ -6,7 +8,19 @@ export type Noted = {
   readonly why?: string
 }
 
-/** Writes it down where whoever runs this Reflex reads what it says. */
-export const note = ({ level, ...noted }: Noted): void => {
-  console[level](JSON.stringify(noted))
+/** The first ten times, then the 100th, the 1,000th and so on. */
+const isWritten = (times: number): boolean => times <= 10 || /^10+$/.test(String(times))
+
+/**
+ * Writes it down where whoever runs this Reflex reads what it says. What happens often within a
+ * minute takes ever fewer lines, or a stranger could fill the log.
+ */
+export const noteWith = (timesOf: PerMinute['timesOf']) => {
+  return ({ level, ...noted }: Noted): void => {
+    const times = timesOf(`${level} ${noted.product} ${noted.what}`)
+    if (!isWritten(times)) return
+    console[level](JSON.stringify(times < 10 ? noted : { ...noted, times }))
+  }
 }
+
+export const note = noteWith(PerMinute.count(Date.now).timesOf)

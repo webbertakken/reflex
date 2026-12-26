@@ -11,6 +11,8 @@
 - A product is there once its makers handed over its [vocabulary](../009-sending/messages.md#the-vocabulary).
   A message for any other is refused and leaves nothing behind, for anybody can think up a name (default).
 - Reflex writes down what it refuses and why, and never a word or an address of who sent it.
+- When the same happens often within a minute, it writes the first ten times down, then the 100th, the 1,000th and on.
+  Those tell how many times it was by then, so nobody can fill the log, and nothing goes unseen (default).
 
 ## The rules
 
@@ -63,13 +65,16 @@
 - A Reflex that opens the tables of an older one first makes each change since then, in order: all of them or none.
   It writes down from which number to which they went.
 - Nothing that was kept is lost by it, and nobody has to do anything.
-- It leaves the tables of a newer Reflex as they are, and says so: that product does not answer, and every other one does.
+- It leaves the tables of a newer Reflex as they are, and says so.
+  That product does not answer, and every other one does.
 - A change never changes again once it is on `main`, for some tables have had it already.
 
 ## A site passes its messages on
 
 - A site has one small address on its own host, which takes what its pages tell.
 - It works out the words of a visit, leaves out the IP address, and passes the rest on to Reflex.
+- It shows Reflex the key of a site.
+  It takes no more from one address than [Reflex does](../009-sending/messages.md#how-much-is-taken).
 - So Reflex never sees where a visitor is, and a page talks to nobody but its own site.
 - It is one function that runs on any server, called from the site's own code (default).
 
@@ -85,13 +90,14 @@
 
 ## What it is told when it starts
 
-| Name                    | What it holds                                                                      |
-| ----------------------- | ---------------------------------------------------------------------------------- |
-| `AT_HOME`               | `yes` on somebody's own machine                                                    |
-| `REFLEX_KEY`            | what its makers show to a hosted one                                               |
-| `REFLEX_WEBHOOK`        | the address that is told of [each new task](../008-tasks/tasks.md#whoever-listens) |
-| `REFLEX_WEBHOOK_SECRET` | what that is signed with: `whsec_` and 24 to 64 bytes in base64                    |
-| `REFLEX_ADDRESS`        | where people reach this Reflex, for the links in what it tells                     |
+| Name                    | What it holds                                                                             |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `AT_HOME`               | `yes` on somebody's own machine                                                           |
+| `REFLEX_KEY`            | what its makers show to a hosted one                                                      |
+| `REFLEX_SITE_KEY`       | what a site shows that [passes messages on](../009-sending/messages.md#how-much-is-taken) |
+| `REFLEX_WEBHOOK`        | the address that is told of [each new task](../008-tasks/tasks.md#whoever-listens)        |
+| `REFLEX_WEBHOOK_SECRET` | what that is signed with: `whsec_` and 24 to 64 bytes in base64                           |
+| `REFLEX_ADDRESS`        | where people reach this Reflex, for the links in what it tells                            |
 
 - A webhook without its secret or its address tells nothing, and neither does one at home.
   That is written down each time.
