@@ -30,7 +30,7 @@
 - Whoever begins to listen hears of all that waits, with the next new task (default).
 - The address has HTTPS.
 - Only a hosted Reflex tells anybody: at home nothing leaves the machine.
-  Whoever is on that machine asks for the queue instead, which takes a few milliseconds (default).
+  Whoever is on that machine waits with `reflex list --wait` instead (default).
 
 ## Off the queue
 
@@ -54,6 +54,7 @@
   So Reflex never takes what the one did for what the other did.
 - `/queue` lists what is open in all products, and `/harbour/queue` in one of them.
   First what an agent can take: repairs by what waiting costs, and then whys; after that what others have (default).
+  It is a 202 for as long as nothing can be taken.
   It names 20 of each, and counts the rest (default). What an agent has stands there with the name of that agent.
 - A task goes by the address of what it is about: `harbour/51` for a repair, `harbour/51/errors` for a why.
   Its page has a text with all that an agent needs to begin.

@@ -1,4 +1,4 @@
-import { Command, HELP, type Act } from './command.ts'
+import { Command, HELP } from './command.ts'
 
 /** All that the tool has to do with the world. */
 export type Around = {
@@ -19,8 +19,8 @@ const HOME = 'http://localhost:8787'
 
 const BETWEEN_TWO_LOOKS = 15_000
 
-/** The status of an answer to an agent whose question is still open. */
-const NOBODY_CHOSE = 202
+/** The status while there is no choice yet, or nothing to take. */
+const NOT_YET = 202
 
 type Answer = { readonly status: number; readonly words: string }
 
@@ -72,22 +72,27 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
 
   const post = (path: string, body: string) => ask(path, { method: 'POST', body })
 
-  /** Asks the same again until somebody chose, also when Reflex is away for a while. */
-  const waitForChoice = async (path: string, act: Act): Promise<Answer> => {
+  /** Asks the same again until there is something, also when Reflex is away for a while. */
+  const goOn = async (askAgain: () => Promise<Answer | null>): Promise<Answer> => {
     for (;;) {
       await wait(BETWEEN_TWO_LOOKS)
-      const answer = await post(path, JSON.stringify(act))
-      if (answer !== null && answer.status !== NOBODY_CHOSE) return answer
+      const answer = await askAgain()
+      if (answer !== null && answer.status !== NOT_YET) return answer
     }
   }
 
-  if ('reads' in command) return endWith(await ask(command.reads))
+  if ('reads' in command) {
+    const answer = await ask(command.reads)
+    const isTooSoon = command.waits && answer?.status === NOT_YET
+    return endWith(isTooSoon ? await goOn(() => ask(command.reads)) : answer)
+  }
   if ('why' in command) return endWith(await post(command.at, 'does=why'))
 
   const { at, act, waits } = command
-  const answer = await post(at, JSON.stringify(act))
+  const tell = () => post(at, JSON.stringify(act))
+  const answer = await tell()
   const end = endWith(answer)
-  if (waits && answer?.status === NOBODY_CHOSE) return endWith(await waitForChoice(at, act))
+  if (waits && answer?.status === NOT_YET) return endWith(await goOn(tell))
   if (end !== 0 || act.does !== 'take') return end
 
   say('')

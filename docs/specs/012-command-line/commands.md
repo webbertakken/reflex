@@ -22,7 +22,8 @@ It is one file without anything it depends on, and works nothing out: it passes 
 - With `-` in the place of the words it reads them from what is piped in.
 - The first `--choice` is what the agent itself would do.
 - `ask --wait` ends once a person chose. Told again it goes on waiting, for the same question asked twice is one.
-  It asks every 15 seconds, and bears it when Reflex is away for a while (default).
+- `list --wait` ends once something can be taken, and says nothing until then.
+- Both ask every 15 seconds, and bear it when Reflex is away for a while (default).
 
 ## Who it speaks for
 

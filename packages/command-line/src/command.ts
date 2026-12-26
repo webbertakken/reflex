@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util'
 
 /** What Reflex is asked for: the text at a path, or something to be done there. */
 export type Command =
-  | { readonly reads: string }
+  | { readonly reads: string; readonly waits?: boolean }
   /** What an agent does with a task, at the path of that. */
   | { readonly at: string; readonly act: Act; readonly waits: boolean }
   /** What a person asks at a fact. */
@@ -28,7 +28,7 @@ export type Beside = {
 
 export const HELP = `Reflex: what goes wrong in a product, and the work that comes of it.
 
-  reflex list [product]             what is on the queue: first what can be taken
+  reflex list [product] [--wait]    what is on the queue: first what can be taken
   reflex show [address]             the text of a page, or of the first one
   reflex find <words>               the products, problems and events with these words
 
@@ -87,10 +87,18 @@ const partsOf = (args: readonly string[]) => {
   }
 }
 
+type Options = { readonly as?: string; readonly choice?: string[]; readonly wait?: boolean }
+
+/** Why a command has no such option, or null when all is well. */
+const misused = (name: string, { choice, wait }: Options): Wrong | null => {
+  if (choice && name !== 'ask') return wrong('Only ask has --choice.')
+  return wait && name !== 'ask' && name !== 'list' ? wrong('Only ask and list have --wait.') : null
+}
+
 const actOf = (
   name: string,
   [address, ...words]: readonly string[],
-  options: { readonly as?: string; readonly choice?: string[]; readonly wait?: boolean },
+  options: Options,
   { reflex, agent = '', nameOfItsOwn, piped }: Beside,
 ): Command | Wrong => {
   const { does, field } = { does: '', ...ACTS[name] }
@@ -113,9 +121,6 @@ const actOf = (
   }
 
   const choices = options.choice ?? []
-  if (name !== 'ask' && (choices.length > 0 || options.wait)) {
-    return wrong('Only ask has --choice and --wait.')
-  }
   return {
     at: `/${product}/queue/${within}`,
     act: {
@@ -136,6 +141,8 @@ export const Command = {
     const { positionals, values } = parts
     const [name, ...words] = positionals
     if (name === undefined || name === 'help' || values.help) return { helps: true }
+    const misuse = misused(name, values)
+    if (misuse !== null) return misuse
     if (Object.hasOwn(ACTS, name)) return actOf(name, words, values, beside)
 
     const [address = ''] = words
@@ -147,7 +154,10 @@ export const Command = {
     if ('wrong' in link) return link
     const { pathname, search } = link
     if (name === 'show') return { reads: `${pathname}${search}` }
-    if (name === 'list') return { reads: pathname === '/' ? '/queue' : `${pathname}/queue` }
+    if (name === 'list') {
+      const reads = pathname === '/' ? '/queue' : `${pathname}/queue`
+      return { reads, waits: values.wait ?? false }
+    }
     return pathname === '/'
       ? wrong('Say at which fact: reflex why harbour/51/errors.')
       : { at: pathname, why: true }
