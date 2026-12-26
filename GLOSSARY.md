@@ -131,6 +131,15 @@ _Avoid_: verified, pending
 What a person or an agent stated and Reflex did not count.
 _Avoid_: claimed, reported
 
+**Handover**:
+The first page: what needs a person, and what went on while they were away.
+_Avoid_: dashboard, overview
+
+**Kind of repair**:
+What repairs have in common when their errors ask for the same, such as "a picture that is gone".
+Trust is given to a kind, never to an agent.
+_Avoid_: category, repair type
+
 **Queue**:
 Where tasks wait until an agent takes them.
 _Avoid_: actions queue, backlog, inbox

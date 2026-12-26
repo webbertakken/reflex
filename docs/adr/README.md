@@ -11,3 +11,4 @@ Follow the references below only as needed; never upfront.
 - ./0007-a-browser-counts-itself.md - when a visitor or a visit would get a number, or a cookie comes up
 - ./0008-a-reflex-reads-others.md - when one page must show products of more than one Reflex
 - ./0009-errors-that-do-not-come-prove-a-repair.md - when asking whether a repair worked, or who may say so
+- ./0010-trust-is-earned-by-a-kind-of-repair.md - when a task would go onto the queue without a person

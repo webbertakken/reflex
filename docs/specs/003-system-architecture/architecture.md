@@ -19,6 +19,13 @@
 - So two products never share a table, and whoever may see one product sees nothing of another.
 - A Durable Object does one thing at a time, so a task cannot be taken twice.
 
+## A site passes its messages on
+
+- A site has one small address on its own host, which takes what its pages tell.
+- It works out the words of a visit, leaves out the IP address, and passes the rest on to Reflex.
+- So Reflex never sees where a visitor is, and a page talks to nobody but its own site.
+- It is one function that runs on any server, called from the site's own code (default).
+
 ## Linked
 
 - A Reflex can read others and show their products beside its own:

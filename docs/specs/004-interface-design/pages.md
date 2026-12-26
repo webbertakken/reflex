@@ -7,15 +7,20 @@
   [linked](../003-system-architecture/architecture.md#linked).
 - A small house behind its name says that it never leaves.
 
-## What the first page holds, whatever its layout
+## The first page is the handover
 
-1. How many things need this person, and what went on without them.
-2. What to decide: the first is open, the others are one sentence each.
-3. What to check: a repair that did not hold.
-4. What to look at: what was proven, what is being proven, and what an agent has.
-5. Who uses it: every product, with who came back and who came three months in a row, always in the same place.
+1. **The first sentence**: how many things need this person; the line under it counts what went on without them.
+2. **Decide**: the first thing is open, and the others are one sentence each, with their evidence.
+3. **Check**: a repair that did not hold.
+4. **Look**: what was proven, what is being proven, and what an agent has.
+5. **Who uses it**: every product, with who came back and who came three months in a row.
 
-- The layout of the first page is open.
+- They stand in this order from top to bottom, on one page without tabs.
+- Decide and Check have three columns: the product, the words and the evidence.
+- Look and Who uses it stand side by side under them.
+- A part with nothing in it is not there, so the page gets shorter as things go well.
+  Who uses it always stands, in the same order.
+- Deciding one thing opens the next, so all of them can be gone through by key (default).
 
 ## In every state
 
