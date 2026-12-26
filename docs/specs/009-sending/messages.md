@@ -49,6 +49,7 @@ A visit to a site that ran into an error:
   So it still holds the words of every older version that somebody runs, or Reflex refuses what that version tells.
 - It reaches Reflex before the version that speaks it comes out (default).
 - It has at most 1 MB (default).
+- `reflex vocabulary harbour src/vocabulary.ts` hands it over, from JSON or from a module that exports `vocabulary`.
 
 ## What is refused
 

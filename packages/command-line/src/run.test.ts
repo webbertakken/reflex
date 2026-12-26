@@ -38,6 +38,10 @@ const using = (answers: readonly Answered[] = [[200, 'It is so.\n']], env: Aroun
       if (folder === 'gone') throw new Error('no such folder')
       yield* maps[folder] ?? []
     },
+    vocabularyIn: async (file) => {
+      if (file === 'gone.ts') throw new Error('no such file')
+      return file === 'empty.ts' ? undefined : { users: 'visits' }
+    },
     say: (words) => said.push(words),
     complain: (words) => complained.push(words),
     wait: async (time) => waited.push(time),
@@ -349,5 +353,45 @@ describe('what does not work', () => {
 
     expect(await tool.reflex('show')).toBe(2)
     expect(tool.complained).toEqual([`REFLEX_URL has to be an address like ${at}.`])
+  })
+})
+
+// docs/specs/012-command-line/commands.md, "What it can do"
+describe('a vocabulary', () => {
+  it('goes from its file to the product', async () => {
+    const tool = using([[204, '']])
+
+    expect(await tool.reflex('vocabulary', 'harbour', 'words.ts')).toBe(0)
+    expect(await tool.last()).toBe(`PUT ${at}/harbour {"users":"visits"}`)
+    expect(tool.said).toEqual(['Reflex knows what harbour may tell.'])
+  })
+
+  it.each([
+    ['refuses it', [400, 'users has to be there'], 'words.ts', 'users has to be there'],
+    ['is away', null, 'words.ts', 'No Reflex answers'],
+    ['is asked nothing, for the file holds none', null, 'empty.ts', 'has to export a vocabulary'],
+    ['is asked nothing, for there is no file', null, 'gone.ts', 'gone.ts cannot be read'],
+  ] as const)('is not handed over when Reflex %s', async (_, answer, file, why) => {
+    const tool = using([answer])
+
+    expect(await tool.reflex('vocabulary', 'harbour', file)).toBe(1)
+    expect(tool.complained.join('\n')).toContain(why)
+    expect(tool.said).toEqual([])
+  })
+
+  it.each([[[]], [['harbour']], [['harbour', 'a.ts', 'b.ts']]])(
+    'needs a product and a file, and not %j',
+    async (words) => {
+      const tool = using()
+
+      expect(await tool.reflex('vocabulary', ...words)).toBe(2)
+      expect(tool.asked).toEqual([])
+    },
+  )
+
+  it('goes to no other Reflex than the one that is named', async () => {
+    const tool = using()
+
+    expect(await tool.reflex('vocabulary', 'https://reflex.example/harbour', 'words.ts')).toBe(2)
   })
 })
