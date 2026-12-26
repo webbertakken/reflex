@@ -9,6 +9,7 @@ Projects are counted in another way: [counting](counting.md).
 - Nothing that tells it from another browser: [a browser counts itself](../../adr/0007-a-browser-counts-itself.md).
 - They are in a cookie that the site's own server sets, for Safari soon forgets what a page stored:
   [returning visitors](../../research/returning-visitors.md).
+- Whoever looks it up in their browser can read them: `last=2026-12-26&first=2026-10&since=2026-10`.
 
 ## Who turns the dates into words
 
@@ -19,7 +20,10 @@ Projects are counted in another way: [counting](counting.md).
 - No script can read the cookie, and it goes to that address alone (default).
 - It lasts 400 days from the last visit, the longest that Chrome allows (default).
 - One that cannot be read counts as none (default).
-- The switch takes it away, and leaves one that says "off" and nothing else (default).
+- The switch takes the dates away, and leaves "off" and nothing else (default).
+  That lasts 400 days from the last visit as well; switched on again, the next visit is the first (default).
+- How it is written is fixed for good, because a browser whose dates cannot be read is counted as new.
+  `packages/counting/src/visitor-cookie.test.ts` holds one that must always be read.
 
 ## The words
 
