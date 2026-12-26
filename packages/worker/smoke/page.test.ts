@@ -45,6 +45,9 @@ const open = async (options: BrowserContextOptions = {}) => {
 const timeIn = (timeZone: string, at: number) =>
   new Intl.DateTimeFormat('en-GB', { timeZone, timeStyle: 'short' }).format(at)
 
+/** A link shows its page before the script of that runs, and a key that is pressed sooner is lost. */
+const isAt = (page: Page, path: string) => page.waitForURL(`**/${path}`)
+
 const headline = (page: Page) => page.locator('h1').textContent()
 const openThings = (page: Page) =>
   page.locator('.thing:has([open]:not([hidden]))').evaluateAll((all) => all.map(({ id }) => id))
@@ -122,6 +125,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     const { page, faults } = await open()
     await page.getByRole('link', { name: 'harbour', exact: true }).click()
     await page.getByRole('link', { name: 'Three things need you.' }).click()
+    await isAt(page, 'harbour#decide')
     expect(new URL(page.url()).hash).toBe('#decide')
     expect(await openThings(page)).toEqual([])
 
@@ -199,6 +203,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
   it('lets somebody decide on the page of a problem, and tells what was done', async () => {
     const { page, faults } = await open()
     await page.getByRole('link', { name: 'More about it' }).first().click()
+    await isAt(page, 'harbour/1')
     await page.getByRole('heading', { name: 'Downloads run out of disk' }).waitFor()
 
     await page.keyboard.press('2')
