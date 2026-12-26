@@ -1,4 +1,3 @@
-import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
@@ -14,12 +13,6 @@ const start = async (data: string, folder?: string) => {
   const reflex = await Reflex.start(data, folder)
   onTestFinished(reflex.stop)
   return reflex
-}
-
-/** The database of the only product in this folder. */
-const onlyProductIn = async (folder: string): Promise<DatabaseSync> => {
-  const files = (await readdir(folder)).filter((file) => /^[\da-f]+\.sqlite$/.test(file))
-  return new DatabaseSync(join(folder, String(files)))
 }
 
 beforeAll(async () => {
@@ -76,7 +69,7 @@ describe('a Reflex at home', () => {
     expect(ringsIn()).toBeLessThanOrEqual(DAY)
 
     // The same moment 31 days later: the error is that old, and the alarm rings.
-    const product = await onlyProductIn(folder)
+    const product = await Reflex.onlyProductIn(data)
     product.exec(`UPDATE errors SET began = began - ${31 * DAY}`)
     product.exec('UPDATE _cf_METADATA SET value = 1 WHERE key = 1')
     alarms.exec('UPDATE _cf_ALARM SET scheduled_time = 1')
@@ -92,13 +85,12 @@ describe('a Reflex at home', () => {
 
   it('brings the tables of an older one up to date, and refuses those of a newer one', async () => {
     const data = await Reflex.newFolder()
-    const folder = join(data, 'reflex-Product')
     const reflex = await start(data)
     await reflex.ask('PUT', '/harbour', { body: vocabulary })
     await reflex.ask('POST', '/harbour', { body: visit })
     await reflex.stop()
 
-    const product = await onlyProductIn(folder)
+    const product = await Reflex.onlyProductIn(data)
     product.exec('DROP TABLE tables; ALTER TABLE tasks DROP COLUMN told')
     product.close()
 

@@ -76,7 +76,7 @@
 - It shows Reflex the key of a site.
   It takes no more from one address than [Reflex does](../009-sending/messages.md#how-much-is-taken).
 - So Reflex never sees where a visitor is, and a page talks to nobody but its own site.
-- It is one function that runs on any server, called from the site's own code (default).
+- It is one function that runs on any server, called from the site's own code (default): [a site](../009-sending/site.md).
 
 ## Linked
 

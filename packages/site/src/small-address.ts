@@ -1,0 +1,173 @@
+import { Day, VisitorCookie } from '@reflex/counting'
+import { note, sentText, Strangers, type Noted } from '@reflex/strangers'
+import { PageMessage } from './page-message.ts'
+
+/** As much as Reflex takes: docs/specs/009-sending/messages.md, "What is refused". */
+const MOST_BYTES = 64 * 1024
+
+const PATIENCE = 5000
+
+/** A robot that says so. The phones named Cubot are none. */
+const ROBOT = /(?<!cu)bot\b|crawler|spider/i
+
+export type Site = {
+  /** The address of the product at Reflex, such as `https://reflex.example/harbour`. */
+  readonly reflex: string
+  /** `REFLEX_SITE_KEY` of that Reflex. One at home needs none. */
+  readonly key: string | null
+  /** The path at which the site calls this. */
+  readonly path?: string
+}
+
+/** All that is outside of this function. */
+export type Around = {
+  readonly fetch: (request: Request) => Promise<Response>
+  readonly now: () => number
+  readonly strangers: Strangers
+  readonly note: (noted: Noted) => void
+  /** How many milliseconds Reflex has to answer. */
+  readonly patience: number
+}
+
+/** The count is here and not in `of`, for a site may well call that again for each request. */
+const around: Around = {
+  fetch: (request) => fetch(request),
+  now: Date.now,
+  strangers: Strangers.count(Date.now),
+  note,
+  patience: PATIENCE,
+}
+
+const say = (status: number, words = '', headers: Record<string, string> = {}): Response =>
+  new Response(words === '' ? null : words, {
+    status,
+    headers: {
+      'content-type': 'text/plain; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      ...headers,
+    },
+  })
+
+/** Whether the page of another site asks. A browser too old to say so still tells its own host. */
+const isFromElsewhere = ({ headers, url }: Request): boolean => {
+  const from = headers.get('sec-fetch-site')
+  if (from !== null) return from !== 'same-origin' && from !== 'none'
+
+  const origin = headers.get('origin')
+  return origin !== null && URL.parse(origin)?.host !== new URL(url).host
+}
+
+const isRobot = ({ headers }: Request): boolean => ROBOT.test(headers.get('user-agent') ?? '')
+
+/**
+ * The one address of a site that its pages talk to. It works out the words of a visit, and passes
+ * on what it is told to Reflex, but never where that came from: docs/specs/009-sending/site.md.
+ */
+export const SmallAddress = {
+  of: (
+    { reflex, key, path = '/reflex' }: Site,
+    { fetch, now, strangers, note: writeDown, patience }: Around = around,
+  ) => {
+    const cookie = VisitorCookie.at(path)
+
+    const refused = (status: number, what: string, words: string, headers = {}): Response => {
+      writeDown({ level: 'warn', what, ...(status === 400 && { why: words }) })
+      return say(status, words, headers)
+    }
+
+    const notTaken = (why: string): Response => {
+      writeDown({ level: 'error', what: 'Reflex did not take what a page told', why })
+      return say(502, 'Reflex did not take this.')
+    }
+
+    /** Null when Reflex took it, and otherwise what to answer. */
+    const passOn = async (message: object): Promise<Response | null> => {
+      try {
+        const answer = await fetch(
+          new Request(reflex, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              ...(key !== null && { authorization: `Bearer ${key}` }),
+            },
+            body: JSON.stringify(message),
+            redirect: 'manual',
+            signal: AbortSignal.timeout(patience),
+          }),
+        )
+        const words = await answer.text()
+        if (answer.ok) return null
+        if (answer.status === 400) return refused(400, 'what a page told was refused', words)
+        return notTaken(`it answered ${answer.status}`)
+      } catch (error) {
+        return notTaken(String(error))
+      }
+    }
+
+    const post = async (request: Request): Promise<Response> => {
+      const text = await sentText(request, MOST_BYTES)
+      if (text === null) return refused(413, 'a page told too much', 'This takes at most 64 KB.')
+
+      const reading = PageMessage.read(text)
+      if ('refused' in reading) return refused(400, 'what a page told was refused', reading.refused)
+
+      const cookies = request.headers.get('cookie')
+      if (cookie.isOff(cookies)) return say(204, '', { 'set-cookie': cookie.off })
+      if (isRobot(request)) return say(204)
+
+      const { visitor, ...told } = reading.read
+      const isVisitor = visitor === true && told.by === 'person'
+      const at = new Date(now())
+      const visit = isVisitor ? cookie.visit(cookies, at) : null
+
+      const instead = await passOn({
+        place: 'browser',
+        ...told,
+        ...(visit && { visitor: { day: Day.toText(Day.of(at)), tells: visit.tells } }),
+      })
+      return instead ?? say(204, '', visit ? { 'set-cookie': visit.setCookie } : {})
+    }
+
+    const turn = async (request: Request): Promise<Response> => {
+      const to = await sentText(request, MOST_BYTES)
+      if (to === 'off') return say(204, '', { 'set-cookie': cookie.off })
+      if (to !== 'on') return refused(400, 'the switch was refused', 'it has to be on or off')
+
+      // Who is counted already keeps the dates.
+      const isOff = cookie.isOff(request.headers.get('cookie'))
+      return say(204, '', isOff ? { 'set-cookie': cookie.on } : {})
+    }
+
+    const answer = (request: Request, from: string): Response | Promise<Response> => {
+      if (new URL(request.url).pathname !== path) return say(404, 'There is nothing here.')
+
+      const wait = strangers.waitOf(from)
+      if (wait > 0)
+        return refused(
+          429,
+          'one address sent more than there may be in a minute',
+          `This takes ${strangers.mostAMinute} requests a minute.`,
+          { 'retry-after': `${wait}` },
+        )
+      if (isFromElsewhere(request))
+        return refused(403, 'a page of another site asked', 'This is for the pages of this site.')
+
+      if (request.method === 'POST') return post(request)
+      if (request.method === 'PUT') return turn(request)
+      if (request.method === 'GET')
+        return say(200, cookie.isOff(request.headers.get('cookie')) ? 'off' : 'on')
+      return say(405, 'This takes GET, POST and PUT.', { allow: 'GET, POST, PUT' })
+    }
+
+    /** Answers a request that came from this IP address. It never throws. */
+    return async (request: Request, from: string): Promise<Response> => {
+      try {
+        return await answer(request, from)
+      } catch (error) {
+        writeDown({ level: 'error', what: 'something broke', why: String(error) })
+        return say(500, 'Something broke.')
+      }
+    }
+  },
+} as const

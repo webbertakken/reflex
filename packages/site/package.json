@@ -1,0 +1,15 @@
+{
+  "name": "@reflex/site",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@reflex/counting": "workspace:*",
+    "@reflex/reading": "workspace:*",
+    "@reflex/strangers": "workspace:*",
+    "valibot": "^1.6.0"
+  }
+}

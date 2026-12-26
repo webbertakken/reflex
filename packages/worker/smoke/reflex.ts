@@ -1,8 +1,9 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { build } from 'rolldown'
 import config from '../rolldown.config.ts'
 
@@ -24,6 +25,13 @@ export const Reflex = {
   build: () => build({ ...config, cwd: worker }),
 
   newFolder: () => mkdtemp(join(tmpdir(), 'reflex-')),
+
+  /** The database of the only product in this data, once Reflex has stopped. */
+  onlyProductIn: async (data: string): Promise<DatabaseSync> => {
+    const folder = join(data, 'reflex-Product')
+    const files = (await readdir(folder)).filter((file) => /^[\da-f]+\.sqlite$/.test(file))
+    return new DatabaseSync(join(folder, String(files)))
+  },
 
   /** The same Worker in a folder of its own, which is told something else when it starts. */
   toldIn: async (folder: string, vars: Readonly<Record<string, string>>): Promise<void> => {
