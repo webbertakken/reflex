@@ -96,6 +96,7 @@ const TABLES = [
     by_itself INTEGER NOT NULL, -- 1 when its kind of repair had the trust to go without a person
     task TEXT NOT NULL, -- as it stands, in JSON
     proven INTEGER, -- when its repair was found proven
+    expected REAL, -- how many errors were to be expected by then
     failed INTEGER -- when an error came in spite of it
   )`,
   `CREATE INDEX tasks_by_problem ON tasks (problem)`,

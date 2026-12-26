@@ -53,3 +53,13 @@ describe('Proof.runsNeeded', () => {
     expect(Proof.runsNeeded({ errors: 1, runs: 5000 })).toBe(Infinity)
   })
 })
+
+describe('Proof.provenAt', () => {
+  it('is when enough runs are there, if they come as they did since the version came out', () => {
+    expect(Proof.provenAt({ runs: 50, needed: 200, since: 1000 }, 1500)).toBe(3000)
+  })
+
+  it('is never, when no number of runs is enough', () => {
+    expect(Proof.provenAt({ runs: 50, needed: Infinity, since: 1000 }, 1500)).toBeNull()
+  })
+})

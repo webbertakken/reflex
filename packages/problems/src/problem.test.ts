@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Problem, type InVersion } from './problem.ts'
+import { Proof } from './proof.ts'
 
 /** Versions 1.0.0, 1.0.1 and so on, a day after each other, with their errors and runs. */
 const versions = (...counts: [errors: number, runs: number][]): InVersion[] =>
@@ -9,7 +10,10 @@ const versions = (...counts: [errors: number, runs: number][]): InVersion[] =>
     runs,
   }))
 
-const repairedIn = (day: number) => ({ repairedIn: { name: `1.0.${day}`, cameOut: day } })
+const repairedIn = (day: number, foundProven: { expected: number } | null = null) => ({
+  repairedIn: { name: `1.0.${day}`, cameOut: day },
+  foundProven,
+})
 
 describe('Problem.isMadeBy', () => {
   // problems.md, "Whose an error is"
@@ -44,13 +48,34 @@ describe('Problem.standing', () => {
       Problem.standing(repairedIn(1), versions([5, 100], [0, runs])),
     )
 
-    expect(thirds).toEqual([
+    expect(thirds).toMatchObject([
       { state: 'being proven', expected: 0.04, thirds: 0 },
       { state: 'being proven', expected: 1.48, thirds: 0 },
       { state: 'being proven', expected: 1.52, thirds: 1 },
       { state: 'being proven', expected: 3, thirds: 2 },
       { state: 'being proven', expected: 4.44, thirds: 2 },
     ])
+  })
+
+  it('tells how many runs there were since when, and how many it takes', () => {
+    const counts = versions([5, 100], [0, 0], [0, 30], [0, 7])
+
+    expect(Problem.standing(repairedIn(1), counts)).toMatchObject({
+      runs: 37,
+      since: 2,
+      needed: Proof.runsNeeded({ errors: 5, runs: 100 }),
+    })
+  })
+
+  it('stays proven when older versions run on, but not when the error comes back', () => {
+    const found = repairedIn(1, { expected: 4.5 })
+
+    expect(Problem.standing(found, versions([5, 9000], [0, 112]))).toEqual({
+      state: 'proven',
+      expected: 4.5,
+    })
+    expect(Problem.standing(found, versions([5, 100], [0, 900]))).toMatchObject({ expected: 36 })
+    expect(Problem.standing(found, versions([5, 9000], [1, 112]))).toMatchObject({ state: 'back' })
   })
 
   it('is proven once it ran long enough without the error', () => {

@@ -44,47 +44,56 @@ export const Repairs = {
 
       const task = kept?.task
       if (task?.state === 'waiting' || task?.state === 'in hand') return task.state
-      return task?.state === 'repaired' ? { repairedIn: versions.find(place, task.version) } : 'new'
+      if (kept === null || task?.state !== 'repaired') return 'new'
+
+      const { expected } = kept
+      return {
+        repairedIn: versions.find(place, task.version),
+        foundProven: expected === null ? null : { expected },
+      }
     }
 
     const standingOf = (problem: ProblemKept, kept: TaskKept | null): Standing =>
       Problem.standing(handlingOf(problem, kept), problem.versions)
 
-    /** Notes what became of a repair. The trust in its kind follows once, however often it is seen. */
-    const judge = (
-      kept: TaskKept,
-      sentence: KnownSentence | null,
-      verdict: 'proven' | 'failed',
-      now: number,
-    ): void => {
-      if (kept[verdict] !== null) return
-      tasks.judge(kept, verdict, now)
-
+    const follow = (sentence: KnownSentence | null, after: (trust: Trust) => Trust): void => {
       const kind = KnownSentence.kindOfRepair(sentence)
-      if (kind !== null) trusts.keep(kind, Trust[verdict](trusts.of(kind)))
+      if (kind !== null) trusts.keep(kind, after(trusts.of(kind)))
+    }
+
+    /** Notes that a repair does not hold, once, and takes back the trust in its kind. */
+    const fail = (kept: TaskKept, sentence: KnownSentence | null, now: number): void => {
+      if (kept.failed !== null) return
+      tasks.fail(kept, now)
+      follow(sentence, Trust.failed)
     }
 
     /** Judges a repair by all that was counted, when that is enough to judge by. */
     const weigh = (kept: TaskKept, now: number): void => {
       const problem = problems.get(kept.problem)
-      const { state } = standingOf(problem, kept)
+      const standing = standingOf(problem, kept)
 
-      if (state === 'proven') judge(kept, problem.sentence, 'proven', now)
-      if (state === 'back') judge(kept, problem.sentence, 'failed', now)
+      if (standing.state === 'back') fail(kept, problem.sentence, now)
+      if (standing.state === 'proven' && kept.proven === null) {
+        tasks.prove(kept, standing.expected, now)
+        follow(problem.sentence, Trust.proven)
+      }
     }
 
-    const find = (number: number): ProblemNow | null => {
-      const problem = problems.find(number)
-      if (problem === null) return null
-
-      const kept = tasks.current(number)
+    const asItIs = (problem: ProblemKept): ProblemNow => {
+      const kept = tasks.current(problem.number)
       return {
         ...problem,
         standing: standingOf(problem, kept),
         task: kept?.task ?? null,
         wentByItself: kept?.wentByItself ?? false,
-        acts: tasks.acts(number),
+        acts: tasks.acts(problem.number),
       }
+    }
+
+    const find = (number: number): ProblemNow | null => {
+      const problem = problems.find(number)
+      return problem === null ? null : asItIs(problem)
     }
 
     const act = (number: number, does: Act, now: number): { readonly task: Task } | Refused => {
@@ -106,6 +115,10 @@ export const Repairs = {
 
     return {
       find,
+
+      /** A problem that the ledger itself knows of. */
+      get: (number: number): ProblemNow => asItIs(problems.get(number)),
+
       act,
 
       decide: (number: number, decision: Decision, now: number): Done | Refused => {
@@ -154,7 +167,7 @@ export const Repairs = {
 
         const spoke = versions.find(from.place, from.version)
         const repaired = versions.find(from.place, kept.task.version)
-        if (Version.holds(spoke, repaired)) judge(kept, sentence, 'failed', now)
+        if (Version.holds(spoke, repaired)) fail(kept, sentence, now)
       },
 
       /** Judges every repair that waits for its proof. */
