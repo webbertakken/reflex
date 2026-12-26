@@ -36,6 +36,10 @@ How a website comes to tell Reflex something: see what breaks today, choose the 
 
 - A page that says it saw what the vocabulary at Reflex does not have loses all that it told with it.
   So make both lists from one source, and open every page once in step 14.
+- Vercel installs once more for a function, with a Yarn 1 that refuses a repository of a newer one.
+  `"functions": { "api/reflex.ts": { "installCommand": "" } }` in `vercel.json` leaves that out.
+- The switch has three answers: counted, not counted, and not known.
+  Show the last one as a fault with a way to try again, and never as "not counted".
 - A function on Vercel is not packed: a file that it imports needs its ending, as in `./address.js`.
 - What a program types before a page has come to life is lost, so wait for that before believing that nothing was told.
 - A page that is linked to is loaded ahead, so block its pieces before the page with the link opens.
