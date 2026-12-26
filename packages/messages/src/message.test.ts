@@ -56,6 +56,14 @@ describe('a message', () => {
     expect(read(server)).toEqual({ read: { ...server, ...nothing } })
   })
 
+  it('was caused by a person, a pipeline, an agent or a test', () => {
+    const causes = ['person', 'pipeline', 'agent', 'test']
+
+    expect(causes.map((by) => read({ ...run, by }))).toEqual(
+      causes.map((by) => ({ read: { ...run, ...nothing, by } })),
+    )
+  })
+
   it('tells a project by its shared number, its way in and its folders', () => {
     const project = { number: 16_384, way: 'action', folders: [1, 512] }
 
@@ -196,10 +204,10 @@ describe('log lines', () => {
     expect(read({ ...server, logs: [] })).toEqual({ read: { ...server, ...nothing } })
   })
 
-  it('are taken whole at home', () => {
-    expect(readAtHome({ ...server, logs: [line] })).toEqual({
-      read: { ...server, ...nothing, logs: [line] },
-    })
+  it('are taken whole at home, whatever they weigh', () => {
+    const logs = ['error', 'warn', 'info', 'debug'].map((level) => ({ ...line, level }))
+
+    expect(readAtHome({ ...server, logs })).toEqual({ read: { ...server, ...nothing, logs } })
   })
 
   it.each([

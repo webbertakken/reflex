@@ -25,11 +25,14 @@ describe('Vocabulary.read', () => {
     expect(read(whole)).toEqual({ read: whole })
   })
 
-  it('needs nothing but how users are counted, so that a product can begin with its runs', () => {
-    expect(read({ users: 'visits' })).toEqual({
-      read: { users: 'visits', events: {}, steps: [], platforms: [], ways: {}, sentences: [] },
-    })
-  })
+  it.each(['projects', 'visitors', 'visits'])(
+    'needs only how users are counted, as %s',
+    (users) => {
+      expect(read({ users })).toEqual({
+        read: { users, events: {}, steps: [], platforms: [], ways: {}, sentences: [] },
+      })
+    },
+  )
 
   it.each([
     [{ users: 'people' }, 'users has to be projects, visitors or visits'],

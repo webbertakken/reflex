@@ -191,3 +191,24 @@ describe('Visitor.stayed', () => {
     expect(Visitor.stayed({ returning: 0, uniqueBefore: 0 })).toBeNull()
   })
 })
+
+describe('Visitor.words', () => {
+  // visitors.md, "The words": what is not among them is refused in a message.
+  it('are all that a visit can tell', () => {
+    expect(Visitor.words).toEqual([
+      'Day.New',
+      'Day.Returning',
+      'Day.Regained',
+      'Week.New',
+      'Week.Returning',
+      'Week.Regained',
+      'Month.New',
+      'Month.Returning',
+      'Month.Regained',
+      'ThreeMonthsInARow',
+      'After1Month',
+      'After2Months',
+      'After3Months',
+    ])
+  })
+})
