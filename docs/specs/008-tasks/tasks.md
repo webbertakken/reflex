@@ -40,8 +40,10 @@
 - Each known sentence names its kind, such as "a picture that is gone".
   A sentence that names none is a kind of its own (default).
 - Once five repairs of a kind in a row were proven, the page asks whether the next may go without a person.
+  It asks once: after a no it keeps quiet, until one does not hold and five more are proven (default).
 - A yes counts for that kind alone, and for at most 3 tasks a day; a fourth waits for a person.
+  A day is any 24 hours, so no night brings more than three (default).
 - A repair of that kind that does not hold takes the yes back, and the counting begins again (default).
-- A person can take it back at any time (default).
+- A person can take the yes back, or give it after a no, at any time (default).
 - An unknown error has no kind, so it always waits for a person (default).
 - What went by itself stands on the page like everything else, and says that it did.

@@ -129,4 +129,8 @@ describe('KnownSentence.kindOfRepair', () => {
   it('is a kind of its own when the sentence names none', () => {
     expect(KnownSentence.kindOfRepair(imageIsNew)).toBe('[image] is not here yet')
   })
+
+  it('is none for an unknown error, so that one always waits for a person', () => {
+    expect(KnownSentence.kindOfRepair(null)).toBeNull()
+  })
 })
