@@ -6,7 +6,8 @@ A product that runs in several places follows the rules of each: a web app has a
 ## The same everywhere
 
 - **Events** are three words from the product's own list: a category, an action and a type.
-  Reflex refuses an event that is not on that list.
+  Reflex refuses an event that is not on that list, word for word.
+  An action that says it all has no types; then the event is two words (default).
 - **Errors** carry known words only, and become problems and tasks: [problems](../007-problems/problems.md).
 - Every message names the version of the product.
 - Every event tells whether a person, a test or an agent caused it, so that people can be counted apart (default).
