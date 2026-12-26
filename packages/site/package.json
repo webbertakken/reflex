@@ -7,6 +7,9 @@
     ".": "./src/index.ts",
     "./page": "./page/index.ts"
   },
+  "scripts": {
+    "build": "rolldown --config"
+  },
   "dependencies": {
     "@reflex/counting": "workspace:*",
     "@reflex/problems": "workspace:*",
@@ -14,5 +17,9 @@
     "@reflex/spots": "workspace:*",
     "@reflex/strangers": "workspace:*",
     "valibot": "^1.6.0"
+  },
+  "devDependencies": {
+    "rolldown": "^1.5.1",
+    "rolldown-plugin-dts": "^0.31.3"
   }
 }

@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2025", "ESNext.TypedArrays", "DOM", "DOM.Iterable"],
+    "resolveJsonModule": true
+  },
+  "include": ["src", "page", "rolldown.config.ts", "../*/src"],
+  "exclude": ["**/*.test.ts", "../command-line", "../worker", "../page"]
+}
