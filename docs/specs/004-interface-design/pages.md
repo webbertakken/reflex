@@ -12,7 +12,7 @@
 1. **The first sentence**: how many things need this person; the line under it counts what went on without them.
 2. **Decide**: the first thing is open, and the others are one sentence each, with their evidence.
 3. **Check**: a repair that did not hold.
-4. **Look**: what was proven, what is being proven, and what an agent has.
+4. **Look**: what was answered, what was proven, what is being proven, and what an agent has.
 5. **Who uses it**: every product, with who came back and who came three months in a row.
 
 - They stand in this order from top to bottom, on one page without tabs.

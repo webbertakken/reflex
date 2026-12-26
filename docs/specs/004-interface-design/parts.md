@@ -165,12 +165,29 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: a count within a sentence, and that it can be pressed. It serves wondering.
 - **Looks**: blue, with a dotted line under it, and a full one while it is pointed at or in focus.
+- **Address**: a fact of a problem is `product/number/name`, such as `harbour/51/errors`.
+  One of who used a product is `product/month/name`, such as `harbour/2026-11/came-back`.
 - **States**: pressed, it says how it was counted, in place, and offers **Find out why**.
   Within what is pressed as a whole it is only a word in bold.
-  Asked, it says so until the answer is there: "you asked this yesterday".
+  Asked, it says so until the answer is there: "Asked 9 hours ago. It waits for an agent."
+  Then the answer stands there whole, with who said it and when, and what the fact said when that differs from now.
+- **Without a why**: what went on, in the line under the first sentence, for each problem in it has facts of its own;
+  and how many repairs of a kind held, for that is a question already (default).
 - **Small**: the same, on a sheet from the foot of the screen.
-- **Text**: each fact has an address, and `reflex why <address>` asks the same.
+- **Without a script**: the fact leads to its address, a small page that says and offers the same.
+- **Text**: its address gives an agent the same, and `reflex why <address>` asks.
 - **Never**: a number that cannot say where it comes from.
+
+## A why
+
+- **Tells**: what somebody asked at a fact, and what came of it. It serves wondering.
+- **Words**: "Why 188 errors?", with the number that stood there when it was asked, and under it what that is about.
+- **Looks**: a row under Look like that of a problem, with its mark: waiting, in hand, or a ring once an agent answered.
+  When its agent asks something, it stands under Decide after the problems.
+- **States**: an answer stands under Look when it came since this person last looked.
+  The first 280 characters of it stand there, and all of it at the fact.
+- **Text**: a thing like any other, named by the address of its fact.
+- **Never**: an answer in the type of a fact, for Reflex did not count it.
 
 ## The product
 

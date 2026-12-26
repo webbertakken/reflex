@@ -3,6 +3,7 @@ import { Task } from '@reflex/tasks'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import type { FactName } from './fact.ts'
+import { Often } from './often.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
 const HOUR = 3_600_000
@@ -14,13 +15,6 @@ const SILENCE = HOUR
 
 /** Without a sign for so long, the page says that an agent gave none. */
 const NO_SIGN = HOUR / 6
-
-const RATES = [
-  ['an hour', HOUR],
-  ['a day', DAY],
-  ['a week', 7 * DAY],
-  ['a month', 30 * DAY],
-] as const
 
 /** What went on since a person last looked. */
 export type Meanwhile = {
@@ -70,7 +64,7 @@ const you = (text: string): Part => ({ is: 'you', text })
 
 const version = (text: string): Part => ({ is: 'version', text })
 
-const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** What is worked out can round to nothing, where something is known to be there. */
 const atLeastOne = (estimated: number): number => Math.max(1, Math.round(estimated))
@@ -126,7 +120,7 @@ const beingProven = (its: Part, runs: number, provenAt: number | null, clock: Cl
 }
 
 const didNotHold = (its: Part, came: number, expected: number): Wording => {
-  const errors = fact('errors', Count.of(came, 'error'))
+  const errors = fact('after-repair', Count.of(came, 'error'))
   const failed = say`The repair in ${its} did not hold: ${errors} came after it`
   if (expected === 0) return say`${failed}, sooner than expected without it.`
 
@@ -186,14 +180,11 @@ export const Handover = {
     if (thing.waitsFor === 'trust') return say`The next one waits for you.`
 
     const { errors, during } = thing
-    const rate = RATES.find(([, unit]) => (errors * unit) / during >= 1)
-    if (rate === undefined) return say`It waits.`
+    const rate = errors / during
+    if (Often.isHardlyEver(rate)) return say`It waits.`
 
-    const [each, unit] = rate
-    const more = Math.round((errors * unit) / during)
-    const errorsMore = more === 1 ? '1 more error' : `${Count.inDigits(more)} more errors`
-    const come = more === 1 ? 'comes' : 'come'
-    return say`It waits, and ${fact('rate', `about ${errorsMore}`)} ${come} ${each}.`
+    const { count, more, each } = Often.of(rate)
+    return say`It waits, and ${fact('rate', `about ${more}`)} ${count === 1 ? 'comes' : 'come'} ${each}.`
   },
 
   /** Where a repair stands, by the errors that came after it, or did not. */

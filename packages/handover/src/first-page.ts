@@ -1,7 +1,9 @@
-import type { News, ProblemState } from '@reflex/ledger'
+import { Day } from '@reflex/counting'
+import type { News, ProblemState, WhyState } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
-import { Thing, type Found } from './thing.ts'
+import { Months } from './months.ts'
+import { Thing, type Found, type FoundWhy } from './thing.ts'
 import { Usage } from './usage.ts'
 import type { Wording } from './wording.ts'
 
@@ -31,21 +33,35 @@ export type FirstPage = {
   readonly parts: readonly Part[]
   /** The last whole month, such as November. */
   readonly month: string
+  /** The same as its facts are addressed by, such as 2026-11. */
+  readonly monthAt: string
   readonly usage: readonly Usage[]
 }
 
 type Told = { readonly product: string; readonly news: News }
 
-/** Every problem in a state, of all products together, and how many there are. */
-type InState = { readonly all: number; readonly first: readonly Found[] }
+/** Everything in a state, of all products together, and how many there are. */
+type InState<One> = { readonly all: number; readonly first: readonly One[] }
 
 const isTold = (answer: Answer): answer is Told => answer.news !== null
 
-const inState = (told: readonly Told[], state: ProblemState): InState => ({
+const inState = (told: readonly Told[], state: ProblemState): InState<Found> => ({
   all: told.reduce((sum, { news }) => sum + news.problems[state].all, 0),
   first: told.flatMap(({ product, news }) =>
     news.problems[state].first.map((problem) => ({ product, problem })),
   ),
+})
+
+const whysIn = (told: readonly Told[], state: WhyState): InState<FoundWhy> => ({
+  all: told.reduce((sum, { news }) => sum + news.whys[state].all, 0),
+  first: told.flatMap(({ product, news: { users, whys } }) =>
+    whys[state].first.map((why) => ({ product, users, why })),
+  ),
+})
+
+const drawn = <One>({ all, first }: InState<One>, draw: (one: One) => Thing): InState<Thing> => ({
+  all,
+  first: first.map(draw),
 })
 
 const costOf = ({ problem: { rate } }: Found): number => rate.errors / rate.during
@@ -53,14 +69,14 @@ const costOf = ({ problem: { rate } }: Found): number => rate.errors / rate.duri
 const byCost = (one: Found, other: Found): number => costOf(other) - costOf(one)
 
 /** The first of each state, then the second of each, and so on, as many as there is room for. */
-const someOfEach = (states: readonly InState[], most: number): readonly Found[] => {
+const someOfEach = (states: readonly InState<Thing>[], most: number): readonly Thing[] => {
   const longest = Math.max(...states.map(({ first }) => first.length))
   const inRounds = Array.from({ length: longest }, (_, round) =>
     states.flatMap(({ first }) => first.slice(round, round + 1)),
   )
   const chosen = new Set(inRounds.flat().slice(0, most))
 
-  return states.flatMap(({ first }) => first.filter((found) => chosen.has(found)))
+  return states.flatMap(({ first }) => first.filter((thing) => chosen.has(thing)))
 }
 
 const partOf = (name: Part['name'], things: readonly Thing[], all: number): Part[] => {
@@ -69,12 +85,6 @@ const partOf = (name: Part['name'], things: readonly Thing[], all: number): Part
 
   if (all === 0) return []
   return [{ name, things: shown, more: more === 0 ? null : Handover.more(more, name !== 'Look') }]
-}
-
-const monthBefore = (now: number): string => {
-  const date = new Date(now)
-  const last = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - 1)
-  return new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' }).format(last)
 }
 
 /** The handover: what needs a person, and what went on while they were away. */
@@ -89,18 +99,27 @@ export const FirstPage = {
       inState(told, 'asking'),
       inState(told, 'back'),
     ]
-    const goesOn = (['proven', 'repaired', 'in hand', 'waiting'] as const).map((state) =>
-      inState(told, state),
-    )
+    const whys = (state: WhyState) =>
+      drawn(whysIn(told, state), (found) => Thing.ofWhy(found, clock))
+    const goesOn = [
+      whys('answered'),
+      ...(['proven', 'repaired', 'in hand', 'waiting'] as const).map((state) =>
+        drawn(inState(told, state), (found) => Thing.toLookAt(found, clock)),
+      ),
+      whys('in hand'),
+      whys('waiting'),
+    ]
+    const wondering = whys('asking')
     const trusts = told.flatMap(({ product, news }) =>
       news.trusts.map((asked) => Thing.ofTrust(product, asked)),
     )
 
     const toDecide = [...fresh.first, ...asking.first].toSorted(byCost)
-    const decide = fresh.all + asking.all + trusts.length
+    const decide = fresh.all + asking.all + wondering.all + trusts.length
     const goOn = goesOn.reduce((sum, { all }) => sum + all, 0)
     const messages = told.flatMap(({ news: { lastMessage } }) => lastMessage ?? [])
 
+    const lastMonth = Months.of(clock.now) - 1
     const { headline, below } = Handover.opening(
       {
         since,
@@ -125,7 +144,7 @@ export const FirstPage = {
       parts: [
         ...partOf(
           'Decide',
-          [...toDecide.map((found) => Thing.toDecide(found, clock)), ...trusts],
+          [...toDecide.map((found) => Thing.toDecide(found, clock)), ...wondering.first, ...trusts],
           decide,
         ),
         ...partOf(
@@ -133,13 +152,10 @@ export const FirstPage = {
           back.first.toSorted(byCost).map((found) => Thing.toCheck(found, clock)),
           back.all,
         ),
-        ...partOf(
-          'Look',
-          someOfEach(goesOn, MOST.Look).map((found) => Thing.toLookAt(found, clock)),
-          goOn,
-        ),
+        ...partOf('Look', someOfEach(goesOn, MOST.Look), goOn),
       ],
-      month: monthBefore(clock.now),
+      month: Months.name(lastMonth, clock.now),
+      monthAt: Day.monthToText(lastMonth),
       usage: told.map(({ product, news }) => Usage.of(product, news)),
     }
   },

@@ -2,10 +2,10 @@ import { all, first, make } from './dom.ts'
 
 const MINUTE = 60_000
 
-/** The page as it is now at the server, or null when that does not answer. */
-const askAgain = async (): Promise<Document | null> => {
+/** A page as it is now at the server, or null when that does not answer. */
+export const askAgain = async (address = location.href): Promise<Document | null> => {
   try {
-    const answer = await fetch(location.href, { headers: { accept: 'text/html' } })
+    const answer = await fetch(address, { headers: { accept: 'text/html' } })
     if (!answer.ok) return null
     return new DOMParser().parseFromString(await answer.text(), 'text/html')
   } catch {

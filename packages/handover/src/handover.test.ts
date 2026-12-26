@@ -364,7 +364,7 @@ describe('what can be pressed or copied', () => {
     ])
     expect(marks(Handover.repair(back, clock))).toEqual([
       ['version', '1.0.4'],
-      ['errors', '6 errors'],
+      ['after-repair', '6 errors'],
       ['expected', '5'],
     ])
   })

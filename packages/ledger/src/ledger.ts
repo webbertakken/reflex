@@ -2,6 +2,8 @@ import { Day } from '@reflex/counting'
 import { Message, Vocabulary, type Message as Told, type Place } from '@reflex/messages'
 import type { Act, Task } from '@reflex/tasks'
 import { Events, type EventsOfDay } from './events.ts'
+import type { FactAt } from './fact-at.ts'
+import { Facts, type FactNow } from './facts.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
 import { News } from './news.ts'
 import { Problems } from './problems.ts'
@@ -37,6 +39,7 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
   const [logs, news] = [Logs.in(sql), News.in(sql, vocabulary, users)]
+  const facts = Facts.in(sql, vocabulary, users)
   const read = Message.reader(vocabulary, { atHome })
 
   const count = (told: Told, now: number): void => {
@@ -99,6 +102,16 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     /** What an agent or a person does with the task of a problem. */
     act: (number: number, act: Act, now: number): { readonly task: Task } | Refused =>
       sql.whole(() => repairs.act(number, act, now)),
+
+    /** A fact by its address, or null when there is no such fact. */
+    fact: (fact: FactAt, now: number): FactNow | null => facts.at(fact, now),
+
+    /** Lets an agent find out why a fact is as it is. */
+    askWhy: (fact: FactAt, now: number): Done | Refused => sql.whole(() => facts.ask(fact, now)),
+
+    /** What an agent or a person does with what was asked at a fact. */
+    actOnWhy: (fact: FactAt, act: Act, now: number): { readonly task: Task } | Refused =>
+      sql.whole(() => facts.act(fact, act, now)),
 
     /** Notes which repairs are proven by now. The first message of an hour does so as well. */
     settle: (now: number): void => sql.whole(() => repairs.settle(now)),

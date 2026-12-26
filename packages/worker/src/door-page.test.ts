@@ -31,7 +31,12 @@ const withProblem = async () => {
     const outcome = Ledger.open(sql, { atHome: false }).kept()?.act(number, does, now)
     expect(outcome).toHaveProperty('task')
   }
-  return { ...opened, decide, text, act }
+  /** What an agent does with what was asked at the errors of the problem. */
+  const wonder = (does: Act) => {
+    const kept = Ledger.open(sql, { atHome: false }).kept()
+    expect(kept?.actOnWhy({ problem: 1, name: 'errors' }, does, now)).toHaveProperty('task')
+  }
+  return { ...opened, decide, text, act, wonder }
 }
 
 // parts.md, "The text": at the same address, for whoever does not ask for a page in HTML.
@@ -250,5 +255,102 @@ describe('what a person decides', () => {
       says: 'This takes at most 1 KB.',
     })
     expect(await ask('/harbour/1')).toEqual([405, 'This takes what a person decides.'])
+  })
+})
+
+// docs/specs/004-interface-design/parts.md, "A fact"
+describe('a fact at its address', () => {
+  it('is a page for a person and a text for anybody else, for the makers alone', async () => {
+    const { ask, door } = await withProblem()
+    const [status, text] = await ask('/harbour/1/errors', { headers: key })
+    const page = await door(new Request(`${host}/harbour/1/errors`, { headers: person }))
+
+    expect([status, text]).toEqual([
+      200,
+      expect.stringMatching(/^# 1 error\n\n- fact: harbour\/1\/errors\n/),
+    ])
+    expect(await page.text()).toContain('<h1>1 error</h1>')
+    expect(page.headers.get('content-security-policy')).toContain("default-src 'none'")
+    expect(await ask('/harbour/1/errors')).toHaveProperty('0', 401)
+    expect(await ask('/harbour/1/errors?as=pdf', { headers: key })).toHaveProperty('0', 400)
+  })
+
+  it('tells the time as the first page does', async () => {
+    const { ask, decide, wonder } = await withProblem()
+    await decide('/harbour/1/errors', { does: 'why' })
+    wonder({ does: 'take', agent })
+    wonder({ does: 'answer', agent, words: 'It was moved.' })
+
+    const [, text] = await ask('/harbour/1/errors?zone=Asia/Tokyo', { headers: key })
+    expect(text).toContain('- said: "It was moved." by mender-1, 19:00\n')
+  })
+
+  it.each(['/harbour/2/errors', '/harbour/1/used', '/harbour/2027-01/used', '/tram/1/errors'])(
+    'is not there at %s',
+    async (path) => {
+      const { ask, products } = await withProblem()
+
+      expect(await ask(path, { headers: key })).toEqual([404, 'There is nothing here.'])
+      expect([...products.keys()]).toEqual(['harbour'])
+    },
+  )
+
+  it('can be asked after, until somebody takes that back', async () => {
+    const { decide, text, logged } = await withProblem()
+
+    expect(await decide('/harbour/1/errors', { does: 'why' })).toMatchObject({
+      status: 200,
+      says: 'It is on the queue, for the next agent that is free.',
+    })
+    expect(await text()).toContain('- harbour/1/errors, waiting: Why 1 error?')
+    expect(logged).toEqual([{ level: 'info', what: 'a person decided: why', product: 'harbour' }])
+
+    expect(await decide('/harbour/1/errors', { does: 'undo' })).toMatchObject({
+      status: 200,
+      says: 'Nobody looks for it any more.',
+    })
+    expect(await text()).not.toContain('Why 1 error?')
+    expect(await decide('/harbour/1/errors', { does: 'undo' })).toMatchObject({
+      status: 409,
+      says: 'Nothing changed: nobody asked why.',
+    })
+  })
+
+  it('takes the choice that its agent asks for', async () => {
+    const { ask, decide, wonder } = await withProblem()
+    await decide('/harbour/1/errors', { does: 'why' })
+    wonder({ does: 'take', agent })
+    const question = { words: 'Since when?', choices: ['Today', 'Ever'], pick: 0 }
+    wonder({ does: 'ask', agent, question })
+
+    expect(await decide('/harbour/1/errors', { does: 'choose', choice: '1' })).toMatchObject({
+      status: 200,
+      says: 'The agent reads your choice at its next sign.',
+    })
+    const [, text] = await ask('/harbour/1/errors', { headers: key })
+    expect(text).not.toContain('Since when?')
+    expect(text).toContain('- choices: undo')
+  })
+
+  it('takes no other decision than those', async () => {
+    const { decide } = await withProblem()
+
+    expect(await decide('/harbour/1/errors', { does: 'repair' })).toMatchObject({
+      status: 400,
+      says: 'does has to be why, undo or choose',
+    })
+  })
+
+  it('leads a person without a script back to where they asked', async () => {
+    const { decide } = await withProblem()
+    const from = (referer: string) =>
+      decide('/harbour/1/errors', { does: 'why' }, { ...person, referer })
+
+    expect(await from(`${host}/harbour/1/errors?zone=UTC`)).toMatchObject({
+      status: 303,
+      to: '/harbour/1/errors?zone=UTC',
+    })
+    expect(await from(`${host}//elsewhere.example`)).toHaveProperty('to', '/')
+    expect(await from('https://elsewhere.example/harbour/1/errors')).toHaveProperty('to', '/')
   })
 })

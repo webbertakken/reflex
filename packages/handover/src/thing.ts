@@ -1,14 +1,19 @@
-import type { Asking, ProblemInNews } from '@reflex/ledger'
+import {
+  FactAt,
+  type About,
+  type Asking,
+  type News,
+  type ProblemInNews,
+  type WhyInNews,
+} from '@reflex/ledger'
 import { Proof, type Standing } from '@reflex/problems'
-import { Task } from '@reflex/tasks'
 import { Chart } from './chart.ts'
 import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
 import { Handover, type RepairStanding } from './handover.ts'
+import { InHand, type Said } from './in-hand.ts'
+import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
-
-/** How much of what somebody said stands on the page. */
-const LONGEST_SAID = 280
 
 /** How a thing is known, or what it asks, in the word that stands before it. */
 export type Mark =
@@ -20,20 +25,24 @@ export type Mark =
   | 'in hand'
   | 'waiting'
 
-/** A problem on the page, or a kind of repair that asks for trust. What is not there is not told. */
+/** A problem on the page, a kind of repair that asks for trust, or a why. What is not there is not told. */
 export type Thing = {
   readonly product: string
   /** What people and agents call a problem by. A kind of repair has none. */
   readonly number?: number
+  /** Where somebody asked why, as in `51/errors`. */
+  readonly fact?: string
   readonly mark: Mark
   readonly says: Wording
-  /** Where its repair stands. */
+  /** What somebody asked after. */
+  readonly about?: Wording
+  /** Where its repair stands, or the finding out. */
   readonly stands?: Wording
   /** The known words of its errors, unless it says those already. */
   readonly words?: string
   readonly kind?: string
   readonly counted?: Wording
-  readonly said?: { readonly words: string; readonly by: string; readonly at: string }
+  readonly said?: Said
   /** Its errors by the hour. */
   readonly chart?: Chart
   /** How many repairs of its kind held. */
@@ -45,10 +54,10 @@ export type Thing = {
 /** A problem, as its product tells of it. */
 export type Found = { readonly product: string; readonly problem: ProblemInNews }
 
-/** What somebody said, on one line, for a line of its own would look like one of the page. */
-const onOneLine = (said: string): string => {
-  const line = said.replaceAll(/\s+/g, ' ').trim()
-  return line.length > LONGEST_SAID ? `${line.slice(0, LONGEST_SAID)}…` : line
+export type FoundWhy = {
+  readonly product: string
+  readonly users: News['users']
+  readonly why: WhyInNews
 }
 
 const markOf = (standing: Standing): Mark => {
@@ -57,7 +66,7 @@ const markOf = (standing: Standing): Mark => {
   return standing.state === 'proven' || standing.state === 'in hand' ? standing.state : 'waiting'
 }
 
-const about = ({ product, problem }: Found, clock: Clock) => {
+const problemIn = ({ product, problem }: Found, clock: Clock) => {
   const { number, sentence, step } = problem
   const chart = Chart.of(problem, clock)
   return {
@@ -89,25 +98,21 @@ const standsOf = ({ standing, task }: ProblemInNews, clock: Clock): Wording =>
     ? Handover.repair(repairIn(task.version, standing, clock.now), clock)
     : Handover.inHand(task, clock)
 
-/** What a person can take back: a task until an agent has it, and a choice until that heard it. */
-const toTakeBack = (task: Task | null, now: number): Choice | null => {
-  if (task?.state === 'waiting') return Choice.undo
-  if (task?.state !== 'in hand') return null
-  if (task.question?.chosen?.heard === false) return Choice.unchoose
-  return Task.isSilent(task, now) ? Choice.undo : null
-}
+/** What the errors of a problem mean, or nothing for a fact that is about none. */
+export const aboutIn = (about: About): Wording | null =>
+  about && Handover.heading(about.sentence, about.step)
 
 export const Thing = {
   /** Asks whether a problem is to be repaired, or what its agent wants to know. */
   toDecide: (found: Found, clock: Clock): Thing => {
     const { task, rate } = found.problem
-    const asked = task?.state === 'in hand' ? { by: task.agent, question: task.question } : null
+    const asking = task && InHand.asking(task, clock)
     const thing = {
-      ...about(found, clock),
+      ...problemIn(found, clock),
       mark: 'needs a person',
       counted: countedOf(found.problem, clock),
     } as const
-    if (!asked?.question) {
+    if (!asking) {
       return {
         ...thing,
         withoutYou: Handover.withoutYou({ waitsFor: 'a go', ...rate }),
@@ -115,15 +120,44 @@ export const Thing = {
       }
     }
 
-    const { words, choices, pick, at } = asked.question
     return {
       ...thing,
-      said: { words: onOneLine(words), by: onOneLine(asked.by), at: clock.moment(at) },
+      said: InHand.short(asking.said),
       withoutYou: Handover.withoutYou({ waitsFor: 'an answer' }),
-      choices: [
-        ...choices.map((offered, nth) => Choice.offered(onOneLine(offered), nth, nth === pick)),
-        Choice.later,
-      ],
+      choices: [...asking.choices, Choice.later],
+    }
+  },
+
+  /** Tells what somebody asked at a fact, and what came of it. */
+  ofWhy: ({ product, users, why }: FoundWhy, clock: Clock): Thing => {
+    const { fact, task } = why
+    const [about, stands] = [aboutIn(why.about), Why.stands(why, clock)]
+    const thing = {
+      product,
+      ...('problem' in fact ? { number: fact.problem } : {}),
+      fact: FactAt.address(fact),
+      says: Why.asks(why, users, clock),
+      ...(about === null ? {} : { about }),
+    }
+
+    const asking = InHand.asking(task, clock)
+    if (asking !== null) {
+      return {
+        ...thing,
+        mark: 'needs a person',
+        said: InHand.short(asking.said),
+        withoutYou: Handover.withoutYou({ waitsFor: 'an answer' }),
+        choices: [...asking.choices, Choice.later],
+      }
+    }
+
+    const [said, back] = [InHand.said(task, clock), InHand.toTakeBack(task, clock.now)]
+    return {
+      ...thing,
+      mark: task.state === 'answered' ? 'said' : task.state === 'waiting' ? 'waiting' : 'in hand',
+      ...(stands === null ? {} : { stands }),
+      ...(said === null ? {} : { said: InHand.short(said) }),
+      ...(back === null ? {} : { choices: [back] }),
     }
   },
 
@@ -140,7 +174,7 @@ export const Thing = {
 
   /** Tells of a repair that did not hold. */
   toCheck: (found: Found, clock: Clock): Thing => ({
-    ...about(found, clock),
+    ...problemIn(found, clock),
     mark: 'failed',
     stands: standsOf(found.problem, clock),
     withoutYou: Handover.withoutYou({ waitsFor: 'a go', ...found.problem.rate }),
@@ -149,9 +183,9 @@ export const Thing = {
 
   /** Tells of what goes on, or went well, without anybody. */
   toLookAt: (found: Found, clock: Clock): Thing => {
-    const { words: _, ...rest } = about(found, clock)
+    const { words: _, ...rest } = problemIn(found, clock)
     const stands = standsOf(found.problem, clock)
-    const back = toTakeBack(found.problem.task, clock.now)
+    const back = found.problem.task && InHand.toTakeBack(found.problem.task, clock.now)
     return {
       ...rest,
       mark: markOf(found.problem.standing),

@@ -1,11 +1,11 @@
 import { Task, type Act } from '@reflex/tasks'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
+type Kept = { readonly id: number; readonly task: Task }
+
 /** The task of a problem, and what became of its repair. */
-export type TaskKept = {
-  readonly id: number
+export type TaskKept = Kept & {
   readonly problem: number
-  readonly task: Task
   /** Whether it went onto the queue without a person, for its kind of repair was trusted. */
   readonly wentByItself: boolean
   /** When its repair was found proven, and how many errors were to be expected by then. */
@@ -20,11 +20,13 @@ const isTask = (value: object): value is Task => 'asks' in value
 
 const isAct = (value: object): value is Act => 'does' in value
 
+export const taskOf = (row: Row): Task => Column.json(row, 'task', isTask)
+
 /** The task that is told in a row with all the columns of its table. */
 export const taskIn = (row: Row): TaskKept => ({
   id: Column.number(row, 'id'),
+  task: taskOf(row),
   problem: Column.number(row, 'problem'),
-  task: Column.json(row, 'task', isTask),
   wentByItself: Column.number(row, 'by_itself') === 1,
   proven: Column.orNull(row, 'proven'),
   expected: Column.orNull(row, 'expected'),
@@ -37,7 +39,7 @@ const withoutSigns = (task: Task): string =>
     key === 'lastSign' || key === 'heard' ? undefined : value,
   )
 
-/** The tasks that ask for a repair, with all that was done to them. */
+/** What is on the queue or was, with all that was done to it. */
 export const Tasks = {
   in: (sql: Sql) => ({
     put: (problem: number, wentByItself: boolean, now: number): void => {
@@ -64,12 +66,25 @@ export const Tasks = {
       sql
         .run(
           `SELECT * FROM tasks INDEXED BY tasks_to_judge
-          WHERE proven IS NULL AND failed IS NULL AND task ->> 'state' = 'repaired'`,
+          WHERE proven IS NULL AND failed IS NULL AND problem IS NOT NULL
+            AND task ->> 'state' = 'repaired'`,
         )
         .map(taskIn),
 
+    /** Puts the task on the queue that asks why, and gives its number. */
+    putWhy: (now: number): number =>
+      Column.number(
+        onlyRow(
+          sql.run(
+            `INSERT INTO tasks (by_itself, task) VALUES (0, ?) RETURNING id`,
+            JSON.stringify(Task.put('why', now)),
+          ),
+        ),
+        'id',
+      ),
+
     /** Keeps how a task stands after an act, and the act too when it told something new. */
-    done: ({ id, task: before }: TaskKept, act: Act, after: Task, now: number): void => {
+    done: ({ id, task: before }: Kept, act: Act, after: Task, now: number): void => {
       sql.run(`UPDATE tasks SET task = ? WHERE id = ?`, JSON.stringify(after), id)
       if (withoutSigns(before) === withoutSigns(after)) return
 

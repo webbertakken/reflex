@@ -636,6 +636,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@reflex/handover@workspace:packages/handover"
   dependencies:
+    "@reflex/counting": "workspace:*"
     "@reflex/ledger": "workspace:*"
     "@reflex/problems": "workspace:*"
     "@reflex/tasks": "workspace:*"

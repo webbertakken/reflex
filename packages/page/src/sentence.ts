@@ -1,4 +1,4 @@
-import type { FactName, Wording, WordingPart } from '@reflex/handover'
+import { Fact, type FactName, type Wording, type WordingPart } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 
 /** Where the page says how a fact is counted. */
@@ -14,22 +14,26 @@ export const withBlanks = (words: string): Html =>
         : html`<span class="blank"><span class="vh">blank, </span>${part.slice(1, -1)}</span>`,
     )}`
 
-const inHtml = (part: WordingPart, canBePressed: boolean): Html | string => {
+/** Where the facts of a sentence are, as in `/harbour/51`. Null when none of them can be pressed. */
+type Whose = string | null
+
+const inHtml = (part: WordingPart, whose: Whose): Html | string => {
   if (part.is === 'you') return html`<span class="you">${part.text}</span>`
   if (part.is === 'version') return html`<code>${part.text}</code>`
   if (part.is === 'words') return withBlanks(part.text)
+  if (whose === null) return html`<b>${part.text}</b>`
 
-  return canBePressed
-    ? html`<button type="button" class="fact" popovertarget="${howOf(part.fact)}">
+  return Fact.hasAddress(part.fact)
+    ? html`<a class="fact" href="${whose}/${part.fact}">${part.text}</a>`
+    : html`<button type="button" class="fact" popovertarget="${howOf(part.fact)}">
         ${part.text}
       </button>`
-    : html`<b>${part.text}</b>`
 }
 
 export const Sentence = {
   /** A sentence of which each number can be pressed. */
-  of: (wording: Wording): Html => html`${wording.map((part) => inHtml(part, true))}`,
+  of: (wording: Wording, whose = ''): Html => html`${wording.map((part) => inHtml(part, whose))}`,
 
   /** The same sentence inside of something that is pressed as a whole. */
-  plain: (wording: Wording): Html => html`${wording.map((part) => inHtml(part, false))}`,
+  plain: (wording: Wording): Html => html`${wording.map((part) => inHtml(part, null))}`,
 } as const

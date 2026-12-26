@@ -1,4 +1,5 @@
 import { all, first, make, thingOf } from './dom.ts'
+import { answerAgain } from './facts.ts'
 import { countAgain, showAgain } from './fresh.ts'
 
 type Told = { readonly isDone: boolean; readonly says: string }
@@ -80,7 +81,8 @@ const fold = (thing: HTMLElement, form: HTMLFormElement, fields: URLSearchParams
 }
 
 const decide = async (form: HTMLFormElement): Promise<void> => {
-  const thing = thingOf(form)
+  const article = form.closest('article')
+  const thing = article ?? thingOf(form)
   const choices = form.closest('.choices')
   if (thing === null || choices === null || 'waiting' in thing.dataset) return
 
@@ -91,6 +93,7 @@ const decide = async (form: HTMLFormElement): Promise<void> => {
   if (!isDone) return refuse(choices, says)
 
   document.dispatchEvent(new Event('decided'))
+  if (thing === article) return answerAgain(thing, form.action)
   if (thing.matches('.row')) return showAgain()
   fold(thing, form, fields, says)
   return countAgain()

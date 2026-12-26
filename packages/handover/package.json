@@ -8,6 +8,7 @@
     "./night": "./src/night.ts"
   },
   "dependencies": {
+    "@reflex/counting": "workspace:*",
     "@reflex/ledger": "workspace:*",
     "@reflex/problems": "workspace:*",
     "@reflex/tasks": "workspace:*"

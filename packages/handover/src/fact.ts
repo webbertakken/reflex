@@ -1,5 +1,6 @@
-/** What can be asked after: each number of a sentence says what it counts. */
-export type FactName = keyof typeof HOW
+import type { FactAt, FactOfMonth, FactOfProblem, News } from '@reflex/ledger'
+import { Count } from './count.ts'
+import { Often } from './often.ts'
 
 /** How each fact is counted: docs/specs/004-interface-design/parts.md, "A fact". */
 const HOW = {
@@ -16,13 +17,57 @@ const HOW = {
   runs: 'The runs of all versions that have the repair.',
   expected:
     'How many errors these runs would have brought, had they come as often as before the repair.',
+  'after-repair': 'The errors that came from a version that has the repair.',
   held: 'Repairs of this kind that were proven one after the other, with none between them that did not hold.',
   used: 'Counted over the last whole month, in the time of UTC. A project is told by the number that it shares, a visitor by the browser itself.',
-  'came back': 'The share of those of the month before who came again in this one.',
-  'three months': 'Those who came in this month and in each of the two before it.',
+  'came-back': 'The share of those of the month before who came again in this one.',
+  'three-months': 'Those who came in this month and in each of the two before it.',
 } as const
 
+/** What can be pressed: each number of a sentence says what it counts. */
+export type FactName = keyof typeof HOW
+
+/** What can be asked after, for it has an address. */
+type Asked = FactOfProblem['name'] | FactOfMonth['name']
+
+type Who = News['users']
+
+const ONE = { projects: 'project', visitors: 'visitor', visits: 'visit' } as const satisfies Record<
+  Who,
+  string
+>
+
+/** Projects are worked out from the numbers that they share; whoever else is counted. */
+const about = (who: Who): string => (who === 'projects' ? 'about ' : '')
+
+const users = (count: number, who: Who): string =>
+  about(who) + Count.of(Math.round(count), ONE[who])
+
+/** What each says as it stands alone, as in `188 errors`. */
+const SAYS: Readonly<Record<Asked, (value: number, who: Who) => string>> = {
+  errors: (value) => Count.of(value, 'error'),
+  versions: (value) => Count.of(value, 'version'),
+  rate: (value) => {
+    const { more, each } = Often.of(value)
+    return `about ${more} ${each}`
+  },
+  runs: (value) => Count.of(value, 'run'),
+  expected: (value) => Count.of(Math.round(value), 'error'),
+  'after-repair': (value) => Count.of(value, 'error'),
+  used: users,
+  // A share that is worked out can be a little more than all of them.
+  'came-back': (value) => `${Math.round(100 * Math.min(Math.max(value, 0), 1))} %`,
+  'three-months': users,
+}
+
 export const Fact = {
-  how: (name: FactName): string => HOW[name],
   names: Object.keys(HOW).filter((name): name is FactName => name in HOW),
+
+  /** Whether a fact can be asked after. The others only say how they are counted. */
+  hasAddress: (name: FactName): name is Asked => name in SAYS,
+
+  how: (name: FactName): string => HOW[name],
+
+  /** What a fact says, alone. */
+  says: ({ name }: Pick<FactAt, 'name'>, value: number, who: Who): string => SAYS[name](value, who),
 } as const

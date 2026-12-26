@@ -1,5 +1,5 @@
 import type { Decided } from '@reflex/handover'
-import { Ledger, type LogQuestion } from '@reflex/ledger'
+import { Ledger, type FactAt, type LogQuestion } from '@reflex/ledger'
 import { DurableObject } from 'cloudflare:workers'
 import { Decision } from './decision.ts'
 import type { Env } from './env.ts'
@@ -39,6 +39,14 @@ export class Product extends DurableObject<Env> {
   decide(decided: Decided) {
     const kept = this.#ledger.kept()
     return kept && Decision.carryOut(kept, decided, Date.now())
+  }
+
+  /** A fact by its address. Its repairs are judged first, as for the first page. */
+  fact(fact: FactAt) {
+    const now = Date.now()
+    const kept = this.#ledger.kept()
+    kept?.settle(now)
+    return kept?.fact(fact, now) ?? null
   }
 
   /** What the first page tells of it. Its repairs are judged first, so it tells how they stand now. */

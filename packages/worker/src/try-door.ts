@@ -26,6 +26,7 @@ export const productOn = (sql: Sql, atHome: boolean): ProductInside => {
     take: async (text) => ledger.kept()?.take(text, now) ?? null,
     logs: async (asked) => ledger.kept()?.logs(asked) ?? null,
     news: async (since) => ledger.kept()?.news(since, now, 4) ?? null,
+    fact: async (fact) => ledger.kept()?.fact(fact, now) ?? null,
     decide: async (decided) => {
       const kept = ledger.kept()
       return kept && Decision.carryOut(kept, decided, now)
