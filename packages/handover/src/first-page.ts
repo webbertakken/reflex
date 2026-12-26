@@ -22,6 +22,9 @@ export type FirstPage = {
   readonly headline: Wording
   readonly below: Wording
   readonly since: Wording
+  /** From when on this person was away. */
+  readonly away: number
+  readonly now: number
   /** One for each product that did not answer. */
   readonly silent: readonly Wording[]
   /** Only those that have something in them. */
@@ -114,6 +117,8 @@ export const FirstPage = {
       headline,
       below,
       since: Handover.since(since, clock),
+      away: since,
+      now: clock.now,
       silent: answers
         .filter((answer) => !isTold(answer))
         .map(({ product }) => Handover.silent(product)),

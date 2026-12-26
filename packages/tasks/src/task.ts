@@ -197,6 +197,7 @@ const isSameEnd = (task: Ended, act: Act): boolean => {
 /** A piece of work on the queue: docs/specs/008-tasks/tasks.md. */
 export const Task = {
   quietFor,
+  isSilent,
 
   /** Puts a new task on the queue. */
   put: (asks: Task['asks'], now: number): Task => ({ asks, state: 'waiting', since: now }),

@@ -2,7 +2,8 @@ import type { KnownSentence } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
-import { say, type FactName, type Part, type Wording } from './wording.ts'
+import type { FactName } from './fact.ts'
+import { say, type Part, type Wording } from './wording.ts'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -63,7 +64,7 @@ export type RepairStanding = { readonly version: string } & (
   | { readonly state: 'back'; readonly expected: number; readonly came: number }
 )
 
-const fact = (name: FactName, text: string): Part => ({ is: 'fact', text, fact: name })
+export const fact = (name: FactName, text: string): Part => ({ is: 'fact', text, fact: name })
 
 const you = (text: string): Part => ({ is: 'you', text })
 
@@ -226,6 +227,25 @@ export const Handover = {
       ? say`An agent has it, and got an answer ${clock.ago(chosen.at)}.`
       : say`An agent has it, and gave a sign ${clock.ago(lastSign)}.`
   },
+
+  /** How many errors the last day brought, and how many of those to be expected it did not. */
+  lately: (came: number, missed: number): Wording => {
+    const day = 'In the last 24 hours'
+    const errors = fact('errors', Count.of(came, 'error'))
+    if (missed === 0) return say`${day} ${errors} came.`
+
+    const were = missed === 1 ? 'was' : 'were'
+    if (came > 0) {
+      const about = fact('expected', `about ${Count.inDigits(missed)}`)
+      return say`${day} ${errors} came, and ${about} that ${were} expected did not.`
+    }
+    const about = fact('expected', `about ${Count.of(missed, 'error')}`)
+    return say`${day} ${about} ${were} expected, and none came.`
+  },
+
+  /** What stands under a chart: a moment, or a version. */
+  at: (at: number, clock: Clock): Wording => say`${clock.time(at)}`,
+  in: (name: string): Wording => say`${version(name)}`,
 
   /** What a task tells of itself that no person put on the queue. */
   byItself: say`It went onto the queue by itself.`,

@@ -184,7 +184,7 @@ export const Repairs = {
       trusts: (): Asking[] => trusts.asking(),
 
       /** What a person says to that. */
-      trust: (kind: string, said: 'yes' | 'no'): Done | Refused => {
+      trust: (kind: string, said: 'yes' | 'no' | 'undo'): Done | Refused => {
         const outcome = Trust.answer(trusts.of(kind), said)
         if ('refused' in outcome) return outcome
 

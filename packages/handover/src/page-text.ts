@@ -19,9 +19,10 @@ const thingIn = ({ product, number, mark, says, ...thing }: Thing): string[] => 
     ...line('words', thing.words),
     ...line('kind', thing.kind),
     ...line('counted', words(thing.counted)),
+    ...line('lately', words(thing.chart?.says)),
     ...line('said', said),
     ...line('without you', words(thing.withoutYou)),
-    ...line('choices', thing.choices?.join(' | ')),
+    ...line('choices', thing.choices?.map((choice) => choice.name).join(' | ')),
   ]
 }
 
@@ -50,7 +51,7 @@ export const PageText = {
       '| --- | --- | --- | --- |',
       ...usage.map(
         ({ product, by, cameBack, threeMonths }) =>
-          `| ${product} | ${by} | ${cameBack} | ${threeMonths} |`,
+          `| ${[product, ...[by, cameBack, threeMonths].map(text)].join(' | ')} |`,
       ),
       '',
     ].join('\n'),

@@ -1,6 +1,7 @@
 import { Day } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Problem } from '@reflex/problems'
+import { Hours } from './hours.ts'
 import { Problems } from './problems.ts'
 import { Repairs, type Happened, type ProblemNow } from './repairs.ts'
 import { Runs } from './runs.ts'
@@ -29,7 +30,7 @@ export type ProblemState =
 /** How many errors came in how long, the first of all left out: it only starts the clock. */
 export type Rate = { readonly errors: number; readonly during: number }
 
-export type ProblemInNews = ProblemNow & { readonly rate: Rate }
+export type ProblemInNews = ProblemNow & { readonly rate: Rate; readonly hours: Hours }
 
 /** What a product has to tell to somebody who was away since a moment. */
 export type News = Happened & {
@@ -85,6 +86,7 @@ export const News = {
   in: (sql: Sql, vocabulary: Vocabulary, { used }: ReturnType<typeof Users.in>) => {
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { get, happened, trusts } = Repairs.in(sql, vocabulary)
+    const hours = Hours.in(sql)
 
     /** Every problem that is not only counted, and was not proven before this moment. */
     const candidates = (since: number, now: number): Candidate[] =>
@@ -133,7 +135,10 @@ export const News = {
           )
           return {
             all: all.length,
-            first: inOrder.slice(0, most).map(({ number, rate }) => ({ ...get(number), rate })),
+            first: inOrder.slice(0, most).map(({ number, rate }) => {
+              const problem = get(number)
+              return { ...problem, rate, hours: hours.of(problem, problem.task, now) }
+            }),
           }
         }
 

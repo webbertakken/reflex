@@ -1,0 +1,69 @@
+/** What a person decided about a problem, by its number, or about the trust in a kind of repair. */
+export type Decided =
+  | { readonly about: number; readonly does: 'repair' | 'only count' | 'undo' }
+  /** Null takes the choice back. */
+  | { readonly about: number; readonly does: 'choose'; readonly choice: number | null }
+  | { readonly about: 'trust'; readonly does: 'yes' | 'no' | 'undo'; readonly kind: string }
+
+/** What follows from what was decided, in the place where that was asked. */
+const FOLLOWS = {
+  repair: 'It is on the queue, for the next agent that is free.',
+  'only count': 'It is only counted from now on.',
+  yes: 'The next of its kind go without you, at most 3 a day.',
+  no: 'The next of its kind wait for you.',
+  undo: 'It waits for you again.',
+} as const
+
+/** What the door is asked when a person decides: the fields of a form. */
+export type Asked = Readonly<Record<string, string>>
+
+/** Something that a person can do about a thing. */
+export type Choice = {
+  /** Its name in the text. */
+  readonly name: string
+  /** What stands on its button. */
+  readonly says: string
+  /** Null for Later, which asks nothing of anybody. */
+  readonly asks: Asked | null
+  /** Whether the agent that asks would choose this itself. */
+  readonly isPick: boolean
+}
+
+const choice = (name: string, says: string, asks: Asked | null): Choice => ({
+  name,
+  says,
+  asks,
+  isPick: false,
+})
+
+export const Choice = {
+  follows: (decided: Decided): string => {
+    if (decided.does !== 'choose') return FOLLOWS[decided.does]
+    return decided.choice === null
+      ? 'The question is open again.'
+      : 'The agent reads your choice at its next sign.'
+  },
+
+  repair: choice('repair', 'Let an agent repair it', { does: 'repair' }),
+  onlyCount: choice('only count', 'Only count it', { does: 'only count' }),
+  later: choice('later', 'Later', null),
+
+  /** Takes a problem off the queue again. */
+  undo: choice('undo', 'Take it back', { does: 'undo' }),
+  /** Takes the answer to an agent back. */
+  unchoose: choice('undo', 'Take your choice back', { does: 'choose', choice: '' }),
+
+  /** One of those that an agent offers, counted from 0. */
+  offered: (words: string, nth: number, isPick: boolean): Choice => ({
+    name: isPick ? `${words} (its own pick)` : words,
+    says: words,
+    asks: { does: 'choose', choice: String(nth) },
+    isPick,
+  }),
+
+  /** The answers to whether the next repair of a kind may go without a person. */
+  trust: (kind: string): readonly Choice[] => [
+    choice('yes, at most 3 a day', 'Yes, at most 3 a day', { does: 'yes', kind }),
+    choice('no', 'No, ask me each time', { does: 'no', kind }),
+  ],
+} as const
