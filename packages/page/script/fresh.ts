@@ -1,12 +1,9 @@
+import { askedSince } from './decisions.ts'
 import { all, first, make } from './dom.ts'
 
 const MINUTE = 60_000
 
-/** A page as it is now at the server, or null when that does not answer. */
-export const askAgain = async (
-  address = location.href,
-  { isLook = false } = {},
-): Promise<Document | null> => {
+const ask = async (address: string, isLook: boolean): Promise<Document | null> => {
   try {
     const answer = await fetch(address, {
       headers: { accept: 'text/html', ...(isLook ? {} : { 'reflex-peeks': 'yes' }) },
@@ -17,6 +14,12 @@ export const askAgain = async (
     return null
   }
 }
+
+/** A page as it is now at the server, or null when that does not answer. */
+export const askAgain = (
+  address = location.href,
+  { isLook = false } = {},
+): Promise<Document | null> => askedSince(() => ask(address, isLook))
 
 /** Every thing, with where it stands and how it is known: when that changes, it is new. */
 const standingIn = (page: Document): string[] =>

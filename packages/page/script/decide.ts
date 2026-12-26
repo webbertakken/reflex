@@ -1,10 +1,11 @@
+import { decided } from './decisions.ts'
 import { all, first, make, thingOf } from './dom.ts'
 import { answerAgain } from './facts.ts'
 import { countAgain, showAgain } from './fresh.ts'
 
 type Told = { readonly isDone: boolean; readonly says: string }
 
-const tell = async (address: string, fields: URLSearchParams): Promise<Told> => {
+const post = async (address: string, fields: URLSearchParams): Promise<Told> => {
   try {
     const answer = await fetch(address, { method: 'POST', body: fields })
     return { isDone: answer.ok, says: await answer.text() }
@@ -12,6 +13,9 @@ const tell = async (address: string, fields: URLSearchParams): Promise<Told> => 
     return { isDone: false, says: 'Reflex does not answer. Try it again.' }
   }
 }
+
+const tell = (address: string, fields: URLSearchParams): Promise<Told> =>
+  decided(post(address, fields))
 
 const fieldsOf = (form: HTMLFormElement): URLSearchParams => {
   const fields = new URLSearchParams()
@@ -80,21 +84,31 @@ const fold = (thing: HTMLElement, form: HTMLFormElement, fields: URLSearchParams
   })
 }
 
+/** Takes no other choice of a thing while one is under way. A button that says so keeps its focus. */
+const wait = (thing: HTMLElement, isWaiting: boolean): void => {
+  if (isWaiting) thing.dataset['waiting'] = ''
+  else delete thing.dataset['waiting']
+  for (const choice of all('.choice', thing)) choice.ariaDisabled = isWaiting ? 'true' : null
+}
+
 const decide = async (form: HTMLFormElement): Promise<void> => {
   const article = form.closest('article')
   const thing = article ?? thingOf(form)
   const choices = form.closest('.choices')
   if (thing === null || choices === null || 'waiting' in thing.dataset) return
 
-  thing.dataset['waiting'] = ''
+  wait(thing, true)
   const fields = fieldsOf(form)
   const { isDone, says } = await tell(form.action, fields)
-  delete thing.dataset['waiting']
-  if (!isDone) return refuse(choices, says)
+  if (!isDone) {
+    wait(thing, false)
+    return refuse(choices, says)
+  }
 
   document.dispatchEvent(new Event('decided'))
   if (thing === article) return answerAgain(thing, form.action)
   if (thing.matches('.row')) return showAgain()
+  wait(thing, false)
   fold(thing, form, fields, says)
   return countAgain()
 }
