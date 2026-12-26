@@ -147,8 +147,8 @@ describe('log lines', () => {
     const answers = [message, { ...message, logs }].map((sent) => take(JSON.stringify(sent), now))
 
     expect(answers).toEqual([
-      { counted: true, toForget: false },
-      { counted: true, toForget: true },
+      { counted: true, toForget: false, toTell: false },
+      { counted: true, toForget: true, toTell: false },
     ])
   })
 

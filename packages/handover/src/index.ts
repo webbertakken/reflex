@@ -9,6 +9,7 @@ export {
   type WaitsFor,
 } from './handover.ts'
 export { FindPage, type FoundIn } from './find-page.ts'
+export { TaskTold } from './new-task.ts'
 export { ForAgent } from './for-agent.ts'
 export { QueuePage, type QueueOf } from './queue-page.ts'
 export { FirstPage, type Answer } from './first-page.ts'

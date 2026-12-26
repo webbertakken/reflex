@@ -43,7 +43,7 @@ const factIn = (row: Row): FactAt => {
   return fact
 }
 
-const whyIn = (row: Row): WhyNow => ({
+export const whyIn = (row: Row): WhyNow => ({
   fact: factIn(row),
   value: Column.number(row, 'value'),
   asked: Column.number(row, 'put'),

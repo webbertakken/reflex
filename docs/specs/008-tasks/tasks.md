@@ -13,7 +13,24 @@
 - A kind of repair that earned it goes there by itself: [trust](#trust).
 - No agent puts one there by itself (default).
 - They can take it back until an agent has it, or once that gave no sign for an hour.
-- Whoever listens is told by webhook.
+- [Whoever listens](#whoever-listens) is told by webhook.
+
+## Whoever listens
+
+- A hosted Reflex tells one address of each new task, once: a repair or a why, put there by a person or by trust.
+  That can start an agent, or pass it on to whatever does.
+- It tells what is asked and where, and no more: `task`, what it `asks`, what it `says`, and its `link`.
+  Whoever wants to know more asks Reflex, with its key.
+- It is sent as [Standard Webhooks](https://www.standardwebhooks.com) has it, signed with a secret of both (default).
+  Its type is `task.new`, and a task told twice has the same `webhook-id`.
+- Any answer from 200 to 299 is a yes, within ten seconds; a redirect is not followed.
+  Without a yes it is told again after a minute, then ever later, and at last once an hour (default).
+  That ends when an agent has taken the task, or a person took it back.
+- A task that an agent gave back is not new, so it is not told again (default).
+- Whoever begins to listen hears of all that waits, with the next new task (default).
+- The address has HTTPS.
+- Only a hosted Reflex tells anybody: at home nothing leaves the machine.
+  Whoever is on that machine asks for the queue instead, which takes a few milliseconds (default).
 
 ## Off the queue
 

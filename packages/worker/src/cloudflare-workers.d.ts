@@ -6,6 +6,10 @@ declare module 'cloudflare:workers' {
   type Kept = string | number | null | ArrayBuffer
 
   type DurableObjectState = {
+    /** The name that it is asked for by. */
+    readonly id: { readonly name?: string }
+    /** Keeps it awake until this is over, though whoever asked has an answer already. */
+    waitUntil(work: Promise<unknown>): void
     readonly storage: {
       readonly sql: {
         exec(

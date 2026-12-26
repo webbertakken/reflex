@@ -98,7 +98,8 @@ const TABLES = [
     task TEXT NOT NULL, -- as it stands, in JSON
     proven INTEGER, -- when its repair was found proven
     expected REAL, -- how many errors were to be expected by then
-    failed INTEGER -- when an error came in spite of it
+    failed INTEGER, -- when an error came in spite of it
+    told INTEGER -- when whoever listens was told that it is new
   )`,
   `CREATE INDEX tasks_by_problem ON tasks (problem)`,
   `CREATE INDEX tasks_to_judge ON tasks (id) 

@@ -12,6 +12,7 @@ import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
 import { Runs, type ByCause, type Span } from './runs.ts'
 import { Schema } from './schema.ts'
 import { Column, type Sql } from './sql.ts'
+import { Untold } from './untold.ts'
 import { Users, type Used } from './users.ts'
 import { Versions } from './versions.ts'
 import { Visitors } from './visitors.ts'
@@ -27,6 +28,8 @@ export type Counted = {
   readonly counted: true
   /** Whether something of it has to be forgotten one day, for which `sweep` has to be called. */
   readonly toForget: boolean
+  /** Whether a repair of it went onto the queue by itself, of which whoever listens has to hear. */
+  readonly toTell: boolean
 }
 
 /** What is kept of a product with this vocabulary, since the moment at which that began. */
@@ -43,10 +46,12 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
   const [logs, news] = [Logs.in(sql), News.in(sql, vocabulary, users)]
+  const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
   const read = Message.reader(vocabulary, { atHome })
 
-  const count = (told: Told, now: number): void => {
+  /** Says whether a repair went onto the queue by itself. */
+  const count = (told: Told, now: number): boolean => {
     const day = Day.of(new Date(now))
     // A test breaks things on purpose.
     const errors = problems.meet(told.place, told.by === 'test' ? [] : told.errors, now)
@@ -54,11 +59,12 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
 
     const isFirstInStretch = versions.hear(told.place, told.version, stretch, now)
     runs.add(told, stretch, now)
-    for (const error of errors) {
+    const letGo = errors.map((error) => {
       problems.add(error, told.version, stretch, now)
-      repairs.letGo(error, now)
+      const isOnQueue = repairs.letGo(error, now)
       repairs.notice(error, told, now)
-    }
+      return isOnQueue
+    })
     if (isFirstInStretch) repairs.settle(now)
     events.add(told.events, told.by, day)
     if (told.place === 'browser' && told.visitor && told.by === 'person') {
@@ -68,6 +74,7 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
       projects.add(told.project, Day.month(day))
     }
     logs.add(told.logs)
+    return letGo.includes(true)
   }
 
   return {
@@ -79,8 +86,8 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
       if ('refused' in reading) return reading
 
       const told = reading.read
-      sql.whole(() => count(told, now))
-      return { counted: true, toForget: told.errors.length > 0 || told.logs.length > 0 }
+      const toTell = sql.whole(() => count(told, now))
+      return { counted: true, toForget: told.errors.length > 0 || told.logs.length > 0, toTell }
     },
 
     /** Forgets all that was kept for 30 days, and says when the next has to go, if anything has. */
@@ -128,6 +135,12 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
 
     /** Every task that is open. */
     queue: news.queue,
+
+    /** Every task that waits, and of which nobody who listens was told. */
+    untold: untold.all,
+
+    /** Notes that they were told of a task. */
+    told: untold.told,
 
     happened: repairs.happened,
 

@@ -8,6 +8,11 @@ export type Env = {
   readonly AT_HOME?: string
   /** What the makers show to a hosted Reflex. It is a secret, and never in a file of the project. */
   readonly REFLEX_KEY?: string
+  /** The address that is told of each new task, and what that is signed with. */
+  readonly REFLEX_WEBHOOK?: string | undefined
+  readonly REFLEX_WEBHOOK_SECRET?: string | undefined
+  /** Where people reach this Reflex. */
+  readonly REFLEX_ADDRESS?: string | undefined
   readonly PRODUCT: Namespace<Product>
   readonly PRODUCTS: Namespace<Products>
 }

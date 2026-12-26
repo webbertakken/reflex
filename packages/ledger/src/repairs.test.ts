@@ -30,7 +30,9 @@ const open = (sql = memory()) => {
 
   const visit = (version: string, now: number, errors: object[] = []) => {
     const message = { place: 'browser', version, by: 'person', runs: 1, errors }
-    expect(kept.take(JSON.stringify(message), now)).toMatchObject({ counted: true })
+    const outcome = kept.take(JSON.stringify(message), now)
+    if ('refused' in outcome) throw new Error(outcome.refused)
+    return outcome
   }
 
   return {
@@ -378,7 +380,8 @@ describe('the trust in a kind of repair', () => {
     expect(ledger.trust(kind, 'yes')).toEqual({ done: true })
     expect(ledger.trusts()).toEqual([])
 
-    for (const page of [6, 7, 8, 9]) ledger.visit('2.0.0', later, [gone(page)])
+    const told = [6, 7, 8, 9].map((page) => ledger.visit('2.0.0', later, [gone(page)]).toTell)
+    expect(told).toEqual([true, true, true, false])
     expect([6, 7, 8, 9].map(ledger.state)).toEqual(['waiting', 'waiting', 'waiting', 'new'])
     expect(ledger.problem(6)?.wentByItself).toBe(true)
     expect(ledger.problem(1)?.wentByItself).toBe(false)
