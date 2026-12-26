@@ -432,7 +432,8 @@ export const Door = {
       const answers = await askAll((one) => one.queue(), only === null ? undefined : [only])
       const told = answers.map(({ name, said }) => ({ product: name, queue: said }))
       const page = QueuePage.of(told, Clock.at(now(), zone))
-      return say(200, PageText.ofQueue(page), { 'content-type': MARKDOWN })
+      const status = page.free.tasks.length > 0 ? 200 : 202
+      return say(status, PageText.ofQueue(page), { 'content-type': MARKDOWN })
     }
 
     const logs = async (name: string, { searchParams }: URL): Promise<Response> => {

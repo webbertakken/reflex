@@ -42,6 +42,15 @@ describe('the queue', () => {
     expect((await read('/harbour/queue'))[1]).not.toContain('Tram')
   })
 
+  it('is a 202 for as long as nothing can be taken', async () => {
+    const { act, read } = await withQueue()
+    await act('1', { does: 'take' })
+    expect(await read('/queue')).toHaveProperty('0', 200)
+
+    await act('1/errors', { does: 'take' })
+    expect(await read('/queue')).toEqual([202, expect.stringContaining('# No tasks can be taken.')])
+  })
+
   it('is for the makers alone, and only ever read', async () => {
     const { ask, read, products } = await withQueue()
 

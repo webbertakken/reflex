@@ -173,6 +173,41 @@ describe('waiting for a person to choose', () => {
   })
 })
 
+describe('waiting for something to take', () => {
+  const [none, one] = [
+    [202, '# No tasks can be taken.'],
+    [200, '# One task can be taken.'],
+  ] as const
+
+  it('goes on without a word until there is a task', async () => {
+    const tool = using([none, null, none, one])
+
+    expect(await tool.reflex('list', 'harbour', '--wait')).toBe(0)
+    expect(tool.said).toEqual(['# One task can be taken.'])
+    expect(tool.waited).toEqual([15_000, 15_000, 15_000])
+    expect(await tool.last()).toBe(`GET ${at}/harbour/queue`)
+  })
+
+  it('is over at once when there is one, or when nobody answers', async () => {
+    for (const [answer, end] of [
+      [one, 0],
+      [null, 1],
+    ] as const) {
+      const tool = using([answer])
+
+      expect(await tool.reflex('list', '--wait')).toBe(end)
+      expect(tool.waited).toEqual([])
+    }
+  })
+
+  it('is not what list does by itself', async () => {
+    const tool = using([none])
+
+    expect(await tool.reflex('list')).toBe(0)
+    expect(tool.said).toEqual(['# No tasks can be taken.'])
+  })
+})
+
 describe('what does not work', () => {
   it.each([
     [
@@ -198,8 +233,9 @@ describe('what does not work', () => {
     [['take', 'harbour'], 'harbour is no task: that is one like harbour/51.'],
     [['take', 'harbour/51', 'now'], 'take takes an address alone.'],
     [['done', 'harbour/51'], 'done needs its version as well.'],
-    [['done', 'harbour/51', '1.0.5', '--wait'], 'Only ask has --choice and --wait.'],
-    [['alive', 'harbour/51', '--choice', 'Ours'], 'Only ask has --choice and --wait.'],
+    [['done', 'harbour/51', '1.0.5', '--wait'], 'Only ask and list have --wait.'],
+    [['show', 'harbour', '--wait'], 'Only ask and list have --wait.'],
+    [['alive', 'harbour/51', '--choice', 'Ours'], 'Only ask has --choice.'],
     [['show', 'http://'], 'http:// is no address.'],
     [
       ['take', 'https://reflex.example/harbour/51'],
