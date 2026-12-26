@@ -16,12 +16,16 @@ Free and open source forever, with a hosted option when you'd rather just ship.
 
 Reflex is deliberately boring where it counts and ruthless about what it keeps. No AI agents ever run inside the platform. It acts as a lean control plane bridging failing code and the agents you already control.
 
+![A loop in five steps. On a user's machine your tool fails, and the error is scrubbed. Inside your coding harness Reflex keeps 14 errors as one problem, you press go, and your agent fixes it. Then the fix is out, and the error does not come back.](docs/assets/readme/signal-in-fix-out.svg)
+
 1. **Scrub at the edge:** The CLI/SDK hashes project identity one-way and strips secrets, personal paths, and PII _before_ anything leaves the machine.
 2. **Distil, don't hoard:** Raw error reports auto-expire after 30 days. Adoption and health signals roll straight into compact, durable metrics, dodging the classic observability bill.
 3. **Queue with one click**: Maintainers promote real crashes into structured tasks inside the Task Queue, from the standalone dashboard or an embedded view.
 4. **BYO Agent loop:** Queued work fires a webhook. External agents self-assign, fix the bug on your own infrastructure, and resolve the task via the reflex CLI.
 5. **Embed where you work**: Drop live telemetry, error, log, and agent-work views directly into your own harness, internal tools, or personal apps: no extra dashboard tab to babysit.
 6. **Lean stack:** Written in modern TypeScript (tsrs) with Rust-based tooling so self-hosting stays fast, predictable, and cheap to run.
+
+![Raw error reports fade as they age and are gone after 30 days. Metrics stay for years: numbers, about nobody.](docs/assets/readme/distil-dont-hoard.svg)
 
 ## Our Telemetry Pledge: Bugs, not biographies.
 
