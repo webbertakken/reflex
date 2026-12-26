@@ -112,3 +112,6 @@
 - A hosted Reflex refuses them: [whole logs stay at home](../../adr/0011-whole-logs-stay-at-home.md).
 - A hosted one opens to its makers' key; to nobody while it has none (default).
 - One that is not told that it is at home is hosted, so forgetting to say so opens nothing (default).
+- `packages/worker/wrangler.jsonc` is what one at home is made of, and `hosted.jsonc` beside it one at Cloudflare.
+- At Cloudflare the log holds what Reflex writes down, and no line of Cloudflare's own about each request.
+  That would hold the IP address of who sent it.

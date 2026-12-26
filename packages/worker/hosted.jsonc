@@ -1,0 +1,21 @@
+// A Reflex at Cloudflare. Its secrets are never in a file: REFLEX_KEY, and as needed those of
+// docs/specs/003-system-architecture/architecture.md, "What it is told when it starts".
+{
+  "name": "reflex",
+  "main": "dist/worker.js",
+  "no_bundle": true,
+  "compatibility_date": "2026-12-01",
+  // What Reflex writes down itself is kept. Cloudflare's own line for each request is not, for that
+  // holds the address of who sent it.
+  "observability": { "logs": { "enabled": true, "invocation_logs": false } },
+  "durable_objects": {
+    "bindings": [
+      { "name": "PRODUCT", "class_name": "Product" },
+      { "name": "PRODUCTS", "class_name": "Products" },
+    ],
+  },
+  "exports": {
+    "Product": { "type": "durable-object", "storage": "sqlite" },
+    "Products": { "type": "durable-object", "storage": "sqlite" },
+  },
+}
