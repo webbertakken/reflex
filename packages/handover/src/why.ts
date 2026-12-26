@@ -50,11 +50,6 @@ export const Why = {
   },
 
   /** What an agent makes of it. An answer says that for itself. */
-  stands: ({ task }: WhyNow, clock: Clock): Wording | null => {
-    if (task.state !== 'waiting')
-      return task.state === 'in hand' ? Handover.inHand(task, clock) : null
-    return task.givenBack
-      ? say`An agent gave it back, so it waits for the next one.`
-      : Handover.inHand(task, clock)
-  },
+  stands: ({ task }: WhyNow, clock: Clock): Wording | null =>
+    task.state === 'answered' ? null : Handover.inHand(task, clock),
 } as const

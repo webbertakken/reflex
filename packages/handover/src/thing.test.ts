@@ -38,7 +38,6 @@ const choicesAfter = (...acts: [ago: number, act: Act][]) => {
     standing: { state: task.state === 'waiting' ? 'waiting' : 'in hand' },
     task,
     wentByItself: false,
-    acts: [],
     rate: { errors: 8, during: HOUR },
     hours: { from: now - 24 * HOUR, came: none, missed: none },
   }

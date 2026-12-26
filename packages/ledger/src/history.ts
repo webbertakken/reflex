@@ -1,0 +1,41 @@
+import { Column, type Sql } from './sql.ts'
+import { Tasks, type ActKept } from './tasks.ts'
+
+/** What was done about a problem: by a person or an agent, or by Reflex itself. */
+export type Did =
+  | ActKept['did']
+  | { readonly does: 'put'; readonly byItself: boolean }
+  /** A person chose not to have it repaired. */
+  | { readonly does: 'only count' }
+  /** Its repair was found proven, or an error came in spite of it. */
+  | { readonly does: 'prove' | 'fail' }
+
+export type Happening = { readonly at: number; readonly did: Did }
+
+const whenever = (at: number | null, did: Did): Happening[] => (at === null ? [] : [{ at, did }])
+
+export const History = {
+  /** All that was done about a problem since its first error, in its order. */
+  of: (sql: Sql, problem: number): readonly Happening[] => {
+    const { actsOf } = Tasks.in(sql)
+    const ofTasks = sql
+      .run(
+        `SELECT id, put, by_itself, proven, failed FROM tasks WHERE problem = ? ORDER BY id`,
+        problem,
+      )
+      .flatMap((row) => [
+        ...whenever(Column.number(row, 'put'), {
+          does: 'put',
+          byItself: Column.number(row, 'by_itself') === 1,
+        }),
+        ...actsOf(Column.number(row, 'id')),
+        ...whenever(Column.orNull(row, 'proven'), { does: 'prove' }),
+        ...whenever(Column.orNull(row, 'failed'), { does: 'fail' }),
+      ])
+    const onlyCounted = sql
+      .run(`SELECT only_counted FROM problems WHERE number = ?`, problem)
+      .flatMap((row) => whenever(Column.orNull(row, 'only_counted'), { does: 'only count' }))
+
+    return [...ofTasks, ...onlyCounted].toSorted((one, other) => one.at - other.at)
+  },
+} as const

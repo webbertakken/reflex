@@ -78,11 +78,13 @@ A part is designed when each of these is answered, or left out because it does n
 | a ring                     | said, and not proven                         |
 | a ring that fills          | being proven: by thirds of the runs it takes |
 | a red ring, struck through | did not hold                                 |
+| solid, in ink              | only counted, as a person decided            |
 | an orange ring, dotted     | waits for this person                        |
 
 - **States**: it changes once, when the fact does; the ring that fills moves on by thirds, never by the minute.
 - **Aloud**: nothing, because the words beside it say it.
-- **Text**: a word before what it is about: `proven`, `said`, `proving 1 of 3`, `failed`, `in hand`, `waiting`.
+- **Text**: a word before what it is about: `proven`, `said`, `proving 1 of 3`, `failed`, `in hand`, `waiting`,
+  `only counted`.
   What stands under Decide needs a person, so it has none.
 - **Never**: a mark without words, or a colour that is not also a shape.
 
@@ -195,8 +197,20 @@ A part is designed when each of these is answered, or left out because it does n
 - **Looks**: its name, and the number of the problem under it; a house of 16 px behind one that lives here, once
   others are linked.
   Its own logo stands on a light tile of 22 px before it, once a product can hand one over (default).
+- **Hands**: a sentence under Look leads to the page of its problem, and so does the number of the problem of a why.
+  What is open under Decide or Check has a quiet link for it: "More about it".
 - **Aloud**: its name, and "on this machine".
 - **Never**: a colour for each product, for every colour has a meaning of its own.
+
+## What was done
+
+- **Tells**: how a problem came to stand where it stands. It serves judging, and the next agent.
+- **Words**: who did what, one sentence each: "mender-1 took it.", "Somebody chose "Use the mirror"."
+  Reflex knows an agent by its name, and of a person only that it was one.
+- **Looks**: the time at the left in faint ink, the sentence beside it, and what was said under it as a quote.
+- **States**: the last one first; the first error of all stands at the end.
+- **Text**: a line for each, with its time.
+- **Never**: a sign of life, for it tells nothing once the next one came.
 
 ## Work in hand
 

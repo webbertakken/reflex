@@ -3,6 +3,8 @@ import { html, type Html } from './html.ts'
 
 const RING = html`<circle cx="8" cy="8" r="6.6" />`
 
+const FULL = html`<circle cx="8" cy="8" r="6.6" class="full" />`
+
 /** A ring that is filled by thirds, from the top on and clockwise. */
 const THIRDS: Readonly<Record<string, Html | null>> = {
   'proving 1 of 3': html`<path d="M8 8V1.4A6.6 6.6 0 0 1 13.7 11.3Z" />`,
@@ -11,7 +13,8 @@ const THIRDS: Readonly<Record<string, Html | null>> = {
 
 const INSIDE: Readonly<Record<string, Html | null>> = {
   ...THIRDS,
-  proven: html`<circle cx="8" cy="8" r="6.6" class="full" />`,
+  proven: FULL,
+  'only counted': FULL,
   failed: html`<path d="M3.4 12.6 12.6 3.4" />`,
   'needs a person': html`<circle cx="8" cy="8" r="2.2" class="full" />`,
 }

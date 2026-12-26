@@ -5,7 +5,7 @@ import { Events, type EventsOfDay } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
-import { News } from './news.ts'
+import { News, type ProblemWhole } from './news.ts'
 import { Problems } from './problems.ts'
 import { Projects, type CameBy } from './projects.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
@@ -94,6 +94,9 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
 
     /** All that is known of the problem with this number, or null when there is none. */
     problem: repairs.find,
+
+    /** The same with its hours, its history and what was asked at its facts. */
+    whole: (number: number, now: number): ProblemWhole | null => news.whole(number, now),
 
     /** What a person decides about a problem. */
     decide: (number: number, decision: Decision, now: number): Done | Refused =>

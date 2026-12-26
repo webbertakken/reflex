@@ -3,7 +3,7 @@ import { KnownSentence, Problem, Version, type Handling, type Standing } from '@
 import { Task, Trust, type Act } from '@reflex/tasks'
 import { Problems, type MetError, type ProblemKept } from './problems.ts'
 import type { Sql } from './sql.ts'
-import { Tasks, type ActKept, type TaskKept } from './tasks.ts'
+import { Tasks, type TaskKept } from './tasks.ts'
 import { Trusts, type Asking } from './trusts.ts'
 import { Versions } from './versions.ts'
 
@@ -13,13 +13,12 @@ export type Done = { readonly done: true }
 /** What a person decides about a problem: docs/specs/008-tasks/tasks.md, "Onto the queue". */
 export type Decision = 'repair' | 'only count' | 'undo'
 
-/** A problem, where it stands, and all that was done about it. */
+/** A problem, and where it stands. */
 export type ProblemNow = ProblemKept & {
   readonly standing: Standing
   /** The task that asks for its repair, or null when there is none. */
   readonly task: Task | null
   readonly wentByItself: boolean
-  readonly acts: readonly ActKept[]
 }
 
 /** What happened since a moment. */
@@ -87,7 +86,6 @@ export const Repairs = {
         standing: standingOf(problem, kept),
         task: kept?.task ?? null,
         wentByItself: kept?.wentByItself ?? false,
-        acts: tasks.acts(problem.number),
       }
     }
 
@@ -140,7 +138,8 @@ export const Repairs = {
           return decision === 'repair' ? DONE : refuse('it is on the queue')
         }
 
-        problems.onlyCount(number, decision === 'only count')
+        if (decision !== 'only count') problems.onlyCount(number, null)
+        else if (!onlyCounted) problems.onlyCount(number, now)
         if (decision === 'repair') tasks.put(number, false, now)
         return DONE
       },

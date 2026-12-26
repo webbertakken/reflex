@@ -24,7 +24,8 @@
 - `packages/page` writes the HTML: whatever is put into it becomes words, so nothing that was sent can be a tag.
 - The browser is told to run and show nothing but what comes from this Reflex, and to put it in no frame.
 - A decision is a form, sent to `/product/number` or `/product/trust`; a program sends the same fields.
-- Each fact is a page and a text at its own address, such as `/harbour/51/errors`.
+- Each problem is a page and a text at its own address, such as `/harbour/51`, and so is each of its facts,
+  such as `/harbour/51/errors`.
   A question about it is sent there, and the script of a page shows it in place.
 - What a person decided is written down, with the product and without a name.
 

@@ -20,6 +20,9 @@ const short = (said: string): string => {
 export const InHand = {
   onOneLine,
 
+  /** The name of an agent, which it chose itself. */
+  shortName: short,
+
   short: ({ words, ...said }: Said): Said => ({ ...said, words: short(words) }),
 
   /** What the agent asks of a person, or null when it asks nothing. */

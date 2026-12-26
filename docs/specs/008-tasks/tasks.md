@@ -28,6 +28,7 @@
 - Two agents never go by the same name, for both would have the task (default).
 - Saying the same thing twice changes nothing, for a connection can break before the answer comes (default).
 - What an agent writes has at most 4,000 characters, and a choice at most 80 (default).
+- A person can have a problem that is only counted repaired after all, or let it ask again.
 - All that was said and chosen stays with the task, so the next agent knows it and nobody is asked twice (default).
 
 ## How a task ends

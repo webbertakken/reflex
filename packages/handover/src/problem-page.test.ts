@@ -1,0 +1,292 @@
+import type { Did, ProblemWhole } from '@reflex/ledger'
+import { Task } from '@reflex/tasks'
+import { describe, expect, it } from 'vitest'
+import { clock, hoursOf, inHand, now, problem, repairedIn, whys } from './night.ts'
+import { PageText } from './page-text.ts'
+import { ProblemPage } from './problem-page.ts'
+import { Wording } from './wording.ts'
+
+const MINUTE = 60_000
+const agent = 'mender-1'
+const question = { words: 'Wait,\n or go on?', choices: ['Wait', 'Go  on'], pick: 0 }
+
+const pageOf = (about: Partial<ProblemWhole['problem']> = {}, more: Partial<ProblemWhole> = {}) =>
+  ProblemPage.of(
+    'harbour',
+    { problem: problem(51, about), history: [], whys: [], users: 'visits', ...more },
+    clock,
+  )
+/** What these acts left behind, one a minute. */
+const story = (...dids: Did[]) =>
+  pageOf(
+    {},
+    { history: dids.map((did, nth) => ({ at: now - (dids.length - nth) * MINUTE, did })) },
+  ).done.map(({ at, says, said }) => [
+    at,
+    Wording.text(says),
+    ...(said === undefined ? [] : [said]),
+  ])
+
+const thingOf = (about: Partial<ProblemWhole['problem']>) => {
+  const { mark, stands, withoutYou, choices = [], counted, words } = pageOf(about).thing
+  // Whatever its state, what was counted is told.
+  expect(Wording.text(counted ?? [])).toContain('188 errors since 03:12')
+  expect(words).toContain('no space left')
+  return {
+    mark,
+    stands: Wording.text(stands ?? []),
+    withoutYou: Wording.text(withoutYou ?? []),
+    choices: choices.map(({ says }) => says),
+  }
+}
+
+const version = (nth: number) => ({
+  version: { name: `1.0.${nth}`, cameOut: now },
+  errors: 1,
+  runs: 9,
+})
+
+const some = (count: number) =>
+  pageOf({ versions: Array.from({ length: count }, (_, nth) => version(nth)) })
+
+// docs/specs/004-interface-design/pages.md, "The page of a problem"
+describe('the page of a problem', () => {
+  it('tells an agent all that it needs to begin', () => {
+    const page = pageOf(
+      {
+        hours: hoursOf({ 18: 100, 23: 1 }, { 20: 1.2, 21: 3.6, 23: 2 }),
+        ranOn: [
+          { platform: 'ubuntu', version: '24.04', errors: 1180 },
+          { platform: 'docker', version: null, errors: 8 },
+        ],
+      },
+      {
+        history: [{ at: now - MINUTE, did: { does: 'put', byItself: false } }],
+        whys: [whys.waiting],
+      },
+    )
+
+    expect(PageText.ofProblem(page)).toBe(`# Downloads run out of disk while they unpack.
+
+- problem: harbour/51, needs a person
+- where: It goes wrong in the step "unpack", on a machine.
+- stands: It waits for you.
+- words: no space left on device while unpacking [archive]
+- counted: 188 errors since 03:12, all from 1.0.4.
+- lately: In the last 24 hours 101 errors came, and about 7 that were expected did not.
+- without you: It waits, and about 34 more errors come an hour.
+- choices: repair | only count | later
+
+## By the hour
+
+- 03:00: 100 errors
+- 05:00: about 1 was expected and did not come
+- 06:00: about 4 were expected and did not come
+- 08:00: 1 error, and about 2 were expected and did not come
+
+## What was done
+
+- 08:39: Somebody put it on the queue.
+- 03:12: The first error came.
+
+## What was asked
+
+- harbour/51/errors, waiting: Why 66 errors?
+  - about: Downloads run out of disk while they unpack.
+  - stands: It waits for an agent.
+  - choices: undo
+
+## Where it came
+
+| Version | Came out | Runs | Errors |
+| --- | --- | --- | --- |
+| 1.0.5 | yesterday, 23:10 | 9 | 0 |
+| 1.0.4 | yesterday, 23:10 | 900 | 188 |
+
+## What it ran on
+
+- ubuntu 24.04: 1,180
+- docker: 8
+`)
+  })
+
+  it('leaves out what has nothing in it', () => {
+    const text = PageText.ofProblem(pageOf())
+
+    expect(text).not.toContain('## By the hour')
+    expect(text).not.toContain('## What was asked')
+    expect(text).not.toContain('## What it ran on')
+  })
+
+  it('tells of the twelve versions that came out last, and how many there are besides', () => {
+    expect(some(12)).toMatchObject({ moreVersions: null, versions: { length: 12 } })
+    const { versions, moreVersions } = some(13)
+    expect([versions[0]?.name, versions.length]).toEqual(['1.0.12', 12])
+    expect(Wording.text(moreVersions ?? [])).toBe('1 version came out before those.')
+    expect(PageText.ofProblem(some(14))).toContain('\n\n2 versions came out before those.\n')
+  })
+
+  it.each([
+    ['machine', 'on a machine'],
+    ['browser', 'in a browser'],
+    ['server', 'on a server'],
+  ] as const)('says where it goes wrong: %s', (place, where) => {
+    expect(Wording.text(pageOf({ place }).where)).toBe(
+      `It goes wrong in the step "unpack", ${where}.`,
+    )
+  })
+})
+
+describe('where a problem stands on its page', () => {
+  const waits = 'It waits, and about 34 more errors come an hour.'
+
+  it('is that it waits for a person', () => {
+    expect(thingOf({})).toEqual({
+      mark: 'needs a person',
+      stands: 'It waits for you.',
+      withoutYou: waits,
+      choices: ['Let an agent repair it', 'Only count it', 'Later'],
+    })
+  })
+
+  it('is that it is only counted, which can be undone', () => {
+    expect(thingOf({ onlyCounted: true, standing: { state: 'only counted' } })).toEqual({
+      mark: 'only counted',
+      stands: 'Somebody chose to only count it.',
+      withoutYou: 'It is only counted, and about 34 more errors come an hour.',
+      choices: ['Let an agent repair it', 'Let it ask me again'],
+    })
+  })
+
+  it('is nothing that anybody here can do about an error of its user', () => {
+    const { words } = problem(51).sentence ?? { words: '' }
+    const means = 'The disk is full.'
+
+    expect(thingOf({ sentence: { words, means, owner: 'user' } })).toEqual({
+      mark: 'only counted',
+      stands: 'It is an error of its user, so nobody here is asked to repair it.',
+      withoutYou: '',
+      choices: [],
+    })
+  })
+
+  it('is with an agent, or waits for one', () => {
+    const waiting = Task.put('repair', now)
+
+    expect(thingOf({ standing: { state: 'waiting' }, task: waiting })).toMatchObject({
+      mark: 'waiting',
+      stands: 'It waits for an agent.',
+      choices: ['Take it back'],
+    })
+    expect(thingOf({ standing: { state: 'in hand' }, task: inHand() })).toMatchObject({
+      mark: 'in hand',
+      stands: 'An agent has it, and gave a sign 40 seconds ago.',
+      choices: [],
+    })
+  })
+
+  it('is that its agent asks something', () => {
+    expect(thingOf({ standing: { state: 'in hand' }, task: inHand(question) })).toMatchObject({
+      mark: 'needs a person',
+      stands: 'An agent has it, and waits for an answer.',
+      withoutYou: 'The agent stands still.',
+      choices: ['Wait', 'Go on', 'Later'],
+    })
+  })
+
+  it('is how its repair holds', () => {
+    const task = repairedIn('1.0.5')
+
+    expect(thingOf({ standing: { state: 'back', expected: 6, came: 9 }, task })).toMatchObject({
+      mark: 'failed',
+      choices: ['Let an agent repair it', 'Only count it', 'Later'],
+    })
+    expect(thingOf({ standing: { state: 'proven', expected: 6 }, task })).toEqual({
+      mark: 'proven',
+      stands: '6 errors were expected after 1.0.5, and none came.',
+      withoutYou: '',
+      choices: [],
+    })
+  })
+
+  it('is that an agent gave it back, with why', () => {
+    const givenBack = { agent, why: 'I may not read the logs.' }
+    const task: Task = { asks: 'repair', state: 'waiting', since: now, givenBack }
+    const { thing } = pageOf({ standing: { state: 'waiting' }, task })
+
+    expect(Wording.text(thing.stands ?? [])).toBe(
+      'An agent gave it back, so it waits for the next one.',
+    )
+    expect(thing.said).toEqual({ words: 'I may not read the logs.', by: agent, at: '08:40' })
+  })
+})
+
+// docs/specs/004-interface-design/parts.md, "What was done"
+describe('what was done about a problem', () => {
+  it('is told in one sentence each, the last one first', () => {
+    const first = ['03:12', 'The first error came.']
+
+    expect(story()).toEqual([first])
+    expect(
+      story(
+        { does: 'put', byItself: true },
+        { does: 'take', agent },
+        { does: 'ask', agent, question },
+        { does: 'choose', choice: 1 },
+        { does: 'choose', choice: null },
+        { does: 'give back', agent, why: ' I cannot.\n' },
+        { does: 'take', agent: 'mender-2' },
+        { does: 'done', agent: 'mender-2', version: '1.0.5' },
+        { does: 'prove' },
+        { does: 'fail' },
+        { does: 'put', byItself: false },
+        { does: 'take back' },
+        { does: 'only count' },
+      ),
+    ).toEqual([
+      ['08:39', 'Somebody chose to only count it.'],
+      ['08:38', 'Somebody took it off the queue.'],
+      ['08:37', 'Somebody put it on the queue.'],
+      ['08:36', 'An error came from a version that has the repair.'],
+      ['08:35', 'The repair was found proven.'],
+      ['08:34', 'mender-2 said that it is repaired in 1.0.5.'],
+      ['08:33', 'mender-2 took it.'],
+      ['08:32', 'mender-1 gave it back.', 'I cannot.'],
+      ['08:31', 'Somebody took the choice back.'],
+      ['08:30', 'Somebody chose "Go on".'],
+      ['08:29', 'mender-1 asked what to do.', 'Wait,\n or go on?'],
+      ['08:28', 'mender-1 took it.'],
+      ['08:27', 'It went onto the queue by itself.'],
+      first,
+    ])
+  })
+
+  it('names a choice by what was asked last before it', () => {
+    const later = { words: 'Which one?', choices: ['Red', 'Blue'], pick: 0 }
+
+    expect(
+      story(
+        { does: 'ask', agent, question },
+        { does: 'choose', choice: 0 },
+        { does: 'ask', agent, question: later },
+        { does: 'choose', choice: 0 },
+      ).map(([, says]) => says),
+    ).toEqual([
+      'Somebody chose "Red".',
+      'mender-1 asked what to do.',
+      'Somebody chose "Wait".',
+      'mender-1 asked what to do.',
+      'The first error came.',
+    ])
+  })
+
+  it('has what an agent said on one line of the text', () => {
+    const history = [{ at: now, did: { does: 'ask', agent, question } as const }]
+
+    expect(PageText.ofProblem(pageOf({}, { history })))
+      .toContain(`- 08:40: mender-1 asked what to do.
+  - said: "Wait, or go on?"
+- 03:12: The first error came.
+`)
+  })
+})

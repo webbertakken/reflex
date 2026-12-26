@@ -44,7 +44,7 @@ const factIn = (row: Row): FactAt => {
 const whyIn = (row: Row): WhyNow => ({
   fact: factIn(row),
   value: Column.number(row, 'value'),
-  asked: Column.number(row, 'asked'),
+  asked: Column.number(row, 'put'),
   task: taskOf(row),
 })
 
@@ -76,7 +76,7 @@ export const Whys = {
       /** The last that was asked at a fact, or null when nothing was. */
       at: (fact: FactAt): (WhyNow & { readonly id: number }) | null => {
         const [row] = sql.run(
-          `SELECT id, value, asked, fact, task FROM tasks JOIN whys USING (id)
+          `SELECT id, value, put, fact, task FROM tasks JOIN whys USING (id)
           WHERE id = (${LAST} AND fact = ?)`,
           FactAt.address(fact),
         )
@@ -85,22 +85,31 @@ export const Whys = {
 
       ask: (fact: FactAt, value: number, now: number): void => {
         sql.run(
-          `INSERT INTO whys (id, fact, value, asked) VALUES (?, ?, ?, ?)`,
+          `INSERT INTO whys (id, fact, value) VALUES (?, ?, ?)`,
           tasks.putWhy(now),
           FactAt.address(fact),
           value,
-          now,
         )
       },
 
       keep: tasks.done,
 
+      /** What was asked at the facts of a problem, the last one first. */
+      ofProblem: (problem: number): readonly WhyInNews[] =>
+        sql
+          .run(
+            `SELECT value, put, fact, task FROM tasks JOIN whys USING (id)
+            WHERE id IN (${LAST} AND fact GLOB ? GROUP BY fact) ORDER BY id DESC`,
+            `${problem}/*`,
+          )
+          .map((row) => ({ ...whyIn(row), about: about({ problem, name: 'errors' }) })),
+
       /** What is open, and what was answered since a moment, with at most so many of each. */
       since: (since: number, most: number): { readonly [state in WhyState]: WhyInState } => {
         const last = sql
           .run(
-            `SELECT value, asked, fact, task FROM tasks JOIN whys USING (id)
-            WHERE id IN (${LAST} GROUP BY fact) ORDER BY asked DESC, id DESC`,
+            `SELECT value, put, fact, task FROM tasks JOIN whys USING (id)
+            WHERE id IN (${LAST} GROUP BY fact) ORDER BY id DESC`,
           )
           .map(whyIn)
         const byState = Map.groupBy(last, (why) => stateOf(why, since))

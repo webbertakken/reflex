@@ -65,7 +65,7 @@ describe('what a person decides about a problem', () => {
     const ledger = open()
     ledger.visit('1.0.0', start, [gone(1)])
     expect(ledger.state(1)).toBe('new')
-    expect(ledger.problem(1)).toMatchObject({ task: null, wentByItself: false, acts: [] })
+    expect(ledger.problem(1)).toMatchObject({ task: null, wentByItself: false })
 
     expect(ledger.decide(1, 'repair', start + 1)).toEqual({ done: true })
     expect(ledger.decide(1, 'repair', start + 2)).toEqual({ done: true })
@@ -158,12 +158,14 @@ describe('an agent', () => {
     ledger.decide(1, 'undo', start + 9)
     ledger.decide(1, 'repair', start + 10)
 
-    expect(ledger.problem(1)?.acts).toEqual([
-      { at: start + 1, act: take },
-      { at: start + 3, act: { does: 'ask', agent, question } },
-      { at: start + 5, act: { does: 'choose', choice: 1 } },
-      { at: start + 7, act: { does: 'give back', agent, why: 'I cannot read the logs.' } },
-      { at: start + 9, act: { does: 'take back' } },
+    expect(ledger.whole(1, start + 10)?.history).toEqual([
+      { at: start, did: { does: 'put', byItself: false } },
+      { at: start + 1, did: take },
+      { at: start + 3, did: { does: 'ask', agent, question } },
+      { at: start + 5, did: { does: 'choose', choice: 1 } },
+      { at: start + 7, did: { does: 'give back', agent, why: 'I cannot read the logs.' } },
+      { at: start + 9, did: { does: 'take back' } },
+      { at: start + 10, did: { does: 'put', byItself: false } },
     ])
   })
 
@@ -435,6 +437,8 @@ describe('what a ledger wrote itself', () => {
     ledger.trust(kind, 'no')
     sql.run(`UPDATE ${table} SET ${column} = '{"state":"waiting"}'`)
 
-    expect(() => [ledger.problem(1), ledger.trusts()]).toThrow(`${column} is no JSON of its kind`)
+    expect(() => [ledger.whole(1, start), ledger.trusts()]).toThrow(
+      `${column} is no JSON of its kind`,
+    )
   })
 })

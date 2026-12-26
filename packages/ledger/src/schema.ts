@@ -67,7 +67,7 @@ const TABLES = [
     step TEXT NOT NULL,
     words TEXT NOT NULL, -- empty for an unknown error
     first INTEGER NOT NULL, -- when its first error came
-    only_counted INTEGER NOT NULL DEFAULT 0, -- 1 once a person chose not to have it repaired
+    only_counted INTEGER, -- when a person chose not to have it repaired, for as long as that holds
     UNIQUE (place, step, words)
   )`,
   `CREATE INDEX problems_by_first ON problems (place, first)`,
@@ -93,6 +93,7 @@ const TABLES = [
   `CREATE TABLE tasks (
     id INTEGER PRIMARY KEY,
     problem INTEGER, -- that it repairs; none has a why
+    put INTEGER NOT NULL, -- when it went onto the queue
     by_itself INTEGER NOT NULL, -- 1 when its kind of repair had the trust to go without a person
     task TEXT NOT NULL, -- as it stands, in JSON
     proven INTEGER, -- when its repair was found proven
@@ -106,8 +107,7 @@ const TABLES = [
   `CREATE TABLE whys (
     id INTEGER PRIMARY KEY, -- of its task
     fact TEXT NOT NULL, -- its address
-    value REAL NOT NULL, -- of the fact, when somebody asked
-    asked INTEGER NOT NULL
+    value REAL NOT NULL -- of the fact, when somebody asked
   )`,
   `CREATE INDEX whys_by_fact ON whys (fact)`,
 

@@ -14,11 +14,14 @@ export type TaskKept = Kept & {
   readonly failed: number | null
 }
 
-export type ActKept = { readonly at: number; readonly act: Act }
+/** An answer ends a why, and no page tells how one of those came about. */
+type ActOfRepair = Exclude<Act, { readonly does: 'alive' | 'answer' }>
+
+export type ActKept = { readonly at: number; readonly did: ActOfRepair }
 
 const isTask = (value: object): value is Task => 'asks' in value
 
-const isAct = (value: object): value is Act => 'does' in value
+const isAct = (value: object): value is ActOfRepair => 'does' in value
 
 export const taskOf = (row: Row): Task => Column.json(row, 'task', isTask)
 
@@ -44,8 +47,9 @@ export const Tasks = {
   in: (sql: Sql) => ({
     put: (problem: number, wentByItself: boolean, now: number): void => {
       sql.run(
-        `INSERT INTO tasks (problem, by_itself, task) VALUES (?, ?, ?)`,
+        `INSERT INTO tasks (problem, put, by_itself, task) VALUES (?, ?, ?, ?)`,
         problem,
+        now,
         wentByItself ? 1 : 0,
         JSON.stringify(Task.put('repair', now)),
       )
@@ -76,7 +80,8 @@ export const Tasks = {
       Column.number(
         onlyRow(
           sql.run(
-            `INSERT INTO tasks (by_itself, task) VALUES (0, ?) RETURNING id`,
+            `INSERT INTO tasks (put, by_itself, task) VALUES (?, 0, ?) RETURNING id`,
+            now,
             JSON.stringify(Task.put('why', now)),
           ),
         ),
@@ -105,15 +110,11 @@ export const Tasks = {
       sql.run(`UPDATE tasks SET failed = ? WHERE id = ?`, now, id)
     },
 
-    /** All that was done to every task of a problem, in its order. */
-    acts: (problem: number): ActKept[] =>
+    /** All that was done to a repair, in its order. */
+    actsOf: (id: number): ActKept[] =>
       sql
-        .run(
-          `SELECT at, act FROM tasks JOIN acts ON acts.task = tasks.id
-          WHERE problem = ? ORDER BY tasks.id, nth`,
-          problem,
-        )
-        .map((row) => ({ at: Column.number(row, 'at'), act: Column.json(row, 'act', isAct) })),
+        .run(`SELECT at, act FROM acts WHERE task = ? ORDER BY nth`, id)
+        .map((row) => ({ at: Column.number(row, 'at'), did: Column.json(row, 'act', isAct) })),
 
     /** How many repairs were proven since a moment, and how many did not hold. */
     judgedSince: (moment: number): { readonly proven: number; readonly failed: number } => {
