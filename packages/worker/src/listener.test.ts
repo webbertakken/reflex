@@ -115,6 +115,14 @@ describe('whoever listens', () => {
       'REFLEX_WEBHOOK_SECRET has to be whsec_ and 24 to 64 bytes in base64',
     ],
     [
+      { REFLEX_WEBHOOK_SECRET: `whsec_${Buffer.alloc(65).toString('base64')}` },
+      'REFLEX_WEBHOOK_SECRET has to be whsec_ and 24 to 64 bytes in base64',
+    ],
+    [
+      { REFLEX_WEBHOOK_SECRET: `a whsec_${secret}` },
+      'REFLEX_WEBHOOK_SECRET has to be whsec_ and 24 to 64 bytes in base64',
+    ],
+    [
       { REFLEX_WEBHOOK_SECRET: `whsec_${secret}A` },
       'REFLEX_WEBHOOK_SECRET has to be whsec_ and 24 to 64 bytes in base64',
     ],
