@@ -1,0 +1,41 @@
+{
+  "name": "reflex",
+  "private": true,
+  "description": "Open-source, agent-native telemetry and error reporting that turns runtime failures into queued agent work.",
+  "license": "MIT",
+  "author": "Webber Takken <webber@takken.io>",
+  "repository": "github:webbertakken/reflex",
+  "type": "module",
+  "packageManager": "yarn@4.19.0",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "postinstall": "husky",
+    "check": "yarn format:check && yarn lint && yarn typecheck && yarn test",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives",
+    "typecheck": "tsrs --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "lint-staged": {
+    "*.@(json|md|yaml|yml)": "oxfmt --write --no-error-on-unmatched-pattern",
+    "*.ts": [
+      "oxlint --type-aware --fix --deny-warnings --report-unused-disable-directives --no-error-on-unmatched-pattern",
+      "oxfmt --write --no-error-on-unmatched-pattern"
+    ]
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "tsrs": "^7.1.0",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
