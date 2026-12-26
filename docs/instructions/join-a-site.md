@@ -41,6 +41,10 @@ How a website comes to tell Reflex something: see what breaks today, choose the 
 - The switch has three answers: counted, not counted, and not known.
   Show the last one as a fault with a way to try again, and never as "not counted".
 - A function on Vercel is not packed: a file that it imports needs its ending, as in `./address.js`.
+- Its servers do not find out by themselves that such a file is a module, though Node at home does.
+  So put a `package.json` with `"type": "module"` into `api/`, and keep there what the function imports.
+  Try it at home with `node --no-experimental-detect-module`.
+- A build that passes does not say that the function runs: ask the small address of the preview itself.
 - What a program types before a page has come to life is lost, so wait for that before believing that nothing was told.
 - A page that is linked to is loaded ahead, so block its pieces before the page with the link opens.
 - A browser that a program steers counts as a test, unless it is started without saying so.
