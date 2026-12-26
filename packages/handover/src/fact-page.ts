@@ -2,9 +2,8 @@ import { FactAt, type FactNow } from '@reflex/ledger'
 import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
 import { Fact } from './fact.ts'
-import { capital } from './handover.ts'
+import { capital, Handover } from './handover.ts'
 import { InHand, type Said } from './in-hand.ts'
-import { aboutIn } from './thing.ts'
 import { Times } from './times.ts'
 import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
@@ -24,9 +23,6 @@ export type FactPage = {
   readonly said?: Said
   readonly choices: readonly Choice[]
 }
-
-const withinOf = (fact: FactAt, now: number): string =>
-  'problem' in fact ? '' : Times.within(fact, now)
 
 const choicesOf = ({ why }: FactNow, now: number): readonly Choice[] => {
   if (why === null) return [Choice.why]
@@ -50,14 +46,17 @@ const ofWhy = (now: FactNow, clock: Clock) => {
 
 export const FactPage = {
   of: (product: string, now: FactNow, clock: Clock): FactPage => {
-    const { fact, users, value, about, why } = now
+    const { fact, users, value, why } = now
     const asking = why && InHand.asking(why.task, clock)
     return {
       product,
       address: `${product}/${FactAt.address(fact)}`,
       ...('problem' in fact ? { number: fact.problem } : {}),
       says: say`${capital(Fact.says(fact, value, users))}`,
-      about: aboutIn(about) ?? say`Who used it ${withinOf(fact, clock.now)}.`,
+      about:
+        now.about === null
+          ? say`Who used it ${Times.within(now.fact, clock.now)}.`
+          : Handover.heading(now.about.sentence, now.about.step),
       how: Fact.how(fact.name),
       ...ofWhy(now, clock),
       choices: asking?.choices ?? choicesOf(now, clock.now),

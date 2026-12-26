@@ -24,7 +24,9 @@ export type WhyNow = {
 }
 
 /** What the errors of a problem say, or null for a fact that is about no problem. */
-export type About = { readonly step: string; readonly sentence: KnownSentence | null } | null
+export type About = AboutProblem | null
+
+export type AboutProblem = { readonly step: string; readonly sentence: KnownSentence | null }
 
 export type WhyInNews = WhyNow & { readonly about: About }
 
@@ -64,14 +66,14 @@ export const Whys = {
   in: (sql: Sql, vocabulary: Vocabulary) => {
     const [problems, tasks] = [Problems.in(sql, vocabulary), Tasks.in(sql)]
 
-    const about = (fact: FactAt): About => {
-      if (!('problem' in fact)) return null
-      const { step, sentence } = problems.get(fact.problem)
+    const aboutProblem = (number: number): AboutProblem => {
+      const { step, sentence } = problems.get(number)
       return { step, sentence }
     }
+    const about = (fact: FactAt): About => ('problem' in fact ? aboutProblem(fact.problem) : null)
 
     return {
-      about,
+      aboutProblem,
 
       /** The last that was asked at a fact, or null when nothing was. */
       at: (fact: FactAt): (WhyNow & { readonly id: number }) | null => {
@@ -102,7 +104,7 @@ export const Whys = {
             WHERE id IN (${LAST} AND fact GLOB ? GROUP BY fact) ORDER BY id DESC`,
             `${problem}/*`,
           )
-          .map((row) => ({ ...whyIn(row), about: about({ problem, name: 'errors' }) })),
+          .map((row) => ({ ...whyIn(row), about: aboutProblem(problem) })),
 
       /** What is open, and what was answered since a moment, with at most so many of each. */
       since: (since: number, most: number): { readonly [state in WhyState]: WhyInState } => {

@@ -3,6 +3,7 @@ import {
   answer,
   askedWhys,
   clock,
+  factNow,
   ferry,
   harbour,
   hoursOf,
@@ -31,7 +32,7 @@ const wondering = FirstPage.of([answer('harbour', {}, { whys: askedWhys })], sin
 
 /** The page of a fact at which somebody asked this. */
 const factOf = (why: WhyInNews) =>
-  FactPage.of('harbour', { ...why, users: 'projects', isCounted: true, why }, clock)
+  FactPage.of('harbour', factNow(why.fact, { value: why.value, why }), clock)
 
 const drawnOf = (why: WhyInNews) => PageHtml.ofFact(factOf(why), { files, asked: {} })
 

@@ -100,7 +100,7 @@ const standsOf = ({ standing, task }: ProblemInNews, clock: Clock): Wording =>
     : Handover.inHand(task, clock)
 
 /** What the errors of a problem mean, or nothing for a fact that is about none. */
-export const aboutIn = (about: About): Wording | null =>
+const aboutIn = (about: About): Wording | null =>
   about && Handover.heading(about.sentence, about.step)
 
 export const Thing = {

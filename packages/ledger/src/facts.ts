@@ -5,16 +5,17 @@ import { Rates } from './rates.ts'
 import { Repairs, type Done, type Refused } from './repairs.ts'
 import type { Sql } from './sql.ts'
 import type { Users } from './users.ts'
-import { Whys, type About, type WhyNow } from './whys.ts'
+import { Whys, type AboutProblem, type WhyNow } from './whys.ts'
 
 /** A fact as it is now, and what somebody asked there last. */
-export type FactNow = {
-  readonly fact: FactAt
+export type FactNow = (
+  | { readonly fact: FactOfProblem; readonly about: AboutProblem }
+  | { readonly fact: FactOfUse; readonly about: null }
+) & {
   readonly users: Vocabulary['users']
   /** What it says, or what it said last when it is not counted any more. */
   readonly value: number
   readonly isCounted: boolean
-  readonly about: About
   readonly why: WhyNow | null
 }
 
@@ -57,8 +58,11 @@ export const Facts = {
         const value = counted ?? why?.value
         if (value === undefined) return null
 
-        const [{ users }, about] = [vocabulary, whys.about(fact)]
-        return { fact, users, value, isCounted: counted !== null, about, why }
+        const { users } = vocabulary
+        const said = { users, value, isCounted: counted !== null, why }
+        return 'problem' in fact
+          ? { fact, about: whys.aboutProblem(fact.problem), ...said }
+          : { fact, about: null, ...said }
       },
 
       /** Puts finding out why on the queue. Asking twice is asking once. */

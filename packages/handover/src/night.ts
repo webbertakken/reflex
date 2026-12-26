@@ -1,4 +1,12 @@
-import type { News, ProblemInNews, ProblemState, WhyInNews } from '@reflex/ledger'
+import type {
+  AboutProblem,
+  FactAt,
+  FactNow,
+  News,
+  ProblemInNews,
+  ProblemState,
+  WhyInNews,
+} from '@reflex/ledger'
 import { Task, type Act, type Question } from '@reflex/tasks'
 import { Clock } from './clock.ts'
 import type { Answer } from './first-page.ts'
@@ -151,6 +159,24 @@ export const whys = {
     take,
     { does: 'give back', agent, why: 'I may not read the logs.' },
   ]),
+}
+
+type Told = Pick<FactNow, 'users' | 'value' | 'isCounted' | 'why'> & {
+  readonly about: AboutProblem
+}
+
+/** A fact of harbour as its product tells of it. */
+export const factNow = (fact: FactAt, more: Partial<Told> = {}): FactNow => {
+  const { step, sentence } = problem(51)
+  const { about, ...told } = {
+    about: { step, sentence },
+    users: 'projects',
+    value: 188,
+    isCounted: true,
+    why: null,
+    ...more,
+  } as const
+  return 'problem' in fact ? { fact, about, ...told } : { fact, about: null, ...told }
 }
 
 export const askedWhys: News['whys'] = {
