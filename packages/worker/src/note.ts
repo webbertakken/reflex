@@ -9,7 +9,7 @@ export type Noted = {
 }
 
 /** The first ten times, then the 100th, the 1,000th and so on. */
-const isWritten = (times: number): boolean => times <= 10 || /^10+$/.test(String(times))
+const isWritten = (times: number): boolean => times < 10 || /^10+$/.test(String(times))
 
 /**
  * Writes it down where whoever runs this Reflex reads what it says. What happens often within a

@@ -42,6 +42,14 @@ describe('the queue', () => {
     expect((await read('/harbour/queue'))[1]).not.toContain('Tram')
   })
 
+  it('is at its own address alone', async () => {
+    const { read } = await withQueue()
+
+    for (const path of ['/harbour/queues', '/harbour/1/queue', '/harbour/a-queue']) {
+      expect(await read(path)).toEqual([404, 'There is nothing here.'])
+    }
+  })
+
   it('is a 202 for as long as nothing can be taken', async () => {
     const { act, read } = await withQueue()
     await act('1', { does: 'take' })
