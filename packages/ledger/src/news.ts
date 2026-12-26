@@ -1,7 +1,7 @@
 import { Day, Period } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Problem } from '@reflex/problems'
-import { Events, type EventsLately } from './events.ts'
+import { Events, type EventFound, type EventsLately } from './events.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import { Problems } from './problems.ts'
@@ -14,6 +14,7 @@ import { taskIn, type TaskKept } from './tasks.ts'
 import type { Asking } from './trusts.ts'
 import type { Users, Used, UsedOverTime } from './users.ts'
 import { Whys, type WhyInNews, type WhyInState, type WhyState } from './whys.ts'
+import { hasAll } from './words.ts'
 
 export type ProblemState =
   /** What is asked of a person. */
@@ -68,8 +69,17 @@ export type ProblemWhole = {
   readonly users: Vocabulary['users']
 }
 
+/** What a product has by some words: docs/specs/004-interface-design/parts.md, "Find". */
+export type FoundHere = {
+  readonly lastMessage: number | null
+  readonly problems: ProblemsInState
+  readonly events: { readonly all: number; readonly first: readonly EventFound[] }
+}
+
 type Candidate = {
   readonly number: number
+  /** All that it can be found by. */
+  readonly called: string
   readonly state: ProblemState | 'only counted' | null
   readonly rate: Rate
   readonly proven: number | null
@@ -122,7 +132,7 @@ export const News = {
       sql
         .run(
           `WITH ${Rates.COUNTED}
-          SELECT number, words, first, only_counted, in_a_day, in_a_month, tasks.*
+          SELECT number, step, words, first, only_counted, in_a_day, in_a_month, tasks.*
           FROM problems JOIN counted ON counted.problem = number
           LEFT JOIN tasks ON tasks.id = (SELECT max(id) FROM tasks
             WHERE tasks.problem = number AND task ->> 'state' <> 'taken back')
@@ -133,10 +143,18 @@ export const News = {
         .map((row) => {
           const kept = row['id'] === null ? null : taskIn(row)
           const isAlive = Column.number(row, 'in_a_month') > 0
-          const isForRepair =
-            row['only_counted'] === null && Problem.isMadeBy(sentenceOf(Column.text(row, 'words')))
+          const [number, words] = [Column.number(row, 'number'), Column.text(row, 'words')]
+          const sentence = sentenceOf(words)
+          const isForRepair = row['only_counted'] === null && Problem.isMadeBy(sentence)
           return {
-            number: Column.number(row, 'number'),
+            number,
+            called: [
+              number,
+              Column.text(row, 'step'),
+              words,
+              sentence?.means,
+              sentence?.repair,
+            ].join(' '),
             state: isForRepair ? stateOf(kept, isAlive) : isAlive ? 'only counted' : null,
             rate: Rates.in(row, Column.number(row, 'first'), now),
             proven: kept?.proven ?? null,
@@ -219,6 +237,34 @@ export const News = {
             users: vocabulary.users,
           }
         )
+      },
+
+      /** What has all of these words, with at most so many problems and events. */
+      find: (words: readonly string[], now: number, most: number): FoundHere => {
+        const isIt = ({ number }: Candidate): boolean => words.includes(String(number))
+        const problems = candidates(0, now)
+          .filter(({ called }) => hasAll(called, words))
+          .toSorted(
+            (one, other) =>
+              Number(isIt(other)) - Number(isIt(one)) ||
+              costOf(other) - costOf(one) ||
+              other.number - one.number,
+          )
+        const found = events.find(
+          words,
+          (period) => users.isWhole(period, now),
+          Day.of(new Date(now)),
+        )
+        return {
+          lastMessage: Runs.in(sql).lastMessage(),
+          problems: {
+            all: problems.length,
+            first: problems
+              .slice(0, most)
+              .map(({ number, rate }) => inNews(get(number), rate, now)),
+          },
+          events: { all: found.length, first: found.slice(0, most) },
+        }
       },
 
       of: (since: number, now: number, most: number): News =>

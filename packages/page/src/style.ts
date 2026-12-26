@@ -51,6 +51,8 @@ h3 code { font-size: .94em; letter-spacing: -.075em }
 .bar { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 9px; color: var(--quiet); font-size: 15px; white-space: nowrap; text-decoration: none }
 .bar:hover, .box { background: var(--raised) }
 kbd { font: 400 13px var(--mono); color: var(--faint); border: 1px solid var(--edge); border-radius: 5px; padding: 0 6px }
+.glass { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round }
+.bar .wide { display: contents }
 .since { position: relative }
 .since ul { position: absolute; z-index: 2; right: 0; top: 46px; min-width: 100%; padding: 6px; border-radius: 9px; background: var(--raised); border: 1px solid var(--edge) }
 .since .bar:hover { text-decoration: underline }
@@ -159,6 +161,14 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 .months figcaption span { display: flex; align-items: center; gap: 8px }
 .months figcaption svg { width: 12px; height: 12px }
 
+.find { display: flex; gap: 10px; max-width: 640px; margin: 16px 0 12px }
+.find input { flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; font: inherit; color: inherit; background: var(--raised); border: 1.5px solid var(--edge); border-radius: 9px }
+.find input::placeholder { color: var(--faint); opacity: 1 }
+.finder { inset: 56px 0 auto; margin: 0 auto; width: 680px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 72px); overflow: auto; padding: 4px 20px 20px; border-radius: 14px; background: var(--page); color: inherit; border: 1px solid var(--edge) }
+.finder::backdrop { background: rgb(0 0 0 / .45) }
+.found { max-width: 880px }
+.plain > div { grid-column: 2 }
+
 .dots { display: block; width: 100%; --row: 10px; --dot: 7.4px; --hole: 4.6px }
 .large { height: 166px }
 .small { height: 41px }
@@ -198,7 +208,7 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
   .row { grid-template-columns: 16px minmax(0, 1fr) } .row > .dots { grid-column: 2 }
   .row .choice, .bar { min-height: 44px }
   td { height: 46px; white-space: normal; line-height: 1.3 } td, th { padding-left: 7px } table { font-size: 14.5px } th { font-size: 14px }
-  .of, .wide { display: none } .narrow { display: list-item }
+  .of, .wide, .bar .wide { display: none } .narrow { display: list-item }
   .sheet { inset: auto 0 0; position-area: none; width: 100%; max-width: none; margin: 0; border-radius: 14px 14px 0 0; padding: 22px 24px 30px; font-size: 16px }
 }
 @media (prefers-reduced-motion: no-preference) {

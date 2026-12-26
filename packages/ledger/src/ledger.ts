@@ -5,7 +5,7 @@ import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
-import { News, type ProblemWhole, type ProductWhole } from './news.ts'
+import { News, type FoundHere, type ProblemWhole, type ProductWhole } from './news.ts'
 import { Problems } from './problems.ts'
 import { Projects } from './projects.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
@@ -136,6 +136,10 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
 
     /** All that the page of the product tells, with at most so many problems in each state. */
     product: (now: number, most: number): ProductWhole => news.product(now, most),
+
+    /** What has all of these words, with at most so many problems and events. */
+    find: (words: readonly string[], now: number, most: number): FoundHere =>
+      news.find(words, now, most),
 
     /** Who used the product in this time, or null when that was not seen whole. */
     used: (period: Period, now: number): Used | null => users.used(period, vocabulary.users, now),

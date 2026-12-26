@@ -107,6 +107,11 @@ const needsOf = (needYou: number): Wording => {
   return say`${things} ${needYou === 1 ? 'needs' : 'need'} you`
 }
 
+const lastCame = (lastMessage: number | null, clock: Clock): Wording =>
+  lastMessage === null
+    ? say`No message came yet.`
+    : say`The last message came ${clock.ago(lastMessage)}.`
+
 const moreOf = (part: PartName, count: number): string =>
   `${Count.inDigits(count)} more ${count === 1 ? MORE[part].one : MORE[part].many}`
 
@@ -180,7 +185,7 @@ export const Handover = {
       headline: headline(meanwhile, silence),
       below:
         needYou === 0 && silence < SILENCE
-          ? say`${wentOn} The last message came ${clock.ago(lastMessage)}.`
+          ? say`${wentOn} ${lastCame(lastMessage, clock)}`
           : wentOn,
     }
   },
@@ -292,6 +297,13 @@ export const Handover = {
   /** That a product did not answer, so that nobody takes its silence for health. */
   silent: (product: string): Wording =>
     say`${capital(product)} did not answer, so nothing of it is counted here.`,
+
+  /** When a product told something for the last time. */
+  lastCame,
+
+  /** The same of a product that was asked for something. */
+  didNotAnswer: (product: string): Wording =>
+    say`${capital(product)} did not answer, so it may have more.`,
 
   /** How many things of one product need a person. */
   needs: (count: number): Wording => say`${needsOf(count)}.`,

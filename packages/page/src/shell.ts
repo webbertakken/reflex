@@ -15,6 +15,11 @@ const LOGO = html`<svg viewBox="0 0 34 16" aria-hidden="true">
   <circle cx="25" cy="8" r="7.2" fill="currentColor" />
 </svg>`
 
+const GLASS = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
+  <circle cx="7" cy="7" r="5" />
+  <path d="M11 11l4 4" />
+</svg>`
+
 const ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34" rx="8" fill="#0f1a1f"/><circle cx="10" cy="17" r="5" fill="none" stroke="#eef4f3" stroke-width="2.4"/><circle cx="24" cy="17" r="6.2" fill="#eef4f3"/></svg>')}`
 
 type Page = {
@@ -48,6 +53,9 @@ export const shell = ({ title, asText, bar, main }: Page, { files }: Setting): s
           <a class="logo" href="/">${LOGO}Reflex</a>
           <nav aria-label="This page">
             ${bar}
+            <a class="bar" id="to-find" href="/?find=" aria-label="Find"
+              >${GLASS}<span class="wide">Find <kbd>/</kbd></span></a
+            >
             <a class="bar${bar && ' wide'}" id="as-text" href="${asText}"
               >As an agent reads it <kbd>T</kbd></a
             >

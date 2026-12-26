@@ -24,7 +24,7 @@
 - Decide holds four things, Check two and Look four (default).
   One row under them says how many more there are at which product, and leads to the same part of its page.
 - Problems without an error in the last 30 days are in no list, for nothing is left to go by (default).
-  Their own page stays.
+  Their own page stays, and find leads to it.
 - Deciding one thing opens the next, so all of them can be gone through by key (default).
 
 ## The page of a problem
@@ -87,7 +87,7 @@ It is for who wonders whether people stay, and for who wants all of its problems
 ## On a phone
 
 - The same facts in one column: the evidence of a choice stands between the sentence and the buttons.
-- Find, ask and read as an agent does are behind one button in the bar.
+- The bar has the moment, behind which is the text, and a button to find.
 
 ## How fast
 

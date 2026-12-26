@@ -8,6 +8,7 @@ export {
   type RepairStanding,
   type WaitsFor,
 } from './handover.ts'
+export { FindPage, type FoundIn } from './find-page.ts'
 export { FirstPage, type Answer } from './first-page.ts'
 export type { Part, PartName } from './parts.ts'
 export { PageText } from './page-text.ts'

@@ -1,6 +1,7 @@
 import {
   Wording,
   type FactPage,
+  type FindPage,
   type FirstPage,
   type Part,
   type ProblemPage,
@@ -11,6 +12,7 @@ import {
 import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { factOf } from './fact.ts'
+import { foundOf } from './found.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
 import { problemOf } from './problem.ts'
@@ -255,6 +257,17 @@ export const PageHtml = {
       setting,
     )
   },
+
+  /** What was found by some words. */
+  ofFound: (page: FindPage, setting: Setting): string =>
+    shell(
+      {
+        title: `${Wording.text(page.says)} Reflex`,
+        asText: address(setting.asked, { as: 'text' }),
+        main: foundOf(page, setting.asked, (problem) => rowOf(problem, Infinity)),
+      },
+      setting,
+    ),
 
   /** Who used a product, and all that needs somebody or goes on in it. */
   ofProduct: (page: ProductPage, setting: Setting): string =>
