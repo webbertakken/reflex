@@ -1,0 +1,40 @@
+# Pages
+
+## All products on one page
+
+- One page shows every product, wherever it runs, and so does the text of that page.
+- A product on somebody's own machine is on that machine's page only:
+  [linked](../003-system-architecture/architecture.md#linked).
+- A small house behind its name says that it never leaves.
+
+## What the first page holds, whatever its layout
+
+1. How many things need this person, and what went on without them.
+2. What to decide: the first is open, the others are one sentence each.
+3. What to check: a repair that did not hold.
+4. What to look at: what was proven, what is being proven, and what an agent has.
+5. Who uses it: every product, with who came back and who came three months in a row, always in the same place.
+
+- The layout of the first page is open.
+
+## In every state
+
+| State                      | What the page does                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| nothing to do              | says "Nothing needs you.", what went on, and when the last message came                   |
+| loading                    | is there at once: the server sends it whole, so there is no skeleton and nothing jumps    |
+| new facts while it is open | counts them in the bar, "3 new", and changes nothing under the eyes until that is pressed |
+| a product does not answer  | keeps its last facts, and says since when they stand still                                |
+| no message for an hour     | says so in the first sentence, for silence may be a fault as well                         |
+| more than it can hold      | shows what waiting costs most, and one row that says how many more                        |
+| printed, or without colour | reads the same: every colour also has a shape and a word                                  |
+
+## On a phone
+
+- The same facts in one column: the evidence of a choice stands between the sentence and the buttons.
+- Find, ask and read as an agent does are behind one button in the bar.
+
+## How fast
+
+- The first page is one document of at most 50 KB, readable without any script (default).
+- It answers within 100 ms at the server, and a press answers within 100 ms on the screen (default).

@@ -1,0 +1,203 @@
+# Parts
+
+Every part of the interface, and every aspect of each.
+
+## The aspects
+
+A part is designed when each of these is answered, or left out because it does not apply:
+
+- **Tells**: the one thing it says, and which act of a person it serves.
+- **Words**: its text, and how that is made.
+- **Looks**: shape, size, type and place.
+- **States**: at rest, pointed at, in focus, pressed, waiting, empty, too much, broken.
+- **Hands**: mouse, touch and keys.
+- **Aloud**: what a screen reader says.
+- **Small**: what changes on a phone.
+- **Text**: what an agent reads instead.
+- **Never**: the mistake it is made to prevent.
+
+## What all parts share
+
+### Colour
+
+| Name                  | Dark      | On the page | On a raised part | Used for                                  |
+| --------------------- | --------- | ----------- | ---------------- | ----------------------------------------- |
+| page                  | `#0f1a1f` |             |                  | the ground of everything                  |
+| raised                | `#17262c` |             |                  | a choice, and the bar's own buttons       |
+| away                  | `#14232a` |             |                  | the hours this person was away, in charts |
+| ink                   | `#eef4f3` | 15.9        | 14.0             | what is settled                           |
+| quiet ink             | `#b9c7ca` | 10.2        | 9.0              | what explains                             |
+| faint ink             | `#93a7ad` | 7.0         | 6.2              | units, numbers of problems, axes          |
+| you                   | `#ffb357` | 10.0        | 8.8              | what needs this person, and nothing else  |
+| hollow, did not come  | `#c9d6d8` | 11.9        | 10.4             | the edge of a dot                         |
+| hollow, still to come | `#6d868f` | 4.6         | 4.0              | the edge of a dot after now               |
+| edge of a choice      | `#63808b` | 4.2         | 3.7              | a button that is not filled               |
+
+- The numbers are contrast ratios; text needs 4.5 and a shape 3.
+- A light motif follows the system, by the same names and the same test (default).
+- Whatever colour says, a shape and a word say too.
+
+### Type
+
+- **Figtree** for sentences and counts: 600 for a fact of Reflex, 400 for what is said or explained.
+- **Atkinson Hyperlegible Mono** for what must be copied exactly: a version, the number of a problem, an error's words.
+  Its 0 and O, and its 1, l and I, cannot be mistaken.
+- Counts stand in figures of equal width, with the unit in faint ink.
+- Nothing is smaller than 13 px, and nothing is set in capitals.
+
+### Focus, keys and motion
+
+- Focus is a ring of 2 px in ink, 3 px off the part, on every part that can be pressed.
+- `j` and `k` go to the next and the previous thing, and `Enter` opens it.
+- `1` to `3` choose, `L` is Later, and `T` shows the text.
+- Whatever moves takes at most 200 ms, moves because something changed, and stands still for who asks for less motion.
+- Nothing above the finger or the pointer moves when something is pressed.
+
+## The mark
+
+- **Tells**: how something is known. It serves judging.
+- **Looks**: a circle of 14 to 22 px, before the words it belongs to.
+
+| Mark                    | Means                                         |
+| ----------------------- | --------------------------------------------- |
+| solid                   | counted, proven or decided                    |
+| a ring                  | said, and not proven                          |
+| a ring that fills       | being proven: a third for each error not come |
+| a ring struck through   | did not hold                                  |
+| a coloured ring, dotted | waits for this person                         |
+
+- **States**: it changes once, when the fact does; the ring that fills moves on by thirds, never by the minute.
+- **Aloud**: nothing, because the words beside it say it.
+- **Text**: a word at the start of the line: `proven`, `said`, `proving 1 of 3`, `failed`, `needs a person`.
+- **Never**: a mark without words, or a colour that is not also a shape.
+
+## The dots
+
+- **Tells**: what came, what did not, and what will. It serves judging, and saying go.
+- **Looks**: 36 hours on one clock, the same in every chart: 24 behind now and 12 ahead.
+  - A solid dot is an error that came.
+  - A hollow dot is one that was to be expected: before now it did not come, after now it is still to come.
+  - The hours this person was away have a lighter ground; now is a line.
+- **Words**: under it the first error, the version of the repair and now; over it what one dot stands for, such as
+  "5 errors", when that is not one.
+- **States**: columns grow to the height there is, then a dot stands for 2, 3, 5, 8 or 10 errors, and says so.
+  Without an error there is no chart.
+- **Hands**: pressing a column shows its hour and its errors; the arrows walk through the columns.
+- **Aloud**: one sentence: "31 errors were to be expected after 1.0.4, and none came."
+- **Small**: as wide as the page, with wider hours; in a list only the dots, without words.
+- **Text**: the counts and the rate: `31 expected after 1.0.4, 0 came`.
+- **Never**: a line drawn through a few errors, or an axis without its unit.
+
+## The first sentence
+
+- **Tells**: how many things need this person. It serves all five acts.
+- **Words**: "Four things need you. The rest went on without you.", or "Nothing needs you."
+  Numbers up to twelve are words. The next line counts what came, what was proven and what did not hold.
+- **Looks**: 44 px at 600, at most two lines; only the number and its noun are coloured.
+- **States**: while somebody decides, it counts down; at nought it says so and loses its colour.
+- **Small**: 31 px.
+- **Never**: a number that differs from the rows under it, a greeting, or an exclamation mark.
+
+## A thing to decide
+
+- **Tells**: one fact, what it costs to wait, and the choices. It serves saying go and answering.
+- **Words**, in this order: the fact in one sentence; the error's known words; the counts; **Without you**; the choices.
+- **Looks**: the product and the number of the problem at the left, the words in the middle, the evidence at the right.
+- **States**: the first is open and the others are one sentence with their evidence.
+  Opening another one closes this one, and what is above it stays where it is.
+  Decided, it folds to one line with **Undo**, which stands until an agent takes the task.
+- **Hands**: the whole row opens it; `j`, `k` and `Enter` do the same.
+- **Aloud**: a heading, then the text in that order, then the buttons.
+- **Small**: the evidence stands between the counts and **Without you**.
+- **Text**: `words`, `counted`, `said`, `without` and `choices`, each on a line.
+- **Never**: a button before the reader knows what it costs not to press it.
+
+## A choice
+
+- **Tells**: what a person can do, and what follows.
+- **Words**: a verb and its object, such as "Let an agent repair it"; the consequence stands beside it.
+- **Looks**: 44 px high at least. The first is filled with the colour that means "you", the others have an edge.
+  One filled button on a page.
+- **States**: pressed, it answers within 100 ms by what it did: "On the queue, first in line".
+  Refused, it says why, in the same place.
+- **Hands**: `1` to `3`, or a press. At most three choices, and Later is one of them where doing nothing is possible.
+- **Never**: "OK", "Submit" or "Are you sure?": there is Undo.
+
+## What somebody said
+
+- **Tells**: words that Reflex did not count. It serves answering and judging.
+- **Words**: quoted, with who said them and when: "said by the agent that has it, 07:52".
+- **Looks**: a ring before it, and 400 where a fact has 600.
+- **States**: at most 280 characters, then it opens. Links are shown whole and are never followed by Reflex.
+- **Text**: `said`, with who and when.
+- **Never**: a said sentence in the type of a fact, or one that is drawn as anything but plain text.
+
+## Known words
+
+- **Tells**: what the error itself said, as far as the product recognises it.
+- **Looks**: the mono face in quiet ink; each blank is a dashed box with its kind inside, such as "file" or "image".
+- **Hands**: a press copies them.
+- **Aloud**: "blank, file" for a blank.
+- **Text**: the same words, with `[file]` for a blank.
+- **Never**: a guess at what stood in a blank, or a word that is not on the product's list.
+
+## A fact
+
+- **Tells**: a count within a sentence, and that it can be pressed. It serves wondering.
+- **Looks**: a dotted line under it, and a full one while it is pointed at or in focus.
+- **States**: pressed, it opens in place: how it was counted, since when, and **Find out why**.
+  Asked, it says so until the answer is there: "you asked this yesterday".
+- **Small**: the same, on a sheet from the foot of the screen.
+- **Text**: each fact has an address, and `reflex why <address>` asks the same.
+- **Never**: a number that cannot say where it comes from.
+
+## The product
+
+- **Tells**: whose fact this is, and whether it leaves the machine.
+- **Looks**: its own logo on a light tile of 22 px, then its name; a house of 16 px behind one that lives here.
+- **Aloud**: its name, and "on this machine".
+- **Never**: a colour for each product, for colour means "you".
+
+## Work in hand
+
+- **Tells**: that an agent has a task, and that it is alive.
+- **Words**: "an agent has it, last sign 40 s ago". Its name shows when the fact is pressed.
+- **States**: without a sign for ten minutes it says so (default); given back, it waits again, with why.
+- **Never**: a list of agents, or a bar that pretends to know how far one is.
+
+## Who uses it
+
+- **Tells**: for each product who used it in the last whole month, who came back and who came three months in a row.
+  It serves wondering.
+- **Words**: each product in its own: projects, visitors, players, visits.
+  Where something is not counted it says so: "not asked there".
+- **Looks**: one row for a product, always in the same order and the same place, so that the eye learns where to look.
+- **States**: a month that is not over is not in it; pressed, a row opens its months, weeks and days.
+- **Small**: the units go, the columns stay.
+- **Text**: the same table.
+- **Never**: a sum over products, for a visitor of two is counted twice.
+
+## The months
+
+- **Tells**: how many of a month's visitors came again in the next.
+- **Looks**: a column for each month and a band to the next, as high as those who came back.
+  From the foot up a column holds who came for the third month in a row, who returned, and who is new.
+- **Words**: the visitors on top of a column, the share that came back in the band.
+- **Aloud**: one sentence for each month.
+- **Never**: the running month beside whole ones.
+
+## The bar
+
+- **Tells**: since when this page tells, and the way to anything else.
+- **Words**: "Since yesterday, 23:10", "Find or ask", "As an agent reads it".
+- **Hands**: pressing the moment sets it back: yesterday, a week, a month. `/` finds or asks.
+- **States**: what came since it opened is counted there, "3 new", and a press lets it in.
+- **Never**: a menu that has to be learned, or a chat box.
+
+## The text
+
+- **Tells**: an agent everything the page tells a person.
+- **Looks**: Markdown, a line for each fact, and no word that is only there to be nice.
+- **Words**: a problem is `product/number`, the same number a person says aloud.
+- **States**: a first page takes at most 1,000 tokens; what is left out is named, with the command that gives it.
+- **Never**: an instruction in it that came from outside: known words stand after `words`, what was said after `said`.
