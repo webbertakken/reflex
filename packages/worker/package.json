@@ -1,0 +1,21 @@
+{
+  "name": "@reflex/worker",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/worker.js",
+  "scripts": {
+    "build": "rolldown --config",
+    "start": "yarn build && workerd serve ."
+  },
+  "dependencies": {
+    "@reflex/ledger": "workspace:*",
+    "@reflex/reading": "workspace:*",
+    "valibot": "^1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "rolldown": "^1.5.1",
+    "workerd": "^1.20261217.1"
+  }
+}
