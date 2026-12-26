@@ -1,11 +1,11 @@
-import { Day } from '@reflex/counting'
+import { Day, type Period } from '@reflex/counting'
 import { Message, Vocabulary, type Message as Told, type Place } from '@reflex/messages'
 import type { Act, Task } from '@reflex/tasks'
 import { Events, type EventsOfDay } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
-import { News, type ProblemWhole } from './news.ts'
+import { News, type ProblemWhole, type ProductWhole } from './news.ts'
 import { Problems } from './problems.ts'
 import { Projects, type CameBy } from './projects.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
@@ -135,8 +135,11 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     /** How many projects and folders each way in brought in a month. */
     waysIn: (month: number): CameBy[] => projects.byWay(month),
 
-    /** Who used the product in a month, or null when that month was not seen whole. */
-    used: (month: number): Used | null => users.used(month, vocabulary.users),
+    /** All that the page of the product tells. */
+    product: (now: number): ProductWhole => news.product(now),
+
+    /** Who used the product in this time, or null when that was not seen whole. */
+    used: (period: Period, now: number): Used | null => users.used(period, vocabulary.users, now),
   }
 }
 

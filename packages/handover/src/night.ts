@@ -35,7 +35,7 @@ export const quiet: News = {
   },
   whys: NO_WHYS,
   trusts: [],
-  used: { by: 612, cameBack: null, threeMonths: null },
+  used: { by: 612, fresh: null, cameBack: null, threeMonths: null },
 }
 
 /** The hours of a problem in which something came, or was missed. */
@@ -220,7 +220,7 @@ export const harbour = answer(
     came: 9,
     proven: 6,
     users: 'projects',
-    used: { by: 9654.7, cameBack: 0.951, threeMonths: 8612.2 },
+    used: { by: 9654.7, fresh: null, cameBack: 0.951, threeMonths: 8612.2 },
   },
 )
 
@@ -253,7 +253,7 @@ export const tram = answer(
     failed: 1,
     users: 'visitors',
     trusts: [{ kind: 'a picture that is gone', held: 5 }],
-    used: { by: 5168, cameBack: 0.08, threeMonths: 213 },
+    used: { by: 5168, fresh: null, cameBack: 0.08, threeMonths: 213 },
   },
 )
 

@@ -23,6 +23,9 @@ const numberOf = (project: number) => {
   return (((mixed ^ (mixed >>> 15)) >>> 0) % 16_384) + 1
 }
 
+/** When all that is told here is long over. */
+const later = at('2027-06-01T00:00')
+
 const visit = { place: 'browser', version: '4.8.1', by: 'person' }
 const run = { place: 'machine', version: '1.0.4', by: 'pipeline' }
 
@@ -82,7 +85,7 @@ describe('a ledger', () => {
       refused: 'events.0 has to be an event of the vocabulary',
     })
     expect(ledger.kept()?.runs('browser', always).person).toBe(1)
-    expect(ledger.kept()?.used(month('2026-11'))).not.toBeNull()
+    expect(ledger.kept()?.used({ month: month('2026-11') }, later)).not.toBeNull()
   })
 
   it('knows all of it again when it is opened anew', () => {
@@ -201,15 +204,20 @@ describe('who used a product in a month', () => {
     tell('2026-11-30T10:00', ['Day.New', 'Month.New', 'ThreeMonthsInARow'])
     tell('2026-11-30T10:00', ['Day.New', 'Month.New'], 'test')
 
-    expect(ledger.used(month('2026-11'))).toEqual({ by: 3, cameBack: 0.5, threeMonths: 1 })
+    expect(ledger.used({ month: month('2026-11') }, later)).toEqual({
+      by: 3,
+      fresh: 1,
+      cameBack: 0.5,
+      threeMonths: 1,
+    })
   })
 
   it('counts a word on the day that it names, also when it comes after midnight', () => {
     const ledger = open()
     ledger.tell(words('2026-11-30', ['Month.New']), '2026-12-01T00:00')
 
-    expect(ledger.used(month('2026-11'))?.by).toBe(1)
-    expect(ledger.used(month('2026-12'))?.by).toBe(0)
+    expect(ledger.used({ month: month('2026-11') }, later)?.by).toBe(1)
+    expect(ledger.used({ month: month('2026-12') }, later)?.by).toBe(0)
   })
 
   it('is told by shared numbers, for a product that counts projects', () => {
@@ -225,12 +233,14 @@ describe('who used a product in a month', () => {
     use('2026-11-10T10:00', 25, 120)
     use('2026-11-20T10:00', 25, 50)
     use('2026-11-20T10:00', 200, 250, 'test')
-    const used = ledger.used(month('2026-11'))
+    const used = ledger.used({ month: month('2026-11') }, later)
 
     // There were 95, of whom 85 of 100 came back, and 75 were there in all three months.
     // A tally of so few projects is a little off.
     expect(used?.by).toBeGreaterThan(95 * 0.85)
     expect(used?.by).toBeLessThan(95 * 1.15)
+    expect(used?.fresh).toBeGreaterThan(10 - 95 * 0.15)
+    expect(used?.fresh).toBeLessThan(10 + 95 * 0.15)
     expect(used?.cameBack).toBeGreaterThan(0.85 * 0.85)
     expect(used?.cameBack).toBeLessThan(0.85 * 1.15)
     expect(used?.threeMonths).toBeGreaterThan(75 * 0.85)
@@ -247,9 +257,17 @@ describe('who used a product in a month', () => {
 
     const untold = { cameBack: null, threeMonths: null }
 
-    expect(ledger.used(month('2026-10'))).toEqual({ by: null, cameBack: null, threeMonths: null })
-    expect(ledger.used(month('2026-11'))).toMatchObject(untold)
-    expect(ledger.used(month('2026-12'))).toMatchObject({ by: 0, threeMonths: null })
+    expect(ledger.used({ month: month('2026-10') }, later)).toEqual({
+      by: null,
+      fresh: null,
+      cameBack: null,
+      threeMonths: null,
+    })
+    expect(ledger.used({ month: month('2026-11') }, later)).toMatchObject(untold)
+    expect(ledger.used({ month: month('2026-12') }, later)).toMatchObject({
+      by: 0,
+      threeMonths: null,
+    })
   })
 
   it('is nobody when no project came, and then nobody was there three months in a row', () => {
@@ -257,8 +275,13 @@ describe('who used a product in a month', () => {
     ledger.tell({ ...run, project: { number: 7, way: 'action' } }, '2026-10-10T10:00')
     ledger.tell({ ...run, project: { number: 7, way: 'action' } }, '2026-12-10T10:00')
 
-    expect(ledger.used(month('2026-11'))).toEqual({ by: 0, cameBack: 0, threeMonths: 0 })
-    expect(ledger.used(month('2026-12'))?.cameBack).toBeNull()
+    expect(ledger.used({ month: month('2026-11') }, later)).toEqual({
+      by: 0,
+      fresh: 0,
+      cameBack: 0,
+      threeMonths: 0,
+    })
+    expect(ledger.used({ month: month('2026-12') }, later)?.cameBack).toBeNull()
   })
 
   it('counts a project once for each way in, and once for all of them, and its folders beside it', () => {
@@ -296,7 +319,12 @@ describe('who used a product in a month', () => {
     ledger.tell({ ...visit, runs: 1 }, '2026-11-30T23:59')
     ledger.tell({ ...visit, by: 'test', runs: 1 }, '2026-11-30T23:59')
 
-    expect(ledger.used(month('2026-11'))).toEqual({ by: 2, cameBack: null, threeMonths: null })
+    expect(ledger.used({ month: month('2026-11') }, later)).toEqual({
+      by: 2,
+      fresh: null,
+      cameBack: null,
+      threeMonths: null,
+    })
   })
 
   it('is not told of a month that Reflex did not see whole, nor compared with one', () => {
@@ -306,13 +334,30 @@ describe('who used a product in a month', () => {
       ledger.tell(words(ninth, came), `${ninth}T10:00`)
     }
 
-    expect(ledger.used(month('2026-10'))).toBeNull()
-    expect(ledger.used(month('2026-11'))).toEqual({ by: 2, cameBack: null, threeMonths: null })
-    expect(ledger.used(month('2026-12'))).toEqual({ by: 2, cameBack: 0.5, threeMonths: null })
-    expect(ledger.used(month('2027-01'))).toEqual({ by: 2, cameBack: 0.5, threeMonths: 1 })
+    expect(ledger.used({ month: month('2026-10') }, later)).toBeNull()
+    expect(ledger.used({ month: month('2026-11') }, later)).toEqual({
+      by: 2,
+      fresh: 1,
+      cameBack: null,
+      threeMonths: null,
+    })
+    expect(ledger.used({ month: month('2026-12') }, later)).toEqual({
+      by: 2,
+      fresh: 1,
+      cameBack: 0.5,
+      threeMonths: null,
+    })
+    expect(ledger.used({ month: month('2027-01') }, later)).toEqual({
+      by: 2,
+      fresh: 1,
+      cameBack: 0.5,
+      threeMonths: 1,
+    })
   })
 
   it('is told of the month that began with the first word of it', () => {
-    expect(open(vocabulary, at('2026-10-01T00:00')).used(month('2026-10'))).not.toBeNull()
+    expect(
+      open(vocabulary, at('2026-10-01T00:00')).used({ month: month('2026-10') }, later),
+    ).not.toBeNull()
   })
 })

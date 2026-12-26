@@ -1,74 +1,126 @@
-import { Day, Tally, Visitor } from '@reflex/counting'
+import { Day, Period, Tally, Visitor } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Projects } from './projects.ts'
 import { Runs } from './runs.ts'
 import type { Sql } from './sql.ts'
 import { Visitors } from './visitors.ts'
 
-/** Who used a product in a month. What cannot be told, or is not counted, is null. */
+/** Who used a product in a month, a week or a day. What cannot be told, or is not counted, is null. */
 export type Used = {
   readonly by: number | null
-  /** The share of those of the month before who came again. */
+  /** Those who were never here before; of projects, those that were not seen in the month before. */
+  readonly fresh: number | null
+  /** The share of those of the one before who came again. */
   readonly cameBack: number | null
+  /** Known of a month alone. */
   readonly threeMonths: number | null
+}
+
+export type UsedIn = Used & { readonly period: Period }
+
+/** Who used a product over time, the newest first, and nothing but what was seen whole. */
+export type UsedOverTime = {
+  readonly months: readonly UsedIn[]
+  readonly weeks: readonly UsedIn[]
+  readonly days: readonly UsedIn[]
 }
 
 type Counted = Vocabulary['users']
 
+/** How far back each goes: docs/specs/004-interface-design/pages.md, "The page of a product". */
+const MOST = { months: 12, weeks: 8, days: 14 } as const
+
+const NOTHING: Used = { by: null, fresh: null, cameBack: null, threeMonths: null }
+
 const shareOf = (part: number | null, whole: number | null): number | null =>
   part === null || whole === null || whole === 0 ? null : part / whole
 
-const beginOf = (month: number): number => Day.begins(Day.firstOf(month))
+const nameOf = (period: Period): 'Day' | 'Week' | 'Month' => {
+  if ('day' in period) return 'Day'
+  return 'week' in period ? 'Week' : 'Month'
+}
 
-/** The first month that is seen whole by who began to look at this moment. */
-const firstWhole = (began: number): number => Day.month(Day.of(new Date(began - 1))) + 1
+const isOver = (period: Period, now: number): boolean => Day.begins(Period.days(period).to) <= now
 
 /** Answers who used a product, in the way in which its makers count them. */
 export const Users = {
   in: (sql: Sql, began: number) => {
-    const isWhole = (month: number): boolean => month >= firstWhole(began)
+    const wasSeen = (period: Period): boolean => Day.begins(Period.days(period).from) >= began
     const { seenIn } = Projects.in(sql, {})
-    const told = Visitors.in(sql).during
-    const uniqueIn = (month: number): number => {
-      const by = told(month)
-      return Visitor.unique({
-        fresh: by('Month.New'),
-        returning: by('Month.Returning'),
-        regained: by('Month.Regained'),
-      })
+
+    const visitors = (period: Period) => {
+      const [told, name] = [Visitors.in(sql).during(Period.days(period)), nameOf(period)]
+      const [fresh, returning] = [told(`${name}.New`), told(`${name}.Returning`)]
+      const unique = Visitor.unique({ fresh, returning, regained: told(`${name}.Regained`) })
+      return { unique, fresh, returning, inARow: told('ThreeMonthsInARow') }
     }
 
     const count = {
-      projects: (month: number): Used => {
+      projects: (period: Period): Used => {
+        if (!('month' in period)) return NOTHING
+
+        const { month } = period
         const [now, before] = [seenIn(month), seenIn(month - 1)]
+        const [by, stayed] = [Tally.projects(now), Tally.inEvery([before, now])]
         return {
-          by: Tally.projects(now),
-          cameBack: shareOf(Tally.inEvery([before, now]), Tally.projects(before)),
+          by,
+          fresh: by === null || stayed === null ? null : Math.max(by - stayed, 0),
+          cameBack: shareOf(stayed, Tally.projects(before)),
           threeMonths: Tally.inEvery([seenIn(month - 2), before, now]),
         }
       },
-      visitors: (month: number): Used => ({
-        by: uniqueIn(month),
-        cameBack: shareOf(told(month)('Month.Returning'), uniqueIn(month - 1)),
-        threeMonths: told(month)('ThreeMonthsInARow'),
-      }),
-      visits: (month: number): Used => {
-        const span = { from: beginOf(month), to: beginOf(month + 1) }
-        const { person } = Runs.in(sql).during('browser', span)
-        return { by: person, cameBack: null, threeMonths: null }
+      visitors: (period: Period): Used => {
+        const { unique, fresh, returning, inARow } = visitors(period)
+        return {
+          by: unique,
+          fresh,
+          cameBack: shareOf(returning, visitors(Period.before(period)).unique),
+          threeMonths: 'month' in period ? inARow : null,
+        }
       },
-    } as const satisfies Record<Counted, (month: number) => Used>
+      visits: (period: Period): Used => {
+        const { from, to } = Period.days(period)
+        const span = { from: Day.begins(from), to: Day.begins(to) }
+        return { ...NOTHING, by: Runs.in(sql).during('browser', span).person }
+      },
+    } as const satisfies Record<Counted, (period: Period) => Used>
+
+    /** Null for what was not seen whole, or is not over: that would only tell too little. */
+    const used = (period: Period, counted: Counted, now: number): Used | null => {
+      if (!wasSeen(period) || !isOver(period, now)) return null
+
+      const { by, fresh, cameBack, threeMonths } = count[counted](period)
+      const wasSeenBefore = wasSeen(Period.before(period))
+      return {
+        by,
+        // A visitor knows that they are new, and a project is new beside the month before alone.
+        fresh: counted === 'visitors' || wasSeenBefore ? fresh : null,
+        cameBack: wasSeenBefore ? cameBack : null,
+        threeMonths: wasSeen(Period.before(period, 2)) ? threeMonths : null,
+      }
+    }
+
+    /** Back to the first that cannot be told, for one that is missing in between would mislead. */
+    const last = (newest: Period, most: number, counted: Counted, now: number): UsedIn[] => {
+      const told: UsedIn[] = []
+      for (let period = newest; told.length < most; period = Period.before(period)) {
+        const found = used(period, counted, now)
+        if (found === null || found.by === null) break
+        told.push({ period, ...found })
+      }
+      return told
+    }
 
     return {
-      /** Null for a month that was not seen whole, which would only tell too little. */
-      used: (month: number, counted: Counted): Used | null => {
-        if (!isWhole(month)) return null
+      used,
 
-        const { by, cameBack, threeMonths } = count[counted](month)
+      overTime: (counted: Counted, now: number): UsedOverTime => {
+        const today = Day.of(new Date(now))
+        const [month, week, day] = [Day.month(today) - 1, Day.week(today) - 1, today - 1]
         return {
-          by,
-          cameBack: isWhole(month - 1) ? cameBack : null,
-          threeMonths: isWhole(month - 2) ? threeMonths : null,
+          months: last({ month }, MOST.months, counted, now),
+          weeks: last({ week }, MOST.weeks, counted, now),
+          days: last({ day }, MOST.days, counted, now),
         }
       },
     }

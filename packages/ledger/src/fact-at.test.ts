@@ -9,6 +9,9 @@ describe('the address of a fact', () => {
     ['7/after-repair', { problem: 7, name: 'after-repair' }],
     ['2026-11/used', { month, name: 'used' }],
     ['2026-11/came-back', { month, name: 'came-back' }],
+    ['2026-11/three-months', { month, name: 'three-months' }],
+    ['2026-W48/new', { week: 2969, name: 'new' }],
+    ['2026-11-30/used', { day: 20_787, name: 'used' }],
   ] as const)('reads %s, and is written the same', (address, fact) => {
     expect(FactAt.read(address)).toEqual(fact)
     expect(FactAt.address(fact)).toBe(address)
@@ -24,7 +27,10 @@ describe('the address of a fact', () => {
     '0/errors',
     '2026-11/errors',
     '2026-13/used',
-    '2026-11-01/used',
+    '2026-11-31/used',
+    '2026-W54/used',
+    '2026-W48/three-months',
+    '2026-11-30/three-months',
     'used',
     '/errors',
     '51/toString',

@@ -258,6 +258,22 @@ describe('what a person decides', () => {
   })
 })
 
+// docs/specs/004-interface-design/pages.md, "The page of a product"
+describe('a product at its address', () => {
+  it('is a page for a person and a text for anybody else, for the makers alone', async () => {
+    const { ask, door } = await withProblem()
+    const page = await door(new Request(`${host}/harbour`, { headers: person }))
+
+    expect(await ask('/harbour', { headers: key })).toEqual([
+      200,
+      '# No whole month yet.\n\n- product: harbour\n- The last message came just now.\n',
+    ])
+    expect(await page.text()).toContain('<h1>No whole month yet.</h1>')
+    expect(await ask('/harbour')).toHaveProperty('0', 401)
+    expect(await ask('/tram', { headers: key })).toEqual([404, 'There is nothing here.'])
+  })
+})
+
 // docs/specs/004-interface-design/pages.md, "The page of a problem"
 describe('a problem at its address', () => {
   it('is a page for a person and a text for anybody else, for the makers alone', async () => {

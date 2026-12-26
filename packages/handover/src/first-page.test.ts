@@ -260,23 +260,23 @@ describe('who used it', () => {
   it.each([
     [{ used: null }, ['no whole month yet', 'not known', 'not known']],
     [
-      { users: 'visitors', used: { by: 1, cameBack: null, threeMonths: null } },
+      { users: 'visitors', used: { by: 1, fresh: null, cameBack: null, threeMonths: null } },
       ['1 visitor', 'not known', 'not known'],
     ],
     [
-      { users: 'projects', used: { by: null, cameBack: null, threeMonths: null } },
+      { users: 'projects', used: { by: null, fresh: null, cameBack: null, threeMonths: null } },
       ['not known', 'not known', 'not known'],
     ],
     [
-      { users: 'projects', used: { by: 0.4, cameBack: 1.02, threeMonths: 12.4 } },
+      { users: 'projects', used: { by: 0.4, fresh: null, cameBack: 1.02, threeMonths: 12.4 } },
       ['about 0 projects', '100 %', 'about 12'],
     ],
     [
-      { users: 'projects', used: { by: 7, cameBack: -0.02, threeMonths: 0 } },
+      { users: 'projects', used: { by: 7, fresh: null, cameBack: -0.02, threeMonths: 0 } },
       ['about 7 projects', '0 %', 'about 0'],
     ],
     [
-      { users: 'visits', used: { by: null, cameBack: null, threeMonths: null } },
+      { users: 'visits', used: { by: null, fresh: null, cameBack: null, threeMonths: null } },
       ['not known', 'not asked there', 'not asked there'],
     ],
   ] satisfies [Partial<News>, string[]][])(

@@ -142,7 +142,7 @@ describe('the name of a product', () => {
     const { door } = open()
     const answer = await door(new Request('https://reflex.example/harbour', { method: 'DELETE' }))
 
-    expect([answer.status, answer.headers.get('allow')]).toEqual([405, 'POST, PUT'])
+    expect([answer.status, answer.headers.get('allow')]).toEqual([405, 'GET, POST, PUT'])
   })
 })
 
@@ -186,7 +186,7 @@ describe('a Reflex at home', () => {
   it.each(['localhost', '127.0.0.1', '[::1]'])('answers to %s', async (host) => {
     const { door } = open({ atHome: true })
 
-    expect((await door(new Request(`http://${host}:8787/harbour`))).status).toBe(405)
+    expect((await door(new Request(`http://${host}:8787/harbour`))).status).toBe(404)
   })
 
   // A page of a stranger can have its own name lead to this machine, and would read all that is kept.

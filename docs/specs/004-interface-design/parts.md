@@ -168,7 +168,8 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: a count within a sentence, and that it can be pressed. It serves wondering.
 - **Looks**: blue, with a dotted line under it, and a full one while it is pointed at or in focus.
 - **Address**: a fact of a problem is `product/number/name`, such as `harbour/51/errors`.
-  One of who used a product is `product/month/name`, such as `harbour/2026-11/came-back`.
+  One of who used a product is `product/time/name`, such as `harbour/2026-11/came-back`.
+  That time is a month, a week as in `2026-W48`, or a day as in `2026-11-30`.
 - **States**: pressed, it says how it was counted, in place, and offers **Find out why**.
   Within what is pressed as a whole it is only a word in bold.
   Asked, it says so until the answer is there: "Asked 9 hours ago. It waits for an agent."
@@ -227,7 +228,8 @@ A part is designed when each of these is answered, or left out because it does n
 - **Words**: each product in its own: projects, visitors, players, visits.
   Where something is not counted it says so: "not asked there".
 - **Looks**: one row for a product, always in the same order and the same place, so that the eye learns where to look.
-- **States**: a month that is not over is not in it; pressed, a row opens its months, weeks and days.
+- **States**: a month that is not over is not in it.
+- **Hands**: the name of a product leads to its page, with its months, weeks and days.
 - **Small**: the units go, the columns stay.
 - **Text**: the same table.
 - **Never**: a sum over products, for a visitor of two is counted twice.
@@ -236,9 +238,11 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: how many of a month's visitors came again in the next.
 - **Looks**: a column for each month and a band to the next, as high as those who came back.
-  From the foot up a column holds who came for the third month in a row, who returned, and who is new.
+  From the foot up a column holds who came for the third month in a row, who came before, and who is new.
+- **New**: a visitor who was never here before, and a project that was not seen in the month before.
 - **Words**: the visitors on top of a column, the share that came back in the band.
-- **Aloud**: one sentence for each month.
+- **Aloud**: one sentence for each month, and the same numbers in a table under it, where each can be pressed.
+- **Text**: that table.
 - **Never**: the running month beside whole ones.
 
 ## The bar

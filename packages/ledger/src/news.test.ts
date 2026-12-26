@@ -52,7 +52,7 @@ describe('the news of a product', () => {
     const news = open().news(start, start, 10)
 
     expect(news).toMatchObject({ users: 'visits', lastMessage: null, came: 0, trusts: [] })
-    expect(news.used).toEqual({ by: 0, cameBack: null, threeMonths: null })
+    expect(news.used).toEqual({ by: 0, fresh: null, cameBack: null, threeMonths: null })
   })
 
   it('tells when the last message came, whichever place or version it came from', () => {

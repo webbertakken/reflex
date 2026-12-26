@@ -5,6 +5,7 @@ import {
   FirstPage,
   PageText,
   ProblemPage,
+  ProductPage,
   type Answer,
   type Decided,
 } from '@reflex/handover'
@@ -17,6 +18,7 @@ import {
   type LogQuestion,
   type News,
   type ProblemWhole,
+  type ProductWhole,
   type Refused,
 } from '@reflex/ledger'
 import { PageHtml, styleWith, type Setting } from '@reflex/page'
@@ -42,6 +44,7 @@ export type ProductInside = {
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>
+  readonly used: () => Promise<ProductWhole | null>
   readonly problem: (number: number) => Promise<ProblemWhole | null>
   readonly decide: (decided: Decided) => Promise<Done | Refused | null>
 }
@@ -348,10 +351,23 @@ export const Door = {
         : say(404, 'There is no such product here.')
     }
 
-    const ofProduct = async (name: string, request: Request): Promise<Response> => {
+    const used = (name: string, request: Request, url: URL): Promise<Response> =>
+      inBothWays(request, url, async (_, clock) => {
+        const found = await (await listed(name))?.used()
+        if (!found) return null
+
+        const page = ProductPage.of(name, found, clock)
+        return {
+          text: () => PageText.ofProduct(page),
+          html: (setting) => PageHtml.ofProduct(page, setting),
+        }
+      })
+
+    const ofProduct = async (name: string, request: Request, url: URL): Promise<Response> => {
+      if (request.method === 'GET') return used(name, request, url)
       if (request.method === 'POST') return message(name, request)
       if (request.method === 'PUT') return vocabulary(name, request)
-      return say(405, 'A product takes a message or a vocabulary.', { allow: 'POST, PUT' })
+      return say(405, 'A product takes a message or a vocabulary.', { allow: 'GET, POST, PUT' })
     }
 
     /** What lies behind the name of a product: its logs, its problems, and trust in its repairs. */
@@ -391,7 +407,9 @@ export const Door = {
 
       const { name, within } = ADDRESS.exec(url.pathname)?.groups ?? {}
       if (name === undefined) return nothingHere()
-      return within === undefined ? ofProduct(name, request) : inProduct(name, within, request, url)
+      return within === undefined
+        ? ofProduct(name, request, url)
+        : inProduct(name, within, request, url)
     }
 
     return async (request: Request): Promise<Response> => {

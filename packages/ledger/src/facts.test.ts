@@ -116,6 +116,9 @@ describe('a fact by its address', () => {
 
     expect(ledger.value('2026-12/used', march)).toBe(2)
     expect(ledger.value('2027-01/came-back', march)).toBe(0.5)
+    expect(ledger.value('2026-12/new', march)).toBe(2)
+    expect(ledger.value('2027-01/new', march)).toBe(0)
+    expect(ledger.value('2026-12-10/used', march)).toBe(2)
     expect(ledger.value('2027-02/three-months', march)).toBe(2)
     expect(ledger.value('2026-07/came-back', march)).toBeNull()
     expect(ledger.value('2026-07/three-months', march)).toBeNull()

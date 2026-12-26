@@ -49,6 +49,11 @@ export class Product extends DurableObject<Env> {
     return kept?.fact(fact, now) ?? null
   }
 
+  /** Who used it, over time. */
+  used() {
+    return this.#ledger.kept()?.product(Date.now()) ?? null
+  }
+
   /** All that is known of one of its problems. */
   problem(number: number) {
     const now = Date.now()

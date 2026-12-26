@@ -1,4 +1,4 @@
-import type { FactAt, FactOfMonth, FactOfProblem, News } from '@reflex/ledger'
+import type { FactAt, FactOfProblem, FactOfUse, News } from '@reflex/ledger'
 import { Count } from './count.ts'
 import { Often } from './often.ts'
 
@@ -19,8 +19,9 @@ const HOW = {
     'How many errors these runs would have brought, had they come as often as before the repair.',
   'after-repair': 'The errors that came from a version that has the repair.',
   held: 'Repairs of this kind that were proven one after the other, with none between them that did not hold.',
-  used: 'Counted over the last whole month, in the time of UTC. A project is told by the number that it shares, a visitor by the browser itself.',
-  'came-back': 'The share of those of the month before who came again in this one.',
+  used: 'Counted over a whole month, week or day, in the time of UTC. A project is told by the number that it shares, a visitor by the browser itself.',
+  new: 'Visitors who were never here before, by what their own browser knows; and projects that were not seen in the month before.',
+  'came-back': 'The share of those of the month, week or day before who came again in this one.',
   'three-months': 'Those who came in this month and in each of the two before it.',
 } as const
 
@@ -28,7 +29,7 @@ const HOW = {
 export type FactName = keyof typeof HOW
 
 /** What can be asked after, for it has an address. */
-type Asked = FactOfProblem['name'] | FactOfMonth['name']
+type Asked = FactOfProblem['name'] | FactOfUse['name']
 
 type Who = News['users']
 
@@ -55,6 +56,7 @@ const SAYS: Readonly<Record<Asked, (value: number, who: Who) => string>> = {
   expected: (value) => Count.of(Math.round(value), 'error'),
   'after-repair': (value) => Count.of(value, 'error'),
   used: users,
+  new: users,
   // A share that is worked out can be a little more than all of them.
   'came-back': (value) => `${Math.round(100 * Math.min(Math.max(value, 0), 1))} %`,
   'three-months': users,

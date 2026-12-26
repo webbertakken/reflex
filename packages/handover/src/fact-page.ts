@@ -4,8 +4,8 @@ import type { Clock } from './clock.ts'
 import { Fact } from './fact.ts'
 import { capital } from './handover.ts'
 import { InHand, type Said } from './in-hand.ts'
-import { Months } from './months.ts'
 import { aboutIn } from './thing.ts'
+import { Times } from './times.ts'
 import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -24,6 +24,9 @@ export type FactPage = {
   readonly said?: Said
   readonly choices: readonly Choice[]
 }
+
+const withinOf = (fact: FactAt, now: number): string =>
+  'problem' in fact ? '' : Times.within(fact, now)
 
 const choicesOf = ({ why }: FactNow, now: number): readonly Choice[] => {
   if (why === null) return [Choice.why]
@@ -48,14 +51,13 @@ const ofWhy = (now: FactNow, clock: Clock) => {
 export const FactPage = {
   of: (product: string, now: FactNow, clock: Clock): FactPage => {
     const { fact, users, value, about, why } = now
-    const month = 'month' in fact ? Months.name(fact.month, clock.now) : ''
     const asking = why && InHand.asking(why.task, clock)
     return {
       product,
       address: `${product}/${FactAt.address(fact)}`,
       ...('problem' in fact ? { number: fact.problem } : {}),
       says: say`${capital(Fact.says(fact, value, users))}`,
-      about: aboutIn(about) ?? say`Who used it in ${month}.`,
+      about: aboutIn(about) ?? say`Who used it ${withinOf(fact, clock.now)}.`,
       how: Fact.how(fact.name),
       ...ofWhy(now, clock),
       choices: asking?.choices ?? choicesOf(now, clock.now),

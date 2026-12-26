@@ -42,6 +42,19 @@ It is for who wants to judge it, and for the agent that repairs it.
 - A part with nothing in it is not there.
 - It holds when an agent that takes the task needs no other page to begin.
 
+## The page of a product
+
+A product has a page at its own address, such as `/harbour`, and its row under Who uses it leads there.
+It is for who wonders whether people stay.
+
+1. **The first sentence**: which share of a month's users came back in the next, for the last whole month.
+2. **The months**: the last four whole ones as [columns](parts.md#the-months), and up to twelve as a table.
+3. **The weeks** and **the days**: the last eight and the last fourteen whole ones, each as a table (default).
+
+- A product that counts projects has months alone, for their numbers are kept by the month.
+- One that counts visits says how many there were, and that nobody asks there who comes back.
+- A month, a week or a day that was not seen whole is on no page, and neither is the running one.
+
 ## In every state
 
 | State                      | What the page does                                                                        |

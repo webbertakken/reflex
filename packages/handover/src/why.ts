@@ -1,14 +1,14 @@
 import {
   type FactNow,
-  type FactOfMonth,
   type FactOfProblem,
+  type FactOfUse,
   type News,
   type WhyNow,
 } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Fact } from './fact.ts'
 import { fact, Handover } from './handover.ts'
-import { Months } from './months.ts'
+import { Times } from './times.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
 const ofProblem = (its: Part, value: number): Readonly<Record<FactOfProblem['name'], Wording>> => ({
@@ -20,10 +20,11 @@ const ofProblem = (its: Part, value: number): Readonly<Record<FactOfProblem['nam
   'after-repair': say`Why ${its} after the repair?`,
 })
 
-const ofMonth = (its: Part, month: string): Readonly<Record<FactOfMonth['name'], Wording>> => ({
-  used: say`Why ${its} in ${month}?`,
-  'came-back': say`Why did ${its} come back in ${month}?`,
-  'three-months': say`Why ${its} for the third month in a row in ${month}?`,
+const ofUse = (its: Part, within: string): Readonly<Record<FactOfUse['name'], Wording>> => ({
+  used: say`Why ${its} ${within}?`,
+  new: say`Why ${its} for the first time ${within}?`,
+  'came-back': say`Why did ${its} come back ${within}?`,
+  'three-months': say`Why ${its} for the third month in a row ${within}?`,
 })
 
 /** What somebody asked at a fact, in words: docs/specs/004-interface-design/parts.md, "A why". */
@@ -33,7 +34,7 @@ export const Why = {
     const its = fact(at.name, Fact.says(at, value, who))
     return 'problem' in at
       ? ofProblem(its, value)[at.name]
-      : ofMonth(its, Months.name(at.month, clock.now))[at.name]
+      : ofUse(its, Times.within(at, clock.now))[at.name]
   },
 
   /** Since when it is asked, and what the fact said then unless it says the same now. */

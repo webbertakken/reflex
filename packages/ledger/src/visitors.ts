@@ -1,4 +1,4 @@
-import { Day, type VisitorWord } from '@reflex/counting'
+import { type Day, type VisitorWord } from '@reflex/counting'
 import type { ToldVisit } from '@reflex/messages'
 import { Column, type Sql } from './sql.ts'
 
@@ -14,12 +14,18 @@ export const Visitors = {
       )
     },
 
-    /** How many visitors told a word in a month. */
-    during: (month: number): ((word: VisitorWord) => number) => {
+    /** How many visitors told a word from one day up to another. */
+    during: ({
+      from,
+      to,
+    }: {
+      readonly from: Day
+      readonly to: Day
+    }): ((word: VisitorWord) => number) => {
       const rows = sql.run(
         `SELECT word, sum(told) AS told FROM visitors WHERE day >= ? AND day < ? GROUP BY word`,
-        Day.firstOf(month),
-        Day.firstOf(month + 1),
+        from,
+        to,
       )
       const told = new Map(
         rows.map((row) => [Column.text(row, 'word'), Column.number(row, 'told')]),

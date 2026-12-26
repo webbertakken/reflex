@@ -3,6 +3,7 @@ import type { FactPage } from './fact-page.ts'
 import type { FirstPage, Part } from './first-page.ts'
 import { InHand, type Said } from './in-hand.ts'
 import type { ProblemPage } from './problem-page.ts'
+import type { ProductPage } from './product-page.ts'
 import type { Thing } from './thing.ts'
 import { Wording } from './wording.ts'
 
@@ -68,6 +69,26 @@ export const PageText = {
           `| ${[product, ...[by, cameBack, threeMonths].map(text)].join(' | ')} |`,
       ),
       '',
+    ].join('\n'),
+
+  /** Who used a product, as an agent reads it. */
+  ofProduct: ({ product, says, below, tables }: ProductPage): string =>
+    [
+      `# ${text(says)}`,
+      '',
+      `- product: ${product}`,
+      `- ${text(below)}`,
+      '',
+      ...tables.flatMap(({ name, heads, rows }) =>
+        section(name, [
+          `| ${['Time', ...heads].join(' | ')} |`,
+          `| ${['---', ...heads.map(() => '---')].join(' | ')} |`,
+          ...rows.map(
+            ({ name: time, at, counts }) =>
+              `| ${[`${time}, ${at}`, ...counts.map(text)].join(' | ')} |`,
+          ),
+        ]),
+      ),
     ].join('\n'),
 
   /** A problem as an agent reads it, which needs no other page to begin with its repair. */
