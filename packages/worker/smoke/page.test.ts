@@ -217,6 +217,56 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     expect(faults).toEqual([])
   })
 
+  it('takes no second choice while the first is under way, and says so', async () => {
+    const { page } = await open()
+    await page.goto(new URL('/harbour/1', page.url()).href)
+    const [asked, answered] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]
+    await page.route('**/harbour/1', async (route) => {
+      asked.resolve()
+      await answered.promise
+      await route.continue()
+    })
+    const repair = page.getByRole('button', { name: 'Let an agent repair it' })
+    await repair.click()
+    await asked.promise
+
+    expect(await repair.isDisabled()).toBe(true)
+    expect(await repair.evaluate((button) => button === document.activeElement)).toBe(true)
+    answered.resolve()
+    await page.getByText('Somebody put it on the queue.').waitFor()
+    expect(await page.getByRole('button', { name: 'Take it back' }).isEnabled()).toBe(true)
+  })
+
+  it('never shows an older page than what somebody decided', async () => {
+    const { page, faults } = await open({ timezoneId: 'Pacific/Kiritimati' })
+    await page.context().clearCookies({ name: 'reflex-zone' })
+    const [asked, released] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]
+    // The page asks for itself in the zone of its reader, and that answer comes late.
+    let isHeld = false
+    await page.route('**/harbour/1', async (route) => {
+      if (isHeld || route.request().resourceType() !== 'fetch') return route.continue()
+      isHeld = true
+      const response = await route.fetch()
+      asked.resolve()
+      await released.promise
+      return route.fulfill({ response })
+    })
+    await page.goto(new URL('/harbour/1', page.url()).href)
+    await asked.promise
+
+    await page.keyboard.press('2')
+    const said = page.getByText('Somebody chose to only count it.')
+    await said.first().waitFor()
+    await page.evaluate(() => {
+      document.addEventListener('shown', () => document.body.classList.add('is-shown-again'))
+    })
+    released.resolve()
+    await page.locator('body.is-shown-again').waitFor()
+
+    expect(await said.count()).toBeGreaterThan(0)
+    expect(faults).toEqual([])
+  })
+
   it('says what each hour held', async () => {
     const { page, faults } = await open()
 

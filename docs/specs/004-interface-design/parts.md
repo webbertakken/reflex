@@ -66,6 +66,8 @@ A part is designed when each of these is answered, or left out because it does n
 - A key first opens a thing that is closed, so nobody chooses what they did not read (default).
 - Whatever moves takes at most 200 ms, moves because something changed, and stands still for who asks for less motion.
 - Nothing above the finger or the pointer moves when something is pressed.
+- While one choice is under way, the others of that thing say that they are disabled, and the focus stays.
+- What a page asks for by itself never puts back an answer from before a choice.
 
 ## The mark
 
