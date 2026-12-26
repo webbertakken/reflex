@@ -1,4 +1,5 @@
 import type { KnownSentence } from '@reflex/problems'
+import { scriptSentences } from '@reflex/problems/script-sentences'
 
 const DRAWN_AGAIN = 'a page that is drawn again'
 const HOOKS = 'hooks that come and go'
@@ -57,21 +58,6 @@ const ofPackers = (): readonly KnownSentence[] =>
     means: 'A piece of a page did not load.',
   }))
 
-const ofBrowsers = (): readonly KnownSentence[] =>
-  [
-    "Cannot read properties of undefined (reading '[name]')",
-    "Cannot read properties of null (reading '[name]')",
-    "undefined is not an object (evaluating '[code]')",
-    "null is not an object (evaluating '[code]')",
-    "Can't find variable: [name]",
-    '[name] is undefined',
-    '[name] is null',
-    '[name] is not a function',
-    '[name] is not defined',
-    'Maximum call stack size exceeded',
-    'too much recursion',
-  ].map((words) => ({ words, owner: 'product' }))
-
 /** The connection or the disk of a visitor, which no release repairs. */
 const ofTheVisitor = (): readonly KnownSentence[] =>
   [
@@ -88,6 +74,6 @@ const ofTheVisitor = (): readonly KnownSentence[] =>
 export const commonSentences = (): readonly KnownSentence[] => [
   ...ofReact(),
   ...ofPackers(),
-  ...ofBrowsers(),
+  ...scriptSentences(),
   ...ofTheVisitor(),
 ]

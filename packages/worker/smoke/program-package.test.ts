@@ -1,0 +1,259 @@
+import { execFile, spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { SharedNumber } from '@reflex/counting'
+import { build } from 'rolldown'
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
+import config from '../../program/rolldown.config.ts'
+import { Reflex } from './reflex.ts'
+import { Site } from './site.ts'
+
+const run = promisify(execFile)
+
+const packed = join(import.meta.dirname, '../../program/dist')
+
+/** The variables that every program gets here, without those that say that a test runs. */
+const CLEAN = {
+  PATH: process.env['PATH'],
+  ...(process.env['NODE_OPTIONS'] && { NODE_OPTIONS: process.env['NODE_OPTIONS'] }),
+}
+
+const TOOL = `
+  import { tellReflex, ToolVocabulary } from 'reflex-program/tool'
+  export const vocabulary = ToolVocabulary.of({
+    commands: ['build', 'crash', 'leave'],
+    steps: ['load'],
+    events: { ship: { load: ['coal'] } },
+  })
+  const reflex = await tellReflex({ reflex: process.env.TO ?? null, version: '4.8.1', vocabulary })
+  const [command] = process.argv.slice(2)
+  if (command === 'vocabulary') console.log(JSON.stringify(vocabulary))
+  if (command === 'build') reflex.event('ship', 'load', 'coal')
+  await reflex.folder('ships/tug')
+  if (command === 'crash') { reflex.step('load'); throw new Error("ENOENT: no such file or directory, open '/secret'") }
+  if (command === 'leave') process.exit(3)
+  if (command === 'off') console.log(reflex.isOn(), reflex.turn('off'), reflex.isOn())
+`
+
+const SERVER = `
+  import { createServer } from 'node:http'
+  import { tellReflex, ServerVocabulary } from 'reflex-program/server'
+  export const vocabulary = ServerVocabulary.of({ routes: ['/orders', '/orders/[order]'] })
+  if (process.argv[2] === 'vocabulary') { console.log(JSON.stringify(vocabulary)); process.exit() }
+  const reflex = tellReflex({ reflex: process.env.TO, version: '4.8.1', vocabulary })
+  const later = () => new Promise((then) => setTimeout(then, 5))
+  createServer(async ({ url }, response) => {
+    await later()
+    if (url === '/orders/crash') { await later(); throw new Error('Unexpected end of JSON input') }
+    if (url === '/orders/caught') reflex.error(new Error('crane is not a function'))
+    response.statusCode = url === '/' ? 200 : 500
+    response.end()
+  }).listen(0, '127.0.0.1', function () { console.log(this.address().port) })
+`
+
+/** Another repository on some machine, which has nothing of this one but the package. */
+const repository = async (program: string) => {
+  const folder = await Reflex.newFolder()
+  await mkdir(join(folder, 'node_modules'))
+  await mkdir(join(folder, 'ships/tug'), { recursive: true })
+  await cp(packed, join(folder, 'node_modules/reflex-program'), { recursive: true })
+  await writeFile(join(folder, 'package.json'), '{ "type": "module" }')
+  await writeFile(join(folder, 'harbour.js'), program)
+  await run('git', ['init', '--quiet'], { cwd: folder })
+  await run('git', ['config', 'remote.origin.url', 'git@git.example:Studio/Harbour.git'], {
+    cwd: folder,
+  })
+  return folder
+}
+
+/** A Reflex that knows the product, with a door before it where the test sees what comes in. */
+const reflexFor = async (folder: string) => {
+  const reflex = await Reflex.start(await Reflex.newFolder())
+  onTestFinished(reflex.stop)
+  const { stdout } = await run(process.execPath, ['harbour.js', 'vocabulary'], {
+    cwd: folder,
+    env: CLEAN,
+  })
+  expect((await reflex.ask('PUT', '/harbour', { body: stdout }))[0]).toBeLessThan(300)
+
+  const came: { readonly status: number; readonly message: unknown }[] = []
+  const door = await Site.start(async (request) => {
+    const body = await request.text()
+    const [status, words] = await reflex.ask('POST', '/harbour', { body })
+    came.push({ status, message: JSON.parse(body) })
+    return new Response(words === '' ? null : words, { status })
+  })
+  onTestFinished(door.stop)
+  return { to: `${door.address}/harbour`, came }
+}
+
+/** Runs the tool to its end, and gives back how that was. */
+const runsIn = (folder: string) => async (args: readonly string[], env: object) => {
+  const child = spawn(process.execPath, ['harbour.js', ...args], {
+    cwd: folder,
+    env: { ...CLEAN, HOME: folder, ...env },
+  })
+  const said: string[] = []
+  for (const stream of [child.stdout, child.stderr])
+    stream.setEncoding('utf8').on('data', (text: string) => said.push(text))
+  await once(child, 'close')
+  return { code: child.exitCode, said: said.join('') }
+}
+
+/** The same with somebody at its terminal, who types this. */
+const atTerminal = async (folder: string, typed: string, env: object): Promise<string> => {
+  const command = `${process.execPath} harbour.js build`
+  const child = spawn('script', ['-qec', command, '/dev/null'], {
+    cwd: folder,
+    env: { ...CLEAN, HOME: folder, ...env },
+  })
+  const said: string[] = []
+  child.stdout.setEncoding('utf8').on('data', (text: string) => {
+    said.push(text)
+    if (text.includes('[y/N]')) child.stdin.write(typed)
+  })
+  await once(child, 'close')
+  return said.join('')
+}
+
+const PATIENCE = { timeout: 10_000, interval: 20 }
+
+beforeAll(() => Promise.all([Reflex.build(), build(config)]))
+
+// docs/specs/009-sending/tool.md
+describe('a tool with the package', () => {
+  it('tells Reflex of its runs in a pipeline, and ends as it would without', async () => {
+    const folder = await repository(TOOL)
+    const { to, came } = await reflexFor(folder)
+    const tool = runsIn(folder)
+    const built = await tool(['build', 'secret'], { CI: 'true', TO: to })
+    await vi.waitFor(() => expect(came).toHaveLength(1), PATIENCE)
+    const crash = await tool(['crash'], { CI: 'true', TO: to })
+    await vi.waitFor(() => expect(came).toHaveLength(2), PATIENCE)
+    const leave = await tool(['leave'], { CI: 'true', TO: to })
+    await vi.waitFor(() => expect(came).toHaveLength(3), PATIENCE)
+
+    expect([built, crash, leave].map(({ code }) => code)).toEqual([0, 1, 3])
+    expect(built.said).toContain('REFLEX_TELEMETRY=0 turns that off')
+    expect(crash.said).toContain("open '/secret'")
+    expect(came.map(({ status }) => status)).toEqual([204, 204, 204])
+    expect(JSON.stringify(came)).not.toMatch(/secret|studio|tug/i)
+    const machine = { place: 'machine', version: '4.8.1', by: 'pipeline', runs: 1 }
+    const number = await SharedNumber.of('harbour', 'git.example/studio/harbour')
+    const tug = await SharedNumber.of('harbour', 'git.example/studio/harbour/ships/tug')
+    expect(came.map(({ message }) => message)).toMatchObject([
+      {
+        ...machine,
+        events: [
+          ['run', 'command', 'build'],
+          ['run', 'end', 'well'],
+          ['ship', 'load', 'coal'],
+        ],
+        errors: [],
+        project: { way: 'pipeline', number, folders: [tug] },
+      },
+      {
+        ...machine,
+        events: [
+          ['run', 'command', 'crash'],
+          ['run', 'end', 'badly'],
+        ],
+        errors: [{ step: 'load', words: 'ENOENT: no such file or directory' }],
+      },
+      {
+        ...machine,
+        events: [
+          ['run', 'command', 'leave'],
+          ['run', 'end', 'badly'],
+        ],
+      },
+    ])
+  })
+
+  it('asks a person once, and remembers the answer', async () => {
+    const folder = await repository(TOOL)
+    const { to, came } = await reflexFor(folder)
+    const answer = join(folder, '.config/reflex/harbour')
+
+    expect(await atTerminal(folder, '\n', { TO: to })).toContain('May harbour tell its makers')
+    expect(await readFile(answer, 'utf8')).toBe('off\n')
+    expect(await atTerminal(folder, 'y\n', { TO: to })).not.toContain('May harbour')
+    await writeFile(answer, '')
+    expect(await atTerminal(folder, 'y\n', { TO: to })).toContain('May harbour tell its makers')
+    expect(await readFile(answer, 'utf8')).toBe('on\n')
+    await vi.waitFor(() => expect(came).toHaveLength(1), PATIENCE)
+    expect(came).toMatchObject([{ message: { by: 'person', project: { way: 'terminal' } } }])
+
+    expect((await runsIn(folder)(['off'], { TO: to })).said).toBe('true true false\n')
+    expect(await readFile(answer, 'utf8')).toBe('off\n')
+  })
+
+  it('shows what it would send, and sends nothing', async () => {
+    const folder = await repository(TOOL)
+    const TO = 'http://127.0.0.1:9/harbour'
+    const { code, said } = await runsIn(folder)(['build'], { REFLEX_TELEMETRY: 'print', TO })
+
+    expect(code).toBe(0)
+    expect(said).toMatch(/^This would be sent to http:\/\/127\.0\.0\.1:9\/harbour:\n\{/)
+    expect(JSON.parse(said.slice(said.indexOf('{')))).toMatchObject({ by: 'person', runs: 1 })
+  })
+
+  it('sends nothing when nobody was asked, when it is off, and without a Reflex', async () => {
+    const folder = await repository(TOOL)
+    const { to, came } = await reflexFor(folder)
+    const tool = runsIn(folder)
+    const quiet = [
+      { TO: to },
+      { TO: to, CLAUDECODE: '1' },
+      { TO: to, CI: '1', REFLEX_TELEMETRY: '0' },
+      { TO: to, CI: '1', NODE_ENV: 'test' },
+      { CI: '1' },
+      { TO: new URL('/', to).href, CI: '1' },
+    ]
+    for (const env of quiet) expect(await tool(['build'], env)).toEqual({ code: 0, said: '' })
+    // What a run hands over comes in order, so this one came last.
+    await tool(['leave'], { TO: to, CI: '1' })
+    await vi.waitFor(() => expect(came).not.toHaveLength(0), PATIENCE)
+
+    expect(came).toMatchObject([{ message: { events: [['run', 'command', 'leave'], {}] } }])
+  })
+})
+
+// docs/specs/009-sending/server.md
+describe('a server with the package', () => {
+  it('tells what it answers and what breaks, down to the crash that ends it', async () => {
+    const folder = await repository(SERVER)
+    const { to, came } = await reflexFor(folder)
+    const child = spawn(process.execPath, ['harbour.js'], {
+      cwd: folder,
+      env: { ...CLEAN, TO: to },
+    })
+    const ended = once(child, 'close')
+    const port = await new Promise((then) => child.stdout.setEncoding('utf8').once('data', then))
+    const ask = (path: string) => fetch(`http://127.0.0.1:${String(port).trim()}${path}`)
+
+    await Promise.all(['/', '/orders?who=me', '/orders/caught'].map(ask))
+    await vi.waitFor(() => expect(came).toHaveLength(1), PATIENCE)
+    await ask('/')
+    await ask('/orders/crash').catch(() => null)
+    expect((await ended)[0]).toBe(1)
+    await vi.waitFor(() => expect(came).toHaveLength(2), PATIENCE)
+
+    expect(came.map(({ status }) => status)).toEqual([204, 204])
+    expect(JSON.stringify(came)).not.toMatch(/who|caught|crash/)
+    const step = '/orders/[order]'
+    expect(came.map(({ message }) => message)).toMatchObject([
+      { place: 'server', runs: 3 },
+      { place: 'server', runs: 1, errors: [{ step, words: 'Unexpected end of JSON input' }] },
+    ])
+    const told = Object.assign({ errors: [] }, came[0]?.message).errors.map((error) =>
+      JSON.stringify(error, ['step', 'words']),
+    )
+    expect(told.toSorted()).toEqual([
+      '{"step":"/orders"}',
+      '{"step":"/orders/[order]","words":"[name] is not a function"}',
+    ])
+  })
+})

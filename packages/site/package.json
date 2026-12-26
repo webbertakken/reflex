@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./page": "./page/index.ts"
+    "./page": "./page/index.ts",
+    "./page-of-site": "./src/page-of-site.ts"
   },
   "scripts": {
     "build": "rolldown --config"

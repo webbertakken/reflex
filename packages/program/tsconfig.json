@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "resolveJsonModule": true
+  },
+  "include": [
+    "src",
+    "tool",
+    "server",
+    "outside",
+    "rolldown.config.ts",
+    "../counting/src",
+    "../messages/src",
+    "../problems/src",
+    "../reading/src",
+    "../site/src",
+    "../spots/src",
+    "../strangers/src"
+  ],
+  "exclude": ["dist", "../*/src/**/*.test.ts"]
+}

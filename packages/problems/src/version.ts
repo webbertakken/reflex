@@ -14,7 +14,8 @@ const NAME =
 /** The number in a name; a commit has none. */
 const NUMBER = /\d+(?:\.\d+)+/
 
-const byNumber = new Intl.Collator('en', { numeric: true })
+/** Whoever compares no versions does not carry this, for it takes some 10 ms to load. */
+const byNumber = /* @__PURE__ */ new Intl.Collator('en', { numeric: true })
 
 /** Whether both have a number, and the first has the lower one. */
 const isLower = (one: Version, other: Version): boolean => {
