@@ -6,12 +6,15 @@ export type EventList = {
 /** Something that happened: a category, an action and a type, for an action that has types. */
 export type ProductEvent = readonly [category: string, action: string, type?: string]
 
-/** The events of one list, so that a word that is not on it fails before it runs. */
+/**
+ * The events of one list, so that a word that is not on it fails before it runs. They are not
+ * `readonly`, or `Parameters` finds none in a function that takes one word by word.
+ */
 export type EventOf<List extends EventList> = {
   [Category in keyof List & string]: {
     [Action in keyof List[Category] & string]: List[Category][Action] extends readonly []
-      ? readonly [Category, Action]
-      : readonly [Category, Action, List[Category][Action][number]]
+      ? [Category, Action]
+      : [Category, Action, List[Category][Action][number]]
   }[keyof List[Category] & string]
 }[keyof List & string]
 

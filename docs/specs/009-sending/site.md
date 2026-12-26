@@ -18,6 +18,14 @@ How the pages of a site tell Reflex something, without ever talking to it.
 | `GET`   | says whether this browser is counted: `on` or `off`                      |
 | `PUT`   | is [the switch](sending.md#the-switch): `on` or `off`, as the whole text |
 
+## The package
+
+- A site installs one package: the small address for its server, and `/page` for its pages.
+- It brings its types, so a word that is not in the vocabulary fails where the site is built.
+- It needs one other package, `valibot`, on the server alone.
+- `yarn workspace @reflex/site build` makes it, as a folder that can be installed as it is.
+  It has no name on npm yet, so no registry takes it (default).
+
 ## What a page tells it
 
 - The fields of a [message](messages.md#what-a-message-holds) that a browser has: `version`, `by`, `runs`, `events` and
@@ -71,6 +79,7 @@ How the pages of a site tell Reflex something, without ever talking to it.
 ### An error
 
 - It hears of each error that nothing caught, and of each that the site hands to it.
+  Many a framework catches one itself, so [the site hands that over](../../instructions/join-a-site.md).
 - Its words are looked up in the page itself.
   When it holds no known sentence, no word of it is sent.
 - Its step is the longest of the vocabulary with which the path begins.
