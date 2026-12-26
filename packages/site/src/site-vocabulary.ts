@@ -27,8 +27,13 @@ const BROWSERS = ['chrome', 'edge', 'firefox', 'safari']
 
 /** The first folder of each page. */
 const partsOf = (pages: readonly string[]): readonly ['/', ...string[]] => {
-  const folders = pages.map((page) => `/${page.split('/')[1] ?? ''}`)
-  return ['/', ...new Set(folders.filter((folder) => folder !== '/'))]
+  const folders = pages.flatMap((page) =>
+    page
+      .split('/')
+      .filter((word) => word !== '')
+      .slice(0, 1),
+  )
+  return ['/', ...new Set(folders.map((folder) => `/${folder}`))]
 }
 
 function of<const Own extends EventList>(said: SaidOfSite & { readonly events: Own }): Whole<Own>
