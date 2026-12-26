@@ -1,0 +1,69 @@
+# Messages
+
+What a product tells Reflex, what Reflex refuses, and what is left of a message afterwards.
+
+## What a message holds
+
+- A message is one JSON object, posted to the address of its product at Reflex, such as `/harbour` (default).
+- The first three fields are always there, and each of the others when it has something to tell.
+
+| Field     | Tells                                    | Holds                                                                   |
+| --------- | ---------------------------------------- | ----------------------------------------------------------------------- |
+| `place`   | where the product runs                   | `machine`, `browser` or `server`                                        |
+| `version` | which version of it speaks               | a number like 1.0.4, or a commit                                        |
+| `by`      | who caused it                            | `person`, `pipeline`, `agent` or `test`                                 |
+| `runs`    | how many runs began with it              | 0 or 1; a server tells how many requests it answered, up to 10,000      |
+| `events`  | what happened                            | events, each in its two or three words                                  |
+| `errors`  | what went wrong                          | for each its `step`, its known `words`, and what it ran `on`            |
+| `visitor` | whether this visitor came before         | the `day` it is about, and the words that it `tells`; from a browser    |
+| `project` | which shared number a project has        | its `number`, its `way` in, and numbers of `folders`; from a machine    |
+| `logs`    | what it wrote about itself, at home only | for each line when (`at`), how grave (`level`), `from` what, and `line` |
+
+A visit to a site that ran into an error:
+
+```json
+{
+  "place": "browser",
+  "version": "4.8.1",
+  "by": "person",
+  "runs": 1,
+  "events": [["page", "open", "timetable"]],
+  "errors": [{ "step": "/timetable", "words": "can't load [file]", "on": { "safari": "26.1" } }],
+  "visitor": { "day": "2026-12-26", "tells": ["Day.Returning"] }
+}
+```
+
+- An error without `words` is unknown.
+- What an error ran `on` is a system, a browser or a tool, each with its version, or `null` where that is not known.
+- A message of a tool tells a whole run, once it ended; a site tells its visit as it goes (default).
+
+## The vocabulary
+
+- A product's vocabulary is all that it may tell.
+  Its makers hand it to Reflex: `PUT`, at the same address (default).
+- It holds the `events`, the `steps`, the `platforms`, the `ways` in with how many projects are expected in each,
+  and the known `sentences`.
+- It says as well how the `users` of the product are counted: as `projects`, as `visitors`, or only as `visits`.
+- A new one takes the place of the old one whole.
+  So it still holds the words of every older version that somebody runs, or Reflex refuses what that version tells.
+- It reaches Reflex before the version that speaks it comes out (default).
+
+## What is refused
+
+- A message is taken whole, or not at all.
+- Refused is one with a field that is not above, or with a word that is not in the product's vocabulary.
+- So is one of more than 64 KB, or with more than 100 events, errors or folders (default).
+- So is one with log lines, by a Reflex that is hosted.
+  At home there may be 1,000 of them in 1 MB, each of at most 16,000 characters (default).
+- So is a day that is neither today nor yesterday, by Reflex's own clock (default).
+- The answer names the field and says what it has to be, such as "errors.0.step has to be a step of the vocabulary".
+  It never repeats what stood there, and neither does the log of Reflex.
+- A browser is refused that posts from another site's page, for a site passes its messages on by itself (default).
+
+## What is left of it
+
+- Reflex adds a message to its counts in one go and forgets it.
+  Only a log line stays as it came: [what is kept](../003-system-architecture/architecture.md#what-is-kept).
+- Its moment is that of Reflex's own clock, so a wrong clock elsewhere changes nothing.
+- The IP address that it came from goes no further than the door: only the message itself is passed on to be counted.
+- A sender need not wait for the answer, and tells nothing twice that was answered (default).

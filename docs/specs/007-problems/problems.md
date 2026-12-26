@@ -29,7 +29,7 @@
 
 ## One problem
 
-- Errors of a product that say the same in the same step are one problem (default).
+- Errors of a product that say the same in the same step, in the same place, are one problem (default).
 
 ## From the first error to the proof
 
@@ -49,7 +49,8 @@
 - Reflex proves a repair, never the agent that made it:
   [errors that do not come](../../adr/0009-errors-that-do-not-come-prove-a-repair.md).
 - It counts runs and errors from the problem's first error on: in the versions without the repair, and in those with it.
-- A run is a run of a tool, or a visit to a site, and it tells the same problem once (default).
+- A run is a run of a tool, a visit to a site, or a request that a server answered (default).
+  It tells the same problem once, and it counts for the problems of its own place.
 - What was to be expected is the errors in each run without the repair, times the runs with it.
   The first error only starts the clock, so it is not among them.
 - A repair is proven once chance would explain the silence only once in twenty times (default).
@@ -65,4 +66,5 @@
 - The first error from that version, or from a later one, brings the problem back.
 - A version is later when it came out later, and has no lower number (default).
   So a new 1.0.4 is not in the 2.0.0 of last month, nor in an old 0.9.1 that somebody still runs.
-- A version came out when Reflex first heard of it: from a run, or from who named it (default).
+- A version came out when Reflex first heard of it: from a message, or from who named it (default).
+  In each place it comes out by itself, for a site and a tool of one product have versions of their own.

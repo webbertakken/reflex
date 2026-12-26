@@ -19,6 +19,25 @@
 - So two products never share a table, and whoever may see one product sees nothing of another.
 - A Durable Object does one thing at a time, so a task cannot be taken twice.
 
+### What is kept
+
+- No message is kept: each is added to the counts below, all of it or nothing.
+
+| Kept                     | For each                               | For how long                          |
+| ------------------------ | -------------------------------------- | ------------------------------------- |
+| runs, by who caused them | version, place and hour                | for good                              |
+| events, by who did them  | event and day                          | for good                              |
+| visitors                 | word and day                           | for good                              |
+| tallies                  | way in and month                       | for good                              |
+| errors                   | problem, version and hour              | 30 days, and after that only how many |
+| what they ran on         | problem, and platform with its version | until 30 days after the last          |
+| problems and tasks       | with all that was done to them         | for good                              |
+| log lines, at home       | line                                   | 30 days                               |
+
+- Runs and errors are kept as totals: how many there had been by the end of an hour.
+  So a count over any time is one subtraction, however long that time is.
+- A new problem begins an hour of its own: so what ran before its first error can be told from what ran after it.
+
 ## A site passes its messages on
 
 - A site has one small address on its own host, which takes what its pages tell.
@@ -36,6 +55,10 @@
 - An experiment on 26 December 2026 showed 30 days of one product on this machine beside those of a hosted one.
   One request left the machine, and it held no word about its own product.
 
-## No logs
+## At home, or hosted
 
-- Reflex keeps errors, tasks and metrics. It is no store for logs (default).
+- A Reflex on somebody's own machine is **at home**: nothing that it keeps ever leaves that machine.
+- It listens on that machine alone, and so asks nobody who they are (default).
+- It keeps whole log lines as well, for 30 days, so that an agent there can read all that a product wrote.
+- A hosted Reflex refuses them: [whole logs stay at home](../../adr/0011-whole-logs-stay-at-home.md).
+- One that is not told that it is at home is hosted, so forgetting to say so opens nothing (default).

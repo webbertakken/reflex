@@ -8,6 +8,8 @@
   [problems](../007-problems/problems.md).
 - It holds a queue of tasks that agents assign themselves, do elsewhere and resolve: [tasks](../008-tasks/tasks.md).
 - It turns what comes in into metrics, which stay after the errors are gone.
+- On somebody's own machine it keeps whole log lines as well:
+  [at home](../003-system-architecture/architecture.md#at-home-or-hosted).
 - Adding it to a command-line tool is easy.
 
 ## What it does not do
@@ -18,10 +20,12 @@
 - It takes no word of an error that the product or its tools did not write:
   [an error carries known words only](../../adr/0004-an-error-carries-known-words-only.md).
 - It opens no data by itself: [a person opens the data](../../adr/0003-a-person-opens-the-data.md).
+- A hosted one keeps no logs: [whole logs stay at home](../../adr/0011-whole-logs-stay-at-home.md).
 
 ## How long it keeps things
 
 - An error is kept for 30 days.
+- A log line is kept for 30 days, and only at home.
 - A metric is kept for good (default).
 
 ## Technical constraints
