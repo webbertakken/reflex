@@ -58,13 +58,13 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: how something is known. It serves judging.
 - **Looks**: a circle of 14 to 22 px, before the words it belongs to.
 
-| Mark                    | Means                                         |
-| ----------------------- | --------------------------------------------- |
-| solid                   | counted, proven or decided                    |
-| a ring                  | said, and not proven                          |
-| a ring that fills       | being proven: a third for each error not come |
-| a ring struck through   | did not hold                                  |
-| a coloured ring, dotted | waits for this person                         |
+| Mark                    | Means                                        |
+| ----------------------- | -------------------------------------------- |
+| solid                   | counted, proven or decided                   |
+| a ring                  | said, and not proven                         |
+| a ring that fills       | being proven: by thirds of the runs it takes |
+| a ring struck through   | did not hold                                 |
+| a coloured ring, dotted | waits for this person                        |
 
 - **States**: it changes once, when the fact does; the ring that fills moves on by thirds, never by the minute.
 - **Aloud**: nothing, because the words beside it say it.

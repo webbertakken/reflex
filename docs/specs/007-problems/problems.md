@@ -30,24 +30,29 @@
 
 ## From the first error to the proof
 
-| A problem is | When                                                           | How it is known |
-| ------------ | -------------------------------------------------------------- | --------------- |
-| new          | its first error came                                           | counted         |
-| waiting      | its task is on the queue                                       | decided         |
-| in hand      | an agent has the task                                          | said            |
-| repaired     | the agent named the version that holds the repair              | said            |
-| being proven | that version runs, and fewer than 3 errors were to be expected | expected        |
-| proven       | 3 errors were to be expected from that version, and none came  | counted         |
-| back         | an error came from that version, or from a later one           | counted         |
+| A problem is | When                                                            | How it is known |
+| ------------ | --------------------------------------------------------------- | --------------- |
+| new          | its first error came                                            | counted         |
+| only counted | a person chose not to have it repaired                          | decided         |
+| waiting      | its task is on the queue                                        | decided         |
+| in hand      | an agent has the task                                           | said            |
+| repaired     | the agent named the version that holds the repair               | said            |
+| being proven | that version runs without the error, and not often enough yet   | expected        |
+| proven       | it ran so often without the error that chance is no explanation | counted         |
+| back         | an error came from that version, or from a later one            | counted         |
 
 ## Proven
 
 - Reflex proves a repair, never the agent that made it:
   [errors that do not come](../../adr/0009-errors-that-do-not-come-prove-a-repair.md).
-- What was to be expected: the errors in each run of the versions before, times the runs of the version with the repair.
-- A run is a run of a tool, or a visit to a site (default).
-- Three expected errors stay away by chance once in twenty times, so the proof can be wrong (default).
-  An error that comes later still brings the problem back.
+- It counts runs and errors from the problem's first error on: in the versions without the repair, and in those with it.
+- A run is a run of a tool, or a visit to a site, and it tells the same problem once (default).
+- What was to be expected is the errors in each run without the repair, times the runs with it.
+  The first error only starts the clock, so it is not among them.
+- A repair is proven once chance would explain the silence only once in twenty times (default).
+  So a proof can be wrong, and an error that comes later still brings the problem back.
+- After many errors that is when three more were to be expected.
+  After few it takes longer, and an error that came once is never proven: [the measurements](../../research/proof.md).
 - **Reaction time** is the time from the first error of a problem until the version came out that was proven.
 
 ## Solved in a version
@@ -55,3 +60,6 @@
 - A problem is solved in a version: the one that holds its repair.
 - An error from an older version is counted, and changes nothing.
 - The first error from that version, or from a later one, brings the problem back.
+- A version is later when it came out later, and has no lower number (default).
+  So a new 1.0.4 is not in the 2.0.0 of last month, nor in an old 0.9.1 that somebody still runs.
+- A version came out when Reflex first heard of it: from a run, or from who named it (default).

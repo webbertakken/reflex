@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { Proof } from './proof.ts'
+
+describe('Proof.expected', () => {
+  it('is the errors in each run before, times the runs since; the first one starts the clock', () => {
+    expect(Proof.expected({ errors: 101, runs: 5000 }, 1000)).toBeCloseTo(20)
+  })
+
+  it('is nothing before the first run', () => {
+    expect(Proof.expected({ errors: 101, runs: 5000 }, 0)).toBe(0)
+  })
+
+  it('is nothing after an error that came once, for it tells nothing of how often', () => {
+    expect(Proof.expected({ errors: 1, runs: 5000 }, 1_000_000)).toBe(0)
+  })
+
+  it('takes every error for a run, also when the runs were not told', () => {
+    expect(Proof.expected({ errors: 101, runs: 0 }, 101)).toBeCloseTo(100)
+  })
+})
+
+/** Repairs that do nothing: the error comes as often as before. How many of them are proven? */
+const provenByChance = (errors: number, rounds = 20_000) => {
+  let seed = 20_261_226
+  const runsUntilTheNext = () => {
+    seed = (seed * 48_271) % 2_147_483_647
+    return -Math.log(seed / 2_147_483_647) * 200
+  }
+  let proven = 0
+
+  for (let round = 0; round < rounds; round++) {
+    let runs = 0
+    for (let error = 1; error < errors; error++) runs += runsUntilTheNext()
+    if (runsUntilTheNext() >= Proof.runsNeeded({ errors, runs })) proven++
+  }
+
+  return proven / rounds
+}
+
+describe('Proof.runsNeeded', () => {
+  // research/proof.md
+  it.each([2, 3, 5, 30])('is wrong once in twenty times after %i errors', (errors) => {
+    expect(provenByChance(errors)).toBeCloseTo(1 / 20, 2)
+  })
+
+  it('is when three more were to be expected, after many errors', () => {
+    const before = { errors: 1001, runs: 50_000 }
+
+    expect(Proof.expected(before, Proof.runsNeeded(before))).toBeCloseTo(3, 1)
+  })
+
+  it('is out of reach after an error that came once', () => {
+    expect(Proof.runsNeeded({ errors: 1, runs: 5000 })).toBe(Infinity)
+  })
+})
