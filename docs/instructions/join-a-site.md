@@ -1,0 +1,40 @@
+# Join a site
+
+How a website comes to tell Reflex something: see what breaks today, choose the words, then connect, then prove it.
+
+1. Open every page of its sitemap in a browser that a program steers, on the live site as well.
+   Write down each error in the console and each request that fails.
+   Mend none of them: a real one is the first proof that Reflex works there.
+2. Find out who catches an error before the window hears of it, in the source of its framework.
+   - A boundary of React keeps what breaks while a page is drawn.
+   - Docusaurus keeps three kinds to itself: in `@theme/Error`, in `@theme/Loading`, and in one line of its console.
+3. List what a visitor can do there, and which decision each count would change.
+   Leave out what changes none.
+4. Offer the makers a few lists of events to choose from, one of them with visits and errors alone.
+5. Choose the steps: a page of its own where the makers wrote it by hand, the folder where a list wrote it.
+6. Write the vocabulary in one file of the site, with a test that fails when a page or a tool is not in it.
+7. Write the known sentences in this order: its own, its framework's, those of the browsers.
+   On a built site React says a number instead of a sentence, such as `Minified React error #418`.
+8. Ask who stands before the site: `curl -I` shows it, and there may be two.
+   Only the last one before the function writes a header that nobody can make up.
+   - Vercel writes `x-real-ip`.
+     Behind Cloudflare that is an address of Cloudflare, and `cf-connecting-ip` is the visitor's.
+     Believe that one only when `x-real-ip` is in [Cloudflare's ranges](https://www.cloudflare.com/ips/).
+9. Give the small address one function, at the path that the host gives it, so nothing has to be sent on.
+10. Start `tellReflex` before the first page is drawn, in the browser alone, and only with the version of a release.
+    A preview and a build at home have none, so nobody counts them.
+11. Hand over what step 2 found, and what the site itself catches.
+12. Say on its privacy page what is counted, with the switch.
+13. Build it as its host does, and call the function out of what that made.
+    `vercel build` runs without an account when `.vercel/project.json` is there.
+14. Put the built site beside a hosted Reflex on the same machine, and go through it in a browser.
+    Tell each event once, break it in each way of step 2, and turn the switch off.
+15. Read what Reflex counted, and hold each line against what was done.
+16. Hand over the vocabulary, then release.
+
+## Gotchas
+
+- A function on Vercel is not packed: a file that it imports needs its ending, as in `./address.js`.
+- What a program types before a page has come to life is lost, so wait for that before believing that nothing was told.
+- A page that is linked to is loaded ahead, so block its pieces before the page with the link opens.
+- A browser that a program steers counts as a test, unless it is started without saying so.
