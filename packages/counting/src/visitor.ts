@@ -32,6 +32,8 @@ export type Visitors = {
 
 const PERIODS = ['Day', 'Week', 'Month'] as const
 
+const KINDS = ['New', 'Returning', 'Regained'] as const
+
 /** Each day, week and month has a number that is one more than the one before. */
 const period = {
   Day: (day: Day): number => day,
@@ -46,6 +48,13 @@ const AFTER: readonly (VisitorWord | undefined)[] = [
   'After3Months',
 ]
 
+/** Every word that a visit can tell. */
+const words: readonly VisitorWord[] = [
+  ...PERIODS.flatMap((name) => KINDS.map((kind) => `${name}.${kind}` as const)),
+  'ThreeMonthsInARow',
+  ...AFTER.filter((word) => word !== undefined),
+]
+
 /** What a month's first visit tells besides: how long the row is, and how long ago it joined. */
 const monthTells = (month: number, { first, since }: Memory): VisitorWord[] => {
   const after = AFTER[month - first]
@@ -58,6 +67,7 @@ const monthTells = (month: number, { first, since }: Memory): VisitorWord[] => {
 
 export const Visitor = {
   period,
+  words,
 
   /**
    * What a visit on this UTC day tells, each word once per period, and what is remembered after it.

@@ -1,0 +1,189 @@
+import { Day, ProductEvent, SharedNumber, Visitor, type VisitorWord } from '@reflex/counting'
+import { KnownSentence, Version } from '@reflex/problems'
+import * as v from 'valibot'
+import { fields, listOf, reader, shortText, wholeNumber, type Reading } from './reading.ts'
+import type { Vocabulary } from './vocabulary.ts'
+
+const MOST = 100
+const MOST_RUNS_OF_A_SERVER = 10_000
+const MOST_LINES = 1000
+const LONGEST_LINE = 16_000
+
+/** A visit tells one word for a day, a week and a month, and two more for a month. */
+const MOST_WORDS_OF_A_VISIT = 5
+
+/** Where a product runs. */
+export type Place = 'machine' | 'browser' | 'server'
+
+export type Cause = 'person' | 'pipeline' | 'agent' | 'test'
+
+export type ToldError = {
+  readonly step: string
+  /** A known sentence of the product. An error without one is unknown. */
+  readonly words?: string
+  /** What it ran on, each with its version, or null where that is not known. */
+  readonly on: { readonly [platform: string]: string | null }
+}
+
+export type ToldProject = {
+  readonly number: SharedNumber
+  readonly way: string
+  readonly folders: readonly SharedNumber[]
+}
+
+export type ToldVisit = { readonly day: Day; readonly tells: readonly VisitorWord[] }
+
+export type LogLine = {
+  readonly at: number
+  readonly level: 'error' | 'warn' | 'info' | 'debug'
+  readonly from: string
+  readonly line: string
+}
+
+/** What a product tells Reflex in one go: docs/specs/009-sending/messages.md. */
+export type Message = {
+  readonly version: string
+  readonly by: Cause
+  /** How many runs began with it. */
+  readonly runs: number
+  readonly events: readonly ProductEvent[]
+  readonly errors: readonly ToldError[]
+  readonly logs: readonly LogLine[]
+} & (
+  | { readonly place: 'machine'; readonly project?: ToldProject }
+  | { readonly place: 'browser'; readonly visitor?: ToldVisit }
+  | { readonly place: 'server' }
+)
+
+/** Reads what a product sent, by the clock of Reflex. */
+export type ReadMessage = (text: string, now: Date) => Reading<Message>
+
+const versionName = (needs: string) => v.pipe(v.string(needs), v.check(Version.isName, needs))
+
+const sharedNumber = wholeNumber(
+  1,
+  SharedNumber.last,
+  'has to be a shared number, from 1 to 16,384',
+)
+
+const oneRun = v.optional(wholeNumber(0, 1, 'has to be 0 or 1'), 0)
+
+const A_DAY = 'has to be today or yesterday'
+
+const visitor = fields({
+  day: v.pipe(v.string(A_DAY), v.transform(Day.fromText), v.number(A_DAY)),
+  tells: listOf(v.picklist(Visitor.words, 'has to be a word of a visit'), MOST_WORDS_OF_A_VISIT),
+})
+
+const logLine = fields({
+  at: wholeNumber(0, Number.MAX_SAFE_INTEGER, 'has to be a moment in milliseconds'),
+  level: v.picklist(['error', 'warn', 'info', 'debug'], 'has to be error, warn, info or debug'),
+  from: shortText,
+  line: v.pipe(
+    v.string('has to be at most 16,000 characters'),
+    v.maxLength(LONGEST_LINE, 'has to be at most 16,000 characters'),
+  ),
+})
+
+/** A field of another place, which counts its users in another way. */
+const onlyFrom = (place: Place) => v.exactOptional(v.never(`is told by a ${place} only`))
+
+const noLines = v.custom<LogLine[]>(
+  (lines) => Array.isArray(lines) && lines.length === 0,
+  'has to go to a Reflex at home',
+)
+
+const errorIn = ({ steps, platforms, sentences }: Vocabulary) => {
+  const words = 'has to be a known sentence of the vocabulary'
+  const on = 'has to be platforms of the vocabulary, each with its version or null'
+
+  return fields({
+    step: v.picklist(steps, 'has to be a step of the vocabulary'),
+    words: v.exactOptional(
+      v.pipe(
+        v.string(words),
+        v.check((said) => KnownSentence.of(said, sentences) !== null, words),
+      ),
+    ),
+    on: v.optional(v.record(v.picklist(platforms, on), v.nullable(versionName(on)), on), {}),
+  })
+}
+
+const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
+  const isEvent = ProductEvent.among(vocabulary.events)
+  const fromAnywhere = {
+    version: versionName('has to be a number like 1.0.4, or a commit'),
+    by: v.picklist(
+      ['person', 'pipeline', 'agent', 'test'],
+      'has to be person, pipeline, agent or test',
+    ),
+    events: v.optional(
+      listOf(v.custom<ProductEvent>(isEvent, 'has to be an event of the vocabulary'), MOST),
+      [],
+    ),
+    errors: v.optional(listOf(errorIn(vocabulary), MOST), []),
+    logs: v.optional(atHome ? listOf(logLine, MOST_LINES) : noLines, []),
+  }
+  const project = fields({
+    number: sharedNumber,
+    way: v.picklist(Object.keys(vocabulary.ways), 'has to be a way in of the vocabulary'),
+    folders: v.optional(listOf(sharedNumber, MOST), []),
+  })
+
+  return v.variant(
+    'place',
+    [
+      fields({
+        place: v.literal('machine'),
+        ...fromAnywhere,
+        runs: oneRun,
+        project: v.exactOptional(project),
+        visitor: onlyFrom('browser'),
+      }),
+      fields({
+        place: v.literal('browser'),
+        ...fromAnywhere,
+        runs: oneRun,
+        visitor: v.exactOptional(visitor),
+        project: onlyFrom('machine'),
+      }),
+      fields({
+        place: v.literal('server'),
+        ...fromAnywhere,
+        runs: v.optional(
+          wholeNumber(0, MOST_RUNS_OF_A_SERVER, 'has to be a whole number from 0 to 10,000'),
+          0,
+        ),
+        project: onlyFrom('machine'),
+        visitor: onlyFrom('browser'),
+      }),
+    ],
+    ({ path }) =>
+      path === undefined ? 'has to be an object' : 'has to be machine, browser or server',
+  )
+}
+
+/** The fields of a message, which are all that a refusal names: any other name is a stranger's. */
+const OURS: ReadonlySet<unknown> = new Set(
+  `place version by runs events errors step words on project number way folders
+  visitor day tells logs at level from line`.split(/\s+/),
+)
+
+export const Message = {
+  /** Reads what a product sends, by its vocabulary. */
+  reader: (vocabulary: Vocabulary, { atHome }: { readonly atHome: boolean }): ReadMessage => {
+    const read = reader(
+      messageIn(vocabulary, atHome),
+      (field) => typeof field === 'number' || OURS.has(field),
+    )
+
+    return (text, now) => {
+      const reading = read(text)
+      if ('refused' in reading || reading.read.place !== 'browser') return reading
+
+      const day = reading.read.visitor?.day ?? Day.of(now)
+      const daysAgo = Day.of(now) - day
+      return daysAgo === 0 || daysAgo === 1 ? reading : { refused: `visitor.day ${A_DAY}` }
+    }
+  },
+} as const
