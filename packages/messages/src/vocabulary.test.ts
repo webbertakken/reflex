@@ -38,7 +38,7 @@ describe('Vocabulary.read', () => {
     [{ users: 'people' }, 'users has to be projects, visitors or visits'],
     [{ users: undefined }, 'users has to be there'],
     [{ events: { build: 'start' } }, 'events.build has to be an object'],
-    [{ events: { build: ['start'] } }, 'events.build.0 has to be a list'],
+    [{ events: { build: ['start'] } }, 'events.build has to be an object'],
     [{ events: { build: { start: 'well' } } }, 'events.build.start has to be a list'],
     [{ steps: ['pull', ''] }, 'steps.1 has to be 1 to 200 characters'],
     [{ steps: ['x'.repeat(201)] }, 'steps.0 has to be 1 to 200 characters'],

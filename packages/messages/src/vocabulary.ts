@@ -19,7 +19,13 @@ export type Vocabulary = {
 }
 
 const objectOf = <const Value extends v.GenericSchema>(value: Value) =>
-  v.record(shortText, value, 'has to be an object')
+  v.pipe(
+    v.custom<object>(
+      (sent) => typeof sent === 'object' && !Array.isArray(sent),
+      'has to be an object',
+    ),
+    v.record(shortText, value, 'has to be an object'),
+  )
 
 const sentence = fields({
   words: shortText,

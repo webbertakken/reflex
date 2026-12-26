@@ -1,0 +1,117 @@
+import type { EventOf } from '@reflex/counting'
+import { Teller, type SiteVocabulary, type Tab } from '../src/teller.ts'
+
+export type { SiteVocabulary }
+
+const KEY = 'reflex'
+
+/** What this tab remembers, or null in a browser that lets no page remember anything. */
+const tabHere = (): Tab | null => {
+  try {
+    const { sessionStorage, navigator } = window
+    if (!navigator.cookieEnabled) return null
+
+    sessionStorage.setItem(`${KEY}-try`, '')
+    sessionStorage.removeItem(`${KEY}-try`)
+    return {
+      read: () => sessionStorage.getItem(KEY),
+      write: (text) => sessionStorage.setItem(KEY, text),
+    }
+  } catch {
+    return null
+  }
+}
+
+/** Whether somebody came here from elsewhere, and did not load the page again or go back to it. */
+const isFromOutside = (): boolean => {
+  const [entry] = performance.getEntriesByType('navigation')
+  const isNew = !(entry instanceof PerformanceNavigationTiming) || entry.type === 'navigate'
+  return isNew && !document.referrer.startsWith(`${location.origin}/`)
+}
+
+/** Tabs of one site do this one after the other, where the browser knows how. */
+const inTurn = (what: () => Promise<void>): void => {
+  if ('locks' in navigator) void navigator.locks.request(KEY, what)
+  else void what()
+}
+
+export type ToldBySite<Words extends SiteVocabulary> = {
+  /** The same as what the makers hand to Reflex. */
+  readonly vocabulary: Words
+  readonly version: string
+  /** Where the site calls its small address. */
+  readonly path?: string
+}
+
+/**
+ * Tells of this visit, its events and its errors at the small address of the site, and is never in
+ * the way: docs/specs/009-sending/site.md. A site calls it once in each page that loads.
+ */
+export const tellReflex = <const Words extends SiteVocabulary>({
+  vocabulary,
+  version,
+  path = '/reflex',
+}: ToldBySite<Words>) => {
+  /** One that is lost stays lost. The browser itself writes down which request failed. */
+  const send = async (body: string): Promise<void> => {
+    await fetch(path, { method: 'POST', body, keepalive: true }).catch(() => null)
+  }
+
+  const start = () =>
+    Teller.of(vocabulary, version, {
+      tab: tabHere(),
+      isFromOutside: isFromOutside(),
+      isSteered: navigator.webdriver,
+      userAgent: navigator.userAgent,
+      origin: location.origin,
+      path: () => location.pathname,
+      after: (milliseconds, then) => setTimeout(then, milliseconds),
+      send,
+      inTurn,
+    })
+  type Started = ReturnType<typeof start>
+
+  const early: ((teller: Started) => void)[] = []
+  let teller: Started | null = null
+
+  const tell = (what: (teller: Started) => void): void => {
+    if (teller === null) early.push(what)
+    else what(teller)
+  }
+
+  const begin = (): void => {
+    teller = start()
+    for (const what of early.splice(0)) what(teller)
+  }
+
+  // A page that is only prepared may never be seen, and its tab remembers nothing of it.
+  if ('prerendering' in document && document.prerendering === true)
+    document.addEventListener('prerenderingchange', begin, { once: true })
+  else begin()
+
+  addEventListener('error', ({ error, message, filename }) => {
+    tell(({ uncaught }) => uncaught(error ?? message, filename))
+  })
+  addEventListener('unhandledrejection', ({ reason }) => {
+    tell(({ uncaught }) => uncaught(reason, null))
+  })
+  addEventListener('pagehide', () => teller?.leave())
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') teller?.leave()
+  })
+
+  return {
+    /** Something that happened, in the words of the vocabulary. */
+    event: (...event: EventOf<Words['events']>): void => tell((one) => one.event(...event)),
+
+    /** An error that the site caught itself. */
+    error: (thrown: unknown): void => tell((one) => one.error(thrown)),
+
+    /** Whether this browser is counted. It asks the server, for no script can read the cookie. */
+    isOn: async (): Promise<boolean> => (await (await fetch(path)).text()) === 'on',
+
+    /** The switch. It says whether that was done. */
+    turn: async (to: 'on' | 'off'): Promise<boolean> =>
+      (await fetch(path, { method: 'PUT', body: to })).ok,
+  }
+}
