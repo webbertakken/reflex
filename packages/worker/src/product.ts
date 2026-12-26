@@ -1,5 +1,6 @@
 import { FindPage, type Decided } from '@reflex/handover'
 import { Ledger, type FactAt, type LogQuestion, type NewTask } from '@reflex/ledger'
+import type { Block } from '@reflex/spots'
 import { note } from '@reflex/strangers'
 import type { ActOfAgent } from '@reflex/tasks'
 import { DurableObject } from 'cloudflare:workers'
@@ -49,8 +50,22 @@ export class Product extends DurableObject<Env> {
     if ('refused' in outcome) return outcome
 
     if (outcome.toForget) await this.#wakeToForget()
+    if (outcome.unmapped !== null) {
+      const what = 'no source map tells where an error arose'
+      note({ level: 'warn', what, product: this.ctx.id.name ?? '', why: outcome.unmapped })
+    }
     if (outcome.toTell) this.ctx.waitUntil(this.#tell())
     return outcome
+  }
+
+  /** Keeps what tells where a packed file of a version came from. */
+  async keepMap(version: string, file: string, blocks: readonly Block[]) {
+    const kept = this.#ledger.kept()
+    if (kept === null) return null
+
+    kept.keepMap(version, file, blocks, Date.now())
+    await this.#wakeToForget()
+    return { kept: true } as const
   }
 
   logs(asked: LogQuestion) {

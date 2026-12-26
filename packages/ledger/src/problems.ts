@@ -1,5 +1,6 @@
 import type { Place, ToldError, Vocabulary } from '@reflex/messages'
 import { KnownSentence, type InVersion } from '@reflex/problems'
+import { Spots, type SpotOfErrors } from './spots.ts'
 import { Column, onlyRow, type Sql } from './sql.ts'
 
 /** What an unknown error says, and the version of a platform that nobody told. */
@@ -27,6 +28,8 @@ export type ProblemKept = {
   readonly versions: readonly InVersion[]
   /** What it ran on, the most common first. */
   readonly ranOn: readonly RanOn[]
+  /** Where in the makers' own code it arose, the most common first. */
+  readonly spots: readonly SpotOfErrors[]
 }
 
 /** An error of a message, by the number of its problem, which is new when this is its first. */
@@ -35,6 +38,7 @@ export type MetError = {
   readonly isNew: boolean
   readonly sentence: KnownSentence | null
   readonly on: ToldError['on']
+  readonly at: NonNullable<ToldError['at']>
 }
 
 type Since = Pick<ProblemKept, 'number' | 'place' | 'first'>
@@ -79,6 +83,8 @@ export const Problems = {
           runs: Column.number(row, 'runs'),
         }))
 
+    const spots = Spots.in(sql)
+
     const ranOn = (number: number): RanOn[] =>
       sql
         .run(
@@ -109,6 +115,7 @@ export const Problems = {
         errors: versions.reduce((sum, { errors }) => sum + errors, 0),
         versions,
         ranOn: ranOn(number),
+        spots: spots.of(number),
       }
     }
 
@@ -125,7 +132,7 @@ export const Problems = {
 
       /** The errors of a message, each as the number of its problem; a new one begins here. */
       meet: (place: Place, errors: readonly ToldError[], now: number): MetError[] =>
-        oncePerRun(place, errors).map(({ step, words = NOTHING, on }) => {
+        oncePerRun(place, errors).map(({ step, words = NOTHING, on, at = [] }) => {
           const known = sql.run(
             `SELECT number FROM problems WHERE place = ? AND step = ? AND words = ?`,
             place,
@@ -148,6 +155,7 @@ export const Problems = {
             isNew: known.length === 0,
             sentence: sentenceOf(words),
             on,
+            at,
           }
         }),
 

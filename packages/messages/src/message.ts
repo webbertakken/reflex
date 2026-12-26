@@ -1,10 +1,12 @@
 import { Day, ProductEvent, SharedNumber, Visitor, type VisitorWord } from '@reflex/counting'
 import { KnownSentence, Version } from '@reflex/problems'
 import { fields, listOf, Reader, shortText, wholeNumber, type Reading } from '@reflex/reading'
+import { PackedSpot } from '@reflex/spots'
 import * as v from 'valibot'
 import type { Vocabulary } from './vocabulary.ts'
 
 const MOST = 100
+const MOST_SPOTS = 10
 const MOST_RUNS_OF_A_SERVER = 10_000
 const MOST_LINES = 1000
 const LONGEST_LINE = 16_000
@@ -28,6 +30,8 @@ export type ToldError = {
   readonly words?: string
   /** What it ran on, each with its version, or null where that is not known. */
   readonly on: { readonly [platform: string]: string | null }
+  /** Where in the packed code of a site it arose, the last call first. */
+  readonly at?: readonly PackedSpot[]
 }
 
 export type ToldProject = {
@@ -98,7 +102,21 @@ const noLines = v.custom<LogLine[]>(
   'has to go to a Reflex at home',
 )
 
-const errorIn = ({ steps, platforms, sentences }: Vocabulary) => {
+const A_SPOT = 'has to be a spot such as assets/main.js:1:20480'
+
+const spots = listOf(
+  v.pipe(
+    v.string(A_SPOT),
+    v.transform(PackedSpot.read),
+    v.custom<PackedSpot>((read) => read !== null, A_SPOT),
+  ),
+  MOST_SPOTS,
+)
+
+const errorIn = <At extends v.GenericSchema>(
+  { steps, platforms, sentences }: Vocabulary,
+  at: At,
+) => {
   const words = 'has to be a known sentence of the vocabulary'
   const on = 'has to be platforms of the vocabulary, each with its version or null'
 
@@ -111,6 +129,7 @@ const errorIn = ({ steps, platforms, sentences }: Vocabulary) => {
       ),
     ),
     on: v.optional(v.record(v.picklist(platforms, on), v.nullable(versionName(on)), on), {}),
+    at: v.exactOptional(at),
   })
 }
 
@@ -126,7 +145,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
       listOf(v.custom<ProductEvent>(isEvent, 'has to be an event of the vocabulary'), MOST),
       [],
     ),
-    errors: v.optional(listOf(errorIn(vocabulary), MOST), []),
+    errors: v.optional(listOf(errorIn(vocabulary, v.never('is told by a browser only')), MOST), []),
     logs: v.optional(atHome ? listOf(logLine, MOST_LINES) : noLines, []),
   }
   const project = fields({
@@ -148,6 +167,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
       fields({
         place: v.literal('browser'),
         ...fromAnywhere,
+        errors: v.optional(listOf(errorIn(vocabulary, spots), MOST), []),
         runs: oneRun,
         visitor: v.exactOptional(visitor),
         project: onlyFrom('machine'),
@@ -183,7 +203,7 @@ const wrongMoment = (message: Message, now: Date): string | null => {
 
 /** The fields of a message, which are all that a refusal names: any other name is a stranger's. */
 const OURS: ReadonlySet<unknown> = new Set(
-  `place version by runs events errors step words on project number way folders
+  `place version by runs events errors step words on at project number way folders
   visitor day tells logs at level from line`.split(/\s+/),
 )
 

@@ -34,7 +34,7 @@ const headOf = ({ thing, where }: ProblemPage): Html => {
 
 /** A problem on a page of its own: docs/specs/004-interface-design/pages.md, "The page of a problem". */
 export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html => {
-  const { done, whys, versions, moreVersions, platforms } = page
+  const { done, whys, versions, moreVersions, platforms, spots } = page
   return html`<article class="problem">
     ${headOf(page)}
     <div class="side">
@@ -52,6 +52,20 @@ export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html 
         }
       </div>
       <div>
+        ${
+          spots.length > 0 &&
+          section(
+            'spots',
+            'Where in the code',
+            table(
+              ['Line', 'Version', 'Errors'],
+              spots.map(({ name, version, errors }) => ({
+                name: html`<code>${name}</code>`,
+                cells: [html`<code>${version}</code>`, errors],
+              })),
+            ),
+          )
+        }
         ${section(
           'versions',
           'Where it came',

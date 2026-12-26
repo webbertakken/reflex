@@ -11,6 +11,7 @@
     "@reflex/counting": "workspace:*",
     "@reflex/messages": "workspace:*",
     "@reflex/problems": "workspace:*",
+    "@reflex/spots": "workspace:*",
     "@reflex/tasks": "workspace:*"
   }
 }

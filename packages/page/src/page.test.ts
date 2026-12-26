@@ -353,9 +353,13 @@ describe('the page of a problem', () => {
       },
       clock,
     )
-  const full = whole({ ranOn: [{ platform: 'ubuntu', version: '24.04', errors: 188 }] }, [
-    whys.answered,
-  ])
+  const full = whole(
+    {
+      ranOn: [{ platform: 'ubuntu', version: '24.04', errors: 188 }],
+      spots: [{ file: 'src/board.ts', line: 42, version: '1.0.4', errors: 17 }],
+    },
+    [whys.answered],
+  )
 
   it('has every number and every sentence of its text, but for the hours, which are dots', () => {
     const text = PageText.ofProblem(full)
@@ -375,6 +379,7 @@ describe('the page of a problem', () => {
     expect(read).toContain('nospaceleftondevicewhileunpackingarchive')
     expect(read).toContain('WhatwasaskedWhyfrom3versions')
     expect(read).toContain('ubuntu2404188')
+    expect(read).toContain('LineVersionErrorssrcboardts4210417')
     expect(html).toContain('data-hours="0 0')
   })
 

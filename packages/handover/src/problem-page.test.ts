@@ -59,6 +59,10 @@ describe('the page of a problem', () => {
           { platform: 'ubuntu', version: '24.04', errors: 1180 },
           { platform: 'docker', version: null, errors: 8 },
         ],
+        spots: [
+          { file: 'src/board.ts', line: 42, version: '1.0.4', errors: 1180 },
+          { file: 'src/seat.ts', line: 7, version: '1.0.5', errors: 1 },
+        ],
       },
       {
         history: [{ at: now - MINUTE, did: { does: 'put', byItself: false } }],
@@ -76,6 +80,11 @@ describe('the page of a problem', () => {
 - lately: In the last 24 hours 103 errors came, and about 9 that were expected did not.
 - without you: It waits, and about 34 more errors come an hour.
 - choices: repair | only count | later
+
+## Where in the code
+
+- src/board.ts:42 in 1.0.4: 1,180
+- src/seat.ts:7 in 1.0.5: 1
 
 ## By the hour
 
@@ -117,6 +126,7 @@ describe('the page of a problem', () => {
     expect(text).not.toContain('## By the hour')
     expect(text).not.toContain('## What was asked')
     expect(text).not.toContain('## What it ran on')
+    expect(text).not.toContain('## Where in the code')
   })
 
   it('tells of the twelve versions that came out last, and how many there are besides', () => {

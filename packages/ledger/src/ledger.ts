@@ -1,5 +1,6 @@
 import { Day, type Period } from '@reflex/counting'
 import { Message, Vocabulary, type Message as Told, type Place } from '@reflex/messages'
+import type { Block } from '@reflex/spots'
 import type { Act, Task } from '@reflex/tasks'
 import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
@@ -11,6 +12,7 @@ import { Projects } from './projects.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
 import { Runs, type ByCause, type Span } from './runs.ts'
 import { Schema, type Updated } from './schema.ts'
+import { Spots } from './spots.ts'
 import { Column, type Sql } from './sql.ts'
 import { Untold } from './untold.ts'
 import { Users, type Used } from './users.ts'
@@ -30,6 +32,8 @@ export type Counted = {
   readonly toForget: boolean
   /** Whether a repair of it went onto the queue by itself, of which whoever listens has to hear. */
   readonly toTell: boolean
+  /** The version of an error that says where it arose, when no source map of it tells more. */
+  readonly unmapped: string | null
 }
 
 /** What is kept of a product with this vocabulary, since the moment at which that began. */
@@ -46,12 +50,12 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
   const [logs, news] = [Logs.in(sql), News.in(sql, vocabulary, users)]
+  const spots = Spots.in(sql)
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
   const read = Message.reader(vocabulary, { atHome })
 
-  /** Says whether a repair went onto the queue by itself. */
-  const count = (told: Told, now: number): boolean => {
+  const count = (told: Told, now: number): Pick<Counted, 'toTell' | 'unmapped'> => {
     const day = Day.of(new Date(now))
     // A test breaks things on purpose.
     const errors = problems.meet(told.place, told.by === 'test' ? [] : told.errors, now)
@@ -59,11 +63,13 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
 
     const isFirstInStretch = versions.hear(told.place, told.version, stretch, now)
     runs.add(told, stretch, now)
-    const letGo = errors.map((error) => {
+    const met = errors.map((error) => {
       problems.add(error, told.version, stretch, now)
+      const isMapped =
+        error.at.length === 0 || spots.add(error.problem, told.version, error.at, now)
       const isOnQueue = repairs.letGo(error, now)
       repairs.notice(error, told, now)
-      return isOnQueue
+      return { isOnQueue, isMapped }
     })
     if (isFirstInStretch) repairs.settle(now)
     events.add(told.events, told.by, day)
@@ -74,7 +80,10 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
       projects.add(told.project, Day.month(day))
     }
     logs.add(told.logs)
-    return letGo.includes(true)
+    return {
+      toTell: met.some(({ isOnQueue }) => isOnQueue),
+      unmapped: met.every(({ isMapped }) => isMapped) ? null : told.version,
+    }
   }
 
   return {
@@ -86,17 +95,25 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
       if ('refused' in reading) return reading
 
       const told = reading.read
-      const toTell = sql.whole(() => count(told, now))
-      return { counted: true, toForget: told.errors.length > 0 || told.logs.length > 0, toTell }
+      const counted = sql.whole(() => count(told, now))
+      const toForget = told.errors.length > 0 || told.logs.length > 0
+      return { counted: true, toForget, ...counted }
     },
+
+    /** Keeps what tells where the packed code of a site came from. It has to be forgotten one day. */
+    keepMap: (version: string, file: string, blocks: readonly Block[], now: number): void =>
+      sql.whole(() => spots.keep(version, file, blocks, now)),
 
     /** Forgets all that was kept for 30 days, and says when the next has to go, if anything has. */
     sweep: (now: number): number | null => {
       sql.whole(() => {
         problems.forget(now - KEPT_FOR)
         logs.forget(now - KEPT_FOR)
+        spots.forget(now - KEPT_FOR)
       })
-      const kept = [problems.oldest(), logs.oldest()].filter((moment) => moment !== null)
+      const kept = [problems.oldest(), logs.oldest(), spots.oldest()].filter(
+        (moment) => moment !== null,
+      )
       return kept.length === 0 ? null : Math.min(...kept) + KEPT_FOR
     },
 

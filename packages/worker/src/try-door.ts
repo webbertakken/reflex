@@ -25,6 +25,11 @@ export const productOn = (sql: Sql, atHome: boolean): ProductInside => {
   return {
     publish: async (text) => ledger.publish(text, now),
     take: async (text) => ledger.kept()?.take(text, now) ?? null,
+    keepMap: async (version, file, blocks) => {
+      const kept = ledger.kept()
+      kept?.keepMap(version, file, blocks, now)
+      return kept && { kept: true }
+    },
     logs: async (asked) => ledger.kept()?.logs(asked) ?? null,
     news: async (since) => ledger.kept()?.news(since, now, 4) ?? null,
     fact: async (fact) => ledger.kept()?.fact(fact, now) ?? null,

@@ -1,0 +1,110 @@
+import { SourceMap, type Block, type PackedSpot, type Spot } from '@reflex/spots'
+import { Column, type Sql } from './sql.ts'
+
+/** How many spots of a problem are told. */
+const MOST = 10
+
+/** Where errors of a problem arose in a version, and how many. */
+export type SpotOfErrors = Spot & { readonly version: string; readonly errors: number }
+
+const isBlock = (value: object): value is Block => 'files' in value && 'runs' in value
+
+/** Where errors arose in the makers' own code: docs/specs/007-problems/spots.md. */
+export const Spots = {
+  in: (sql: Sql) => {
+    const lookUp = (version: string, { file, line, column }: PackedSpot): Spot | null => {
+      const [row] = sql.run(
+        `SELECT block FROM maps WHERE version = ? AND file = ? AND (line, column) <= (?, ?)
+        ORDER BY line DESC, column DESC LIMIT 1`,
+        version,
+        file,
+        line,
+        column,
+      )
+      if (row === undefined) return null
+      return SourceMap.find(Column.json(row, 'block', isBlock), { line, column })
+    }
+
+    /** The first in the makers' own code, or else the first of all. */
+    const ownOf = (version: string, at: readonly PackedSpot[]): Spot | null => {
+      let first: Spot | null = null
+      for (const packed of at) {
+        const spot = lookUp(version, packed)
+        if (spot !== null && SourceMap.isOwn(spot)) return spot
+        first ??= spot
+      }
+      return first
+    }
+
+    return {
+      /** Keeps what the makers hand over of a packed file, in the place of what was there. */
+      keep: (version: string, file: string, blocks: readonly Block[], now: number): void => {
+        sql.run(`DELETE FROM maps WHERE version = ? AND file = ?`, version, file)
+        for (const block of blocks) {
+          sql.run(
+            `INSERT INTO maps (version, file, line, column, block, put) VALUES (?, ?, ?, ?, ?, ?)`,
+            version,
+            file,
+            block.line,
+            block.column,
+            JSON.stringify(block),
+            now,
+          )
+        }
+      },
+
+      /** Counts where an error of a problem arose, and says whether that was found. */
+      add: (problem: number, version: string, at: readonly PackedSpot[], now: number): boolean => {
+        const spot = ownOf(version, at)
+        if (spot === null) return false
+
+        sql.run(
+          `INSERT INTO spots (problem, version, file, line, came, last) VALUES (?, ?, ?, ?, 1, ?)
+          ON CONFLICT DO UPDATE SET came = came + 1, last = excluded.last`,
+          problem,
+          version,
+          spot.file,
+          spot.line,
+          now,
+        )
+        return true
+      },
+
+      /** Where the errors of a problem arose, the most common first. */
+      of: (problem: number): readonly SpotOfErrors[] =>
+        sql
+          .run(
+            `SELECT file, line, version, came FROM spots WHERE problem = ?
+            ORDER BY came DESC, last DESC, file, line LIMIT ${MOST}`,
+            problem,
+          )
+          .map((row) => ({
+            file: Column.text(row, 'file'),
+            line: Column.number(row, 'line'),
+            version: Column.text(row, 'version'),
+            errors: Column.number(row, 'came'),
+          })),
+
+      /** Forgets the spots that had no error since a moment, and the maps of versions that told nothing. */
+      forget: (until: number): void => {
+        sql.run(`DELETE FROM spots WHERE last <= ?`, until)
+        sql.run(
+          `DELETE FROM maps WHERE put <= ?1 AND NOT EXISTS (
+            SELECT 1 FROM versions WHERE place = 'browser' AND name = version AND heard > ?1)`,
+          until,
+        )
+      },
+
+      /** The moment of the oldest thing that is to be forgotten one day, or null without any. */
+      oldest: (): number | null => {
+        const [row] = sql.run(
+          `SELECT at FROM (SELECT min(last) AS at FROM spots
+            UNION ALL SELECT min(max(put, coalesce(heard, 0))) FROM maps
+              LEFT JOIN versions ON place = 'browser' AND name = version)
+          WHERE at IS NOT NULL ORDER BY at LIMIT 1`,
+        )
+        return row === undefined ? null : Column.number(row, 'at')
+      },
+    }
+  },
+} as const
