@@ -38,6 +38,12 @@ describe('a source map', () => {
     expect(find(map(mappings), line, column)).toBeNull()
   })
 
+  it('reads a number of any length', () => {
+    // 20,480 columns on, and 1,000 lines.
+    expect(find(map('AAAA,ggoBAw+BA'), 1, 20_480)).toEqual({ file: 'src/board.ts', line: 1 })
+    expect(find(map('AAAA,ggoBAw+BA'), 1, 20_481)).toEqual({ file: 'src/board.ts', line: 1001 })
+  })
+
   it('knows nothing of what the packer added, nor of an empty file', () => {
     expect(find(map('AAAA,I,IACA'), 1, 6)).toBeNull()
     expect(find(map('AAAA,I,IACA'), 1, 9)).toEqual({ file: 'src/board.ts', line: 2 })
@@ -106,6 +112,7 @@ describe('a spot', () => {
   it.each([
     ['src/board.ts', true],
     ['src/node_modules.ts', true],
+    ['src/webpack/plugin.ts', true],
     ['node_modules/react/index.js', false],
     ['.yarn/x/node_modules/react/index.js', false],
     ['webpack/bootstrap', false],

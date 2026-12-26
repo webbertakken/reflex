@@ -47,6 +47,7 @@ async*n@${tram}/assets/ticket.js:12:7
 
   it.each([
     ['of another host', 'at f (https://elsewhere.example/main.js:1:2)'],
+    ['of a host that begins the same', `at f (${tram}.elsewhere.example/main.js:1:2)`],
     ['of an extension', 'at f (chrome-extension://abc/main.js:1:2)'],
     ['of the page itself', `at ${tram}/travellers/anna:12:5`],
     ['without a column', `at ${tram}/main.js:12`],
