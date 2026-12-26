@@ -1,6 +1,7 @@
-import { FirstPage, PageText } from '@reflex/handover'
+import { FactPage, FirstPage, PageText } from '@reflex/handover'
 import {
   answer,
+  askedWhys,
   clock,
   ferry,
   harbour,
@@ -9,7 +10,9 @@ import {
   problem,
   since,
   tram,
+  whys,
 } from '@reflex/handover/night'
+import type { WhyInNews } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 
@@ -21,14 +24,22 @@ const night = FirstPage.of([harbour, tram, ferry], since, clock)
 const drawn = (page: FirstPage, asked: Record<string, string> = {}) =>
   PageHtml.of(page, { files, asked })
 
+/** The page of a fact at which somebody asked this. */
+const factOf = (why: WhyInNews) =>
+  FactPage.of('harbour', { ...why, users: 'projects', isCounted: true, why }, clock)
+
+const drawnOf = (why: WhyInNews) => PageHtml.ofFact(factOf(why), { files, asked: {} })
+
 /** What stands on a page for whoever sees it or hears it, but for how the facts are counted. */
 const readOf = (page: string): string =>
   page
     .replace(/^[^]*<main[^>]*>/, '')
-    .replaceAll(/<p class="how"[^]*?<\/p>/g, '')
+    .replaceAll(/<p class="sheet"[^]*?<\/p>/g, '')
     .replaceAll(/<text class="scale"[^]*?<\/text\s*>/g, '')
     .replaceAll(/<[^>]*? aria-label="([^"]*)"[^>]*>/g, ' $1 ')
     .replaceAll(/<[^>]*>/g, ' ')
+    .replaceAll(/\s+/g, ' ')
+    .replaceAll(' .', '.')
 
 /** Every number, as in `9,655`, `03:12`, `2.31.0` and `9½`. */
 const numbersIn = (text: string): ReadonlySet<string> => new Set(text.match(/\d(?:[\d.,:]*\d)?½?/g))
@@ -214,19 +225,73 @@ describe('a thing', () => {
 
 // parts.md, "A fact"
 describe('a fact', () => {
-  it('can be pressed to be told how it was counted', () => {
+  it('leads to its own address, where somebody can ask why', () => {
     const page = drawn(night)
-    const asked = [...page.matchAll(/popovertarget="([^"]*)"/g)].map(([, name]) => name)
 
-    expect(new Set(asked).size).toBeGreaterThan(5)
-    for (const name of asked)
-      expect(page).toMatch(new RegExp(`<p class="how" id="${name}" popover`))
+    expect(page).toContain('<a class="fact" href="/harbour/51/errors">188 errors</a>')
+    expect(page).toContain('<a class="fact" href="/tram/49/rate">about 6 more errors</a>')
+    expect(page).toContain('<a class="fact" href="/harbour/2026-11/came-back">95 %</a>')
+  })
+
+  it('says in place how it was counted when nobody can ask after it', () => {
+    const page = drawn(night)
+    const pressed = [...page.matchAll(/popovertarget="([^"]*)"/g)].map(([, name]) => name)
+
+    expect(pressed).toEqual(['how-came', 'how-proven', 'how-failed'])
+    for (const name of pressed)
+      expect(page).toMatch(new RegExp(`<p class="sheet" id="${name}" popover`))
   })
 
   it('is no button inside of what is pressed as a whole', () => {
     const summaries = drawn(night).match(/<summary>[^]*?<\/summary>/g) ?? []
 
     expect(summaries).toHaveLength(4)
-    for (const summary of summaries) expect(summary).not.toContain('<button')
+    for (const summary of summaries) expect(summary).not.toMatch(/<button|<a /)
+  })
+
+  it('has a page of its own, which says and offers all that its text does', () => {
+    const fact = factOf(whys.answered)
+    const html = PageHtml.ofFact(fact, { files, asked: { zone: 'UTC' } })
+
+    expect(html).toContain('<title>3 versions, harbour. Reflex</title>')
+    expect(html).toContain('href="/harbour/51/versions?zone=UTC&amp;as=text"')
+    expect(readOf(html)).toContain('harbour 51. Downloads run out of disk while they unpack.')
+    expect(html).toContain('1.0.3.\n\nIt is never emptied.</q>')
+    expect(html).toMatch(
+      /<form method="post" action="\/harbour\/51\/versions">\s*<input type="hidden" name="does" value="why" \/>/,
+    )
+    for (const number of PageText.ofFact(fact).match(/\d[\d:.]*/g) ?? [])
+      expect(html).toContain(number)
+  })
+
+  it('fills the first choice in orange only while an agent waits for one', () => {
+    expect(drawnOf(whys.asking)).toContain('<button class="choice first">Yes</button>')
+    expect(drawnOf(whys.asking)).toContain('<p class="below"> harbour. Who used it in November.')
+    expect(drawnOf(whys.waiting)).toContain('<button class="choice">Take it back</button>')
+  })
+})
+
+// parts.md, "A why"
+describe('a why on the first page', () => {
+  const page = drawn(FirstPage.of([answer('harbour', {}, { whys: askedWhys })], since, clock))
+
+  it('has a place, a fact and choices of its own beside those of its problem', () => {
+    expect(page).toContain('id="harbour-51-versions"')
+    expect(page).toContain('Why from <a class="fact" href="/harbour/51/versions">3 versions</a>?')
+    expect(page).toContain('action="/harbour/51/errors"')
+    expect(page).toContain('action="/harbour/2026-11/came-back"')
+    expect(page).toContain('id="harbour-2026-11-came-back"')
+  })
+
+  it('says what it is about, also while its agent asks something', () => {
+    const asking = { ...whys.asking, fact: whys.waiting.fact, about: whys.waiting.about }
+    const all = { ...askedWhys, asking: { all: 1, first: [asking] } }
+    const html = drawn(FirstPage.of([answer('harbour', {}, { whys: all })], since, clock))
+
+    expect(html).toContain('<p class="quiet">Downloads run out of disk while they unpack.</p>')
+  })
+
+  it('tells who gave the answer', () => {
+    expect(readOf(page)).toContain('It is never emptied. said by finder-1, 07:40')
   })
 })

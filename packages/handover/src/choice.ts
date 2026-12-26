@@ -1,14 +1,21 @@
-/** What a person decided about a problem, by its number, or about the trust in a kind of repair. */
+import type { FactAt } from '@reflex/ledger'
+
+/** Null takes the choice back. */
+type Chosen = { readonly does: 'choose'; readonly choice: number | null }
+
+type AtFact = { readonly about: FactAt } & ({ readonly does: 'why' | 'undo' } | Chosen)
+
+/** What a person decided: about a problem by its number, at a fact, or about a kind of repair. */
 export type Decided =
-  | { readonly about: number; readonly does: 'repair' | 'only count' | 'undo' }
-  /** Null takes the choice back. */
-  | { readonly about: number; readonly does: 'choose'; readonly choice: number | null }
+  | ({ readonly about: number } & ({ readonly does: 'repair' | 'only count' | 'undo' } | Chosen))
+  | AtFact
   | { readonly about: 'trust'; readonly does: 'yes' | 'no' | 'undo'; readonly kind: string }
 
 /** What follows from what was decided, in the place where that was asked. */
 const FOLLOWS = {
   repair: 'It is on the queue, for the next agent that is free.',
   'only count': 'It is only counted from now on.',
+  why: 'It is on the queue, for the next agent that is free.',
   yes: 'The next of its kind go without you, at most 3 a day.',
   no: 'The next of its kind wait for you.',
   undo: 'It waits for you again.',
@@ -37,18 +44,27 @@ const choice = (name: string, says: string, asks: Asked | null): Choice => ({
 })
 
 export const Choice = {
+  isAtFact: (decided: Decided): decided is AtFact => typeof decided.about === 'object',
+
   follows: (decided: Decided): string => {
-    if (decided.does !== 'choose') return FOLLOWS[decided.does]
-    return decided.choice === null
-      ? 'The question is open again.'
-      : 'The agent reads your choice at its next sign.'
+    if (decided.does === 'choose') {
+      return decided.choice === null
+        ? 'The question is open again.'
+        : 'The agent reads your choice at its next sign.'
+    }
+    return decided.does === 'undo' && Choice.isAtFact(decided)
+      ? 'Nobody looks for it any more.'
+      : FOLLOWS[decided.does]
   },
 
   repair: choice('repair', 'Let an agent repair it', { does: 'repair' }),
   onlyCount: choice('only count', 'Only count it', { does: 'only count' }),
   later: choice('later', 'Later', null),
 
-  /** Takes a problem off the queue again. */
+  why: choice('why', 'Find out why', { does: 'why' }),
+  whyAgain: choice('why', 'Ask again', { does: 'why' }),
+
+  /** Takes a task off the queue again. */
   undo: choice('undo', 'Take it back', { does: 'undo' }),
   /** Takes the answer to an agent back. */
   unchoose: choice('undo', 'Take your choice back', { does: 'choose', choice: '' }),

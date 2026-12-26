@@ -2,11 +2,14 @@
 
 ## What a task is
 
-- The repair of a problem, or a question that a person asked at a fact: find out why.
+- The repair of a problem, or a **why**: what a person asked at a fact, for an agent to find out.
+- A why keeps what the fact said when it was asked, for the count goes on (default).
 
 ## Onto the queue
 
 - A core maintainer puts a problem on the queue with one press on its page.
+- They ask why at a fact with one press as well.
+  A fact has one why at a time, and can be asked again once that is answered (default).
 - A kind of repair that earned it goes there by itself: [trust](#trust).
 - No agent puts one there (default).
 - They can take it back until an agent has it, or once that gave no sign for an hour.
@@ -30,7 +33,8 @@
 ## How a task ends
 
 - The agent resolves it, and names the version that holds the repair; Reflex then proves it.
-- Or it answers the question, and the answer stands at the fact where it was asked.
+- Or it answers the why, and the answer stands at the fact where it was asked.
+  An answer is said and not counted, so it is hollow wherever it stands.
 - Or it gives the task back and says why (default).
 
 ## Trust

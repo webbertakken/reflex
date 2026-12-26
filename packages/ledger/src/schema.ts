@@ -92,7 +92,7 @@ const TABLES = [
 
   `CREATE TABLE tasks (
     id INTEGER PRIMARY KEY,
-    problem INTEGER NOT NULL,
+    problem INTEGER, -- that it repairs; none has a why
     by_itself INTEGER NOT NULL, -- 1 when its kind of repair had the trust to go without a person
     task TEXT NOT NULL, -- as it stands, in JSON
     proven INTEGER, -- when its repair was found proven
@@ -100,7 +100,16 @@ const TABLES = [
     failed INTEGER -- when an error came in spite of it
   )`,
   `CREATE INDEX tasks_by_problem ON tasks (problem)`,
-  `CREATE INDEX tasks_to_judge ON tasks (id) WHERE proven IS NULL AND failed IS NULL`,
+  `CREATE INDEX tasks_to_judge ON tasks (id) 
+    WHERE proven IS NULL AND failed IS NULL AND problem IS NOT NULL`,
+
+  `CREATE TABLE whys (
+    id INTEGER PRIMARY KEY, -- of its task
+    fact TEXT NOT NULL, -- its address
+    value REAL NOT NULL, -- of the fact, when somebody asked
+    asked INTEGER NOT NULL
+  )`,
+  `CREATE INDEX whys_by_fact ON whys (fact)`,
 
   `CREATE TABLE acts (
     task INTEGER NOT NULL,

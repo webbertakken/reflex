@@ -62,8 +62,14 @@ h2 { font-size: 17px; font-weight: 600; line-height: 1.2; color: var(--quiet); m
 h3 { font-size: 23px; font-weight: 600; line-height: 1.28; letter-spacing: -.012em; text-wrap: pretty; overflow-wrap: anywhere }
 
 .fact { color: var(--key); text-decoration: underline dotted 1.5px; text-underline-offset: 5px }
-.fact:hover, .fact:focus-visible, .fact:has(+ :popover-open) { text-decoration-style: solid }
-.how { position: fixed; inset: auto; width: 340px; max-width: calc(100vw - 32px); padding: 14px 16px; border-radius: 9px; background: var(--raised); color: var(--ink); border: 1px solid var(--edge); position-area: bottom span-right; position-try-fallbacks: flip-inline, flip-block; margin: 8px 0; font-size: 15px }
+.fact:hover, .fact:focus-visible, .fact[aria-expanded] { text-decoration-style: solid }
+.sheet { position: fixed; inset: auto; width: 340px; max-width: calc(100vw - 32px); padding: 14px 16px; border-radius: 9px; background: var(--raised); color: var(--ink); border: 1px solid var(--edge); position-area: bottom span-right; position-try-fallbacks: flip-inline, flip-block; margin: 8px 0; font-size: 15px; max-height: 60vh; overflow: auto }
+.sheet:focus, article:focus { outline: none }
+article { display: grid; gap: 10px; max-width: 640px; overflow-wrap: anywhere }
+article .said q { white-space: pre-line }
+article > .choices { padding-top: 2px }
+main > article { margin-top: 24px }
+.row.why { align-items: start } .why > div { grid-column: 2 / -1; max-width: 620px } .why > .mark { margin-top: 3px } .why q { color: var(--ink) }
 
 .thing summary, .thing .body { display: grid; grid-template-columns: 176px minmax(0, 1fr) 420px; column-gap: 32px }
 .thing { border-top: 1px solid var(--line) }
@@ -166,8 +172,8 @@ td .fact { white-space: nowrap }
   .row .choice, .bar { min-height: 44px }
   td { height: 46px; white-space: normal; line-height: 1.3 } td, th { padding-left: 10px } table { font-size: 15.5px }
   .of, .wide { display: none } .narrow { display: list-item }
-  .how { inset: auto 0 0; position-area: none; width: 100%; max-width: none; margin: 0; border-radius: 14px 14px 0 0; padding: 22px 24px 30px; font-size: 16px }
+  .sheet { inset: auto 0 0; position-area: none; width: 100%; max-width: none; margin: 0; border-radius: 14px 14px 0 0; padding: 22px 24px 30px; font-size: 16px }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .how { transition: opacity .15s, translate .15s } @starting-style { .how:popover-open { opacity: 0; translate: 0 6px } }
+  .sheet { transition: opacity .15s, translate .15s } @starting-style { .sheet:popover-open { opacity: 0; translate: 0 6px } }
 }`)

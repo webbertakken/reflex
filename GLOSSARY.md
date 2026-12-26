@@ -150,8 +150,16 @@ _Avoid_: closed, fixed
 
 ### What is done about it
 
+**Fact**:
+A count within a sentence, which says how it was counted and can be asked after.
+_Avoid_: metric, stat, value
+
+**Why**:
+What a person asks at a fact, and an agent finds out.
+_Avoid_: question, which is what an agent asks a person
+
 **Task**:
-A piece of work on the queue: the repair of a problem, or finding out why.
+A piece of work on the queue: the repair of a problem, or a why.
 One agent takes it, does it elsewhere and says how it ended.
 _Avoid_: job, ticket
 

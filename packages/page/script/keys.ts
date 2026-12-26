@@ -2,11 +2,14 @@ import { all, first, thingOf } from './dom.ts'
 
 const places = (): HTMLElement[] => all('.thing:not([data-decided]) summary, .row')
 
-/** Where somebody is: what has the focus, or else what is open. */
+/** Where somebody is: at a fact that is open, or else what has the focus, or else what is open. */
 const here = (): HTMLElement | null =>
-  thingOf(document.activeElement) ?? thingOf(first('.thing:not([data-decided]) [open]'))
+  first('.sheet:popover-open article, main > article') ??
+  thingOf(document.activeElement) ??
+  thingOf(first('.thing:not([data-decided]) [open]'))
 
 const go = (by: 1 | -1): void => {
+  first('.sheet:popover-open')?.hidePopover()
   const inOrder = places()
   const at = inOrder.findIndex((place) => thingOf(place) === thingOf(document.activeElement))
   const next = at === -1 ? inOrder.at(by === 1 ? 0 : -1) : inOrder[at + by]

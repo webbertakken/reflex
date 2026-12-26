@@ -1,5 +1,5 @@
-import type { News, ProblemInNews, ProblemState } from '@reflex/ledger'
-import { Task, type Question } from '@reflex/tasks'
+import type { News, ProblemInNews, ProblemState, WhyInNews } from '@reflex/ledger'
+import { Task, type Act, type Question } from '@reflex/tasks'
 import { Clock } from './clock.ts'
 import type { Answer } from './first-page.ts'
 
@@ -16,6 +16,8 @@ export const clock = Clock.at(now, 'UTC')
 
 export const NONE = { all: 0, first: [] }
 
+const NO_WHYS = { asking: NONE, answered: NONE, 'in hand': NONE, waiting: NONE }
+
 export const quiet: News = {
   users: 'visits',
   lastMessage: now - 2000,
@@ -31,6 +33,7 @@ export const quiet: News = {
     'in hand': NONE,
     waiting: NONE,
   },
+  whys: NO_WHYS,
   trusts: [],
   used: { by: 612, cameBack: null, threeMonths: null },
 }
@@ -106,6 +109,66 @@ export const inHand = (question?: Question): Task => {
   if ('refused' in asked) throw new Error(asked.refused)
   return asked.task
 }
+
+/** What somebody asked at a fact of harbour 51, and what its agent made of it. */
+export const why = (
+  fact: WhyInNews['fact'],
+  value: number,
+  acts: readonly Act[] = [],
+): WhyInNews => {
+  const asked = now - 9 * HOUR
+  const task = acts.reduce(
+    (before, act) => {
+      const outcome = Task.after(before, act, now - HOUR)
+      if ('refused' in outcome) throw new Error(outcome.refused)
+      return outcome.task
+    },
+    Task.put('why', asked),
+  )
+  const { step, sentence } = problem(51)
+  return { fact, value, asked, task, about: 'problem' in fact ? { step, sentence } : null }
+}
+
+const agent = 'finder-1'
+const take: Act = { does: 'take', agent }
+
+/** One of each state in which a why can be. */
+export const whys = {
+  waiting: why({ problem: 51, name: 'errors' }, 66),
+  inHand: why({ problem: 51, name: 'rate' }, 34 / HOUR, [take]),
+  asking: why({ month: 2026 * 12 + 10, name: 'came-back' }, 0.951, [
+    take,
+    {
+      does: 'ask',
+      agent,
+      question: { words: 'Do the runs of a fork count?', choices: ['Yes', 'No'], pick: 1 },
+    },
+  ]),
+  answered: why({ problem: 51, name: 'versions' }, 3, [
+    take,
+    { does: 'answer', agent, words: 'The cache grew by 2 GB in 1.0.3.\n\nIt is never emptied.' },
+  ]),
+  givenBack: why({ problem: 51, name: 'runs' }, 9, [
+    take,
+    { does: 'give back', agent, why: 'I may not read the logs.' },
+  ]),
+}
+
+export const askedWhys: News['whys'] = {
+  asking: { all: 1, first: [whys.asking] },
+  answered: { all: 1, first: [whys.answered] },
+  'in hand': { all: 1, first: [whys.inHand] },
+  waiting: { all: 2, first: [whys.waiting, whys.givenBack] },
+}
+
+export const asked = answer(
+  'harbour',
+  {},
+  {
+    users: 'projects',
+    whys: askedWhys,
+  },
+)
 
 export const repairedIn = (version: string): Task => ({
   asks: 'repair',

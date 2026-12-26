@@ -1,5 +1,22 @@
-import { Choice, Clock, FirstPage, PageText, type Answer, type Decided } from '@reflex/handover'
-import type { Counted, Done, LogPage, LogQuestion, News, Refused } from '@reflex/ledger'
+import {
+  Choice,
+  Clock,
+  FactPage,
+  FirstPage,
+  PageText,
+  type Answer,
+  type Decided,
+} from '@reflex/handover'
+import {
+  FactAt,
+  type Counted,
+  type Done,
+  type FactNow,
+  type LogPage,
+  type LogQuestion,
+  type News,
+  type Refused,
+} from '@reflex/ledger'
 import { PageHtml, styleWith, type Setting } from '@reflex/page'
 import type { Reading } from '@reflex/reading'
 import { Decision } from './decision.ts'
@@ -21,6 +38,7 @@ export type ProductInside = {
   readonly take: (text: string) => Promise<Counted | Refused | null>
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
   readonly news: (since: number) => Promise<News | null>
+  readonly fact: (fact: FactAt) => Promise<FactNow | null>
   readonly decide: (decided: Decided) => Promise<Done | Refused | null>
 }
 
@@ -51,7 +69,15 @@ export type Inside = {
 }
 
 /** A short and plain name, and what is asked for of the product that has it. */
-const ADDRESS = /^\/(?<name>[a-z][\da-z-]{0,39})(?:\/(?<within>logs|trust|[1-9]\d{0,14}))?$/
+const ADDRESS = /^\/(?<name>[a-z][\da-z-]{0,39})(?:\/(?<within>[\da-z-]+(?:\/[a-z-]+)?))?$/
+
+const PROBLEM = /^[1-9]\d{0,14}$/
+
+/** What a person can decide about, by its address within a product. */
+const aboutIn = (within: string): Decided['about'] | null => {
+  if (within === 'trust') return within
+  return PROBLEM.test(within) ? Number(within) : FactAt.read(within)
+}
 
 /** The names of this machine, for itself alone. */
 const OWN_NAMES: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -84,6 +110,9 @@ const boundsOf = async (style: string): Promise<string> =>
     "base-uri 'none'",
     "frame-ancestors 'none'",
   ].join('; ')
+
+/** What a page says, in each of the two ways to write it down. */
+type Written = { readonly text: () => string; readonly html: (setting: Setting) => string }
 
 const nothingHere = (): Response => say(404, 'There is nothing here.')
 
@@ -118,10 +147,11 @@ const isFromElsewhere = (request: Request, url: URL): boolean => {
 const wantsHtml = (request: Request): boolean =>
   request.headers.get('accept')?.includes('text/html') === true
 
-/** The first page as somebody came from it, with what they had asked of it. */
+/** The page that somebody came from, with what they had asked of it. */
 const cameFrom = (request: Request, url: URL): string => {
   const from = URL.parse(request.headers.get('referer') ?? '')
-  return from?.origin === url.origin ? `/${from.search}` : '/'
+  if (from?.origin !== url.origin) return '/'
+  return `${ADDRESS.test(from.pathname) ? from.pathname : '/'}${from.search}`
 }
 
 const whyOf = (error: unknown): string =>
@@ -195,26 +225,49 @@ export const Door = {
       }
     }
 
-    const firstPage = async (request: Request, { searchParams }: URL): Promise<Response> => {
+    /** A page for whoever asks for one, or its text, once what was asked of it is understood. */
+    const inBothWays = async (
+      request: Request,
+      { searchParams }: URL,
+      write: (since: number, clock: Clock) => Promise<Written | null>,
+    ): Promise<Response> => {
       if (!(await isMaker(request))) return keyless()
 
-      const clock = now()
-      const question = PageQuestion.of(searchParams, { now: clock, zone })
+      const at = now()
+      const question = PageQuestion.of(searchParams, { now: at, zone })
       if ('refused' in question) return say(400, question.refused)
 
-      const { since, asText } = question.read
-      const answers = await Promise.all((await list()).map((name) => answerOf(name, since)))
-      const page = FirstPage.of(answers, since, Clock.at(clock, question.read.zone))
-      if (asText || !wantsHtml(request))
-        return say(200, PageText.of(page), { 'content-type': MARKDOWN, vary: 'accept' })
+      const written = await write(question.read.since, Clock.at(at, question.read.zone))
+      if (written === null) return nothingHere()
+      if (question.read.asText || !wantsHtml(request))
+        return say(200, written.text(), { 'content-type': MARKDOWN, vary: 'accept' })
 
       const asked = Object.fromEntries(searchParams)
-      return say(200, PageHtml.of(page, { files: files.paths, asked }), {
+      return say(200, written.html({ files: files.paths, asked }), {
         'content-type': 'text/html; charset=utf-8',
         'content-security-policy': await bounds,
         vary: 'accept',
       })
     }
+
+    const firstPage = (request: Request, url: URL): Promise<Response> =>
+      inBothWays(request, url, async (since, clock) => {
+        const answers = await Promise.all((await list()).map((name) => answerOf(name, since)))
+        const page = FirstPage.of(answers, since, clock)
+        return { text: () => PageText.of(page), html: (setting) => PageHtml.of(page, setting) }
+      })
+
+    const fact = (name: string, at: FactAt, request: Request, url: URL): Promise<Response> =>
+      inBothWays(request, url, async (_, clock) => {
+        const found = await (await listed(name))?.fact(at)
+        if (!found) return null
+
+        const page = FactPage.of(name, found, clock)
+        return {
+          text: () => PageText.ofFact(page),
+          html: (setting) => PageHtml.ofFact(page, setting),
+        }
+      })
 
     const file = (path: string): Response => {
       const found = files.at(path)
@@ -284,9 +337,13 @@ export const Door = {
       if (within === 'logs') {
         return atHome && request.method === 'GET' ? logs(name, url) : nothingHere()
       }
-      return request.method === 'POST'
-        ? decision(name, within === 'trust' ? within : Number(within), request, url)
-        : say(405, 'This takes what a person decides.', { allow: 'POST' })
+      const about = aboutIn(within)
+      if (about === null) return nothingHere()
+      if (request.method === 'POST') return decision(name, about, request, url)
+      if (request.method === 'GET' && typeof about === 'object') {
+        return fact(name, about, request, url)
+      }
+      return say(405, 'This takes what a person decides.', { allow: 'POST' })
     }
 
     const answer = async (request: Request): Promise<Response> => {

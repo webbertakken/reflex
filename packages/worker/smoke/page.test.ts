@@ -78,14 +78,44 @@ describe('the page in a browser', () => {
     expect(faults).toEqual([])
   })
 
-  it('says how a fact is counted, and what each hour held', async () => {
+  // parts.md, "A fact"
+  it('lets somebody ask why at a fact, in place', async () => {
     const { page, faults } = await open()
+    const fact = page.getByRole('link', { name: '3 errors' })
+    const sheet = page.getByRole('dialog', { name: '3 errors' })
 
-    await page.getByRole('button', { name: '3 errors' }).click()
-    const how = page.getByText('Counted from the first error on.')
-    expect(await how.isVisible()).toBe(true)
+    await fact.click()
+    await sheet.getByText('Counted from the first error on.').waitFor()
+    // A key means the sheet, and never the choice of the thing under it.
+    await page.keyboard.press('1')
+    await sheet.getByText('Asked just now. It waits for an agent.').waitFor()
+    await sheet.getByRole('button', { name: 'Take it back' }).click()
+    await sheet.getByRole('button', { name: 'Find out why' }).waitFor()
+    expect(await headline(page)).toBe('Three things need you.')
+
     await page.keyboard.press('Escape')
-    expect(await how.isVisible()).toBe(false)
+    await sheet.waitFor({ state: 'hidden' })
+    expect(await fact.getAttribute('aria-expanded')).toBeNull()
+    await fact.click()
+    await sheet.waitFor()
+    await fact.click()
+    await sheet.waitFor({ state: 'hidden' })
+    expect(faults).toEqual([])
+  })
+
+  it('lets somebody ask why without a script as well', async () => {
+    const { page } = await open({ javaScriptEnabled: false })
+    await page.getByRole('link', { name: '3 errors' }).click()
+    expect(await headline(page)).toBe('3 errors')
+
+    await page.getByRole('button', { name: 'Find out why' }).click()
+    await page.getByText('Asked just now. It waits for an agent.').waitFor()
+    await page.getByRole('link', { name: 'Reflex' }).click()
+    await page.getByRole('heading', { name: 'Why 3 errors?' }).waitFor()
+  })
+
+  it('says what each hour held', async () => {
+    const { page, faults } = await open()
 
     await page.getByRole('group', { name: 'Errors by the hour.' }).focus()
     await page.keyboard.press('ArrowLeft')

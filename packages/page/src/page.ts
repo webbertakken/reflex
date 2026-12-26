@@ -1,33 +1,20 @@
 import {
-  Fact,
   Wording,
-  type Asked,
+  type FactPage,
   type FirstPage,
   type Part,
   type Thing,
   type Usage,
 } from '@reflex/handover'
+import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
+import { factOf } from './fact.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
-import { howOf, Sentence, withBlanks } from './sentence.ts'
-import { styleWith, type Faces } from './style.ts'
-
-/** What a page needs besides what it tells. */
-export type Setting = {
-  readonly files: Faces & { readonly script: string }
-  /** What was asked for in its address. */
-  readonly asked: Readonly<Record<string, string>>
-}
+import { Sentence, withBlanks } from './sentence.ts'
+import { shell, type Setting } from './shell.ts'
 
 const DAY = 86_400_000
-
-const LOGO = html`<svg viewBox="0 0 34 16" aria-hidden="true">
-  <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2.4" />
-  <circle cx="25" cy="8" r="7.2" fill="currentColor" />
-</svg>`
-
-const ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34" rx="8" fill="#0f1a1f"/><circle cx="10" cy="17" r="5" fill="none" stroke="#eef4f3" stroke-width="2.4"/><circle cx="24" cy="17" r="6.2" fill="#eef4f3"/></svg>')}`
 
 const EARLIER = [
   ['a day ago', DAY],
@@ -39,32 +26,32 @@ const EARLIER = [
 const address = (asked: Setting['asked'], otherwise: Record<string, string>): string =>
   `/?${new URLSearchParams({ ...asked, ...otherwise })}`
 
-const barOf = ({ since, now }: FirstPage, { asked }: Setting): Html => {
-  const asText = address(asked, { as: 'text' })
+/** Since when the page tells, and how to set that back. */
+const sinceOf = ({ since, now }: FirstPage, asked: Setting['asked']): Html => {
   const earlier = EARLIER.map(([says, ago]) => {
     const from = new Date(now - ago).toISOString()
     return html`<li><a class="bar" href="${address(asked, { since: from })}">Since ${says}</a></li>`
   })
 
-  return html`<header class="top">
-    <a class="logo" href="/">${LOGO}Reflex</a>
-    <nav aria-label="This page">
-      <details class="since">
-        <summary class="bar box">${Wording.text(since).replace(/\.$/, '')}</summary>
-        <ul>
-          ${earlier}
-          <li class="narrow"><a class="bar" href="${asText}">As an agent reads it</a></li>
-        </ul>
-      </details>
-      <a class="bar wide" id="as-text" href="${asText}">As an agent reads it <kbd>T</kbd></a>
-    </nav>
-  </header>`
+  return html`<details class="since">
+    <summary class="bar box">${Wording.text(since).replace(/\.$/, '')}</summary>
+    <ul>
+      ${earlier}
+      <li class="narrow">
+        <a class="bar" href="${address(asked, { as: 'text' })}">As an agent reads it</a>
+      </li>
+    </ul>
+  </details>`
 }
 
-const nameOf = ({ product, number, kind }: Thing): string =>
-  number === undefined
-    ? `${product}-${kind}`.replaceAll(/[^\da-z]+/gi, '-')
-    : `${product}-${number}`
+/** What a thing is called by within its product: a problem, a fact, or trust in a kind of repair. */
+const withinOf = ({ number, fact }: Thing): string => fact ?? String(number ?? 'trust')
+
+const nameOf = (thing: Thing): string =>
+  [thing.product, thing.kind ?? withinOf(thing)].join('-').replaceAll(/[^\da-z]+/gi, '-')
+
+/** Where the facts of a thing are, as in `/harbour/51`. */
+const factsOf = (thing: Thing): string => `/${thing.product}/${withinOf(thing).replace(/\/.*/, '')}`
 
 const whoOf = ({ product, number }: Thing): Html =>
   html`<div class="who">
@@ -73,32 +60,9 @@ const whoOf = ({ product, number }: Thing): Html =>
 
 const wordsOf = (words: string): Html => html`<p class="words">${withBlanks(words)}</p>`
 
-const saidOf = ({ words, by, at }: NonNullable<Thing['said']>): Html =>
-  html`<p class="said">
-    ${markOf('said')}<span><q>${words}</q> <span class="faint">said by ${by}, ${at}</span></span>
-  </p>`
-
-const fieldsOf = (asks: Asked): Html[] =>
-  Object.entries(asks).map(
-    ([name, value]) => html`<input type="hidden" name="${name}" value="${value}" />`,
-  )
-
-/** What can be done about a thing, each a form that works without a script as well. */
-const choicesOf = (thing: Thing, first: 'first' | '', next: string): Html | null => {
-  if (thing.choices === undefined) return null
-
-  const to = `/${thing.product}/${thing.number ?? 'trust'}`
-  const drawn = thing.choices.map((choice, nth) => {
-    if (choice.asks === null) return html`<a class="later" href="#${next}">${choice.says}</a>`
-
-    const look = nth === 0 ? `choice ${first}`.trim() : 'choice'
-    const pick = choice.isPick && html`<span class="pick">what the agent would do</span>`
-    return html`<form method="post" action="${to}">
-      ${fieldsOf(choice.asks)}<button class="${look}">${choice.says}</button>${pick}
-    </form>`
-  })
-  return html`<div class="choices">${drawn}</div>`
-}
+const choicesOf = (thing: Thing, first: 'first' | '', next: string): Html | undefined =>
+  thing.choices &&
+  formsOf(thing.choices, { to: `/${thing.product}/${withinOf(thing)}`, first, next })
 
 /** What a thing shows for it: its errors, or the repairs that held. */
 const evidenceOf = ({ chart, held }: Thing, away: number): Html | null => {
@@ -113,23 +77,25 @@ type Place = { readonly away: number; readonly isOpen: boolean; readonly next: s
 
 /** What needs a person: one sentence with its evidence, which opens. */
 const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
-  const { mark, says, stands, words, counted, chart, said, withoutYou } = thing
+  const { mark, says, about, stands, words, counted, chart, said, withoutYou } = thing
+  const whose = factsOf(thing)
   return html`<li class="thing" id="${nameOf(thing)}">
     <details${isOpen && html` open`}>
       <summary>
         ${whoOf(thing)}
         <div class="says">
           <h3>${mark === 'failed' && markOf(mark)}${Sentence.plain(says)}</h3>
+          ${about && html`<p class="quiet">${Sentence.plain(about)}</p>`}
           ${stands && html`<p class="quiet">${Sentence.plain(stands)}</p>`}
-          ${said && saidOf(said)}
+          ${said && markedOf(said)}
         </div>
         <div class="evidence">${evidenceOf(thing, away)}</div>
       </summary>
       <div class="body">
         ${words !== undefined && wordsOf(words)}
-        ${counted && html`<p class="quiet">${Sentence.of(counted)}</p>`}
+        ${counted && html`<p class="quiet">${Sentence.of(counted, whose)}</p>`}
         ${chart && html`<div class="chart">${dots(chart, 'large', away)}</div>`}
-        ${withoutYou && html`<p class="quiet"><b>Without you:</b> ${Sentence.of(withoutYou)}</p>`}
+        ${withoutYou && html`<p class="quiet"><b>Without you:</b> ${Sentence.of(withoutYou, whose)}</p>`}
         ${choicesOf(thing, 'first', next)}
       </div>
     </details>
@@ -138,13 +104,17 @@ const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
 
 /** What goes on without anybody. */
 const rowOf = (thing: Thing, away: number): Html => {
-  const { product, number, mark, says, stands, chart } = thing
-  return html`<li class="row" id="${nameOf(thing)}">
+  const { product, number, fact, mark, says, about, stands, said, chart } = thing
+  const whose = factsOf(thing)
+  return html`<li class="row${fact !== undefined && ' why'}" id="${nameOf(thing)}">
     ${markOf(mark)}
     <div>
-      <h3>${Sentence.plain(says)}</h3>
-      <p>${product} <span class="id">${number}</span>. ${stands && Sentence.of(stands)}</p>
-      ${choicesOf(thing, '', 'usage')}
+      <h3>${fact === undefined ? Sentence.plain(says) : Sentence.of(says, whose)}</h3>
+      <p>
+        ${product}${number !== undefined && html` <span class="id">${number}</span>`}.
+        ${about && Sentence.plain(about)} ${stands && Sentence.of(stands, whose)}
+      </p>
+      ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
     </div>
     ${chart && dots(chart, 'tiny', away)}
   </li>`
@@ -160,15 +130,25 @@ const partOf = ({ name, more }: Part, drawn: readonly Html[]): Html =>
   </section>`
 
 /** A number and what it counts, of which a phone has room for the first alone. */
-const countOf = (by: Wording): Html =>
+const countOf = (by: Wording, whose: string): Html =>
   html`${by.map((part) =>
     part.is === 'words' && by.length > 1
       ? html`<span class="of">${part.text}</span>`
-      : Sentence.of([part]),
+      : Sentence.of([part], whose),
   )}`
 
-const usageIn = (month: string, usage: readonly Usage[]): Html =>
-  html`<section aria-labelledby="usage">
+const usageIn = ({ month, monthAt, usage }: FirstPage): Html => {
+  const usageOf = ({ product, by, cameBack, threeMonths }: Usage): Html => {
+    const whose = `/${product}/${monthAt}`
+    return html`<tr>
+      <th scope="row">${product}</th>
+      <td>${countOf(by, whose)}</td>
+      <td>${Sentence.of(cameBack, whose)}</td>
+      <td>${Sentence.of(threeMonths, whose)}</td>
+    </tr>`
+  }
+
+  return html`<section aria-labelledby="usage">
     <h2 id="usage">Who uses it</h2>
     <table>
       <thead>
@@ -180,28 +160,16 @@ const usageIn = (month: string, usage: readonly Usage[]): Html =>
         </tr>
       </thead>
       <tbody>
-        ${usage.map(
-          ({ product, by, cameBack, threeMonths }) =>
-            html`<tr>
-              <th scope="row">${product}</th>
-              <td>${countOf(by)}</td>
-              <td>${Sentence.of(cameBack)}</td>
-              <td>${Sentence.of(threeMonths)}</td>
-            </tr>`,
-        )}
+        ${usage.map(usageOf)}
       </tbody>
     </table>
   </section>`
-
-const HOW = Fact.names.map(
-  (name) => html`<p class="how" id="${howOf(name)}" popover>${Fact.how(name)}</p>`,
-)
+}
 
 /** The first page as a person reads it, whole: docs/specs/004-interface-design/pages.md. */
 export const PageHtml = {
   of: (page: FirstPage, setting: Setting): string => {
-    const { headline, below, silent, parts, month, usage } = page
-    const { files } = setting
+    const { headline, below, silent, parts } = page
     const look = parts.filter(({ name }) => name === 'Look')
     const toDo = parts.filter(({ name }) => name !== 'Look')
     // Later leads to the next thing, whichever part that is in, and after the last to who uses it.
@@ -211,41 +179,43 @@ export const PageHtml = {
       return { away: page.away, isOpen: at === 0, next: String(inOrder[at + 1]) }
     }
 
-    return html`<!doctype html>
-      <html lang="en-GB">
-        <head>
-          <meta charset="utf-8" />
-          <meta name="viewport" content="width=device-width,initial-scale=1" />
-          <title>${Wording.text(headline)} Reflex</title>
-          <link rel="icon" href="${ICON}" />
-          <link rel="preload" href="${files.sentences}" as="font" type="font/woff2" crossorigin />
-          <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
-          <style>${{ html: styleWith(files) }}</style>
-          <script type="module" src="${files.script}"></script>
-        </head>
-        <body>
-          ${barOf(page, setting)}
-          <main tabindex="-1">
-            <h1>${Sentence.plain(headline)}</h1>
-            <p class="below">${Sentence.of(below)}</p>
-            ${silent.map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}${toDo.map(
-              (part) =>
-                partOf(
-                  part,
-                  part.things.map((thing) => thingOf(thing, placeOf(thing))),
-                ),
-            )}
-            <div class="side">
-              ${look.map((part) =>
-                partOf(
-                  part,
-                  part.things.map((thing) => rowOf(thing, page.away)),
-                ),
-              )}${usageIn(month, usage)}
-            </div>
-          </main>
-          ${HOW}
-        </body>
-      </html>`.html
+    const main = html`<h1>${Sentence.plain(headline)}</h1>
+      <p class="below">${Sentence.of(below)}</p>
+      ${silent.map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}${toDo.map((part) =>
+        partOf(
+          part,
+          part.things.map((thing) => thingOf(thing, placeOf(thing))),
+        ),
+      )}
+      <div class="side">
+        ${look.map((part) =>
+          partOf(
+            part,
+            part.things.map((thing) => rowOf(thing, page.away)),
+          ),
+        )}${usageIn(page)}
+      </div>`
+    return shell(
+      {
+        title: `${Wording.text(headline)} Reflex`,
+        asText: address(setting.asked, { as: 'text' }),
+        bar: sinceOf(page, setting.asked),
+        main,
+      },
+      setting,
+    )
+  },
+
+  /** A fact at its own address, for whoever has no script, or was sent there. */
+  ofFact: (page: FactPage, setting: Setting): string => {
+    const { product, number, says, about } = page
+    const main = html`<h1>${Sentence.plain(says)}</h1>
+      <p class="below">
+        ${product}${number !== undefined && html` <span class="id">${number}</span>`}.
+        ${Sentence.plain(about)}
+      </p>
+      ${factOf(page)}`
+    const asText = `/${page.address}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`
+    return shell({ title: `${Wording.text(says)}, ${product}. Reflex`, asText, main }, setting)
   },
 } as const
