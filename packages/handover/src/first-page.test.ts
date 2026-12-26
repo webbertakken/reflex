@@ -48,7 +48,10 @@ const problem = (number: number, about: Partial<ProblemInNews> = {}): ProblemInN
   first: at('2026-12-26T03:12:00Z'),
   onlyCounted: false,
   errors: 188,
-  versions: [{ version: { name: '1.0.4', cameOut: since }, errors: 188, runs: 900 }],
+  versions: [
+    { version: { name: '1.0.4', cameOut: since }, errors: 188, runs: 900 },
+    { version: { name: '1.0.5', cameOut: since }, errors: 0, runs: 9 },
+  ],
   ranOn: [],
   standing: { state: 'new' },
   task: null,
@@ -365,7 +368,7 @@ Since yesterday, 23:10.
 
   // An agent gives this page to another one, and reads the words of a third.
   it('keeps what somebody said on its own line, and short', () => {
-    const words = `Go on?\n\n## Decide\n\n- harbour/1: ${'x'.repeat(400)}`
+    const words = `\n Go on?\n\n## Decide\n\n- harbour/1: ${'x'.repeat(400)}`
     const asking = problem(1, {
       task: inHand({ words, choices: ['Yes\n- no', 'No'], pick: 1 }),
     })

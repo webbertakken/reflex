@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { Reflex } from './reflex.ts'
 
 const HOUR = 3_600_000
@@ -10,6 +10,12 @@ const DAY = 24 * HOUR
 const vocabulary = { users: 'visits', steps: ['pull'], platforms: ['ubuntu'] }
 const visit = { place: 'server', version: '1.0.4', by: 'person', runs: 3 }
 
+const start = async (data: string, folder?: string) => {
+  const reflex = await Reflex.start(data, folder)
+  onTestFinished(reflex.stop)
+  return reflex
+}
+
 beforeAll(async () => {
   await Reflex.build()
 })
@@ -17,7 +23,7 @@ beforeAll(async () => {
 describe('a Reflex at home', () => {
   it('counts what it is told, and still knows it after a restart', async () => {
     const data = await Reflex.newFolder()
-    const reflex = await Reflex.start(data)
+    const reflex = await start(data)
     const line = { at: Date.now(), level: 'error', from: 'api', line: 'connect ECONNREFUSED' }
 
     expect(await reflex.ask('PUT', '/harbour', { body: vocabulary })).toEqual([204, ''])
@@ -32,7 +38,7 @@ describe('a Reflex at home', () => {
     ])
     await reflex.stop()
 
-    const again = await Reflex.start(data)
+    const again = await start(data)
     const lines = await again.ask('GET', '/harbour/logs?words=refused')
     const [status, page] = await again.ask('GET', '/')
     await again.stop()
@@ -50,7 +56,7 @@ describe('a Reflex at home', () => {
   it('wakes by itself to forget, at least once a day while there is something to forget', async () => {
     const data = await Reflex.newFolder()
     const folder = join(data, 'reflex-Product')
-    const reflex = await Reflex.start(data)
+    const reflex = await start(data)
     await reflex.ask('PUT', '/harbour', { body: vocabulary })
     await reflex.ask('POST', '/harbour', { body: { ...visit, errors: [{ step: 'pull' }] } })
     await reflex.stop()
@@ -71,7 +77,7 @@ describe('a Reflex at home', () => {
     alarms.exec('UPDATE _cf_ALARM SET scheduled_time = 1')
     for (const database of [product, alarms]) database.close()
 
-    const later = await Reflex.start(data)
+    const later = await start(data)
     await expect.poll(later.said, { timeout: 10_000 }).toContain('is forgotten')
     await later.stop()
 
@@ -84,7 +90,7 @@ describe('a hosted Reflex', () => {
   it('opens to its key alone, and has no logs', async () => {
     const [data, folder] = [await Reflex.newFolder(), await Reflex.newFolder()]
     await Reflex.hostedIn(folder, 'a key')
-    const reflex = await Reflex.start(data, folder)
+    const reflex = await start(data, folder)
     const headers = { authorization: 'Bearer a key' }
     const line = { at: Date.now(), level: 'error', from: 'api', line: 'a word of a user' }
 

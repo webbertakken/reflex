@@ -6,7 +6,8 @@
   "main": "./dist/worker.js",
   "scripts": {
     "build": "rolldown --config",
-    "start": "yarn build && workerd serve ."
+    "start": "yarn build && workerd serve .",
+    "measure": "node measure/run.ts"
   },
   "dependencies": {
     "@reflex/handover": "workspace:*",

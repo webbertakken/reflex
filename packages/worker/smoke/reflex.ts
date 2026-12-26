@@ -4,7 +4,6 @@ import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { build } from 'rolldown'
-import { onTestFinished } from 'vitest'
 import config from '../rolldown.config.ts'
 
 const worker = resolve(import.meta.dirname, '..')
@@ -58,19 +57,20 @@ export const Reflex = {
       child.kill('SIGTERM')
       await stopped
     }
-    onTestFinished(stop)
 
     return {
       /** Asks something of it, and gives the status and the words of its answer. */
       ask: async (method: string, path: string, { body, headers = {} }: Asked = {}) => {
-        const sent = body === undefined ? null : JSON.stringify(body)
+        const sent = body === undefined || typeof body === 'string' ? body : JSON.stringify(body)
         const url = `http://127.0.0.1:${port}${path}`
-        const answer = await fetch(url, { method, body: sent, headers })
+        const answer = await fetch(url, { method, body: sent ?? null, headers })
         return [answer.status, await answer.text()] as const
       },
 
       /** All that it wrote down until now. */
       said: () => said.join(''),
+
+      pid: Number(child.pid),
 
       stop,
     }
