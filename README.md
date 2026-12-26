@@ -4,7 +4,7 @@
 
 > Reflex is being built, in the open. There is nothing to install yet.
 
-**Reflex** is an open-source, agent-native telemetry and error-reporting backend built to turn runtime signals into resolved bugs, without the eye-watering observability bill. Designed to stay lean and privacy-first, Reflex distils noisy events into durable metrics, tracks adoption anonymously, and keeps only the error context that actually matters. 
+**Reflex** is an open-source, agent-native telemetry and error-reporting backend built to turn runtime signals into resolved bugs, without the eye-watering observability bill. Designed to stay lean and privacy-first, Reflex distils noisy events into durable metrics, tracks adoption anonymously, and keeps only the error context that actually matters.
 
 Reflex turns problems into a structured task queue that your own AI agents can pick up via webhooks and resolve through a clean CLI, leaving execution entirely under your control. Free and open source forever, with a hosted option when you'd rather just ship.
 
