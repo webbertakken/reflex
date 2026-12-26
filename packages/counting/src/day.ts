@@ -5,8 +5,14 @@ export type Day = number
 
 const toText = (day: Day): string => new Date(day * IN_MS).toISOString().slice(0, 10)
 
+/** The first day of a month. */
+const firstOf = (month: number): Day => Date.UTC(Math.floor(month / 12), month % 12) / IN_MS
+
 export const Day = {
   of: (moment: Date): Day => Math.floor(moment.getTime() / IN_MS),
+
+  /** The moment at which a day begins, in milliseconds. */
+  begins: (day: Day): number => day * IN_MS,
 
   /** Weeks begin on Monday, and each is one more than the week before. */
   week: (day: Day): number => Math.floor((day + 3) / 7),
@@ -16,6 +22,8 @@ export const Day = {
     const date = new Date(day * IN_MS)
     return date.getUTCFullYear() * 12 + date.getUTCMonth()
   },
+
+  firstOf,
 
   /** As in `2026-12-26`. */
   toText,
@@ -27,6 +35,5 @@ export const Day = {
   },
 
   /** As in `2026-12`. */
-  monthToText: (month: number): string =>
-    toText(Date.UTC(Math.floor(month / 12), month % 12) / IN_MS).slice(0, 7),
+  monthToText: (month: number): string => toText(firstOf(month)).slice(0, 7),
 } as const

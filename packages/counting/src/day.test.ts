@@ -43,6 +43,18 @@ describe('the month of a day', () => {
     expect(Day.month(day('2026-12-01'))).toBe(Day.month(day('2026-12-31')))
   })
 
+  it('begins at midnight on its first day, also in January and in a leap year', () => {
+    const begins = ['2026-12-26', '2027-01-31', '2028-02-29'].map((text) =>
+      new Date(Day.begins(Day.firstOf(Day.month(day(text))))).toISOString(),
+    )
+
+    expect(begins).toEqual([
+      '2026-12-01T00:00:00.000Z',
+      '2027-01-01T00:00:00.000Z',
+      '2028-02-01T00:00:00.000Z',
+    ])
+  })
+
   it('reads as it is written', () => {
     expect(Day.monthToText(Day.month(day('2026-01-31')))).toBe('2026-01')
     expect(Day.monthToText(Day.month(day('2026-12-01')))).toBe('2026-12')
