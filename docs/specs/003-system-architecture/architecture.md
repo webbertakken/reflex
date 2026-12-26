@@ -74,6 +74,19 @@
 - An experiment on 26 December 2026 showed 30 days of one product on this machine beside those of a hosted one.
   One request left the machine, and it held no word about its own product.
 
+## What it is told when it starts
+
+| Name                    | What it holds                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| `AT_HOME`               | `yes` on somebody's own machine                                                    |
+| `REFLEX_KEY`            | what its makers show to a hosted one                                               |
+| `REFLEX_WEBHOOK`        | the address that is told of [each new task](../008-tasks/tasks.md#whoever-listens) |
+| `REFLEX_WEBHOOK_SECRET` | what that is signed with: `whsec_` and 24 to 64 bytes in base64                    |
+| `REFLEX_ADDRESS`        | where people reach this Reflex, for the links in what it tells                     |
+
+- A webhook without its secret or its address tells nothing, and neither does one at home.
+  That is written down each time.
+
 ## At home, or hosted
 
 - A Reflex on somebody's own machine is **at home**: nothing that it keeps ever leaves that machine.

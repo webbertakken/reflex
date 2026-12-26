@@ -25,13 +25,13 @@ export const Reflex = {
 
   newFolder: () => mkdtemp(join(tmpdir(), 'reflex-')),
 
-  /** The same Worker, as it is hosted: it is not told that it is at home, and has a key. */
-  hostedIn: async (folder: string, key: string): Promise<void> => {
+  /** The same Worker in a folder of its own, which is told something else when it starts. */
+  toldIn: async (folder: string, vars: Readonly<Record<string, string>>): Promise<void> => {
     const home = await readFile(join(worker, 'wrangler.jsonc'), 'utf8')
-    const hosted = home.replace('"AT_HOME": "yes"', `"REFLEX_KEY": ${JSON.stringify(key)}`)
-    if (hosted === home) throw new Error('wrangler.jsonc does not say that it is at home')
+    const told = home.replace('{ "AT_HOME": "yes" }', JSON.stringify(vars))
+    if (told === home) throw new Error('wrangler.jsonc does not say that it is at home')
 
-    await writeFile(join(folder, 'wrangler.jsonc'), hosted)
+    await writeFile(join(folder, 'wrangler.jsonc'), told)
     await cp(join(worker, 'dist'), join(folder, 'dist'), { recursive: true })
   },
 

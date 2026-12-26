@@ -89,7 +89,7 @@ describe('a Reflex at home', () => {
 describe('a hosted Reflex', () => {
   it('opens to its key alone, and has no logs', async () => {
     const [data, folder] = [await Reflex.newFolder(), await Reflex.newFolder()]
-    await Reflex.hostedIn(folder, 'a key')
+    await Reflex.toldIn(folder, { REFLEX_KEY: 'a key' })
     const reflex = await start(data, folder)
     const headers = { authorization: 'Bearer a key' }
     const line = { at: Date.now(), level: 'error', from: 'api', line: 'a word of a user' }

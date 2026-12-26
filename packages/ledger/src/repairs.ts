@@ -144,15 +144,16 @@ export const Repairs = {
         return DONE
       },
 
-      /** Puts a new problem on the queue by itself, when its kind of repair earned that. */
-      letGo: ({ problem, isNew, sentence }: MetError, now: number): void => {
+      /** Puts a new problem on the queue by itself, when its kind of repair earned that, and says so. */
+      letGo: ({ problem, isNew, sentence }: MetError, now: number): boolean => {
         const kind = KnownSentence.kindOfRepair(sentence)
-        if (!isNew || kind === null || !Problem.isMadeBy(sentence)) return
+        if (!isNew || kind === null || !Problem.isMadeBy(sentence)) return false
 
         const trust = Trust.letGo(trusts.of(kind), now)
-        if (trust === null) return
+        if (trust === null) return false
         trusts.keep(kind, trust)
         tasks.put(problem, true, now)
+        return true
       },
 
       /** Sees that a repair does not hold, when an error comes from a version that has it. */

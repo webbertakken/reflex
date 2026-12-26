@@ -245,6 +245,7 @@ describe('after 30 days', () => {
     expect(ledger.take(JSON.stringify({ ...visit, errors: [gone] }), at(begun))).toEqual({
       counted: true,
       toForget: true,
+      toTell: false,
     })
 
     ledger.tell({ errors: [gone] }, begun)

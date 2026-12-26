@@ -1,11 +1,12 @@
 import { FindPage, type Decided } from '@reflex/handover'
-import { Ledger, type FactAt, type LogQuestion } from '@reflex/ledger'
+import { Ledger, type FactAt, type LogQuestion, type NewTask } from '@reflex/ledger'
 import type { ActOfAgent } from '@reflex/tasks'
 import { DurableObject } from 'cloudflare:workers'
 import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
 import type { AboutTask } from './door.ts'
 import type { Env } from './env.ts'
+import { Listener } from './listener.ts'
 import { note } from './note.ts'
 import { sqlOf } from './sql-of.ts'
 
@@ -24,6 +25,9 @@ const MOST_ON_ITS_PAGE = 12
 export class Product extends DurableObject<Env> {
   readonly #ledger = Ledger.open(sqlOf(this.ctx.storage), { atHome: this.env.AT_HOME === 'yes' })
 
+  /** Whether it is telling somebody of a new task already. */
+  #isTelling = false
+
   publish(text: string) {
     return this.#ledger.publish(text, Date.now())
   }
@@ -33,7 +37,10 @@ export class Product extends DurableObject<Env> {
     if (kept === null) return null
 
     const outcome = kept.take(text, Date.now())
-    if ('counted' in outcome && outcome.toForget) await this.#wakeToForget()
+    if ('refused' in outcome) return outcome
+
+    if (outcome.toForget) await this.#wakeToForget()
+    if (outcome.toTell) this.ctx.waitUntil(this.#tell())
     return outcome
   }
 
@@ -44,7 +51,9 @@ export class Product extends DurableObject<Env> {
   /** Does what a person decided. */
   decide(decided: Decided) {
     const kept = this.#ledger.kept()
-    return kept && Decision.carryOut(kept, decided, Date.now())
+    const outcome = kept && Decision.carryOut(kept, decided, Date.now())
+    this.ctx.waitUntil(this.#tell())
+    return outcome
   }
 
   /** Does what an agent says with a task. */
@@ -98,6 +107,39 @@ export class Product extends DurableObject<Env> {
   async alarm() {
     await this.#forget()
     note({ level: 'info', what: 'whatever was 30 days old is forgotten' })
+    await this.#tell()
+  }
+
+  /** Tells whoever listens of each new task, and goes on later when that did not work. */
+  async #tell() {
+    const kept = this.#ledger.kept()
+    const listener = Listener.from(this.env, fetch, Date.now)
+    if (this.#isTelling || kept === null || listener === null || kept.untold().length === 0) return
+
+    const product = this.ctx.id.name ?? ''
+    if ('wrong' in listener) {
+      const why = listener.wrong
+      note({ level: 'error', what: 'nobody can be told of a new task', product, why })
+      return
+    }
+
+    this.#isTelling = true
+    try {
+      const news = {
+        next: () => kept.untold()[0],
+        told: ({ id }: NewTask) => kept.told(id, Date.now()),
+      }
+      const later = await Listener.tellAll(listener, product, news, note, Date.now)
+      if (later !== null) await this.#wakeBy(later)
+    } finally {
+      this.#isTelling = false
+    }
+  }
+
+  /** Wakes it at this moment, or sooner when something else has to be done before that. */
+  async #wakeBy(moment: number) {
+    const before = (await this.ctx.storage.getAlarm()) ?? moment
+    await this.ctx.storage.setAlarm(Math.min(before, moment))
   }
 
   /** Sees to it that what has to be forgotten is, also when no message ever comes again. */
@@ -109,6 +151,6 @@ export class Product extends DurableObject<Env> {
   async #forget() {
     const now = Date.now()
     const next = this.#ledger.kept()?.sweep(now) ?? null
-    if (next !== null) await this.ctx.storage.setAlarm(Math.min(next, now + DAY))
+    if (next !== null) await this.#wakeBy(Math.min(next, now + DAY))
   }
 }
