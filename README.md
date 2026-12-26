@@ -20,7 +20,7 @@ Reflex is deliberately boring where it counts and ruthless about what it keeps. 
 2. **Distil, don't hoard:** Raw error reports auto-expire after 30 days. Adoption and health signals roll straight into compact, durable metrics, dodging the classic observability bill.
 3. **Queue with one click**: Maintainers promote real crashes into structured tasks inside the Task Queue, from the standalone dashboard or an embedded view.
 4. **BYO Agent loop:** Queued work fires a webhook. External agents self-assign, fix the bug on your own infrastructure, and resolve the task via the reflex CLI.
-5. **Embed where you work**: Drop live telemetry, error, log, and agent-work views directly into your own harness, internal tools, or personal apps—no extra dashboard tab to babysit.
+5. **Embed where you work**: Drop live telemetry, error, log, and agent-work views directly into your own harness, internal tools, or personal apps: no extra dashboard tab to babysit.
 6. **Lean stack:** Written in modern TypeScript (tsrs) with Rust-based tooling so self-hosting stays fast, predictable, and cheap to run.
 
 ## Our Telemetry Pledge: Bugs, not biographies.
