@@ -332,3 +332,40 @@ describe('the pages of a visit', () => {
     expect(sent[1]).toEqual({ ...nothing, events: [['visit', 'part', '/orders']] })
   })
 })
+
+// docs/specs/009-sending/site.md, "An error"
+describe('the page of an error', () => {
+  const pages = ['/timetable', '/timetable/[line]', '/tickets']
+  const words = { ...onlyVisits, events: { visit: { page: pages } } } as const
+  const sentFrom = (paths: readonly string[]) => {
+    const { error, wait, sent, at } = open(words, { isFromOutside: false })
+    wait()
+    sent.splice(0)
+    for (const path of paths) {
+      at.path = path
+      error('unknown')
+    }
+    wait()
+    return sent
+  }
+
+  it('is told as it is listed, beside its step', () => {
+    const sent = sentFrom(['/timetable/anna'])
+
+    expect(sent).toMatchObject([{ errors: [{ step: '/timetable', page: '/timetable/[line]' }] }])
+    expect(JSON.stringify(sent)).not.toContain('anna')
+  })
+
+  it('is the first one of a step, for the same error is told once there', () => {
+    expect(sentFrom(['/timetable', '/timetable/7', '/tickets'])).toMatchObject([
+      { errors: [{ page: '/timetable' }, { page: '/tickets' }] },
+    ])
+  })
+
+  it('is left out when it is not listed', () => {
+    const sent = sentFrom(['/timetable/7/anna'])
+
+    expect(sent).toMatchObject([{ errors: [{ step: '/timetable' }] }])
+    expect(JSON.stringify(sent)).not.toContain('page')
+  })
+})

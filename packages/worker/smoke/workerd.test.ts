@@ -92,7 +92,7 @@ describe('a Reflex at home', () => {
 
     const product = await Reflex.onlyProductIn(data)
     product.exec(
-      'DROP TABLE tables; DROP TABLE spots; DROP TABLE maps; ALTER TABLE tasks DROP COLUMN told',
+      'DROP TABLE tables; DROP TABLE seen_on; DROP TABLE spots; DROP TABLE maps; ALTER TABLE tasks DROP COLUMN told',
     )
     product.close()
 
@@ -103,7 +103,7 @@ describe('a Reflex at home', () => {
       200,
       expect.stringContaining('The last message came just now.'),
     ])
-    expect(newer.said()).toContain('its tables went from number 2 to 5')
+    expect(newer.said()).toContain('its tables went from number 2 to 6')
 
     product.open()
     product.exec('UPDATE tables SET number = 99')

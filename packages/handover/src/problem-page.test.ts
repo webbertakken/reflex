@@ -49,6 +49,9 @@ const version = (nth: number) => ({
 const some = (count: number) =>
   pageOf({ versions: Array.from({ length: count }, (_, nth) => version(nth)) })
 
+const onPages = (count: number) =>
+  pageOf({ pages: Array.from({ length: count }, (_, nth) => ({ page: `/${nth}`, errors: 1 })) })
+
 // docs/specs/004-interface-design/pages.md, "The page of a problem"
 describe('the page of a problem', () => {
   it('tells an agent all that it needs to begin', () => {
@@ -62,6 +65,10 @@ describe('the page of a problem', () => {
         spots: [
           { file: 'src/board.ts', line: 42, version: '1.0.4', errors: 1180 },
           { file: 'src/seat.ts', line: 7, version: '1.0.5', errors: 1 },
+        ],
+        pages: [
+          { page: '/orders/[order]', errors: 1180 },
+          { page: '/', errors: 1 },
         ],
       },
       {
@@ -85,6 +92,11 @@ describe('the page of a problem', () => {
 
 - src/board.ts:42 in 1.0.4: 1,180
 - src/seat.ts:7 in 1.0.5: 1
+
+## On which pages
+
+- /orders/[order]: 1,180
+- /: 1
 
 ## By the hour
 
@@ -127,6 +139,14 @@ describe('the page of a problem', () => {
     expect(text).not.toContain('## What was asked')
     expect(text).not.toContain('## What it ran on')
     expect(text).not.toContain('## Where in the code')
+    expect(text).not.toContain('## On which pages')
+  })
+
+  it('tells of the ten pages with the most errors, and how many more had any', () => {
+    expect(onPages(10)).toMatchObject({ morePages: null, pages: { length: 10 } })
+    expect(onPages(11)).toMatchObject({ pages: { length: 10 } })
+    expect(PageText.ofProblem(onPages(11))).toContain('- /9: 1\n\n1 more page had errors.\n')
+    expect(PageText.ofProblem(onPages(12))).toContain('\n\n2 more pages had errors.\n')
   })
 
   it('tells of the twelve versions that came out last, and how many there are besides', () => {

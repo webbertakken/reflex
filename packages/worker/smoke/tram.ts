@@ -105,6 +105,9 @@ export const Tram = {
           spots: rows('SELECT file, line, version, came FROM spots ORDER BY file').map((row) =>
             Object.values(row),
           ),
+          pages: rows('SELECT page, came FROM seen_on ORDER BY page').map((row) =>
+            Object.values(row),
+          ),
           problems: rows('SELECT step, words FROM problems ORDER BY number').map((row) =>
             Object.values(row),
           ),

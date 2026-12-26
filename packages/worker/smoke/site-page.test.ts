@@ -289,6 +289,7 @@ describe('a site that names its pages alone', { timeout: 20_000 }, () => {
       await page.evaluate(() => {
         history.pushState(null, '', '/orders/of-ada')
         history.pushState(null, '', '/orders/of-ben')
+        dispatchEvent(new Event('break'))
         history.replaceState(null, '', '/a-secret')
         dispatchEvent(new Event('break'))
       })
@@ -310,7 +311,12 @@ describe('a site that names its pages alone', { timeout: 20_000 }, () => {
           ['visit', 'part', '/news', 1],
           ['visit', 'part', '/orders', 1],
         ],
-        problems: [['/', "Cannot read properties of undefined (reading '[name]')"]],
+        problems: [
+          ['/orders', "Cannot read properties of undefined (reading '[name]')"],
+          ['/', "Cannot read properties of undefined (reading '[name]')"],
+        ],
+        // One of the two broke on a page that is not listed.
+        pages: [['/orders/[order]', 1]],
       })
     },
   )

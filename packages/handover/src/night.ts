@@ -78,6 +78,7 @@ export const problem = (number: number, about: Partial<ProblemInNews> = {}): Pro
   ],
   ranOn: [],
   spots: [],
+  pages: [],
   standing: { state: 'new' },
   task: null,
   wentByItself: false,

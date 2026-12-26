@@ -158,6 +158,10 @@ export const PageText = {
         'Where in the code',
         page.spots.map(({ name, version, errors }) => `- ${name} in ${version}: ${errors}`),
       ),
+      ...section('On which pages', [
+        ...page.pages.map(({ name, errors }) => `- ${name}: ${errors}`),
+        ...(page.morePages === null ? [] : ['', text(page.morePages)]),
+      ]),
       ...section(
         'By the hour',
         hours.map(({ at, says }) => `- ${at}: ${text(says)}`),

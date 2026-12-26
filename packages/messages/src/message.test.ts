@@ -28,6 +28,8 @@ const nothing = { runs: 0, events: [], errors: [], logs: [] }
 
 const visitOn = (day: string) => read({ ...visit, visitor: { day, tells: ['Day.New'] } })
 
+const on = (page: unknown) => ({ errors: [{ step: '/timetable', page }] })
+
 describe('a message', () => {
   // messages.md, "What a message holds"
   it('is read as the example in the specification is written', () => {
@@ -74,6 +76,26 @@ describe('a message', () => {
     })
     expect(read({ ...run, errors: [{ step: '/timetable', at }] })).toEqual({
       refused: 'errors.0.at is told by a browser only',
+    })
+  })
+
+  it('of a browser tells on which page of the vocabulary an error happened', () => {
+    const pages = { ...vocabulary, events: { visit: { page: ['/', '/orders/[order]'] } } }
+    const from = (sent: object) =>
+      Message.reader(pages, { atHome: false })(JSON.stringify({ ...visit, ...sent }), now)
+
+    expect(from(on('/orders/[order]'))).toMatchObject({
+      read: { errors: [{ page: '/orders/[order]' }] },
+    })
+    for (const page of ['/orders/anna', '', 7])
+      expect(from(on(page))).toEqual({
+        refused: 'errors.0.page has to be a page of the vocabulary',
+      })
+    expect(read({ ...visit, ...on('/') })).toEqual({
+      refused: 'errors.0.page has to be a page of the vocabulary',
+    })
+    expect(from({ place: 'server', ...on('/') })).toEqual({
+      refused: 'errors.0.page is told by a browser only',
     })
   })
 

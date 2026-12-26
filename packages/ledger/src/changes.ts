@@ -43,6 +43,15 @@ export const CHANGES: readonly (readonly string[])[] = [
       PRIMARY KEY (version, file, line, column)
     )`,
   ],
+  [
+    `CREATE TABLE seen_on (
+      problem INTEGER NOT NULL,
+      page TEXT NOT NULL,
+      came INTEGER NOT NULL,
+      last INTEGER NOT NULL,
+      PRIMARY KEY (problem, page)
+    ) WITHOUT ROWID`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */
