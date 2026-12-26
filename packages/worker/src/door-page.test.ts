@@ -1,0 +1,254 @@
+import { createHash } from 'node:crypto'
+import { Ledger } from '@reflex/ledger'
+import { memory } from '@reflex/ledger/memory'
+import type { Act } from '@reflex/tasks'
+import { describe, expect, it } from 'vitest'
+import { now, open, visit, vocabulary } from './try-door.ts'
+
+const key = { authorization: 'Bearer a key' }
+const person = { ...key, accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' }
+const host = 'https://reflex.example'
+
+const agent = 'mender-1'
+const kind = 'a file that is gone'
+const lost = { words: "can't load [file]", owner: 'product', repair: kind }
+
+/** A Reflex with one problem, harbour/1. */
+const withProblem = async () => {
+  const sql = memory()
+  const opened = open({ database: () => sql })
+  await opened.put({ ...vocabulary, sentences: [lost] })
+  await opened.post({ ...visit, errors: [{ step: 'pull', words: lost.words }] })
+  opened.logged.length = 0
+
+  const decide = async (path: string, form: Record<string, string>, headers: HeadersInit = key) => {
+    const body = new URLSearchParams(form)
+    const answer = await opened.door(new Request(host + path, { method: 'POST', body, headers }))
+    return { status: answer.status, says: await answer.text(), to: answer.headers.get('location') }
+  }
+  const text = async () => (await opened.ask('/', { headers: key }))[1]
+  const act = (number: number, does: Act) => {
+    const outcome = Ledger.open(sql, { atHome: false }).kept()?.act(number, does, now)
+    expect(outcome).toHaveProperty('task')
+  }
+  return { ...opened, decide, text, act }
+}
+
+// parts.md, "The text": at the same address, for whoever does not ask for a page in HTML.
+describe('the first page for a person', () => {
+  it('is HTML for whoever asks for that, and text for anybody else', async () => {
+    const { door } = await withProblem()
+    const typeFor = async (path: string, headers: HeadersInit) => {
+      const answer = await door(new Request(host + path, { headers }))
+      expect(answer.headers.get('vary')).toBe('accept')
+      return answer.headers.get('content-type')
+    }
+
+    expect(await typeFor('/', person)).toBe('text/html; charset=utf-8')
+    expect(await typeFor('/', { ...key, accept: '*/*' })).toBe('text/markdown; charset=utf-8')
+    expect(await typeFor('/', key)).toBe('text/markdown; charset=utf-8')
+    expect(await typeFor('/?as=text', person)).toBe('text/markdown; charset=utf-8')
+  })
+
+  it('runs no script and shows no style but its own, whatever stands in it', async () => {
+    const { door } = await withProblem()
+    const answer = await door(new Request(`${host}/`, { headers: person }))
+    const page = await answer.text()
+    const [, style = ''] = /<style>([^<]*)<\/style>/.exec(page) ?? []
+    const digest = createHash('sha256').update(style).digest('base64')
+    const bounds = answer.headers.get('content-security-policy')
+
+    expect(page).toMatch(/^<!doctype html>/)
+    expect(page).toContain('<script type="module" src="/_/page.js"></script>')
+    expect(page).not.toMatch(/ style="| on\w+="/)
+    expect(bounds).toContain(`default-src 'none'; style-src 'sha256-${digest}'; script-src 'self'`)
+    expect(bounds).toContain("frame-ancestors 'none'")
+  })
+
+  it('keeps what was asked for in the addresses on it', async () => {
+    const { ask } = await withProblem()
+    const [, page] = await ask('/?zone=Asia/Tokyo', { headers: person })
+
+    expect(page).toContain('href="/?zone=Asia%2FTokyo&amp;as=text"')
+  })
+
+  it('needs the key of its makers as well', async () => {
+    const { ask } = await withProblem()
+
+    expect(await ask('/', { headers: { accept: 'text/html' } })).toHaveProperty('0', 401)
+  })
+
+  it('is refused as anything but text', async () => {
+    const { ask } = await withProblem()
+
+    expect(await ask('/?as=pdf', { headers: key })).toEqual([400, 'as has to be text'])
+  })
+})
+
+describe('what the page asks for by itself', () => {
+  it('is given to anybody, once and for good', async () => {
+    const { door } = open()
+    const answer = await door(new Request(`${host}/_/page.js`))
+
+    expect([answer.status, await answer.text()]).toEqual([200, '1'])
+    expect(Object.fromEntries(answer.headers)).toEqual({
+      'cache-control': 'public, max-age=31536000, immutable',
+      'content-type': 'text/javascript',
+      'cross-origin-resource-policy': 'same-origin',
+      'x-content-type-options': 'nosniff',
+    })
+  })
+
+  it('is nothing else', async () => {
+    const { ask } = open()
+
+    expect(await ask('/_/other.js')).toEqual([404, 'There is nothing here.'])
+    expect(await ask('/_/page.js', { method: 'POST' })).toEqual([404, 'There is nothing here.'])
+  })
+})
+
+// docs/specs/008-tasks/tasks.md, "Onto the queue"
+describe('what a person decides', () => {
+  it('is done, written down, and told in the place where it was asked', async () => {
+    const { decide, text, logged } = await withProblem()
+
+    expect(await decide('/harbour/1', { does: 'repair' })).toEqual({
+      status: 200,
+      says: 'It is on the queue, for the next agent that is free.',
+      to: null,
+    })
+    expect(await text()).toContain('- harbour/1, waiting:')
+    expect(logged).toEqual([
+      { level: 'info', what: 'a person decided: repair', product: 'harbour' },
+    ])
+
+    expect(await decide('/harbour/1', { does: 'undo' })).toHaveProperty(
+      'says',
+      'It waits for you again.',
+    )
+    expect(await text()).toContain('# One thing needs you.')
+    expect(await decide('/harbour/1', { does: 'only count' })).toHaveProperty(
+      'says',
+      'It is only counted from now on.',
+    )
+    expect(await text()).toContain('# Nothing needs you.')
+  })
+
+  it('leads back to the page as it was, for a browser without a script', async () => {
+    const { decide } = await withProblem()
+    const from = (referer: string) => ({ ...person, referer })
+    const undo = { does: 'undo' }
+
+    expect(await decide('/harbour/1', { does: 'repair' }, from(`${host}/?zone=UTC`))).toMatchObject(
+      {
+        status: 303,
+        to: '/?zone=UTC',
+      },
+    )
+    expect(await decide('/harbour/1', undo, person)).toMatchObject({ status: 303, to: '/' })
+    expect(await decide('/harbour/1', undo, from('https://elsewhere.example/?a=b'))).toMatchObject({
+      to: '/',
+    })
+    expect(await decide('/harbour/1', undo, from('no address'))).toMatchObject({ to: '/' })
+  })
+
+  it('answers what an agent asked, until that has heard it', async () => {
+    const { decide, act } = await withProblem()
+    const question = { words: 'Wait, or not?', choices: ['Wait', 'Go'], pick: 0 }
+    await decide('/harbour/1', { does: 'repair' })
+    act(1, { does: 'take', agent })
+    act(1, { does: 'ask', agent, question })
+
+    expect(await decide('/harbour/1', { does: 'choose', choice: '1' })).toHaveProperty(
+      'says',
+      'The agent reads your choice at its next sign.',
+    )
+    expect(await decide('/harbour/1', { does: 'choose', choice: '' })).toHaveProperty(
+      'says',
+      'The question is open again.',
+    )
+    expect(await decide('/harbour/1', { does: 'choose', choice: '2' })).toMatchObject({
+      status: 409,
+      says: 'Nothing changed: that is not one of its choices.',
+    })
+  })
+
+  it('changes nothing where that cannot be, and says why', async () => {
+    const { decide, act, logged } = await withProblem()
+    await decide('/harbour/1', { does: 'repair' })
+    act(1, { does: 'take', agent })
+
+    expect(await decide('/harbour/1', { does: 'only count' })).toMatchObject({
+      status: 409,
+      says: 'Nothing changed: an agent has it.',
+    })
+    expect(logged.at(-1)).toEqual({
+      level: 'warn',
+      what: 'a person decided: only count',
+      product: 'harbour',
+      why: 'an agent has it',
+    })
+    expect(await decide('/harbour/9', { does: 'repair' })).toHaveProperty(
+      'says',
+      'Nothing changed: there is no problem 9.',
+    )
+  })
+
+  it('is asked of a kind of repair only once that earned it', async () => {
+    const { decide } = await withProblem()
+
+    expect(await decide('/harbour/trust', { does: 'yes', kind })).toMatchObject({
+      status: 409,
+      says: 'Nothing changed: five repairs of this kind in a row have to hold first.',
+    })
+    expect(await decide('/harbour/trust', { does: 'no', kind })).toMatchObject({
+      says: 'The next of its kind wait for you.',
+    })
+  })
+
+  it.each([
+    ['/harbour/1', {}, 'does has to be repair, only count, undo or choose'],
+    ['/harbour/1', { does: 'yes' }, 'does has to be repair, only count, undo or choose'],
+    ['/harbour/1', { does: 'choose' }, 'choice has to be there'],
+    [
+      '/harbour/1',
+      { does: 'choose', choice: 'x' },
+      'choice has to be 0, 1 or 2, or nothing to take it back',
+    ],
+    [
+      '/harbour/1',
+      { does: 'choose', choice: '3' },
+      'choice has to be 0, 1 or 2, or nothing to take it back',
+    ],
+    ['/harbour/1', { does: 'repair', by: 'me' }, 'it has an unknown field: by'],
+    ['/harbour/trust', { does: 'repair', kind }, 'does has to be yes, no or undo'],
+    ['/harbour/trust', { does: 'yes' }, 'kind has to be there'],
+  ] as [string, Record<string, string>, string][])(
+    'is refused at %s when it says %j',
+    async (path, form, says) => {
+      const { decide } = await withProblem()
+
+      expect(await decide(path, form)).toMatchObject({ status: 400, says })
+    },
+  )
+
+  it('is for the makers alone, and never for a page of another site', async () => {
+    const { decide, text } = await withProblem()
+    const elsewhere = { ...key, origin: 'https://elsewhere.example' }
+
+    expect(await decide('/harbour/1', { does: 'repair' }, {})).toHaveProperty('status', 401)
+    expect(await decide('/harbour/1', { does: 'repair' }, elsewhere)).toHaveProperty('status', 403)
+    expect(await text()).toContain('# One thing needs you.')
+  })
+
+  it('is short, of a product that is there, and never only read', async () => {
+    const { decide, ask } = await withProblem()
+
+    expect(await decide('/tram/1', { does: 'repair' })).toHaveProperty('status', 404)
+    expect(await decide('/harbour/1', { does: 'repair', by: 'x'.repeat(1024) })).toMatchObject({
+      status: 413,
+      says: 'This takes at most 1 KB.',
+    })
+    expect(await ask('/harbour/1')).toEqual([405, 'This takes what a person decides.'])
+  })
+})

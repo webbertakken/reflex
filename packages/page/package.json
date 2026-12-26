@@ -1,0 +1,13 @@
+{
+  "name": "@reflex/page",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./script": "./script/script.ts"
+  },
+  "dependencies": {
+    "@reflex/handover": "workspace:*"
+  }
+}

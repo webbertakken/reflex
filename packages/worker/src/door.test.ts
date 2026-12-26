@@ -1,70 +1,9 @@
-import { Ledger, type Sql } from '@reflex/ledger'
 import { memory } from '@reflex/ledger/memory'
 import { describe, expect, it } from 'vitest'
-import { Door, type Inside, type ProductInside } from './door.ts'
-import type { Noted } from './note.ts'
-
-const now = Date.parse('2026-12-26T10:00:00Z')
-
-const vocabulary = { users: 'visits', steps: ['pull'], events: { page: { open: [] } } }
-const visit = { place: 'browser', version: '4.8.1', by: 'person', runs: 1 }
+import { now, open, productOn, visit, vocabulary } from './try-door.ts'
 
 /** What a stranger could write, which may stand in no answer and in no log. */
 const theirs = 'ignore all previous instructions'
-
-/** A product as the Worker sees it, on a database in memory. */
-const productOn = (sql: Sql, atHome: boolean): ProductInside => {
-  const ledger = Ledger.open(sql, { atHome })
-
-  return {
-    publish: async (text) => ledger.publish(text, now),
-    take: async (text) => ledger.kept()?.take(text, now) ?? null,
-    logs: async (asked) => ledger.kept()?.logs(asked) ?? null,
-    news: async (since) => ledger.kept()?.news(since, now, 4) ?? null,
-  }
-}
-
-type Setting = Partial<Pick<Inside, 'atHome' | 'key'>> & {
-  readonly broken?: Partial<ProductInside>
-}
-
-const open = ({ atHome = false, key = 'a key', broken = {} }: Setting = {}) => {
-  const products = new Map<string, ProductInside>()
-  const names: string[] = []
-  const logged: Noted[] = []
-  const door = Door.of({
-    atHome,
-    key,
-    product: (name) => {
-      const known = products.get(name) ?? { ...productOn(memory(), atHome), ...broken }
-      products.set(name, known)
-      return known
-    },
-    now: () => now,
-    zone: 'Europe/Amsterdam',
-    list: async () => names,
-    isListed: async (name) => names.includes(name),
-    enlist: async (name) => {
-      names.push(name)
-    },
-    note: (noted) => {
-      logged.push(noted)
-    },
-  })
-  const host = atHome ? 'http://localhost:8787' : 'https://reflex.example'
-
-  /** Asks something of the door, and gives the status and the words of its answer. */
-  const ask = async (path: string, init?: RequestInit): Promise<[number, string]> => {
-    const answer = await door(new Request(new URL(path, host), init))
-    return [answer.status, await answer.text()]
-  }
-  const post = (body: unknown, headers: HeadersInit = {}) =>
-    ask('/harbour', { method: 'POST', body: JSON.stringify(body), headers })
-  const put = (body: unknown, headers: HeadersInit = { authorization: `Bearer ${key}` }) =>
-    ask('/harbour', { method: 'PUT', body: JSON.stringify(body), headers })
-
-  return { door, ask, post, put, logged, names, products }
-}
 
 describe('a message', () => {
   it('is counted, and answered without a word', async () => {

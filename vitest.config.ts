@@ -6,7 +6,13 @@ export default defineConfig({
     coverage: {
       include: ['packages/*/src/**/*.ts'],
       // The Worker's own objects run in `workerd` alone, where packages/worker/smoke tries them.
-      exclude: ['**/index.ts', 'packages/worker/src/{product,products,sql-of}.ts'],
+      exclude: [
+        '**/index.ts',
+        'packages/worker/src/{files,product,products,sql-of}.ts',
+        // What only the tests use.
+        'packages/handover/src/night.ts',
+        'packages/worker/src/try-door.ts',
+      ],
       thresholds: { 100: true },
     },
   },

@@ -1,6 +1,8 @@
-import { Clock, FirstPage, PageText, type Answer } from '@reflex/handover'
-import type { Counted, LogPage, LogQuestion, News, Refused } from '@reflex/ledger'
+import { Choice, Clock, FirstPage, PageText, type Answer, type Decided } from '@reflex/handover'
+import type { Counted, Done, LogPage, LogQuestion, News, Refused } from '@reflex/ledger'
+import { PageHtml, styleWith, type Setting } from '@reflex/page'
 import type { Reading } from '@reflex/reading'
+import { Decision } from './decision.ts'
 import { LogText } from './log-text.ts'
 import type { Noted } from './note.ts'
 import { PageQuestion } from './page-question.ts'
@@ -11,6 +13,7 @@ const KILOBYTE = 1024
 const MOST = 64 * KILOBYTE
 const MOST_WITH_LOGS = 1024 * KILOBYTE
 const MOST_OF_A_VOCABULARY = 1024 * KILOBYTE
+const MOST_OF_A_DECISION = KILOBYTE
 
 /** What the door asks of a product. The answer is null for as long as that has no vocabulary. */
 export type ProductInside = {
@@ -18,6 +21,15 @@ export type ProductInside = {
   readonly take: (text: string) => Promise<Counted | Refused | null>
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
   readonly news: (since: number) => Promise<News | null>
+  readonly decide: (decided: Decided) => Promise<Done | Refused | null>
+}
+
+/** What a page asks for by itself: its typefaces and its script. */
+export type PageFiles = {
+  readonly paths: Setting['files']
+  readonly at: (
+    path: string,
+  ) => { readonly type: string; readonly bytes: Uint8Array<ArrayBuffer> } | null
 }
 
 /** All that is behind the door. */
@@ -34,11 +46,12 @@ export type Inside = {
   readonly isListed: (name: string) => Promise<boolean>
   readonly enlist: (name: string) => Promise<void>
   readonly product: (name: string) => ProductInside
+  readonly files: PageFiles
   readonly note: (noted: Noted) => void
 }
 
 /** A short and plain name, and what is asked for of the product that has it. */
-const ADDRESS = /^\/(?<name>[a-z][\da-z-]{0,39})(?<logs>\/logs)?$/
+const ADDRESS = /^\/(?<name>[a-z][\da-z-]{0,39})(?:\/(?<within>logs|trust|[1-9]\d{0,14}))?$/
 
 /** The names of this machine, for itself alone. */
 const OWN_NAMES: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -50,11 +63,27 @@ const GUARDS = {
   'x-content-type-options': 'nosniff',
 }
 
+const MARKDOWN = 'text/markdown; charset=utf-8'
+
 const say = (status: number, words: string, headers: Record<string, string> = {}): Response =>
   new Response(words === '' ? null : words, {
     status,
     headers: { 'content-type': 'text/plain; charset=utf-8', ...GUARDS, ...headers },
   })
+
+/** What the page may do: ask this Reflex alone, and show no script or style but its own. */
+const boundsOf = async (style: string): Promise<string> =>
+  [
+    "default-src 'none'",
+    `style-src 'sha256-${btoa(String.fromCodePoint(...(await digestOf(style))))}'`,
+    "script-src 'self'",
+    "font-src 'self'",
+    "connect-src 'self'",
+    'img-src data:',
+    "form-action 'self'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ')
 
 const nothingHere = (): Response => say(404, 'There is nothing here.')
 
@@ -86,12 +115,23 @@ const isFromElsewhere = (request: Request, url: URL): boolean => {
   return origin !== null && origin !== url.origin
 }
 
+const wantsHtml = (request: Request): boolean =>
+  request.headers.get('accept')?.includes('text/html') === true
+
+/** The first page as somebody came from it, with what they had asked of it. */
+const cameFrom = (request: Request, url: URL): string => {
+  const from = URL.parse(request.headers.get('referer') ?? '')
+  return from?.origin === url.origin ? `/${from.search}` : '/'
+}
+
 const whyOf = (error: unknown): string =>
   error instanceof Error ? `${error.stack}` : String(error)
 
 /** The way in to a Reflex, for products, for their makers and for agents. */
 export const Door = {
-  of: ({ atHome, key, now, zone, list, isListed, enlist, product, note }: Inside) => {
+  of: ({ atHome, key, now, zone, list, isListed, enlist, product, files, note }: Inside) => {
+    const bounds = boundsOf(styleWith(files.paths))
+
     const listed = async (name: string): Promise<ProductInside | null> =>
       (await isListed(name)) ? product(name) : null
 
@@ -162,10 +202,60 @@ export const Door = {
       const question = PageQuestion.of(searchParams, { now: clock, zone })
       if ('refused' in question) return say(400, question.refused)
 
-      const { since } = question.read
+      const { since, asText } = question.read
       const answers = await Promise.all((await list()).map((name) => answerOf(name, since)))
       const page = FirstPage.of(answers, since, Clock.at(clock, question.read.zone))
-      return say(200, PageText.of(page), { 'content-type': 'text/markdown; charset=utf-8' })
+      if (asText || !wantsHtml(request))
+        return say(200, PageText.of(page), { 'content-type': MARKDOWN, vary: 'accept' })
+
+      const asked = Object.fromEntries(searchParams)
+      return say(200, PageHtml.of(page, { files: files.paths, asked }), {
+        'content-type': 'text/html; charset=utf-8',
+        'content-security-policy': await bounds,
+        vary: 'accept',
+      })
+    }
+
+    const file = (path: string): Response => {
+      const found = files.at(path)
+      if (found === null) return nothingHere()
+
+      // Its address changes with it, so whoever has it never has to ask again.
+      const headers = {
+        'content-type': found.type,
+        'cache-control': 'public, max-age=31536000, immutable',
+      }
+      return new Response(found.bytes, { headers: { ...GUARDS, ...headers } })
+    }
+
+    const decision = async (
+      name: string,
+      about: Decided['about'],
+      request: Request,
+      url: URL,
+    ): Promise<Response> => {
+      if (!(await isMaker(request))) return keyless()
+
+      const words = await wordsOf(request, MOST_OF_A_DECISION)
+      if (words === null) return tooLong(MOST_OF_A_DECISION)
+
+      const question = Decision.read(about, words)
+      if ('refused' in question) return say(400, question.refused)
+
+      const decided = question.read
+      const outcome = await (await listed(name))?.decide(decided)
+      if (!outcome) return say(404, 'There is no such product here.')
+
+      const what = `a person decided: ${decided.does}`
+      if ('refused' in outcome) {
+        note({ level: 'warn', what, product: name, why: outcome.refused })
+        return say(409, `Nothing changed: ${outcome.refused}.`)
+      }
+      note({ level: 'info', what, product: name })
+      const follows = Choice.follows(decided)
+      return wantsHtml(request)
+        ? say(303, follows, { location: cameFrom(request, url) })
+        : say(200, follows)
     }
 
     const logs = async (name: string, { searchParams }: URL): Promise<Response> => {
@@ -176,6 +266,27 @@ export const Door = {
       return page
         ? say(200, LogText.of(page, searchParams))
         : say(404, 'There is no such product here.')
+    }
+
+    const ofProduct = async (name: string, request: Request): Promise<Response> => {
+      if (request.method === 'POST') return message(name, request)
+      if (request.method === 'PUT') return vocabulary(name, request)
+      return say(405, 'A product takes a message or a vocabulary.', { allow: 'POST, PUT' })
+    }
+
+    /** What lies behind the name of a product: its logs, its problems, and trust in its repairs. */
+    const inProduct = async (
+      name: string,
+      within: string,
+      request: Request,
+      url: URL,
+    ): Promise<Response> => {
+      if (within === 'logs') {
+        return atHome && request.method === 'GET' ? logs(name, url) : nothingHere()
+      }
+      return request.method === 'POST'
+        ? decision(name, within === 'trust' ? within : Number(within), request, url)
+        : say(405, 'This takes what a person decides.', { allow: 'POST' })
     }
 
     const answer = async (request: Request): Promise<Response> => {
@@ -190,17 +301,11 @@ export const Door = {
       }
 
       if (url.pathname === '/' && request.method === 'GET') return firstPage(request, url)
+      if (url.pathname.startsWith('/_/') && request.method === 'GET') return file(url.pathname)
 
-      const asked = ADDRESS.exec(url.pathname)?.groups
-      if (asked?.['name'] === undefined) return nothingHere()
-      const { name } = asked
-
-      if (asked['logs'] !== undefined) {
-        return atHome && request.method === 'GET' ? logs(name, url) : nothingHere()
-      }
-      if (request.method === 'POST') return message(name, request)
-      if (request.method === 'PUT') return vocabulary(name, request)
-      return say(405, 'A product takes a message or a vocabulary.', { allow: 'POST, PUT' })
+      const { name, within } = ADDRESS.exec(url.pathname)?.groups ?? {}
+      if (name === undefined) return nothingHere()
+      return within === undefined ? ofProduct(name, request) : inProduct(name, within, request, url)
     }
 
     return async (request: Request): Promise<Response> => {

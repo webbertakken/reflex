@@ -12,10 +12,14 @@
   "dependencies": {
     "@reflex/handover": "workspace:*",
     "@reflex/ledger": "workspace:*",
+    "@reflex/page": "workspace:*",
     "@reflex/reading": "workspace:*",
+    "@reflex/tasks": "workspace:*",
     "valibot": "^1.6.0"
   },
   "devDependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
+    "@fontsource-variable/figtree": "^5.3.1",
     "@types/node": "^26.6.12",
     "rolldown": "^1.5.1",
     "workerd": "^1.20261217.1"
