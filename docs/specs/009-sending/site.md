@@ -100,7 +100,7 @@ How the pages of a site tell Reflex something, without ever talking to it.
 - A browser that may not remember tells of a visit, and of no visitor.
 - Where visits alone are counted nothing is remembered.
   A visit begins when a page is opened from outside the site, and not when it is loaded again.
-- An event is told once in a visit, and so is an error with the same words on the same page of the site.
+- An event is told once in a visit, and so is an error with the same words in the same step.
   Where nothing is remembered that goes for each page that loads.
 
 ### An error
@@ -111,6 +111,8 @@ How the pages of a site tell Reflex something, without ever talking to it.
   When it holds no known sentence, no word of it is sent.
 - Its step is the longest of the vocabulary with which the path begins.
   `/` is always among them, so every path has one, and the path itself is never sent.
+- Its page goes beside the step, as it is listed and with its blanks, and not at all when it is not listed.
+  It is the first page of the step on which the visit met that error.
 - It ran `on` the browser, when that is among the platforms: `chrome`, `edge`, `firefox` or `safari`.
 - An error in the script of another host, such as an extension of the browser, is not told (default).
   Neither is the one about `ResizeObserver`, which browsers raise when nothing is wrong (default).

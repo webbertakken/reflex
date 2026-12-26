@@ -45,6 +45,8 @@ type Waiting = {
     /** Undefined when it is unknown, which JSON leaves out. */
     readonly words: string | undefined
     readonly on: object
+    /** As the site lists it, and undefined when it does not. */
+    readonly page: string | undefined
     /** The same goes for an error without a spot. */
     readonly at: readonly string[] | undefined
   }[]
@@ -105,21 +107,25 @@ export const Teller = {
       add(more)
     }
 
+    const { part: parts = [], page: pages = [] } = list['visit'] ?? {}
+
     const error = (thrown: unknown): void => {
       const step = PageOfSite.part(path(), steps)
+      const itself = PageOfSite.page(path(), pages) ?? undefined
       const said = wordsOf(thrown)
       const words = KnownSentence.in(said, sentences)?.words
       const at = Stack.spotsIn(stackOf(thrown), said, origin)
       once(JSON.stringify([step, words]), ({ errors }) => ({
-        errors: [...errors, { step, words, on, at: at.length === 0 ? undefined : at }],
+        errors: [
+          ...errors,
+          { step, words, on, page: itself, at: at.length === 0 ? undefined : at },
+        ],
       }))
     }
 
     const happened = (event: ProductEvent): void => {
       once(JSON.stringify(event), ({ events }) => ({ events: [...events, event] }))
     }
-
-    const { part: parts = [], page: pages = [] } = list['visit'] ?? {}
 
     /** Tells which page this is, and in which part of the site, as far as the vocabulary has them. */
     const seen = (): void => {

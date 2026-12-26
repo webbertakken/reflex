@@ -25,6 +25,7 @@ const problem: ProblemInNews = {
   versions: [],
   ranOn: [],
   spots: [],
+  pages: [],
   standing: { state: 'new' },
   task: null,
   wentByItself: false,

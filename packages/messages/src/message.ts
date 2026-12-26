@@ -30,6 +30,8 @@ export type ToldError = {
   readonly words?: string
   /** What it ran on, each with its version, or null where that is not known. */
   readonly on: { readonly [platform: string]: string | null }
+  /** The page of a site that it happened on, as the vocabulary has it. */
+  readonly page?: string
   /** Where in the packed code of a site it arose, the last call first. */
   readonly at?: readonly PackedSpot[]
 }
@@ -113,9 +115,19 @@ const spots = listOf(
   MOST_SPOTS,
 )
 
-const errorIn = <At extends v.GenericSchema>(
+/** What an error tells only when a browser met it. */
+const ofBrowser = ({ events }: Vocabulary) => ({
+  page: v.exactOptional(
+    v.picklist(events['visit']?.['page'] ?? [], 'has to be a page of the vocabulary'),
+  ),
+  at: v.exactOptional(spots),
+})
+
+const notHere = v.exactOptional(v.never('is told by a browser only'))
+
+const errorIn = <More extends v.ObjectEntries>(
   { steps, platforms, sentences }: Vocabulary,
-  at: At,
+  more: More,
 ) => {
   const words = 'has to be a known sentence of the vocabulary'
   const on = 'has to be platforms of the vocabulary, each with its version or null'
@@ -129,7 +141,7 @@ const errorIn = <At extends v.GenericSchema>(
       ),
     ),
     on: v.optional(v.record(v.picklist(platforms, on), v.nullable(versionName(on)), on), {}),
-    at: v.exactOptional(at),
+    ...more,
   })
 }
 
@@ -145,7 +157,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
       listOf(v.custom<ProductEvent>(isEvent, 'has to be an event of the vocabulary'), MOST),
       [],
     ),
-    errors: v.optional(listOf(errorIn(vocabulary, v.never('is told by a browser only')), MOST), []),
+    errors: v.optional(listOf(errorIn(vocabulary, { page: notHere, at: notHere }), MOST), []),
     logs: v.optional(atHome ? listOf(logLine, MOST_LINES) : noLines, []),
   }
   const project = fields({
@@ -167,7 +179,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
       fields({
         place: v.literal('browser'),
         ...fromAnywhere,
-        errors: v.optional(listOf(errorIn(vocabulary, spots), MOST), []),
+        errors: v.optional(listOf(errorIn(vocabulary, ofBrowser(vocabulary)), MOST), []),
         runs: oneRun,
         visitor: v.exactOptional(visitor),
         project: onlyFrom('machine'),
@@ -203,7 +215,7 @@ const wrongMoment = (message: Message, now: Date): string | null => {
 
 /** The fields of a message, which are all that a refusal names: any other name is a stranger's. */
 const OURS: ReadonlySet<unknown> = new Set(
-  `place version by runs events errors step words on at project number way folders
+  `place version by runs events errors step words on page at project number way folders
   visitor day tells logs at level from line`.split(/\s+/),
 )
 

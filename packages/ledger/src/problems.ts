@@ -12,6 +12,9 @@ export type RanOn = {
   readonly errors: number
 }
 
+/** A page of a site, as its vocabulary has it, and how many errors came there. */
+export type PageOfErrors = { readonly page: string; readonly errors: number }
+
 /** All that is known of a problem. */
 export type ProblemKept = {
   readonly number: number
@@ -30,6 +33,8 @@ export type ProblemKept = {
   readonly ranOn: readonly RanOn[]
   /** Where in the makers' own code it arose, the most common first. */
   readonly spots: readonly SpotOfErrors[]
+  /** The pages of a site on which its errors came, the most common first. */
+  readonly pages: readonly PageOfErrors[]
 }
 
 /** An error of a message, by the number of its problem, which is new when this is its first. */
@@ -38,6 +43,7 @@ export type MetError = {
   readonly isNew: boolean
   readonly sentence: KnownSentence | null
   readonly on: ToldError['on']
+  readonly page: string | null
   readonly at: NonNullable<ToldError['at']>
 }
 
@@ -98,6 +104,14 @@ export const Problems = {
           errors: Column.number(row, 'came'),
         }))
 
+    const pages = (number: number): PageOfErrors[] =>
+      sql
+        .run(
+          `SELECT page, came FROM seen_on WHERE problem = ? ORDER BY came DESC, last DESC, page`,
+          number,
+        )
+        .map((row) => ({ page: Column.text(row, 'page'), errors: Column.number(row, 'came') }))
+
     const find = (number: number): ProblemKept | null => {
       const [row] = sql.run(`SELECT * FROM problems WHERE number = ?`, number)
       if (row === undefined) return null
@@ -116,6 +130,7 @@ export const Problems = {
         versions,
         ranOn: ranOn(number),
         spots: spots.of(number),
+        pages: pages(number),
       }
     }
 
@@ -132,7 +147,7 @@ export const Problems = {
 
       /** The errors of a message, each as the number of its problem; a new one begins here. */
       meet: (place: Place, errors: readonly ToldError[], now: number): MetError[] =>
-        oncePerRun(place, errors).map(({ step, words = NOTHING, on, at = [] }) => {
+        oncePerRun(place, errors).map(({ step, words = NOTHING, on, page = null, at = [] }) => {
           const known = sql.run(
             `SELECT number FROM problems WHERE place = ? AND step = ? AND words = ?`,
             place,
@@ -155,6 +170,7 @@ export const Problems = {
             isNew: known.length === 0,
             sentence: sentenceOf(words),
             on,
+            page,
             at,
           }
         }),
@@ -168,8 +184,8 @@ export const Problems = {
           'first',
         ),
 
-      /** Adds an error to the total of its problem in a version, and to what that ran on. */
-      add: ({ problem, on }: MetError, version: string, began: number, now: number): void => {
+      /** Adds an error to the total of its problem in a version, to what that ran on and to its page. */
+      add: ({ problem, on, page }: MetError, version: string, began: number, now: number): void => {
         sql.run(
           `INSERT INTO errors (problem, version, began, came)
           SELECT ?1, ?2, max(?3, coalesce(max(began), 0)), coalesce(max(came), 0) + 1
@@ -191,6 +207,15 @@ export const Problems = {
             now,
           )
         }
+        if (page !== null) {
+          sql.run(
+            `INSERT INTO seen_on (problem, page, came, last) VALUES (?, ?, 1, ?)
+            ON CONFLICT DO UPDATE SET came = came + 1, last = excluded.last`,
+            problem,
+            page,
+            now,
+          )
+        }
       },
 
       /** Since when a problem is only counted, by what a person chose, or null when it is not. */
@@ -204,7 +229,7 @@ export const Problems = {
           .run(`SELECT words FROM problems WHERE first >= ?`, moment)
           .map((row) => sentenceOf(Column.text(row, 'words'))),
 
-      /** Forgets when errors came and what they ran on, up to a moment; how many there were stays. */
+      /** Forgets when errors came, what they ran on and on which pages, up to a moment; how many there were stays. */
       forget: (until: number): void => {
         sql.run(
           `INSERT INTO errors (problem, version, began, came)
@@ -215,13 +240,15 @@ export const Problems = {
         )
         sql.run(`DELETE FROM errors WHERE began BETWEEN 1 AND ?`, until)
         sql.run(`DELETE FROM ran_on WHERE last <= ?`, until)
+        sql.run(`DELETE FROM seen_on WHERE last <= ?`, until)
       },
 
       /** The moment of the oldest thing that is to be forgotten one day, or null without any. */
       oldest: (): number | null => {
         const [row] = sql.run(
           `SELECT at FROM (SELECT min(began) AS at FROM errors WHERE began > 0
-            UNION ALL SELECT min(last) FROM ran_on)
+            UNION ALL SELECT min(last) FROM ran_on
+            UNION ALL SELECT min(last) FROM seen_on)
           WHERE at IS NOT NULL ORDER BY at LIMIT 1`,
         )
         return row === undefined ? null : Column.number(row, 'at')

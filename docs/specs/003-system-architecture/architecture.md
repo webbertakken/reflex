@@ -53,6 +53,7 @@
 | errors                   | problem, version and hour              | 30 days, and after that only how many |
 | what they ran on         | problem, and platform with its version | until 30 days after the last          |
 | where they arose         | problem, and line of the makers' code  | until 30 days after the last          |
+| on which pages they came | problem, and page of the site          | until 30 days after the last          |
 | source maps, no code     | version and packed file                | until 30 days after its last message  |
 | problems and tasks       | with all that was done to them         | for good                              |
 | log lines, at home       | line                                   | 30 days                               |

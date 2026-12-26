@@ -31,6 +31,9 @@
 ## One problem
 
 - Errors of a product that say the same in the same step, in the same place, are one problem (default).
+- The pages of a site on which they came stand beside that, and split no problem (default).
+  One page points at that page, and many point at what they share.
+- A page goes 30 days after the last error there, as what an error ran on does.
 
 ## From the first error to the proof
 

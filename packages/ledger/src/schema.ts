@@ -98,6 +98,14 @@ const TABLES = [
     PRIMARY KEY (problem, platform, version)
   ) WITHOUT ROWID`,
 
+  `CREATE TABLE seen_on (
+    problem INTEGER NOT NULL,
+    page TEXT NOT NULL, -- as the vocabulary has it
+    came INTEGER NOT NULL,
+    last INTEGER NOT NULL, -- when its last error came
+    PRIMARY KEY (problem, page)
+  ) WITHOUT ROWID`,
+
   `CREATE TABLE spots (
     problem INTEGER NOT NULL,
     version TEXT NOT NULL,

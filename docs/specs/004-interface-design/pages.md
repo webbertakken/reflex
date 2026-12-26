@@ -38,8 +38,10 @@ It is for who wants to judge it, and for the agent that repairs it.
 3. **By the hour**: the dots; the text names each hour in which errors came or were missed.
 4. **What was done**: every act of a person, an agent and Reflex, the last one first, each with its time.
 5. **What was asked**: each why at its facts, with its answer.
-6. **Where in the code**: the [lines](../007-problems/spots.md) of the makers with the most errors, each with its version.
-7. **Where it came**: the errors and the runs of each version, and the errors on each platform.
+6. **Where in the code**: the [lines](../007-problems/spots.md) of the makers with the most errors, and their versions.
+7. **On which pages**: the ten [pages](../007-problems/problems.md#one-problem) of a site with the most errors.
+   Below them it says how many more pages had any.
+8. **Where it came**: the errors and the runs of each version, and the errors on each platform.
 
 - An error of its user has this page too, and says that nobody here is asked to repair it.
 - A part with nothing in it is not there.

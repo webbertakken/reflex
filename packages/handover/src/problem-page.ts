@@ -11,6 +11,9 @@ const HOUR = 3_600_000
 /** So many of the versions that spoke since the first error stand on the page. */
 const MOST_VERSIONS = 12
 
+/** So many of the pages of a site on which its errors came stand there. */
+const MOST_PAGES = 10
+
 const PLACES = {
   machine: 'on a machine',
   browser: 'in a browser',
@@ -46,6 +49,10 @@ export type ProblemPage = {
     readonly version: string
     readonly errors: string
   }[]
+  /** The pages of a site on which its errors came. */
+  readonly pages: readonly { readonly name: string; readonly errors: string }[]
+  /** How many pages had errors besides, or null when these are all. */
+  readonly morePages: Wording | null
 }
 
 const hoursOf = (
@@ -75,9 +82,10 @@ const versionIn = ({ version, runs, errors }: InVersion, clock: Clock): VersionT
 export const ProblemPage = {
   of: (product: string, whole: ProblemWhole, clock: Clock): ProblemPage => {
     const { problem, history, whys, users } = whole
-    const { step, place, versions, ranOn, spots, first } = problem
+    const { step, place, versions, ranOn, spots, pages, first } = problem
     const newest = versions.toReversed()
     const more = newest.length - MOST_VERSIONS
+    const morePages = pages.length - MOST_PAGES
     return {
       thing: Thing.whole({ product, problem }, clock),
       where: say`It goes wrong in the step "${step}", ${PLACES[place]}.`,
@@ -95,6 +103,10 @@ export const ProblemPage = {
         version,
         errors: Count.inDigits(errors),
       })),
+      pages: pages
+        .slice(0, MOST_PAGES)
+        .map(({ page, errors }) => ({ name: page, errors: Count.inDigits(errors) })),
+      morePages: morePages > 0 ? say`${Count.of(morePages, 'more page')} had errors.` : null,
     }
   },
 } as const

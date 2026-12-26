@@ -18,7 +18,7 @@ export type {
 } from './news.ts'
 export type { Rate } from './rates.ts'
 export type { About, AboutProblem, WhyInNews, WhyInState, WhyNow, WhyState } from './whys.ts'
-export type { ProblemKept, RanOn } from './problems.ts'
+export type { PageOfErrors, ProblemKept, RanOn } from './problems.ts'
 export type { CameBy, WaysLately } from './projects.ts'
 export type { Decision, Done, Happened, ProblemNow, Refused } from './repairs.ts'
 export type { NewTask } from './untold.ts'

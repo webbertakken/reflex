@@ -75,7 +75,7 @@ describe('the tables of an older Reflex', () => {
   it('become those of a new one', () => {
     const sql = oldestLedger()
 
-    expect(open(sql).updated()).toEqual({ from: 1, to: 5 })
+    expect(open(sql).updated()).toEqual({ from: 1, to: 6 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
     expect(open(sql).updated()).toBeNull()
   })
@@ -103,10 +103,19 @@ describe('the tables of an older Reflex', () => {
     [3, `SELECT 1`],
   ])('are told apart where they have no number: %i', (from, before) => {
     const sql = newLedger()
-    for (const statement of [`DROP TABLE tables`, `DROP TABLE spots`, `DROP TABLE maps`, before])
-      sql.run(statement)
+    for (const table of ['tables', 'seen_on', 'spots', 'maps']) sql.run(`DROP TABLE ${table}`)
+    sql.run(before)
 
-    expect(open(sql).updated()).toEqual({ from, to: 5 })
+    expect(open(sql).updated()).toEqual({ from, to: 6 })
+    expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
+  })
+
+  it('get what they lack, and no more', () => {
+    const sql = newLedger()
+    sql.run(`DROP TABLE seen_on`)
+    sql.run(`UPDATE tables SET number = 5`)
+
+    expect(open(sql).updated()).toEqual({ from: 5, to: 6 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
   })
 
@@ -123,7 +132,7 @@ describe('the tables of an older Reflex', () => {
 
     expect(() => open(failing)).toThrow('disk full')
     expect(shapeOf(sql)).toEqual(before)
-    expect(open(sql).updated()).toEqual({ from: 1, to: 5 })
+    expect(open(sql).updated()).toEqual({ from: 1, to: 6 })
   })
 })
 
@@ -140,11 +149,11 @@ describe('the tables of this Reflex', () => {
 describe('the tables of a newer Reflex', () => {
   it('are refused, and left as they are', () => {
     const sql = newLedger()
-    sql.run(`UPDATE tables SET number = 6`)
+    sql.run(`UPDATE tables SET number = 7`)
 
     expect(() => open(sql)).toThrow(
-      'these tables are number 6, of a newer Reflex: this one knows none above 5',
+      'these tables are number 7, of a newer Reflex: this one knows none above 6',
     )
-    expect(sql.run(`SELECT number FROM tables`)).toEqual([{ number: 6 }])
+    expect(sql.run(`SELECT number FROM tables`)).toEqual([{ number: 7 }])
   })
 })

@@ -357,6 +357,7 @@ describe('the page of a problem', () => {
     {
       ranOn: [{ platform: 'ubuntu', version: '24.04', errors: 188 }],
       spots: [{ file: 'src/board.ts', line: 42, version: '1.0.4', errors: 17 }],
+      pages: Array.from({ length: 11 }, (_, nth) => ({ page: `/news/${nth}`, errors: 3 })),
     },
     [whys.answered],
   )

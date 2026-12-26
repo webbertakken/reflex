@@ -36,6 +36,7 @@ const choicesAfter = (...acts: [ago: number, act: Act][]) => {
     versions: [],
     ranOn: [],
     spots: [],
+    pages: [],
     standing: { state: task.state === 'waiting' ? 'waiting' : 'in hand' },
     task,
     wentByItself: false,
