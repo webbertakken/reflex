@@ -132,7 +132,11 @@ describe('the words of a chart', () => {
   })
 
   it('are left out where only the dots have room', () => {
+    const [small, large] = (['small', 'large'] as const).map((size) => dots(chart(), size, from))
+
     expect(texts(dots(chart({ marks: [mark(3, '12:12')] }), 'small', from))).toEqual([])
+    expect(small?.html).not.toContain('data-hours')
+    expect(large?.html).toMatch(/data-from="09:00" data-hours="0 0 1 (0 ){20}3 (0 ?){12}"/)
   })
 })
 
