@@ -33,14 +33,21 @@ const read = Reader.ofJson(v.object(FIELDS, 'has to be that of a source map'), (
   Object.hasOwn(FIELDS, String(field)),
 )
 
-/** The path of a source, however its packer writes it: `webpack://tram/./src/a.ts` is `src/a.ts`. */
-const pathOf = (source: string | null): string =>
-  (source ?? 'unknown')
-    .replace(/^[a-z][a-z+.-]*:\/\/[^/]*\//, '')
-    .replace(/[?#].*$/, '')
-    .split('/')
-    .filter((part) => !['', '.', '..'].includes(part))
-    .join('/')
+/**
+ * The path of a source, however its packer writes it: `webpack://tram/./src/a.ts` is `src/a.ts`. An
+ * address like that begins at the makers' own folder, so `..` leads out of it and stays. A path
+ * without one begins at the packed file, and there it only leads back.
+ */
+const pathOf = (source: string | null): string => {
+  const name = (source ?? 'unknown').replace(/[?#].*$/, '')
+  const path = name.replace(/^[a-z][a-z+.-]*:\/\/[^/]*\//, '')
+  const parts = path.split('/').filter((part) => !['', '.'].includes(part))
+  const inside = parts.filter((part) => part !== '..')
+
+  const isFromTheirFolder = path !== name
+  const up = isFromTheirFolder ? parts.findIndex((part) => part !== '..') : 0
+  return [...parts.slice(0, up), ...inside].join('/')
+}
 
 const runsOf = (mappings: string): readonly Run[] | null => {
   const runs: Run[] = []
@@ -106,5 +113,5 @@ export const SourceMap = {
   },
 
   /** Whether the makers wrote this, and not somebody whose package they use. */
-  isOwn: ({ file }: Spot): boolean => !/(?:^|\/)node_modules\/|^webpack\//.test(file),
+  isOwn: ({ file }: Spot): boolean => !/(?:^|\/)node_modules\/|^webpack\/|^\.\.\//.test(file),
 } as const
