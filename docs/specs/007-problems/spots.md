@@ -29,7 +29,9 @@ A source map tells which line of the makers that was.
 
 - It looks up the spots of an error when the error comes.
   It keeps one of them: the first that is in the makers' own code.
-  Code out of `node_modules` is not (default); when all of it is, the first spot of all is kept.
+  Code out of `node_modules` is not (default).
+  Neither is a file outside of the folder that was packed, as `../src/theme.ts`, for a package brings such paths (default).
+  When none is in their own code, the first spot of all is kept.
 - What it keeps is a file, a line and a version, such as `src/board.ts:42` in 4.8.1, and how many errors arose there.
 - A spot of a file that nobody handed over is dropped, and the error counts without it.
   So no text of a stranger is kept or shown, and a map that is missing loses no error.

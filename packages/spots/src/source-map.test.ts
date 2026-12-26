@@ -80,6 +80,9 @@ describe('a source map', () => {
     ['webpack://tram/./src/board.ts', 'src/board.ts'],
     ['webpack:///src/board.ts?4f2a', 'src/board.ts'],
     ['../../src/board.ts', 'src/board.ts'],
+    ['webpack://tram/../src/theme.ts', '../src/theme.ts'],
+    ['webpack://tram/./../../kit/./src/bell.ts', '../../kit/src/bell.ts'],
+    ['webpack://tram/src/../board.ts', 'src/board.ts'],
     ['/src//board.ts', 'src/board.ts'],
     [null, 'unknown'],
   ])('names the source %s as %s', (source, file) => {
@@ -116,6 +119,8 @@ describe('a spot', () => {
     ['node_modules/react/index.js', false],
     ['.yarn/x/node_modules/react/index.js', false],
     ['webpack/bootstrap', false],
+    ['../src/theme.ts', false],
+    ['..src/theme.ts', true],
   ])('in %s is of the makers themselves: %s', (file, isOwn) => {
     expect(SourceMap.isOwn({ file, line: 1 })).toBe(isOwn)
   })
