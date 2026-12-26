@@ -17,7 +17,15 @@
 - An agent assigns itself a task with the command-line tool.
 - One agent holds a task at a time.
 - It works wherever it runs, and Reflex knows only what it reports.
-- It can ask a person one question, with at most three choices and its own pick, and keeps the task meanwhile (default).
+- It can ask a person one question at a time, with two or three choices and its own pick (default).
+  It keeps the task meanwhile, and no sign of life is asked of it until a person has chosen.
+  A person can change that choice, or take it back, until the agent has heard it.
+- After an hour without a sign of life another agent may take the task, or a person takes it back (default).
+  Until somebody does it is still the first one's, so an agent that is only slow loses nothing.
+- Two agents never go by the same name, for both would have the task (default).
+- Saying the same thing twice changes nothing, for a connection can break before the answer comes (default).
+- What an agent writes has at most 4,000 characters, and a choice at most 80 (default).
+- All that was said and chosen stays with the task, so the next agent knows it and nobody is asked twice (default).
 
 ## How a task ends
 
