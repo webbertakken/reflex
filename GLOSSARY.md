@@ -109,7 +109,7 @@ The one cause behind errors that say the same, however many they are.
 _Avoid_: issue, incident
 
 **Proven**:
-What a repair is once three errors were to be expected from its version, and none came.
+What a repair is once its version ran so often without the error that chance explains it once in twenty times.
 _Avoid_: verified, closed
 
 **Reaction time**:

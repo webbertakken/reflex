@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { Version } from './version.ts'
+
+/** Whether a version that came out on one day holds a repair of version 1.0.4, from day 10. */
+const holds = (name: string, day: number, repair = '1.0.4') =>
+  Version.holds({ name, cameOut: day }, { name: repair, cameOut: 10 })
+
+describe('Version.holds', () => {
+  it('finds a repair in its own version, and in a later one', () => {
+    expect(holds('1.0.4', 10)).toBe(true)
+    expect(holds('1.0.5', 12)).toBe(true)
+    expect(holds('2.0.0', 12)).toBe(true)
+  })
+
+  it('finds it in its own version also when that was heard of before', () => {
+    expect(holds('1.0.4', 9)).toBe(true)
+  })
+
+  it('goes by the number when two came out at the same moment', () => {
+    expect(holds('1.0.5', 10)).toBe(true)
+    expect(holds('1.0.3', 10)).toBe(false)
+  })
+
+  it('does not find it in an earlier one', () => {
+    expect(holds('1.0.3', 9)).toBe(false)
+  })
+
+  // problems.md, "Solved in a version"
+  it('does not find it in an old number that somebody runs for the first time', () => {
+    expect(holds('0.9.1', 12)).toBe(false)
+    expect(holds('v1.0.3', 12, 'v1.0.4')).toBe(false)
+    expect(holds('cli@1.0.3', 12, 'cli@1.0.4')).toBe(false)
+  })
+
+  it('does not find it in a higher number that was out before the repair', () => {
+    expect(holds('2.0.0', 9)).toBe(false)
+  })
+
+  it('reads numbers, not digits', () => {
+    expect(holds('10.0.0', 12, '9.0.0')).toBe(true)
+    expect(holds('1.0.10', 12, '1.0.9')).toBe(true)
+    expect(holds('1.0.9', 12, '1.0.10')).toBe(false)
+  })
+
+  it('finds what a candidate held in the version that came of it', () => {
+    expect(holds('1.0.4', 12, '1.0.4-rc.1')).toBe(true)
+  })
+
+  it('goes by time alone where a version has no number', () => {
+    expect(holds('3fdde6b', 12, '7c5882a')).toBe(true)
+    expect(holds('3fdde6b', 9, '7c5882a')).toBe(false)
+    expect(holds('1e5.2', 12, '7c5882a')).toBe(true)
+    expect(holds('0.9.1', 12, '7c5882a')).toBe(true)
+  })
+})
