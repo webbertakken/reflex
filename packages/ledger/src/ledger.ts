@@ -10,7 +10,7 @@ import { Problems } from './problems.ts'
 import { Projects } from './projects.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
 import { Runs, type ByCause, type Span } from './runs.ts'
-import { Schema } from './schema.ts'
+import { Schema, type Updated } from './schema.ts'
 import { Column, type Sql } from './sql.ts'
 import { Untold } from './untold.ts'
 import { Users, type Used } from './users.ts'
@@ -168,6 +168,8 @@ export type Kept = ReturnType<typeof keptOf>
 export const Ledger = {
   /** Opens the ledger in a database, which stays empty until a vocabulary is published. */
   open: (sql: Sql, setting: Setting) => {
+    const updated = Schema.isThere(sql) ? Schema.update(sql) : null
+
     const load = (): Kept | null => {
       const [about] = Schema.isThere(sql) ? sql.run(`SELECT * FROM about`) : []
       if (about === undefined) return null
@@ -181,6 +183,9 @@ export const Ledger = {
     let kept = load()
 
     return {
+      /** From which number its tables came to which, or null when they were up to date. */
+      updated: (): Updated | null => updated,
+
       /** What is kept, or null of a product that never published a vocabulary. */
       kept: (): Kept | null => kept,
 

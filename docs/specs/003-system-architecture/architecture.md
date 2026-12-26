@@ -57,6 +57,15 @@
   So a count over any time is one subtraction, however long that time is.
 - A new problem begins an hour of its own: so what ran before its first error can be told from what ran after it.
 
+### When the tables change
+
+- The tables of a product have a number, which stands beside them.
+- A Reflex that opens the tables of an older one first makes each change since then, in order: all of them or none.
+  It writes down from which number to which they went.
+- Nothing that was kept is lost by it, and nobody has to do anything.
+- It leaves the tables of a newer Reflex as they are, and says so: that product does not answer, and every other one does.
+- A change never changes again once it is on `main`, for some tables have had it already.
+
 ## A site passes its messages on
 
 - A site has one small address on its own host, which takes what its pages tell.
