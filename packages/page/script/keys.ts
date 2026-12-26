@@ -1,0 +1,46 @@
+import { all, first, thingOf } from './dom.ts'
+
+const places = (): HTMLElement[] => all('.thing:not([data-decided]) summary, .row')
+
+/** Where somebody is: what has the focus, or else what is open. */
+const here = (): HTMLElement | null =>
+  thingOf(document.activeElement) ?? thingOf(first('.thing:not([data-decided]) [open]'))
+
+const go = (by: 1 | -1): void => {
+  const inOrder = places()
+  const at = inOrder.findIndex((place) => thingOf(place) === thingOf(document.activeElement))
+  const next = at === -1 ? inOrder.at(by === 1 ? 0 : -1) : inOrder[at + by]
+  if (next === undefined) return
+  if (next.matches('.row')) next.tabIndex = -1
+  next.focus()
+}
+
+/** Presses a choice of the thing where somebody is, but only when they can see what it is. */
+const press = (selector: string, nth = 0): void => {
+  const thing = here()
+  if (thing === null) return
+  const details = first('details', thing)
+  if (details === null || details.hasAttribute('open')) all(selector, thing)[nth]?.click()
+  else details.setAttribute('open', '')
+}
+
+const DOES: Readonly<Record<string, () => void>> = {
+  j: () => go(1),
+  k: () => go(-1),
+  1: () => press('form .choice', 0),
+  2: () => press('form .choice', 1),
+  3: () => press('form .choice', 2),
+  l: () => press('.later'),
+  t: () => first('#as-text')?.click(),
+}
+
+/** The keys of the page: docs/specs/004-interface-design/parts.md, "Focus, keys and motion". */
+export const listenToKeys = (): void => {
+  document.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+    const does = DOES[event.key.toLowerCase()]
+    if (does === undefined) return
+    event.preventDefault()
+    does()
+  })
+}

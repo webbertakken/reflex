@@ -1,0 +1,125 @@
+import { AxeBuilder } from '@axe-core/playwright'
+import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { Reflex } from './reflex.ts'
+
+const steps = ['fetch', 'unpack', 'publish', 'sign']
+const words = 'no space left on device while unpacking [archive]'
+const sentence = { words, owner: 'product', means: 'Downloads run out of disk while they unpack.' }
+const run = { place: 'machine', version: '1.0.4', by: 'pipeline' }
+
+let browser: Browser
+
+beforeAll(async () => {
+  const [, opened] = await Promise.all([
+    Reflex.build(),
+    chromium.launch({ args: ['--mute-audio'] }),
+  ])
+  browser = opened
+})
+afterAll(() => browser.close())
+
+/** A Reflex at home with three problems of harbour, and a browser that looks at its page. */
+const open = async (options: BrowserContextOptions = {}) => {
+  const reflex = await Reflex.start(await Reflex.newFolder())
+  onTestFinished(reflex.stop)
+  const meets = (step: string, told: object = {}) =>
+    reflex.ask('POST', '/harbour', { body: { ...run, errors: [{ step, ...told }] } })
+
+  await reflex.ask('PUT', '/harbour', { body: { users: 'visits', steps, sentences: [sentence] } })
+  for (let nth = 0; nth < 3; nth++) await meets('unpack', { words })
+  await meets('fetch')
+  await meets('fetch')
+  await meets('sign')
+
+  const context = await browser.newContext({ colorScheme: 'dark', ...options })
+  onTestFinished(() => context.close())
+  const page = await context.newPage()
+  const faults: string[] = []
+  page.on('console', (said) => said.type() === 'error' && faults.push(said.text()))
+  page.on('pageerror', (error) => faults.push(error.message))
+  await page.goto(reflex.address)
+  return { page, faults, meets }
+}
+
+const headline = (page: Page) => page.locator('h1').textContent()
+const openThings = (page: Page) =>
+  page.locator('.thing:has([open]:not([hidden]))').evaluateAll((all) => all.map(({ id }) => id))
+
+describe('the page in a browser', () => {
+  it('can be read and decided on without a script', async () => {
+    const { page } = await open({ javaScriptEnabled: false })
+
+    expect(await headline(page)).toBe('Three things need you.')
+    await page.getByRole('button', { name: 'Let an agent repair it' }).first().click()
+    expect(await headline(page)).toBe('Two things need you. The rest went on without you.')
+    await page.getByRole('button', { name: 'Take it back' }).click()
+    expect(await headline(page)).toBe('Three things need you.')
+  })
+
+  // parts.md, "Focus, keys and motion"
+  it('can be gone through by key, and every decision undone', async () => {
+    const { page, faults } = await open()
+    expect(await openThings(page)).toEqual(['harbour-1'])
+
+    await page.keyboard.press('1')
+    await page.getByText('It is on the queue, for the next agent that is free.').waitFor()
+    await page.getByRole('heading', { name: 'Two things need you.' }).waitFor()
+    expect(await openThings(page)).toEqual(['harbour-2'])
+
+    await page.keyboard.press('l')
+    expect(await openThings(page)).toEqual(['harbour-3'])
+    await page.keyboard.press('k')
+    expect(await page.evaluate(() => document.activeElement?.closest('li')?.id)).toBe('harbour-2')
+
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await page.getByRole('heading', { name: 'Three things need you.' }).waitFor()
+    expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(0)
+    expect(faults).toEqual([])
+  })
+
+  it('says how a fact is counted, and what each hour held', async () => {
+    const { page, faults } = await open()
+
+    await page.getByRole('button', { name: '3 errors' }).click()
+    const how = page.getByText('Counted from the first error on.')
+    expect(await how.isVisible()).toBe(true)
+    await page.keyboard.press('Escape')
+    expect(await how.isVisible()).toBe(false)
+
+    await page.getByRole('group', { name: 'Errors by the hour.' }).focus()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowRight')
+    expect(await page.locator('.hour').first().textContent()).toMatch(/^\d\d:00 to \d\d:00, about/)
+    await page.keyboard.press('ArrowLeft')
+    expect(await page.locator('.hour').first().textContent()).toMatch(/, 3 errors$/)
+    expect(faults).toEqual([])
+  })
+
+  it('counts what is new, and changes nothing until that is pressed', async () => {
+    const { page, meets } = await open()
+    await meets('publish')
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+    const news = page.getByRole('button', { name: '1 new' })
+    await news.waitFor()
+    expect(await headline(page)).toBe('Three things need you.')
+    await news.click()
+    await page.getByRole('heading', { name: 'Four things need you.' }).waitFor()
+  })
+
+  it.each([
+    ['wide and dark', 1440, 'dark'],
+    ['wide and light', 1440, 'light'],
+    ['small and dark', 390, 'dark'],
+  ] as const)('can be used by everybody: %s', async (_, width, colorScheme) => {
+    const { page, faults } = await open({ colorScheme, viewport: { width, height: 844 } })
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+
+    expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    expect(faults).toEqual([])
+  })
+})

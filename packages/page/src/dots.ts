@@ -93,6 +93,10 @@ const wordsOf = (chart: Chart, scale: number, all: number): Html => {
 const rings = (kind: string, d: string): Html =>
   d === '' ? html`` : html`<path class="${kind}" d="${d}" /><path class="hole ${kind}" d="${d}" />`
 
+/** What each hour holds, for the script that tells it where somebody points. */
+const hoursOf = ({ begins, came, ahead }: Chart): Html =>
+  html` data-from="${begins}" data-hours="${[...came, ...ahead].map(Math.round).join(' ')}"`
+
 /** How many rows of dots there are, and how high each is. The style knows how large a dot is. */
 const SIZES = {
   large: { rows: 12, row: 10 },
@@ -118,7 +122,12 @@ export const dots = (chart: Chart, size: Size, away: number): Html => {
       columns.came,
     )
 
-  return html`<svg class="dots ${size}" role="img" aria-label="${Wording.text(says)}">
+  return html`<svg
+    class="dots ${size}"
+    role="img"
+    aria-label="${Wording.text(says)}"
+    ${size === 'large' && hoursOf(chart)}
+  >
     <svg
       y="${size === 'large' ? 22 : 0}"
       width="100%"

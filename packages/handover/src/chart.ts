@@ -13,6 +13,8 @@ const AHEAD = 12
 export type Chart = {
   /** When the first hour began. */
   readonly from: number
+  /** The same as a time, for whoever reads it. */
+  readonly begins: string
   /** How many errors came in each hour until now. */
   readonly came: readonly number[]
   /** How many more were to be expected in each, and did not come. */
@@ -62,6 +64,7 @@ export const Chart = {
     const next = from + came.length * HOUR
     return {
       from,
+      begins: clock.time(from),
       came,
       missed,
       ahead: Array.from({ length: AHEAD }, (_, hour) => {

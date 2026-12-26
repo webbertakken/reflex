@@ -1,0 +1,114 @@
+import { all, first, make, thingOf } from './dom.ts'
+import { countAgain, showAgain } from './fresh.ts'
+
+type Told = { readonly isDone: boolean; readonly says: string }
+
+const tell = async (address: string, fields: URLSearchParams): Promise<Told> => {
+  try {
+    const answer = await fetch(address, { method: 'POST', body: fields })
+    return { isDone: answer.ok, says: await answer.text() }
+  } catch {
+    return { isDone: false, says: 'Reflex does not answer. Try it again.' }
+  }
+}
+
+const fieldsOf = (form: HTMLFormElement): URLSearchParams => {
+  const fields = new URLSearchParams()
+  for (const [name, value] of new FormData(form))
+    if (typeof value === 'string') fields.set(name, value)
+  return fields
+}
+
+/** What takes back what these fields say. */
+const undoOf = (fields: URLSearchParams): URLSearchParams => {
+  const undo = new URLSearchParams(fields)
+  if (undo.get('does') === 'choose') undo.set('choice', '')
+  else undo.set('does', 'undo')
+  return undo
+}
+
+/** Says why nothing changed, beside the choices. */
+const refuse = (choices: Element, says: string): void => {
+  first('.refused', choices)?.remove()
+  choices.append(make('p', { className: 'refused bad', text: says, role: 'alert' }))
+}
+
+/** What waits for a person after this thing, or before it when it was the last. */
+const nextOf = (thing: HTMLElement): HTMLElement | null => {
+  const open = all('.thing').filter((one) => one === thing || !('decided' in one.dataset))
+  const at = open.indexOf(thing)
+  return open[at + 1] ?? open[at - 1] ?? null
+}
+
+/** Opens the next thing that waits for a person, so that all can be gone through by key. */
+export const goOnAfter = (thing: HTMLElement): boolean => {
+  const next = nextOf(thing)
+  const [details, summary] = [next && first('details', next), next && first('summary', next)]
+  details?.setAttribute('open', '')
+  summary?.focus()
+  return summary !== null
+}
+
+/** Folds a thing to one line that says what follows, and lets that be undone. */
+const fold = (thing: HTMLElement, form: HTMLFormElement, fields: URLSearchParams, says: string) => {
+  const details = first('details', thing)
+  if (details === null) return
+
+  const line = make('div', { className: 'done' })
+  const undo = make('button', { className: 'choice', text: 'Undo' })
+  undo.type = 'button'
+  line.append(
+    make('h3', { text: first('h3', thing)?.textContent ?? '' }),
+    make('p', { className: 'quiet', text: says, role: 'status' }),
+    undo,
+  )
+  details.hidden = true
+  thing.dataset['decided'] = ''
+  thing.append(line)
+  if (!goOnAfter(thing)) undo.focus()
+
+  undo.addEventListener('click', () => {
+    void tell(form.action, undoOf(fields)).then((told) => {
+      if (!told.isDone) return refuse(line, told.says)
+      line.remove()
+      details.hidden = false
+      delete thing.dataset['decided']
+      first('summary', thing)?.focus()
+      return countAgain()
+    })
+  })
+}
+
+const decide = async (form: HTMLFormElement): Promise<void> => {
+  const thing = thingOf(form)
+  const choices = form.closest('.choices')
+  if (thing === null || choices === null || 'waiting' in thing.dataset) return
+
+  thing.dataset['waiting'] = ''
+  const fields = fieldsOf(form)
+  const { isDone, says } = await tell(form.action, fields)
+  delete thing.dataset['waiting']
+  if (!isDone) return refuse(choices, says)
+
+  document.dispatchEvent(new Event('decided'))
+  if (thing.matches('.row')) return showAgain()
+  fold(thing, form, fields, says)
+  return countAgain()
+}
+
+/** Lets a person decide without leaving the page. */
+export const decideHere = (): void => {
+  document.addEventListener('submit', (event) => {
+    if (!(event.target instanceof HTMLFormElement)) return
+    event.preventDefault()
+    void decide(event.target)
+  })
+  document.addEventListener('click', (event) => {
+    const later = event.target instanceof Element && event.target.closest('.later')
+    const thing = later && thingOf(later)
+    if (!thing) return
+    event.preventDefault()
+    first('details', thing)?.removeAttribute('open')
+    goOnAfter(thing)
+  })
+}

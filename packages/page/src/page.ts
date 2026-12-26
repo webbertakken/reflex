@@ -234,7 +234,7 @@ export const PageHtml = {
         </head>
         <body>
           ${barOf(page, setting)}
-          <main>
+          <main tabindex="-1">
             <h1>${Sentence.plain(headline)}</h1>
             <p class="below">${Sentence.of(below)}</p>
             ${silent.map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}${toDo.map(

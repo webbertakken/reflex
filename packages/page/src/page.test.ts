@@ -24,7 +24,7 @@ const drawn = (page: FirstPage, asked: Record<string, string> = {}) =>
 /** What stands on a page for whoever sees it or hears it, but for how the facts are counted. */
 const readOf = (page: string): string =>
   page
-    .replace(/^[^]*<main>/, '')
+    .replace(/^[^]*<main[^>]*>/, '')
     .replaceAll(/<p class="how"[^]*?<\/p>/g, '')
     .replaceAll(/<text class="scale"[^]*?<\/text\s*>/g, '')
     .replaceAll(/<[^>]*? aria-label="([^"]*)"[^>]*>/g, ' $1 ')

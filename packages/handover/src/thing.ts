@@ -111,7 +111,7 @@ export const Thing = {
       return {
         ...thing,
         withoutYou: Handover.withoutYou({ waitsFor: 'a go', ...rate }),
-        choices: [Choice.repair, Choice.onlyCount],
+        choices: [Choice.repair, Choice.onlyCount, Choice.later],
       }
     }
 
@@ -135,7 +135,7 @@ export const Thing = {
     kind,
     held,
     withoutYou: Handover.withoutYou({ waitsFor: 'trust' }),
-    choices: Choice.trust(kind),
+    choices: [...Choice.trust(kind), Choice.later],
   }),
 
   /** Tells of a repair that did not hold. */
