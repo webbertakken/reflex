@@ -4,7 +4,7 @@ import { Teller, type InPage, type SiteVocabulary } from './teller.ts'
 const vocabulary = {
   users: 'visitors',
   events: { page: { open: ['timetable', 'ticket'] }, ticket: { buy: [] } },
-  steps: ['/', '/timetable', '/timetable/night', '/tickets/'],
+  steps: ['/', '/timetable/night', '/timetable', '/tickets/'],
   platforms: ['safari'],
   sentences: [
     { words: "can't load [file]", owner: 'product' },
@@ -101,14 +101,18 @@ describe('a visit', () => {
     expect(sent).toEqual([{ ...visitor, events }])
   })
 
-  it('waits for its turn, so that tabs that open together are one visitor', () => {
+  it('waits for its turn, so that tabs that open together are one visitor, and nothing else does', () => {
     const waits: (() => Promise<void>)[] = []
-    const { wait, sent } = open(vocabulary, { inTurn: (what) => waits.push(what) })
+    const { event, wait, sent } = open(vocabulary, { inTurn: (what) => waits.push(what) })
     wait()
     expect(sent).toEqual([])
 
-    for (const what of waits) void what()
+    for (const what of waits.splice(0)) void what()
     expect(sent).toEqual([visitor])
+
+    event('ticket', 'buy')
+    wait()
+    expect([sent.length, waits]).toEqual([2, []])
   })
 
   it('goes on in the pages after it, which tell only what is new', () => {

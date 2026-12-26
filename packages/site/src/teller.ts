@@ -49,7 +49,8 @@ type Waiting = {
   readonly events: readonly ProductEvent[]
   readonly errors: readonly {
     readonly step: string
-    readonly words?: string
+    /** Undefined when it is unknown, which JSON leaves out. */
+    readonly words: string | undefined
     readonly on: object
   }[]
 }
@@ -122,7 +123,7 @@ export const Teller = {
       const step = stepOf(path(), steps)
       const words = KnownSentence.in(wordsOf(thrown), sentences)?.words
       once(JSON.stringify([step, words]), ({ errors }) => ({
-        errors: [...errors, { step, ...(words !== undefined && { words }), on }],
+        errors: [...errors, { step, words, on }],
       }))
     }
 
