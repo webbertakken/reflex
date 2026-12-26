@@ -1,0 +1,12 @@
+{
+  "name": "@reflex/tasks",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@reflex/problems": "workspace:*"
+  }
+}

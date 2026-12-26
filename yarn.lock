@@ -572,9 +572,17 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@reflex/problems@workspace:packages/problems":
+"@reflex/problems@workspace:*, @reflex/problems@workspace:packages/problems":
   version: 0.0.0-use.local
   resolution: "@reflex/problems@workspace:packages/problems"
+  languageName: unknown
+  linkType: soft
+
+"@reflex/tasks@workspace:packages/tasks":
+  version: 0.0.0-use.local
+  resolution: "@reflex/tasks@workspace:packages/tasks"
+  dependencies:
+    "@reflex/problems": "workspace:*"
   languageName: unknown
   linkType: soft
 
