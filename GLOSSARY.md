@@ -11,6 +11,12 @@ agents.
 The software that reports to Reflex, such as a command-line tool.
 _Avoid_: app, service, client
 
+**Place**:
+Where a product runs: on somebody's machine, in somebody's browser, on a server of its makers, or on a machine that
+holds secrets.
+A product may run in several.
+_Avoid_: platform, environment
+
 **Project**:
 A repository in which a product is used: one project, however many folders it holds and however often it runs.
 _Avoid_: account, customer
@@ -26,6 +32,11 @@ No agent runs in Reflex.
 _Avoid_: bot, worker, runner
 
 ### What is counted
+
+**Event**:
+Something that happened in a product, told in three words from the product's own list: a category, an action and a type.
+No word of a user is ever among them.
+_Avoid_: log, hit
 
 **Shared number**:
 The number from 1 to 16,384 by which a project is counted.
@@ -59,7 +70,7 @@ _Avoid_: stat, counter
 ### What goes wrong
 
 **Error**:
-One thing that went wrong in one run of a product.
+One thing that went wrong in a product.
 _Avoid_: exception, incident
 
 **Known words**:
@@ -77,7 +88,7 @@ _Avoid_: author, blame
 
 **Problem**:
 The one cause behind errors that say the same, however many they are.
-_Avoid_: incident
+_Avoid_: issue, incident
 
 **Solved in**:
 The version of a product that holds the repair of a problem.
@@ -92,4 +103,4 @@ _Avoid_: job, ticket
 
 **Queue**:
 Where tasks wait until an agent takes them.
-_Avoid_: backlog, inbox
+_Avoid_: actions queue, backlog, inbox

@@ -4,7 +4,7 @@
 
 > Reflex is being built, in the open. There is nothing to install yet.
 
-**Reflex** is an open-source, agent-native telemetry and error-reporting backend built to turn runtime signals into resolved bugs, without the eye-watering observability bill. Designed to stay lean and privacy-first, Reflex distils noisy events into durable metrics, tracks adoption anonymously, and keeps only the error context that actually matters. When something breaks, you don't just stare at a dashboard and sigh: Reflex turns issues into a structured actions queue that your own AI agents can pick up via webhooks and resolve through a clean CLI, leaving execution entirely under your control. Free and open source forever, with a hosted option when you'd rather just ship.
+**Reflex** is an open-source, agent-native telemetry and error-reporting backend built to turn runtime signals into resolved bugs, without the eye-watering observability bill. Designed to stay lean and privacy-first, Reflex distils noisy events into durable metrics, tracks adoption anonymously, and keeps only the error context that actually matters. When something breaks, you don't just stare at a dashboard and sigh: Reflex turns problems into a structured task queue that your own AI agents can pick up via webhooks and resolve through a clean CLI, leaving execution entirely under your control. Free and open source forever, with a hosted option when you'd rather just ship.
 
 ## Architecture: Signal in, fix out
 
@@ -12,15 +12,26 @@ Reflex is deliberately boring where it counts and ruthless about what it keeps. 
 
 1. **Scrub at the edge:** The CLI/SDK hashes project identity one-way and strips secrets, personal paths, and PII _before_ anything leaves the machine.
 2. **Distil, don't hoard:** Raw error reports auto-expire after 30 days. Adoption and health signals roll straight into compact, durable metrics, dodging the classic observability bill.
-3. **Queue from the UI:** Maintainers promote real crashes into structured work items inside the **Actions Queue** with one click.
-4. **BYO Agent loop:** Queued work fires a webhook. External agents self-assign, fix the bug on your own infrastructure, and resolve the item via the reflex CLI.
+3. **Queue from the UI:** Maintainers promote real crashes into structured tasks inside the **Task Queue** with one click.
+4. **BYO Agent loop:** Queued work fires a webhook. External agents self-assign, fix the bug on your own infrastructure, and resolve the task via the reflex CLI.
 5. **Lean stack:** Written in modern TypeScript (tsrs) with Rust-based tooling so self-hosting stays fast, predictable, and cheap to run.
+
+## Our Telemetry Pledge: Bugs, not biographies.
+
+We use anonymous telemetry, opt-out in pipelines and asked first at your terminal, to catch real-world crashes and count how many projects rely on our tools, without ever knowing _who_ you are or _what_ you're building.
+
+- **What we collect:** An anonymous number that many projects share (strictly to count them, never to identify them) plus scrubbed error diagnostics (version, OS/runtime, exit codes, and only words that we or our tools wrote).
+- **What never leaves your machine:** Source code, repository names, secrets, environment variables, or personal file paths. Your IP address comes with every message; we drop it before anything is written.
+- **Short memory:** Error reports are automatically purged after 30 days. Anything kept longer is distilled into aggregated, non-identifiable metrics.
+- **Strict access:** Raw reports are visible only to the maintainers. Never sold, never shared, and never monetised.
+- **One-switch opt-out:** Prefer complete radio silence? Set `REFLEX_TELEMETRY=0` to disable it permanently, or pass `--no-telemetry` for one run. No nag screens, no hard feelings.
 
 ## Read on
 
 - [Vision](docs/specs/001-project-vision/vision.md): why Reflex exists, and who it is for.
 - [Scope](docs/specs/002-project-scope/scope.md): what it does, and what it never does.
 - [Counting](docs/specs/006-counting/counting.md): how it counts projects without knowing which they are.
+- [Places](docs/specs/010-places/places.md): what is the same for every product, and what depends on where it runs.
 - [Glossary](GLOSSARY.md): its words, such as project, problem and task.
 
 ## Work on it
