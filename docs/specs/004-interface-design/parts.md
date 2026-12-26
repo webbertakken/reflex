@@ -18,6 +18,14 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## What all parts share
 
+### Numbers and times
+
+- A headline has its numbers up to twelve in words; everywhere else they are figures, as in 9,655.
+- What is worked out and not counted says "about", such as projects, a rate, or when something is proven.
+- A time is that of the reader: "03:12" today, "yesterday, 23:10", and from the day before on "24 December".
+- Every number is a fact that can be pressed, but for a time and for how long something took.
+- Units are written out: "40 seconds ago", never "40 s".
+
 ### Colour
 
 | Name                  | Dark      | On the page | On a raised part | Used for                                  |
@@ -83,7 +91,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **States**: columns grow to the height there is, then a dot stands for 2, 3, 5, 8 or 10 errors, and says so.
   Without an error there is no chart.
 - **Hands**: pressing a column shows its hour and its errors; the arrows walk through the columns.
-- **Aloud**: one sentence: "31 errors were to be expected after 1.0.4, and none came."
+- **Aloud**: one sentence: "31 errors were expected after 1.0.4, and none came."
 - **Small**: as wide as the page, with wider hours; in a list only the dots, without words.
 - **Text**: the counts and the rate: `31 expected after 1.0.4, 0 came`.
 - **Never**: a line drawn through a few errors, or an axis without its unit.
@@ -161,8 +169,9 @@ A part is designed when each of these is answered, or left out because it does n
 ## Work in hand
 
 - **Tells**: that an agent has a task, and that it is alive.
-- **Words**: "an agent has it, last sign 40 s ago". Its name shows when the fact is pressed.
-- **States**: without a sign for ten minutes it says so (default); given back, it waits again, with why.
+- **Words**: "An agent has it, and gave a sign 40 seconds ago." Its name shows when the fact is pressed.
+- **States**: without a sign for ten minutes it says so, but not while the agent waits for a person (default).
+  Given back, it waits again, with why.
 - **Never**: a list of agents, or a bar that pretends to know how far one is.
 
 ## Who uses it

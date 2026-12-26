@@ -6,6 +6,8 @@ export type KnownSentence = {
   readonly owner: 'product' | 'user'
   /** The kind of its repair, such as "a file that is gone". */
   readonly repair?: string
+  /** What it means in plain words, such as "The pictures of a page are gone." */
+  readonly means?: string
 }
 
 const BLANK = /\[[a-z]+(?: [a-z]+)*\]/

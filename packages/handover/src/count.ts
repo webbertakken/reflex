@@ -1,0 +1,34 @@
+const DIGITS = new Intl.NumberFormat('en-GB')
+
+const WORDS = [
+  'no',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+] as const
+
+const inDigits = (count: number): string => DIGITS.format(count)
+
+const inWords = (count: number): string => WORDS[count] ?? inDigits(count)
+
+const noun = (count: number, one: string): string => (count === 1 ? one : `${one}s`)
+
+export const Count = {
+  /** As in `9,655`. */
+  inDigits,
+
+  /** As in `9 problems` and `1 problem`. */
+  of: (count: number, one: string): string => `${inDigits(count)} ${noun(count, one)}`,
+
+  /** As in `four things` and `13 things`: only a headline has numbers in words, up to twelve. */
+  ofInWords: (count: number, one: string): string => `${inWords(count)} ${noun(count, one)}`,
+} as const

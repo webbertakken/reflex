@@ -1,0 +1,233 @@
+import type { KnownSentence } from '@reflex/problems'
+import { Task } from '@reflex/tasks'
+import { Clock } from './clock.ts'
+import { Count } from './count.ts'
+import { say, type FactName, type Part, type Wording } from './wording.ts'
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+
+/** Without a message for so long, the page says so: silence may be a fault as well. */
+const SILENCE = HOUR
+
+/** Without a sign for so long, the page says that an agent gave none. */
+const NO_SIGN = HOUR / 6
+
+const RATES = [
+  ['an hour', HOUR],
+  ['a day', DAY],
+  ['a week', 7 * DAY],
+  ['a month', 30 * DAY],
+] as const
+
+/** What went on since a person last looked. */
+export type Meanwhile = {
+  readonly since: number
+  /** When the last message of any product came, or null when there never was one. */
+  readonly lastMessage: number | null
+  /** How many things stand under Decide and Check. */
+  readonly needYou: number
+  /** How many stand under Look. */
+  readonly goOn: number
+  readonly came: number
+  readonly proven: number
+  readonly failed: number
+}
+
+/** What was counted of a problem. */
+export type CountedProblem = {
+  readonly errors: number
+  /** Worked out from shared numbers, or null where no projects are counted. */
+  readonly projects: number | null
+  readonly first: number
+  /** The versions that had the error. */
+  readonly versions: readonly string[]
+}
+
+export type WaitsFor =
+  | { readonly waitsFor: 'a go'; readonly errors: number; readonly during: number }
+  | { readonly waitsFor: 'an answer' }
+  | { readonly waitsFor: 'trust' }
+
+/** Where a repair stands: what `Problem.standing` tells, and what only the page needs to know. */
+export type RepairStanding = { readonly version: string } & (
+  | { readonly state: 'repaired' }
+  | {
+      readonly state: 'being proven'
+      readonly runs: number
+      /** When it is proven if things go on like this, or null when that can never be. */
+      readonly provenAt: number | null
+    }
+  | { readonly state: 'proven'; readonly expected: number }
+  | { readonly state: 'back'; readonly expected: number; readonly came: number }
+)
+
+const fact = (name: FactName, text: string): Part => ({ is: 'fact', text, fact: name })
+
+const you = (text: string): Part => ({ is: 'you', text })
+
+const version = (text: string): Part => ({ is: 'version', text })
+
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** What is worked out can round to nothing, where something is known to be there. */
+const atLeastOne = (estimated: number): number => Math.max(1, Math.round(estimated))
+
+/** As in `a, b, and c`. */
+const listed = (sentences: readonly Wording[]): Wording =>
+  sentences.reduce((list, next, index) =>
+    index === sentences.length - 1 ? say`${list}, and ${next}` : say`${list}, ${next}`,
+  )
+
+const whatWentOn = ({ came, proven, failed }: Meanwhile): Wording => {
+  const happened = [
+    came > 0 && say`${fact('came', Count.of(came, 'problem'))} came`,
+    proven > 0 &&
+      say`${fact('proven', Count.of(proven, 'repair'))} ${proven === 1 ? 'was' : 'were'} proven`,
+    failed > 0 &&
+      say`${fact('failed', proven > 0 ? Count.inDigits(failed) : Count.of(failed, 'repair'))} did not hold`,
+  ].filter((sentence) => sentence !== false)
+
+  return happened.length === 0 ? say`no problem came` : listed(happened)
+}
+
+const headline = ({ needYou, goOn }: Meanwhile, silence: number): Wording => {
+  const quiet = silence >= SILENCE ? Clock.whole(silence) : null
+  const silent = quiet && say`no message came for ${Count.ofInWords(quiet.count, quiet.unit)}`
+  if (needYou === 0) {
+    return silent ? say`Nothing needs you, but ${silent}.` : say`Nothing needs you.`
+  }
+
+  const things = you(capital(Count.ofInWords(needYou, 'thing')))
+  const need = say`${things} ${needYou === 1 ? 'needs' : 'need'} you`
+  if (silent) return say`${need}, and ${silent}.`
+  return goOn > 0 ? say`${need}. The rest went on without you.` : say`${need}.`
+}
+
+const fromVersions = (versions: readonly string[], errors: number): Wording => {
+  const [one, other] = versions.map(version)
+  if (one === undefined) return say``
+  if (other === undefined) return errors === 1 ? say`, from ${one}` : say`, all from ${one}`
+
+  return versions.length === 2
+    ? say`, from ${one} and ${other}`
+    : say`, from ${fact('versions', Count.of(versions.length, 'version'))}`
+}
+
+const beingProven = (its: Part, runs: number, provenAt: number | null, clock: Clock): Wording => {
+  const none = say`No error came in ${fact('runs', Count.of(runs, 'run'))} of ${its}.`
+
+  return provenAt === null
+    ? say`${none} Too few came before to prove the repair.`
+    : say`${none} It is proven ${clock.toCome(provenAt)}, if none comes.`
+}
+
+const didNotHold = (its: Part, came: number, expected: number): Wording => {
+  const errors = fact('errors', Count.of(came, 'error'))
+  const failed = say`The repair in ${its} did not hold: ${errors} came after it`
+  if (expected === 0) return say`${failed}, sooner than expected without it.`
+
+  const asMany = fact('expected', Count.inDigits(expected))
+  return say`${failed}, where ${asMany} ${expected === 1 ? 'was' : 'were'} expected without it.`
+}
+
+/**
+ * The sentences of the first page. Reflex makes them from counts by these rules alone, so they are
+ * never eloquent, and never wrong about themselves: docs/specs/004-interface-design/agent-native.md.
+ */
+export const Handover = {
+  /** The first sentence, which says how many things need this person, and the line under it. */
+  opening: (
+    meanwhile: Meanwhile,
+    clock: Clock,
+  ): { readonly headline: Wording; readonly below: Wording } => {
+    const { lastMessage, since, needYou } = meanwhile
+    if (lastMessage === null) {
+      return {
+        headline: say`No message came yet.`,
+        below: say`The first one is counted here as soon as it comes.`,
+      }
+    }
+
+    const silence = clock.now - lastMessage
+    const wentOn = say`In ${Clock.span(clock.now - since)} ${whatWentOn(meanwhile)}.`
+    return {
+      headline: headline(meanwhile, silence),
+      below:
+        needYou === 0 && silence < SILENCE
+          ? say`${wentOn} The last message came ${clock.ago(lastMessage)}.`
+          : wentOn,
+    }
+  },
+
+  /** What a problem is called: what its known sentence means, or that nobody knows it yet. */
+  heading: (sentence: KnownSentence | null, step: string): Wording =>
+    sentence === null
+      ? say`An unknown error in the step "${step}".`
+      : say`${sentence.means ?? sentence.words}`,
+
+  /** How often it came, where, since when and from which versions. */
+  counted: ({ errors, projects, first, versions }: CountedProblem, clock: Clock): Wording => {
+    const many = fact('errors', Count.of(errors, 'error'))
+    const where =
+      projects === null
+        ? say``
+        : say` in ${fact('projects', `about ${Count.of(atLeastOne(projects), 'project')}`)}`
+
+    return say`${many}${where} since ${clock.moment(first)}${fromVersions(versions, errors)}.`
+  },
+
+  /** What happens when this person does nothing, which stands above the buttons. */
+  withoutYou: (thing: WaitsFor): Wording => {
+    if (thing.waitsFor === 'an answer') return say`The agent stands still.`
+    if (thing.waitsFor === 'trust') return say`The next one waits for you.`
+
+    const { errors, during } = thing
+    const rate = RATES.find(([, unit]) => (errors * unit) / during >= 1)
+    if (rate === undefined) return say`It waits.`
+
+    const [each, unit] = rate
+    const more = Math.round((errors * unit) / during)
+    const errorsMore = more === 1 ? '1 more error' : `${Count.inDigits(more)} more errors`
+    const come = more === 1 ? 'comes' : 'come'
+    return say`It waits, and ${fact('rate', `about ${errorsMore}`)} ${come} ${each}.`
+  },
+
+  /** Where a repair stands, by the errors that came after it, or did not. */
+  repair: (standing: RepairStanding, clock: Clock): Wording => {
+    const its = version(standing.version)
+    if (standing.state === 'repaired') return say`The repair is in ${its}, which did not run yet.`
+    if (standing.state === 'being proven') {
+      return beingProven(its, standing.runs, standing.provenAt, clock)
+    }
+
+    const expected = Math.round(standing.expected)
+    if (standing.state === 'back') return didNotHold(its, standing.came, expected)
+
+    const errors = fact('expected', Count.of(expected, 'error'))
+    return say`${errors} were expected after ${its}, and none came.`
+  },
+
+  /** Whether an agent has a task, and whether it is alive. */
+  inHand: (task: Task, clock: Clock): Wording => {
+    if (task.state !== 'in hand') return say`It waits for an agent.`
+
+    const { question, lastSign } = task
+    const chosen = question?.chosen
+    if (chosen === null) return say`An agent has it, and waits for an answer.`
+
+    const quiet = Task.quietFor(task, clock.now)
+    const long = quiet >= NO_SIGN ? Clock.whole(quiet) : null
+    if (long) return say`An agent has it, and gave no sign for ${Count.of(long.count, long.unit)}.`
+
+    return chosen !== undefined && chosen.at > lastSign
+      ? say`An agent has it, and got an answer ${clock.ago(chosen.at)}.`
+      : say`An agent has it, and gave a sign ${clock.ago(lastSign)}.`
+  },
+
+  /** The question that a kind of repair has earned. */
+  trust: (held: number): Wording => {
+    const repairs = fact('held', capital(Count.ofInWords(held, 'repair')))
+    return say`${repairs} of one kind held. May the next go without you?`
+  },
+} as const

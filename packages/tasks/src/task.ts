@@ -85,10 +85,13 @@ const isSame = (one: Question, other: Question): boolean =>
   JSON.stringify([one.words, one.choices, one.pick]) ===
   JSON.stringify([other.words, other.choices, other.pick])
 
-/** An hour without a sign, but for the time in which the agent waited for a person. */
-const isSilent = ({ lastSign, question }: InHand, now: number): boolean =>
-  (question === null || question.chosen !== null) &&
-  now - Math.max(lastSign, question?.chosen?.at ?? 0) >= HOUR_IN_MS
+/** For how long a sign of the agent is due: none is, for as long as it waits for a person. */
+const quietFor = ({ lastSign, question }: InHand, now: number): number =>
+  question !== null && question.chosen === null
+    ? 0
+    : now - Math.max(lastSign, question?.chosen?.at ?? 0)
+
+const isSilent = (task: InHand, now: number): boolean => quietFor(task, now) >= HOUR_IN_MS
 
 const handTo = (agent: string, { asks }: Asks, now: number): Outcome => ({
   task: { asks, state: 'in hand', agent, since: now, lastSign: now, question: null },
@@ -193,6 +196,8 @@ const isSameEnd = (task: Ended, act: Act): boolean => {
 
 /** A piece of work on the queue: docs/specs/008-tasks/tasks.md. */
 export const Task = {
+  quietFor,
+
   /** Puts a new task on the queue. */
   put: (asks: Task['asks'], now: number): Task => ({ asks, state: 'waiting', since: now }),
 

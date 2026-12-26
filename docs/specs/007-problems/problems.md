@@ -15,6 +15,8 @@
 - The product looks for its sentences in the error, and tells the first of its list that is in there.
   So the list goes by what explains most, for a log often begins with a line that does no harm (default).
 - What is sent is the sentence as it stands in the list, so that anybody can read what leaves a machine.
+- The list may say in plain words what it means, such as "Builds run out of disk while they pull an image.".
+  That is the heading of its problem; without it the known words are (default).
 - A sentence is found on any line, whatever stands around it, but never inside a longer word (default).
 
 ## Whose an error is
