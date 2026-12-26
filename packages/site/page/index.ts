@@ -118,7 +118,10 @@ export const tellReflex = <const Words extends SiteVocabulary>({
   const isOn = async (): Promise<boolean> => {
     const answer = await fetch(path)
     if (!answer.ok) throw new Error(`${path} answered ${answer.status}`)
-    return (await answer.text()) === 'on'
+    const said = await answer.text()
+    // A site may show a page of its own, with status 200, for an address that it does not know.
+    if (said !== 'on' && said !== 'off') throw new Error(`${path} said neither on nor off`)
+    return said === 'on'
   }
 
   /** A browser that keeps no cookie forgets the switch, so it is asked how that stands now. */
