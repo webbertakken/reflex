@@ -35,6 +35,8 @@ import { LogText } from './log-text.ts'
 import { Looked } from './looked.ts'
 import type { Noted } from './note.ts'
 import { PageQuestion } from './page-question.ts'
+import type { PerMinute } from './per-minute.ts'
+import { Stranger } from './stranger.ts'
 
 const KILOBYTE = 1024
 
@@ -79,6 +81,10 @@ export type Inside = {
   readonly atHome: boolean
   /** What the makers show to be let in. Without a key nobody is, but for at home. */
   readonly key: string | null
+  /** What a site shows that passes messages on. It may send as many as it has, and no more than that. */
+  readonly siteKey: string | null
+  /** Counts what comes without a key. */
+  readonly strangers: PerMinute
   readonly now: () => number
   /** The time zone of whoever reads, when they name none. */
   readonly zone: string
@@ -94,6 +100,9 @@ export type Inside = {
 
 /** A short and plain name, and what is asked for of the product that has it. */
 const ADDRESS = /^\/(?<name>[a-z][\da-z-]{0,39})(?:\/(?<within>.+))?$/
+
+/** How many requests one stranger may send: docs/specs/009-sending/messages.md. */
+const MOST_A_MINUTE = 60
 
 const PROBLEM = /^[1-9]\d{0,14}$/
 
@@ -178,6 +187,9 @@ const isFromElsewhere = (request: Request, url: URL): boolean => {
   return origin !== null && origin !== url.origin
 }
 
+const shows = async ({ headers }: Request, key: string | null): Promise<boolean> =>
+  key !== null && (await isSame(headers.get('authorization') ?? '', `Bearer ${key}`))
+
 const wantsHtml = (request: Request): boolean =>
   request.headers.get('accept')?.includes('text/html') === true
 
@@ -197,15 +209,33 @@ const whyOf = (error: unknown): string =>
 
 /** The way in to a Reflex, for products, for their makers and for agents. */
 export const Door = {
-  of: ({ atHome, key, now, zone, list, isListed, enlist, product, files, note }: Inside) => {
+  of: ({
+    atHome,
+    key,
+    siteKey,
+    strangers,
+    now,
+    zone,
+    list,
+    isListed,
+    enlist,
+    product,
+    files,
+    note,
+  }: Inside) => {
     const bounds = boundsOf(styleWith(files.paths))
 
     const listed = async (name: string): Promise<ProductInside | null> =>
       (await isListed(name)) ? product(name) : null
 
     const isMaker = async (request: Request): Promise<boolean> =>
-      atHome ||
-      (key !== null && (await isSame(request.headers.get('authorization') ?? '', `Bearer ${key}`)))
+      atHome || (await shows(request, key))
+
+    /** Says how many seconds a stranger has to wait, who sent too much within this minute. */
+    const waitOf = async (request: Request): Promise<number> => {
+      if ((await isMaker(request)) || (await shows(request, siteKey))) return 0
+      return strangers.timesOf(Stranger.of(request)) > MOST_A_MINUTE ? strangers.secondsLeft() : 0
+    }
 
     const tooLong = (most: number): Response => {
       note({ level: 'warn', what: 'more came than there may be' })
@@ -501,6 +531,13 @@ export const Door = {
       if (atHome && !OWN_NAMES.has(url.hostname)) {
         note({ level: 'warn', what: 'somebody asked by another name than its own' })
         return say(421, 'This Reflex is at home, and answers there alone.')
+      }
+      const wait = await waitOf(request)
+      if (wait > 0) {
+        note({ level: 'warn', what: 'a stranger sent more than there may be in a minute' })
+        return say(429, `This takes ${MOST_A_MINUTE} requests a minute without a key.`, {
+          'retry-after': `${wait}`,
+        })
       }
       if (request.method !== 'GET' && isFromElsewhere(request, url)) {
         note({ level: 'warn', what: 'a page of another site spoke for a product' })

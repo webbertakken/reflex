@@ -2,6 +2,10 @@ import { Door } from './door.ts'
 import type { Env } from './env.ts'
 import { pageFiles } from './files.ts'
 import { note } from './note.ts'
+import { PerMinute } from './per-minute.ts'
+
+/** What strangers sent within this minute. */
+const strangers = PerMinute.count(Date.now)
 
 export { Product } from './product.ts'
 export { Products } from './products.ts'
@@ -22,6 +26,8 @@ export default {
     const door = Door.of({
       atHome: env.AT_HOME === 'yes',
       key: env.REFLEX_KEY || null,
+      siteKey: env.REFLEX_SITE_KEY || null,
+      strangers,
       now: Date.now,
       zone: env.AT_HOME === 'yes' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
       list: () => listIn(env).all(),

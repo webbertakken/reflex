@@ -61,6 +61,19 @@ A visit to a site that ran into an error:
   It never repeats what stood there, and neither does the log of Reflex.
 - A browser is refused that posts from another site's page, for a site passes its messages on by itself (default).
 
+## How much is taken
+
+- Anybody can send a hosted Reflex a message, so it takes 60 requests a minute from one address (default).
+  That goes for all that comes without a key, also for a wrong one, so nobody can try many keys.
+- The next one is refused, with status 429 and the seconds until it takes more.
+  What it told is lost, for a sender tells nothing twice.
+- An address of the newer kind, IPv6, is known by its first half, for somebody has all addresses with that half.
+- The addresses are kept in memory alone, and forgotten when the minute is over.
+- A site passes its visitors' messages on from few addresses.
+  So it shows a key of its own, which lets it send as many as it has, and opens nothing else (default).
+  The site itself sees to it that no visitor sends too many.
+- A Reflex at home takes all that comes.
+
 ## What is left of it
 
 - Reflex adds a message to its counts in one go and forgets it.

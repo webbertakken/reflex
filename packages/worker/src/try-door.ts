@@ -4,6 +4,7 @@ import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
 import { Door, type Inside, type PageFiles, type ProductInside } from './door.ts'
 import type { Noted } from './note.ts'
+import { PerMinute } from './per-minute.ts'
 
 // A door with products in memory behind it, for the tests of the door.
 
@@ -43,7 +44,7 @@ export const productOn = (sql: Sql, atHome: boolean): ProductInside => {
   }
 }
 
-type Setting = Partial<Pick<Inside, 'atHome' | 'key'>> & {
+type Setting = Partial<Pick<Inside, 'atHome' | 'key' | 'siteKey'>> & {
   readonly broken?: Partial<ProductInside>
   /** Gives each product its database. */
   readonly database?: () => Sql
@@ -52,15 +53,19 @@ type Setting = Partial<Pick<Inside, 'atHome' | 'key'>> & {
 export const open = ({
   atHome = false,
   key = 'a key',
+  siteKey = null,
   broken = {},
   database = memory,
 }: Setting = {}) => {
   const products = new Map<string, ProductInside>()
   const names: string[] = []
   const logged: Noted[] = []
+  const clock = { now }
   const door = Door.of({
     atHome,
     key,
+    siteKey,
+    strangers: PerMinute.count(() => clock.now),
     product: (name) => {
       const known = products.get(name) ?? { ...productOn(database(), atHome), ...broken }
       products.set(name, known)
@@ -90,5 +95,5 @@ export const open = ({
   const put = (body: unknown, headers: HeadersInit = { authorization: `Bearer ${key}` }) =>
     ask('/harbour', { method: 'PUT', body: JSON.stringify(body), headers })
 
-  return { door, ask, post, put, logged, names, products }
+  return { door, ask, post, put, logged, names, products, clock }
 }

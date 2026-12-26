@@ -153,4 +153,24 @@ describe('a hosted Reflex', () => {
     expect(reflex.said()).toContain('logs has to go to a Reflex at home')
     expect(reflex.said()).not.toContain('a word of a user')
   })
+
+  it('takes so much a minute from a stranger, all of a site, and fills no log', async () => {
+    const [data, folder] = [await Reflex.newFolder(), await Reflex.newFolder()]
+    await Reflex.toldIn(folder, { REFLEX_KEY: 'a key', REFLEX_SITE_KEY: 'a site' })
+    const reflex = await start(data, folder)
+    const site = { authorization: 'Bearer a site' }
+
+    // The minute may end halfway, and then it takes as many again.
+    const statuses = { stranger: new Set<number>(), site: new Set<number>() }
+    for (let nth = 0; nth < 150; nth++) {
+      const [ofStranger] = await reflex.ask('POST', '/nowhere', { body: visit })
+      const [ofSite] = await reflex.ask('POST', '/nowhere', { body: visit, headers: site })
+      statuses.stranger.add(ofStranger)
+      statuses.site.add(ofSite)
+    }
+    await reflex.stop()
+
+    expect(statuses).toEqual({ stranger: new Set([404, 429]), site: new Set([404]) })
+    expect(reflex.said().split('\n').length).toBeLessThan(60)
+  })
 })
