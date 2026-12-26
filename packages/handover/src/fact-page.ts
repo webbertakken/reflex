@@ -1,8 +1,9 @@
-import { FactAt, type FactNow } from '@reflex/ledger'
+import { FactAt, type ByCause, type FactNow } from '@reflex/ledger'
 import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
+import { Count } from './count.ts'
 import { Fact } from './fact.ts'
-import { capital, Handover } from './handover.ts'
+import { capital, Handover, listed } from './handover.ts'
 import { InHand, type Said } from './in-hand.ts'
 import { Times } from './times.ts'
 import { Why } from './why.ts'
@@ -32,6 +33,34 @@ const choicesOf = ({ why }: FactNow, now: number): readonly Choice[] => {
   return back === null ? [] : [back]
 }
 
+const BY = { person: 'a person', pipeline: 'a pipeline', agent: 'an agent' } as const
+
+/** Who did it, as in `2 times by a person, and 1 time by an agent`. */
+const doneBy = (by: ByCause): Wording =>
+  listed(
+    (['person', 'pipeline', 'agent'] as const)
+      .filter((cause) => by[cause] > 0)
+      .map((cause) => say`${Count.of(by[cause], 'time')} by ${BY[cause]}`),
+  )
+
+const aboutOf = (now: FactNow, clock: Clock): Wording => {
+  if (now.about !== null) return Handover.heading(now.about.sentence, now.about.step)
+
+  const { fact, value } = now
+  const within = Times.within(fact, clock.now)
+  if ('event' in fact) {
+    const its = `"${fact.event.join(' ')}"`
+    if (value === 0) return say`${its} did not happen ${within}.`
+    return now.by === null
+      ? say`${its} happened ${within}.`
+      : say`${its} happened ${within}: ${doneBy(now.by)}.`
+  }
+  const by = fact.way === undefined ? '' : `by ${fact.way} `
+  return fact.name === 'folders'
+    ? say`The folders that it was run on ${by}${within}.`
+    : say`Who used it ${by}${within}.`
+}
+
 const ofWhy = (now: FactNow, clock: Clock) => {
   const { why } = now
   if (why === null) return {}
@@ -53,10 +82,7 @@ export const FactPage = {
       address: `${product}/${FactAt.address(fact)}`,
       ...('problem' in fact ? { number: fact.problem } : {}),
       says: say`${capital(Fact.says(fact, value, users))}`,
-      about:
-        now.about === null
-          ? say`Who used it ${Times.within(now.fact, clock.now)}.`
-          : Handover.heading(now.about.sentence, now.about.step),
+      about: aboutOf(now, clock),
       how: Fact.how(fact.name),
       ...ofWhy(now, clock),
       choices: asking?.choices ?? choicesOf(now, clock.now),

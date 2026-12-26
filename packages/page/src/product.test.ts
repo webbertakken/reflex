@@ -35,6 +35,8 @@ const columnsOf = (html: string, kind: string) =>
     ),
   ].map(([, x, y, width, height]) => [x, y, width, height].join(' '))
 
+const namesIn = (side: string) => [...side.matchAll(/<h2 id="([^"]*)"/g)].map(([, id]) => id)
+
 // pages.md, "The page of a product"
 describe('the page of a product', () => {
   const days = [{ period: { day: 20_787 }, by: 9, fresh: 3, cameBack: 0.7, threeMonths: null }]
@@ -128,6 +130,40 @@ describe('the page of a product', () => {
     expect(html).toContain('<div class="side" id="usage">')
     // Nobody was away here, so no hours are marked as such.
     expect(html).not.toContain('class="away"')
+  })
+
+  it('has what happened and the ways in, each number with an address of its own', () => {
+    const month = { month: november }
+    const whole = {
+      ...wholeOf({ users: 'projects' }, { months }),
+      ways: { ...month, ways: [{ way: 'by hand', projects: 40, before: 30, folders: 20 }] },
+      events: {
+        periods: [month, { month: november - 1 }],
+        all: 2,
+        first: [{ event: ['build', 'end', 'badly'] as const, counts: [1200, 9] }],
+      },
+    }
+    const page = ProductPage.of('harbour', whole, clock)
+    const html = htmlOf(page)
+    const [, left = '', right = ''] =
+      /id="usage">\s*<div>([^]*?<\/section>)\s*<\/div>\s*<div>([^]*?<\/section>)\s*<\/div>/.exec(
+        html,
+      ) ?? []
+
+    expect(missingIn(PageText.ofProduct(page), html)).toEqual([])
+    for (const at of [
+      '2026-11/used/by%20hand',
+      '2026-10/used/by%20hand',
+      '2026-11/folders/by%20hand',
+      '2026-11/happened/build/end/badly',
+      '2026-10/happened/build/end/badly',
+    ])
+      expect(html).toContain(`<a class="fact" href="/harbour/${at}">`)
+    expect(html).toContain('<p class="more">1 other event happened less often.</p>')
+    expect([namesIn(left), namesIn(right)]).toEqual([
+      ['by-the-month', 'projects-by-way-in'],
+      ['what-happened'],
+    ])
   })
 
   it('is where the first page leads for what that has no room for', () => {

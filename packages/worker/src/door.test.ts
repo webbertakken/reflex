@@ -160,6 +160,15 @@ describe('a hosted Reflex', () => {
     expect(logged).toEqual([{ level: 'warn', what: 'the key was wrong, or there was none' }])
   })
 
+  it('opens with the whole key alone, however much of it another one has', async () => {
+    const { put } = open()
+    const tries = Array.from({ length: 200 }, (_, nth) =>
+      put(vocabulary, { authorization: `Bearer a key${nth}` }),
+    )
+
+    for (const [status] of await Promise.all(tries)) expect(status).toBe(401)
+  })
+
   it('opens to nobody for as long as it has no key', async () => {
     const { put } = open({ key: null })
 

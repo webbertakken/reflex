@@ -85,9 +85,12 @@ export const Users = {
       },
     } as const satisfies Record<Counted, (period: Period) => Used>
 
-    /** Null for what was not seen whole, or is not over: that would only tell too little. */
+    /** What was not seen whole, or is not over, would only tell too little. */
+    const isWhole = (period: Period, now: number): boolean => wasSeen(period) && isOver(period, now)
+
+    /** Null for what is not whole. */
     const used = (period: Period, counted: Counted, now: number): Used | null => {
-      if (!wasSeen(period) || !isOver(period, now)) return null
+      if (!isWhole(period, now)) return null
 
       const { by, fresh, cameBack, threeMonths } = count[counted](period)
       const wasSeenBefore = wasSeen(Period.before(period))
@@ -112,15 +115,15 @@ export const Users = {
     }
 
     return {
+      isWhole,
       used,
 
       overTime: (counted: Counted, now: number): UsedOverTime => {
-        const today = Day.of(new Date(now))
-        const [month, week, day] = [Day.month(today) - 1, Day.week(today) - 1, today - 1]
+        const { month, week, day } = Period.overBefore(Day.of(new Date(now)))
         return {
-          months: last({ month }, MOST.months, counted, now),
-          weeks: last({ week }, MOST.weeks, counted, now),
-          days: last({ day }, MOST.days, counted, now),
+          months: last(month, MOST.months, counted, now),
+          weeks: last(week, MOST.weeks, counted, now),
+          days: last(day, MOST.days, counted, now),
         }
       },
     }

@@ -12,6 +12,14 @@ describe('the address of a fact', () => {
     ['2026-11/three-months', { month, name: 'three-months' }],
     ['2026-W48/new', { week: 2969, name: 'new' }],
     ['2026-11-30/used', { day: 20_787, name: 'used' }],
+    ['2026-11/folders', { month, name: 'folders' }],
+    ['2026-11/folders/terminal', { month, name: 'folders', way: 'terminal' }],
+    ['2026-11/used/by%20hand', { month, name: 'used', way: 'by hand' }],
+    ['2026-11/happened/page/close', { month, name: 'happened', event: ['page', 'close'] }],
+    [
+      '2026-W48/happened/build/end/a%2Fb%3F',
+      { week: 2969, name: 'happened', event: ['build', 'end', 'a/b?'] },
+    ],
   ] as const)('reads %s, and is written the same', (address, fact) => {
     expect(FactAt.read(address)).toEqual(fact)
     expect(FactAt.address(fact)).toBe(address)
@@ -30,6 +38,17 @@ describe('the address of a fact', () => {
     '2026-11-31/used',
     '2026-W54/used',
     '2026-W48/three-months',
+    '2026-W48/folders',
+    '2026-W48/used/terminal',
+    '2026-11/new/terminal',
+    '2026-11/used/',
+    '2026-11/used/terminal/more',
+    '2026-11/used/%E0%A4%A',
+    '2026-11/happened',
+    '2026-11/happened/build',
+    '2026-11/happened/build/end/badly/more',
+    '51/happened/build/end',
+    '51/errors/more',
     '2026-11-30/three-months',
     'used',
     '/errors',

@@ -12,6 +12,13 @@ export type CameBy = {
   readonly folders: number | null
 }
 
+/** The same of the last whole month, with the projects of the one before it. */
+export type WaysLately = {
+  readonly month: number
+  /** All ways in together stand first. */
+  readonly ways: readonly (CameBy & { readonly before: number | null })[]
+}
+
 /** Stands for all ways in together, which no way in is called. */
 const ALL = ''
 

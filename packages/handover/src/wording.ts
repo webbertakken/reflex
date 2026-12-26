@@ -10,7 +10,13 @@ export type Part =
   | { readonly is: 'version'; readonly text: string }
   /** A product, whose page has more of the same part. */
   | { readonly is: 'product'; readonly text: string; readonly part: PartName }
-  | { readonly is: 'fact'; readonly text: string; readonly fact: FactName }
+  | {
+      readonly is: 'fact'
+      readonly text: string
+      readonly fact: FactName
+      /** What its address ends in, where that is more than its name. */
+      readonly at?: string
+    }
 
 /**
  * A sentence that is made once, for the page, for its text and to be read aloud, so that no reader

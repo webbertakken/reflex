@@ -112,6 +112,8 @@ export const wholeOf = (
   news: { ...quiet, ...news },
   onlyCounted: { all: onlyCounted.length, first: onlyCounted },
   usedOverTime: { months: [], weeks: [], days: [], ...used },
+  ways: null,
+  events: { periods: [], all: 0, first: [] },
 })
 
 export const inHand = (question?: Question): Task => {
@@ -173,7 +175,7 @@ export const whys = {
   ]),
 }
 
-type Told = Pick<FactNow, 'users' | 'value' | 'isCounted' | 'why'> & {
+type Told = Pick<FactNow, 'users' | 'value' | 'isCounted' | 'by' | 'why'> & {
   readonly about: AboutProblem
 }
 
@@ -185,6 +187,7 @@ export const factNow = (fact: FactAt, more: Partial<Told> = {}): FactNow => {
     users: 'projects',
     value: 188,
     isCounted: true,
+    by: null,
     why: null,
     ...more,
   } as const

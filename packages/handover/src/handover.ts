@@ -85,7 +85,7 @@ export const capital = (text: string): string => text.charAt(0).toUpperCase() + 
 const atLeastOne = (estimated: number): number => Math.max(1, Math.round(estimated))
 
 /** As in `a, b, and c`. */
-const listed = (sentences: readonly Wording[]): Wording =>
+export const listed = (sentences: readonly Wording[]): Wording =>
   sentences.reduce((list, next, index) =>
     index === sentences.length - 1 ? say`${list}, and ${next}` : say`${list}, ${next}`,
   )

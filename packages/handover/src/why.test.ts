@@ -25,6 +25,13 @@ describe('a why', () => {
       'Why about 9 projects for the first time in the week of 23 November?',
     ],
     [{ day: 20_787, name: 'used' }, 9, 'Why about 9 projects on 30 November?'],
+    [{ month, name: 'used', way: 'terminal' }, 9, 'Why about 9 projects by terminal in November?'],
+    [{ month, name: 'folders' }, 1.2, 'Why about 1 folder in November?'],
+    [
+      { month, name: 'happened', event: ['build', 'end', 'badly'] },
+      30,
+      'Why did "build end badly" happen 30 times in November?',
+    ],
     [{ day: 20_787 - 366, name: 'used' }, 9, 'Why about 9 projects on 29 November 2025?'],
     [
       { month, name: 'three-months' },

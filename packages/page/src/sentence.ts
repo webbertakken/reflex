@@ -29,7 +29,7 @@ const inHtml = (part: WordingPart, whose: Whose): Html | string => {
   if (whose === null) return html`<b>${part.text}</b>`
 
   return Fact.hasAddress(part.fact)
-    ? html`<a class="fact" href="${whose}/${part.fact}">${part.text}</a>`
+    ? html`<a class="fact" href="${whose}/${part.at ?? part.fact}">${part.text}</a>`
     : html`<button type="button" class="fact" popovertarget="${howOf(part.fact)}">
         ${part.text}
       </button>`
