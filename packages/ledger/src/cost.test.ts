@@ -23,7 +23,7 @@ const open = () => {
   return (message: object, now: number): number => {
     const before = changed()
     const run = { place: 'machine', version: '1.0.4', by: 'pipeline', runs: 1 }
-    expect(ledger.kept()?.take(JSON.stringify({ ...run, ...message }), now)).toEqual({
+    expect(ledger.kept()?.take(JSON.stringify({ ...run, ...message }), now)).toMatchObject({
       counted: true,
     })
     return changed() - before

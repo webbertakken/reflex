@@ -26,7 +26,7 @@ const open = (sql = memory()) => {
   return {
     ...kept,
     tell: (message: object, moment: string) => {
-      expect(kept.take(JSON.stringify({ ...visit, ...message }), at(moment))).toEqual({
+      expect(kept.take(JSON.stringify({ ...visit, ...message }), at(moment))).toMatchObject({
         counted: true,
       })
     },
@@ -242,6 +242,10 @@ describe('after 30 days', () => {
   it('is told when the next has to go, so that nothing stays for want of a message', () => {
     const ledger = open()
     expect(ledger.sweep(at(begun))).toBeNull()
+    expect(ledger.take(JSON.stringify({ ...visit, errors: [gone] }), at(begun))).toEqual({
+      counted: true,
+      toForget: true,
+    })
 
     ledger.tell({ errors: [gone] }, begun)
     ledger.tell(on({ safari: '26.1' }), '2026-11-25T10:00')
