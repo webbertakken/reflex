@@ -28,16 +28,14 @@ import {
 } from '@reflex/ledger'
 import { PageHtml, styleWith, type Setting } from '@reflex/page'
 import type { Reading } from '@reflex/reading'
+import { sentText, type Noted, type Strangers } from '@reflex/strangers'
 import type { ActOfAgent, Task } from '@reflex/tasks'
 import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
 import { LogText } from './log-text.ts'
 import { Looked } from './looked.ts'
-import type { Noted } from './note.ts'
 import { PageQuestion } from './page-question.ts'
-import type { PerMinute } from './per-minute.ts'
 import { ReaderZone } from './reader-zone.ts'
-import { Stranger } from './stranger.ts'
 
 const KILOBYTE = 1024
 
@@ -85,7 +83,7 @@ export type Inside = {
   /** What a site shows that passes messages on. It may send as many as it has, and no more than that. */
   readonly siteKey: string | null
   /** Counts what comes without a key. */
-  readonly strangers: PerMinute
+  readonly strangers: Strangers
   readonly now: () => number
   /** The time zone of whoever reads, when they name none. */
   readonly zone: string
@@ -101,9 +99,6 @@ export type Inside = {
 
 /** A short and plain name, and what is asked for of the product that has it. */
 const ADDRESS = /^\/(?<name>[a-z][\da-z-]{0,39})(?:\/(?<within>.+))?$/
-
-/** How many requests one stranger may send: docs/specs/009-sending/messages.md. */
-const MOST_A_MINUTE = 60
 
 const PROBLEM = /^[1-9]\d{0,14}$/
 
@@ -160,19 +155,6 @@ const noProduct = (): Response => say(404, 'There is no such product here.')
 
 const nothingChanged = ({ refused }: Refused): Response => say(409, `Nothing changed: ${refused}.`)
 
-/** The words of a request, or null when there are too many: what it says of its own size is not believed. */
-const wordsOf = async ({ body }: Request, most: number): Promise<string | null> => {
-  const decoder = new TextDecoder()
-  let [words, size] = ['', 0]
-
-  for await (const bytes of body ?? []) {
-    size += bytes.length
-    if (size > most) return null
-    words += decoder.decode(bytes, { stream: true })
-  }
-  return words + decoder.decode()
-}
-
 const digestOf = async (text: string): Promise<Uint8Array> =>
   new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
 
@@ -205,6 +187,9 @@ const cameFrom = (request: Request, url: URL): string => {
   return `${ADDRESS.test(from.pathname) ? from.pathname : '/'}${from.search}`
 }
 
+/** Cloudflare writes the IP address down, and so does a proxy before any other `workerd`. */
+const addressOf = ({ headers }: Request): string => headers.get('cf-connecting-ip') ?? ''
+
 const whyOf = (error: unknown): string =>
   error instanceof Error ? `${error.stack}` : String(error)
 
@@ -235,7 +220,7 @@ export const Door = {
     /** Says how many seconds a stranger has to wait, who sent too much within this minute. */
     const waitOf = async (request: Request): Promise<number> => {
       if ((await isMaker(request)) || (await shows(request, siteKey))) return 0
-      return strangers.timesOf(Stranger.of(request)) > MOST_A_MINUTE ? strangers.secondsLeft() : 0
+      return strangers.waitOf(addressOf(request))
     }
 
     const tooLong = (most: number): Response => {
@@ -245,7 +230,7 @@ export const Door = {
 
     const message = async (name: string, request: Request): Promise<Response> => {
       const most = atHome ? MOST_WITH_LOGS : MOST
-      const words = await wordsOf(request, most)
+      const words = await sentText(request, most)
       if (words === null) return tooLong(most)
 
       const outcome = await (await listed(name))?.take(words)
@@ -273,7 +258,7 @@ export const Door = {
     const vocabulary = async (name: string, request: Request): Promise<Response> => {
       if (!(await isMaker(request))) return keyless()
 
-      const words = await wordsOf(request, MOST_OF_A_VOCABULARY)
+      const words = await sentText(request, MOST_OF_A_VOCABULARY)
       if (words === null) return tooLong(MOST_OF_A_VOCABULARY)
 
       const outcome = await product(name).publish(words)
@@ -408,7 +393,7 @@ export const Door = {
     ): Promise<Response> => {
       if (!(await isMaker(request))) return keyless()
 
-      const words = await wordsOf(request, MOST_OF_A_DECISION)
+      const words = await sentText(request, MOST_OF_A_DECISION)
       if (words === null) return tooLong(MOST_OF_A_DECISION)
 
       const question = Decision.read(about, words)
@@ -436,7 +421,7 @@ export const Door = {
 
       const about = aboutTask(within)
       if (about === null) return nothingHere()
-      const words = await wordsOf(request, MOST_OF_AN_ACT)
+      const words = await sentText(request, MOST_OF_AN_ACT)
       if (words === null) return tooLong(MOST_OF_AN_ACT)
 
       const reading = AgentAct.read(words)
@@ -536,7 +521,7 @@ export const Door = {
       const wait = await waitOf(request)
       if (wait > 0) {
         note({ level: 'warn', what: 'a stranger sent more than there may be in a minute' })
-        return say(429, `This takes ${MOST_A_MINUTE} requests a minute without a key.`, {
+        return say(429, `This takes ${strangers.mostAMinute} requests a minute without a key.`, {
           'retry-after': `${wait}`,
         })
       }
