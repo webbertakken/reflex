@@ -1,4 +1,5 @@
 import type { FactName } from './fact.ts'
+import type { PartName } from './parts.ts'
 
 /** A part of a sentence: plain words, or words that are more than that. */
 export type Part =
@@ -7,6 +8,8 @@ export type Part =
   | { readonly is: 'you'; readonly text: string }
   /** What must be copied to the letter. */
   | { readonly is: 'version'; readonly text: string }
+  /** A product, whose page has more of the same part. */
+  | { readonly is: 'product'; readonly text: string; readonly part: PartName }
   | { readonly is: 'fact'; readonly text: string; readonly fact: FactName }
 
 /**

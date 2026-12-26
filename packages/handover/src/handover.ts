@@ -4,6 +4,7 @@ import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import type { FactName } from './fact.ts'
 import { Often } from './often.ts'
+import type { HowMany, PartName } from './parts.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
 const HOUR = 3_600_000
@@ -15,6 +16,14 @@ const SILENCE = HOUR
 
 /** Without a sign for so long, the page says that an agent gave none. */
 const NO_SIGN = HOUR / 6
+
+/** What the things of a part do that it has no room for. */
+const MORE = {
+  Decide: { one: 'needs you', many: 'need you' },
+  Check: { one: 'needs you', many: 'need you' },
+  Look: { one: 'goes on without you', many: 'go on without you' },
+  'Only counted': { one: 'is only counted', many: 'are only counted' },
+} as const satisfies { readonly [name in PartName]: object }
 
 /** What went on since a person last looked. */
 export type Meanwhile = {
@@ -93,6 +102,14 @@ const whatWentOn = ({ came, proven, failed }: Meanwhile): Wording => {
   return happened.length === 0 ? say`no problem came` : listed(happened)
 }
 
+const needsOf = (needYou: number): Wording => {
+  const things = you(capital(Count.ofInWords(needYou, 'thing')))
+  return say`${things} ${needYou === 1 ? 'needs' : 'need'} you`
+}
+
+const moreOf = (part: PartName, count: number): string =>
+  `${Count.inDigits(count)} more ${count === 1 ? MORE[part].one : MORE[part].many}`
+
 const headline = ({ needYou, goOn }: Meanwhile, silence: number): Wording => {
   const quiet = silence >= SILENCE ? Clock.whole(silence) : null
   const silent = quiet && say`no message came for ${Count.ofInWords(quiet.count, quiet.unit)}`
@@ -100,8 +117,7 @@ const headline = ({ needYou, goOn }: Meanwhile, silence: number): Wording => {
     return silent ? say`Nothing needs you, but ${silent}.` : say`Nothing needs you.`
   }
 
-  const things = you(capital(Count.ofInWords(needYou, 'thing')))
-  const need = say`${things} ${needYou === 1 ? 'needs' : 'need'} you`
+  const need = needsOf(needYou)
   if (silent) return say`${need}, and ${silent}.`
   return goOn > 0 ? say`${need}. The rest went on without you.` : say`${need}.`
 }
@@ -258,6 +274,7 @@ export const Handover = {
 
   needsYou: say`It waits for you.`,
   onlyCounted: say`Somebody chose to only count it.`,
+  madeByItsUser: say`It is an error of its user.`,
   ofItsUser: say`It is an error of its user, so nobody here is asked to repair it.`,
 
   /** What a task tells of itself that no person put on the queue. */
@@ -276,10 +293,22 @@ export const Handover = {
   silent: (product: string): Wording =>
     say`${capital(product)} did not answer, so nothing of it is counted here.`,
 
-  /** How many things there are besides those that are shown. */
-  more: (count: number, needYou: boolean): Wording => {
-    const more = `${Count.inDigits(count)} more`
-    if (needYou) return say`${more} ${count === 1 ? 'needs' : 'need'} you.`
-    return say`${more} ${count === 1 ? 'goes' : 'go'} on without you.`
+  /** How many things of one product need a person. */
+  needs: (count: number): Wording => say`${needsOf(count)}.`,
+
+  /** How many things a part has besides those that it shows. */
+  more: (part: PartName, count: number): Wording => say`${moreOf(part, count)}.`,
+
+  /** The same, with the products that they are of, each of which has a page with more of them. */
+  moreAt: (part: PartName, left: readonly HowMany[]): Wording => {
+    const more = moreOf(
+      part,
+      left.reduce((sum, { count }) => sum + count, 0),
+    )
+    const each = left.map(({ product, count }) => {
+      const at = say`at ${{ is: 'product', text: product, part }}`
+      return left.length === 1 ? at : say`${Count.inDigits(count)} ${at}`
+    })
+    return say`${more}${left.length === 1 ? ' ' : ': '}${listed(each)}.`
   },
 } as const

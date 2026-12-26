@@ -127,12 +127,34 @@ describe('what stands beside the things', () => {
   })
 
   it.each([
-    [1, true, '1 more needs you.'],
-    [2, true, '2 more need you.'],
-    [1, false, '1 more goes on without you.'],
-    [1200, false, '1,200 more go on without you.'],
-  ])('says how many more there are: %i, %s', (count, needYou, told) => {
-    expect(text(Handover.more(count, needYou))).toBe(told)
+    ['Decide', 1, '1 more needs you.'],
+    ['Decide', 2, '2 more need you.'],
+    ['Check', 1, '1 more needs you.'],
+    ['Check', 2, '2 more need you.'],
+    ['Look', 1, '1 more goes on without you.'],
+    ['Look', 1200, '1,200 more go on without you.'],
+    ['Only counted', 1, '1 more is only counted.'],
+    ['Only counted', 2, '2 more are only counted.'],
+  ] as const)('says how many more there are: %s, %i', (part, count, told) => {
+    expect(text(Handover.more(part, count))).toBe(told)
+  })
+
+  it('says at which products the others are', () => {
+    const [harbour, tram, ferry] = [
+      { product: 'harbour', count: 1 },
+      { product: 'tram', count: 2 },
+      { product: 'ferry', count: 1200 },
+    ]
+
+    expect(text(Handover.moreAt('Check', [harbour]))).toBe('1 more needs you at harbour.')
+    expect(text(Handover.moreAt('Look', [harbour, tram, ferry]))).toBe(
+      '1,203 more go on without you: 1 at harbour, 2 at tram, and 1,200 at ferry.',
+    )
+    expect(Handover.moreAt('Decide', [harbour])).toContainEqual({
+      is: 'product',
+      text: 'harbour',
+      part: 'Decide',
+    })
   })
 })
 

@@ -200,3 +200,43 @@ describe('the problems that a page tells of', () => {
     expect(ledger.news(start, now, 10).problems.new.first[0]?.rate).toEqual(rate)
   })
 })
+
+// docs/specs/004-interface-design/pages.md, "The page of a product"
+describe('the problems of a product on its own page', () => {
+  it('are told apart from those that nobody is asked to repair', () => {
+    const ledger = open()
+    ledger.visit(start, [{ step: '/page/1', words: 'not your file: [file]' }])
+    ledger.visit(start, [gone(2), gone(3), gone(4)])
+    ledger.visit(start + HOUR, [gone(3)])
+    ledger.decide(2, 'only count', start)
+    ledger.decide(3, 'only count', start)
+    ledger.decide(4, 'repair', start)
+
+    const { news, onlyCounted } = ledger.product(start + DAY, 2)
+
+    expect(news.problems.waiting).toMatchObject({ all: 1, first: [{ number: 4 }] })
+    expect(news.problems.new).toEqual({ all: 0, first: [] })
+    expect(onlyCounted).toMatchObject({ all: 3, first: [{ number: 3 }, { number: 1 }] })
+  })
+
+  it('go once no error of theirs came for 30 days', () => {
+    const ledger = open()
+    ledger.visit(start, [gone(1), { step: '/page/2', words: 'not your file: [file]' }])
+    ledger.decide(1, 'only count', start)
+
+    expect(ledger.product(start + 29 * DAY, 9).onlyCounted.all).toBe(2)
+    expect(ledger.product(start + 31 * DAY, 9).onlyCounted.all).toBe(0)
+  })
+
+  it('are told as proven for 30 days', () => {
+    const ledger = open()
+    for (let nth = 0; nth < 5; nth++) ledger.visit(start + nth, [gone(1)])
+    ledger.repair(1, '1.0.1', start + HOUR)
+    for (let nth = 0; nth < 60; nth++) ledger.visit(start + HOUR + nth, [], '1.0.1')
+    ledger.settle(start + 2 * HOUR)
+
+    const provenAfter = (days: number) =>
+      ledger.product(start + 2 * HOUR + days * DAY, 9).news.problems.proven.all
+    expect([provenAfter(29), provenAfter(31)]).toEqual([1, 0])
+  })
+})

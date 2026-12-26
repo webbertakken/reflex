@@ -26,17 +26,17 @@ export type ProblemState =
 
 export type ProblemInNews = ProblemNow & { readonly rate: Rate; readonly hours: Hours }
 
+export type ProblemsInState = {
+  readonly all: number
+  /** Those that cost the most by waiting; or, of the proven ones, those proven last. */
+  readonly first: readonly ProblemInNews[]
+}
+
 /** What a product has to tell to somebody who was away since a moment. */
 export type News = Happened & {
   readonly users: Vocabulary['users']
   readonly lastMessage: number | null
-  readonly problems: {
-    readonly [state in ProblemState]: {
-      readonly all: number
-      /** Those that cost the most by waiting; or, of the proven ones, those proven last. */
-      readonly first: readonly ProblemInNews[]
-    }
-  }
+  readonly problems: { readonly [state in ProblemState]: ProblemsInState }
   /** What was asked at its facts and is still open, or was answered since then. */
   readonly whys: { readonly [state in WhyState]: WhyInState }
   /** The kinds of repair that ask whether the next may go without a person. */
@@ -47,9 +47,11 @@ export type News = Happened & {
 
 /** What the page of a product tells. */
 export type ProductWhole = {
-  readonly users: Vocabulary['users']
-  readonly lastMessage: number | null
-  readonly used: UsedOverTime
+  /** Of the last 30 days. */
+  readonly news: News
+  /** What nobody is asked to repair: a person chose so, or it is an error of its user. */
+  readonly onlyCounted: ProblemsInState
+  readonly usedOverTime: UsedOverTime
 }
 
 /** All that is known of one problem. */
@@ -63,7 +65,7 @@ export type ProblemWhole = {
 
 type Candidate = {
   readonly number: number
-  readonly state: ProblemState | null
+  readonly state: ProblemState | 'only counted' | null
   readonly rate: Rate
   readonly proven: number | null
 }
@@ -80,6 +82,8 @@ const stateOf = (kept: TaskKept | null, isAlive: boolean): ProblemState | null =
   return task.state === 'waiting' ? 'waiting' : 'repaired'
 }
 
+const MONTH = 30 * 86_400_000
+
 const costOf = ({ rate: { errors, during } }: Candidate): number => errors / during
 
 export const News = {
@@ -88,25 +92,27 @@ export const News = {
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
 
-    /** Every problem that is not only counted, and was not proven before this moment. */
+    /** Every problem that was not proven before this moment. */
     const candidates = (since: number, now: number): Candidate[] =>
       sql
         .run(
           `WITH ${Rates.COUNTED}
-          SELECT number, words, first, in_a_day, in_a_month, tasks.*
+          SELECT number, words, first, only_counted, in_a_day, in_a_month, tasks.*
           FROM problems JOIN counted ON counted.problem = number
           LEFT JOIN tasks ON tasks.id = (SELECT max(id) FROM tasks
             WHERE tasks.problem = number AND task ->> 'state' <> 'taken back')
-          WHERE only_counted IS NULL AND (proven IS NULL OR failed IS NOT NULL OR proven >= ?3)`,
+          WHERE proven IS NULL OR failed IS NOT NULL OR proven >= ?3`,
           ...Rates.moments(now),
           since,
         )
-        .filter((row) => Problem.isMadeBy(sentenceOf(Column.text(row, 'words'))))
         .map((row) => {
           const kept = row['id'] === null ? null : taskIn(row)
+          const isAlive = Column.number(row, 'in_a_month') > 0
+          const isForRepair =
+            row['only_counted'] === null && Problem.isMadeBy(sentenceOf(Column.text(row, 'words')))
           return {
             number: Column.number(row, 'number'),
-            state: stateOf(kept, Column.number(row, 'in_a_month') > 0),
+            state: isForRepair ? stateOf(kept, isAlive) : isAlive ? 'only counted' : null,
             rate: Rates.in(row, Column.number(row, 'first'), now),
             proven: kept?.proven ?? null,
           }
@@ -118,13 +124,58 @@ export const News = {
       hours: hours.of(problem, problem.task, now),
     })
 
+    /** The problems by their state, each with the first of them. */
+    const standings = (since: number, now: number, most: number) => {
+      const byState = Map.groupBy(candidates(since, now), ({ state }) => state)
+      return (state: Candidate['state']): ProblemsInState => {
+        const all = byState.get(state) ?? []
+        const inOrder = all.toSorted(
+          (one, other) =>
+            Number(other.proven) - Number(one.proven) ||
+            costOf(other) - costOf(one) ||
+            one.number - other.number,
+        )
+        return {
+          all: all.length,
+          first: inOrder.slice(0, most).map(({ number, rate }) => inNews(get(number), rate, now)),
+        }
+      }
+    }
+
+    const newsOf = (
+      standing: ReturnType<typeof standings>,
+      since: number,
+      now: number,
+      most: number,
+    ): News => ({
+      users: vocabulary.users,
+      lastMessage: Runs.in(sql).lastMessage(),
+      ...happened(since),
+      problems: {
+        new: standing('new'),
+        asking: standing('asking'),
+        back: standing('back'),
+        proven: standing('proven'),
+        repaired: standing('repaired'),
+        'in hand': standing('in hand'),
+        waiting: standing('waiting'),
+      },
+      whys: whys.since(since, most),
+      trusts: trusts(),
+      used: used({ month: Day.month(Day.of(new Date(now))) - 1 }, vocabulary.users, now),
+    })
+
     return {
-      /** All that the page of a product tells. */
-      product: (now: number): ProductWhole => ({
-        users: vocabulary.users,
-        lastMessage: Runs.in(sql).lastMessage(),
-        used: overTime(vocabulary.users, now),
-      }),
+      /** All that the page of a product tells, with at most so many problems in each state. */
+      product: (now: number, most: number): ProductWhole => {
+        const since = now - MONTH
+        const standing = standings(since, now, most)
+        return {
+          news: newsOf(standing, since, now, most),
+          onlyCounted: standing('only counted'),
+          usedOverTime: overTime(vocabulary.users, now),
+        }
+      },
 
       /** All that the page of a problem tells, or null when there is no such problem. */
       whole: (number: number, now: number): ProblemWhole | null => {
@@ -139,40 +190,8 @@ export const News = {
         )
       },
 
-      of: (since: number, now: number, most: number): News => {
-        const byState = Map.groupBy(candidates(since, now), ({ state }) => state)
-        const standing = (state: ProblemState) => {
-          const all = byState.get(state) ?? []
-          const inOrder = all.toSorted(
-            (one, other) =>
-              Number(other.proven) - Number(one.proven) ||
-              costOf(other) - costOf(one) ||
-              one.number - other.number,
-          )
-          return {
-            all: all.length,
-            first: inOrder.slice(0, most).map(({ number, rate }) => inNews(get(number), rate, now)),
-          }
-        }
-
-        return {
-          users: vocabulary.users,
-          lastMessage: Runs.in(sql).lastMessage(),
-          ...happened(since),
-          problems: {
-            new: standing('new'),
-            asking: standing('asking'),
-            back: standing('back'),
-            proven: standing('proven'),
-            repaired: standing('repaired'),
-            'in hand': standing('in hand'),
-            waiting: standing('waiting'),
-          },
-          whys: whys.since(since, most),
-          trusts: trusts(),
-          used: used({ month: Day.month(Day.of(new Date(now))) - 1 }, vocabulary.users, now),
-        }
-      },
+      of: (since: number, now: number, most: number): News =>
+        newsOf(standings(since, now, most), since, now, most),
     }
   },
 } as const

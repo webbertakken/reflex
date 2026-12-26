@@ -14,6 +14,9 @@ export const withBlanks = (words: string): Html =>
         : html`<span class="blank"><span class="vh">blank, </span>${part.slice(1, -1)}</span>`,
     )}`
 
+/** What a part of a page is called in an address, as in `only-counted`. */
+export const idOf = (name: string): string => name.replaceAll(' ', '-').toLowerCase()
+
 /** Where the facts of a sentence are, as in `/harbour/51`. Null when none of them can be pressed. */
 type Whose = string | null
 
@@ -21,6 +24,8 @@ const inHtml = (part: WordingPart, whose: Whose): Html | string => {
   if (part.is === 'you') return html`<span class="you">${part.text}</span>`
   if (part.is === 'version') return html`<code>${part.text}</code>`
   if (part.is === 'words') return withBlanks(part.text)
+  if (part.is === 'product')
+    return html`<a href="/${part.text}#${idOf(part.part)}">${part.text}</a>`
   if (whose === null) return html`<b>${part.text}</b>`
 
   return Fact.hasAddress(part.fact)

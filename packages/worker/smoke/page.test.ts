@@ -114,6 +114,32 @@ describe('the page in a browser', () => {
     await page.getByRole('heading', { name: 'Why 3 errors?' }).waitFor()
   })
 
+  // pages.md, "The page of a product"
+  it('lets somebody go through all that a product asks on its own page', async () => {
+    const { page, faults } = await open()
+    await page.getByRole('link', { name: 'harbour', exact: true }).click()
+    await page.getByRole('link', { name: 'Three things need you.' }).click()
+    expect(new URL(page.url()).hash).toBe('#decide')
+    expect(await openThings(page)).toEqual([])
+
+    // The first press opens a thing, for nobody chooses what they did not read.
+    await page.keyboard.press('j')
+    await page.keyboard.press('2')
+    expect(await openThings(page)).toEqual(['harbour-1'])
+    await page.keyboard.press('2')
+    await page.getByRole('link', { name: 'Two things need you.' }).waitFor()
+    expect(await openThings(page)).toEqual(['harbour-2'])
+
+    await page.reload()
+    const counted = page.getByRole('region', { name: 'Only counted' })
+    expect(await counted.getByRole('heading', { level: 3 }).allTextContents()).toEqual([
+      'Downloads run out of disk while they unpack.',
+    ])
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([])
+    expect(faults).toEqual([])
+  })
+
   // pages.md, "The page of a problem"
   it('lets somebody decide on the page of a problem, and tells what was done', async () => {
     const { page, faults } = await open()

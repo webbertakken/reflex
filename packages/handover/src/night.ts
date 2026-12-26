@@ -5,6 +5,7 @@ import type {
   News,
   ProblemInNews,
   ProblemState,
+  ProductWhole,
   WhyInNews,
 } from '@reflex/ledger'
 import { Task, type Act, type Question } from '@reflex/tasks'
@@ -100,6 +101,17 @@ export const answer = (
     },
     ...news,
   },
+})
+
+/** All that a product tells on its own page, of which most is nothing. */
+export const wholeOf = (
+  news: Partial<News>,
+  used: Partial<ProductWhole['usedOverTime']> = {},
+  onlyCounted: readonly ProblemInNews[] = [],
+): ProductWhole => ({
+  news: { ...quiet, ...news },
+  onlyCounted: { all: onlyCounted.length, first: onlyCounted },
+  usedOverTime: { months: [], weeks: [], days: [], ...used },
 })
 
 export const inHand = (question?: Question): Task => {

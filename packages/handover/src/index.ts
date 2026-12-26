@@ -8,7 +8,8 @@ export {
   type RepairStanding,
   type WaitsFor,
 } from './handover.ts'
-export { FirstPage, type Answer, type Part } from './first-page.ts'
+export { FirstPage, type Answer } from './first-page.ts'
+export type { Part, PartName } from './parts.ts'
 export { PageText } from './page-text.ts'
 export type { Mark, Thing } from './thing.ts'
 export type { Usage } from './usage.ts'

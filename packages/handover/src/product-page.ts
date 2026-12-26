@@ -1,15 +1,19 @@
 import { Period } from '@reflex/counting'
-import type { ProductWhole, UsedIn } from '@reflex/ledger'
+import type { News, ProductWhole, UsedIn } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { Fact } from './fact.ts'
-import { capital, fact } from './handover.ts'
+import { capital, fact, Handover } from './handover.ts'
+import { Parts, type Part } from './parts.ts'
 import { Times } from './times.ts'
 import { usageIn } from './usage.ts'
 import { say, type Wording } from './wording.ts'
 
 /** So many of the last months stand in the chart. */
 const IN_THE_CHART = 4
+
+/** How many things each part shows: docs/specs/004-interface-design/pages.md, "The page of a product". */
+const MOST = { Decide: 12, Check: 6, Look: 12 } as const
 
 /** Who used it in one kind of time, the newest first. */
 export type UsageTable = {
@@ -44,13 +48,17 @@ export type ProductPage = {
   readonly product: string
   readonly says: Wording
   readonly below: Wording
+  /** How many of its things need a person, or null when none does. */
+  readonly needs: Wording | null
+  /** What needs a person, what goes on without one, and what is only counted. */
+  readonly parts: readonly Part[]
   /** Those that have something in them. */
   readonly tables: readonly UsageTable[]
   /** The oldest first. Empty while one month alone would have nothing to be compared with. */
   readonly chart: readonly MonthColumn[]
 }
 
-type Who = ProductWhole['users']
+type Who = News['users']
 
 const ONE = { projects: 'project', visitors: 'visitor', visits: 'visit' } as const
 
@@ -116,8 +124,11 @@ const columnOf = (used: UsedIn, before: UsedIn | undefined, who: Who, now: numbe
 }
 
 export const ProductPage = {
-  of: (product: string, { users, used, lastMessage }: ProductWhole, clock: Clock): ProductPage => {
-    const { months, weeks, days } = used
+  of: (product: string, whole: ProductWhole, clock: Clock): ProductPage => {
+    const { news, onlyCounted } = whole
+    const { users, lastMessage } = news
+    const { months, weeks, days } = whole.usedOverTime
+    const { parts, needYou } = Parts.of([{ product, news }], { most: MOST, isAlone: true }, clock)
     const inChart = months.slice(0, IN_THE_CHART)
     return {
       product,
@@ -126,6 +137,8 @@ export const ProductPage = {
         lastMessage === null
           ? say`No message came yet.`
           : say`The last message came ${clock.ago(lastMessage)}.`,
+      needs: needYou === 0 ? null : Handover.needs(needYou),
+      parts: [...parts, ...Parts.onlyCounted(product, onlyCounted, clock)],
       tables: [
         ...tableOf('By the month', months, users, clock.now),
         ...tableOf('By the week', weeks, users, clock.now),

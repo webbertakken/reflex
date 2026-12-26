@@ -1,6 +1,6 @@
-import type { ProductWhole, UsedIn } from '@reflex/ledger'
+import type { News, ProductWhole, UsedIn } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
-import { clock, now } from './night.ts'
+import { answer, clock, problem, wholeOf } from './night.ts'
 import { PageText } from './page-text.ts'
 import { ProductPage } from './product-page.ts'
 import { Wording } from './wording.ts'
@@ -16,17 +16,8 @@ const month = (nth: number, used: Partial<UsedIn> = {}): UsedIn => ({
   ...used,
 })
 
-const pageOf = (used: Partial<ProductWhole['used']> = {}, about: Partial<ProductWhole> = {}) =>
-  ProductPage.of(
-    'tram',
-    {
-      users: 'visitors',
-      lastMessage: now - 2000,
-      used: { months: [], weeks: [], days: [], ...used },
-      ...about,
-    },
-    clock,
-  )
+const pageOf = (used: Partial<ProductWhole['usedOverTime']> = {}, news: Partial<News> = {}) =>
+  ProductPage.of('tram', wholeOf({ users: 'visitors', ...news }, used), clock)
 const saysOf = (page: ProductPage) => Wording.text(page.says)
 
 // docs/specs/004-interface-design/pages.md, "The page of a product"
@@ -98,6 +89,66 @@ describe('the page of a product', () => {
   })
 })
 
+const many = (first: number) => ({
+  all: 20,
+  first: Array.from({ length: 12 }, (_, nth) => problem(first + nth)),
+})
+
+describe('the problems on the page of a product', () => {
+  const its = { words: 'not your file: [file]', owner: 'user' } as const
+  const { news } = answer('tram', { back: [problem(41)], waiting: [problem(7)], new: [problem(9)] })
+  const counted = [problem(3, { sentence: its, errors: 1 }), problem(5, { onlyCounted: true })]
+  const page = ProductPage.of('tram', wholeOf(news ?? {}, {}, counted), clock)
+
+  it('stand in the parts of the first page, and what is only counted after them', () => {
+    expect(
+      page.parts.map(({ name, things }) => [name, ...things.map(({ number }) => number)]),
+    ).toEqual([
+      ['Decide', 9],
+      ['Check', 41],
+      ['Look', 7],
+      ['Only counted', 3, 5],
+    ])
+  })
+
+  it('are in its text, with how many of them need a person', () => {
+    const text = PageText.ofProduct(page)
+
+    expect(text).toContain('- The last message came 2 seconds ago.\n- Two things need you.\n')
+    expect(text).toContain('## Decide\n\n- tram/9: Downloads run out of disk while they unpack.\n')
+    expect(text).toContain(`## Only counted
+
+- tram/3, only counted: not your file: [file]
+  - stands: 1 error since 03:12, from 1.0.4. It is an error of its user.
+- tram/5, only counted: Downloads run out of disk while they unpack.
+  - stands: 188 errors since 03:12, all from 1.0.4. Somebody chose to only count it.
+`)
+  })
+
+  it('are more than on the first page, and what has no room is counted without a name', () => {
+    const { problems } = wholeOf({}).news
+    const crowd = {
+      ...wholeOf({ problems: { ...problems, new: many(1), back: many(21), waiting: many(41) } }),
+      onlyCounted: many(61),
+    }
+    const { needs, parts } = ProductPage.of('tram', crowd, clock)
+
+    expect(Wording.text(needs ?? [])).toBe('40 things need you.')
+    expect(parts.map(({ things, more }) => [things.length, Wording.text(more ?? [])])).toEqual([
+      [12, '8 more need you.'],
+      [6, '14 more need you.'],
+      [12, '8 more go on without you.'],
+      [12, '8 more are only counted.'],
+    ])
+  })
+
+  it('say nothing when there are none', () => {
+    const { needs, parts } = pageOf()
+
+    expect([needs, parts]).toEqual([null, []])
+  })
+})
+
 // docs/specs/004-interface-design/parts.md, "The months"
 describe('the months of a product', () => {
   it('stand beside each other, the last four of them and the oldest first', () => {
@@ -114,6 +165,16 @@ describe('the months of a product', () => {
     })
     // Nothing leads to the first of them, though there was one before it.
     expect(chart[0]?.again).toBeNull()
+  })
+
+  it('are no chart until there are two, and draw no way back that nobody knows', () => {
+    const lengths = [1, 2].map(
+      (length) => pageOf({ months: [month(0), month(1)].slice(0, length) }).chart.length,
+    )
+    const { chart } = pageOf({ months: [month(0, { cameBack: null }), month(1)] })
+
+    expect(lengths).toEqual([0, 2])
+    expect(chart[1]?.again).toBeNull()
   })
 
   it('are read aloud in a sentence each', () => {

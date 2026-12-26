@@ -135,8 +135,8 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     /** How many projects and folders each way in brought in a month. */
     waysIn: (month: number): CameBy[] => projects.byWay(month),
 
-    /** All that the page of the product tells. */
-    product: (now: number): ProductWhole => news.product(now),
+    /** All that the page of the product tells, with at most so many problems in each state. */
+    product: (now: number, most: number): ProductWhole => news.product(now, most),
 
     /** Who used the product in this time, or null when that was not seen whole. */
     used: (period: Period, now: number): Used | null => users.used(period, vocabulary.users, now),
