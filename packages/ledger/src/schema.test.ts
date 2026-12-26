@@ -77,6 +77,7 @@ describe('the tables of an older Reflex', () => {
 
     expect(open(sql).updated()).toEqual({ from: 1, to: 4 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
+    expect(open(sql).updated()).toBeNull()
   })
 
   it('lose nothing of what they hold', () => {
