@@ -24,9 +24,39 @@ const suspicion = (chance: number, share: number) => chance / (chance + (1 - cha
 
 const full = Tally.of(8, [1, 2, 3, 4, 5, 6, 7, 8])
 
+describe('Tally.of', () => {
+  // Fixed for good: it is kept like this, and a month is compared with the next one for years.
+  it('is one bit for each place, and folds the numbers onto its places', () => {
+    expect(Tally.of(16, [1, 2, 16])).toEqual(new Uint8Array([0b0000_0011, 0b1000_0000]))
+    expect(Tally.of(16, [17, 16_384])).toEqual(Tally.of(16, [1, 16]))
+    expect(Tally.of(16_384, [])).toHaveLength(2048)
+  })
+})
+
+describe('Tally.add', () => {
+  it('takes the place of a number', () => {
+    expect(Tally.add(Tally.of(1024, [7]), 1031)).toEqual(Tally.of(1024, [7]))
+    expect(Tally.add(Tally.of(1024, [7]), 900)).toEqual(Tally.of(1024, [7, 900]))
+    expect(Tally.add(Tally.of(1024, [7]), 8)).toEqual(Tally.of(1024, [7, 8]))
+  })
+
+  it('gives the same tally back when the place is taken, so that nothing has to be written', () => {
+    const tally = Tally.of(1024, [7])
+
+    expect(Tally.add(tally, 1031)).toBe(tally)
+  })
+
+  it('leaves the tally that it was given as it is', () => {
+    const tally = Tally.of(1024, [7])
+    Tally.add(tally, 900)
+
+    expect(tally).toEqual(Tally.of(1024, [7]))
+  })
+})
+
 describe('Tally.projects', () => {
   it('counts nobody in an empty tally', () => {
-    expect(Tally.projects(Tally.of(1024, []))).toBeCloseTo(0)
+    expect(Tally.projects(Tally.of(1024, []))).toBe(0)
   })
 
   it('counts a project once, however often it is seen', () => {
@@ -115,7 +145,16 @@ describe('Tally.placesFor', () => {
     expect(Tally.placesFor(projects)).toBe(places)
   })
 
-  // counting.md, "A small crowd"
+  // counting.md, "A small crowd": the count of one month sets the places of the next.
+  it('follows the crowd of the month before', () => {
+    expect(Tally.placesAfter(month(0, 1000, 8192))).toBe(2048)
+    expect(Tally.placesAfter(month(0, 1000, 512))).toBe(2048)
+  })
+
+  it('makes far more room after a month that was full', () => {
+    expect(Tally.placesAfter(full)).toBe(32)
+  })
+
   it('leaves a suspicion a suspicion, from the third project on', () => {
     const crowds = Array.from({ length: 11_000 }, (_, index) => index + 3)
 
