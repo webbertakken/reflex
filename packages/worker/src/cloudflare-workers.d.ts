@@ -11,7 +11,12 @@ declare module 'cloudflare:workers' {
         exec(
           statement: string,
           ...values: readonly (Kept | Uint8Array)[]
-        ): { toArray(): { readonly [column: string]: Kept }[] }
+        ): {
+          toArray(): { readonly [column: string]: Kept }[]
+          /** How many rows it read and wrote, those of an index included: that is what is paid for. */
+          readonly rowsRead: number
+          readonly rowsWritten: number
+        }
       }
       /** Does all of this work or, when it throws, nothing of it. */
       transactionSync<Result>(work: () => Result): Result

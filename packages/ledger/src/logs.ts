@@ -122,7 +122,8 @@ export const Logs = {
           ? []
           : [[`${number} >= ? AND at >= ?`, firstNumberOf(since), since] as const]),
         ...(until === null ? [] : [['at < ?', until] as const]),
-        ...(level === 'warn' || level === 'error' ? [[IS_GRAVE] as const] : []),
+        // An index is used only for what is asked in its own words.
+        ...(level === 'error' ? [[IS_GRAVE] as const] : []),
         [atLeast(level)],
         ...(from === null ? [] : [['source = ?', from] as const]),
         // The index takes _ and % for any letter, so each line it finds is looked at once more.

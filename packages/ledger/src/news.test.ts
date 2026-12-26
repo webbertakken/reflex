@@ -126,18 +126,26 @@ describe('the problems that a page tells of', () => {
 
   it('are told as proven to whoever was away since, the last one first', () => {
     const ledger = open()
-    const prove = (number: number, now: number) => {
-      for (let nth = 0; nth < 5; nth++) ledger.visit(now + nth, [gone(number)])
-      ledger.repair(number, `1.0.${number}`, now + HOUR)
-      for (let nth = 0; nth < 60; nth++) ledger.visit(now + HOUR + nth, [], `1.0.${number}`)
-      ledger.settle(now + 2 * HOUR)
+    const prove = (number: number, visits: number, now: number) => {
+      ledger.repair(number, `1.0.${number}`, now)
+      for (let nth = 0; nth < visits; nth++) ledger.visit(now + nth, [], `1.0.${number}`)
+      ledger.settle(now + HOUR)
     }
-    prove(1, start)
-    prove(2, start + DAY)
+    for (let nth = 0; nth < 5; nth++) ledger.visit(start + nth, [gone(1)])
+    for (let nth = 0; nth < 5; nth++) ledger.visit(start + DAY + nth, [gone(2)])
+    prove(2, 60, start + DAY + HOUR)
+    prove(1, 200, start + 2 * DAY)
 
-    expect(ledger.numbers(start, start + 2 * DAY)).toEqual({ proven: [2, 1] })
-    expect(ledger.numbers(start + DAY, start + 2 * DAY)).toEqual({ proven: [2] })
-    expect(ledger.numbers(start + 2 * DAY, start + 2 * DAY)).toEqual({})
+    expect(ledger.numbers(start, start + 3 * DAY)).toEqual({ proven: [1, 2] })
+    expect(ledger.numbers(start + 2 * DAY, start + 3 * DAY)).toEqual({ proven: [1] })
+    expect(ledger.numbers(start + 3 * DAY, start + 3 * DAY)).toEqual({})
+  })
+
+  it('stand in the order in which they came when they cost the same', () => {
+    const ledger = open()
+    ledger.visit(start, [gone(3), gone(1), gone(2)])
+
+    expect(ledger.numbers(start, start + DAY)).toEqual({ new: [1, 2, 3] })
   })
 
   it('are none of its users, and none that is forgotten', () => {
@@ -175,6 +183,7 @@ describe('the problems that a page tells of', () => {
     ['one that came once', [20 * DAY], { errors: 0, during: 20 * DAY }],
     ['the last day, when there were some', [0, 39 * DAY + HOUR], { errors: 1, during: DAY }],
     ['the last 30 days, when there were none', [0, 20 * DAY], { errors: 1, during: 30 * DAY }],
+    ['a last day that began with it', [39 * DAY, 39.5 * DAY], { errors: 1, during: DAY }],
     ['all its time, when it is younger', [39.5 * DAY, 39.75 * DAY], { errors: 1, during: DAY / 2 }],
     // Ten errors in a second say nothing of the hours to come.
     [
