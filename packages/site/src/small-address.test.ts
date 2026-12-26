@@ -222,6 +222,12 @@ describe('the switch', () => {
     expect(answer.headers.get('set-cookie')).toContain('reflex=off; Max-Age=34560000')
   })
 
+  it('is asked anew each time, so no answer is kept', async () => {
+    const { headers } = await tram().ask({ method: 'GET' })
+
+    expect(headers.get('cache-control')).toBe('no-store')
+  })
+
   it('makes a visitor new when it is turned on again', async () => {
     const { ask, said, cookie } = tram()
     await ask({ method: 'PUT', told: 'off' })
