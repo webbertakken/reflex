@@ -8,13 +8,13 @@ How a website comes to tell Reflex something: see what breaks today, choose the 
 2. Find out who catches an error before the window hears of it, in the source of its framework.
    - A boundary of React keeps what breaks while a page is drawn.
    - Docusaurus keeps three kinds to itself: in `@theme/Error`, in `@theme/Loading`, and in one line of its console.
-3. List what a visitor can do there, and which decision each count would change.
-   Leave out what changes none.
-4. Offer the makers a few lists of events to choose from, one of them with visits and errors alone.
+3. Write its vocabulary, as [a site](set-up-telemetry.md#a-site) says: its pages are enough to begin with.
+4. List what a visitor can do there, and which decision each count would change.
+   Leave out what changes none, and offer the makers the rest to choose from.
 5. Choose the steps: a page of its own where the makers wrote it by hand, the folder where a list wrote it.
-6. Write the vocabulary in one file of the site, with a test that fails when a page or a tool is not in it.
-7. Write the known sentences in this order: its own, its framework's, those of the browsers.
-   On a built site React says a number instead of a sentence, such as `Minified React error #418`.
+6. Let the build make the list of pages, so that nobody has to remember it.
+   Docusaurus has it in `@generated/routes` for the page, and in the `postBuild` of a plugin for Reflex.
+7. Write the site's own sentences, with a blank for each word of somebody else.
 8. Ask who stands before the site: `curl -I` shows it, and there may be two.
    Only the last one before the function writes a header that nobody can make up.
    - Vercel writes `x-real-ip`.
@@ -34,6 +34,8 @@ How a website comes to tell Reflex something: see what breaks today, choose the 
 
 ## Gotchas
 
+- A page that says it saw what the vocabulary at Reflex does not have loses all that it told with it.
+  So make both lists from one source, and open every page once in step 14.
 - A function on Vercel is not packed: a file that it imports needs its ending, as in `./address.js`.
 - What a program types before a page has come to life is lost, so wait for that before believing that nothing was told.
 - A page that is linked to is loaded ahead, so block its pieces before the page with the link opens.
