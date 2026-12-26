@@ -6,11 +6,15 @@
 - At a terminal it asks once and remembers the answer; until then it sends nothing.
 - Where there is no pipeline and nobody to ask, it sends nothing (default).
 
+- In a browser nobody is asked, because nobody is told apart: [visitors](../006-counting/visitors.md).
+- On a machine that holds secrets nobody is asked, because nothing leaves it.
+
 ## The switch
 
 - One switch turns everything off, counts and errors alike.
 - It is `REFLEX_TELEMETRY=0` in the environment, or `--no-telemetry` on a command.
 - `DO_NOT_TRACK=1` turns it off as well (default).
+- On a site it stands where the site says what it counts (default).
 
 ## What is said
 

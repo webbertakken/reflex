@@ -8,3 +8,6 @@ Follow the references below only as needed; never upfront.
 - ./0004-an-error-carries-known-words-only.md - when more of a log, a stack or a path would leave a machine
 - ./0005-a-project-is-a-shared-number.md - when a project would get an identifier, or the count must be more exact
 - ./0006-one-worker-everywhere.md - when hosting, a container, a database or a feature of Cloudflare comes up
+- ./0007-a-browser-counts-itself.md - when a visitor or a visit would get a number, or a cookie comes up
+- ./0008-a-reflex-reads-others.md - when one page must show products of more than one Reflex
+- ./0009-errors-that-do-not-come-prove-a-repair.md - when asking whether a repair worked, or who may say so

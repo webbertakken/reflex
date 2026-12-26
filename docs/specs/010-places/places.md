@@ -15,12 +15,12 @@ A product that runs in several places follows the rules of each: a web app has a
 
 ## What the place decides
 
-| Place                        | Who is asked                             | How its users are counted                                 |
-| ---------------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| Somebody's machine           | a pipeline sends, a person is asked once | by [shared number](../006-counting/counting.md)           |
-| Somebody's browser           | open                                     | it says whether a visit is its first this month (default) |
-| A server of the makers       | nobody: it is their own                  | not at all (default)                                      |
-| A machine that holds secrets | open                                     | not at all: it is the only one (default)                  |
+| Place                        | Who is asked                             | How its users are counted                       |
+| ---------------------------- | ---------------------------------------- | ----------------------------------------------- |
+| Somebody's machine           | a pipeline sends, a person is asked once | by [shared number](../006-counting/counting.md) |
+| Somebody's browser           | nobody, for nobody is told apart         | [it counts itself](../006-counting/visitors.md) |
+| A server of the makers       | nobody: it is their own                  | not at all (default)                            |
+| A machine that holds secrets | nobody: it has a Reflex of its own       | not at all: it is the only one (default)        |
 
 ## What an error needs from its place
 
@@ -31,4 +31,5 @@ A product that runs in several places follows the rules of each: a web app has a
 ## What the subject decides
 
 - For some products the use alone tells something about a person, such as the website of a medical practice.
-- What such a product may tell is open.
+- Such a product counts its visits as a whole: no page, and no returning visitor.
+- Its errors name the page that broke, and never a visit.

@@ -32,6 +32,7 @@ We use anonymous telemetry, opt-out in pipelines and asked first at your termina
 - [Scope](docs/specs/002-project-scope/scope.md): what it does, and what it never does.
 - [Counting](docs/specs/006-counting/counting.md): how it counts projects without knowing which they are.
 - [Places](docs/specs/010-places/places.md): what is the same for every product, and what depends on where it runs.
+- [Agent-native](docs/specs/004-interface-design/agent-native.md): what a page is for when agents do the repairing.
 - [Glossary](GLOSSARY.md): its words, such as project, problem and task.
 
 ## Work on it

@@ -1,6 +1,7 @@
 # Counting
 
 Reflex counts the projects that use a product, for good, without knowing which projects they are.
+The visitors of a site are counted in another way: [visitors](visitors.md).
 The measurements behind this page are in [the research](../../research/anonymity.md).
 
 ## The shared number
@@ -46,6 +47,13 @@ The measurements behind this page are in [the research](../../research/anonymity
 - A project is onboarded in a month when it was not seen in the month before (default).
 - It is offboarded in the first month in which it is no longer seen (default).
 - Both follow from how full three tallies are: that of the month before, that of this month, and the two together.
+
+## Months in a row
+
+- Two months together tell how many projects stayed, and three tell how many came three months in a row.
+- Both follow from the tallies alone, however many months are compared, and no project is known again.
+- With 1,000 projects both are off by less than 2 %, with 200 by less than 4 %:
+  [the measurements](../../research/returning-visitors.md#three-months-in-a-row-for-projects).
 
 ## The address of a message
 

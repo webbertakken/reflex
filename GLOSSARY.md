@@ -53,6 +53,19 @@ How a product came to run, such as through an action, in a pipeline or at a term
 A product names its own; a project may have several, and is still one project.
 _Avoid_: channel, source
 
+**Visitor**:
+A browser that visits a site; one person with two browsers is two visitors.
+_Avoid_: user, session
+
+**New**, **returning**, **regained**:
+What a visitor is in a day, a week or a month.
+Never here before; here in the one just before as well; or here before, but not in the one just before.
+_Avoid_: retained, resurrected
+
+**Three months in a row**:
+What a visitor or a project has come when it was seen in this month and in each of the two before it.
+_Avoid_: loyal, active
+
 **Folder**:
 A place in a project that the product is run on, such as one package of several.
 Folders are counted beside projects.
@@ -90,6 +103,14 @@ _Avoid_: author, blame
 The one cause behind errors that say the same, however many they are.
 _Avoid_: issue, incident
 
+**Proven**:
+What a repair is once three errors were to be expected from its version, and none came.
+_Avoid_: verified, closed
+
+**Reaction time**:
+How long it took from the first error of a problem until the version came out that was proven.
+_Avoid_: time to resolution, MTTR
+
 **Solved in**:
 The version of a product that holds the repair of a problem.
 _Avoid_: closed, fixed
@@ -97,9 +118,18 @@ _Avoid_: closed, fixed
 ### What is done about it
 
 **Task**:
-A piece of work on the queue, such as the repair of a problem.
+A piece of work on the queue: the repair of a problem, or finding out why.
 One agent takes it, does it elsewhere and says how it ended.
 _Avoid_: job, ticket
+
+**Settled**, **open**:
+How something is known: settled is counted, proven or decided; open is said, expected or waiting.
+On a page the one is solid and the other hollow.
+_Avoid_: verified, pending
+
+**Said**:
+What a person or an agent stated and Reflex did not count.
+_Avoid_: claimed, reported
 
 **Queue**:
 Where tasks wait until an agent takes them.
