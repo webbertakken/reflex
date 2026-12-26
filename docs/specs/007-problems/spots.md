@@ -20,7 +20,8 @@ A source map tells which line of the makers that was.
 - They reach Reflex before the version comes out, as its vocabulary does.
   One that comes later explains what is told from then on.
 - A source map holds the source code itself as well.
-  The tool takes that out before anything leaves the machine, and Reflex drops it from a map that still has it (default).
+  The tool takes that out before anything leaves the machine.
+  Reflex drops it from a map that still has it (default).
 - One map has at most 8 MB, without the source code (default).
 - A site need not show its source maps to anybody else.
 
@@ -43,4 +44,4 @@ A source map tells which line of the makers that was.
 ## How long it is kept
 
 - The maps of a version go 30 days after its last message, as its errors do (default).
-- The spots of a problem stay with the problem, as what it ran on does.
+- A spot of a problem goes 30 days after the last error there, as what it ran on does.

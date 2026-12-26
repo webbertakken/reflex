@@ -5,7 +5,8 @@ How the pages of a site tell Reflex something, without ever talking to it.
 ## The small address
 
 - It is one address on the site's own host, `/reflex` (default), which the site's own server answers.
-- The site calls one function there, with a request and the IP address that it came from, and answers with what it gives.
+- The site calls one function there, with a request and the IP address that it came from.
+  It answers with what that gives.
   `packages/site` holds it: `SmallAddress`.
 - The function reads and writes the standard `Request` and `Response`, so it runs on any server that knows those.
 - The IP address is for counting how much one sender sends, and goes nowhere else.

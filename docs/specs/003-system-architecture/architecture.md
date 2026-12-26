@@ -52,6 +52,8 @@
 | tallies                  | way in and month                       | for good                              |
 | errors                   | problem, version and hour              | 30 days, and after that only how many |
 | what they ran on         | problem, and platform with its version | until 30 days after the last          |
+| where they arose         | problem, and line of the makers' code  | until 30 days after the last          |
+| source maps, no code     | version and packed file                | until 30 days after its last message  |
 | problems and tasks       | with all that was done to them         | for good                              |
 | log lines, at home       | line                                   | 30 days                               |
 
@@ -76,7 +78,8 @@
 - It shows Reflex the key of a site.
   It takes no more from one address than [Reflex does](../009-sending/messages.md#how-much-is-taken).
 - So Reflex never sees where a visitor is, and a page talks to nobody but its own site.
-- It is one function that runs on any server, called from the site's own code (default): [a site](../009-sending/site.md).
+- It is one function that runs on any server, called from the site's own code (default):
+  [a site](../009-sending/site.md).
 
 ## Linked
 
