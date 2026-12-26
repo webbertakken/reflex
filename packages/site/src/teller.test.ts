@@ -1,0 +1,286 @@
+import { describe, expect, it } from 'vitest'
+import { Teller, type InPage, type SiteVocabulary } from './teller.ts'
+
+const vocabulary = {
+  users: 'visitors',
+  events: { page: { open: ['timetable', 'ticket'] }, ticket: { buy: [] } },
+  steps: ['/', '/timetable', '/timetable/night', '/tickets/'],
+  platforms: ['safari'],
+  sentences: [
+    { words: "can't load [file]", owner: 'product' },
+    { words: 'no seat is left', owner: 'user' },
+  ],
+} as const satisfies SiteVocabulary
+
+const onlyVisits = { ...vocabulary, users: 'visits' } as const
+
+const SAFARI =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Version/26.1 Mobile/15E148 Safari/604.1'
+
+/** A page of a tram company in a tab, and all that it sent. */
+const open = <const Words extends SiteVocabulary>(
+  words: Words,
+  { remembers = null, ...page }: Partial<InPage> & { readonly remembers?: string | null } = {},
+) => {
+  const tab = { text: remembers }
+  const at = { path: '/timetable' }
+  const sent: unknown[] = []
+  const turns: (() => Promise<void>)[] = []
+  const timers: (() => void)[] = []
+
+  const teller = Teller.of(words, '4.8.1', {
+    tab: {
+      read: () => tab.text,
+      write: (text) => {
+        tab.text = text
+      },
+    },
+    isFromOutside: true,
+    isSteered: false,
+    userAgent: SAFARI,
+    origin: 'https://tram.example',
+    path: () => at.path,
+    after: (milliseconds, then) => {
+      expect(milliseconds).toBe(1000)
+      timers.push(then)
+    },
+    send: async (message) => {
+      sent.push(JSON.parse(message))
+    },
+    inTurn: (what) => turns.push(what),
+    ...page,
+  })
+
+  return {
+    ...teller,
+    at,
+    tab,
+    sent,
+    turns,
+    /** A second goes by, and it is this tab's turn. */
+    wait: () => {
+      for (const then of timers.splice(0)) then()
+      for (const what of turns.splice(0)) void what()
+    },
+  }
+}
+
+const nothing = { version: '4.8.1', by: 'person', runs: 0, events: [], errors: [] }
+const visitor = { ...nothing, runs: 1, visitor: true }
+
+/** What is sent of one error on a page further on. */
+const tellsOf = (thrown: unknown, path = '/timetable') => {
+  const { error, wait, sent, at } = open(onlyVisits, { isFromOutside: false })
+  at.path = path
+  error(thrown)
+  wait()
+  return sent
+}
+
+/** Whether an error that nothing caught is told. */
+const isTold = (thrown: unknown, file: string | null) => {
+  const { uncaught, wait, sent } = open(onlyVisits, { isFromOutside: false })
+  uncaught(thrown, file)
+  wait()
+  return sent.length === 1
+}
+const stacked = (stack: string) => Object.assign(new Error('unknown'), { stack })
+
+describe('a visit', () => {
+  it('is told a second after the page opened, with what happened in it', () => {
+    const { event, wait, sent } = open(vocabulary)
+    event('page', 'open', 'timetable')
+    event('ticket', 'buy')
+    expect(sent).toEqual([])
+
+    wait()
+    const events = [
+      ['page', 'open', 'timetable'],
+      ['ticket', 'buy'],
+    ]
+    expect(sent).toEqual([{ ...visitor, events }])
+  })
+
+  it('waits for its turn, so that tabs that open together are one visitor', () => {
+    const waits: (() => Promise<void>)[] = []
+    const { wait, sent } = open(vocabulary, { inTurn: (what) => waits.push(what) })
+    wait()
+    expect(sent).toEqual([])
+
+    for (const what of waits) void what()
+    expect(sent).toEqual([visitor])
+  })
+
+  it('goes on in the pages after it, which tell only what is new', () => {
+    const first = open(vocabulary)
+    first.event('page', 'open', 'timetable')
+    const second = open(vocabulary, { remembers: first.tab.text, isFromOutside: false })
+    second.event('page', 'open', 'timetable')
+    second.event('page', 'open', 'ticket')
+    second.wait()
+
+    expect(second.sent).toEqual([{ ...nothing, events: [['page', 'open', 'ticket']] }])
+  })
+
+  it('of a browser that may not remember is of no visitor', () => {
+    const { wait, sent } = open(vocabulary, { tab: null })
+    wait()
+
+    expect(sent).toEqual([{ ...nothing, runs: 1 }])
+  })
+
+  it('that a program makes is told as a test', () => {
+    const { wait, sent } = open(vocabulary, { isSteered: true })
+    wait()
+
+    expect(sent).toEqual([{ ...visitor, by: 'test' }])
+  })
+})
+
+describe('where visits alone are counted', () => {
+  it('begins at a page that is opened from outside, and nothing is remembered', () => {
+    const { event, wait, sent, tab, turns } = open(onlyVisits)
+    event('ticket', 'buy')
+    event('ticket', 'buy')
+    wait()
+
+    expect(sent).toEqual([{ ...nothing, runs: 1, events: [['ticket', 'buy']] }])
+    expect([tab.text, turns]).toEqual([null, []])
+  })
+
+  it('tells nothing of a page further on until something happens there', () => {
+    const { event, wait, sent } = open(onlyVisits, { isFromOutside: false })
+    wait()
+    expect(sent).toEqual([])
+
+    event('ticket', 'buy')
+    wait()
+    expect(sent).toEqual([{ ...nothing, events: [['ticket', 'buy']] }])
+  })
+})
+
+describe('what is told', () => {
+  it('has only words of the vocabulary, or the site is not built', () => {
+    const { event } = open(vocabulary)
+
+    // @ts-expect-error -- there is no such type of it
+    event('page', 'open', 'holiday')
+    // @ts-expect-error -- it has no types
+    event('ticket', 'buy', 'ticket')
+    expect(vocabulary.events.page.open).not.toContain('holiday')
+  })
+
+  it('goes in messages of at most 100 events and errors', () => {
+    const types = Array.from({ length: 250 }, (_, nth) => `ticket${nth}`)
+    const many = { ...onlyVisits, events: { ticket: { buy: types } } }
+    const { event, error, wait, sent } = open(many)
+    error('unknown')
+    for (const type of types) event('ticket', 'buy', type)
+    wait()
+
+    expect(sent).toMatchObject([
+      { runs: 1, errors: [{}], events: { length: 99 } },
+      { runs: 0, errors: [], events: { length: 100 } },
+      { runs: 0, errors: [], events: { length: 51 } },
+    ])
+  })
+
+  it('is sent at once when the page is left, and not again after that', () => {
+    const { leave, wait, sent, turns } = open(vocabulary)
+    leave()
+    expect([sent, turns]).toEqual([[visitor], []])
+
+    leave()
+    wait()
+    expect(sent).toHaveLength(1)
+  })
+})
+
+describe('an error', () => {
+  it('is told by the known sentence in it, and never by the word of a user', () => {
+    expect(tellsOf(new Error("can't load holiday.png"))).toMatchObject([
+      {
+        errors: [{ step: '/timetable', words: "can't load [file]", on: { safari: '26.1' } }],
+      },
+    ])
+  })
+
+  it.each([
+    [new Error('of holiday.png')],
+    ['of holiday.png'],
+    [undefined],
+    [Object.create(null) as unknown],
+  ])('without one is unknown', (thrown) => {
+    const errors = [{ step: '/timetable', on: { safari: '26.1' } }]
+    expect(tellsOf(thrown)).toEqual([{ ...nothing, errors }])
+  })
+
+  it.each([
+    ['/', '/'],
+    ['/about/harbour', '/'],
+    ['/timetable/', '/timetable'],
+    ['/timetable/night/5', '/timetable/night'],
+    ['/timetables', '/'],
+    ['/tickets', '/'],
+    ['/tickets/holiday', '/tickets/'],
+  ])('at %s has the step %s', (path, step) => {
+    expect(tellsOf('unknown', path)).toMatchObject([{ errors: [{ step }] }])
+  })
+
+  it.each(['curl/8.17.0', 'Mozilla/5.0 (X11) Gecko/20100101 Firefox/146.0'])(
+    'ran on nothing that the vocabulary knows: %s',
+    (userAgent) => {
+      const { error, wait, sent } = open(onlyVisits, { userAgent })
+      error('unknown')
+      wait()
+
+      expect(sent).toMatchObject([{ errors: [{ on: {} }] }])
+    },
+  )
+
+  it('is told once in a visit for each page and each sentence', () => {
+    const { error, wait, sent, at } = open(onlyVisits, { isFromOutside: false })
+    for (const thrown of ['unknown', 'other', 'no seat is left', 'no seat is left']) error(thrown)
+    at.path = '/'
+    error('unknown')
+    wait()
+
+    expect(sent).toMatchObject([
+      { errors: [{ step: '/timetable' }, { words: 'no seat is left' }, { step: '/' }] },
+    ])
+  })
+
+  it('needs neither platforms nor sentences in the vocabulary', () => {
+    const { users, events, steps } = onlyVisits
+    const { error, wait, sent } = open({ users, events, steps })
+    error('no seat is left')
+    wait()
+
+    expect(sent).toMatchObject([{ errors: [{ step: '/timetable', on: {} }] }])
+  })
+})
+
+describe('an error that nothing caught', () => {
+  it.each([
+    [new Error('unknown'), 'https://tram.example/main.js'],
+    [new Error('unknown'), null],
+    ['a text', null],
+    [stacked('at https://tram.example/main.js:1:1'), null],
+  ])('is told when it is of the site itself: %s in %s', (thrown, file) => {
+    expect(isTold(thrown, file)).toBe(true)
+  })
+
+  it.each([
+    [new Error('unknown'), 'https://elsewhere.example/main.js'],
+    [new Error('unknown'), 'https://tram.example.elsewhere.example/main.js'],
+    ['Script error.', ''],
+    [stacked('at chrome-extension://abc/main.js:1:1'), null],
+    [stacked('f@moz-extension://abc/main.js:1:1'), 'https://tram.example/main.js'],
+    [
+      'ResizeObserver loop completed with undelivered notifications.',
+      'https://tram.example/timetable',
+    ],
+  ])('is not told when it is not: %s in %s', (thrown, file) => {
+    expect(isTold(thrown, file)).toBe(false)
+  })
+})

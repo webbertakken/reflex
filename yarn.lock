@@ -703,6 +703,7 @@ __metadata:
   resolution: "@reflex/site@workspace:packages/site"
   dependencies:
     "@reflex/counting": "workspace:*"
+    "@reflex/problems": "workspace:*"
     "@reflex/reading": "workspace:*"
     "@reflex/strangers": "workspace:*"
     valibot: "npm:^1.6.0"

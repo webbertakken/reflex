@@ -1,0 +1,30 @@
+import { tellReflex, type SiteVocabulary } from '@reflex/site/page'
+
+/** What the site of the tram company may tell. */
+export const vocabulary = {
+  users: 'visitors',
+  events: { page: { open: ['timetable'] }, ticket: { buy: [] } },
+  steps: ['/', '/timetable'],
+  platforms: ['chrome'],
+  sentences: [{ words: "can't load [file]", owner: 'product' }],
+} as const satisfies SiteVocabulary
+
+declare global {
+  interface Window {
+    readonly tram: ReturnType<typeof tellReflex<typeof vocabulary>>
+    readonly breakWith: (words: string) => void
+  }
+}
+
+/** Raises an error that nothing catches. */
+const breakWith = (words: string): void => {
+  queueMicrotask(() => {
+    throw new Error(words)
+  })
+}
+
+/** What each page of it runs. */
+export const start = (users: SiteVocabulary['users']): void => {
+  const tram = tellReflex({ vocabulary: { ...vocabulary, users }, version: '4.8.1' })
+  Object.assign(window, { tram, breakWith })
+}

@@ -47,3 +47,40 @@ How the pages of a site tell Reflex something, without ever talking to it.
 
 - Each but the 204 is written in the site's own log, with the reason and with no word of a visitor.
   What happens often takes ever fewer lines.
+
+## What runs in the page
+
+- The site's own code calls one function once, `tellReflex`, with its vocabulary and its version.
+  It gives back `event`, `error`, and `isOn` and `turn` for the switch.
+- The vocabulary is the same that the makers hand to Reflex, so a word that is not in it fails before the site is built.
+- It says whether visitors are counted, or visits alone, so that stands in one place.
+- Nothing is told while a browser only prepares a page that nobody has opened yet.
+- A page that a program steers, as in a test of the site, tells that a test caused it.
+
+### A visit
+
+- Where visitors are counted, a visit is a tab.
+  The tab remembers what its visit told, and forgets it when it closes; none of it leaves the browser but as events.
+- A browser that may not remember tells of a visit, and of no visitor.
+- Where visits alone are counted nothing is remembered.
+  A visit begins when a page is opened from outside the site, and not when it is loaded again.
+- An event is told once in a visit, and so is an error with the same words on the same page of the site.
+  Where nothing is remembered that goes for each page that loads.
+
+### An error
+
+- It hears of each error that nothing caught, and of each that the site hands to it.
+- Its words are looked up in the page itself.
+  When it holds no known sentence, no word of it is sent.
+- Its step is the longest of the vocabulary with which the path begins.
+  `/` is always among them, so every path has one, and the path itself is never sent.
+- It ran `on` the browser, when that is among the platforms: `chrome`, `edge`, `firefox` or `safari`.
+- An error in the script of another host, such as an extension of the browser, is not told (default).
+  Neither is the one about `ResizeObserver`, which browsers raise when nothing is wrong (default).
+
+### When it is sent
+
+- What is told within a second goes together (default), and at once when the page is left.
+- Tabs that open together tell of their visitor one after the other, so the second one has the cookie of the first.
+- It waits for nothing, shows nothing and tells nothing twice.
+  When Reflex or the small address is away, the site goes on as it was.

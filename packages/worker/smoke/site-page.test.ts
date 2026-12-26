@@ -1,0 +1,226 @@
+import { gzipSync } from 'node:zlib'
+import { chromium, type Browser } from 'playwright-core'
+import { rolldown } from 'rolldown'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { Reflex } from './reflex.ts'
+import { Site } from './site.ts'
+import { vocabulary } from './tram-page.ts'
+import { Tram } from './tram.ts'
+
+/** Packs what the pages run, as a site does. */
+const pack = async (users: 'visitors' | 'visits'): Promise<string> => {
+  const packed = await rolldown({
+    input: 'main',
+    cwd: import.meta.dirname,
+    plugins: [
+      {
+        name: 'the script of the site',
+        resolveId: (id) => (id === 'main' ? '\0main' : null),
+        load: (id) =>
+          id === '\0main'
+            ? `import { start } from '${import.meta.dirname}/tram-page.ts'; start('${users}')`
+            : null,
+      },
+    ],
+  })
+  const { output } = await packed.generate({ format: 'esm', minify: true })
+  return output[0].code
+}
+
+let scripts: Record<'visitors' | 'visits', string>
+let browser: Browser
+
+beforeAll(async () => {
+  const [, visitors, visits, opened] = await Promise.all([
+    Reflex.build(),
+    pack('visitors'),
+    pack('visits'),
+    // Without this a page is told that a program steers it.
+    chromium.launch({
+      args: ['--mute-audio', '--disable-blink-features=AutomationControlled'],
+    }),
+  ])
+  scripts = { visitors, visits }
+  browser = opened
+})
+afterAll(() => browser.close())
+
+const open = async (users: 'visitors' | 'visits' = 'visitors', by = browser) => {
+  const tram = await Tram.start({ ...vocabulary, users }, scripts[users])
+  const { context, page } = await tram.visitedBy(by)
+  const faults: string[] = []
+  page.on('pageerror', ({ message }) => faults.push(message))
+  /** Lets the second go by in which a page gathers what it tells, and goes on once it was answered. */
+  const told = async (tab = page) => {
+    const answer = tab.waitForResponse((one) => one.url().endsWith('/reflex'))
+    await tab.clock.runFor(1000)
+    return answer
+  }
+  return { ...tram, context, page, faults, told }
+}
+
+describe('what runs in the page of a site', () => {
+  it('is small', () => {
+    expect(gzipSync(scripts.visitors).length).toBeLessThan(3000)
+  })
+
+  it('tells of a visit once, with its events and its errors', async () => {
+    const { counted, page, told, site, logged } = await open()
+    await told()
+    await page.goto(`${site.address}/timetable/night`)
+    await page.evaluate(() => {
+      for (let nth = 0; nth < 3; nth++) {
+        window.tram.event('page', 'open', 'timetable')
+        window.breakWith("can't load holiday.png")
+      }
+      void Promise.reject(new Error('of holiday.png'))
+    })
+    await told()
+    await page.reload()
+    await page.evaluate(() => window.tram.event('page', 'open', 'timetable'))
+    await page.evaluate(() => window.tram.event('ticket', 'buy'))
+    await told()
+
+    expect(logged).toEqual([])
+    expect(await counted()).toMatchObject({
+      visits: { person: 1, test: 0 },
+      visitors: { 'Day.New': 1 },
+      events: [
+        ['page', 'open', 'timetable', 1],
+        ['ticket', 'buy', '', 1],
+      ],
+      problems: [
+        ['/timetable', "can't load [file]"],
+        ['/timetable', ''],
+      ],
+    })
+  })
+
+  it('makes one visitor of tabs that open together', async () => {
+    const { counted, context, told, site } = await open()
+    await told()
+    await context.clearCookies()
+    const tabs = await Promise.all(Array.from({ length: 6 }, () => context.newPage()))
+    await Promise.all(
+      tabs.map(async (tab) => {
+        await tab.goto(site.address)
+        await told(tab)
+      }),
+    )
+
+    expect(await counted()).toMatchObject({ visits: { person: 7 }, visitors: { 'Day.New': 2 } })
+  })
+
+  it('tells what waits when the page is left at once', async () => {
+    const { counted, page, answered } = await open()
+    await page.evaluate(() => window.tram.event('ticket', 'buy'))
+    expect(answered).toEqual([])
+    await page.goto('about:blank')
+    await expect.poll(() => answered).toEqual([204])
+
+    expect(await counted()).toMatchObject({
+      visits: { person: 1 },
+      events: [['ticket', 'buy', '', 1]],
+    })
+  })
+
+  it('stops with the switch, which says how it stands', async () => {
+    const { counted, page, told, context, site } = await open()
+    await told()
+    const [before, turned, after] = await page.evaluate(async () => [
+      await window.tram.isOn(),
+      await window.tram.turn('off'),
+      await window.tram.isOn(),
+    ])
+    const other = await context.newPage()
+    await other.goto(site.address)
+    const answer = await told(other)
+
+    expect([before, turned, after]).toEqual([true, true, false])
+    expect(answer.status()).toBe(204)
+    expect((await counted()).visits).toMatchObject({ person: 1 })
+  })
+
+  it('is never in the way while Reflex is away', async () => {
+    const { reflex, page, told, faults } = await open()
+    await reflex.stop()
+    expect((await told()).status()).toBe(502)
+    await page.evaluate(() => window.tram.event('ticket', 'buy'))
+    await told()
+
+    expect(faults).toEqual([])
+    expect(await page.title()).toBe('Tram')
+  })
+
+  it('is never in the way while the small address is away', async () => {
+    const { page, faults, context } = await open()
+    await context.route('**/reflex', (route) => route.abort())
+    const lost = page.waitForEvent('requestfailed')
+    await page.evaluate(() => window.tram.event('ticket', 'buy'))
+    await page.clock.runFor(1000)
+    await lost
+
+    expect(faults).toEqual([])
+  })
+
+  it('says that a test did it when a program steers the browser', async () => {
+    const steered = await chromium.launch({ args: ['--mute-audio'] })
+    onTestFinished(() => steered.close())
+    const { counted, told } = await open('visitors', steered)
+    await told()
+
+    expect(await counted()).toMatchObject({ visits: { person: 0, test: 1 }, visitors: {} })
+  })
+})
+
+describe('a page that a browser prepares', () => {
+  it('tells of its visit and what happened once somebody opens it', async () => {
+    const { context, told, site, answered, counted } = await open()
+    await told()
+    const page = await context.newPage()
+    await page.addInitScript(() => {
+      Object.defineProperty(document, 'prerendering', { value: true, configurable: true })
+    })
+    await page.goto(site.address)
+    await page.evaluate(() => window.tram.event('ticket', 'buy'))
+    await page.clock.runFor(5000)
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(0)
+    expect(answered).toHaveLength(1)
+
+    await page.evaluate(() => document.dispatchEvent(new Event('prerenderingchange')))
+    await told(page)
+    expect(await counted()).toMatchObject({
+      visits: { person: 2 },
+      events: [['ticket', 'buy', '', 1]],
+    })
+  })
+})
+
+describe('where a site counts visits alone', () => {
+  it('counts whoever comes from elsewhere, and leaves nothing in the browser', async () => {
+    const { counted, context, page, told, site } = await open('visits')
+    const elsewhere = await Site.start(
+      async () =>
+        new Response(`<a href="${site.address}">Tram</a>`, {
+          headers: { 'content-type': 'text/html', 'referrer-policy': 'unsafe-url' },
+        }),
+    )
+    onTestFinished(elsewhere.stop)
+    await told()
+
+    await page.evaluate(() => window.location.assign('/timetable'))
+    await page.waitForURL('**/timetable')
+    await page.evaluate(() => window.tram.event('ticket', 'buy'))
+    await told()
+    await page.goto(elsewhere.address)
+    await page.getByRole('link').click()
+    await told()
+    await page.reload()
+    await page.evaluate(() => window.tram.event('ticket', 'buy'))
+    await told()
+
+    expect(await context.cookies(`${site.address}/reflex`)).toEqual([])
+    expect(await page.evaluate(() => sessionStorage.length + localStorage.length)).toBe(0)
+    expect(await counted()).toMatchObject({ visits: { person: 2 }, visitors: {} })
+  })
+})
