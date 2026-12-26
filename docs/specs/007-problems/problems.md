@@ -10,6 +10,7 @@
 ## Whose an error is
 
 - Every known sentence has an **owner**: the product, or its user.
+- It names the kind of its repair as well: [trust](../008-tasks/tasks.md#trust).
 - The product's own errors, and unknown ones, make a problem.
 - A user's own errors, such as code that does not compile, are counted and make none.
 - They do make one when many projects suddenly have the same.

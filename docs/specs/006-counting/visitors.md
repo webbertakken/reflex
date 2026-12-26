@@ -3,24 +3,35 @@
 How many different visitors a product has and how many of them return, without telling one from another.
 Projects are counted in another way: [counting](counting.md).
 
-## What a browser remembers
+## What a browser carries
 
 - Three dates: the day of its last visit, the month of its first, and the month since which it came every month.
 - Nothing that tells it from another browser: [a browser counts itself](../../adr/0007-a-browser-counts-itself.md).
-- Where they are kept is open, for Safari soon forgets what a page stored:
+- They are in a cookie that the site's own server sets, for Safari soon forgets what a page stored:
   [returning visitors](../../research/returning-visitors.md).
 
-## What it tells
+## Who turns the dates into words
 
-- On its first visit in a day, in a week and in a month, it says which of three it is:
+- The site's own server does: it reads the three dates, works out the words and sets the dates anew.
+- It passes only the words on to Reflex; the dates are written nowhere, and stand in no log.
+- It goes by its own clock, so a wrong clock in a browser changes nothing.
+- Its address is on the site's own host, never a name that leads to Reflex: there Safari forgets after 7 days as well.
+- No script can read the cookie, and it goes to that address alone (default).
+- It lasts 400 days from the last visit, the longest that Chrome allows (default).
+- One that cannot be read counts as none (default).
+- The switch takes it away, and leaves one that says "off" and nothing else (default).
+
+## The words
+
+- On the first visit in a day, in a week and in a month, a word says which of three this visitor is:
   - **new**: never here before;
   - **returning**: here in the period just before as well;
   - **regained**: here before, but not in the period just before.
-- On its first visit in a month it also says whether this is at least its third month in a row.
-- It says when it is one, two or three months after the month in which it was new, too.
+- On the first visit in a month another word says whether this is at least the third month in a row.
+- One more says when it is one, two or three months after the month in which the visitor was new.
 - Each word is told once in its period and counted apart, so nothing links two visits, or two words of one.
 - Days are UTC, and weeks begin on Monday.
-- A visit names the day it is about, and counts when that is today or yesterday (default).
+- A word names the day it is about, and counts when that is today or yesterday (default).
 
 ## What can be read
 
@@ -50,6 +61,6 @@ Projects are counted in another way: [counting](counting.md).
 
 ## What a product can leave out
 
-- **Returning visitors**: then it counts visits alone, and its browsers remember nothing.
+- **Returning visitors**: then it counts visits alone, and needs no cookie.
   A visit begins when a page is opened from outside the site.
 - **Pages**: then it counts the site as a whole, and only an error names a page.

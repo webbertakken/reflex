@@ -59,7 +59,8 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 
 - What has held is told by kind: five repairs of one kind, and all five proven.
 - Trust is never given to an agent, for the next one may be another.
-- Whether a kind of repair may then go without a person is open.
+- After five that held, the page asks whether the next may go without a person: [trust](../008-tasks/tasks.md#trust).
+- It holds when nothing went by itself that was not proven five times and allowed once.
 
 ## 8. Reflex speaks from counts
 
