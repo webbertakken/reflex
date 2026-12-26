@@ -59,6 +59,7 @@
 
 - A Reflex on somebody's own machine is **at home**: nothing that it keeps ever leaves that machine.
 - It listens on that machine alone, and so asks nobody who they are (default).
-- It keeps whole log lines as well, for 30 days, so that an agent there can read all that a product wrote.
+- It keeps whole [log lines](../011-logs/logs.md) as well, for 30 days, so that an agent there can read all that a
+  product wrote.
 - A hosted Reflex refuses them: [whole logs stay at home](../../adr/0011-whole-logs-stay-at-home.md).
 - One that is not told that it is at home is hosted, so forgetting to say so opens nothing (default).

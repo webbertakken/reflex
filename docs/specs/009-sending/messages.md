@@ -54,7 +54,7 @@ A visit to a site that ran into an error:
 - Refused is one with a field that is not above, or with a word that is not in the product's vocabulary.
 - So is one of more than 64 KB, or with more than 100 events, errors or folders (default).
 - So is one with log lines, by a Reflex that is hosted.
-  At home there may be 1,000 of them in 1 MB, each of at most 16,000 characters (default).
+  At home there may be 1,000 of them in 1 MB, each of at most 16,000 characters and of the last 29 days (default).
 - So is a day that is neither today nor yesterday, by Reflex's own clock (default).
 - The answer names the field and says what it has to be, such as "errors.0.step has to be a step of the vocabulary".
   It never repeats what stood there, and neither does the log of Reflex.

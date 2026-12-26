@@ -221,6 +221,17 @@ describe('log lines', () => {
     expect(readAtHome({ ...server, logs: [{ ...line, ...changes }] })).toEqual({ refused })
   })
 
+  it('are of the last 29 days, for none is kept for longer than 30', () => {
+    const [day, minute] = [86_400_000, 60_000]
+    const written = [-29 * day, -29 * day - 1, minute, minute + 1].map((later) =>
+      readAtHome({ ...server, logs: [line, { ...line, at: now.getTime() + later }] }),
+    )
+    const refusal = { refused: 'logs.1.at has to be of the last 29 days' }
+    const taken = expect.objectContaining({ read: expect.anything() as unknown }) as unknown
+
+    expect(written).toEqual([taken, refusal, taken, refusal])
+  })
+
   it('come 1,000 at a time, at most', () => {
     expect(readAtHome({ ...server, logs: many(1000, line) })).toHaveProperty('read')
     expect(readAtHome({ ...server, logs: many(1001, line) })).toEqual({

@@ -2,6 +2,7 @@ import { Day } from '@reflex/counting'
 import { Message, Vocabulary, type Message as Told, type Place } from '@reflex/messages'
 import type { Act, Task } from '@reflex/tasks'
 import { Events, type EventsOfDay } from './events.ts'
+import { Logs, type LogPage, type LogQuestion } from './logs.ts'
 import { Problems } from './problems.ts'
 import { Projects, type CameBy } from './projects.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
@@ -28,6 +29,7 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     Users.in(sql, began),
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
+  const logs = Logs.in(sql)
   const read = Message.reader(vocabulary, { atHome })
 
   const count = (told: Told, now: number): void => {
@@ -51,6 +53,7 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     if (told.place === 'machine' && told.project && told.by !== 'test') {
       projects.add(told.project, Day.month(day))
     }
+    logs.add(told.logs)
   }
 
   return {
@@ -67,10 +70,16 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
 
     /** Forgets all that was kept for 30 days, and says when the next has to go, if anything has. */
     sweep: (now: number): number | null => {
-      sql.whole(() => problems.forget(now - KEPT_FOR))
-      const oldest = problems.oldest()
-      return oldest === null ? null : oldest + KEPT_FOR
+      sql.whole(() => {
+        problems.forget(now - KEPT_FOR)
+        logs.forget(now - KEPT_FOR)
+      })
+      const kept = [problems.oldest(), logs.oldest()].filter((moment) => moment !== null)
+      return kept.length === 0 ? null : Math.min(...kept) + KEPT_FOR
     },
+
+    /** A page of the log lines that are asked for. A hosted Reflex has none. */
+    logs: (asked: LogQuestion): LogPage => logs.find(asked),
 
     /** All that is known of the problem with this number, or null when there is none. */
     problem: repairs.find,
