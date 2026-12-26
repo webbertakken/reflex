@@ -30,7 +30,7 @@ const open = (sql = memory()) => {
 
   const visit = (version: string, now: number, errors: object[] = []) => {
     const message = { place: 'browser', version, by: 'person', runs: 1, errors }
-    expect(kept.take(JSON.stringify(message), now)).toEqual({ counted: true })
+    expect(kept.take(JSON.stringify(message), now)).toMatchObject({ counted: true })
   }
 
   return {

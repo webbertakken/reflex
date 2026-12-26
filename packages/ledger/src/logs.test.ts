@@ -30,7 +30,7 @@ const open = (sql = memory()) => {
     write: (at: number, line: string, about: object = {}) => {
       const logs = [{ at, level: 'info', from: 'api', line, ...about }]
       const message = { place: 'server', version: '1.0.4', by: 'person', logs }
-      expect(kept.take(JSON.stringify(message), Math.max(at, now))).toEqual({ counted: true })
+      expect(kept.take(JSON.stringify(message), Math.max(at, now))).toMatchObject({ counted: true })
     },
     found: (question: Partial<LogQuestion> = {}) =>
       kept.logs({ ...everything, ...question }).lines.map(({ line }) => line),
@@ -137,6 +137,18 @@ describe('log lines', () => {
 
     expect(ledger.sweep(midnight + 30 * DAY)).toBeNull()
     expect(sql.run(`SELECT name FROM sqlite_master WHERE name GLOB '*_[0-9][0-9]*'`)).toEqual([])
+  })
+
+  it('make a message one that has to be forgotten one day, as an error does and a count does not', () => {
+    const { take } = open()
+    const message = { place: 'server', version: '1.0.4', by: 'person', runs: 1 }
+    const logs = [{ at: now, level: 'info', from: 'api', line: 'up' }]
+    const answers = [message, { ...message, logs }].map((sent) => take(JSON.stringify(sent), now))
+
+    expect(answers).toEqual([
+      { counted: true, toForget: false },
+      { counted: true, toForget: true },
+    ])
   })
 
   // An agent asks for a rare word or a quiet source, and a day can have a million lines.

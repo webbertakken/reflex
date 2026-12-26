@@ -43,7 +43,7 @@ const keptIn = (sql: Sql, all: object = vocabulary, began = at('2026-01-01T00:00
   return {
     ...kept,
     tell: (message: object, moment: string) => {
-      expect(kept.take(JSON.stringify(message), at(moment))).toEqual({ counted: true })
+      expect(kept.take(JSON.stringify(message), at(moment))).toMatchObject({ counted: true })
     },
   }
 }
