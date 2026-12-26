@@ -1,8 +1,8 @@
 import { createHmac } from 'node:crypto'
 import type { NewTask } from '@reflex/ledger'
+import type { Noted } from '@reflex/strangers'
 import { describe, expect, it } from 'vitest'
 import { Listener } from './listener.ts'
-import type { Noted } from './note.ts'
 
 const now = Date.parse('2026-12-26T10:00:00.900Z')
 const put = now - 5000

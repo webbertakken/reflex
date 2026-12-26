@@ -698,6 +698,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@reflex/strangers@workspace:*, @reflex/strangers@workspace:packages/strangers":
+  version: 0.0.0-use.local
+  resolution: "@reflex/strangers@workspace:packages/strangers"
+  languageName: unknown
+  linkType: soft
+
 "@reflex/tasks@workspace:*, @reflex/tasks@workspace:packages/tasks":
   version: 0.0.0-use.local
   resolution: "@reflex/tasks@workspace:packages/tasks"
@@ -717,6 +723,7 @@ __metadata:
     "@reflex/ledger": "workspace:*"
     "@reflex/page": "workspace:*"
     "@reflex/reading": "workspace:*"
+    "@reflex/strangers": "workspace:*"
     "@reflex/tasks": "workspace:*"
     "@types/node": "npm:^26.6.12"
     playwright-core: "npm:^1.66.1"

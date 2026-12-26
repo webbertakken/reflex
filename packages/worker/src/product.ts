@@ -1,5 +1,6 @@
 import { FindPage, type Decided } from '@reflex/handover'
 import { Ledger, type FactAt, type LogQuestion, type NewTask } from '@reflex/ledger'
+import { note } from '@reflex/strangers'
 import type { ActOfAgent } from '@reflex/tasks'
 import { DurableObject } from 'cloudflare:workers'
 import { AgentAct } from './agent-act.ts'
@@ -7,7 +8,6 @@ import { Decision } from './decision.ts'
 import type { AboutTask } from './door.ts'
 import type { Env } from './env.ts'
 import { Listener } from './listener.ts'
-import { note } from './note.ts'
 import { sqlOf } from './sql-of.ts'
 
 const DAY = 86_400_000

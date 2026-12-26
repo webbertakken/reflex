@@ -1,11 +1,10 @@
+import { note, Strangers } from '@reflex/strangers'
 import { Door } from './door.ts'
 import type { Env } from './env.ts'
 import { pageFiles } from './files.ts'
-import { note } from './note.ts'
-import { PerMinute } from './per-minute.ts'
 
 /** What strangers sent within this minute. */
-const strangers = PerMinute.count(Date.now)
+const strangers = Strangers.count(Date.now)
 
 export { Product } from './product.ts'
 export { Products } from './products.ts'

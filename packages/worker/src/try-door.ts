@@ -1,10 +1,9 @@
 import { Ledger, type Sql } from '@reflex/ledger'
 import { memory } from '@reflex/ledger/memory'
+import { Strangers, type Noted } from '@reflex/strangers'
 import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
 import { Door, type Inside, type PageFiles, type ProductInside } from './door.ts'
-import type { Noted } from './note.ts'
-import { PerMinute } from './per-minute.ts'
 
 // A door with products in memory behind it, for the tests of the door.
 
@@ -65,7 +64,7 @@ export const open = ({
     atHome,
     key,
     siteKey,
-    strangers: PerMinute.count(() => clock.now),
+    strangers: Strangers.count(() => clock.now),
     product: (name) => {
       const known = products.get(name) ?? { ...productOn(database(), atHome), ...broken }
       products.set(name, known)

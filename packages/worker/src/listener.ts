@@ -1,7 +1,7 @@
 import { Clock, TaskTold } from '@reflex/handover'
 import type { NewTask } from '@reflex/ledger'
+import type { Noted } from '@reflex/strangers'
 import type { Env } from './env.ts'
-import type { Noted } from './note.ts'
 
 /** How long a listener may take to answer. */
 const PATIENCE = 10_000
