@@ -62,13 +62,12 @@ export const Tally = {
 
   /** How many projects came and how many went between two months, or null when one is too full. */
   moves: (before: Tally, after: Tally): Moves | null => {
-    const [onboarded, offboarded] = sameSize([after, before]).map((month) =>
-      known(estimate(month) - inEvery([before, after])),
-    )
+    const stayed = known(inEvery([before, after]))
+    if (stayed === null) return null
 
-    return typeof onboarded === 'number' && typeof offboarded === 'number'
-      ? { onboarded, offboarded }
-      : null
+    const { places } = either([before, after])
+    const onlyIn = ({ seen }: Tally): number => estimate(of(places, seen)) - stayed
+    return { onboarded: onlyIn(after), offboarded: onlyIn(before) }
   },
 
   /** The fewest places that at most half fill with this many projects: fewer hide them better. */
