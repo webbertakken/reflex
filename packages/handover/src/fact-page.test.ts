@@ -137,6 +137,18 @@ describe('what somebody asked at a fact', () => {
     expect(page.choices.map((one) => one.says)).toEqual(['Ask again'])
   })
 
+  it('has nothing of the empty lines around what an agent said', () => {
+    const { answered, givenBack } = whys
+    if (answered.task.state !== 'answered') throw new Error('it is not answered')
+    if (givenBack.task.state !== 'waiting') throw new Error('it does not wait')
+    const wide = { ...answered, task: { ...answered.task, answer: '\n It is.\n' } }
+    const back = { agent: 'finder-1', why: ' No.\n' }
+    const wideBack = { ...givenBack, task: { ...givenBack.task, givenBack: back } }
+
+    expect(pageOf({ why: wide }).said?.words).toBe('It is.')
+    expect(pageOf({ why: wideBack }).said?.words).toBe('No.')
+  })
+
   it('tells an agent the answer on one line, for a line of its own would look like ours', () => {
     const page = pageOf({ fact: whys.answered.fact, value: 3, why: whys.answered })
 

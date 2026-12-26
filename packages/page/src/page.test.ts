@@ -1,4 +1,4 @@
-import { FactPage, FirstPage, PageText } from '@reflex/handover'
+import { FactPage, FirstPage, PageText, Wording } from '@reflex/handover'
 import {
   answer,
   askedWhys,
@@ -24,6 +24,8 @@ const night = FirstPage.of([harbour, tram, ferry], since, clock)
 const drawn = (page: FirstPage, asked: Record<string, string> = {}) =>
   PageHtml.of(page, { files, asked })
 
+const wondering = FirstPage.of([answer('harbour', {}, { whys: askedWhys })], since, clock)
+
 /** The page of a fact at which somebody asked this. */
 const factOf = (why: WhyInNews) =>
   FactPage.of('harbour', { ...why, users: 'projects', isCounted: true, why }, clock)
@@ -48,6 +50,10 @@ const missingIn = (text: string, page: string): string[] => [
   ...numbersIn(readOf(page)).difference(numbersIn(text)),
 ]
 
+/** For tags leave spaces behind, and a blank is read aloud as one. */
+const lettersOf = (text: string): string =>
+  text.replaceAll(/blank, |&(quot|#39);/g, '').replaceAll(/[^\p{L}\d]/gu, '')
+
 // agent-native.md, 3: "It holds when every number on the page is in the text."
 describe('the page and its text', () => {
   const text = PageText.of(night)
@@ -55,6 +61,32 @@ describe('the page and its text', () => {
   it('have the same numbers', () => {
     expect(numbersIn(readOf(drawn(night))).size).toBeGreaterThan(25)
     expect(missingIn(text, drawn(night))).toEqual([])
+  })
+
+  it.each([
+    ['a night', night],
+    ['whys', wondering],
+  ])('have the same sentences: %s', (_, page) => {
+    const read = lettersOf(readOf(drawn(page)))
+    const sentences = page.parts.flatMap(({ things, more }) => [
+      ...things.flatMap(({ product, number, says, about, stands, counted, withoutYou, said }) => [
+        number === undefined ? product : `${product} ${number}`,
+        ...[says, about, stands, counted, withoutYou].map((one) => Wording.text(one ?? [])),
+        said ? `${said.words} said by ${said.by}, ${said.at}` : '',
+      ]),
+      Wording.text(more ?? []),
+    ])
+
+    expect(sentences.length).toBeGreaterThan(20)
+    for (const sentence of sentences) expect(read).toContain(lettersOf(sentence))
+  })
+
+  it('have the same sentences at a fact', () => {
+    const { says, about, how, stands } = factOf(whys.waiting)
+    const read = readOf(drawnOf(whys.waiting))
+
+    for (const said of [Wording.text(says), Wording.text(about), how, Wording.text(stands ?? [])])
+      expect(read).toContain(said)
   })
 
   it('would be found out if one of them had a number that the other has not', () => {
@@ -269,11 +301,19 @@ describe('a fact', () => {
     expect(drawnOf(whys.asking)).toContain('<p class="below"> harbour. Who used it in November.')
     expect(drawnOf(whys.waiting)).toContain('<button class="choice">Take it back</button>')
   })
+
+  it('offers nothing where nothing can be done', () => {
+    const { task } = whys.inHand
+    if (task.state !== 'in hand') throw new Error('it is not in hand')
+    const alive = { ...whys.inHand, task: { ...task, lastSign: now } }
+
+    expect(drawnOf(alive)).not.toContain('class="choices"')
+  })
 })
 
 // parts.md, "A why"
 describe('a why on the first page', () => {
-  const page = drawn(FirstPage.of([answer('harbour', {}, { whys: askedWhys })], since, clock))
+  const page = drawn(wondering)
 
   it('has a place, a fact and choices of its own beside those of its problem', () => {
     expect(page).toContain('id="harbour-51-versions"')

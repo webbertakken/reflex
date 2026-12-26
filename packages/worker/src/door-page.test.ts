@@ -285,15 +285,26 @@ describe('a fact at its address', () => {
     expect(text).toContain('- said: "It was moved." by mender-1, 19:00\n')
   })
 
-  it.each(['/harbour/2/errors', '/harbour/1/used', '/harbour/2027-01/used', '/tram/1/errors'])(
-    'is not there at %s',
-    async (path) => {
-      const { ask, products } = await withProblem()
+  it('is only ever read or decided on', async () => {
+    const { ask } = await withProblem()
+    const said = [405, 'This takes what a person decides.']
 
-      expect(await ask(path, { headers: key })).toEqual([404, 'There is nothing here.'])
-      expect([...products.keys()]).toEqual(['harbour'])
-    },
-  )
+    expect(await ask('/harbour/1/errors', { method: 'PUT', headers: key })).toEqual(said)
+  })
+
+  it.each([
+    '/harbour/01',
+    '/1/harbour/1/errors',
+    '/harbour/2/errors',
+    '/harbour/1/used',
+    '/harbour/2027-01/used',
+    '/tram/1/errors',
+  ])('is not there at %s', async (path) => {
+    const { ask, products } = await withProblem()
+
+    expect(await ask(path, { headers: key })).toEqual([404, 'There is nothing here.'])
+    expect([...products.keys()]).toEqual(['harbour'])
+  })
 
   it('can be asked after, until somebody takes that back', async () => {
     const { decide, text, logged } = await withProblem()
