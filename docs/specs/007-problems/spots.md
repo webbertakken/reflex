@@ -37,6 +37,7 @@ A source map tells which line of the makers that was.
   So no text of a stranger is kept or shown, and a map that is missing loses no error.
 - The log of Reflex says of which version a map was missing, never of which file.
 - An error is known by its step and its words, and where it arose stands beside that (default).
+  Only [an unknown one](problems.md#unknown-errors-of-a-browser) is told apart by the file.
 
 ## Where it is read
 

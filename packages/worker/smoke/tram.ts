@@ -111,6 +111,10 @@ export const Tram = {
           problems: rows('SELECT step, words FROM problems ORDER BY number').map((row) =>
             Object.values(row),
           ),
+          unknown: rows(
+            `SELECT step, file, (SELECT sum(came) FROM errors WHERE problem = number) AS errors
+            FROM problems WHERE words = '' ORDER BY number`,
+          ).map((row) => Object.values(row)),
         }
         product.close()
         return counted

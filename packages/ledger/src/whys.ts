@@ -1,8 +1,7 @@
 import type { Vocabulary } from '@reflex/messages'
-import type { KnownSentence } from '@reflex/problems'
 import type { Task } from '@reflex/tasks'
 import { FactAt } from './fact-at.ts'
-import { Problems } from './problems.ts'
+import { Problems, type ProblemKept } from './problems.ts'
 import { Column, type Row, type Sql } from './sql.ts'
 import { Tasks, taskOf } from './tasks.ts'
 
@@ -26,7 +25,7 @@ export type WhyNow = {
 /** What the errors of a problem say, or null for a fact that is about no problem. */
 export type About = AboutProblem | null
 
-export type AboutProblem = { readonly step: string; readonly sentence: KnownSentence | null }
+export type AboutProblem = Pick<ProblemKept, 'step' | 'file' | 'sentence'>
 
 export type WhyInNews = WhyNow & { readonly about: About }
 
@@ -67,8 +66,8 @@ export const Whys = {
     const [problems, tasks] = [Problems.in(sql, vocabulary), Tasks.in(sql)]
 
     const aboutProblem = (number: number): AboutProblem => {
-      const { step, sentence } = problems.get(number)
-      return { step, sentence }
+      const { step, file, sentence } = problems.get(number)
+      return { step, file, sentence }
     }
     const about = (fact: FactAt): About => ('problem' in fact ? aboutProblem(fact.problem) : null)
 

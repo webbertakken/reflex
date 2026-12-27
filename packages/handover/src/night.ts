@@ -64,6 +64,7 @@ export const problem = (number: number, about: Partial<ProblemInNews> = {}): Pro
   number,
   place: 'machine',
   step: 'unpack',
+  file: null,
   sentence: {
     words: 'no space left on device while unpacking [archive]',
     owner: 'product',
@@ -151,7 +152,13 @@ export const why = (
     Task.put('why', asked),
   )
   const { step, sentence } = problem(51)
-  return { fact, value, asked, task, about: 'problem' in fact ? { step, sentence } : null }
+  return {
+    fact,
+    value,
+    asked,
+    task,
+    about: 'problem' in fact ? { step, file: null, sentence } : null,
+  }
 }
 
 const agent = 'finder-1'
@@ -187,7 +194,7 @@ type Told = Pick<FactNow, 'users' | 'value' | 'isCounted' | 'by' | 'why' | 'hist
 export const factNow = (fact: FactAt, more: Partial<Told> = {}): FactNow => {
   const { step, sentence } = problem(51)
   const { about, ...told } = {
-    about: { step, sentence },
+    about: { step, file: null, sentence },
     users: 'projects',
     value: 188,
     isCounted: true,

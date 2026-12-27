@@ -19,6 +19,7 @@ import type { WhyInNews } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { lettersOf, missingIn, numbersIn, readOf } from './read-page.ts'
+import { toTheLetter } from './sentence.ts'
 
 const HOUR = 3_600_000
 
@@ -336,6 +337,15 @@ describe('a fact', () => {
 const problemIn = (page: ProblemPage) => PageHtml.ofProblem(page, { files, zone: 'UTC', asked: {} })
 
 // pages.md, "The page of a problem"
+describe('the path of a file', () => {
+  it('goes on another line behind a slash, and stays words whatever is in it', () => {
+    expect(toTheLetter('src/<b>/board.ts').html).toBe(
+      '<code>src/<wbr />&lt;b&gt;/<wbr />board.ts</code>',
+    )
+    expect(toTheLetter('1.0.4').html).toBe('<code>1.0.4</code>')
+  })
+})
+
 describe('the page of a problem', () => {
   const at = now - 60_000
   const question = { words: 'Wait?\n\nOr not?', choices: ['Yes', 'No'], pick: 1 }

@@ -3,7 +3,7 @@ import { formsOf, markedOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
-import { Sentence, withBlanks } from './sentence.ts'
+import { Sentence, toTheLetter, withBlanks } from './sentence.ts'
 import { storyOf } from './story.ts'
 import { section, table } from './table.ts'
 
@@ -60,7 +60,7 @@ export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html 
             table(
               ['Line', 'Version', 'Errors'],
               spots.map(({ name, version, errors }) => ({
-                name: html`<code>${name}</code>`,
+                name: toTheLetter(name),
                 cells: [html`<code>${version}</code>`, errors],
               })),
             ),
@@ -74,7 +74,7 @@ export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html 
             html`${table(
               ['Page', 'Errors'],
               pages.map(({ name, errors }) => ({
-                name: html`<code>${name}</code>`,
+                name: toTheLetter(name),
                 cells: [errors],
               })),
             )}${morePages && html`<p class="more">${Wording.text(morePages)}</p>`}`,

@@ -57,7 +57,7 @@ kbd { font: 400 13px var(--mono); color: var(--faint); border: 1px solid var(--e
 .since ul { position: absolute; z-index: 2; right: 0; top: 46px; min-width: 100%; padding: 6px; border-radius: 9px; background: var(--raised); border: 1px solid var(--edge) }
 .since .bar:hover { text-decoration: underline }
 
-h1 { font-size: 44px; font-weight: 600; line-height: 1.14; letter-spacing: -.024em; margin: 12px 0 6px; text-wrap: balance }
+h1 { font-size: 44px; font-weight: 600; line-height: 1.14; letter-spacing: -.024em; margin: 12px 0 6px; text-wrap: balance; overflow-wrap: anywhere }
 .below { font-size: 19px; color: var(--quiet) }
 .below a:not(.fact), .more a { color: inherit; text-underline-offset: 5px }
 .silent { margin-top: 8px; color: var(--quiet) }
@@ -144,7 +144,7 @@ q { quotes: "\\201C" "\\201D"; overflow-wrap: anywhere }
 
 .more { border-top: 1px solid var(--line); padding: 13px 0; color: var(--quiet) }
 
-table { border-collapse: collapse; width: 100%; font-size: 16.5px }
+table { border-collapse: collapse; width: 100%; font-size: 16.5px } tbody th { overflow-wrap: anywhere }
 th { font-weight: 400; font-size: 15px; color: var(--quiet); text-align: right; height: 34px; padding-left: 18px }
 td { height: 36px; border-top: 1px solid var(--line); text-align: right; padding-left: 18px; color: var(--faint); white-space: nowrap }
 tbody th { font-size: inherit; color: var(--ink); border-top: 1px solid var(--line) }

@@ -91,7 +91,7 @@ const open = async (users: 'visitors' | 'visits' = 'visitors', by = browser) => 
 
 describe('what runs in the page of a site', { timeout: 20_000 }, () => {
   it('is small', () => {
-    expect(gzipSync(scripts.visitors.script).length).toBeLessThan(3000)
+    expect(gzipSync(scripts.visitors.script).length).toBeLessThan(3100)
   })
 
   it('tells of a visit once, with its events and its errors', async () => {
@@ -123,6 +123,28 @@ describe('what runs in the page of a site', { timeout: 20_000 }, () => {
       problems: [
         ['/timetable', "can't load [file]"],
         ['/timetable', ''],
+      ],
+    })
+  })
+
+  it('tells an unknown error once for each file of the makers, on every page of its visit', async () => {
+    const { counted, page, told, site, logged } = await open()
+    await told()
+    await page.goto(`${site.address}/timetable`)
+    await page.evaluate(() => window.breakWith('of ada'))
+    await told()
+    await page.goto(`${site.address}/timetable/night`)
+    await page.evaluate(() => {
+      window.breakWith('of ben')
+      window.breakOnTheMap('of ada')
+    })
+    await told()
+
+    expect(logged).toEqual([])
+    expect(await counted()).toMatchObject({
+      unknown: [
+        ['/timetable', 'tram-page.ts', 1],
+        ['/timetable', 'tram-map.ts', 1],
       ],
     })
   })
@@ -283,7 +305,7 @@ describe('a site that names its pages alone', { timeout: 20_000 }, () => {
       const { output } = await packed.generate({ format: 'esm', minify: true })
       const old = isOld ? 'Reflect.deleteProperty(window, "navigation");' : ''
       const { visitedBy, counted, logged } = await Tram.start(ferry, old + output[0].code)
-      expect(gzipSync(output[0].code).length).toBeLessThan(3600)
+      expect(gzipSync(output[0].code).length).toBeLessThan(3700)
       const { page } = await visitedBy(browser)
       expect(await page.evaluate(() => 'navigation' in window)).toBe(!isOld)
       await page.evaluate(() => {

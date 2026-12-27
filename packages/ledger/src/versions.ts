@@ -30,7 +30,17 @@ export const Versions = {
       )
     },
 
-    /** A version that was heard of, or named. */
+    /** A version that was heard of or named, or null. */
+    heard: (place: Place, name: string): Version | null => {
+      const [row] = sql.run(
+        `SELECT came_out FROM versions WHERE place = ? AND name = ?`,
+        place,
+        name,
+      )
+      return row === undefined ? null : { name, cameOut: Column.number(row, 'came_out') }
+    },
+
+    /** The same of one that the ledger itself knows of. */
     find: (place: Place, name: string): Version => {
       const rows = sql.run(
         `SELECT came_out FROM versions WHERE place = ? AND name = ?`,

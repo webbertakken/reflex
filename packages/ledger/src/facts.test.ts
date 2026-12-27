@@ -65,7 +65,7 @@ describe('a fact by its address', () => {
       users: 'visitors',
       value: 5,
       isCounted: true,
-      about: { step: '/start', sentence },
+      about: { step: '/start', file: null, sentence },
       by: null,
       why: null,
       history: [],
@@ -268,7 +268,7 @@ describe('what the first page tells of whys', () => {
     ledger.actOnWhy(rate, take, now + 5)
     ledger.actOnWhy(rate, { does: 'ask', agent, question }, now + 6)
 
-    const about = { step: '/start', sentence }
+    const about = { step: '/start', file: null, sentence }
     expect(ledger.news(start, now, 4).whys).toMatchObject({
       asking: { all: 1, first: [{ fact: rate, about }] },
       answered: { all: 0, first: [] },

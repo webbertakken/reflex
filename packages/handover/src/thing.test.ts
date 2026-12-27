@@ -29,6 +29,7 @@ const choicesAfter = (...acts: [ago: number, act: Act][]) => {
     number: 51,
     place: 'machine',
     step: 'unpack',
+    file: null,
     sentence: null,
     first: now - 10 * HOUR,
     onlyCounted: false,

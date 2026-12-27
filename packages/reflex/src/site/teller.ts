@@ -8,6 +8,9 @@ import type { SiteVocabulary } from './site-vocabulary.ts'
 /** As many events and errors as go into one message: docs/specs/009-sending/messages.md. */
 const MOST = 100
 
+/** An error that is nowhere the same twice would else tell for as long as somebody stays. */
+const MOST_UNKNOWN_IN_A_STEP = 5
+
 const A_SECOND = 1000
 
 /** Browsers raise it when an element is measured a moment later than it changed, which is no fault. */
@@ -49,6 +52,8 @@ type Waiting = {
     readonly page: string | undefined
     /** The same goes for an error without a spot. */
     readonly at: readonly string[] | undefined
+    /** The spots of each unknown error that was told in this step before, if this is one. */
+    readonly earlier: readonly unknown[] | undefined
   }[]
 }
 
@@ -91,16 +96,21 @@ export const Teller = {
       else void send(message)
     }
 
-    const add = (more: (before: Waiting) => Partial<Waiting>): void => {
+    const add = ({ events = [], errors = [], ...more }: Partial<Waiting>): void => {
       if (waiting === null) after(A_SECOND, () => tell(inTurn))
       const before = waiting ?? { runs: 0, events: [], errors: [] }
-      const now = { ...before, ...more(before) }
+      const now = {
+        ...before,
+        ...more,
+        events: [...before.events, ...events],
+        errors: [...before.errors, ...errors],
+      }
       waiting = now
       if (now.events.length + now.errors.length === MOST) tell(inTurn)
     }
 
     /** Tells it the first time in a visit, and never again. */
-    const once = (what: string, more: (before: Waiting) => Partial<Waiting>): void => {
+    const once = (what: string, more: Partial<Waiting>): void => {
       if (told.has(what)) return
       told.add(what)
       tab?.write([...told].join('\n'))
@@ -109,22 +119,31 @@ export const Teller = {
 
     const { part: parts = [], page: pages = [] } = list['visit'] ?? {}
 
+    /** The spots of each unknown error that this visit told in a step. */
+    const unknownIn = (step: string): readonly unknown[] => {
+      const begins = JSON.stringify([step, null, 0]).slice(0, -2)
+      return [...told].flatMap((what): readonly unknown[] =>
+        what.startsWith(begins) ? [JSON.parse(what.slice(begins.length, -1))] : [],
+      )
+    }
+
     const error = (thrown: unknown): void => {
       const step = PageOfSite.part(path(), steps)
       const itself = PageOfSite.page(path(), pages) ?? undefined
       const said = wordsOf(thrown)
       const words = KnownSentence.in(said, sentences)?.words
       const at = Stack.spotsIn(stackOf(thrown), said, origin)
-      once(JSON.stringify([step, words]), ({ errors }) => ({
-        errors: [
-          ...errors,
-          { step, words, on, page: itself, at: at.length === 0 ? undefined : at },
-        ],
-      }))
+      // Only Reflex can say whether two of them arose in one file of the makers, so it hears of both.
+      const earlier = words === undefined ? unknownIn(step) : undefined
+      if (earlier?.length === MOST_UNKNOWN_IN_A_STEP) return
+
+      once(JSON.stringify([step, words, earlier && at]), {
+        errors: [{ step, words, on, page: itself, at: at.length === 0 ? undefined : at, earlier }],
+      })
     }
 
     const happened = (event: ProductEvent): void => {
-      once(JSON.stringify(event), ({ events }) => ({ events: [...events, event] }))
+      once(JSON.stringify(event), { events: [event] })
     }
 
     /** Tells which page this is, and in which part of the site, as far as the vocabulary has them. */
@@ -135,8 +154,8 @@ export const Teller = {
       if (itself !== null) happened(['visit', 'page', itself])
     }
 
-    if (tab !== null) once('visit', () => ({ runs: 1, visitor: true }))
-    else if (isFromOutside) add(() => ({ runs: 1 }))
+    if (tab !== null) once('visit', { runs: 1, visitor: true })
+    else if (isFromOutside) add({ runs: 1 })
     seen()
 
     return {
