@@ -9,14 +9,23 @@ const cwd = import.meta.dirname
 /** The doors of the package, each by the part of a product that comes in there. */
 const DOORS = ['page', 'site', 'tool', 'server'] as const
 
-/** What somebody installs. While it is private no registry takes it. */
+const REPOSITORY = 'https://github.com/webbertakken/reflex'
+
+/** What somebody installs. The workspace itself is private, so nobody publishes its sources. */
 const installed = {
   name: own.name,
-  version: '0.0.0',
-  private: true,
+  version: own.version,
+  description: own.description,
+  keywords: ['telemetry', 'error-reporting', 'anonymous', 'privacy', 'cli', 'agents'],
   license: own.license,
-  repository: 'github:webbertakken/reflex',
+  author: 'Webber Takken <webber@takken.io>',
+  homepage: `${REPOSITORY}#readme`,
+  bugs: `${REPOSITORY}/issues`,
+  // As npm wants it: it holds this against where the package was published from.
+  repository: { type: 'git', url: `git+${REPOSITORY}.git`, directory: 'packages/reflex' },
+  publishConfig: { access: 'public' },
   type: 'module',
+  engines: { node: '>=22.1' },
   sideEffects: false,
   exports: Object.fromEntries(
     DOORS.map((door) => [`./${door}`, { types: `./${door}.d.ts`, default: `./${door}.js` }]),
@@ -26,6 +35,7 @@ const installed = {
 
 /** Where each file that is no code comes from. */
 const BESIDE = {
+  'README.md': 'README.md',
   LICENSE: '../../LICENSE',
   'LICENSE-valibot.md': '../../node_modules/valibot/LICENSE.md',
 }

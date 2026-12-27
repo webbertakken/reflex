@@ -12,10 +12,15 @@ import { Site } from './site.ts'
 const run = promisify(execFile)
 
 /** The variables that every program gets here, without those that say that a test runs. */
-const CLEAN = {
-  PATH: process.env['PATH'],
-  ...(process.env['NODE_OPTIONS'] && { NODE_OPTIONS: process.env['NODE_OPTIONS'] }),
-}
+const CLEAN = Object.fromEntries(
+  // Windows starts nothing without its own two.
+  ['PATH', 'SystemRoot', 'TEMP', 'NODE_OPTIONS'].flatMap((name) =>
+    process.env[name] === undefined ? [] : [[name, process.env[name]]],
+  ),
+)
+
+/** The same for somebody whose home is this folder. */
+const at = (home: string) => ({ ...CLEAN, HOME: home, USERPROFILE: home })
 
 const TOOL = `
   import { tellReflex, ToolVocabulary } from '@webbertakken/reflex/tool'
@@ -60,7 +65,7 @@ const repository = async (program: string) => {
   await git('init', '--quiet')
   await git('config', 'url.git@git.example:.insteadOf', 'sea:')
   await git('remote', 'add', 'origin', 'sea:Studio/Harbour.git')
-  await symlink('ships/tug', join(folder, 'tug'))
+  await symlink(join(folder, 'ships/tug'), join(folder, 'tug'), 'junction')
   return folder
 }
 
@@ -89,7 +94,7 @@ const reflexFor = async (folder: string) => {
 const runsIn = (folder: string) => async (args: readonly string[], env: object) => {
   const child = spawn(process.execPath, ['harbour.js', ...args], {
     cwd: folder,
-    env: { ...CLEAN, HOME: folder, ...env },
+    env: { ...at(folder), ...env },
   })
   const said: string[] = []
   for (const stream of [child.stdout, child.stderr])
@@ -98,12 +103,12 @@ const runsIn = (folder: string) => async (args: readonly string[], env: object) 
   return { code: child.exitCode, said: said.join('') }
 }
 
-/** The same with somebody at its terminal, who types this. */
+/** The same with somebody at its terminal, who types this. Only Linux has a `script` that can do it. */
 const atTerminal = async (folder: string, typed: string, env: object): Promise<string> => {
   const command = `${process.execPath} harbour.js build`
   const child = spawn('script', ['-qec', command, '/dev/null'], {
     cwd: folder,
-    env: { ...CLEAN, HOME: folder, ...env },
+    env: { ...at(folder), ...env },
   })
   const said: string[] = []
   child.stdout.setEncoding('utf8').on('data', (text: string) => {
@@ -170,23 +175,26 @@ describe('a tool with the package', () => {
     ])
   })
 
-  it('asks a person once, and remembers the answer', async () => {
-    const folder = await repository(TOOL)
-    const { to, came } = await reflexFor(folder)
-    const answer = join(folder, '.config/reflex/harbour')
+  it.runIf(process.platform === 'linux')(
+    'asks a person once, and remembers the answer',
+    async () => {
+      const folder = await repository(TOOL)
+      const { to, came } = await reflexFor(folder)
+      const answer = join(folder, '.config/reflex/harbour')
 
-    expect(await atTerminal(folder, '\n', { TO: to })).toContain('May harbour tell its makers')
-    expect(await readFile(answer, 'utf8')).toBe('off\n')
-    expect(await atTerminal(folder, 'y\n', { TO: to })).not.toContain('May harbour')
-    await writeFile(answer, '')
-    expect(await atTerminal(folder, 'y\n', { TO: to })).toContain('May harbour tell its makers')
-    expect(await readFile(answer, 'utf8')).toBe('on\n')
-    await vi.waitFor(() => expect(came).toHaveLength(1), PATIENCE)
-    expect(came).toMatchObject([{ message: { by: 'person', project: { way: 'terminal' } } }])
+      expect(await atTerminal(folder, '\n', { TO: to })).toContain('May harbour tell its makers')
+      expect(await readFile(answer, 'utf8')).toBe('off\n')
+      expect(await atTerminal(folder, 'y\n', { TO: to })).not.toContain('May harbour')
+      await writeFile(answer, '')
+      expect(await atTerminal(folder, 'y\n', { TO: to })).toContain('May harbour tell its makers')
+      expect(await readFile(answer, 'utf8')).toBe('on\n')
+      await vi.waitFor(() => expect(came).toHaveLength(1), PATIENCE)
+      expect(came).toMatchObject([{ message: { by: 'person', project: { way: 'terminal' } } }])
 
-    expect((await runsIn(folder)(['off'], { TO: to })).said).toBe('true true false\n')
-    expect(await readFile(answer, 'utf8')).toBe('off\n')
-  })
+      expect((await runsIn(folder)(['off'], { TO: to })).said).toBe('true true false\n')
+      expect(await readFile(answer, 'utf8')).toBe('off\n')
+    },
+  )
 
   it('shows what it would send, and sends nothing', async () => {
     const folder = await repository(TOOL)

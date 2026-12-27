@@ -9,7 +9,7 @@ import { Package, type Packed } from './package.ts'
 const run = promisify(execFile)
 
 /** The compiler that this repository installed. */
-const compiler = join(import.meta.dirname, '../../../node_modules/.bin/tsrs')
+const compiler = join(import.meta.dirname, '../../../node_modules/tsrs/bin/tsrs')
 
 const settings = {
   compilerOptions: {
@@ -40,7 +40,7 @@ beforeAll(async () => {
 /** What the compiler says of these files. */
 const typesOf = async (files: Readonly<Record<string, string>>): Promise<string> => {
   const cwd = await made.installed({ 'tsconfig.json': JSON.stringify(settings), ...files })
-  return run(compiler, [], { cwd }).then(
+  return run(process.execPath, [compiler], { cwd }).then(
     ({ stdout }) => stdout,
     ({ stdout }: { readonly stdout: string }) => stdout,
   )
@@ -53,11 +53,12 @@ describe('the package', () => {
     const told: unknown = JSON.parse(await readFile(join(made.packed, 'package.json'), 'utf8'))
 
     expect(files.toSorted().join(' ')).toBe(
-      'LICENSE LICENSE-valibot.md package.json page.d.ts page.js reflex.js ' +
+      'LICENSE LICENSE-valibot.md README.md package.json page.d.ts page.js reflex.js ' +
         'server.d.ts server.js site.d.ts site.js tool.d.ts tool.js',
     )
-    expect(told).toMatchObject({ name: NAME, sideEffects: false, private: true })
+    expect(told).toMatchObject({ name: NAME, sideEffects: false, engines: { node: '>=22.1' } })
     expect(told).not.toHaveProperty('dependencies')
+    expect(told).not.toHaveProperty('private')
   })
 
   it.each(['page', 'site', 'tool', 'server'])('opens /%s with nothing beside it', async (door) => {

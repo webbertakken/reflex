@@ -25,3 +25,18 @@ jobs:
       - run: yarn install --immutable
       - run: yarn workspace @reflex/worker playwright-core install chromium --only-shell
       - run: yarn check
+
+  package:
+    name: The package on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Node and Yarn (mise.toml)
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: yarn install --immutable
+      - run: yarn vitest run packages/worker/smoke/package.test.ts packages/worker/smoke/program-package.test.ts packages/worker/smoke/command-line.test.ts
