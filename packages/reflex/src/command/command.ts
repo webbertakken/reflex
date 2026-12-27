@@ -3,8 +3,8 @@ import { parseArgs } from 'node:util'
 /** What Reflex is asked for: the text at a path, or something to be done there. */
 export type Command =
   | { readonly reads: string; readonly waits?: boolean }
-  /** What an agent does with a task, at the path of that. */
-  | { readonly at: string; readonly act: Act; readonly waits: boolean }
+  /** What an agent does with a task, at the path that takes it, and where that task can be read. */
+  | { readonly at: string; readonly about: string; readonly act: Act; readonly waits: boolean }
   /** What a person asks at a fact. */
   | { readonly at: string; readonly why: true }
   /** What the makers hand over: the source maps in a folder, each to be put below this path. */
@@ -52,11 +52,12 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
                                     hand over the source maps of a site, without its code
 
 An address is what a text calls a thing by: harbour, harbour/51, harbour/51/errors.
+A hosted Reflex has the account before that: mona/harbour/51.
 With - in the place of the words they are read from what is piped in.
 
   --as <name>, or REFLEX_AGENT      who you are; each session has a name of its own
   REFLEX_URL                        where Reflex runs, or http://localhost:8787
-  REFLEX_KEY                        the key of its makers, for a hosted one
+  REFLEX_KEY                        the key of your account, for a hosted one
 
 How a project comes to tell Reflex something, step by step, for whoever sets it up:
 https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md`
@@ -72,7 +73,8 @@ const linkTo = (address: string, reflex: URL): URL | Wrong => {
     : wrong(`${address} is of another Reflex than ${reflex.origin}. Set REFLEX_URL to ask that.`)
 }
 
-const TASK = /^\/(?<project>[^/]+)\/(?<within>.+)$/
+/** A project, with its account where there is one, and within it a number or a month. No project begins with a digit. */
+const TASK = /^\/(?<project>(?:[^/]+\/)?[a-z][^/]*)\/(?<within>\d.*)$/
 
 /** What an agent does with a task, and which field its words are for. */
 const ACTS: Readonly<Record<string, { readonly does: string; readonly field?: string }>> = {
@@ -135,6 +137,7 @@ const actOf = (
   const choices = options.choice ?? []
   return {
     at: `/${project}/queue/${within}`,
+    about: link.pathname,
     act: {
       agent: called,
       does,

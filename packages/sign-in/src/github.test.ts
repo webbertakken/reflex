@@ -54,7 +54,7 @@ describe('somebody who came back without a code', () => {
 })
 
 describe('who came back from GitHub', () => {
-  it('is the number and the name of an account', async () => {
+  it('is the number and the name of a person', async () => {
     const { ask, github } = answering(Response.json(token), Response.json(mona))
 
     expect(await github.whoIs('a code', 'a verifier', back)).toEqual({

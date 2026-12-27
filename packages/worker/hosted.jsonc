@@ -11,13 +11,11 @@
   "durable_objects": {
     "bindings": [
       { "name": "PROJECT", "class_name": "Project" },
-      { "name": "PROJECTS", "class_name": "Projects" },
-      { "name": "SIGNED_IN", "class_name": "SignedIn" },
+      { "name": "ACCOUNTS", "class_name": "Accounts" },
     ],
   },
   "exports": {
     "Project": { "type": "durable-object", "storage": "sqlite" },
-    "Projects": { "type": "durable-object", "storage": "sqlite" },
-    "SignedIn": { "type": "durable-object", "storage": "sqlite" },
+    "Accounts": { "type": "durable-object", "storage": "sqlite" },
   },
 }

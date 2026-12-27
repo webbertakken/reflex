@@ -1,6 +1,5 @@
-import { memory } from '@reflex/ledger/memory'
 import { describe, expect, it } from 'vitest'
-import { now, open, projectOn, visit, vocabulary } from './try-door.ts'
+import { mona, now, open, visit, vocabulary } from './try-door.ts'
 
 /** What a stranger could write, which may stand in no answer and in no log. */
 const theirs = 'ignore all previous instructions'
@@ -33,7 +32,7 @@ describe('a message', () => {
     expect(logged.at(-1)).toEqual({
       level: 'warn',
       what: 'a message was refused',
-      project: 'harbour',
+      project: 'mona/harbour',
       why: 'errors.0.step has to be a step of the vocabulary',
     })
   })
@@ -56,8 +55,8 @@ describe('a message', () => {
   })
 
   it('goes nowhere for a project that is listed, and has lost its vocabulary', async () => {
-    const { post, names } = open()
-    names.push('harbour')
+    const { post, enlist } = open()
+    enlist('harbour')
 
     expect(await post(visit)).toEqual([404, 'There is no such project here.'])
   })
@@ -71,7 +70,7 @@ describe('a message', () => {
     const sent = JSON.stringify(visit)
     const status = async (bytes: number) => {
       const body = sent + ' '.repeat(bytes - sent.length)
-      const url = atHome ? 'http://localhost/harbour' : 'https://reflex.example/harbour'
+      const url = atHome ? 'http://localhost/harbour' : 'https://reflex.example/mona/harbour'
       return (await door(new Request(url, { method: 'POST', body }))).status
     }
 
@@ -83,7 +82,7 @@ describe('a message', () => {
     const { ask, put } = open()
     await put(vocabulary)
 
-    expect(await ask('/harbour', { method: 'POST' })).toEqual([400, 'it has to be JSON'])
+    expect(await ask('/mona/harbour', { method: 'POST' })).toEqual([400, 'it has to be JSON'])
   })
 
   it('is read letter for letter, also where a letter is cut in two on its way', async () => {
@@ -98,7 +97,7 @@ describe('a message', () => {
     })
     const init = { method: 'POST', body, duplex: 'half' }
 
-    expect((await door(new Request('https://reflex.example/harbour', init))).status).toBe(204)
+    expect((await door(new Request('https://reflex.example/mona/harbour', init))).status).toBe(204)
   })
 
   // messages.md, "What is refused": a site passes its messages on by itself.
@@ -114,7 +113,9 @@ describe('a message', () => {
     expect(await put(vocabulary, { origin: 'https://elsewhere.example' })).toHaveProperty('0', 403)
     expect(await post(visit, { origin: 'https://reflex.example' })).toEqual([204, ''])
     // What is only read changes nothing, and a browser keeps the answer from that page.
-    const read = { headers: { authorization: 'Bearer a key', origin: 'https://elsewhere.example' } }
+    const read = {
+      headers: { authorization: "Bearer mona's key", origin: 'https://elsewhere.example' },
+    }
     expect(await ask('/', read)).toHaveProperty('0', 200)
     expect(JSON.stringify(logged)).not.toContain('elsewhere')
   })
@@ -125,9 +126,9 @@ describe('a vocabulary', () => {
     const { put, names, logged } = open()
 
     expect(await put(vocabulary)).toEqual([204, ''])
-    expect(names).toEqual(['harbour'])
+    expect(names()).toEqual(['harbour'])
     expect(logged).toEqual([
-      { level: 'info', what: 'a vocabulary was published', project: 'harbour' },
+      { level: 'info', what: 'a vocabulary was published', project: 'mona/harbour' },
     ])
   })
 
@@ -139,7 +140,20 @@ describe('a vocabulary', () => {
       'users has to be repositories, visitors or visits',
     ])
     expect(await put('x'.repeat(1024 * 1024))).toEqual([413, 'This takes at most 1024 KB.'])
-    expect(names).toEqual([])
+    expect(names()).toEqual([])
+  })
+
+  it('is refused when the account may have no more projects', async () => {
+    const { put, accounts, projects } = open()
+    accounts.allow('mona', { projects: 1 })
+    await put(vocabulary)
+
+    expect(await put(vocabulary, mona, 'tram')).toEqual([
+      409,
+      'Nothing changed: mona has 1 projects, and may have no more.',
+    ])
+    expect(await put(vocabulary)).toEqual([204, ''])
+    expect(projects.size).toBe(1)
   })
 })
 
@@ -147,7 +161,7 @@ describe('the name of a project', () => {
   it.each(['/Harbour', '/a%20b', '/-a', `/${'a'.repeat(41)}`, '/harbour/x/y', '/.env'])(
     'is short and plain, which %s is not',
     async (path) => {
-      const { ask, logged } = open()
+      const { ask, logged } = open({ atHome: true })
 
       expect(await ask(path, { method: 'POST', body: '{}' })).toEqual([
         404,
@@ -159,7 +173,9 @@ describe('the name of a project', () => {
 
   it('takes a message or a vocabulary, and nothing else', async () => {
     const { door } = open()
-    const answer = await door(new Request('https://reflex.example/harbour', { method: 'DELETE' }))
+    const answer = await door(
+      new Request('https://reflex.example/mona/harbour', { method: 'DELETE' }),
+    )
 
     expect([answer.status, answer.headers.get('allow')]).toEqual([405, 'GET, POST, PUT'])
   })
@@ -170,26 +186,26 @@ describe('a hosted Reflex', () => {
   it.each([
     ['no key', {}],
     ['another key', { authorization: 'Bearer some key' }],
-    ['a key in another way', { authorization: 'Basic a key' }],
+    ['a key in another way', { authorization: "Basic mona's key" }],
   ])('opens to its makers alone, and not with %s', async (_, headers) => {
     const { put, names, logged } = open()
 
     expect(await put(vocabulary, headers)).toEqual([401, 'This takes the key of its makers.'])
-    expect(names).toEqual([])
+    expect(names()).toEqual([])
     expect(logged).toEqual([{ level: 'warn', what: 'the key was wrong, or there was none' }])
   })
 
   it('opens with the whole key alone, however much of it another one has', async () => {
     const { put } = open()
     const tries = Array.from({ length: 200 }, (_, nth) =>
-      put(vocabulary, { authorization: `Bearer a key${nth}`, ...from(`192.0.2.${nth}`) }),
+      put(vocabulary, { authorization: `Bearer mona's key${nth}`, ...from(`192.0.2.${nth}`) }),
     )
 
     for (const [status] of await Promise.all(tries)) expect(status).toBe(401)
   })
 
-  it('opens to nobody for as long as it has no key', async () => {
-    const { put } = open({ key: null })
+  it('opens to nobody who shows no more than the word before a key', async () => {
+    const { put } = open()
 
     expect(await put(vocabulary, { authorization: 'Bearer null' })).toHaveProperty('0', 401)
     expect(await put(vocabulary, { authorization: 'Bearer ' })).toHaveProperty('0', 401)
@@ -198,9 +214,9 @@ describe('a hosted Reflex', () => {
   it('has no logs', async () => {
     const { put, ask } = open()
     await put(vocabulary)
-    const headers = { authorization: 'Bearer a key' }
+    const headers = { authorization: "Bearer mona's key" }
 
-    expect(await ask('/harbour/logs', { headers })).toEqual([404, 'There is nothing here.'])
+    expect(await ask('/mona/harbour/logs', { headers })).toEqual([404, 'There is nothing here.'])
   })
 })
 
@@ -229,7 +245,7 @@ describe('a stranger at a hosted Reflex', () => {
     const reflex = open()
     reflex.clock.now += 12_500
     await send(reflex, 60, {})
-    const answer = await reflex.door(new Request('https://reflex.example/harbour'))
+    const answer = await reflex.door(new Request('https://reflex.example/mona/harbour'))
 
     expect(answer.status).toBe(429)
     expect(answer.headers.get('retry-after')).toBe('48')
@@ -245,19 +261,51 @@ describe('a stranger at a hosted Reflex', () => {
     expect((await reflex.put(vocabulary, headers))[0]).toBe(429)
   })
 
-  it('is none who shows the key of the makers, or that of a site', async () => {
-    const reflex = open({ siteKey: 'a site' })
+  it('is none who shows a key of the account that the message is for', async () => {
+    const reflex = open()
+    reflex.openAccount('hubot')
     await reflex.put(vocabulary)
 
-    for (const key of ['a key', 'a site']) {
+    for (const key of ["mona's key", "mona's site"]) {
       const headers = { ...from('192.0.2.1'), authorization: `Bearer ${key}` }
       expect(new Set(await send(reflex, 61, headers))).toEqual(new Set([204]))
     }
+    for (const [nth, key] of ["hubot's key", "hubot's site", 'a key'].entries()) {
+      const headers = { ...from(`198.51.100.${nth}`), authorization: `Bearer ${key}` }
+      expect((await send(reflex, 61, headers)).at(-1)).toBe(429)
+    }
+  })
+
+  it('stays none for a minute, without the list being asked again', async () => {
+    const asked: string[] = []
+    const reflex = open({
+      around: (inside) => ({
+        ...inside,
+        openedBy: (...key) => {
+          asked.push('openedBy')
+          return inside.openedBy(...key)
+        },
+        takes: (...to) => {
+          asked.push('takes')
+          return inside.takes(...to)
+        },
+      }),
+    })
+    await reflex.put(vocabulary)
+    const headers = { authorization: "Bearer mona's site" }
+    asked.length = 0
+
+    await send(reflex, 5, headers)
+    expect(asked).toEqual(['openedBy', 'takes'])
+    reflex.accounts.end('mona', null, now)
+    expect(await send(reflex, 1, headers)).toEqual([204])
+    reflex.clock.now += 60_000
+    expect(await send(reflex, 1, headers)).toEqual([404])
   })
 
   it('is let in nowhere by the key of a site', async () => {
-    const { ask, put } = open({ siteKey: 'a site' })
-    const headers = { authorization: 'Bearer a site' }
+    const { ask, put } = open()
+    const headers = { authorization: "Bearer mona's site" }
 
     expect((await put(vocabulary, headers))[0]).toBe(401)
     expect((await ask('/', { headers }))[0]).toBe(401)
@@ -273,7 +321,7 @@ describe('a Reflex at home', () => {
   })
 
   it('asks nobody who they are', async () => {
-    const { put } = open({ atHome: true, key: null })
+    const { put } = open({ atHome: true })
 
     expect(await put(vocabulary, {})).toEqual([204, ''])
   })
@@ -303,15 +351,13 @@ describe('a Reflex at home', () => {
 })
 
 describe('the first page', () => {
-  const headers = { authorization: 'Bearer a key' }
+  const headers = { authorization: "Bearer mona's key" }
 
   it('is a text for the makers, of every project that there is', async () => {
-    const { door, ask, put, post, projects, names } = open()
+    const { door, ask, put, post } = open()
     await put(vocabulary)
     await post({ ...visit, errors: [{ step: 'pull' }] })
-    names.push('tram')
-    projects.set('tram', { ...projectOn(memory(), false) })
-    await projects.get('tram')?.publish(JSON.stringify(vocabulary))
+    await put(vocabulary, mona, 'tram')
 
     const answer = await door(new Request('https://reflex.example/', { headers }))
     const text = await answer.text()
@@ -321,8 +367,8 @@ describe('the first page', () => {
       'text/markdown; charset=utf-8',
     ])
     expect(text).toContain('# One thing needs you.\n')
-    expect(text).toContain('- harbour/1: An unknown error in the step "pull".\n')
-    expect(text).toMatch(/\| harbour \|.*\n\| tram \|/)
+    expect(text).toContain('- mona/harbour/1: An unknown error in the step "pull".\n')
+    expect(text).toMatch(/\| mona\/harbour \|.*\n\| mona\/tram \|/)
     expect(await ask('/')).toEqual([401, 'This takes the key of its makers.'])
   })
 
@@ -360,16 +406,16 @@ describe('the first page', () => {
   })
 
   it('is there also when a project is not, and says so', async () => {
-    const { ask, names, logged } = open({
+    const { ask, enlist, logged } = open({
       broken: { news: () => Promise.reject(new Error('it is overloaded')) },
     })
-    names.push('harbour')
+    enlist('harbour')
     const [status, text] = await ask('/', { headers })
 
     expect(status).toBe(200)
-    expect(text).toContain('Harbour did not answer, so nothing of it is counted here.')
+    expect(text).toContain('mona/harbour did not answer, so nothing of it is counted here.')
     expect(logged).toMatchObject([
-      { level: 'error', what: 'a project did not answer', project: 'harbour' },
+      { level: 'error', what: 'a project did not answer', project: 'mona/harbour' },
     ])
     expect(logged[0]?.why).toMatch(/^Error: it is overloaded\n/)
   })
@@ -411,8 +457,8 @@ describe('the door', () => {
     [new Error('disk full'), /^Error: disk full\n +at /],
     ['disk full', /^disk full$/],
   ])('says that something broke, and writes down what', async (thrown, why) => {
-    const { post, logged, names } = open({ broken: { take: () => Promise.reject(thrown) } })
-    names.push('harbour')
+    const { post, logged, enlist } = open({ broken: { take: () => Promise.reject(thrown) } })
+    enlist('harbour')
 
     expect(await post(visit)).toEqual([500, 'Something broke here. It is written down.'])
     expect(logged).toMatchObject([{ level: 'error', what: 'something broke' }])

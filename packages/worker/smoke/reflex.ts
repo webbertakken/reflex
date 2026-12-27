@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { build } from 'rolldown'
+import * as v from 'valibot'
 import config from '../rolldown.config.ts'
 
 const worker = resolve(import.meta.dirname, '..')
@@ -24,6 +25,11 @@ const workerd = execFileSync(process.execPath, ['-p', "require('workerd').defaul
   encoding: 'utf8',
 }).trim()
 
+/** What whoever runs a hosted one shows. */
+const KEY = 'the key of who runs it'
+
+const shown = (key: string) => ({ authorization: `Bearer ${key}` })
+
 type Asked = { readonly body?: unknown; readonly headers?: Record<string, string> }
 
 /** Reflex as somebody runs it: built, started and asked, with nothing of it replaced. */
@@ -37,12 +43,16 @@ export const Reflex = {
 
   newFolder: () => mkdtemp(join(tmpdir(), 'reflex-')),
 
-  /** The database of the only project in this data, once Reflex has stopped. */
-  onlyProjectIn: async (data: string): Promise<DatabaseSync> => {
-    const folder = join(data, 'reflex-Project')
+  /** The database of the only object of this kind in this data, once Reflex has stopped. */
+  onlyOneIn: async (data: string, kind: 'Project' | 'Accounts'): Promise<DatabaseSync> => {
+    const folder = join(data, `reflex-${kind}`)
     const files = (await readdir(folder)).filter((file) => /^[\da-f]+\.sqlite$/.test(file))
     return new DatabaseSync(join(folder, String(files)))
   },
+
+  /** The same Worker as a hosted one, in a folder of its own. */
+  hostedIn: (folder: string, vars: Readonly<Record<string, string>> = {}): Promise<void> =>
+    Reflex.toldIn(folder, { REFLEX_KEY: KEY, ...vars }),
 
   /** The same Worker in a folder of its own, which is told something else when it starts. */
   toldIn: async (folder: string, vars: Readonly<Record<string, string>>): Promise<void> => {
@@ -94,6 +104,19 @@ export const Reflex = {
         const sent = body === undefined || typeof body === 'string' ? body : JSON.stringify(body)
         const answer = await fetch(`${address}${path}`, { method, body: sent ?? null, headers })
         return [answer.status, await answer.text()] as const
+      },
+
+      /** Opens the account `mona` in it, as whoever runs it, and gives what shows each of its keys. */
+      openAccount: async () => {
+        const answer = await fetch(`${address}/mona`, {
+          method: 'PUT',
+          headers: shown(KEY),
+        })
+        const { makers, sites } = v.parse(
+          v.object({ makers: v.string(), sites: v.string() }),
+          await answer.json(),
+        )
+        return { keys: { makers, sites }, makers: shown(makers), sites: shown(sites) }
       },
 
       /** All that it wrote down until now. */

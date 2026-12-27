@@ -90,6 +90,9 @@ const version = (text: string): Part => ({ is: 'version', text })
 
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
+/** A project at the beginning of a sentence. One with its account is an address, and stays as it is. */
+const atStart = (project: string): string => (project.includes('/') ? project : capital(project))
+
 /** What is worked out can round to nothing, where something is known to be there. */
 const atLeastOne = (estimated: number): number => Math.max(1, Math.round(estimated))
 
@@ -308,14 +311,14 @@ export const Handover = {
 
   /** That a project did not answer, so that nobody takes its silence for health. */
   silent: (project: string): Wording =>
-    say`${capital(project)} did not answer, so nothing of it is counted here.`,
+    say`${atStart(project)} did not answer, so nothing of it is counted here.`,
 
   /** When a project told something for the last time. */
   lastCame,
 
   /** The same of a project that was asked for something. */
   didNotAnswer: (project: string): Wording =>
-    say`${capital(project)} did not answer, so it may have more.`,
+    say`${atStart(project)} did not answer, so it may have more.`,
 
   /** How many things of one project need a person. */
   needs: (count: number): Wording => say`${needsOf(count)}.`,

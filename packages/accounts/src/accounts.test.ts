@@ -208,7 +208,8 @@ describe('the projects of an account', () => {
     expect(refusalOf(accounts.enlist('mona', 'tram', now))).toBe(
       'mona has 20 projects, and may have no more',
     )
-    accounts.allow('mona', { projects: 21 })
+    expect(accounts.allow('mona', { projects: 21 })).toBe(true)
+    expect(accounts.allow('nobody', { projects: 21 })).toBe(false)
     expect(accounts.whole('mona', now).most).toEqual({ projects: 21, messages: 1_000_000 })
     expect(refusalOf(accounts.enlist('mona', 'tram', now))).toBeNull()
   })

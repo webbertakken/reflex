@@ -1,5 +1,5 @@
 import { Column, type Sql } from '@reflex/ledger'
-import type { Account } from './github.ts'
+import type { Person } from './github.ts'
 import { hexDigestOf, randomWord } from './random.ts'
 
 const SECOND = 1000
@@ -21,7 +21,7 @@ export const Sessions = {
     for (const table of ['sessions', 'passes'])
       sql.run(
         `CREATE TABLE IF NOT EXISTS ${table} (
-          digest TEXT PRIMARY KEY, browser TEXT NOT NULL, account INTEGER NOT NULL,
+          digest TEXT PRIMARY KEY, browser TEXT NOT NULL, person INTEGER NOT NULL,
           name TEXT NOT NULL, ends INTEGER NOT NULL, until INTEGER NOT NULL
         )`,
       )
@@ -31,12 +31,12 @@ export const Sessions = {
       table: 'sessions' | 'passes',
       digest: string,
       browser: string,
-      { number, name }: Account,
+      { number, name }: Person,
       ends: number,
       until = ends,
     ): void => {
       sql.run(
-        `INSERT INTO ${table} (digest, browser, account, name, ends, until)
+        `INSERT INTO ${table} (digest, browser, person, name, ends, until)
          VALUES (?, ?, ?, ?, ?, ?)`,
         digest,
         browser,
@@ -48,24 +48,24 @@ export const Sessions = {
     }
 
     return {
-      begin: async (account: Account, now: number): Promise<Begun> => {
+      begin: async (person: Person, now: number): Promise<Begun> => {
         const token = randomWord()
         const digest = await hexDigestOf(token)
         for (const table of ['sessions', 'passes'])
           sql.run(`DELETE FROM ${table} WHERE until <= ?`, now)
-        keep('sessions', digest, digest, account, now + LASTS)
+        keep('sessions', digest, digest, person, now + LASTS)
         return { token, seconds: LASTS / SECOND }
       },
 
-      whoHas: async (token: string, now: number): Promise<Account | null> => {
+      whoHas: async (token: string, now: number): Promise<Person | null> => {
         const [row] = sql.run(
-          `SELECT account, name FROM sessions WHERE digest = ? AND until > ?`,
+          `SELECT person, name FROM sessions WHERE digest = ? AND until > ?`,
           await hexDigestOf(token),
           now,
         )
         return row === undefined
           ? null
-          : { number: Column.number(row, 'account'), name: Column.text(row, 'name') }
+          : { number: Column.number(row, 'person'), name: Column.text(row, 'name') }
       },
 
       /** What lets one frame in on behalf of this session, or null when that is over. */
@@ -73,8 +73,8 @@ export const Sessions = {
         const pass = randomWord()
         const [session, digest] = [await hexDigestOf(token), await hexDigestOf(pass)]
         const [row] = sql.run(
-          `INSERT INTO passes (digest, browser, account, name, ends, until)
-           SELECT ?, browser, account, name, ends, ? FROM sessions WHERE digest = ? AND until > ?
+          `INSERT INTO passes (digest, browser, person, name, ends, until)
+           SELECT ?, browser, person, name, ends, ? FROM sessions WHERE digest = ? AND until > ?
            RETURNING digest`,
           digest,
           now + A_PASS_LASTS,
@@ -88,21 +88,21 @@ export const Sessions = {
       takePass: async (
         pass: string,
         now: number,
-      ): Promise<(Begun & { readonly account: Account }) | null> => {
+      ): Promise<(Begun & { readonly person: Person }) | null> => {
         const token = randomWord()
         const [shown, digest] = [await hexDigestOf(pass), await hexDigestOf(token)]
         // Nothing may wait from here on, or somebody could take it in between.
         const [row] = sql.run(
-          `DELETE FROM passes WHERE digest = ? AND until > ? RETURNING browser, account, name, ends`,
+          `DELETE FROM passes WHERE digest = ? AND until > ? RETURNING browser, person, name, ends`,
           shown,
           now,
         )
         if (row === undefined) return null
 
-        const account = { number: Column.number(row, 'account'), name: Column.text(row, 'name') }
+        const person = { number: Column.number(row, 'person'), name: Column.text(row, 'name') }
         const ends = Column.number(row, 'ends')
-        keep('sessions', digest, Column.text(row, 'browser'), account, ends)
-        return { account, token, seconds: Math.floor((ends - now) / SECOND) }
+        keep('sessions', digest, Column.text(row, 'browser'), person, ends)
+        return { person, token, seconds: Math.floor((ends - now) / SECOND) }
       },
 
       /** Ends this session and all that are of the same browser. */
@@ -116,7 +116,7 @@ export const Sessions = {
 
       endAllOf: async (number: number): Promise<void> => {
         for (const table of ['sessions', 'passes'])
-          sql.run(`DELETE FROM ${table} WHERE account = ?`, number)
+          sql.run(`DELETE FROM ${table} WHERE person = ?`, number)
       },
     }
   },

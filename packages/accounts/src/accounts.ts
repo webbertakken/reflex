@@ -174,6 +174,17 @@ export const Accounts = {
     }
 
     return {
+      /** The one account of a Reflex at home. It has no name, for nobody ever has to say it, and no limit. */
+      atHome: (now: number): AccountSeen => {
+        sql.run(
+          `INSERT INTO accounts (name, opened, most_projects, most_messages) VALUES ('', ?1, ?2, ?2)
+          ON CONFLICT DO NOTHING`,
+          now,
+          Number.MAX_SAFE_INTEGER,
+        )
+        return seen(accountOf(''))
+      },
+
       /** All accounts that somebody is in. */
       seenBy: (number: number): readonly AccountSeen[] =>
         sql
@@ -311,16 +322,18 @@ export const Accounts = {
         return { opened: true }
       },
 
-      /** Sets how much an account may use. */
-      allow: (name: string, most: Partial<Most>): void => {
+      /** Sets how much an account may use, and says whether there is one of that name. */
+      allow: (
+        name: string,
+        most: { readonly [Kind in keyof Most]?: number | undefined },
+      ): boolean =>
         sql.run(
           `UPDATE accounts SET most_projects = coalesce(?, most_projects),
-            most_messages = coalesce(?, most_messages) WHERE id = ?`,
+            most_messages = coalesce(?, most_messages) WHERE name = ? RETURNING id`,
           most.projects ?? null,
           most.messages ?? null,
-          idOf(name),
-        )
-      },
+          name,
+        ).length > 0,
 
       /** Somebody signed in: whoever expected them has them in, and everybody sees their name of today. */
       greet: (person: Someone, now: number): void => {

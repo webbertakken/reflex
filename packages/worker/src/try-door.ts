@@ -1,9 +1,15 @@
+import { createHash } from 'node:crypto'
+import { Accounts } from '@reflex/accounts'
 import { Ledger, type Sql } from '@reflex/ledger'
 import { memory } from '@reflex/ledger/memory'
 import { Strangers, type Noted } from '@reflex/strangers'
+import { AccountsInside } from './accounts-inside.ts'
 import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
-import { Door, type Inside, type PageFiles, type ProjectInside } from './door.ts'
+import { Door, type Inside } from './door.ts'
+import type { PageFiles } from './pages.ts'
+import type { ProjectInside } from './project-inside.ts'
+import { Remembered } from './remembered.ts'
 
 // A door with projects in memory behind it, for the tests of the door.
 
@@ -53,46 +59,68 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
   }
 }
 
-type Setting = Partial<Pick<Inside, 'atHome' | 'key' | 'signIn' | 'siteKey' | 'framedBy'>> & {
+type Setting = Partial<Pick<Inside, 'atHome' | 'key' | 'signIn' | 'framedBy'>> & {
+  /** What asks the list of the accounts, in the place of the list itself. */
+  readonly around?: (inside: AccountsInside) => AccountsInside
   readonly broken?: Partial<ProjectInside>
   /** Gives each project its database. */
   readonly database?: () => Sql
 }
 
+const digestOf = (key: string): string => createHash('sha256').update(key).digest('hex')
+
+/** Has `<name>'s key` open an account for its makers, and `<name>'s site` for its sites. */
+const giveKeys = (accounts: ReturnType<typeof Accounts.on>, name: string): void => {
+  accounts.keepKey(name, 'makers', digestOf(`${name}'s key`), now)
+  accounts.keepKey(name, 'sites', digestOf(`${name}'s site`), now)
+}
+
+/** What a program shows that has the key of mona's account. */
+export const mona = { authorization: "Bearer mona's key" }
+
+/** A door with one account behind it that is called mona, or with none at home. */
 export const open = ({
   atHome = false,
   key = 'a key',
   signIn = null,
-  siteKey = null,
   framedBy = [],
   broken = {},
   database = memory,
+  around = (inside) => inside,
 }: Setting = {}) => {
+  /** The projects that were asked something, by the object that keeps them. */
   const projects = new Map<string, ProjectInside>()
-  const names: string[] = []
   const logged: Noted[] = []
   const clock = { now }
+
+  const sql = memory()
+  const accounts = Accounts.on(sql)
+  const openAccount = (name: string): void => {
+    accounts.open(name, { people: [], by: null }, now)
+    giveKeys(accounts, name)
+  }
+  if (atHome) accounts.atHome(now)
+  else openAccount('mona')
+  const [account, begins] = atHome ? ['', ''] : ['mona', '/mona']
+
   const door = Door.of({
     atHome,
     key,
     signIn,
-    siteKey,
+    accounts: around(AccountsInside.on(sql)),
+    places: Remembered.of(() => clock.now),
+    keys: Remembered.of(() => clock.now),
     framedBy,
     strangers: Strangers.count(() => clock.now),
     guessers: Strangers.count(() => clock.now),
-    project: (name) => {
-      const known = projects.get(name) ?? { ...projectOn(database(), atHome), ...broken }
-      projects.set(name, known)
+    project: (object) => {
+      const known = projects.get(object) ?? { ...projectOn(database(), atHome), ...broken }
+      projects.set(object, known)
       return known
     },
-    now: () => now,
+    now: () => clock.now,
     zone: 'Europe/Amsterdam',
-    list: async () => names,
-    isListed: async (name) => names.includes(name),
     files,
-    enlist: async (name) => {
-      names.push(name)
-    },
     note: (noted) => {
       logged.push(noted)
     },
@@ -104,10 +132,27 @@ export const open = ({
     const answer = await door(new Request(new URL(path, host), init))
     return [answer.status, await answer.text()]
   }
-  const post = (body: unknown, headers: HeadersInit = {}) =>
-    ask('/harbour', { method: 'POST', body: JSON.stringify(body), headers })
-  const put = (body: unknown, headers: HeadersInit = { authorization: `Bearer ${key}` }) =>
-    ask('/harbour', { method: 'PUT', body: JSON.stringify(body), headers })
+  const post = (body: unknown, headers: HeadersInit = {}, project = 'harbour') =>
+    ask(`${begins}/${project}`, { method: 'POST', body: JSON.stringify(body), headers })
+  const put = (body: unknown, headers: HeadersInit = mona, project = 'harbour') =>
+    ask(`${begins}/${project}`, { method: 'PUT', body: JSON.stringify(body), headers })
 
-  return { door, ask, post, put, logged, names, projects, clock }
+  /** Puts a project on the list that nobody handed a vocabulary over for. */
+  const enlist = (project: string) => accounts.enlist(account, project, now)
+  /** The names of all projects in the account. */
+  const names = () => accounts.whole(account, now).projects.map(({ name }) => name)
+
+  return {
+    door,
+    ask,
+    post,
+    put,
+    logged,
+    accounts,
+    openAccount,
+    enlist,
+    names,
+    projects,
+    clock,
+  }
 }

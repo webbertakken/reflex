@@ -4,11 +4,12 @@ import type { Block } from '@reflex/spots'
 import { note } from '@reflex/strangers'
 import type { ActOfAgent } from '@reflex/tasks'
 import { DurableObject } from 'cloudflare:workers'
+import { Address } from './address.ts'
 import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
-import type { AboutTask } from './door.ts'
 import type { Env } from './env.ts'
 import { Listener } from './listener.ts'
+import type { AboutTask } from './project-inside.ts'
 import { sqlOf } from './sql-of.ts'
 
 const DAY = 86_400_000
@@ -21,7 +22,8 @@ const MOST_ON_ITS_PAGE = 12
 
 /**
  * One project, with a database of its own. It does one thing at a time, so no task is ever taken
- * twice. All that it knows is in its ledger, for it can be woken up anywhere, at any time.
+ * twice. All that it knows is in its ledger, for it can be woken up anywhere, at any time. What it is
+ * called stands in the list of the accounts, and never here.
  */
 export class Project extends DurableObject<Env> {
   readonly #ledger = Ledger.open(sqlOf(this.ctx.storage), { atHome: this.env.AT_HOME === 'yes' })
@@ -34,8 +36,8 @@ export class Project extends DurableObject<Env> {
     const updated = this.#ledger.updated()
     if (updated === null) return
 
-    const what = `its tables went from number ${updated.from} to ${updated.to}`
-    note({ level: 'info', what, project: this.ctx.id.name ?? '' })
+    const what = `tables of a project went from number ${updated.from} to ${updated.to}`
+    note({ level: 'info', what })
   }
 
   publish(text: string) {
@@ -50,10 +52,6 @@ export class Project extends DurableObject<Env> {
     if ('refused' in outcome) return outcome
 
     if (outcome.toForget) await this.#wakeToForget()
-    if (outcome.unmapped !== null) {
-      const what = 'no source map tells where an error arose'
-      note({ level: 'warn', what, project: this.ctx.id.name ?? '', why: outcome.unmapped })
-    }
     if (outcome.toTell) this.ctx.waitUntil(this.#tell())
     return outcome
   }
@@ -137,18 +135,20 @@ export class Project extends DurableObject<Env> {
   /** Tells whoever listens of each new task, and goes on later when that did not work. */
   async #tell() {
     const kept = this.#ledger.kept()
-    const listener = Listener.from(this.env, fetch, Date.now)
-    if (this.#isTelling || kept === null || listener === null || kept.untold().length === 0) return
-
-    const project = this.ctx.id.name ?? ''
-    if ('wrong' in listener) {
-      const why = listener.wrong
-      note({ level: 'error', what: 'nobody can be told of a new task', project, why })
-      return
-    }
+    if (this.#isTelling || kept === null || kept.untold().length === 0) return
 
     this.#isTelling = true
     try {
+      const heard = await this.env.ACCOUNTS.getByName('all').heard(this.ctx.id.name ?? '')
+      if (heard === null || heard.listener === null) return
+
+      const project = Address.nameOf(heard.account, heard.project)
+      const listener = Listener.at(heard.listener, this.env.REFLEX_ADDRESS, fetch, Date.now)
+      if ('wrong' in listener) {
+        const why = listener.wrong
+        note({ level: 'error', what: 'nobody can be told of a new task', project, why })
+        return
+      }
       const news = {
         next: () => kept.untold()[0],
         told: ({ id }: NewTask) => kept.told(id, Date.now()),

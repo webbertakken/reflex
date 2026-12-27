@@ -1,5 +1,5 @@
 import files from 'virtual:files'
-import type { PageFiles } from './door.ts'
+import type { PageFiles } from './pages.ts'
 
 /** The typefaces and the script of the page, as they lie in this Worker. */
 export const pageFiles: PageFiles = {

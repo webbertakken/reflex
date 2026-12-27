@@ -5,8 +5,6 @@ import { onTestFinished } from 'vitest'
 import { Reflex } from './reflex.ts'
 import { Site } from './site.ts'
 
-const headers = { authorization: 'Bearer a key' }
-
 const HTML = { 'content-type': 'text/html; charset=utf-8' }
 const SCRIPT = { 'content-type': 'text/javascript; charset=utf-8' }
 
@@ -24,20 +22,21 @@ export const Tram = {
   /** Starts it beside a hosted Reflex that it passes on to. Each of its pages runs this script. */
   start: async (vocabulary: SiteVocabulary, script = '', handOver?: HandOver) => {
     const folder = await Reflex.newFolder()
-    await Reflex.toldIn(folder, { REFLEX_KEY: 'a key', REFLEX_SITE_KEY: 'a site' })
+    await Reflex.hostedIn(folder)
     const data = await Reflex.newFolder()
     const reflex = await Reflex.start(data, folder)
     onTestFinished(reflex.stop)
-    const [status, why] = await reflex.ask('PUT', '/tram', { body: vocabulary, headers })
+    const { keys, makers: headers } = await reflex.openAccount()
+    const [status, why] = await reflex.ask('PUT', '/mona/tram', { body: vocabulary, headers })
     if (status !== 204) throw new Error(why)
 
-    await handOver?.({ REFLEX_URL: reflex.address, REFLEX_KEY: 'a key' })
+    await handOver?.({ REFLEX_URL: reflex.address, REFLEX_KEY: keys.makers })
 
     const clock = { now: Date.now() }
     const logged: Noted[] = []
     const answered: number[] = []
     const small = SmallAddress.of(
-      { reflex: `${reflex.address}/tram`, key: 'a site' },
+      { reflex: `${reflex.address}/mona/tram`, key: keys.sites },
       {
         fetch: (address, init) => fetch(address, init),
         now: () => clock.now,
@@ -90,7 +89,7 @@ export const Tram = {
       /** What Reflex counted. It stops for that. */
       counted: async () => {
         await reflex.stop()
-        const project = await Reflex.onlyProjectIn(data)
+        const project = await Reflex.onlyOneIn(data, 'Project')
         const rows = (query: string) => project.prepare(query).all()
         const counted = {
           visits: { ...rows('SELECT person, test FROM runs ORDER BY began DESC LIMIT 1')[0] },

@@ -217,6 +217,25 @@ describe('what an agent does', () => {
     expect(await tool.last()).toBe(`GET ${at}/harbour/51`)
   })
 
+  it.each([
+    ['mona/harbour/51', '/mona/harbour/queue/51', '/mona/harbour/51'],
+    ['4-ports/harbour/51/errors', '/4-ports/harbour/queue/51/errors', '/4-ports/harbour/51/errors'],
+    ['mona/queue/51', '/mona/queue/queue/51', '/mona/queue/51'],
+    ['harbour/2026-11/used', '/harbour/queue/2026-11/used', '/harbour/2026-11/used'],
+  ])('finds the project in %s, with an account or without', async (address, queue, about) => {
+    const answers: [number, string][] = [
+      [200, 'It is yours.'],
+      [200, '# It is so.'],
+    ]
+    const tool = using(answers, me)
+
+    expect(await tool.reflex('take', address)).toBe(0)
+    expect(tool.asked.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      `POST ${at}${queue}`,
+      `GET ${at}${about}`,
+    ])
+  })
+
   it('shows nothing of a task that another agent has', async () => {
     const tool = using([[409, 'Nothing changed: another agent has it.']], me)
 
@@ -320,6 +339,7 @@ describe('what does not work', () => {
     [['why'], 'Say at which fact: reflex why harbour/51/errors.'],
     [['take'], 'Say which task: reflex take harbour/51.'],
     [['take', 'harbour'], 'harbour is no task: that is one like harbour/51.'],
+    [['take', 'mona/harbour'], 'mona/harbour is no task: that is one like harbour/51.'],
     [['take', 'harbour/51', 'now'], 'take takes an address alone.'],
     [['done', 'harbour/51'], 'done needs its version as well.'],
     [['done', 'harbour/51', '1.0.5', '--wait'], 'Only ask and list have --wait.'],
