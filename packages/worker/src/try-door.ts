@@ -23,6 +23,7 @@ const files: PageFiles = {
     sentences: '/_/sentences.woff2',
     mono: '/_/mono.woff2',
     script: '/_/page.js',
+    account: '/_/account.js',
     wayIn: '/_/way-in.js',
   },
   at: (path) =>

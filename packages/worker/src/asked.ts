@@ -13,6 +13,10 @@ export type Asked = {
 export const reachedBy = ({ maker }: Asked): readonly Reached[] =>
   Address.reached(maker?.accounts ?? [])
 
+/** The names of the accounts that whoever asks is in. At home there are none. */
+export const accountsOf = ({ maker }: Asked): readonly string[] =>
+  (maker?.accounts ?? []).map(({ name }) => name).filter((name) => name !== '')
+
 /** Finds a project by its name, for whoever may reach it, and gives null to anybody else. */
 export const reaching =
   (project: (object: string) => ProjectInside) =>

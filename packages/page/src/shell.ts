@@ -1,11 +1,13 @@
 import { Fact } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { howOf } from './sentence.ts'
-import { styleOfProblem, styleWith, type Faces } from './style.ts'
+import { styleOfAccount, styleOfProblem, styleWith, type Faces } from './style.ts'
 
 /** What a page asks for by itself. */
 export type Files = Faces & {
   readonly script: string
+  /** The script of the page of an account. */
+  readonly account: string
   /** The script of the pages of signing in, where one is needed. */
   readonly wayIn: string
 }
@@ -19,6 +21,10 @@ export type Setting = {
   readonly zone: string
   /** Who reads it, by their name at GitHub, once they signed in. */
   readonly signedInAs?: string | undefined
+  /** The names of the accounts that they are in. At home there are none. */
+  readonly accounts?: readonly string[]
+  /** Whether they may open one of their own. */
+  readonly mayOpen?: boolean
 }
 
 const LOGO = html`<svg viewBox="0 0 34 16" aria-hidden="true">
@@ -33,12 +39,16 @@ const GLASS = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
 
 const ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34" rx="8" fill="#0f1a1f"/><circle cx="10" cy="17" r="5" fill="none" stroke="#eef4f3" stroke-width="2.4"/><circle cx="24" cy="17" r="6.2" fill="#eef4f3"/></svg>')}`
 
+const STYLES = { problem: styleOfProblem, account: styleOfAccount }
+
 type Page = {
   readonly title: string
   /** Where the same is told as an agent reads it. */
   readonly asText: string
   readonly bar?: Html
-  /** Which problem it is about, beside the way home: it has a look of its own. */
+  /** Which page has a look of its own besides. */
+  readonly look?: keyof typeof STYLES
+  /** Which problem it is about, beside the way home. */
   readonly whose?: Html
   readonly main: Html
 }
@@ -65,11 +75,19 @@ const homeOf = (whose: Html | undefined): Html =>
       </div>`
 
 /** Around a page that tells nothing yet, for whoever is not let in. */
-export const bareShell = (title: string, main: Html, files: Faces, script?: string): string =>
+export const bareShell = (
+  title: string,
+  main: Html,
+  files: Faces,
+  {
+    script,
+    look,
+  }: { readonly script?: string | undefined; readonly look?: keyof typeof STYLES } = {},
+): string =>
   html`<!doctype html>
     <html lang="en-GB">
       <head>
-        ${headOf(title, files)}
+        ${headOf(title, files)}${look && html`<style>${{ html: STYLES[look] }}</style>`}
         ${script !== undefined && html`<script type="module" src="${script}"></script>`}
       </head>
       <body>
@@ -80,15 +98,15 @@ export const bareShell = (title: string, main: Html, files: Faces, script?: stri
 
 /** What every page has around what it tells. */
 export const shell = (
-  { title, asText, bar, whose, main }: Page,
-  { files, zone, signedInAs }: Setting,
+  { title, asText, bar, look, whose, main }: Page,
+  { files, zone, signedInAs, accounts = [], mayOpen = false }: Setting,
 ): string =>
   html`<!doctype html>
-    <html lang="en-GB" data-zone="${zone}">
+    <html lang="en-GB" data-zone="${zone}" ${accounts.length === 1 && html`data-one`}>
       <head>
-        ${headOf(title, files)}${whose && html`<style>${{ html: styleOfProblem }}</style>`}
+        ${headOf(title, files)}${look && html`<style>${{ html: STYLES[look] }}</style>`}
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
-        <script type="module" src="${files.script}"></script>
+        <script type="module" src="${look === 'account' ? files.account : files.script}"></script>
       </head>
       <body>
         <header class="top">
@@ -107,7 +125,10 @@ export const shell = (
         ${
           signedInAs !== undefined &&
           html`<footer class="foot">
-            Signed in as ${signedInAs}. <a href="/_/sign-out">Sign out</a>
+            Signed in as ${signedInAs}.
+            ${accounts.map((name) => html`<a href="/${name}">Account ${name}</a> `)}
+            ${mayOpen && html`<a href="/_/account">Open an account</a>`}
+            <a href="/_/sign-out">Sign out</a>
           </footer>`
         }
         ${HOW}

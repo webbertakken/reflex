@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { reachedBy, reaching } from './asked.ts'
+import { accountsOf, reachedBy, reaching } from './asked.ts'
 
 const harbour = { name: 'harbour', object: 'object-1' }
 const mona = { name: 'mona', ended: null, projects: [harbour] }
@@ -14,12 +14,14 @@ describe('what somebody may reach', () => {
     })
 
     expect(reachedBy(asked)).toEqual([])
+    expect(accountsOf(asked)).toEqual([])
     expect(reach('mona/harbour', asked)).toBeNull()
   })
 
   it('is what stands in their accounts, by its whole name', () => {
     const asked = { request, url, maker: { by: 'key', accounts: [mona] } } as const
 
+    expect(accountsOf(asked)).toEqual(['mona'])
     expect(reachedBy(asked)).toEqual([{ name: 'mona/harbour', object: 'object-1' }])
   })
 })

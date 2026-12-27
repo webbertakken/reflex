@@ -1,18 +1,14 @@
 import { Key, type AccountSeen } from '@reflex/accounts'
 import { WayInHtml, type Files } from '@reflex/page'
-import { Attempt, GitHub, SessionCookie, type Person } from '@reflex/sign-in'
+import { Attempt, GitHub, SessionCookie } from '@reflex/sign-in'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
-import type { AccountsInside } from './accounts-inside.ts'
+import type { AccountsInside, CameIn } from './accounts-inside.ts'
 import type { Remembered } from './remembered.ts'
 import { say, wantsHtml } from './say.ts'
 
 /** All that somebody may reach here. */
 type Reaching = { readonly accounts: readonly AccountSeen[] }
-type SignedIn = Reaching & {
-  readonly by: 'person'
-  readonly person: Person
-  readonly token: string
-}
+export type SignedIn = CameIn & { readonly by: 'person'; readonly token: string }
 
 /** Who may read and decide here: whoever is at this machine, a program with a key, or a person. */
 export type Maker = (Reaching & { readonly by: 'home' | 'key' }) | SignedIn

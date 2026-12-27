@@ -20,8 +20,10 @@ const inDigits = (count: number): string => DIGITS.format(count)
 
 const inWords = (count: number): string => WORDS[count] ?? inDigits(count)
 
-const noun = (count: number, one: string): string =>
-  count === 1 ? one : `${one.replace(/(?<=[^aeiou])y$/, 'ie')}s`
+const noun = (count: number, one: string): string => {
+  if (count === 1) return one
+  return one === 'person' ? 'people' : `${one.replace(/(?<=[^aeiou])y$/, 'ie')}s`
+}
 
 export const Count = {
   /** As in `9,655`. */

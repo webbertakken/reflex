@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { mona, open, visit, vocabulary } from './try-door.ts'
+import { mona, now, open, visit, vocabulary } from './try-door.ts'
+import { host, withMona } from './try-sign-in.ts'
 
 const runner = { authorization: 'Bearer a key' }
 
@@ -138,6 +139,228 @@ const both = async () => {
   }
   return { ...reflex, hubot, ask }
 }
+
+/** Somebody who is signed in to a hosted Reflex, on the page of mona's account. */
+const signedIn = async (setting: Parameters<typeof withMona>[0] = {}) => {
+  const reflex = await withMona(setting)
+  await reflex.signIn()
+  reflex.logged.length = 0
+  const does = (fields: Record<string, string>, path = '/mona') =>
+    reflex.browse(path, {
+      method: 'POST',
+      body: new URLSearchParams(fields),
+      headers: { origin: host },
+    })
+  return { ...reflex, does }
+}
+
+const secretIn = (page: string): string =>
+  String(/<pre[^>]*>((?:reflex|whsec).*?)<\/pre>/.exec(page)?.[1])
+
+// docs/specs/014-accounts/accounts.md, "Its page"
+describe('the page of an account', () => {
+  it('is there for its people and its agents, and for nobody else', async () => {
+    const { browse, ask, openAccount } = await signedIn()
+    openAccount('hubot')
+
+    const { status, page } = await browse('/mona')
+    expect(status).toBe(200)
+    expect(page).toContain('<h1>One project in mona.</h1>')
+    expect(await ask('/mona', { headers: mona })).toEqual([
+      200,
+      expect.stringMatching(
+        /^# One project in mona\.\n\nOne person in it\. The last message came just now\.\n/,
+      ),
+    ])
+    expect(await browse('/hubot')).toMatchObject({ status: 404, page: 'There is nothing here.' })
+    expect(await browse('/nobody')).toMatchObject({ status: 404, page: 'There is nothing here.' })
+    expect(await ask('/mona', { headers: { authorization: "Bearer mona's site" } })).toHaveProperty(
+      '0',
+      401,
+    )
+    expect(await ask('/mona', { headers: runner })).toHaveProperty('0', 401)
+    expect(await ask('/mona')).toHaveProperty('0', 401)
+  })
+
+  it('stands in the place of the first page until there is a project', async () => {
+    const reflex = open()
+
+    expect(await reflex.ask('/', { headers: mona })).toEqual([
+      200,
+      expect.stringMatching(/^# No project in mona yet\.\n/),
+    ])
+    await reflex.put(vocabulary)
+    expect((await reflex.ask('/', { headers: mona }))[1]).toMatch(/^# No message came yet\.\n/)
+  })
+
+  it('shows a key once, which opens the account from then on', async () => {
+    const { does, browse, ask, logged } = await signedIn()
+    const { status, page, headers } = await does({ does: 'key', of: 'makers' })
+    const key = secretIn(page)
+
+    expect(status).toBe(200)
+    expect(headers.get('cache-control')).toBe('no-store')
+    expect(key).toMatch(/^reflex-makers-[\da-f]{64}$/)
+    expect(
+      await ask('/mona/harbour/1', { headers: { authorization: `Bearer ${key}` } }),
+    ).toHaveProperty('0', 200)
+    expect(await ask('/mona/harbour/1', { headers: mona })).toHaveProperty('0', 200)
+    expect((await browse('/mona')).page).not.toContain('reflex-makers-')
+    expect(logged).toEqual([
+      { level: 'info', what: 'somebody changed an account: key', account: 'mona', who: 583231 },
+    ])
+
+    expect(await does({ does: 'end old keys', of: 'makers' })).toMatchObject({
+      status: 303,
+      to: '/mona#keys',
+    })
+    expect(await ask('/mona/harbour/1', { headers: mona })).toHaveProperty('0', 401)
+  })
+
+  it('names who hears of a new task, and shows once what that is signed with', async () => {
+    const { does, accounts } = await signedIn()
+    const { status, page } = await does({ does: 'listen', address: 'https://relay.example/' })
+    const object = String(accounts.whole('mona', now).projects[0]?.object)
+
+    expect(status).toBe(200)
+    expect(secretIn(page)).toMatch(/^whsec_[\w+/]{43}=$/)
+    expect(accounts.heard(object)?.listener).toEqual({
+      address: 'https://relay.example/',
+      secret: secretIn(page),
+    })
+    expect(await does({ does: 'listen', address: '' })).toMatchObject({
+      status: 303,
+      to: '/mona#listener',
+    })
+    expect(accounts.heard(object)?.listener).toBeNull()
+  })
+
+  it('lets somebody in and out again', async () => {
+    const { does, accounts } = await signedIn()
+    const expected = () => accounts.whole('mona', now).expected.map(({ name }) => name)
+
+    expect(await does({ does: 'let in', name: 'hubot' })).toMatchObject({
+      status: 303,
+      to: '/mona#people',
+    })
+    expect(expected()).toEqual(['hubot'])
+    await does({ does: 'expect no more', name: 'hubot' })
+    expect(expected()).toEqual([])
+
+    await does({ does: 'let in', name: 'hubot' })
+    accounts.greet({ number: 480938, name: 'hubot' }, now)
+    expect(await does({ does: 'take out', number: '480938' })).toMatchObject({ to: '/mona#people' })
+    expect(accounts.seenBy(480938)).toEqual([])
+  })
+
+  it('is gone for whoever leaves it', async () => {
+    const { does, accounts, browse } = await signedIn()
+    accounts.letIn('mona', 'hubot', now)
+    accounts.greet({ number: 480938, name: 'hubot' }, now)
+
+    expect(await does({ does: 'take out', number: '583231' })).toMatchObject({
+      status: 303,
+      to: '/',
+    })
+    expect((await browse('/mona')).status).toBe(401)
+  })
+
+  it('says in its place why nothing changed', async () => {
+    const { does, logged } = await signedIn()
+
+    const { status, page } = await does({ does: 'take out', number: '583231' })
+
+    expect(status).toBe(409)
+    expect(page).toMatch(
+      /<h2 id="people">People<\/h2>\s*<p class="wrong" role="alert">Nothing changed: the last one cannot be taken out/,
+    )
+    expect(logged).toEqual([
+      {
+        level: 'warn',
+        what: 'somebody changed an account: take out',
+        account: 'mona',
+        who: 583231,
+        why: 'the last one cannot be taken out, for nobody could come in any more',
+      },
+    ])
+  })
+
+  it('changes for a person alone, by a form that can be read', async () => {
+    const { does, ask } = await signedIn()
+    const body = 'does=key&of=makers'
+
+    expect(await ask('/mona', { method: 'POST', body, headers: mona })).toEqual([
+      403,
+      'Only a person who is signed in does this.',
+    ])
+    expect(await ask('/mona', { method: 'DELETE', headers: mona })).toEqual([
+      405,
+      'An account is read, and changed by a form.',
+    ])
+    expect(await does({ does: 'end' })).toMatchObject({ status: 400 })
+    expect(await does({ does: 'a'.repeat(5000) })).toMatchObject({ status: 413 })
+  })
+})
+
+// docs/specs/014-accounts/accounts.md, "Who may open one"
+describe('somebody who may open an account', () => {
+  const newcomer = { isExpected: false, mayOpen: true }
+
+  it('does so on the first page that they see, by the name that they have at GitHub', async () => {
+    const { browse, does, logged } = await signedIn({
+      ...newcomer,
+      says: { number: 583231, name: 'Mona_Lisa' },
+    })
+    const { status, page } = await browse('/')
+
+    expect(status).toBe(200)
+    expect(page).toMatch(/action="\/_\/account".* value="mona-lisa"/s)
+    expect(await does({ name: ' mona-lisa ' }, '/_/account')).toMatchObject({
+      status: 303,
+      to: '/mona-lisa',
+    })
+    expect(logged).toEqual([
+      { level: 'info', what: 'somebody opened an account', account: 'mona-lisa', who: 583231 },
+    ])
+    expect((await browse('/')).page).toContain('<h1>No project in mona-lisa yet.</h1>')
+  })
+
+  it.each([
+    [{ name: 'mona' }, 'somebody has the name mona already'],
+    [{ name: 'Mona L' }, 'the name has to be 1 to 40 small letters'],
+    [{}, 'the name has to be 1 to 40 small letters'],
+  ])('is told why it may not be %j', async (fields, why) => {
+    const { does } = await signedIn(newcomer)
+
+    const { status, page } = await does(fields, '/_/account')
+
+    expect(status).toBe(409)
+    expect(page).toContain(`Nothing changed: ${why}`)
+  })
+
+  it('may not send more than a name', async () => {
+    const { does } = await signedIn(newcomer)
+
+    expect(await does({ name: 'a'.repeat(5000) }, '/_/account')).toMatchObject({ status: 413 })
+  })
+
+  it('opens one, beside those that others let them in to', async () => {
+    const { browse, does } = await signedIn({ mayOpen: true })
+
+    expect((await browse('/mona')).page).toContain('<a href="/_/account">Open an account</a>')
+    await does({ name: 'octocat' }, '/_/account')
+    expect((await browse('/octocat')).page).not.toContain('Open an account')
+    expect(await does({ name: 'octocat-2' }, '/_/account')).toMatchObject({ status: 404 })
+  })
+
+  it('is nobody whom whoever runs this Reflex did not name', async () => {
+    const { browse, does, ask } = await signedIn()
+
+    expect(await browse('/_/account')).toMatchObject({ status: 404 })
+    expect(await does({ name: 'octocat' }, '/_/account')).toMatchObject({ status: 404 })
+    expect(await ask('/_/account', { headers: mona })).toHaveProperty('0', 404)
+  })
+})
 
 // docs/specs/014-accounts/accounts.md, "Apart from each other"
 describe('two accounts with a project of the same name', () => {

@@ -31,7 +31,7 @@ const inHtml = (part: WordingPart, whose: Whose): Html | string => {
   if (part.is === 'version') return toTheLetter(part.text)
   if (part.is === 'words') return withBlanks(part.text)
   if (part.is === 'project')
-    return html`<a href="/${part.text}#${idOf(part.part)}">${part.text}</a>`
+    return html`<a href="/${part.text}#${idOf(part.part)}">${Sentence.name(part.text)}</a>`
   if (whose === null) return html`<b>${part.text}</b>`
 
   return Fact.hasAddress(part.fact)
@@ -42,6 +42,12 @@ const inHtml = (part: WordingPart, whose: Whose): Html | string => {
 }
 
 export const Sentence = {
+  /** What a project is called. Its account is hidden from whoever is in one alone, by `data-one`. */
+  name: (project: string): Html => {
+    const its = project.slice(project.indexOf('/') + 1)
+    return html`${its !== project && html`<span class="its">${project.slice(0, -its.length)}</span>`}${its}`
+  },
+
   /** A sentence of which each number can be pressed. */
   of: (wording: Wording | undefined, whose = ''): Html =>
     html`${wording?.map((part) => inHtml(part, whose))}`,

@@ -28,6 +28,7 @@ const files = {
   mono: '/_/mono.woff2',
   script: '/_/page.js',
   wayIn: '/_/way-in.js',
+  account: '/_/account.js',
 }
 
 const night = FirstPage.of([harbour, tram, ferry], since, clock)

@@ -7,8 +7,11 @@ const DAY = 86_400_000
 /** For how long somebody who is let in may take to come. */
 const WAITS_FOR = 14 * DAY
 
-/** For how long the key before the last one still opens. */
+/** For how long a key still opens once there is a newer one. */
 const OLD_KEY_LASTS = DAY
+
+/** How many keys of a kind may open at once. */
+const MOST_KEYS = 10
 
 /** For how long what was ended can be taken back. */
 const TAKEN_BACK_WITHIN = 30 * DAY
@@ -34,6 +37,9 @@ export type AccountSeen = {
   readonly projects: readonly ProjectSeen[]
 }
 
+/** Since when a key is there, and until when an older one still opens, or null when none does. */
+export type KeyKept = { readonly since: number; readonly olderUntil: number | null }
+
 export type Opened = { readonly by: KeyOf; readonly account: AccountSeen }
 
 /** All that the page of an account shows. */
@@ -48,8 +54,8 @@ export type AccountWhole = {
   readonly people: readonly (Someone & { readonly since: number })[]
   /** Who was let in and did not come yet, by their name at GitHub. */
   readonly expected: readonly { readonly name: string; readonly until: number }[]
-  /** Since when the key of each kind is there, or null where there is none. */
-  readonly keys: Readonly<Record<KeyOf, number | null>>
+  /** The key of each kind, or null where there is none. */
+  readonly keys: Readonly<Record<KeyOf, KeyKept | null>>
   /** The address that hears of new tasks. */
   readonly listener: string | null
 }
@@ -251,10 +257,17 @@ export const Accounts = {
         const row = accountOf(name)
         const id = Column.number(row, 'id')
         lapse(now)
-        const made = sql.run(`SELECT of, made FROM keys WHERE account = ? AND until IS NULL`, id)
-        const since = (of: KeyOf): number | null => {
-          const key = made.find((one) => one['of'] === of)
-          return key === undefined ? null : Column.number(key, 'made')
+        const keyOf = (of: KeyOf): KeyKept | null => {
+          const [key] = sql.run(
+            `SELECT max(made) AS since, max(until) FILTER (WHERE until > ?) AS older FROM keys
+            WHERE account = ? AND of = ? GROUP BY of`,
+            now,
+            id,
+            of,
+          )
+          return key === undefined
+            ? null
+            : { since: Column.number(key, 'since'), olderUntil: Column.orNull(key, 'older') }
         }
         const [listener] = sql.run(`SELECT address FROM listeners WHERE account = ?`, id)
         return {
@@ -284,14 +297,18 @@ export const Accounts = {
               name: Column.text(one, 'name'),
               until: Column.number(one, 'until'),
             })),
-          keys: { makers: since('makers'), sites: since('sites') },
+          keys: { makers: keyOf('makers'), sites: keyOf('sites') },
           listener: listener === undefined ? null : Column.text(listener, 'address'),
         }
       },
 
-      /** Whether somebody has opened an account by themselves, for each opens one. */
+      /** Whether somebody is in an account that they opened by themselves, for each opens one. */
       hasOpened: ({ number }: Someone): boolean =>
-        sql.run(`SELECT 1 FROM accounts WHERE opened_by = ?`, number).length > 0,
+        sql.run(
+          `SELECT 1 FROM accounts JOIN people ON people.account = accounts.id AND number = opened_by
+          WHERE opened_by = ?`,
+          number,
+        ).length > 0,
 
       /** Opens an account with these people in it, of whom one may have done it by themselves. */
       open: (
@@ -388,13 +405,22 @@ export const Accounts = {
         return { out: true }
       },
 
-      /** Keeps the digest of a new key. The one before it opens for one more day, and those before that no more. */
-      keepKey: (name: string, of: KeyOf, digest: string, now: number): void => {
+      /** Keeps the digest of a new key. The one before it opens for one more day, so that nothing stands still. */
+      keepKey: (
+        name: string,
+        of: KeyOf,
+        digest: string,
+        now: number,
+      ): { readonly kept: true } | Refused => {
         const id = idOf(name)
+        sql.run(`DELETE FROM keys WHERE until <= ?`, now)
+        const there = sql.run(`SELECT 1 FROM keys WHERE account = ? AND of = ?`, id, of).length
+        if (there >= MOST_KEYS) {
+          return { refused: `${MOST_KEYS} of them open something already, and that is the most` }
+        }
         sql.whole(() => {
-          sql.run(`DELETE FROM keys WHERE account = ? AND of = ? AND until IS NOT NULL`, id, of)
           sql.run(
-            `UPDATE keys SET until = ? WHERE account = ? AND of = ?`,
+            `UPDATE keys SET until = ? WHERE account = ? AND of = ? AND until IS NULL`,
             now + OLD_KEY_LASTS,
             id,
             of,
@@ -407,6 +433,16 @@ export const Accounts = {
             now,
           )
         })
+        return { kept: true }
+      },
+
+      /** Closes the keys before the last one at once, for one that got into other hands. */
+      endOldKeys: (name: string, of: KeyOf): void => {
+        sql.run(
+          `DELETE FROM keys WHERE account = ? AND of = ? AND until IS NOT NULL`,
+          idOf(name),
+          of,
+        )
       },
 
       /** Has this address hear of each new task, or nobody. */

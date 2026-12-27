@@ -52,6 +52,15 @@ describe('an account', () => {
     expect(accounts.hasOpened({ number: 7, name: 'lisa' })).toBe(false)
   })
 
+  it('can be opened anew by whoever left the one before', () => {
+    const accounts = opened()
+    accounts.letIn('mona', 'hubot', now)
+    accounts.greet(hubot, now)
+    accounts.takeOut('mona', mona.number)
+
+    expect(accounts.hasOpened(mona)).toBe(false)
+  })
+
   it('shows on its page all that it holds', () => {
     const accounts = opened()
     accounts.keepKey('mona', 'makers', 'digest', now + 5)
@@ -65,7 +74,7 @@ describe('an account', () => {
       projects: [{ name: 'harbour', object: 'object-1', since: now, ended: null }],
       people: [{ ...mona, since: now }],
       expected: [{ name: 'hubot', until: now + 14 * DAY }],
-      keys: { makers: now + 5, sites: null },
+      keys: { makers: { since: now + 5, olderUntil: null }, sites: null },
       listener: 'https://relay.example/',
     })
   })
@@ -168,11 +177,48 @@ describe('the keys of an account', () => {
     expect(accounts.openedBy('first', now + 2 * DAY)).toBeNull()
     expect(accounts.openedBy('second', now + 99 * DAY)).not.toBeNull()
     expect(accounts.openedBy('of a site', now + 99 * DAY)).not.toBeNull()
-    expect(accounts.whole('mona', now).keys).toEqual({ makers: now + DAY, sites: now })
+    expect(accounts.whole('mona', now + 2 * DAY - 1).keys).toEqual({
+      makers: { since: now + DAY, olderUntil: now + 2 * DAY },
+      sites: { since: now, olderUntil: null },
+    })
+    expect(accounts.whole('mona', now + 2 * DAY).keys.makers?.olderUntil).toBeNull()
+  })
 
-    accounts.keepKey('mona', 'makers', 'third', now + DAY)
-    expect(accounts.openedBy('first', now + DAY)).toBeNull()
-    expect(accounts.openedBy('second', now + DAY)).not.toBeNull()
+  it('open for that day also when a third one is made at once', () => {
+    const accounts = opened()
+    for (const [nth, digest] of ['first', 'second', 'third'].entries())
+      accounts.keepKey('mona', 'makers', digest, now + nth)
+
+    expect(accounts.openedBy('first', now + DAY)).not.toBeNull()
+    expect(accounts.openedBy('first', now + DAY + 1)).toBeNull()
+    expect(accounts.openedBy('second', now + DAY + 1)).not.toBeNull()
+  })
+
+  it('open no more at once when somebody says so, but for the last one', () => {
+    const accounts = opened()
+    for (const digest of ['first', 'second', 'third'])
+      accounts.keepKey('mona', 'makers', digest, now)
+    accounts.keepKey('mona', 'sites', 'of a site', now)
+    accounts.keepKey('mona', 'sites', 'of a site too', now)
+    accounts.endOldKeys('mona', 'makers')
+
+    expect(['first', 'second'].map((digest) => accounts.openedBy(digest, now))).toEqual([
+      null,
+      null,
+    ])
+    expect(accounts.openedBy('third', now)).not.toBeNull()
+    expect(accounts.openedBy('of a site', now)).not.toBeNull()
+  })
+
+  it('are ten of a kind at most, until the older ones are over', () => {
+    const accounts = opened()
+    for (let nth = 0; nth < 10; nth += 1) accounts.keepKey('mona', 'makers', `key ${nth}`, now)
+
+    expect(refusalOf(accounts.keepKey('mona', 'makers', 'one more', now))).toBe(
+      '10 of them open something already, and that is the most',
+    )
+    expect(accounts.openedBy('one more', now)).toBeNull()
+    expect(accounts.keepKey('mona', 'makers', 'one more', now + DAY)).toEqual({ kept: true })
   })
 })
 

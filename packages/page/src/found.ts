@@ -24,7 +24,7 @@ const fieldOf = (value: string, asked: Asked): Html => {
   </form>`
 }
 
-const rowOf = (address: string, name: string, says: Html): Html =>
+const rowOf = (address: string, name: Html | string, says: Html): Html =>
   html`<li class="row plain">
     <div>
       <h3><a href="/${address}">${name}</a></h3>
@@ -53,14 +53,14 @@ export const foundOf = (
       ${listOf(
         'Projects',
         projects.map(({ project, says: last }) =>
-          rowOf(project, project, html`${Wording.text(last)}`),
+          rowOf(project, Sentence.name(project), html`${Wording.text(last)}`),
         ),
       )}
       ${listOf('Problems', problems.map(problemOf))}
       ${listOf(
         'Events',
         events.map(({ project, at, name, says: its }) =>
-          rowOf(at, name, html`${project}. ${Sentence.plain(its)}`),
+          rowOf(at, name, html`${Sentence.name(project)}. ${Sentence.plain(its)}`),
         ),
       )}
       ${more && html`<p class="more">${Wording.text(more)}</p>`}

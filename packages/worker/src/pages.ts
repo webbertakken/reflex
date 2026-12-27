@@ -1,4 +1,5 @@
 import {
+  AccountPage,
   Clock,
   FactPage,
   FindPage,
@@ -7,17 +8,20 @@ import {
   ProblemPage,
   ProjectPage,
   QueuePage,
+  type CameOf,
 } from '@reflex/handover'
 import type { FactAt } from '@reflex/ledger'
 import { PageHtml, type Setting } from '@reflex/page'
 import type { Noted } from '@reflex/strangers'
-import type { Reached } from './address.ts'
-import { reachedBy, reaching, type Asked } from './asked.ts'
+import type { AccountsInside } from './accounts-inside.ts'
+import { Address, type Reached } from './address.ts'
+import { accountsOf, reachedBy, reaching, type Asked } from './asked.ts'
 import { Looked } from './looked.ts'
 import { PageQuestion } from './page-question.ts'
 import type { ProjectInside } from './project-inside.ts'
 import { ReaderZone } from './reader-zone.ts'
 import { noProject, nothingHere, say, wantsHtml, whyOf } from './say.ts'
+import type { Maker } from './way-in.ts'
 
 const MARKDOWN = 'text/markdown; charset=utf-8'
 
@@ -47,6 +51,9 @@ type Behind = {
   /** What a page may do. */
   readonly bounds: Promise<string>
   readonly project: (object: string) => ProjectInside
+  readonly accounts: AccountsInside
+  /** Whether whoever asks may open an account of their own. */
+  readonly mayOpen: (maker: Maker) => boolean
   readonly now: () => number
   /** The time zone of whoever reads, when they name none. */
   readonly zone: string
@@ -56,7 +63,7 @@ type Behind = {
 
 /** All that is read here, as a page for a person and as a text for anybody else. */
 export const Pages = {
-  of: ({ files, bounds, project, now, zone, keyless, note }: Behind) => {
+  of: ({ files, bounds, project, accounts, mayOpen, now, zone, keyless, note }: Behind) => {
     const reach = reaching(project)
 
     /** What each of these projects says, or null of one that does not answer: then the page is still there. */
@@ -97,6 +104,7 @@ export const Pages = {
     const inBothWays = async (
       asked: Asked,
       write: (since: number, clock: Clock, find: string | null) => Promise<Written | null>,
+      status = 200,
     ): Promise<Response> => {
       if (asked.maker === null) return keyless(asked)
 
@@ -117,15 +125,17 @@ export const Pages = {
       )
       if (written === null) return nothingHere()
       if (question.read.asText || !wantsHtml(request))
-        return say(200, written.text(), { 'content-type': MARKDOWN, vary: 'accept' })
+        return say(status, written.text(), { 'content-type': MARKDOWN, vary: 'accept' })
 
       const setting = {
         files,
         asked: Object.fromEntries(searchParams),
         zone: question.read.zone,
         signedInAs: asked.maker.by === 'person' ? asked.maker.person.name : undefined,
+        accounts: accountsOf(asked),
+        mayOpen: mayOpen(asked.maker),
       }
-      return say(200, written.html(setting), {
+      return say(status, written.html(setting), {
         'content-type': 'text/html; charset=utf-8',
         'content-security-policy': await bounds,
         vary: 'accept',
@@ -135,10 +145,52 @@ export const Pages = {
       })
     }
 
+    const writtenOf = async (
+      name: string,
+      { url, maker }: Asked,
+      cameOf: CameOf | null,
+      clock: Clock,
+    ): Promise<Written> => {
+      const whole = await accounts.whole(name, now())
+      const reached = Address.reached([
+        { ...whole, projects: whole.projects.filter(({ ended }) => ended === null) },
+      ])
+      const answers = await askAll(reached, (one) => one.find([]))
+      const page = AccountPage.of(
+        whole,
+        answers.map(({ name: whose, said }) => ({
+          project: whose,
+          lastMessage: said && { at: said.lastMessage },
+        })),
+        {
+          origin: url.origin,
+          reader: maker?.by === 'person' ? maker.person.number : null,
+          clock,
+        },
+      )
+      return {
+        text: () => PageText.ofAccount(page),
+        html: (setting) => PageHtml.ofAccount(page, cameOf, setting),
+      }
+    }
+
+    /** An account, with what came of what somebody just did there. */
+    const account = (name: string, asked: Asked, cameOf: CameOf | null = null): Promise<Response> =>
+      inBothWays(
+        asked,
+        async (_, clock) => writtenOf(name, asked, cameOf, clock),
+        cameOf !== null && 'refused' in cameOf ? 409 : 200,
+      )
+
     const firstPage = (asked: Asked): Promise<Response> =>
       inBothWays(asked, async (since, clock, find) => {
         const reached = reachedBy(asked)
         if (find !== null) return foundBy(find, reached, clock)
+
+        const [own] = accountsOf(asked)
+        if (reached.length === 0 && own !== undefined) {
+          return writtenOf(own, asked, null, clock)
+        }
 
         const answers = await askAll(reached, (one) => one.news(since))
         const page = FirstPage.of(
@@ -198,6 +250,6 @@ export const Pages = {
         }
       })
 
-    return { first: firstPage, project: projectPage, problem, fact, queue }
+    return { first: firstPage, account, project: projectPage, problem, fact, queue }
   },
 } as const

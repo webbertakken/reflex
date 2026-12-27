@@ -1,92 +1,6 @@
-import { GitHub, type Person } from '@reflex/sign-in'
 import { describe, expect, it } from 'vitest'
-import { mona as key, now, open, visit, vocabulary } from './try-door.ts'
-
-const host = 'https://reflex.example'
-const accept = 'text/html,*/*;q=0.8'
-const mona: Person = { number: 583231, name: 'mona' }
-
-/** A hosted Reflex on which an account expects mona, and a browser with its cookies. */
-const withMona = async ({
-  isExpected = true,
-  mayOpen = false,
-  says = mona,
-  hasNoPass = false,
-}: {
-  readonly isExpected?: boolean
-  readonly mayOpen?: boolean
-  readonly says?: Person | null
-  readonly hasNoPass?: boolean
-} = {}) => {
-  const told = { says }
-  const asked: string[] = []
-  const github = GitHub.as({
-    id: 'an app',
-    secret: 'a secret',
-    ask: async (address) =>
-      address.endsWith('/user')
-        ? Response.json({ id: told.says?.number, login: told.says?.name })
-        : Response.json(
-            told.says === null
-              ? { error: 'incorrect_client_credentials' }
-              : { access_token: 'a token' },
-          ),
-  })
-  const opened = open({
-    signIn: {
-      mayOpen: (number) => mayOpen && number === mona.number,
-      github,
-    },
-    around: (inside) => ({
-      ...inside,
-      ...(hasNoPass && { passFor: async () => null }),
-      comesIn: (token, at) => {
-        asked.push(token)
-        return inside.comesIn(token, at)
-      },
-    }),
-  })
-  if (isExpected) opened.accounts.letIn('mona', 'Mona', now)
-  await opened.put(vocabulary)
-  await opened.post({ ...visit, errors: [{ step: 'pull' }] })
-  opened.logged.length = 0
-
-  const jar = new Map<string, string>()
-  const browse = async (path: string, init: RequestInit = {}) => {
-    const headers = new Headers({ accept, ...Object.fromEntries(new Headers(init.headers)) })
-    headers.set('cookie', [...jar].map((pair) => pair.join('=')).join('; '))
-    const answer = await opened.door(new Request(new URL(path, host), { ...init, headers }))
-    for (const cookie of answer.headers.getSetCookie()) {
-      const [, name = '', value = ''] = /^([^=]+)=([^;]*)/.exec(cookie) ?? []
-      if (value === '') jar.delete(name)
-      else jar.set(name, value)
-    }
-    return {
-      status: answer.status,
-      to: answer.headers.get('location'),
-      headers: answer.headers,
-      page: await answer.text(),
-    }
-  }
-  /** Goes to GitHub, and gives the address by which that sends somebody back. */
-  const goToGitHub = async (
-    path = '/_/sign-in?to=%2Fmona%2Fharbour%2F1',
-    answer = 'code=a+code',
-  ) => {
-    const { to } = await browse(path)
-    const state = new URL(String(to)).searchParams.get('state')
-    return `/_/signed-in?${answer}&state=${state}`
-  }
-  const signIn = async () => browse(await goToGitHub())
-  const decide = (headers: HeadersInit) =>
-    browse('/mona/harbour/1', {
-      method: 'POST',
-      body: new URLSearchParams({ does: 'repair' }),
-      headers,
-    })
-
-  return { ...opened, asked, jar, browse, goToGitHub, signIn, decide }
-}
+import { mona as key, now, open, visit } from './try-door.ts'
+import { accept, host, mona, withMona } from './try-sign-in.ts'
 
 const buttonIn = (page: string): string | undefined =>
   /<a class="choice first" href="([^"]*)"/.exec(page)?.[1]?.replaceAll('&amp;', '&')
@@ -126,7 +40,9 @@ describe('somebody whom an account expects', () => {
     expect(logged).toEqual([{ level: 'info', what: 'somebody signed in', who: 583231 }])
     const page = await browse('/mona/harbour/1')
     expect(page.status).toBe(200)
-    expect(page.page).toMatch(/Signed in as mona\. <a href="\/_\/sign-out">Sign out<\/a>/)
+    expect(page.page).toMatch(
+      /Signed in as mona\. <a href="\/mona">Account mona<\/a>\s+<a href="\/_\/sign-out">Sign out<\/a>/,
+    )
   })
 
   it('decides from a page of this Reflex alone', async () => {

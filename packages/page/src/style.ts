@@ -1,3 +1,4 @@
+import { ACCOUNT_STYLE } from './account-style.ts'
 import { Palette } from './palette.ts'
 import { PROBLEM_STYLE } from './problem-style.ts'
 
@@ -45,6 +46,7 @@ code, .words, .id { font-family: var(--mono) }
 code { font-size: .93em; letter-spacing: -.04em; margin-right: .06em }
 h3 code { font-size: .94em; letter-spacing: -.075em }
 
+[data-one] .its { display: none }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px }
 .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.01em; color: inherit; text-decoration: none }
 .logo svg { width: 34px; height: 16px }
@@ -118,7 +120,7 @@ q { quotes: "\\201C" "\\201D"; overflow-wrap: anywhere }
 .choice { min-height: 44px; padding: 8px 17px; border-radius: 9px; border: 1.5px solid var(--edge); font-weight: 600; font-size: 15.5px }
 a.choice { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: inherit } .choice svg { width: 20px; height: 20px; flex: none; fill: currentColor }
 .way-in { display: grid; justify-items: start; gap: 18px; max-width: 560px; margin: 12vh auto 0; overflow-wrap: anywhere } .way-in h1 { margin: 0 }
-.foot { margin-top: 40px; font-size: 15px; color: var(--quiet) } .foot a { display: inline-block; padding: 10px 0; color: inherit; text-underline-offset: 5px }
+.foot { margin-top: 40px; font-size: 15px; color: var(--quiet) } .foot a { display: inline-block; padding: 10px 14px 10px 0; color: inherit; text-underline-offset: 5px }
 .choice:hover { background: var(--raised) }
 .choice.first { background: var(--you); border-color: var(--you); color: var(--on-you) }
 .choice.first:hover { filter: brightness(1.08) }
@@ -219,3 +221,6 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 
 /** What the page of a problem looks like besides, which no other page has to bring. */
 export const styleOfProblem = inOneLine(PROBLEM_STYLE)
+
+/** The same of an account. */
+export const styleOfAccount = inOneLine(ACCOUNT_STYLE)

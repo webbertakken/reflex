@@ -350,6 +350,13 @@ describe('a Reflex at home', () => {
   )
 })
 
+/** A hosted Reflex with one project. */
+const withHarbour = async () => {
+  const reflex = open()
+  await reflex.put(vocabulary)
+  return reflex
+}
+
 describe('the first page', () => {
   const headers = { authorization: "Bearer mona's key" }
 
@@ -379,7 +386,7 @@ describe('the first page', () => {
     ['?since=2026-12-26T05:00Z&zone=Mars', 'Since 05:00.'],
     ['?since=2027-12-26', 'Since 11:00.'],
   ])('tells since when, in the time of who reads it: %s', async (query, since) => {
-    const [status, text] = await open().ask(`/${query}`, { headers })
+    const [status, text] = await (await withHarbour()).ask(`/${query}`, { headers })
 
     expect(status).toBe(200)
     expect(text).toContain(`\n${since}\n`)
@@ -393,7 +400,7 @@ describe('the first page', () => {
     ['&zone=UTC', 'reflex-zone=Asia/Tokyo', 'Since 05:00.'],
   ])('%s with the cookie %s tells the time of the reader', async (zone, cookie, since) => {
     const asked = { headers: { ...headers, cookie } }
-    const [, text] = await open().ask(`/?since=2026-12-26T05:00Z${zone}`, asked)
+    const [, text] = await (await withHarbour()).ask(`/?since=2026-12-26T05:00Z${zone}`, asked)
 
     expect(text).toContain(`\n${since}\n`)
   })
@@ -402,7 +409,7 @@ describe('the first page', () => {
     ['?since=lately', 'since has to be a moment, such as 2026-12-26T10:00Z'],
     ['?colour=red', 'it has an unknown field: colour'],
   ])('is refused for %s', async (query, refused) => {
-    expect(await open().ask(`/${query}`, { headers })).toEqual([400, refused])
+    expect(await (await withHarbour()).ask(`/${query}`, { headers })).toEqual([400, refused])
   })
 
   it('is there also when a project is not, and says so', async () => {

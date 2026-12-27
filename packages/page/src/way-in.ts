@@ -1,3 +1,4 @@
+import { fieldFor } from './account.ts'
 import { html, type Html } from './html.ts'
 import { bareShell, type Files } from './shell.ts'
 
@@ -18,6 +19,14 @@ type SignIn = {
   readonly isFramed: boolean
 }
 
+type Opening = {
+  readonly signedInAs: string
+  /** The name that stands in the field. */
+  readonly proposed: string
+  readonly host: string
+  readonly refused: string | null
+}
+
 const mainOf = (says: string, below: string, rest?: Html, pass?: string): Html =>
   html`<main class="way-in" ${pass !== undefined && html` data-pass="${pass}"`}>
     <h1>${says}</h1>
@@ -36,7 +45,7 @@ export const WayInHtml = {
     const inAWindow = isFramed && html` target="_blank" rel="opener"`
     const link = html`<a class="choice first" href="${to}" ${inAWindow}>${GITHUB}${button}</a>`
     const script = isFramed ? files.wayIn : undefined
-    return bareShell(`${says} Reflex`, mainOf(says, below, link), files, script)
+    return bareShell(`${says} Reflex`, mainOf(says, below, link), files, { script })
   },
 
   /** What a window shows that signed in for a frame, until its script hands this pass over. */
@@ -47,7 +56,33 @@ export const WayInHtml = {
       undefined,
       pass,
     )
-    return bareShell('You are signed in. Reflex', main, files, files.wayIn)
+    return bareShell('You are signed in. Reflex', main, files, { script: files.wayIn })
+  },
+
+  /** Where somebody opens an account of their own. */
+  ofOpening: ({ signedInAs, proposed, host, refused }: Opening, files: Files): string => {
+    const field = fieldFor(
+      '/_/account',
+      {},
+      {
+        id: 'name',
+        name: 'name',
+        label: 'Its name: small letters, digits and dashes',
+        button: 'Open it',
+        holds: proposed,
+        most: 40,
+        before: `${host}/`,
+      },
+    )
+    const rest = html`${refused !== null && html`<p class="wrong" role="alert">Nothing changed: ${refused}.</p>`}
+      ${field}
+      <p class="foot">Signed in as ${signedInAs}. <a href="/_/sign-out">Sign out</a></p>`
+    return bareShell(
+      'Open an account. Reflex',
+      mainOf('Open an account', 'It holds your projects. Only whom you let in can see them.', rest),
+      files,
+      { look: 'account' },
+    )
   },
 
   ofSignOut: (name: string, files: Files): string => {

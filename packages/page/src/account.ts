@@ -1,0 +1,217 @@
+import { Wording, type AccountPage, type CameOf } from '@reflex/handover'
+import { html, type Html } from './html.ts'
+import { Sentence } from './sentence.ts'
+import { section } from './table.ts'
+
+type Fields = Readonly<Record<string, string | number>>
+
+/** Where something can be done, and what somebody did there last. */
+type Where = { readonly to: string; readonly cameOf: CameOf | null }
+
+const hidden = (fields: Fields): readonly Html[] =>
+  Object.entries(fields).map(
+    ([name, value]) => html`<input type="hidden" name="${name}" value="${value}" />`,
+  )
+
+/** Something to press, which works without a script. */
+const press = (
+  { to }: Where,
+  fields: Fields,
+  button: string,
+  { about = '', isFirst = false }: { readonly about?: string; readonly isFirst?: boolean } = {},
+): Html =>
+  html`<form method="post" action="${to}">
+    ${hidden(fields)}<button class="choice${isFirst && ' first'}">
+      ${button}${about !== '' && html`<span class="vh"> ${about}</span>`}
+    </button>
+  </form>`
+
+type Field = {
+  readonly id: string
+  readonly name: string
+  readonly label: string
+  readonly button: string
+  readonly type?: 'text' | 'url'
+  readonly holds?: string
+  readonly most: number
+  readonly before?: string
+}
+
+/** Something to write down, with what is done with it beside it. */
+export const fieldFor = (to: string, does: Fields, field: Field): Html =>
+  html`<form method="post" action="${to}" class="field">
+    <label for="${field.id}">${field.label}</label>
+    <div>
+      ${field.before !== undefined && html`<span class="before">${field.before}</span>`}
+      <input
+        id="${field.id}"
+        name="${field.name}"
+        type="${field.type ?? 'text'}"
+        value="${field.holds ?? ''}"
+        maxlength="${field.most}"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+      />
+      <button class="choice">${field.button}</button>
+    </div>
+    ${hidden(does)}
+  </form>`
+
+const row = (name: Html | string, says: Html, act: Html | false = false): Html =>
+  html`<li class="part">
+    <div>
+      <h3>${name}</h3>
+      <p>${says}</p>
+    </div>
+    ${act}
+  </li>`
+
+/** Words that somebody takes along as they are. */
+const toCopy = (words: string, what: string): Html =>
+  html`<div class="copy">
+    <pre tabindex="0" aria-label="${what}">${words}</pre>
+  </div>`
+
+/** What came of the last thing that was done in this part. */
+const cameOfIn = (at: CameOf['at'], { cameOf }: Where): Html | false => {
+  if (cameOf?.at !== at) return false
+  return 'refused' in cameOf
+    ? html`<p class="wrong" role="alert">Nothing changed: ${cameOf.refused}.</p>`
+    : html`<div class="once" role="status">
+        <p>${Wording.text(cameOf.says)}</p>
+        ${toCopy(cameOf.secret, 'The secret')}
+      </div>`
+}
+
+const projectsOf = ({ projects, keys, begins }: AccountPage): Html =>
+  projects.length === 0
+    ? section(
+        'begin',
+        'How the first one begins',
+        html`<ol class="steps">
+            <li>
+              ${
+                keys[0]?.isThere
+                  ? 'Keep the key for agents and releases at hand, for the agent will ask for it.'
+                  : 'Make the key for agents and releases, for the agent will ask for it.'
+              }
+            </li>
+            <li>Hand these words to an agent that works in the repository of the project.</li>
+          </ol>
+          ${toCopy(begins, 'The words for an agent')}`,
+      )
+    : section(
+        'projects',
+        'Projects',
+        html`<ul>
+            ${projects.map(({ project, says }) =>
+              row(html`<a href="/${project}">${Sentence.name(project)}</a>`, Sentence.of(says)),
+            )}
+          </ul>
+          <details class="another">
+            <summary>Begin another one</summary>
+            <p>Hand these words to an agent that works in the repository of the project.</p>
+            ${toCopy(begins, 'The words for an agent')}
+          </details>`,
+      )
+
+const keysOf = ({ keys, projects }: AccountPage, where: Where): Html =>
+  section(
+    'keys',
+    'Keys',
+    html`${cameOfIn('keys', where)}
+      <ul>
+        ${keys.map(({ of, name, is, says, isThere, older }) =>
+          row(
+            name,
+            html`${Sentence.of(says)} ${is} ${older && html`<br />${Sentence.of(older)}`}`,
+            html`<div class="acts">
+              ${press(where, { does: 'key', of }, isThere ? 'Make a new one' : 'Make it', {
+                about: name,
+                // Nothing can begin before there is this one.
+                isFirst: !isThere && of === 'makers' && projects.length === 0,
+              })}
+              ${older && press(where, { does: 'end old keys', of }, 'End the older one now', { about: name })}
+            </div>`,
+          ),
+        )}
+      </ul>`,
+  )
+
+const atGitHub = (name: string): Html => html`<a href="https://github.com/${name}">${name}</a>`
+
+const peopleOf = ({ people, expected }: AccountPage, where: Where): Html => {
+  return section(
+    'people',
+    'People',
+    html`${cameOfIn('people', where)}
+      <ul>
+        ${people.map(({ number, name, says, isReader }) =>
+          row(
+            atGitHub(name),
+            Sentence.of(says),
+            people.length > 1 &&
+              press(where, { does: 'take out', number }, isReader ? 'Leave' : 'Take out', {
+                about: name,
+              }),
+          ),
+        )}
+        ${expected.map(({ name, says }) =>
+          row(
+            atGitHub(name),
+            Sentence.of(says),
+            press(where, { does: 'expect no more', name }, 'Take back', { about: name }),
+          ),
+        )}
+      </ul>
+      ${fieldFor(
+        where.to,
+        { does: 'let in' },
+        { id: 'whom', name: 'name', label: 'Their name at GitHub', button: 'Let in', most: 100 },
+      )}`,
+  )
+}
+
+const listenerOf = ({ listener }: AccountPage, where: Where): Html =>
+  section(
+    'listener',
+    'Who listens',
+    html`${cameOfIn('listener', where)}
+      <ul>
+        ${row(
+          listener.address ?? 'Nobody',
+          Sentence.of(listener.says),
+          listener.address !== null && press(where, { does: 'listen', address: '' }, 'Tell nobody'),
+        )}
+      </ul>
+      ${fieldFor(
+        where.to,
+        { does: 'listen' },
+        {
+          id: 'address',
+          name: 'address',
+          label: listener.address === null ? 'An address with https' : 'Another address with https',
+          button: 'Tell it',
+          type: 'url',
+          most: 500,
+        },
+      )}`,
+  )
+
+/** The page of docs/specs/014-accounts/accounts.md, "Its page". */
+export const accountOf = (page: AccountPage, cameOf: CameOf | null): Html => {
+  const where = { to: `/${page.account}`, cameOf }
+  const [keys, rest] = [
+    keysOf(page, where),
+    html`${peopleOf(page, where)}${listenerOf(page, where)}`,
+  ]
+  const isNew = page.projects.length === 0
+  return html`<h1>${Wording.text(page.says)}</h1>
+    <p class="below">${Sentence.of(page.below)}</p>
+    <div class="account side">
+      <div>${isNew && keys}${projectsOf(page)}</div>
+      <div>${!isNew && keys}${rest}</div>
+    </div>`
+}

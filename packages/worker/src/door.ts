@@ -1,12 +1,12 @@
 import { Choice, ForAgent, Wording, type Decided } from '@reflex/handover'
 import { FactAt, type LogQuestion } from '@reflex/ledger'
 import { Vocabulary } from '@reflex/messages'
-import { styleOfProblem, styleWith } from '@reflex/page'
+import { styleOfAccount, styleOfProblem, styleWith } from '@reflex/page'
 import { Version } from '@reflex/problems'
 import type { Reading } from '@reflex/reading'
 import { PackedSpot, SourceMap } from '@reflex/spots'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
-import { AccountDoor } from './account-door.ts'
+import { AccountDoor, OPENING } from './account-door.ts'
 import type { AccountsInside } from './accounts-inside.ts'
 import { Address } from './address.ts'
 import { AgentAct } from './agent-act.ts'
@@ -28,7 +28,7 @@ import {
   wantsHtml,
   whyOf,
 } from './say.ts'
-import { addressOf, shows, WayIn, type SignIn } from './way-in.ts'
+import { addressOf, shows, WayIn, type Maker, type SignedIn, type SignIn } from './way-in.ts'
 
 const KILOBYTE = 1024
 
@@ -129,7 +129,7 @@ export const Door = {
     files,
     note,
   }: Inside) => {
-    const bounds = boundsOf([styleWith(files.paths), styleOfProblem], framedBy)
+    const bounds = boundsOf([styleWith(files.paths), styleOfProblem, styleOfAccount], framedBy)
 
     const wayIn = WayIn.of({
       atHome,
@@ -142,16 +142,29 @@ export const Door = {
       now,
       note,
     })
-    const { setUp } = AccountDoor.of({ accounts, now, note })
     const keyless = ({ request, url }: Asked): Promise<Response> => wayIn.refuse(request, url)
     const reach = reaching(project)
+    /** Whether somebody may open an account by themselves, for each opens one. */
+    const mayOpen = (maker: Maker | null): maker is SignedIn =>
+      maker?.by === 'person' && !maker.hasOpened && signIn?.mayOpen(maker.person.number) === true
     const pages = Pages.of({
       files: files.paths,
       bounds,
       project,
+      accounts,
+      mayOpen,
       now,
       zone,
       keyless,
+      note,
+    })
+    const accountDoor = AccountDoor.of({
+      accounts,
+      pages,
+      keyless,
+      bounds,
+      files: files.paths,
+      now,
       note,
     })
 
@@ -389,13 +402,17 @@ export const Door = {
     const question = async (asked: Asked, address: Address | null): Promise<Response> => {
       const { request, url, maker } = asked
       const isGet = request.method === 'GET'
+      const isNew = url.pathname === '/' && isGet && maker?.accounts.length === 0
+      if ((isNew || url.pathname === OPENING) && mayOpen(maker))
+        return accountDoor.open(maker, request, url)
       if (url.pathname === '/' && isGet) return pages.first(asked)
       if (url.pathname === '/queue') return isGet ? pages.queue(asked, null) : isRead()
       const signing = await wayIn.answer(request, url, maker)
       if (signing !== null) return signing
       if (url.pathname.startsWith('/_/') && isGet) return file(url.pathname)
 
-      if (address === null || address.project === null) return nothingHere()
+      if (address === null) return nothingHere()
+      if (address.project === null) return accountDoor.answer(address.account, asked)
       const { account, project: its, within } = address
       return within === null
         ? ofProject({ account, project: its }, asked)
@@ -415,7 +432,9 @@ export const Door = {
 
       if (coming.is === 'message') return message(coming.of, request)
       if (coming.is === 'question') return question(coming.asked, address)
-      return coming.isKnown ? setUp(coming.account, request) : wayIn.refuse(request, url)
+      return coming.isKnown
+        ? accountDoor.setUp(coming.account, request)
+        : wayIn.refuse(request, url)
     }
 
     return async (request: Request): Promise<Response> => {

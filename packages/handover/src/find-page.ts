@@ -46,7 +46,11 @@ const wordsOf = (asked: string): readonly string[] =>
     .split(/[\s/]+/)
     .filter((word) => word !== '')
 
-const isInName = (project: string) => (word: string) => project.includes(word)
+/** Of an account only its whole name counts, for a piece of it would find all that is in it. */
+const isInName = (project: string) => (word: string) => {
+  const [account, its] = project.split('/')
+  return its === undefined ? project.includes(word) : its.includes(word) || account === word
+}
 
 const headline = (asked: string, all: number): Wording => {
   if (wordsOf(asked).length === 0) return say`Find a project, a problem or an event.`
