@@ -10,6 +10,12 @@ import config from '../rolldown.config.ts'
 const worker = resolve(import.meta.dirname, '..')
 
 /**
+ * Where it is built, a folder for each file of tests. In one that they share, a Reflex that starts
+ * while another file builds may read half a Worker, and then it answers nothing.
+ */
+const built = mkdtemp(join(tmpdir(), 'reflex-'))
+
+/**
  * The runtime itself. What npm calls `workerd` only starts it, and is gone before it is: then its
  * databases are still in use.
  */
@@ -22,7 +28,12 @@ type Asked = { readonly body?: unknown; readonly headers?: Record<string, string
 
 /** Reflex as somebody runs it: built, started and asked, with nothing of it replaced. */
 export const Reflex = {
-  build: () => build({ ...config, cwd: worker }),
+  build: async (): Promise<void> => {
+    const folder = await built
+    const file = join(folder, 'dist/worker.js')
+    await build({ ...config, cwd: worker, output: { ...config.output, file } })
+    await cp(join(worker, 'wrangler.jsonc'), join(folder, 'wrangler.jsonc'))
+  },
 
   newFolder: () => mkdtemp(join(tmpdir(), 'reflex-')),
 
@@ -40,12 +51,20 @@ export const Reflex = {
     if (told === home) throw new Error('wrangler.jsonc does not say that it is at home')
 
     await writeFile(join(folder, 'wrangler.jsonc'), told)
-    await cp(join(worker, 'dist'), join(folder, 'dist'), { recursive: true })
+    await cp(join(await built, 'dist'), join(folder, 'dist'), { recursive: true })
   },
 
   /** Starts it on the data in this folder, and gives it back once it listens. */
-  start: async (data: string, folder = worker) => {
-    const args = ['serve', folder, '--data-dir', data, '-s', 'http=127.0.0.1:0', '--control-fd=1']
+  start: async (data: string, folder?: string) => {
+    const args = [
+      'serve',
+      folder ?? (await built),
+      '--data-dir',
+      data,
+      '-s',
+      'http=127.0.0.1:0',
+      '--control-fd=1',
+    ]
     const child = spawn(workerd, args)
     const stopped = once(child, 'exit')
     const said: string[] = []
