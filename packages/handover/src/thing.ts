@@ -28,7 +28,7 @@ export type Mark =
 
 /** A problem on the page, a kind of repair that asks for trust, or a why. What is not there is not told. */
 export type Thing = {
-  readonly product: string
+  readonly project: string
   /** What people and agents call a problem by. A kind of repair has none. */
   readonly number?: number
   /** Where somebody asked why, as in `51/errors`. */
@@ -57,11 +57,11 @@ export type Thing = {
 /** All that a problem is, of which it is always told what was counted. */
 export type WholeThing = Thing & Required<Pick<Thing, 'counted'>>
 
-/** A problem, as its product tells of it. */
-export type Found = { readonly product: string; readonly problem: ProblemInNews }
+/** A problem, as its project tells of it. */
+export type Found = { readonly project: string; readonly problem: ProblemInNews }
 
 export type FoundWhy = {
-  readonly product: string
+  readonly project: string
   readonly users: News['users']
   readonly why: WhyInNews
 }
@@ -72,11 +72,11 @@ const markOf = (standing: Standing): Mark => {
   return standing.state === 'proven' || standing.state === 'in hand' ? standing.state : 'waiting'
 }
 
-const problemIn = ({ product, problem }: Found, clock: Clock) => {
+const problemIn = ({ project, problem }: Found, clock: Clock) => {
   const { number, sentence } = problem
   const chart = Chart.of(problem, clock)
   return {
-    product,
+    project,
     number,
     says: Handover.heading(problem),
     ...(sentence?.means === undefined ? {} : { words: sentence.words }),
@@ -86,7 +86,7 @@ const problemIn = ({ product, problem }: Found, clock: Clock) => {
 
 const countedOf = ({ errors, first, versions }: ProblemInNews, clock: Clock): Wording => {
   const having = versions.filter((one) => one.errors > 0).map(({ version }) => version.name)
-  return Handover.counted({ errors, projects: null, first, versions: having }, clock)
+  return Handover.counted({ errors, repositories: null, first, versions: having }, clock)
 }
 
 const repairIn = (version: string, standing: Standing, now: number): RepairStanding => {
@@ -134,11 +134,11 @@ export const Thing = {
   },
 
   /** Tells what somebody asked at a fact, and what came of it. */
-  ofWhy: ({ product, users, why }: FoundWhy, clock: Clock): Thing => {
+  ofWhy: ({ project, users, why }: FoundWhy, clock: Clock): Thing => {
     const { fact, task } = why
     const [about, stands] = [aboutIn(why.about), Why.stands(why, clock)]
     const thing = {
-      product,
+      project,
       ...('problem' in fact ? { number: fact.problem } : {}),
       fact: FactAt.address(fact),
       says: Why.asks(why, users, clock),
@@ -167,8 +167,8 @@ export const Thing = {
   },
 
   /** Asks whether the next repair of a kind may go without a person. */
-  ofTrust: (product: string, { kind, held }: Asking): Thing => ({
-    product,
+  ofTrust: (project: string, { kind, held }: Asking): Thing => ({
+    project,
     mark: 'needs a person',
     says: Handover.trust(held),
     kind,

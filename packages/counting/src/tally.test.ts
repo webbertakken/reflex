@@ -2,24 +2,24 @@ import { describe, expect, it } from 'vitest'
 import { SharedNumber } from './shared-number.ts'
 import { Tally } from './tally.ts'
 
-/** A project's number, as good as drawn by lot, and always the same for the same project. */
-const numberOf = (project: number): SharedNumber => {
-  const once = Math.imul(project ^ (project >>> 16), 0x85_eb_ca_6b)
+/** A repository's number, as good as drawn by lot, and always the same for the same repository. */
+const numberOf = (repository: number): SharedNumber => {
+  const once = Math.imul(repository ^ (repository >>> 16), 0x85_eb_ca_6b)
   const twice = Math.imul(once ^ (once >>> 13), 0xc2_b2_ae_35)
   return (((twice ^ (twice >>> 16)) >>> 0) % SharedNumber.last) + 1
 }
 
-/** The month in which the projects from the one up to the other were seen. */
+/** The month in which the repositories from the one up to the other were seen. */
 const month = (from: number, to: number, places: number) =>
   Tally.of(
     places,
     Array.from({ length: to - from }, (_, index) => numberOf(from + index)),
   )
 
-/** How many of the places are in use on average, once this many projects have each taken one. */
-const inUse = (projects: number, places: number) => 1 - (1 - 1 / places) ** projects
+/** How many of the places are in use on average, once this many repositories have each taken one. */
+const inUse = (repositories: number, places: number) => 1 - (1 - 1 / places) ** repositories
 
-/** What somebody who gives a project this chance makes of it, on finding its place in use. */
+/** What somebody who gives a repository this chance makes of it, on finding its place in use. */
 const suspicion = (chance: number, share: number) => chance / (chance + (1 - chance) * share)
 
 const full = Tally.of(8, [1, 2, 3, 4, 5, 6, 7, 8])
@@ -54,12 +54,12 @@ describe('Tally.add', () => {
   })
 })
 
-describe('Tally.projects', () => {
+describe('Tally.repositories', () => {
   it('counts nobody in an empty tally', () => {
-    expect(Tally.projects(Tally.of(1024, []))).toBe(0)
+    expect(Tally.repositories(Tally.of(1024, []))).toBe(0)
   })
 
-  it('counts a project once, however often it is seen', () => {
+  it('counts a repository once, however often it is seen', () => {
     expect(Tally.of(1024, [7, 7, 7])).toEqual(Tally.of(1024, [7]))
   })
 
@@ -68,27 +68,27 @@ describe('Tally.projects', () => {
     [200, 512, 0.1],
     [1000, 2048, 0.05],
     [10_000, 16_384, 0.02],
-  ])('tells %i projects from how full %i places are', (projects, places, off) => {
-    const told = Tally.projects(month(0, projects, places))
+  ])('tells %i repositories from how full %i places are', (repositories, places, off) => {
+    const told = Tally.repositories(month(0, repositories, places))
 
-    expect(told).toBeGreaterThan(projects * (1 - off))
-    expect(told).toBeLessThan(projects * (1 + off))
+    expect(told).toBeGreaterThan(repositories * (1 - off))
+    expect(told).toBeLessThan(repositories * (1 + off))
   })
 
   it('cannot tell from a tally that is full', () => {
-    expect(Tally.projects(full)).toBeNull()
+    expect(Tally.repositories(full)).toBeNull()
   })
 })
 
 describe('Tally.inEvery', () => {
-  it('tells how many projects were seen in both of two months', () => {
+  it('tells how many repositories were seen in both of two months', () => {
     const stayed = Tally.inEvery([month(0, 10_000, 16_384), month(500, 10_600, 16_384)])
 
     expect(stayed).toBeGreaterThan(9500 * 0.98)
     expect(stayed).toBeLessThan(9500 * 1.02)
   })
 
-  it('tells how many projects were seen in each of three months', () => {
+  it('tells how many repositories were seen in each of three months', () => {
     const inARow = Tally.inEvery([
       month(0, 10_000, 16_384),
       month(500, 10_600, 16_384),
@@ -112,7 +112,7 @@ describe('Tally.inEvery', () => {
 })
 
 describe('Tally.moves', () => {
-  it('tells how many projects came and how many went', () => {
+  it('tells how many repositories came and how many went', () => {
     const moves = Tally.moves(month(0, 10_000, 16_384), month(500, 10_600, 16_384))
 
     expect(moves?.onboarded).toBeGreaterThan(600 * 0.85)
@@ -121,7 +121,7 @@ describe('Tally.moves', () => {
     expect(moves?.offboarded).toBeLessThan(500 * 1.15)
   })
 
-  it('finds nobody gone when the same projects are seen again', () => {
+  it('finds nobody gone when the same repositories are seen again', () => {
     const moves = Tally.moves(month(0, 1000, 2048), month(0, 1000, 4096))
 
     expect(moves?.onboarded).toBeCloseTo(0)
@@ -141,8 +141,8 @@ describe('Tally.placesFor', () => {
     [5000, 8192],
     [10_000, 16_384],
     [1_000_000, 16_384],
-  ])('gives %i projects %i places', (projects, places) => {
-    expect(Tally.placesFor(projects)).toBe(places)
+  ])('gives %i repositories %i places', (repositories, places) => {
+    expect(Tally.placesFor(repositories)).toBe(places)
   })
 
   // counting.md, "A small crowd": the count of one month sets the places of the next.
@@ -155,7 +155,7 @@ describe('Tally.placesFor', () => {
     expect(Tally.placesAfter(full)).toBe(32)
   })
 
-  it('leaves a suspicion a suspicion, from the third project on', () => {
+  it('leaves a suspicion a suspicion, from the third repository on', () => {
     const crowds = Array.from({ length: 11_000 }, (_, index) => index + 3)
 
     const worst = Math.max(

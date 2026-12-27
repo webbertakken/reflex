@@ -13,12 +13,12 @@ const vocabulary = {
   steps: ['/timetable', 'pull'],
   platforms: ['safari', 'ubuntu'],
   ways: { terminal: 20, action: 80 },
-  sentences: [{ words: "can't load [file]", owner: 'product' }],
+  sentences: [{ words: "can't load [file]", owner: 'project' }],
 }
 
-/** A project's shared number, as good as drawn by lot. */
-const numberOf = (project: number) => {
-  const mixed = Math.imul(project ^ (project >>> 16), 0x85_eb_ca_6b)
+/** A repository's shared number, as good as drawn by lot. */
+const numberOf = (repository: number) => {
+  const mixed = Math.imul(repository ^ (repository >>> 16), 0x85_eb_ca_6b)
   return (((mixed ^ (mixed >>> 15)) >>> 0) % 16_384) + 1
 }
 
@@ -34,7 +34,7 @@ const words = (moment: string, tells: string[], by = 'person') => ({
   visitor: { day: moment.slice(0, 10), tells },
 })
 
-/** The ledger of a product, once it published its vocabulary. */
+/** The ledger of a project, once it published its vocabulary. */
 const keptIn = (sql: Sql, all: object = vocabulary, began = at('2026-01-01T00:00')) => {
   const ledger = Ledger.open(sql, { atHome: false })
   expect(ledger.publish(JSON.stringify(all), began)).toEqual({ published: true })
@@ -55,7 +55,7 @@ const open = (all?: object, began?: number) => keptIn(memory(), all, began)
 const always = { from: 0, to: at('2100-01-01T00:00') }
 
 describe('a ledger', () => {
-  it('keeps nothing before its product has a vocabulary', () => {
+  it('keeps nothing before its project has a vocabulary', () => {
     const sql = memory()
 
     expect(Ledger.open(sql, { atHome: false }).kept()).toBeNull()
@@ -172,7 +172,7 @@ describe('runs', () => {
   })
 })
 
-describe('who used a product in a month', () => {
+describe('who used a project in a month', () => {
   it('is told by the words of its visitors, of whom a test is none', () => {
     const ledger = open()
     const tell = (moment: string, tells: string[], by?: string) =>
@@ -200,12 +200,12 @@ describe('who used a product in a month', () => {
     expect(ledger.used({ month: month('2026-12') }, later)?.by).toBe(0)
   })
 
-  it('is told by shared numbers, for a product that counts projects', () => {
-    const ledger = open({ ...vocabulary, users: 'projects' })
+  it('is told by shared numbers, for a project that counts repositories', () => {
+    const ledger = open({ ...vocabulary, users: 'repositories' })
     const use = (moment: string, from: number, to: number, by = 'pipeline') => {
-      for (let project = from; project < to; project++) {
-        const told = { number: numberOf(project), way: 'action' }
-        ledger.tell({ ...run, by, project: told }, moment)
+      for (let repository = from; repository < to; repository++) {
+        const told = { number: numberOf(repository), way: 'action' }
+        ledger.tell({ ...run, by, repository: told }, moment)
       }
     }
     use('2026-09-10T10:00', 0, 100)
@@ -216,7 +216,7 @@ describe('who used a product in a month', () => {
     const used = ledger.used({ month: month('2026-11') }, later)
 
     // There were 95, of whom 85 of 100 came back, and 75 were there in all three months.
-    // A tally of so few projects is a little off.
+    // A tally of so few repositories is a little off.
     expect(used?.by).toBeGreaterThan(95 * 0.85)
     expect(used?.by).toBeLessThan(95 * 1.15)
     expect(used?.fresh).toBeGreaterThan(10 - 95 * 0.15)
@@ -227,13 +227,13 @@ describe('who used a product in a month', () => {
     expect(used?.threeMonths).toBeLessThan(75 * 1.15)
   })
 
-  it('is not told by a month that more projects came in than its tally can hold', () => {
-    const ledger = open({ ...vocabulary, users: 'projects', ways: { action: 1 } })
-    ledger.tell({ ...run, project: { number: 1, way: 'action' } }, '2026-09-10T10:00')
+  it('is not told by a month that more repositories came in than its tally can hold', () => {
+    const ledger = open({ ...vocabulary, users: 'repositories', ways: { action: 1 } })
+    ledger.tell({ ...run, repository: { number: 1, way: 'action' } }, '2026-09-10T10:00')
     for (const number of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      ledger.tell({ ...run, project: { number, way: 'action' } }, '2026-10-10T10:00')
+      ledger.tell({ ...run, repository: { number, way: 'action' } }, '2026-10-10T10:00')
     }
-    ledger.tell({ ...run, project: { number: 1, way: 'action' } }, '2026-11-10T10:00')
+    ledger.tell({ ...run, repository: { number: 1, way: 'action' } }, '2026-11-10T10:00')
 
     const untold = { cameBack: null, threeMonths: null }
 
@@ -250,10 +250,10 @@ describe('who used a product in a month', () => {
     })
   })
 
-  it('is nobody when no project came, and then nobody was there three months in a row', () => {
-    const ledger = open({ ...vocabulary, users: 'projects' })
-    ledger.tell({ ...run, project: { number: 7, way: 'action' } }, '2026-10-10T10:00')
-    ledger.tell({ ...run, project: { number: 7, way: 'action' } }, '2026-12-10T10:00')
+  it('is nobody when no repository came, and then nobody was there three months in a row', () => {
+    const ledger = open({ ...vocabulary, users: 'repositories' })
+    ledger.tell({ ...run, repository: { number: 7, way: 'action' } }, '2026-10-10T10:00')
+    ledger.tell({ ...run, repository: { number: 7, way: 'action' } }, '2026-12-10T10:00')
 
     expect(ledger.used({ month: month('2026-11') }, later)).toEqual({
       by: 0,
@@ -264,7 +264,7 @@ describe('who used a product in a month', () => {
     expect(ledger.used({ month: month('2026-12') }, later)?.cameBack).toBeNull()
   })
 
-  it('is only how many visits people made, for a product that counts no more', () => {
+  it('is only how many visits people made, for a project that counts no more', () => {
     const ledger = open({ users: 'visits' })
     ledger.tell({ ...visit, runs: 1 }, '2026-10-31T23:59')
     ledger.tell({ ...visit, runs: 1 }, '2026-11-01T00:00')

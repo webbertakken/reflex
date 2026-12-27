@@ -3,16 +3,16 @@
 ## What an error tells
 
 - An error tells its step, its known words, and the versions and the platform it happened on.
-- The product blanks every other word on the machine itself, before anything is sent.
-- Reflex refuses an error that holds any other word, because anybody can send it one without the product.
+- The project blanks every other word on the machine itself, before anything is sent.
+- Reflex refuses an error that holds any other word, because anybody can send it one without the project.
   So steps and platforms are from closed lists too, and a version is a number like 1.0.4, or a commit (default).
-- An error in which the product recognises nothing is **unknown**: it tells its step, versions and platform.
+- An error in which the project recognises nothing is **unknown**: it tells its step, versions and platform.
 
 ## Known sentences
 
-- A product keeps a list of the sentences that it, or a tool it runs, may write in an error.
+- A project keeps a list of the sentences that it, or a tool it runs, may write in an error.
 - In `can't load [file]` the word in brackets is a **blank**: it says what stood there, and never which one.
-- The product looks for its sentences in the error, and tells the first of its list that is in there.
+- The project looks for its sentences in the error, and tells the first of its list that is in there.
   So the list goes by what explains most, for a log often begins with a line that does no harm (default).
 - What is sent is the sentence as it stands in the list, so that anybody can read what leaves a machine.
 - The list may say in plain words what it means, such as "Builds run out of disk while they pull an image.".
@@ -21,16 +21,16 @@
 
 ## Whose an error is
 
-- Every known sentence has an **owner**: the product, or its user.
+- Every known sentence has an **owner**: the project, or its user.
 - It names the kind of its repair as well: [trust](../008-tasks/tasks.md#trust).
-- The product's own errors, and unknown ones, make a problem.
+- The project's own errors, and unknown ones, make a problem.
 - A user's own errors, such as code that does not compile, are counted and make none.
-- They do make one when many projects suddenly have the same.
+- They do make one when many repositories suddenly have the same.
 - An error that a test caused makes none, for a test breaks things on purpose (default).
 
 ## One problem
 
-- Errors of a product that say the same in the same step, in the same place, are one problem (default).
+- Errors of a project that say the same in the same step, in the same place, are one problem (default).
 - An unknown error of a browser says nothing, so there the file of the makers in which it arose tells it apart:
   [unknown errors](#unknown-errors-of-a-browser).
 - The pages of a site on which they came stand beside that, and split no problem (default).
@@ -109,4 +109,4 @@
 - A version is later when it came out later, and has no lower number (default).
   So a new 1.0.4 is not in the 2.0.0 of last month, nor in an old 0.9.1 that somebody still runs.
 - A version came out when Reflex first heard of it: from a message, or from who named it (default).
-  In each place it comes out by itself, for a site and a tool of one product have versions of their own.
+  In each place it comes out by itself, for a site and a tool of one project have versions of their own.

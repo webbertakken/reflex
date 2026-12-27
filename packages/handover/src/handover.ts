@@ -27,10 +27,10 @@ const MORE = {
 
 /** What went on since a person last looked. */
 export type Meanwhile = {
-  /** Whether there are products, and none of them answered. */
+  /** Whether there are projects, and none of them answered. */
   readonly isSilent: boolean
   readonly since: number
-  /** When the last message of any product came, or null when there never was one. */
+  /** When the last message of any project came, or null when there never was one. */
   readonly lastMessage: number | null
   /** How many things stand under Decide and Check. */
   readonly needYou: number
@@ -52,8 +52,8 @@ export type SaidByErrors = {
 /** What was counted of a problem. */
 export type CountedProblem = {
   readonly errors: number
-  /** Worked out from shared numbers, or null where no projects are counted. */
-  readonly projects: number | null
+  /** Worked out from shared numbers, or null where no repositories are counted. */
+  readonly repositories: number | null
   readonly first: number
   /** The versions that had the error. */
   readonly versions: readonly string[]
@@ -177,7 +177,7 @@ export const Handover = {
     const { lastMessage, since, needYou, isSilent } = meanwhile
     if (isSilent) {
       return {
-        headline: say`No product answers.`,
+        headline: say`No project answers.`,
         below: say`Nothing is known here until one does.`,
       }
     }
@@ -209,12 +209,12 @@ export const Handover = {
   },
 
   /** How often it came, where, since when and from which versions. */
-  counted: ({ errors, projects, first, versions }: CountedProblem, clock: Clock): Wording => {
+  counted: ({ errors, repositories, first, versions }: CountedProblem, clock: Clock): Wording => {
     const many = fact('errors', Count.of(errors, 'error'))
     const where =
-      projects === null
+      repositories === null
         ? say``
-        : say` in ${fact('projects', `about ${Count.of(atLeastOne(projects), 'project')}`)}`
+        : say` in ${fact('repositories', `about ${Count.of(atLeastOne(repositories), 'repository')}`)}`
 
     return say`${many}${where} since ${clock.moment(first)}${fromVersions(versions, errors)}.`
   },
@@ -306,31 +306,31 @@ export const Handover = {
   /** Since when the page tells. */
   since: (since: number, clock: Clock): Wording => say`Since ${clock.moment(since)}.`,
 
-  /** That a product did not answer, so that nobody takes its silence for health. */
-  silent: (product: string): Wording =>
-    say`${capital(product)} did not answer, so nothing of it is counted here.`,
+  /** That a project did not answer, so that nobody takes its silence for health. */
+  silent: (project: string): Wording =>
+    say`${capital(project)} did not answer, so nothing of it is counted here.`,
 
-  /** When a product told something for the last time. */
+  /** When a project told something for the last time. */
   lastCame,
 
-  /** The same of a product that was asked for something. */
-  didNotAnswer: (product: string): Wording =>
-    say`${capital(product)} did not answer, so it may have more.`,
+  /** The same of a project that was asked for something. */
+  didNotAnswer: (project: string): Wording =>
+    say`${capital(project)} did not answer, so it may have more.`,
 
-  /** How many things of one product need a person. */
+  /** How many things of one project need a person. */
   needs: (count: number): Wording => say`${needsOf(count)}.`,
 
   /** How many things a part has besides those that it shows. */
   more: (part: PartName, count: number): Wording => say`${moreOf(part, count)}.`,
 
-  /** The same, with the products that they are of, each of which has a page with more of them. */
+  /** The same, with the projects that they are of, each of which has a page with more of them. */
   moreAt: (part: PartName, left: readonly HowMany[]): Wording => {
     const more = moreOf(
       part,
       left.reduce((sum, { count }) => sum + count, 0),
     )
-    const each = left.map(({ product, count }) => {
-      const at = say`at ${{ is: 'product', text: product, part }}`
+    const each = left.map(({ project, count }) => {
+      const at = say`at ${{ is: 'project', text: project, part }}`
       return left.length === 1 ? at : say`${Count.inDigits(count)} ${at}`
     })
     return say`${more}${left.length === 1 ? ' ' : ': '}${listed(each)}.`

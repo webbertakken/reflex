@@ -5,7 +5,7 @@ import {
   type FirstPage,
   type Part,
   type ProblemPage,
-  type ProductPage,
+  type ProjectPage,
   type Thing,
   type Usage,
 } from '@reflex/handover'
@@ -16,7 +16,7 @@ import { foundOf } from './found.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
 import { problemOf } from './problem.ts'
-import { productOf } from './product.ts'
+import { projectOf } from './project.ts'
 import { idOf, Sentence, withBlanks } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
 
@@ -55,18 +55,18 @@ const sinceOf = ({ since, now }: FirstPage, asked: Setting['asked']): Html => {
   </details>`
 }
 
-/** What a thing is called by within its product: a problem, a fact, or trust in a kind of repair. */
+/** What a thing is called by within its project: a problem, a fact, or trust in a kind of repair. */
 const withinOf = ({ number, fact }: Thing): string => fact ?? String(number ?? 'trust')
 
 const nameOf = (thing: Thing): string =>
-  [thing.product, thing.kind ?? withinOf(thing)].join('-').replaceAll(/[^\da-z]+/gi, '-')
+  [thing.project, thing.kind ?? withinOf(thing)].join('-').replaceAll(/[^\da-z]+/gi, '-')
 
 /** Where the facts of a thing are, as in `/harbour/51`. */
-const factsOf = (thing: Thing): string => `/${thing.product}/${withinOf(thing).replace(/\/.*/, '')}`
+const factsOf = (thing: Thing): string => `/${thing.project}/${withinOf(thing).replace(/\/.*/, '')}`
 
-const whoOf = ({ product, number }: Thing): Html =>
+const whoOf = ({ project, number }: Thing): Html =>
   html`<div class="who">
-    ${product} ${number !== undefined && html`<span class="id">${number}</span>`}
+    ${project} ${number !== undefined && html`<span class="id">${number}</span>`}
   </div>`
 
 const wordsOf = (words: string): Html => html`<p class="words">${withBlanks(words)}</p>`
@@ -78,7 +78,7 @@ const choicesOf = (
   more: Html | false = false,
 ): Html | undefined =>
   thing.choices &&
-  formsOf(thing.choices, { to: `/${thing.product}/${withinOf(thing)}`, first, next, more })
+  formsOf(thing.choices, { to: `/${thing.project}/${withinOf(thing)}`, first, next, more })
 
 /** What a thing shows for it: its errors, or the repairs that held. */
 const evidenceOf = ({ chart, held }: Thing, away: number): Html | null => {
@@ -121,13 +121,13 @@ const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
 
 /** What goes on without anybody. */
 const rowOf = (thing: Thing, away: number): Html => {
-  const { product, number, mark, says, stands, said, chart } = thing
+  const { project, number, mark, says, stands, said, chart } = thing
   const whose = factsOf(thing)
   return html`<li class="row" id="${nameOf(thing)}">
     ${markOf(mark)}
     <div>
       <h3><a href="${whose}">${Sentence.plain(says)}</a></h3>
-      <p>${product} <span class="id">${number}</span>. ${Sentence.of(stands, whose)}</p>
+      <p>${project} <span class="id">${number}</span>. ${Sentence.of(stands, whose)}</p>
       ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
     </div>
     ${chart && dots(chart, 'tiny', away)}
@@ -136,7 +136,7 @@ const rowOf = (thing: Thing, away: number): Html => {
 
 /** What somebody asked at a fact, on the page of its problem or on one that has to say whose it is. */
 const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
-  const { product, number, mark, says, about, stands, said } = thing
+  const { project, number, mark, says, about, stands, said } = thing
   const whose = factsOf(thing)
   const id = number !== undefined && html` <a class="id" href="${whose}">${number}</a>`
   return html`<li class="row why" id="${nameOf(thing)}">
@@ -144,7 +144,7 @@ const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
     <div>
       <h3>${Sentence.of(says, whose)}</h3>
       <p>
-        ${isAmongOthers && html`${product}${id}. ${Sentence.plain(about)} `}${Sentence.plain(stands)}
+        ${isAmongOthers && html`${project}${id}. ${Sentence.plain(about)} `}${Sentence.plain(stands)}
       </p>
       ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
     </div>
@@ -209,10 +209,10 @@ const countOf = (by: Wording, whose: string): Html =>
   )}`
 
 const usageIn = ({ month, monthAt, usage }: FirstPage): Html => {
-  const usageOf = ({ product, by, cameBack, threeMonths }: Usage): Html => {
-    const whose = `/${product}/${monthAt}`
+  const usageOf = ({ project, by, cameBack, threeMonths }: Usage): Html => {
+    const whose = `/${project}/${monthAt}`
     return html`<tr>
-      <th scope="row"><a href="/${product}">${product}</a></th>
+      <th scope="row"><a href="/${project}">${project}</a></th>
       <td>${countOf(by, whose)}</td>
       <td>${Sentence.of(cameBack, whose)}</td>
       <td>${Sentence.of(threeMonths, whose)}</td>
@@ -269,14 +269,14 @@ export const PageHtml = {
       setting,
     ),
 
-  /** Who used a product, and all that needs somebody or goes on in it. */
-  ofProduct: (page: ProductPage, setting: Setting): string =>
+  /** Who used a project, and all that needs somebody or goes on in it. */
+  ofProject: (page: ProjectPage, setting: Setting): string =>
     shell(
       {
-        title: `${Wording.text(page.says)} ${page.product}. Reflex`,
-        asText: `/${page.product}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
+        title: `${Wording.text(page.says)} ${page.project}. Reflex`,
+        asText: `/${page.project}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
         // It tells of no time that somebody was away.
-        main: productOf(page, partsOf(page.parts, Infinity, 'all are closed')),
+        main: projectOf(page, partsOf(page.parts, Infinity, 'all are closed')),
       },
       setting,
     ),
@@ -284,12 +284,12 @@ export const PageHtml = {
   /** All that is known of one problem. */
   ofProblem: (page: ProblemPage, setting: Setting): string => {
     const { thing } = page
-    const itsAddress = `/${thing.product}/${thing.number}`
+    const itsAddress = `/${thing.project}/${thing.number}`
     return shell(
       {
-        title: `${Wording.text(thing.says)} ${thing.product} ${thing.number}. Reflex`,
+        title: `${Wording.text(thing.says)} ${thing.project} ${thing.number}. Reflex`,
         asText: `${itsAddress}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
-        whose: html`<a href="/${thing.product}">${thing.product}</a>
+        whose: html`<a href="/${thing.project}">${thing.project}</a>
           <span class="id">${thing.number}</span>`,
         main: problemOf(page, (why) => whyOf(why, false)),
       },
@@ -299,14 +299,14 @@ export const PageHtml = {
 
   /** A fact at its own address, for whoever has no script, or was sent there. */
   ofFact: (page: FactPage, setting: Setting): string => {
-    const { product, number, says, about } = page
+    const { project, number, says, about } = page
     const main = html`<h1>${Sentence.plain(says)}</h1>
       <p class="below">
-        ${product}${number !== undefined && html` <span class="id">${number}</span>`}.
+        ${project}${number !== undefined && html` <span class="id">${number}</span>`}.
         ${Sentence.plain(about)}
       </p>
       ${factOf(page)}`
     const asText = `/${page.address}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`
-    return shell({ title: `${Wording.text(says)}, ${product}. Reflex`, asText, main }, setting)
+    return shell({ title: `${Wording.text(says)}, ${project}. Reflex`, asText, main }, setting)
   },
 } as const

@@ -5,7 +5,7 @@ import type { FirstPage } from './first-page.ts'
 import { InHand, type Said } from './in-hand.ts'
 import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
-import type { Head, ProductPage } from './product-page.ts'
+import type { Head, ProjectPage } from './project-page.ts'
 import type { QueuePage } from './queue-page.ts'
 import type { Done } from './story.ts'
 import type { Thing } from './thing.ts'
@@ -24,9 +24,9 @@ const quote = (said: Said | undefined): string | undefined =>
 const choicesIn = (choices: readonly Choice[] | undefined): string | undefined =>
   choices?.map(({ name }) => name).join(' | ')
 
-const thingIn = ({ product, number, fact, mark, says, ...thing }: Thing): string[] => {
+const thingIn = ({ project, number, fact, mark, says, ...thing }: Thing): string[] => {
   const within = fact ?? number
-  const name = within === undefined ? product : `${product}/${within}`
+  const name = within === undefined ? project : `${project}/${within}`
 
   return [
     `- ${mark === 'needs a person' ? name : `${name}, ${mark}`}: ${text(says)}`,
@@ -45,7 +45,7 @@ const thingIn = ({ product, number, fact, mark, says, ...thing }: Thing): string
 
 /** The commands that give what had no room. */
 const whereMoreIs = (more: Wording): string[] =>
-  more.flatMap((part) => (part.is === 'product' ? line('more', `reflex show ${part.text}`) : []))
+  more.flatMap((part) => (part.is === 'project' ? line('more', `reflex show ${part.text}`) : []))
 
 const partIn = ({ name, things, more }: Part): string[] => [
   `## ${name}`,
@@ -83,23 +83,23 @@ export const PageText = {
       ...parts.flatMap(partIn),
       `## Who used it in ${month}`,
       '',
-      '| Product | Used by | Came back | Three months in a row |',
+      '| Project | Used by | Came back | Three months in a row |',
       '| --- | --- | --- | --- |',
       ...usage.map(
-        ({ product, by, cameBack, threeMonths }) =>
-          `| ${[product, ...[by, cameBack, threeMonths].map(text)].join(' | ')} |`,
+        ({ project, by, cameBack, threeMonths }) =>
+          `| ${[project, ...[by, cameBack, threeMonths].map(text)].join(' | ')} |`,
       ),
       '',
     ].join('\n'),
 
   /** What was found, each by the address that tells more of it. */
-  ofFound: ({ says, products, problems, events, more, silent }: FindPage): string =>
+  ofFound: ({ says, projects, problems, events, more, silent }: FindPage): string =>
     [
       `# ${text(says)}`,
       '',
-      ...products.map(({ product, says: last }) => `- ${product}: ${text(last)}`),
-      ...problems.flatMap(({ product, number, mark, says: its, stands }) =>
-        thingIn({ product, number: Number(number), mark, says: its, ...(stands && { stands }) }),
+      ...projects.map(({ project, says: last }) => `- ${project}: ${text(last)}`),
+      ...problems.flatMap(({ project, number, mark, says: its, stands }) =>
+        thingIn({ project, number: Number(number), mark, says: its, ...(stands && { stands }) }),
       ),
       ...events.map(({ at, name, says: its }) => `- ${at}: ${name}. ${text(its)}`),
       ...(more === null ? [] : [`- ${text(more)}`]),
@@ -124,12 +124,12 @@ export const PageText = {
       ),
     ].join('\n'),
 
-  /** Who used a product, as an agent reads it. */
-  ofProduct: ({ product, says, below, needs, parts, tables }: ProductPage): string =>
+  /** Who used a project, as an agent reads it. */
+  ofProject: ({ project, says, below, needs, parts, tables }: ProjectPage): string =>
     [
       `# ${text(says)}`,
       '',
-      `- product: ${product}`,
+      `- project: ${project}`,
       `- ${text(below)}`,
       ...(needs === null ? [] : [`- ${text(needs)}`]),
       '',
@@ -150,7 +150,7 @@ export const PageText = {
     return [
       `# ${text(thing.says)}`,
       '',
-      `- problem: ${thing.product}/${thing.number}, ${thing.mark}`,
+      `- problem: ${thing.project}/${thing.number}, ${thing.mark}`,
       `- where: ${text(where)}`,
       ...about.map((one) => one.trimStart()),
       `- trend: ${page.trend.says}, ${page.trend.how}`,

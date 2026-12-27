@@ -4,12 +4,12 @@ Follow the references below only as needed; never upfront.
 
 - ./0001-the-platform-runs-no-agents.md - when Reflex is about to run, host or pay for an agent
 - ./0002-pipelines-send-people-are-asked.md - when asking whether somebody must agree before anything is sent
-- ./0003-a-person-opens-the-data.md - when anybody but a core maintainer would see what a product reports
+- ./0003-a-person-opens-the-data.md - when anybody but a core maintainer would see what a project reports
 - ./0004-an-error-carries-known-words-only.md - when more of a log, a stack or a path would leave a machine
-- ./0005-a-project-is-a-shared-number.md - when a project would get an identifier, or the count must be more exact
+- ./0005-a-repository-is-a-shared-number.md - when a repository would get an identifier, or the count must be more exact
 - ./0006-one-worker-everywhere.md - when hosting, a container, a database or a feature of Cloudflare comes up
 - ./0007-a-browser-counts-itself.md - when a visitor or a visit would get a number, or a cookie comes up
-- ./0008-a-reflex-reads-others.md - when one page must show products of more than one Reflex
+- ./0008-a-reflex-reads-others.md - when one page must show projects of more than one Reflex
 - ./0009-errors-that-do-not-come-prove-a-repair.md - when asking whether a repair worked, or who may say so
 - ./0010-trust-is-earned-by-a-kind-of-repair.md - when a task would go onto the queue without a person
 - ./0011-whole-logs-stay-at-home.md - when a log line would be sent, kept or shown

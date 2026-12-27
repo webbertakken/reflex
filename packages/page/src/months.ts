@@ -27,7 +27,7 @@ const placeOf = (nth: number, all: number) => {
 const whole = (height: number): string => height.toFixed(1)
 
 /**
- * The months of a product, with a band from each to the next for those who came again:
+ * The months of a project, with a band from each to the next for those who came again:
  * docs/specs/004-interface-design/parts.md, "The months".
  */
 export const months = (chart: readonly MonthColumn[]): Html => {

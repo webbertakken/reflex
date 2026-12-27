@@ -6,7 +6,7 @@ const asDurableObjectsDo = (value: SQLOutputValue) => {
   return value instanceof Uint8Array ? Uint8Array.from(value).buffer : value
 }
 
-/** The database of a product in its file, to fill it quickly while no Reflex runs on it. */
+/** The database of a project in its file, to fill it quickly while no Reflex runs on it. */
 export const sqliteFile = (path: string): Sql => {
   const database = new DatabaseSync(path)
   database.exec('PRAGMA synchronous = OFF')

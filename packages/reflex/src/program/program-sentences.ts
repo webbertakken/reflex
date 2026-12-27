@@ -7,7 +7,7 @@ const NO_JSON = 'text that is not JSON'
 const ofModules = (): readonly KnownSentence[] =>
   ["Cannot find module '[name]'", "Cannot find package '[name]'"].map((words) => ({
     words,
-    owner: 'product',
+    owner: 'project',
     repair: GONE,
     means: 'A part of the program was not installed with it.',
   }))
@@ -15,15 +15,15 @@ const ofModules = (): readonly KnownSentence[] =>
 const ofJson = (): readonly KnownSentence[] =>
   ['is not valid JSON', 'Unexpected end of JSON input', 'JSON Parse error'].map((words) => ({
     words,
-    owner: 'product',
+    owner: 'project',
     repair: NO_JSON,
     means: 'The program read text as JSON that is none.',
   }))
 
-/** What the system says of a file. A product that hands it over unread could have said more. */
+/** What the system says of a file. A project that hands it over unread could have said more. */
 const ofFiles = (): readonly KnownSentence[] =>
   ['ENOENT: no such file or directory', 'EISDIR: illegal operation on a directory'].map(
-    (words) => ({ words, owner: 'product' }),
+    (words) => ({ words, owner: 'project' }),
   )
 
 /** What no release of a tool repairs, though the makers of a server can. */

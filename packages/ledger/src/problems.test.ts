@@ -5,7 +5,7 @@ import { Problems } from './problems.ts'
 
 const at = (moment: string) => Date.parse(`${moment}Z`)
 
-const lost = { words: "can't load [file]", owner: 'product', repair: 'a file that is gone' }
+const lost = { words: "can't load [file]", owner: 'project', repair: 'a file that is gone' }
 
 const vocabulary = {
   users: 'visitors',
@@ -105,7 +105,7 @@ describe('one problem', () => {
 
     expect(ledger.kept()?.problem(1)?.sentence).toEqual({
       words: "can't load [file]",
-      owner: 'product',
+      owner: 'project',
     })
   })
 })

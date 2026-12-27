@@ -11,8 +11,8 @@ const HOW = {
   failed: 'Repairs after which their error came again, in this time.',
   errors:
     'Counted from the first error on. A run of a tool or a visit tells the same error once, however often it met it.',
-  projects:
-    'Worked out from the numbers that projects share, so it is about right. Nobody knows which projects they are.',
+  repositories:
+    'Worked out from the numbers that repositories share, so it is about right. Nobody knows which repositories they are.',
   versions: 'The versions that told this error since its first one.',
   rate: 'By the errors of the last 24 hours, or by those of the last 30 days when none came in those.',
   runs: 'The runs of all versions that have the repair.',
@@ -20,14 +20,14 @@ const HOW = {
     'How many errors these runs would have brought, had they come as often as before the repair.',
   'after-repair': 'The errors that came from a version that has the repair.',
   held: 'Repairs of this kind that were proven one after the other, with none between them that did not hold.',
-  used: 'Counted over a whole month, week or day, in the time of UTC. A project is told by the number that it shares, a visitor by the browser itself.',
-  new: 'Visitors who were never here before, by what their own browser knows; and projects that were not seen in the month before.',
+  used: 'Counted over a whole month, week or day, in the time of UTC. A repository is told by the number that it shares, a visitor by the browser itself.',
+  new: 'Visitors who were never here before, by what their own browser knows; and repositories that were not seen in the month before.',
   'came-back': 'The share of those of the month, week or day before who came again in this one.',
   'three-months': 'Those who came in this month and in each of the two before it.',
   folders:
-    'The places in projects that it was run on, such as one package of several. Worked out from the numbers that they share, so it is about right.',
+    'The places in repositories that it was run on, such as one package of several. Worked out from the numbers that they share, so it is about right.',
   happened:
-    'How often the product told it in this time, which is in UTC. What a test does is not counted.',
+    'How often the project told it in this time, which is in UTC. What a test does is not counted.',
 } as const
 
 /** What can be pressed: each number of a sentence says what it counts. */
@@ -38,13 +38,14 @@ type Asked = FactAt['name']
 
 type Who = News['users']
 
-const ONE = { projects: 'project', visitors: 'visitor', visits: 'visit' } as const satisfies Record<
-  Who,
-  string
->
+const ONE = {
+  repositories: 'repository',
+  visitors: 'visitor',
+  visits: 'visit',
+} as const satisfies Record<Who, string>
 
-/** Projects are worked out from the numbers that they share; whoever else is counted. */
-const about = (who: Who): string => (who === 'projects' ? 'about ' : '')
+/** Repositories are worked out from the numbers that they share; whoever else is counted. */
+const about = (who: Who): string => (who === 'repositories' ? 'about ' : '')
 
 const users = (count: number, who: Who): string =>
   about(who) + Count.of(Math.round(count), ONE[who])

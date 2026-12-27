@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { fileOfAnswer, productIn } from './product.ts'
+import { fileOfAnswer, projectIn } from './project.ts'
 
-describe('the product that an address is of', () => {
+describe('the project that an address is of', () => {
   it.each([
     ['https://reflex.example/harbour', 'harbour'],
     ['https://reflex.example/harbour/', 'harbour'],
@@ -9,8 +9,8 @@ describe('the product that an address is of', () => {
     ['https://reflex.example', null],
     ['harbour', null],
     ['', null],
-  ])('%s: %s', (address, product) => {
-    expect(productIn(address)).toBe(product)
+  ])('%s: %s', (address, project) => {
+    expect(projectIn(address)).toBe(project)
   })
 })
 

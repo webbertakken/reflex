@@ -22,7 +22,7 @@ const htmlOf = (page: FindPage, asked: Record<string, string> = {}) =>
 
 // docs/specs/004-interface-design/parts.md, "Find"
 describe('the page of what was found', () => {
-  const page = FindPage.of('harbour "end"', [{ product: 'harbour', found }], clock)
+  const page = FindPage.of('harbour "end"', [{ project: 'harbour', found }], clock)
   const html = htmlOf(page, { find: 'harbour "end"', zone: 'UTC' })
 
   it('has every number of its text, and leads to each that was found', () => {
@@ -42,7 +42,7 @@ describe('the page of what was found', () => {
   })
 
   it('has no part with nothing in it, and names who did not answer', () => {
-    const nothing = htmlOf(FindPage.of('x', [{ product: 'tram', found: null }], clock))
+    const nothing = htmlOf(FindPage.of('x', [{ project: 'tram', found: null }], clock))
 
     expect(nothing).not.toContain('<h2>')
     expect(nothing).not.toContain('class="more"')

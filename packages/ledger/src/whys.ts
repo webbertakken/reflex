@@ -60,7 +60,7 @@ const stateOf = ({ task }: WhyNow, since: number): WhyState | null => {
 const LAST = `SELECT max(id) FROM whys JOIN tasks USING (id)
   WHERE task ->> 'state' <> 'taken back'`
 
-/** What people ask at the facts of a product, and what agents find out. */
+/** What people ask at the facts of a project, and what agents find out. */
 export const Whys = {
   in: (sql: Sql, vocabulary: Vocabulary) => {
     const [problems, tasks] = [Problems.in(sql, vocabulary), Tasks.in(sql)]

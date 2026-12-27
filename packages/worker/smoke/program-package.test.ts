@@ -69,7 +69,7 @@ const repository = async (program: string) => {
   return folder
 }
 
-/** A Reflex that knows the product, with a door before it where the test sees what comes in. */
+/** A Reflex that knows the project, with a door before it where the test sees what comes in. */
 const reflexFor = async (folder: string) => {
   const reflex = await Reflex.start(await Reflex.newFolder())
   onTestFinished(reflex.stop)
@@ -155,7 +155,7 @@ describe('a tool with the package', () => {
           ['ship', 'load', 'coal'],
         ],
         errors: [],
-        project: { way: 'pipeline', number, folders: [tug] },
+        repository: { way: 'pipeline', number, folders: [tug] },
       },
       {
         ...machine,
@@ -189,7 +189,7 @@ describe('a tool with the package', () => {
       expect(await atTerminal(folder, 'y\n', { TO: to })).toContain('May harbour tell its makers')
       expect(await readFile(answer, 'utf8')).toBe('on\n')
       await vi.waitFor(() => expect(came).toHaveLength(1), PATIENCE)
-      expect(came).toMatchObject([{ message: { by: 'person', project: { way: 'terminal' } } }])
+      expect(came).toMatchObject([{ message: { by: 'person', repository: { way: 'terminal' } } }])
 
       expect((await runsIn(folder)(['off'], { TO: to })).said).toBe('true true false\n')
       expect(await readFile(answer, 'utf8')).toBe('off\n')

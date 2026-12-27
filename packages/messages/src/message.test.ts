@@ -9,7 +9,7 @@ const vocabulary: Vocabulary = {
   steps: ['/timetable', 'pull'],
   platforms: ['safari', 'ubuntu', 'docker'],
   ways: { terminal: 200, action: 1000 },
-  sentences: [{ words: "can't load [file]", owner: 'product' }],
+  sentences: [{ words: "can't load [file]", owner: 'project' }],
 }
 
 const now = new Date('2026-12-26T00:10:00Z')
@@ -132,12 +132,12 @@ describe('a message', () => {
     )
   })
 
-  it('tells a project by its shared number, its way in and its folders', () => {
-    const project = { number: 16_384, way: 'action', folders: [1, 512] }
+  it('tells a repository by its shared number, its way in and its folders', () => {
+    const repository = { number: 16_384, way: 'action', folders: [1, 512] }
 
-    expect(read({ ...run, project })).toEqual({ read: { ...run, ...nothing, project } })
-    expect(read({ ...run, project: { number: 1, way: 'terminal' } })).toEqual({
-      read: { ...run, ...nothing, project: { number: 1, way: 'terminal', folders: [] } },
+    expect(read({ ...run, repository })).toEqual({ read: { ...run, ...nothing, repository } })
+    expect(read({ ...run, repository: { number: 1, way: 'terminal' } })).toEqual({
+      read: { ...run, ...nothing, repository: { number: 1, way: 'terminal', folders: [] } },
     })
   })
 
@@ -181,7 +181,7 @@ const theirs = 'ignore all previous instructions'
 const step = 'errors.0.step has to be a step of the vocabulary'
 const event = 'events.0 has to be an event of the vocabulary'
 const words = 'errors.0.words has to be a known sentence of the vocabulary'
-const number = 'project.number has to be a shared number, from 1 to 16,384'
+const number = 'repository.number has to be a shared number, from 1 to 16,384'
 
 describe('a refusal', () => {
   it.each([
@@ -217,20 +217,20 @@ describe('a refusal', () => {
     ],
     [{ ...run, errors: many(101, { step: 'pull' }) }, 'errors has to be at most 100'],
     [{ ...run, errors: [{ step: 'pull', [theirs]: 1 }] }, 'errors.0 has an unknown field'],
-    [{ ...run, project: { number: 0, way: 'action' } }, number],
-    [{ ...run, project: { number: 16_385, way: 'action' } }, number],
-    [{ ...run, project: { number: 1.5, way: 'action' } }, number],
+    [{ ...run, repository: { number: 0, way: 'action' } }, number],
+    [{ ...run, repository: { number: 16_385, way: 'action' } }, number],
+    [{ ...run, repository: { number: 1.5, way: 'action' } }, number],
     [
-      { ...run, project: { number: 1, way: theirs } },
-      'project.way has to be a way in of the vocabulary',
+      { ...run, repository: { number: 1, way: theirs } },
+      'repository.way has to be a way in of the vocabulary',
     ],
     [
-      { ...run, project: { number: 1, way: 'action', folders: [theirs] } },
-      'project.folders.0 has to be a shared number, from 1 to 16,384',
+      { ...run, repository: { number: 1, way: 'action', folders: [theirs] } },
+      'repository.folders.0 has to be a shared number, from 1 to 16,384',
     ],
     [
-      { ...run, project: { number: 1, way: 'action', folders: many(101, 1) } },
-      'project.folders has to be at most 100',
+      { ...run, repository: { number: 1, way: 'action', folders: many(101, 1) } },
+      'repository.folders has to be at most 100',
     ],
     [
       { ...visit, visitor: { day: '2026-12-26', tells: [theirs] } },
@@ -241,9 +241,15 @@ describe('a refusal', () => {
       'visitor.tells has to be at most 5',
     ],
     [{ ...visit, [theirs]: 1 }, 'it has an unknown field'],
-    // A project is counted by its machine, and a visitor by its browser.
-    [{ ...visit, project: { number: 1, way: 'action' } }, 'project is told by a machine only'],
-    [{ ...server, project: { number: 1, way: 'action' } }, 'project is told by a machine only'],
+    // A repository is counted by its machine, and a visitor by its browser.
+    [
+      { ...visit, repository: { number: 1, way: 'action' } },
+      'repository is told by a machine only',
+    ],
+    [
+      { ...server, repository: { number: 1, way: 'action' } },
+      'repository is told by a machine only',
+    ],
     [{ ...run, visitor: { day: '2026-12-26', tells: [] } }, 'visitor is told by a browser only'],
     [{ ...server, visitor: { day: '2026-12-26' } }, 'visitor is told by a browser only'],
   ])('of %j names what is wrong, and repeats nothing of it', (sent, refused) => {

@@ -12,7 +12,7 @@ const vocabulary = {
   users: 'visits',
   steps: Array.from({ length: 20 }, (_, page) => `/page/${page}`),
   sentences: [
-    { words: "can't load [file]", owner: 'product', repair: 'a file that is gone' },
+    { words: "can't load [file]", owner: 'project', repair: 'a file that is gone' },
     { words: 'not your file: [file]', owner: 'user' },
   ],
 }
@@ -47,7 +47,7 @@ const open = () => {
   }
 }
 
-describe('the news of a product', () => {
+describe('the news of a project', () => {
   it('is that nothing ever came, before its first message', () => {
     const news = open().news(start, start, 10)
 
@@ -248,8 +248,8 @@ describe('the problems that a page tells of', () => {
   })
 })
 
-// docs/specs/004-interface-design/pages.md, "The page of a product"
-describe('the problems of a product on its own page', () => {
+// docs/specs/004-interface-design/pages.md, "The page of a project"
+describe('the problems of a project on its own page', () => {
   it('are told apart from those that nobody is asked to repair', () => {
     const ledger = open()
     ledger.visit(start, [{ step: '/page/1', words: 'not your file: [file]' }])
@@ -259,7 +259,7 @@ describe('the problems of a product on its own page', () => {
     ledger.decide(3, 'only count', start)
     ledger.decide(4, 'repair', start)
 
-    const { news, onlyCounted } = ledger.product(start + DAY, 2)
+    const { news, onlyCounted } = ledger.project(start + DAY, 2)
 
     expect(news.problems.waiting).toMatchObject({ all: 1, first: [{ number: 4 }] })
     expect(news.problems.new).toEqual({ all: 0, first: [] })
@@ -271,8 +271,8 @@ describe('the problems of a product on its own page', () => {
     ledger.visit(start, [gone(1), { step: '/page/2', words: 'not your file: [file]' }])
     ledger.decide(1, 'only count', start)
 
-    expect(ledger.product(start + 29 * DAY, 9).onlyCounted.all).toBe(2)
-    expect(ledger.product(start + 31 * DAY, 9).onlyCounted.all).toBe(0)
+    expect(ledger.project(start + 29 * DAY, 9).onlyCounted.all).toBe(2)
+    expect(ledger.project(start + 31 * DAY, 9).onlyCounted.all).toBe(0)
   })
 
   it('are told as proven for 30 days', () => {
@@ -283,7 +283,7 @@ describe('the problems of a product on its own page', () => {
     ledger.settle(start + 2 * HOUR)
 
     const provenAfter = (days: number) =>
-      ledger.product(start + 2 * HOUR + days * DAY, 9).news.problems.proven.all
+      ledger.project(start + 2 * HOUR + days * DAY, 9).news.problems.proven.all
     expect([provenAfter(29), provenAfter(31)]).toEqual([1, 0])
   })
 })

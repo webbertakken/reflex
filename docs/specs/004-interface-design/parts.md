@@ -21,7 +21,7 @@ A part is designed when each of these is answered, or left out because it does n
 ### Numbers and times
 
 - A headline has its numbers up to twelve in words; everywhere else they are figures, as in 9,655.
-- What is worked out and not counted says "about", such as projects, a rate, or when something is proven.
+- What is worked out and not counted says "about", such as repositories, a rate, or when something is proven.
 - A time is that of the reader: "03:12" today, "yesterday, 23:10", and from the day before on "24 December".
 - Every number is a fact that can be pressed, but for a time and for how long something took.
 - Units are written out: "40 seconds ago", never "40 s".
@@ -174,7 +174,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Words**, in this order: the fact in one sentence; the error's known words; the counts; **Without you**; the choices.
   How many more errors come follows from the last 24 hours, or from the last 30 days when none came in those.
   It never follows from less than an hour, for a burst says nothing of the hours to come (default).
-- **Looks**: the product and the number of the problem at the left, the words in the middle, the evidence at the right.
+- **Looks**: the project and the number of the problem at the left, the words in the middle, the evidence at the right.
 - **States**: the first is open and the others are one sentence with their evidence.
   Opening another one closes none, for then it would move away from under the finger.
   Decided, it folds to one line with **Undo**, which stands until an agent takes the task.
@@ -210,21 +210,21 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## Known words
 
-- **Tells**: what the error itself said, as far as the product recognises it.
+- **Tells**: what the error itself said, as far as the project recognises it.
 - **Looks**: the mono face in quiet ink; each blank is a dashed blue box with its kind inside, such as "file".
 - **Aloud**: "blank, file" for a blank.
 - **Text**: the same words, with `[file]` for a blank.
-- **Never**: a guess at what stood in a blank, or a word that is not on the product's list.
+- **Never**: a guess at what stood in a blank, or a word that is not on the project's list.
 
 ## A fact
 
 - **Tells**: a count within a sentence, and that it can be pressed. It serves wondering.
 - **Looks**: blue, with a dotted line under it, and a full one while it is pointed at or in focus.
-- **Address**: a fact of a problem is `product/number/name`, such as `harbour/51/errors`.
-  One of who used a product is `product/time/name`, such as `harbour/2026-11/came-back`.
+- **Address**: a fact of a problem is `project/number/name`, such as `harbour/51/errors`.
+  One of who used a project is `project/time/name`, such as `harbour/2026-11/came-back`.
   That time is a month, a week as in `2026-W48`, or a day as in `2026-11-30`.
   One of a way in has its name behind it, such as `harbour/2026-11/used/terminal` and `harbour/2026-11/folders/action`.
-  How often an event happened is `product/time/happened` with its words, such as
+  How often an event happened is `project/time/happened` with its words, such as
   `harbour/2026-11/happened/build/end/badly`.
   Pressed, that says how often a person, a pipeline and an agent did it.
 - **States**: pressed, it says how it was counted, in place, and offers **Find out why**.
@@ -250,16 +250,16 @@ A part is designed when each of these is answered, or left out because it does n
 - **Text**: a thing like any other, named by the address of its fact.
 - **Never**: an answer in the type of a fact, for Reflex did not count it.
 
-## The product
+## The project
 
 - **Tells**: whose fact this is, and whether it leaves the machine.
 - **Looks**: its name, and the number of the problem under it; a house of 16 px behind one that lives here, once
   others are linked.
-  Its own logo stands on a light tile of 22 px before it, once a product can hand one over (default).
+  Its own logo stands on a light tile of 22 px before it, once a project can hand one over (default).
 - **Hands**: a sentence under Look leads to the page of its problem, and so does the number of the problem of a why.
   What is open under Decide or Check has a quiet link for it: "More about it".
 - **Aloud**: its name, and "on this machine".
-- **Never**: a colour for each product, for every colour has a meaning of its own.
+- **Never**: a colour for each project, for every colour has a meaning of its own.
 
 ## What was done
 
@@ -283,23 +283,23 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## Who uses it
 
-- **Tells**: for each product who used it in the last whole month, who came back and who came three months in a row.
+- **Tells**: for each project who used it in the last whole month, who came back and who came three months in a row.
   It serves wondering.
-- **Words**: each product in its own: projects, visitors, players, visits.
+- **Words**: each project in its own: repositories, visitors, players, visits.
   Where something is not counted it says so: "not asked there".
-- **Looks**: one row for a product, always in the same order and the same place, so that the eye learns where to look.
+- **Looks**: one row for a project, always in the same order and the same place, so that the eye learns where to look.
 - **States**: a month that is not over is not in it.
-- **Hands**: the name of a product leads to its page, with its months, weeks and days.
+- **Hands**: the name of a project leads to its page, with its months, weeks and days.
 - **Small**: the units go, the columns stay.
 - **Text**: the same table.
-- **Never**: a sum over products, for a visitor of two is counted twice.
+- **Never**: a sum over projects, for a visitor of two is counted twice.
 
 ## The months
 
 - **Tells**: how many of a month's visitors came again in the next.
 - **Looks**: a column for each month and a band to the next, as high as those who came back.
   From the foot up a column holds who came for the third month in a row, who came before, and who is new.
-- **New**: a visitor who was never here before, and a project that was not seen in the month before.
+- **New**: a visitor who was never here before, and a repository that was not seen in the month before.
 - **Words**: the visitors on top of a column, the share that came back in the band.
 - **Aloud**: one sentence for each month, and the same numbers in a table under it, where each can be pressed.
 - **Text**: that table.
@@ -320,16 +320,16 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## Find
 
-- **Tells**: which product, problem or event somebody means by a few words. It serves wondering.
+- **Tells**: which project, problem or event somebody means by a few words. It serves wondering.
 - **Words**: a field, and under it each that was found, by its own name and with where it stands.
   All words have to be in a thing, in any order: "harbour disk", "51", "harbour/51", "end badly".
   A problem is found by its number, its step, its known words, what it means and its kind of repair.
-- **Order**: products, then problems, then events.
+- **Order**: projects, then problems, then events.
   The problem of that very number stands first, and after it the others by what waiting costs.
 - **Looks**: a sheet of 640 px at the top of the page, with the field at its head and at most 8 of each kind (default).
-- **States**: without a word it shows the products.
+- **States**: without a word it shows the projects.
   When nothing is found it says so; what has no room is counted, for another word makes it fewer.
-  A product that does not answer is named, for what was asked may be there.
+  A project that does not answer is named, for what was asked may be there.
 - **Hands**: it finds while somebody types. The arrows walk through what was found, and `Enter` opens the first.
   `Escape` closes it, and leaves the page as it was.
 - **Aloud**: how much was found, each time that changes.
@@ -343,7 +343,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: an agent everything the page tells a person.
 - **Looks**: Markdown, a line for each fact, and no word that is only there to be nice.
   A part is a heading, and a thing in it is a point with its lines under it.
-- **Words**: a problem is `product/number`, the same number a person says aloud.
+- **Words**: a problem is `project/number`, the same number a person says aloud.
   Every sentence is that of the page, letter for letter.
 - **Where**: at the same address, for whoever does not ask for a page in HTML.
   `as=text` gives it to a browser as well.

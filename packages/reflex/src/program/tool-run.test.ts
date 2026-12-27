@@ -15,7 +15,7 @@ const begun: Begun = {
   by: 'person',
   args: ['build'],
   on: { linux: '6.8.0', node: '26.15.1' },
-  project: { number: 7, way: 'terminal' },
+  repository: { number: 7, way: 'terminal' },
 }
 
 const now = new Date('2026-12-26T12:00:00Z')
@@ -33,7 +33,7 @@ const start = (more: Partial<Begun> = {}) => ToolRun.of(harbour, { ...begun, ...
 
 // docs/specs/009-sending/tool.md
 describe('a run of a tool', () => {
-  it('tells its project, its command and how it ended, without a word from its makers', () => {
+  it('tells its repository, its command and how it ended, without a word from its makers', () => {
     expect(taken(start().ended('well'))).toEqual({
       place: 'machine',
       version: '4.8.1',
@@ -45,7 +45,7 @@ describe('a run of a tool', () => {
       ],
       errors: [],
       logs: [],
-      project: { number: 7, way: 'terminal', folders: [] },
+      repository: { number: 7, way: 'terminal', folders: [] },
     })
   })
 
@@ -106,7 +106,7 @@ describe('a run of a tool', () => {
         { step: 'build', words: "can't reach the port [name]", on: begun.on },
         { step: 'load', on: begun.on },
       ],
-      project: { folders: [12] },
+      repository: { folders: [12] },
     })
   })
 
@@ -136,11 +136,11 @@ describe('a run of a tool', () => {
     const { events, errors, ...read } = taken(run.ended('well'), vocabulary)
 
     expect([events.length, errors.length]).toEqual([100, 100])
-    expect(read.place === 'machine' && read.project?.folders).toHaveLength(100)
+    expect(read.place === 'machine' && read.repository?.folders).toHaveLength(100)
   })
 
-  it('tells of no project where there is none', () => {
-    expect(JSON.parse(start({ project: null }).ended('well'))).not.toHaveProperty('project')
+  it('tells of no repository where there is none', () => {
+    expect(JSON.parse(start({ repository: null }).ended('well'))).not.toHaveProperty('repository')
   })
 })
 
@@ -149,7 +149,7 @@ describe('the vocabulary of a tool', () => {
     const { sentences, ...words } = ToolVocabulary.of({})
 
     expect(words).toEqual({
-      users: 'projects',
+      users: 'repositories',
       events: { run: { end: ['well', 'badly'] } },
       steps: ['run'],
       platforms: ['linux', 'macos', 'windows', 'node', 'bun'],

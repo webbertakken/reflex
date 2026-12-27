@@ -7,9 +7,9 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 
 | Command                                         | What it does                                                  |
 | ----------------------------------------------- | ------------------------------------------------------------- |
-| `reflex list [product]`                         | what is on the queue: first what can be taken                 |
+| `reflex list [project]`                         | what is on the queue: first what can be taken                 |
 | `reflex show [address]`                         | the text of a page; without an address that of the first page |
-| `reflex find <words>`                           | the products, problems and events with these words            |
+| `reflex find <words>`                           | the projects, problems and events with these words            |
 | `reflex take <address>`                         | takes a task, and shows all that is known of it               |
 | `reflex alive <address>`                        | gives a sign of life, and tells what a person chose           |
 | `reflex ask <address> <words> --choice <words>` | asks a person to choose between two or three                  |
@@ -17,8 +17,8 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 | `reflex answer <address> <words>`               | answers a why                                                 |
 | `reflex back <address> <words>`                 | gives a task back, and says why                               |
 | `reflex why <address>`                          | asks why a fact is as it is, for the person whom it works for |
-| `reflex vocabulary <product> <file>`            | hands over all that a product may tell                        |
-| `reflex maps <product> <version> <folder>`      | hands over the source maps of a site, without its code        |
+| `reflex vocabulary <project> <file>`            | hands over all that a project may tell                        |
+| `reflex maps <project> <version> <folder>`      | hands over the source maps of a site, without its code        |
 
 - An address is what a text calls a thing by, such as `harbour/51/errors`, or the link to its page.
 - With `-` in the place of the words it reads them from what is piped in.

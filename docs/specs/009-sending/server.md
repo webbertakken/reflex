@@ -18,7 +18,7 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 - The step of an error is the route that fits the path of its request.
   When none does, it is the longest with which the path begins.
   `/` is always among them, and the path itself is never told.
-- A product with pages as well has one vocabulary for both: `ServerVocabulary.of({ routes, beside: pages })`.
+- A project with pages as well has one vocabulary for both: `ServerVocabulary.of({ routes, beside: pages })`.
 
 ## How it knows
 
@@ -29,7 +29,7 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 
 ## What the makers call
 
-- `tellReflex` is called once, at the start, with the address of the product at Reflex, its version and its vocabulary.
+- `tellReflex` is called once, at the start, with the address of the project at Reflex, its version and its vocabulary.
 - It gives back `event`, `error` and `answered`.
 - A server without a version tells nothing, and neither does one that a test started.
 - [The switch](sending.md#the-switch) turns it off as well, and `REFLEX_TELEMETRY=print` writes what it would send.

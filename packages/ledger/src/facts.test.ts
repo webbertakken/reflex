@@ -8,7 +8,7 @@ const DAY = 24 * HOUR
 const start = Date.parse('2026-12-01T00:00:00Z')
 
 const words = "can't load [file]"
-const sentence = { words, owner: 'product', repair: 'a file that is gone' }
+const sentence = { words, owner: 'project', repair: 'a file that is gone' }
 const agent = 'mender-1'
 const take = { does: 'take', agent } as const
 const question = { words: 'Since which release?', choices: ['The last', 'All'], pick: 0 }
@@ -105,7 +105,7 @@ describe('a fact by its address', () => {
     expect(ledger.value('1/rate', start + 32 * DAY)).toBeNull()
   })
 
-  it('tells who used the product in a month that is over', () => {
+  it('tells who used the project in a month that is over', () => {
     const ledger = open()
     const visitor = (month: string, ...tells: string[]) =>
       ledger.visit(Date.parse(`${month}-10T12:00:00Z`), '1.0.1', 1, 0, ['Day.New', ...tells])

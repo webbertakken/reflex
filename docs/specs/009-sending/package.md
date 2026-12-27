@@ -1,6 +1,6 @@
 # The package
 
-What the makers of a product install, whatever that product is: `@webbertakken/reflex`.
+What the makers of a project install, whatever that project is: `@webbertakken/reflex`.
 
 - There is one package, for [a site](site.md), [a tool](tool.md) and [a server](server.md) alike.
   It brings [the command `reflex`](../012-command-line/commands.md) as well.
@@ -24,7 +24,7 @@ What the makers of a product install, whatever that product is: `@webbertakken/r
 - What `/page` and `/site` bring has no word of Node in it, so every bundler takes them.
 - Each door is one file, with its types in one file beside it.
   A tool so reads no more than it needs as it starts.
-- The package says that it has no side effects, so a bundler leaves out what a product does not use.
+- The package says that it has no side effects, so a bundler leaves out what a project does not use.
 
 ## What it may cost
 

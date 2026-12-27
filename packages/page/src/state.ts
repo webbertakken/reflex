@@ -45,7 +45,7 @@ const emblemOf = ({ ring, icon }: Look, mark: Thing['mark']): Html =>
 /** What a problem asks or tells before anything is read: docs/specs/004-interface-design/parts.md, "The state". */
 export const stateOf = ({ thing, state }: ProblemPage): Html => {
   const look = LOOKS[state]
-  const address = `/${thing.product}/${thing.number}`
+  const address = `/${thing.project}/${thing.number}`
   const choices = thing.choices?.filter(({ asks: does }) => does !== null) ?? []
   // The word itself says that it waits for this person.
   const stands = state === 'new' ? undefined : thing.stands

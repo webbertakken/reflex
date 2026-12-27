@@ -6,9 +6,9 @@ import { Events, type EventFound, type HappenedLately } from './events.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import { Problems } from './problems.ts'
-import { Projects, type WaysLately } from './projects.ts'
 import { Rates, type Rate } from './rates.ts'
 import { Repairs, type Happened, type ProblemNow } from './repairs.ts'
+import { Repositories, type WaysLately } from './repositories.ts'
 import { Runs } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
 import { taskIn, type TaskKept } from './tasks.ts'
@@ -36,7 +36,7 @@ export type ProblemsInState = {
   readonly first: readonly ProblemInNews[]
 }
 
-/** What a product has to tell to somebody who was away since a moment. */
+/** What a project has to tell to somebody who was away since a moment. */
 export type News = Happened & {
   readonly users: Vocabulary['users']
   readonly lastMessage: number | null
@@ -49,14 +49,14 @@ export type News = Happened & {
   readonly used: Used | null
 }
 
-/** What the page of a product tells. */
-export type ProductWhole = {
+/** What the page of a project tells. */
+export type ProjectWhole = {
   /** Of the last 30 days. */
   readonly news: News
   /** What nobody is asked to repair: a person chose so, or it is an error of its user. */
   readonly onlyCounted: ProblemsInState
   readonly usedOverTime: UsedOverTime
-  /** Null where projects are not counted by their way in, or no month was seen whole. */
+  /** Null where repositories are not counted by their way in, or no month was seen whole. */
   readonly ways: WaysLately | null
 } & HappenedLately
 
@@ -78,7 +78,7 @@ export type ProblemWhole = {
   readonly users: Vocabulary['users']
 }
 
-/** What a product has by some words: docs/specs/004-interface-design/parts.md, "Find". */
+/** What a project has by some words: docs/specs/004-interface-design/parts.md, "Find". */
 export type FoundHere = {
   readonly lastMessage: number | null
   readonly problems: ProblemsInState
@@ -112,7 +112,7 @@ const stateOf = (kept: TaskKept | null, isAlive: boolean): ProblemState | null =
 
 const MONTH = 30 * 86_400_000
 
-/** How many events the page of a product has room for. */
+/** How many events the page of a project has room for. */
 const MOST_EVENTS = 60
 
 const costOf = ({ rate: { errors, during } }: Candidate): number => errors / during
@@ -122,21 +122,21 @@ export const News = {
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
-    const [events, projects] = [
+    const [events, repositories] = [
       Events.in(sql, vocabulary.events),
-      Projects.in(sql, vocabulary.ways),
+      Repositories.in(sql, vocabulary.ways),
     ]
 
     /** The ways in of the last month, or null when nobody can tell. */
     const waysLately = (now: number): WaysLately | null => {
       const month = Day.month(Day.of(new Date(now))) - 1
-      const isTold = Object.keys(vocabulary.ways).length > 0 && vocabulary.users === 'projects'
+      const isTold = Object.keys(vocabulary.ways).length > 0 && vocabulary.users === 'repositories'
       if (!isTold || !users.isWhole({ month }, now)) return null
 
-      const before = users.isWhole({ month: month - 1 }, now) ? projects.byWay(month - 1) : []
-      const ways = projects
+      const before = users.isWhole({ month: month - 1 }, now) ? repositories.byWay(month - 1) : []
+      const ways = repositories
         .byWay(month)
-        .map((one, nth) => ({ ...one, before: before[nth]?.projects ?? null }))
+        .map((one, nth) => ({ ...one, before: before[nth]?.repositories ?? null }))
       return { month, ways }
     }
 
@@ -224,8 +224,8 @@ export const News = {
     })
 
     return {
-      /** All that the page of a product tells, with at most so many problems in each state. */
-      product: (now: number, most: number): ProductWhole => {
+      /** All that the page of a project tells, with at most so many problems in each state. */
+      project: (now: number, most: number): ProjectWhole => {
         const since = now - MONTH
         const standing = standings(since, now, most)
         return {

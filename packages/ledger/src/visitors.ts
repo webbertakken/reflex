@@ -2,7 +2,7 @@ import { type Day, type VisitorWord } from '@reflex/counting'
 import type { ToldVisit } from '@reflex/messages'
 import { Column, type Sql } from './sql.ts'
 
-/** The visitors of a product, by the words that their visits told. */
+/** The visitors of a project, by the words that their visits told. */
 export const Visitors = {
   in: (sql: Sql) => ({
     add: ({ day, tells }: ToldVisit): void => {

@@ -1,6 +1,6 @@
-import { FirstPage, PageText, ProductPage } from '@reflex/handover'
+import { FirstPage, PageText, ProjectPage } from '@reflex/handover'
 import { answer, clock, problem, since, tram, wholeOf } from '@reflex/handover/night'
-import type { News, ProductWhole } from '@reflex/ledger'
+import type { News, ProjectWhole } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
@@ -18,13 +18,13 @@ const months = [1000, 900, 800].map((by, nth) => ({
 }))
 
 const pageWith = (
-  used: Partial<ProductWhole['usedOverTime']>,
+  used: Partial<ProjectWhole['usedOverTime']>,
   users: News['users'] = 'visitors',
   news: Partial<News> = {},
-) => ProductPage.of('tram', wholeOf({ ...news, users }, used, [problem(5)]), clock)
+) => ProjectPage.of('tram', wholeOf({ ...news, users }, used, [problem(5)]), clock)
 
-const htmlOf = (page: ProductPage) =>
-  PageHtml.ofProduct(page, { files, zone: 'UTC', asked: { zone: 'UTC' } })
+const htmlOf = (page: ProjectPage) =>
+  PageHtml.ofProject(page, { files, zone: 'UTC', asked: { zone: 'UTC' } })
 
 const columnsOf = (html: string, kind: string) =>
   [
@@ -38,15 +38,15 @@ const columnsOf = (html: string, kind: string) =>
 
 const namesIn = (side: string) => [...side.matchAll(/<h2 id="([^"]*)"/g)].map(([, id]) => id)
 
-// pages.md, "The page of a product"
-describe('the page of a product', () => {
+// pages.md, "The page of a project"
+describe('the page of a project', () => {
   const days = [{ period: { day: 20_787 }, by: 9, fresh: 3, cameBack: 0.7, threeMonths: null }]
 
   it('has every number of its text, and each leads to its own address', () => {
     const page = pageWith({ months, days })
     const html = htmlOf(page)
 
-    expect(missingIn(PageText.ofProduct(page), html)).toEqual([])
+    expect(missingIn(PageText.ofProject(page), html)).toEqual([])
     expect(readOf(html)).toContain('tram. The last message came 2 seconds ago.')
     expect(html).toContain('<h2 id="by-the-month">By the month</h2>')
     expect(html).toContain('<a class="fact" href="/tram/2026-11/three-months">200</a>')
@@ -88,7 +88,7 @@ describe('the page of a product', () => {
   })
 
   it('says of what the columns are made, but not when they are of one piece', () => {
-    const legendOf = (page: ProductPage) =>
+    const legendOf = (page: ProjectPage) =>
       readOf(/<figcaption>[^]*<\/figcaption>/.exec(htmlOf(page))?.[0] ?? '').trim()
     const alone = months.map((one) => ({ ...one, fresh: null, cameBack: null, threeMonths: null }))
     const unknown = [...months.slice(0, 2), ...alone.slice(2)]
@@ -119,7 +119,7 @@ describe('the page of a product', () => {
     const page = pageWith({ months }, 'visitors', news ?? {})
     const html = htmlOf(page)
 
-    expect(missingIn(PageText.ofProduct(page), html)).toEqual([])
+    expect(missingIn(PageText.ofProject(page), html)).toEqual([])
     expect(html).toContain('<a href="#decide"><span class="you">One thing</span> needs you.</a>')
     expect(html).toContain('<h2 id="decide">Decide</h2>')
     expect(html).toContain('<h2 id="only-counted">Only counted</h2>')
@@ -136,22 +136,22 @@ describe('the page of a product', () => {
   it('has what happened and the ways in, each number with an address of its own', () => {
     const month = { month: november }
     const whole = {
-      ...wholeOf({ users: 'projects' }, { months }),
-      ways: { ...month, ways: [{ way: 'by hand', projects: 40, before: 30, folders: 20 }] },
+      ...wholeOf({ users: 'repositories' }, { months }),
+      ways: { ...month, ways: [{ way: 'by hand', repositories: 40, before: 30, folders: 20 }] },
       events: {
         periods: [month, { month: november - 1 }],
         all: 2,
         first: [{ event: ['build', 'end', 'badly'] as const, counts: [1200, 9] }],
       },
     }
-    const page = ProductPage.of('harbour', whole, clock)
+    const page = ProjectPage.of('harbour', whole, clock)
     const html = htmlOf(page)
     const [, left = '', right = ''] =
       /id="usage">\s*<div>([^]*?<\/section>)\s*<\/div>\s*<div>([^]*?<\/section>)\s*<\/div>/.exec(
         html,
       ) ?? []
 
-    expect(missingIn(PageText.ofProduct(page), html)).toEqual([])
+    expect(missingIn(PageText.ofProject(page), html)).toEqual([])
     for (const at of [
       '2026-11/used/by%20hand',
       '2026-10/used/by%20hand',
@@ -165,14 +165,14 @@ describe('the page of a product', () => {
       /<th scope="col"><\/th>\s*<th scope="col">November<\/th>\s*<th scope="col">October<\/th>/,
     )
     expect([namesIn(left), namesIn(right)]).toEqual([
-      ['by-the-month', 'projects-by-way-in'],
+      ['by-the-month', 'repositories-by-way-in'],
       ['what-happened'],
     ])
   })
 
   it('is where the first page leads for what that has no room for', () => {
     const { news } = answer('tram', { new: [1, 2, 3, 4, 5].map((nth) => problem(nth)) })
-    const page = FirstPage.of([{ product: 'tram', news }], since, clock)
+    const page = FirstPage.of([{ project: 'tram', news }], since, clock)
 
     expect(PageHtml.of(page, { files, zone: 'UTC', asked: {} })).toContain(
       '<p class="more">1 more needs you at <a href="/tram#decide">tram</a>.</p>',

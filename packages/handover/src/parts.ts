@@ -14,41 +14,41 @@ export type Part = {
   readonly more: Wording | null
 }
 
-/** What a product that answered told. */
-export type Told = { readonly product: string; readonly news: News }
+/** What a project that answered told. */
+export type Told = { readonly project: string; readonly news: News }
 
-/** How many things each part shows, and whether the page is that of a product alone. */
+/** How many things each part shows, and whether the page is that of a project alone. */
 type Room = {
   readonly most: { readonly [name in Exclude<PartName, 'Only counted'>]: number }
   readonly isAlone: boolean
 }
 
-/** How many things of a part one product has. */
-export type HowMany = { readonly product: string; readonly count: number }
+/** How many things of a part one project has. */
+export type HowMany = { readonly project: string; readonly count: number }
 
-/** Everything in a state, of all products together, and how many each of them has. */
+/** Everything in a state, of all projects together, and how many each of them has. */
 type InState<One> = { readonly all: readonly HowMany[]; readonly first: readonly One[] }
 
 type Things = InState<Thing>
 
 const inState = (told: readonly Told[], state: ProblemState): InState<Found> => ({
-  all: told.map(({ product, news }) => ({ product, count: news.problems[state].all })),
-  first: told.flatMap(({ product, news }) =>
-    news.problems[state].first.map((problem) => ({ product, problem })),
+  all: told.map(({ project, news }) => ({ project, count: news.problems[state].all })),
+  first: told.flatMap(({ project, news }) =>
+    news.problems[state].first.map((problem) => ({ project, problem })),
   ),
 })
 
 const whysIn = (told: readonly Told[], state: WhyState): InState<FoundWhy> => ({
-  all: told.map(({ product, news }) => ({ product, count: news.whys[state].all })),
-  first: told.flatMap(({ product, news: { users, whys } }) =>
-    whys[state].first.map((why) => ({ product, users, why })),
+  all: told.map(({ project, news }) => ({ project, count: news.whys[state].all })),
+  first: told.flatMap(({ project, news: { users, whys } }) =>
+    whys[state].first.map((why) => ({ project, users, why })),
   ),
 })
 
 const trustsIn = (told: readonly Told[]): Things => ({
-  all: told.map(({ product, news }) => ({ product, count: news.trusts.length })),
-  first: told.flatMap(({ product, news }) =>
-    news.trusts.map((asked) => Thing.ofTrust(product, asked)),
+  all: told.map(({ project, news }) => ({ project, count: news.trusts.length })),
+  first: told.flatMap(({ project, news }) =>
+    news.trusts.map((asked) => Thing.ofTrust(project, asked)),
   ),
 })
 
@@ -76,11 +76,11 @@ const someOfEach = (states: readonly Things[], most: number): readonly Thing[] =
   return states.flatMap(({ first }) => first.filter((thing) => chosen.has(thing)))
 }
 
-/** How many of each product are not shown, in the order of the products. */
+/** How many of each project are not shown, in the order of the projects. */
 const leftOut = (all: readonly HowMany[], shown: readonly Thing[]): readonly HowMany[] =>
-  [...Map.groupBy(all, ({ product }) => product)].flatMap(([product, counts]) => {
-    const count = sumOf(counts) - shown.filter((thing) => thing.product === product).length
-    return count === 0 ? [] : [{ product, count }]
+  [...Map.groupBy(all, ({ project }) => project)].flatMap(([project, counts]) => {
+    const count = sumOf(counts) - shown.filter((thing) => thing.project === project).length
+    return count === 0 ? [] : [{ project, count }]
   })
 
 const partOf = (
@@ -94,12 +94,12 @@ const partOf = (
   return [{ name, things: shown, more: left.length === 0 ? null : tellsMore(name, left) }]
 }
 
-/** On its own page a product is not named. */
+/** On its own page a project is not named. */
 const moreHere: typeof Handover.moreAt = (name, left) => Handover.more(name, sumOf(left))
 
 /** What needs a person and what goes on without one. */
 export const Parts = {
-  /** Of one product on its own page, or of all of them on the first. */
+  /** Of one project on its own page, or of all of them on the first. */
   of: (told: readonly Told[], { most, isAlone }: Room, clock: Clock) => {
     const tellsMore = isAlone ? moreHere : Handover.moreAt
     const [fresh, asking, back] = [
@@ -142,11 +142,11 @@ export const Parts = {
   },
 
   /** What nobody is asked to repair, as a part of its own. */
-  onlyCounted: (product: string, { all, first }: ProblemsInState, clock: Clock): readonly Part[] =>
+  onlyCounted: (project: string, { all, first }: ProblemsInState, clock: Clock): readonly Part[] =>
     partOf(
       'Only counted',
-      first.map((problem) => Thing.onlyCounted({ product, problem }, clock)),
-      [{ product, count: all }],
+      first.map((problem) => Thing.onlyCounted({ project, problem }, clock)),
+      [{ project, count: all }],
       moreHere,
     ),
 } as const

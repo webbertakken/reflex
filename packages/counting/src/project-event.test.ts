@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { ProductEvent, type EventList, type EventOf } from './product-event.ts'
+import { ProjectEvent, type EventList, type EventOf } from './project-event.ts'
 
 const list = {
   Page: { Opened: ['Home', 'Article'] },
   Video: { Played: ['Short', 'Long'], Paused: [] },
 } as const satisfies EventList
 
-const isOurs = ProductEvent.among(list)
+const isOurs = ProjectEvent.among(list)
 
-describe('ProductEvent.all', () => {
+describe('ProjectEvent.all', () => {
   it('names every event of a list', () => {
-    expect(ProductEvent.all(list)).toEqual([
+    expect(ProjectEvent.all(list)).toEqual([
       ['Page', 'Opened', 'Home'],
       ['Page', 'Opened', 'Article'],
       ['Video', 'Played', 'Short'],
@@ -20,9 +20,9 @@ describe('ProductEvent.all', () => {
   })
 })
 
-describe('ProductEvent.among', () => {
+describe('ProjectEvent.among', () => {
   it('takes every event of the list', () => {
-    expect(ProductEvent.all(list).filter((event) => !isOurs(event))).toEqual([])
+    expect(ProjectEvent.all(list).filter((event) => !isOurs(event))).toEqual([])
   })
 
   // places.md, "The same everywhere"
@@ -46,7 +46,7 @@ describe('ProductEvent.among', () => {
   })
 
   it('refuses everything when the list is empty', () => {
-    expect(ProductEvent.among({})(['Page', 'Opened', 'Home'])).toBe(false)
+    expect(ProjectEvent.among({})(['Page', 'Opened', 'Home'])).toBe(false)
   })
 })
 

@@ -114,7 +114,7 @@ describe('the source maps of a version', () => {
   })
 
   it.each([[[]], [['harbour']], [['harbour', '1.0.4']], [['harbour', '1.0.4', 'a', 'b']]])(
-    'are of a product, a version and a folder, and not of %j',
+    'are of a project, a version and a folder, and not of %j',
     async (words) => {
       const tool = using()
 
@@ -358,7 +358,7 @@ describe('what does not work', () => {
 
 // docs/specs/012-command-line/commands.md, "What it can do"
 describe('a vocabulary', () => {
-  it('goes from its file to the product', async () => {
+  it('goes from its file to the project', async () => {
     const tool = using([[204, '']])
 
     expect(await tool.reflex('vocabulary', 'harbour', 'words.ts')).toBe(0)
@@ -380,7 +380,7 @@ describe('a vocabulary', () => {
   })
 
   it.each([[[]], [['harbour']], [['harbour', 'a.ts', 'b.ts']]])(
-    'needs a product and a file, and not %j',
+    'needs a project and a file, and not %j',
     async (words) => {
       const tool = using()
 

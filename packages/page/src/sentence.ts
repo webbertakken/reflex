@@ -30,7 +30,7 @@ const inHtml = (part: WordingPart, whose: Whose): Html | string => {
   if (part.is === 'you') return html`<span class="you">${part.text}</span>`
   if (part.is === 'version') return toTheLetter(part.text)
   if (part.is === 'words') return withBlanks(part.text)
-  if (part.is === 'product')
+  if (part.is === 'project')
     return html`<a href="/${part.text}#${idOf(part.part)}">${part.text}</a>`
   if (whose === null) return html`<b>${part.text}</b>`
 

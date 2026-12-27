@@ -7,10 +7,10 @@ import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
 import { MetErrors } from './met-errors.ts'
-import { News, type FoundHere, type ProblemWhole, type ProductWhole } from './news.ts'
+import { News, type FoundHere, type ProblemWhole, type ProjectWhole } from './news.ts'
 import { Problems } from './problems.ts'
-import { Projects } from './projects.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
+import { Repositories } from './repositories.ts'
 import { Runs, type ByCause, type Span } from './runs.ts'
 import { Schema, type Updated } from './schema.ts'
 import { Spots } from './spots.ts'
@@ -37,16 +37,16 @@ export type Counted = {
   readonly unmapped: string | null
 }
 
-/** What is kept of a product with this vocabulary, since the moment at which that began. */
+/** What is kept of a project with this vocabulary, since the moment at which that began. */
 const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: number) => {
   const [versions, runs, events] = [
     Versions.in(sql),
     Runs.in(sql),
     Events.in(sql, vocabulary.events),
   ]
-  const [visitors, projects, users] = [
+  const [visitors, repositories, users] = [
     Visitors.in(sql),
-    Projects.in(sql, vocabulary.ways),
+    Repositories.in(sql, vocabulary.ways),
     Users.in(sql, began),
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
@@ -76,8 +76,8 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     if (told.place === 'browser' && told.visitor && told.by === 'person') {
       visitors.add(told.visitor)
     }
-    if (told.place === 'machine' && told.project && told.by !== 'test') {
-      projects.add(told.project, Day.month(day))
+    if (told.place === 'machine' && told.repository && told.by !== 'test') {
+      repositories.add(told.repository, Day.month(day))
     }
     logs.add(told.logs)
     return {
@@ -167,21 +167,21 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
 
     runs: (place: Place, span: Span): ByCause => runs.during(place, span),
 
-    /** All that the page of the product tells, with at most so many problems in each state. */
-    product: (now: number, most: number): ProductWhole => news.product(now, most),
+    /** All that the page of the project tells, with at most so many problems in each state. */
+    project: (now: number, most: number): ProjectWhole => news.project(now, most),
 
     /** What has all of these words, with at most so many problems and events. */
     find: (words: readonly string[], now: number, most: number): FoundHere =>
       news.find(words, now, most),
 
-    /** Who used the product in this time, or null when that was not seen whole. */
+    /** Who used the project in this time, or null when that was not seen whole. */
     used: (period: Period, now: number): Used | null => users.used(period, vocabulary.users, now),
   }
 }
 
 export type Kept = ReturnType<typeof keptOf>
 
-/** All that Reflex keeps of one product. */
+/** All that Reflex keeps of one project. */
 export const Ledger = {
   /** Opens the ledger in a database, which stays empty until a vocabulary is published. */
   open: (sql: Sql, setting: Setting) => {
@@ -203,10 +203,10 @@ export const Ledger = {
       /** From which number its tables came to which, or null when they were up to date. */
       updated: (): Updated | null => updated,
 
-      /** What is kept, or null of a product that never published a vocabulary. */
+      /** What is kept, or null of a project that never published a vocabulary. */
       kept: (): Kept | null => kept,
 
-      /** Takes the vocabulary of the product, in the place of any that it had. */
+      /** Takes the vocabulary of the project, in the place of any that it had. */
       publish: (text: string, now: number): { readonly published: true } | Refused => {
         const reading = Vocabulary.read(text)
         if ('refused' in reading) return reading

@@ -1,10 +1,10 @@
-import { Wording, type ProductPage, type Table } from '@reflex/handover'
+import { Wording, type ProjectPage, type Table } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { months } from './months.ts'
 import { idOf, Sentence } from './sentence.ts'
 import { section, table } from './table.ts'
 
-const tableOf = (product: string, { name, heads, rows, more }: Table): Html =>
+const tableOf = (project: string, { name, heads, rows, more }: Table): Html =>
   section(
     idOf(name),
     name,
@@ -13,22 +13,22 @@ const tableOf = (product: string, { name, heads, rows, more }: Table): Html =>
       rows.map((row) => ({
         name: row.name,
         cells: row.counts.map((count, nth) =>
-          Sentence.of(count, `/${product}/${row.at ?? heads[nth]?.at}`),
+          Sentence.of(count, `/${project}/${row.at ?? heads[nth]?.at}`),
         ),
       })),
     )}${more && html`<p class="more">${Wording.text(more)}</p>`}`,
   )
 
-/** A product on a page of its own: docs/specs/004-interface-design/pages.md, "The page of a product". */
-export const productOf = (
-  { product, says, below, needs, chart, parts, tables }: ProductPage,
+/** A project on a page of its own: docs/specs/004-interface-design/pages.md, "The page of a project". */
+export const projectOf = (
+  { project, says, below, needs, chart, parts, tables }: ProjectPage,
   { toDo, goesOn }: { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] },
 ): Html => {
   const half = tables.filter(({ name }) => name !== 'What happened' && name !== 'By the day').length
-  const drawn = tables.map((one) => tableOf(product, one))
+  const drawn = tables.map((one) => tableOf(project, one))
   return html`<h1>${Wording.text(says)}</h1>
     <p class="below">
-      ${product}. ${Wording.text(below)}
+      ${project}. ${Wording.text(below)}
       ${needs && html`<a href="#${idOf(String(parts[0]?.name))}">${Sentence.plain(needs)}</a>`}
     </p>
     ${chart.length > 0 && months(chart)} ${toDo}

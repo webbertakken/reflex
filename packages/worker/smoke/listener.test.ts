@@ -31,20 +31,20 @@ describe('a hosted Reflex', () => {
     await reflex.ask('POST', '/harbour', { body: { ...visit, errors: [{ step: 'pull' }] } })
     await reflex.ask('POST', '/harbour/1', { body: 'does=repair', headers })
     await expect.poll(() => reflex.said().match(DID_NOT_HEAR)).toHaveLength(1)
-    expect(reflex.said()).toContain('"product":"harbour"')
+    expect(reflex.said()).toContain('"project":"harbour"')
     await reflex.stop()
 
-    const products = join(data, 'reflex-Product')
-    const alarms = new DatabaseSync(join(products, 'metadata.sqlite'))
+    const projects = join(data, 'reflex-Project')
+    const alarms = new DatabaseSync(join(projects, 'metadata.sqlite'))
     const [alarm] = alarms.prepare('SELECT scheduled_time / 1000000 AS at FROM _cf_ALARM').all()
     expect(Number(alarm?.['at']) - Date.now()).toBeLessThanOrEqual(60_000)
 
     // The same as a minute later: the alarm rings.
-    const [file] = (await readdir(products)).filter((name) => /^[\da-f]+\.sqlite$/.test(name))
-    const product = new DatabaseSync(join(products, String(file)))
-    product.exec('UPDATE _cf_METADATA SET value = 1 WHERE key = 1')
+    const [file] = (await readdir(projects)).filter((name) => /^[\da-f]+\.sqlite$/.test(name))
+    const project = new DatabaseSync(join(projects, String(file)))
+    project.exec('UPDATE _cf_METADATA SET value = 1 WHERE key = 1')
     alarms.exec('UPDATE _cf_ALARM SET scheduled_time = 1')
-    for (const database of [product, alarms]) database.close()
+    for (const database of [project, alarms]) database.close()
 
     const later = await Reflex.start(data, folder)
     onTestFinished(later.stop)

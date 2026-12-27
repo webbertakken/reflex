@@ -26,7 +26,7 @@ const withQueue = async () => {
 
 // docs/specs/008-tasks/tasks.md, "The way in for agents"
 describe('the queue', () => {
-  it('is a text with what is open in one product, or in all of them', async () => {
+  it('is a text with what is open in one project, or in all of them', async () => {
     const { read, act, names } = await withQueue()
     await act('1', { does: 'take' })
 
@@ -60,12 +60,12 @@ describe('the queue', () => {
   })
 
   it('is for the makers alone, and only ever read', async () => {
-    const { ask, read, products } = await withQueue()
+    const { ask, read, projects } = await withQueue()
 
     expect(await ask('/queue')).toHaveProperty('0', 401)
     expect(await ask('/harbour/queue')).toHaveProperty('0', 401)
-    expect(await read('/tram/queue')).toEqual([404, 'There is no such product here.'])
-    expect(products.has('tram')).toBe(false)
+    expect(await read('/tram/queue')).toEqual([404, 'There is no such project here.'])
+    expect(projects.has('tram')).toBe(false)
     for (const path of ['/queue', '/harbour/queue']) {
       expect(await ask(path, { method: 'PUT', body: '{}', headers: key })).toEqual([
         405,
@@ -83,7 +83,7 @@ describe('a task on the queue', () => {
     expect(logged.at(-1)).toEqual({
       level: 'info',
       what: 'an agent said: take',
-      product: 'harbour',
+      project: 'harbour',
     })
     expect(await act('1', { does: 'done', version: '4.8.2' })).toHaveProperty('0', 200)
     expect((await read('/harbour/1'))[1]).toContain('mender-1 said that it is repaired in 4.8.2.')
@@ -126,7 +126,7 @@ describe('a task on the queue', () => {
     expect(logged.at(-1)).toEqual({
       level: 'warn',
       what: 'an agent said: take',
-      product: 'harbour',
+      project: 'harbour',
       why: 'another agent has it',
     })
   })
@@ -153,7 +153,7 @@ describe('a task on the queue', () => {
       'This takes what an agent does. Read it at /harbour/1.',
     ])
     const take = { method: 'POST', body: `{"does":"take","agent":"${agent}"}`, headers: key }
-    expect(await ask('/tram/queue/1', take)).toEqual([404, 'There is no such product here.'])
+    expect(await ask('/tram/queue/1', take)).toEqual([404, 'There is no such project here.'])
   })
 
   it('takes 4,000 characters of an agent, however they are written, and no endless text', async () => {

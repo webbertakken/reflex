@@ -7,7 +7,7 @@ const TEN = Date.parse('2026-12-26T10:00:00Z')
 const MINUTE = 60_000
 
 const vocabulary = {
-  users: 'projects',
+  users: 'repositories',
   events: { build: { start: [], end: ['well', 'badly'] } },
   ways: { action: 1000 },
 }
@@ -52,13 +52,13 @@ describe('what a message costs', () => {
     expect(costOf({ events }, TEN)).toBe(3)
   })
 
-  it('is nothing for a project that was seen this month', () => {
+  it('is nothing for a repository that was seen this month', () => {
     const costOf = open()
     costOf({}, TEN)
-    const project = { number: 7, way: 'action' }
+    const repository = { number: 7, way: 'action' }
 
-    expect(costOf({ project }, TEN)).toBe(3)
-    expect(costOf({ project }, TEN)).toBe(1)
-    expect(costOf({ project: { ...project, folders: [8, 9] } }, TEN)).toBe(3)
+    expect(costOf({ repository }, TEN)).toBe(3)
+    expect(costOf({ repository }, TEN)).toBe(1)
+    expect(costOf({ repository: { ...repository, folders: [8, 9] } }, TEN)).toBe(3)
   })
 })

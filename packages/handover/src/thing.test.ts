@@ -44,7 +44,7 @@ const choicesAfter = (...acts: [ago: number, act: Act][]) => {
     rate: { errors: 8, during: HOUR },
     hours: { from: now - 24 * HOUR, came: none, missed: none },
   }
-  return Thing.toLookAt({ product: 'harbour', problem }, clock).choices
+  return Thing.toLookAt({ project: 'harbour', problem }, clock).choices
 }
 
 const question = { words: 'Wait, or not?', choices: ['Wait', 'Go'], pick: 0 }

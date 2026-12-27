@@ -7,7 +7,7 @@ export const vocabulary = {
   events: { page: { open: ['timetable'] }, ticket: { buy: [] } },
   steps: ['/', '/timetable'],
   platforms: ['chrome'],
-  sentences: [{ words: "can't load [file]", owner: 'product' }],
+  sentences: [{ words: "can't load [file]", owner: 'project' }],
 } as const satisfies SiteVocabulary
 
 declare global {

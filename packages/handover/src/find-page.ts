@@ -7,15 +7,15 @@ import { Thing } from './thing.ts'
 import { Times } from './times.ts'
 import { say, type Wording } from './wording.ts'
 
-/** How many problems and how many events are shown, of all products together. */
+/** How many problems and how many events are shown, of all projects together. */
 const MOST = 8
 
-/** What a product has by the words that are left once its own name is taken out, or null when it did not answer. */
-export type FoundIn = { readonly product: string; readonly found: FoundHere | null }
+/** What a project has by the words that are left once its own name is taken out, or null when it did not answer. */
+export type FoundIn = { readonly project: string; readonly found: FoundHere | null }
 
 /** An event that was found, as in `build end badly`, and where its fact is. */
 export type FoundEvent = {
-  readonly product: string
+  readonly project: string
   readonly at: string
   readonly name: string
   readonly says: Wording
@@ -26,16 +26,16 @@ export type FindPage = {
   /** What was asked for, as it was written. */
   readonly asked: string
   readonly says: Wording
-  readonly products: readonly { readonly product: string; readonly says: Wording }[]
+  readonly projects: readonly { readonly project: string; readonly says: Wording }[]
   readonly problems: readonly Thing[]
   readonly events: readonly FoundEvent[]
   /** How much there is besides, or null when this is all. */
   readonly more: Wording | null
-  /** One for each product that did not answer. */
+  /** One for each project that did not answer. */
   readonly silent: readonly Wording[]
 }
 
-type Told = { readonly product: string; readonly found: FoundHere }
+type Told = { readonly project: string; readonly found: FoundHere }
 
 const isTold = (one: FoundIn): one is Told => one.found !== null
 
@@ -46,10 +46,10 @@ const wordsOf = (asked: string): readonly string[] =>
     .split(/[\s/]+/)
     .filter((word) => word !== '')
 
-const isInName = (product: string) => (word: string) => product.includes(word)
+const isInName = (project: string) => (word: string) => project.includes(word)
 
 const headline = (asked: string, all: number): Wording => {
-  if (wordsOf(asked).length === 0) return say`Find a product, a problem or an event.`
+  if (wordsOf(asked).length === 0) return say`Find a project, a problem or an event.`
   const its = `"${asked.trim()}"`
   return all === 0 ? say`Nothing found for ${its}.` : say`${Count.inDigits(all)} found for ${its}.`
 }
@@ -59,7 +59,7 @@ const costOf = ({ rate }: FoundHere['problems']['first'][number]): number =>
 
 const problemsIn = (told: readonly Told[], words: readonly string[], clock: Clock) =>
   told
-    .flatMap(({ product, found }) => found.problems.first.map((problem) => ({ product, problem })))
+    .flatMap(({ project, found }) => found.problems.first.map((problem) => ({ project, problem })))
     .toSorted((one, other) => {
       const isIt = ({ problem }: typeof one) => Number(words.includes(String(problem.number)))
       return isIt(other) - isIt(one) || costOf(other.problem) - costOf(one.problem)
@@ -73,15 +73,15 @@ const problemsIn = (told: readonly Told[], words: readonly string[], clock: Cloc
 
 const eventsIn = (told: readonly Told[], clock: Clock): readonly FoundEvent[] =>
   told
-    .flatMap(({ product, found }) => found.events.first.map((one) => ({ product, ...one })))
+    .flatMap(({ project, found }) => found.events.first.map((one) => ({ project, ...one })))
     .toSorted((one, other) => other.count - one.count)
     .slice(0, MOST)
-    .map(({ product, event, period, count }) => {
+    .map(({ project, event, period, count }) => {
       const fact = { ...period, name: 'happened', event } as const
       const many = Fact.part(fact, Fact.says(fact, count, 'visits'))
       return {
-        product,
-        at: `${product}/${FactAt.address(fact)}`,
+        project,
+        at: `${project}/${FactAt.address(fact)}`,
         name: event.join(' '),
         says: say`It happened ${many} ${Times.within(period, clock.now)}.`,
       }
@@ -90,31 +90,31 @@ const eventsIn = (told: readonly Told[], clock: Clock): readonly FoundEvent[] =>
 export const FindPage = {
   most: MOST,
 
-  /** The words that something within a product has to have, when these are asked for. */
-  within: (product: string, asked: string): readonly string[] => {
-    const isIn = isInName(product)
+  /** The words that something within a project has to have, when these are asked for. */
+  within: (project: string, asked: string): readonly string[] => {
+    const isIn = isInName(project)
     return wordsOf(asked).filter((word) => !isIn(word))
   },
 
   of: (asked: string, answers: readonly FoundIn[], clock: Clock): FindPage => {
     const words = wordsOf(asked)
     const told = answers.filter(isTold)
-    // Without a word there is nothing to go by, but for which products there are.
+    // Without a word there is nothing to go by, but for which projects there are.
     const within = words.length === 0 ? [] : told
 
-    const products = told.filter(
-      ({ product }) => words.length === 0 || words.some(isInName(product)),
+    const projects = told.filter(
+      ({ project }) => words.length === 0 || words.some(isInName(project)),
     )
     const [problems, events] = [problemsIn(within, words, clock), eventsIn(within, clock)]
     const all =
-      products.length +
+      projects.length +
       within.reduce((sum, { found }) => sum + found.problems.all + found.events.all, 0)
-    const more = all - products.length - problems.length - events.length
+    const more = all - projects.length - problems.length - events.length
     return {
       asked,
       says: headline(asked, all),
-      products: products.map(({ product, found }) => ({
-        product,
+      projects: projects.map(({ project, found }) => ({
+        project,
         says: Handover.lastCame(found.lastMessage, clock),
       })),
       problems,
@@ -122,7 +122,7 @@ export const FindPage = {
       more: more === 0 ? null : say`${Count.inDigits(more)} more. Another word makes them fewer.`,
       silent: answers
         .filter((one) => !isTold(one))
-        .map(({ product }) => Handover.didNotAnswer(product)),
+        .map(({ project }) => Handover.didNotAnswer(project)),
     }
   },
 } as const

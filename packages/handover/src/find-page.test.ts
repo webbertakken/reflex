@@ -8,8 +8,8 @@ import { Wording } from './wording.ts'
 const HOUR = 3_600_000
 const month = 2026 * 12 + 10
 
-const foundIn = (product: string, found: Partial<FoundHere> = {}): FoundIn => ({
-  product,
+const foundIn = (project: string, found: Partial<FoundHere> = {}): FoundIn => ({
+  project,
   found: { lastMessage: now - 2000, problems: NONE, events: NONE, ...found },
 })
 
@@ -24,14 +24,14 @@ const happened = (count: number, ...event: [string, string, string]) => ({
 })
 
 const pageOf = (asked: string, ...answers: FoundIn[]) => FindPage.of(asked, answers, clock)
-const problemsOf = (page: FindPage) => page.problems.map((one) => `${one.product}/${one.number}`)
+const problemsOf = (page: FindPage) => page.problems.map((one) => `${one.project}/${one.number}`)
 
 /** Eight events that each happened so often. */
 const eight = (count: number) =>
   Array.from({ length: 8 }, () => happened(count, 'page', 'open', 'map'))
 
 // docs/specs/004-interface-design/parts.md, "Find"
-describe('what a product is asked for', () => {
+describe('what a project is asked for', () => {
   it.each([
     ['harbour disk', ['disk']],
     ['disk  full', ['disk', 'full']],
@@ -46,7 +46,7 @@ describe('what a product is asked for', () => {
 })
 
 describe('what was found', () => {
-  it('is told to an agent by the address of each, products first and events last', () => {
+  it('is told to an agent by the address of each, projects first and events last', () => {
     const page = pageOf(
       'harbour end',
       foundIn('harbour', {
@@ -66,7 +66,7 @@ describe('what was found', () => {
 `)
   })
 
-  it('stands by what waiting costs in all products, but for the one with that very number', () => {
+  it('stands by what waiting costs in all projects, but for the one with that very number', () => {
     const answers = [
       foundIn('harbour', { problems: { all: 2, first: [costing(1, 9), costing(51, 1)] } }),
       foundIn('tram', { problems: { all: 1, first: [costing(7, 6, HOUR / 2)] } }),
@@ -89,27 +89,27 @@ describe('what was found', () => {
     )
 
     expect([page.problems.length, page.events.length]).toEqual([8, 8])
-    expect(new Set(page.events.map(({ product }) => product))).toEqual(new Set(['tram']))
+    expect(new Set(page.events.map(({ project }) => project))).toEqual(new Set(['tram']))
     expect(Wording.text(page.more ?? [])).toBe('16 more. Another word makes them fewer.')
   })
 
-  it('is every product while nothing is asked for, and no more', () => {
-    const { says, products, problems, events, more } = pageOf(
+  it('is every project while nothing is asked for, and no more', () => {
+    const { says, projects, problems, events, more } = pageOf(
       ' ',
       foundIn('harbour', { problems: { all: 1, first: [problem(51)] } }),
       foundIn('tram', { lastMessage: null }),
     )
 
-    expect(Wording.text(says)).toBe('Find a product, a problem or an event.')
-    expect(products.map((one) => `${one.product}: ${Wording.text(one.says)}`)).toEqual([
+    expect(Wording.text(says)).toBe('Find a project, a problem or an event.')
+    expect(projects.map((one) => `${one.project}: ${Wording.text(one.says)}`)).toEqual([
       'harbour: The last message came 2 seconds ago.',
       'tram: No message came yet.',
     ])
     expect([problems, events, more]).toEqual([[], [], null])
   })
 
-  it('says so when it is nothing, and names a product that did not answer', () => {
-    expect(PageText.ofFound(pageOf(' disk ', { product: 'tram', found: null }))).toBe(
+  it('says so when it is nothing, and names a project that did not answer', () => {
+    expect(PageText.ofFound(pageOf(' disk ', { project: 'tram', found: null }))).toBe(
       '# Nothing found for "disk".\n\n- Tram did not answer, so it may have more.\n',
     )
   })

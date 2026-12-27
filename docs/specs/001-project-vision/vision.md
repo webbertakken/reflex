@@ -16,7 +16,7 @@ Software that tells its makers what went wrong, and hands the repair to an agent
 ## What it stands for
 
 - **Made for agents**: an error becomes work that an agent takes, does elsewhere and reports back on.
-- **Anonymous**: it learns how many projects there are, and never which.
+- **Anonymous**: it learns how many repositories there are, and never which.
 - **Lean**: it keeps little, and what it keeps has everything needed to act on it.
 - **Fast**: speed is what keeps it cheap to run and pleasant to use.
 - **Free**: open source, free for everyone forever, with a hosted option.

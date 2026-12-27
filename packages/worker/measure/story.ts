@@ -1,4 +1,4 @@
-/** A product with a rich vocabulary, and the messages that it tells. All of it is made up. */
+/** A project with a rich vocabulary, and the messages that it tells. All of it is made up. */
 
 const HOUR = 3_600_000
 
@@ -18,7 +18,7 @@ export const vocabulary = {
   ways: { terminal: 200, action: 1000 },
   sentences: words.map((each) => ({
     words: each,
-    owner: 'product',
+    owner: 'project',
     repair: 'a file that is gone',
   })),
 }
@@ -57,14 +57,14 @@ export const later = (version: string, nth: number) => ({
   events: [event(nth), event(nth + 1)],
 })
 
-/** A run of a tool, by one project. */
+/** A run of a tool, by one repository. */
 export const run = (version: string, number: number, folders: number[] = []) => ({
   place: 'machine',
   version,
   by: 'pipeline',
   runs: 1,
   events: [event(1)],
-  project: { number, way: 'action', folders },
+  repository: { number, way: 'action', folders },
 })
 
 /** Thirty days of a site: five versions a day, of which visits still use the last three. */

@@ -12,7 +12,7 @@ How a command-line tool tells Reflex of its runs, with one call by its makers.
 | What                         | How                                                                |
 | ---------------------------- | ------------------------------------------------------------------ |
 | runs                         | one for each time that it is started                               |
-| projects                     | the [shared number](../006-counting/counting.md) of the repository |
+| repositories                 | the [shared number](../006-counting/counting.md) of the repository |
 | ways in                      | `terminal` or `pipeline`                                           |
 | who caused it                | a person, a pipeline or an agent                                   |
 | the command                  | the event `run command`, with the command as it is listed          |
@@ -26,11 +26,11 @@ How a command-line tool tells Reflex of its runs, with one call by its makers.
 - A command is one or more words, such as `build` or `remote add`.
   The longest that the arguments begin with is told, and no other argument ever is.
 - A run without a listed command has no such event, and its errors have the step `run`.
-- Each way in expects 100 projects, until the makers say how many (default).
+- Each way in expects 100 repositories, until the makers say how many (default).
 
 ## What the makers call
 
-- `tellReflex` is called once, at the start, with the address of the product at Reflex, its version and its vocabulary.
+- `tellReflex` is called once, at the start, with the address of the project at Reflex, its version and its vocabulary.
   It is waited for, because it may have to [ask](#who-is-asked).
 - It gives back `event`, `error`, `step` and `folder`, and `isOn` and `turn` for a command that is the switch.
 - `step` says what the run does from then on, so that an error is told with it.
@@ -56,7 +56,7 @@ The first of these that fits decides, by the rules of [sending](sending.md):
 - It asks on the error output, so that what the tool writes stays as it was.
 - It says there how somebody sees all that would be sent.
 - Only `y` or `yes` is a yes, and an empty line is a no.
-  Both are remembered, for each product by itself, in `reflex/<product>` of the user's own settings folder.
+  Both are remembered, for each project by itself, in `reflex/<project>` of the user's own settings folder.
 - Nothing is remembered when somebody breaks off without an answer.
 
 ## The address of a repository
@@ -65,13 +65,13 @@ The first of these that fits decides, by the rules of [sending](sending.md):
   Where there is no git, a pipeline of GitHub or GitLab says it.
   A short word that somebody made git understand is written out.
 - Its host, owner and name are taken, in small letters, without a scheme, a user, a port or `.git` at the end.
-  So a person with `git@` and a pipeline with `https://` are one project.
+  So a person with `git@` and a pipeline with `https://` count as one repository.
 - GitHub, GitLab, Bitbucket and Azure have more hosts than one for the same repository, such as `ssh.github.com`.
   Each becomes the address of the web, and so does what people with two accounts write, as `github.com-work`.
 - A folder is that address with the path of the folder behind it, in small letters as well.
-- A fork, a mirror and a repository that got another name or owner have another address, so each is a project of its own.
+- A fork, a mirror and a repository that got another name or owner have another address, so each counts by itself.
 - This is fixed for good, as the number itself is: `packages/counting/src/repository.test.ts` holds what must come out.
-- Outside of a repository, or with one that has no address on a network, no project is told.
+- Outside of a repository, or in one that has no address on a network, no number is told.
 
 ## How it is sent
 

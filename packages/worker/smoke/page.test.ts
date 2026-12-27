@@ -5,7 +5,7 @@ import { Reflex } from './reflex.ts'
 
 const steps = ['fetch', 'unpack', 'publish', 'sign']
 const words = 'no space left on device while unpacking [archive]'
-const sentence = { words, owner: 'product', means: 'Downloads run out of disk while they unpack.' }
+const sentence = { words, owner: 'project', means: 'Downloads run out of disk while they unpack.' }
 const run = { place: 'machine', version: '1.0.4', by: 'pipeline' }
 
 let browser: Browser
@@ -120,8 +120,8 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByRole('heading', { name: 'Why 3 errors?' }).waitFor()
   })
 
-  // pages.md, "The page of a product"
-  it('lets somebody go through all that a product asks on its own page', async () => {
+  // pages.md, "The page of a project"
+  it('lets somebody go through all that a project asks on its own page', async () => {
     const { page, faults } = await open()
     await page.getByRole('link', { name: 'harbour', exact: true }).click()
     await page.getByRole('link', { name: 'Three things need you.' }).click()

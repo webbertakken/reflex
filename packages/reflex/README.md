@@ -1,13 +1,13 @@
 # @webbertakken/reflex
 
-How a product tells [Reflex](https://github.com/webbertakken/reflex) what is used of it and what goes wrong there,
+How a project tells [Reflex](https://github.com/webbertakken/reflex) what is used of it and what goes wrong there,
 without telling who uses it.
 
 ```sh
 npm install @webbertakken/reflex
 ```
 
-It needs no other package, and has a door for each part of a product:
+It needs no other package, and has a door for each part of a project:
 
 | Import                        | For                                      | Runs in                                  |
 | ----------------------------- | ---------------------------------------- | ---------------------------------------- |
@@ -16,7 +16,7 @@ It needs no other package, and has a door for each part of a product:
 | `@webbertakken/reflex/tool`   | a command-line tool                      | Node and Bun                             |
 | `@webbertakken/reflex/server` | a server                                 | Node and Bun                             |
 
-The command `reflex` hands over what a product may tell, and lets an agent take a repair from the queue.
+The command `reflex` hands over what a project may tell, and lets an agent take a repair from the queue.
 
 ## A tool, for example
 
@@ -28,7 +28,7 @@ const vocabulary = ToolVocabulary.of({ commands: ['build', 'remote add'] })
 await tellReflex({ reflex: 'https://reflex.example/harbour', version: '1.4.0', vocabulary })
 ```
 
-- That counts its runs and the projects that use it, and tells which known error ended a run.
+- That counts its runs and the repositories that use it, and tells which known error ended a run.
 - It asks at a terminal, once, and says in the log of a pipeline what it does.
 - `REFLEX_TELEMETRY=print` shows all that would be sent, and `REFLEX_TELEMETRY=0` turns it off.
 - No path, no name and no word of a user is ever sent.

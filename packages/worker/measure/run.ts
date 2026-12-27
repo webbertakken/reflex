@@ -23,8 +23,8 @@ const KINDS: Record<string, readonly [before: object[], message: object]> = {
   'a visit, by somebody who was here yesterday': [[visit('4.0.0', now, 1)], visit('4.0.0', now, 1)],
   'a visit, by somebody new': [[visit('4.0.0', now, 1, NEW)], visit('4.0.0', now, 1, NEW)],
   'what a visit tells later, with two events': [[later('4.0.0', 1)], later('4.0.0', 1)],
-  'a run of a tool, in a project that ran before': [[run('1.0.4', 7)], run('1.0.4', 7)],
-  'the first run of a project in a month, in three folders': [
+  'a run of a tool, in a repository that ran before': [[run('1.0.4', 7)], run('1.0.4', 7)],
+  'the first run of a repository in a month, in three folders': [
     [run('1.0.4', 7, [1])],
     run('1.0.4', 8, [2, 3, 4]),
   ],
@@ -105,7 +105,7 @@ const speed = async (messages: number, asked: number): Promise<string[]> => {
   await first.stop()
 
   // A month of messages goes straight into its database, for a clock cannot be hurried.
-  const folder = join(data, 'reflex-Product')
+  const folder = join(data, 'reflex-Project')
   const file = (await readdir(folder)).find((name) => /^[\da-f]+\.sqlite$/.test(name))
   const kept = Ledger.open(sqliteFile(join(folder, String(file))), { atHome: true }).kept()
   const began = performance.now()

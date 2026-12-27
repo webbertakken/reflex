@@ -1,14 +1,14 @@
 import { Day, Period, Tally, Visitor } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
-import { Projects } from './projects.ts'
+import { Repositories } from './repositories.ts'
 import { Runs } from './runs.ts'
 import type { Sql } from './sql.ts'
 import { Visitors } from './visitors.ts'
 
-/** Who used a product in a month, a week or a day. What cannot be told, or is not counted, is null. */
+/** Who used a project in a month, a week or a day. What cannot be told, or is not counted, is null. */
 export type Used = {
   readonly by: number | null
-  /** Those who were never here before; of projects, those that were not seen in the month before. */
+  /** Those who were never here before; of repositories, those that were not seen in the month before. */
   readonly fresh: number | null
   /** The share of those of the one before who came again. */
   readonly cameBack: number | null
@@ -18,7 +18,7 @@ export type Used = {
 
 export type UsedIn = Used & { readonly period: Period }
 
-/** Who used a product over time, the newest first, and nothing but what was seen whole. */
+/** Who used a project over time, the newest first, and nothing but what was seen whole. */
 export type UsedOverTime = {
   readonly months: readonly UsedIn[]
   readonly weeks: readonly UsedIn[]
@@ -27,7 +27,7 @@ export type UsedOverTime = {
 
 type Counted = Vocabulary['users']
 
-/** How far back each goes: docs/specs/004-interface-design/pages.md, "The page of a product". */
+/** How far back each goes: docs/specs/004-interface-design/pages.md, "The page of a project". */
 const MOST = { months: 12, weeks: 8, days: 14 } as const
 
 const NOTHING: Used = { by: null, fresh: null, cameBack: null, threeMonths: null }
@@ -42,11 +42,11 @@ const nameOf = (period: Period): 'Day' | 'Week' | 'Month' => {
 
 const isOver = (period: Period, now: number): boolean => Day.begins(Period.days(period).to) <= now
 
-/** Answers who used a product, in the way in which its makers count them. */
+/** Answers who used a project, in the way in which its makers count them. */
 export const Users = {
   in: (sql: Sql, began: number) => {
     const wasSeen = (period: Period): boolean => Day.begins(Period.days(period).from) >= began
-    const { seenIn } = Projects.in(sql, {})
+    const { seenIn } = Repositories.in(sql, {})
 
     const visitors = (period: Period) => {
       const [told, name] = [Visitors.in(sql).during(Period.days(period)), nameOf(period)]
@@ -56,16 +56,16 @@ export const Users = {
     }
 
     const count = {
-      projects: (period: Period): Used => {
+      repositories: (period: Period): Used => {
         if (!('month' in period)) return NOTHING
 
         const { month } = period
         const [now, before] = [seenIn(month), seenIn(month - 1)]
-        const [by, stayed] = [Tally.projects(now), Tally.inEvery([before, now])]
+        const [by, stayed] = [Tally.repositories(now), Tally.inEvery([before, now])]
         return {
           by,
           fresh: by === null || stayed === null ? null : Math.max(by - stayed, 0),
-          cameBack: shareOf(stayed, Tally.projects(before)),
+          cameBack: shareOf(stayed, Tally.repositories(before)),
           threeMonths: Tally.inEvery([seenIn(month - 2), before, now]),
         }
       },
@@ -96,7 +96,7 @@ export const Users = {
       const wasSeenBefore = wasSeen(Period.before(period))
       return {
         by,
-        // A visitor knows that they are new, and a project is new beside the month before alone.
+        // A visitor knows that they are new, and a repository is new beside the month before alone.
         fresh: counted === 'visitors' || wasSeenBefore ? fresh : null,
         cameBack: wasSeenBefore ? cameBack : null,
         threeMonths: wasSeen(Period.before(period, 2)) ? threeMonths : null,

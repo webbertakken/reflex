@@ -63,7 +63,7 @@ const TABLES = [
 
   `CREATE TABLE tallies (
     month INTEGER NOT NULL,
-    counted TEXT NOT NULL, -- projects or folders
+    counted TEXT NOT NULL, -- repositories or folders
     way TEXT NOT NULL, -- empty for all of them together
     seen BLOB NOT NULL,
     PRIMARY KEY (month, counted, way)

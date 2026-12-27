@@ -3,17 +3,17 @@ import { KnownSentence } from './known-sentence.ts'
 
 const diskIsFull: KnownSentence = {
   words: 'no space left on device while pulling [image]',
-  owner: 'product',
+  owner: 'project',
   repair: 'a disk that is full',
 }
 const codeIsWrong: KnownSentence = { words: "error: can't find [name] in [file]", owner: 'user' }
-const imageIsNew: KnownSentence = { words: '[image] is not here yet', owner: 'product' }
+const imageIsNew: KnownSentence = { words: '[image] is not here yet', owner: 'project' }
 
 const list = [diskIsFull, codeIsWrong, imageIsNew]
 
 /** The one sentence with these words, if it is in the error. */
 const finds = (words: string, error: string) =>
-  KnownSentence.in(error, [{ words, owner: 'product' }]) !== null
+  KnownSentence.in(error, [{ words, owner: 'project' }]) !== null
 
 describe('KnownSentence.in', () => {
   it('tells the sentence, and not a word of what fills its blank', () => {
@@ -107,7 +107,7 @@ describe('KnownSentence.of', () => {
     expect(KnownSentence.of('[image] is not here yet', list)).toEqual(imageIsNew)
   })
 
-  // problems.md, "What an error tells": anybody can send an error without the product.
+  // problems.md, "What an error tells": anybody can send an error without the project.
   it.each([
     'secret-studio/game:1.2 is not here yet',
     '[file] is not here yet',

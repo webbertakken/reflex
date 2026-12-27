@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Vocabulary } from './vocabulary.ts'
 
 const whole = {
-  users: 'projects',
+  users: 'repositories',
   events: { build: { start: [], end: ['well', 'badly'] } },
   steps: ['pull', 'build'],
   platforms: ['ubuntu', 'docker'],
@@ -10,7 +10,7 @@ const whole = {
   sentences: [
     {
       words: 'no space left on device while pulling [image]',
-      owner: 'product',
+      owner: 'project',
       repair: 'a full disk',
       means: 'Builds run out of disk while they pull an image.',
     },
@@ -21,11 +21,11 @@ const whole = {
 const read = (sent: unknown) => Vocabulary.read(JSON.stringify(sent))
 
 describe('Vocabulary.read', () => {
-  it('reads all that a product may tell', () => {
+  it('reads all that a project may tell', () => {
     expect(read(whole)).toEqual({ read: whole })
   })
 
-  it.each(['projects', 'visitors', 'visits'])(
+  it.each(['repositories', 'visitors', 'visits'])(
     'needs only how users are counted, as %s',
     (users) => {
       expect(read({ users })).toEqual({
@@ -35,7 +35,7 @@ describe('Vocabulary.read', () => {
   )
 
   it.each([
-    [{ users: 'people' }, 'users has to be projects, visitors or visits'],
+    [{ users: 'people' }, 'users has to be repositories, visitors or visits'],
     [{ users: undefined }, 'users has to be there'],
     [{ events: { build: 'start' } }, 'events.build has to be an object'],
     [{ events: { build: ['start'] } }, 'events.build has to be an object'],
@@ -44,13 +44,13 @@ describe('Vocabulary.read', () => {
     [{ steps: ['x'.repeat(201)] }, 'steps.0 has to be 1 to 200 characters'],
     [{ steps: [1] }, 'steps.0 has to be 1 to 200 characters'],
     [{ platforms: 'ubuntu' }, 'platforms has to be a list'],
-    [{ ways: { terminal: 0 } }, 'ways.terminal has to be how many projects are expected'],
-    [{ ways: { terminal: 1.5 } }, 'ways.terminal has to be how many projects are expected'],
+    [{ ways: { terminal: 0 } }, 'ways.terminal has to be how many repositories are expected'],
+    [{ ways: { terminal: 1.5 } }, 'ways.terminal has to be how many repositories are expected'],
     [{ ways: 'terminal' }, 'ways has to be an object'],
     [{ sentences: [{ words: 'oops' }] }, 'sentences.0.owner has to be there'],
     [
       { sentences: [{ words: 'oops', owner: 'nobody' }] },
-      'sentences.0.owner has to be product or user',
+      'sentences.0.owner has to be project or user',
     ],
     [
       { sentences: [{ words: 'oops', owner: 'user', mends: 'x' }] },
@@ -63,7 +63,7 @@ describe('Vocabulary.read', () => {
 
   it.each([
     ['null', 'it has to be an object'],
-    ['"projects"', 'it has to be an object'],
+    ['"repositories"', 'it has to be an object'],
     ['[]', 'users has to be there'],
     ['{ users: visits }', 'it has to be JSON'],
     ['', 'it has to be JSON'],

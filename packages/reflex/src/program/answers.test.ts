@@ -7,7 +7,7 @@ import { ServerVocabulary } from './server-vocabulary.ts'
 const words = ServerVocabulary.of({
   routes: ['/orders', '/orders/[order]', '/orders/new'],
   events: { ticket: { sell: ['day', 'month'] } },
-  sentences: [{ words: "can't print [ticket]", owner: 'product' }],
+  sentences: [{ words: "can't print [ticket]", owner: 'project' }],
 })
 
 /** What Reflex reads from a message, or why it refuses it. */
@@ -161,11 +161,11 @@ describe('the vocabulary of a server', () => {
       steps: ['/', '/orders'],
       platforms: ['linux', 'macos', 'windows', 'node', 'bun'],
     })
-    expect(sentences).toContainEqual({ words: 'ECONNREFUSED', owner: 'product' })
+    expect(sentences).toContainEqual({ words: 'ECONNREFUSED', owner: 'project' })
     expect(ServerVocabulary.of({}).steps).toEqual(['/'])
   })
 
-  it('has the words of the pages of the same product', () => {
+  it('has the words of the pages of the same project', () => {
     const pages = SiteVocabulary.of({
       pages: ['/', '/news'],
       events: { ticket: { buy: [] } },

@@ -1,11 +1,11 @@
-import { Period, ProductEvent, type Day, type EventList, type OfVisit } from '@reflex/counting'
+import { Period, ProjectEvent, type Day, type EventList, type OfVisit } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
 import { byCause, countsIn, type ByCause } from './runs.ts'
 import type { Sql } from './sql.ts'
 import { hasAll } from './words.ts'
 
 /** How often an event happened in each of some times, whoever did it, but for a test. */
-export type EventCounted = { readonly event: ProductEvent; readonly counts: readonly number[] }
+export type EventCounted = { readonly event: ProjectEvent; readonly counts: readonly number[] }
 
 /** What happened in the last two times that are whole, the newest first. */
 export type EventsLately = {
@@ -26,14 +26,14 @@ export type HappenedLately = {
 }
 
 export type EventFound = {
-  readonly event: ProductEvent
+  readonly event: ProjectEvent
   readonly period: Period
   readonly count: number
 }
 
 const NEVER: ByCause = { person: 0, pipeline: 0, agent: 0, test: 0 }
 
-const keyOf = (event: ProductEvent): string => JSON.stringify(event)
+const keyOf = (event: ProjectEvent): string => JSON.stringify(event)
 
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
 
@@ -47,13 +47,13 @@ const lastTwo = (isWhole: (period: Period) => boolean, today: Day): readonly Per
   return pairs.find((pair) => pair.every(isWhole)) ?? [day].filter(isWhole)
 }
 
-/** The events of a product with this list of them. */
+/** The events of a project with this list of them. */
 export const Events = {
   in: (sql: Sql, list: EventList) => {
-    const all = ProductEvent.all(list)
+    const all = ProjectEvent.all(list)
 
     /** Answers how often an event happened in a time, by who did it. */
-    const during = (period: Period): ((event: ProductEvent) => ByCause) => {
+    const during = (period: Period): ((event: ProjectEvent) => ByCause) => {
       const { from, to } = Period.days(period)
       const rows = sql.run(
         `SELECT CASE type WHEN '' THEN json_array(category, action)
@@ -70,7 +70,7 @@ export const Events = {
     return {
       during,
 
-      isKnown: ProductEvent.among(list),
+      isKnown: ProjectEvent.among(list),
 
       /** Those with all of these words that happened in the last time that is whole. */
       find: (
@@ -98,7 +98,7 @@ export const Events = {
           .filter(({ counts }) => sumOf(counts) > 0)
 
         const frequent = (kind: OfVisit | null): EventsLately => {
-          const its = told.filter(({ event }) => ProductEvent.visited(event) === kind)
+          const its = told.filter(({ event }) => ProjectEvent.visited(event) === kind)
           const inOrder = its.toSorted((one, other) => sumOf(other.counts) - sumOf(one.counts))
           return { periods, all: its.length, first: inOrder.slice(0, most) }
         }
@@ -114,7 +114,7 @@ export const Events = {
       },
 
       /** Adds events to the counts of a day: one row for each that differs, however many came. */
-      add: (events: readonly ProductEvent[], cause: Cause, day: Day): void => {
+      add: (events: readonly ProjectEvent[], cause: Cause, day: Day): void => {
         if (events.length === 0) return
 
         sql.run(

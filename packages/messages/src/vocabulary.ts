@@ -5,15 +5,15 @@ import * as v from 'valibot'
 
 const MOST = 5000
 
-/** All that a product may tell. Whatever is not in it is refused. */
+/** All that a project may tell. Whatever is not in it is refused. */
 export type Vocabulary = {
-  /** How the users of the product are counted. */
-  readonly users: 'projects' | 'visitors' | 'visits'
+  /** How the users of the project are counted. */
+  readonly users: 'repositories' | 'visitors' | 'visits'
   readonly events: EventList
   readonly steps: readonly string[]
-  /** What the product can run on: systems, browsers and tools. */
+  /** What the project can run on: systems, browsers and tools. */
   readonly platforms: readonly string[]
-  /** Each way in, with how many projects its makers expect to come by it. */
+  /** Each way in, with how many repositories its makers expect to come by it. */
   readonly ways: { readonly [way: string]: number }
   readonly sentences: readonly KnownSentence[]
 }
@@ -29,24 +29,29 @@ const objectOf = <const Value extends v.GenericSchema>(value: Value) =>
 
 const sentence = fields({
   words: shortText,
-  owner: v.picklist(['product', 'user'], 'has to be product or user'),
+  owner: v.picklist(['project', 'user'], 'has to be project or user'),
   repair: v.exactOptional(shortText),
   means: v.exactOptional(shortText),
 })
 
 const vocabulary = fields({
-  users: v.picklist(['projects', 'visitors', 'visits'], 'has to be projects, visitors or visits'),
+  users: v.picklist(
+    ['repositories', 'visitors', 'visits'],
+    'has to be repositories, visitors or visits',
+  ),
   events: v.optional(objectOf(objectOf(listOf(shortText, MOST))), {}),
   steps: v.optional(listOf(shortText, MOST), []),
   platforms: v.optional(listOf(shortText, MOST), []),
   ways: v.optional(
-    objectOf(wholeNumber(1, Number.MAX_SAFE_INTEGER, 'has to be how many projects are expected')),
+    objectOf(
+      wholeNumber(1, Number.MAX_SAFE_INTEGER, 'has to be how many repositories are expected'),
+    ),
     {},
   ),
   sentences: v.optional(listOf(sentence, MOST), []),
 })
 
 export const Vocabulary = {
-  /** Reads what the makers of a product hand to Reflex. They wrote it, so any part may be named. */
+  /** Reads what the makers of a project hand to Reflex. They wrote it, so any part may be named. */
   read: Reader.ofJson(vocabulary, () => true) satisfies (text: string) => Reading<Vocabulary>,
 } as const

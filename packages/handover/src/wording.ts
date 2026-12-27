@@ -8,8 +8,8 @@ export type Part =
   | { readonly is: 'you'; readonly text: string }
   /** What must be copied to the letter. */
   | { readonly is: 'version'; readonly text: string }
-  /** A product, whose page has more of the same part. */
-  | { readonly is: 'product'; readonly text: string; readonly part: PartName }
+  /** A project, whose page has more of the same part. */
+  | { readonly is: 'project'; readonly text: string; readonly part: PartName }
   | {
       readonly is: 'fact'
       readonly text: string

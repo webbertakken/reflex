@@ -16,7 +16,7 @@ const saysOf = (errors: number, runs: number): string => {
   return each <= 1 ? 'In about every run' : `About 1 in ${Count.of(each, 'run')}`
 }
 
-/** How often it comes for whoever runs a product: docs/specs/004-interface-design/parts.md, "Whether it grows". */
+/** How often it comes for whoever runs a project: docs/specs/004-interface-design/parts.md, "Whether it grows". */
 export const InRuns = {
   of: (versions: readonly InVersion[]): InRuns | null => {
     const having = versions.filter(({ errors }) => errors > 0)

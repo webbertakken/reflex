@@ -17,29 +17,33 @@ describe('a why', () => {
     [{ problem: 51, name: 'expected' }, 31.2, 'Why were 31 errors expected?'],
     [{ problem: 51, name: 'expected' }, 1.2, 'Why was 1 error expected?'],
     [{ problem: 51, name: 'after-repair' }, 6, 'Why 6 errors after the repair?'],
-    [{ month, name: 'used' }, 9655, 'Why about 9,655 projects in November?'],
+    [{ month, name: 'used' }, 9655, 'Why about 9,655 repositories in November?'],
     [{ month, name: 'came-back' }, 0.95, 'Why did 95 % come back in November?'],
     [
       { week: 2969, name: 'new' },
       9,
-      'Why about 9 projects for the first time in the week of 23 November?',
+      'Why about 9 repositories for the first time in the week of 23 November?',
     ],
-    [{ day: 20_787, name: 'used' }, 9, 'Why about 9 projects on 30 November?'],
-    [{ month, name: 'used', way: 'terminal' }, 9, 'Why about 9 projects by terminal in November?'],
+    [{ day: 20_787, name: 'used' }, 9, 'Why about 9 repositories on 30 November?'],
+    [
+      { month, name: 'used', way: 'terminal' },
+      9,
+      'Why about 9 repositories by terminal in November?',
+    ],
     [{ month, name: 'folders' }, 1.2, 'Why about 1 folder in November?'],
     [
       { month, name: 'happened', event: ['build', 'end', 'badly'] },
       30,
       'Why did "build end badly" happen 30 times in November?',
     ],
-    [{ day: 20_787 - 366, name: 'used' }, 9, 'Why about 9 projects on 29 November 2025?'],
+    [{ day: 20_787 - 366, name: 'used' }, 9, 'Why about 9 repositories on 29 November 2025?'],
     [
       { month, name: 'three-months' },
       8612,
-      'Why about 8,612 projects for the third month in a row in November?',
+      'Why about 8,612 repositories for the third month in a row in November?',
     ],
   ] as const)('asks at %j with the number that stood there', (fact, value, words) => {
-    const wording = Why.asks(why(fact, value), 'projects', clock)
+    const wording = Why.asks(why(fact, value), 'repositories', clock)
 
     expect(Wording.text(wording)).toBe(words)
     expect(wording).toContainEqual(expect.objectContaining({ is: 'fact', fact: fact.name }))

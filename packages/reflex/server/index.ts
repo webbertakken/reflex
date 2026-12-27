@@ -8,7 +8,7 @@ import { handOver } from '../outside/hand-over.ts'
 import { print } from '../outside/print.ts'
 import { runtime } from '../outside/runtime.ts'
 import { Answers } from '../src/program/answers.ts'
-import { productIn } from '../src/program/product.ts'
+import { projectIn } from '../src/program/project.ts'
 import { RunsOn } from '../src/program/runs-on.ts'
 import { ServerVocabulary, type SaidOfServer } from '../src/program/server-vocabulary.ts'
 import { Surroundings } from '../src/program/surroundings.ts'
@@ -18,7 +18,7 @@ export { ServerVocabulary, type SaidOfServer }
 const PATIENCE = 5000
 
 export type ToldByServer<Words extends ServerVocabulary> = {
-  /** The address of the product at Reflex, such as `https://reflex.example/harbour`. */
+  /** The address of the project at Reflex, such as `https://reflex.example/harbour`. */
   readonly reflex: string | null
   /** `REFLEX_SITE_KEY` of that Reflex, for several servers behind one address. */
   readonly key?: string | null
@@ -52,7 +52,7 @@ export const tellReflex = <const Words extends ServerVocabulary>({
   const said = Surroundings.said(process.env)
   const by = Surroundings.cause(process.env)
   const isQuiet = said === 'off' || (said === null && by === 'test') || version === null
-  const to = isQuiet || reflex === null || productIn(reflex) === null ? null : reflex
+  const to = isQuiet || reflex === null || projectIn(reflex) === null ? null : reflex
 
   const send = async (message: string): Promise<void> => {
     if (to === null) return

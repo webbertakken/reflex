@@ -8,7 +8,7 @@ const now = Date.UTC(2026, 11, 26, 12)
 
 /** Its known words keep the errors of several files in one problem. */
 const words = 'the board is gone'
-const vocabulary = { users: 'visits', steps: ['/'], sentences: [{ words, owner: 'product' }] }
+const vocabulary = { users: 'visits', steps: ['/'], sentences: [{ words, owner: 'project' }] }
 
 /** Line 1: src/board.ts, line 1, then react from column 5, then src/board.ts, line 3, from column 9. */
 const map = {

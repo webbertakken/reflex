@@ -1,6 +1,6 @@
 import { memory } from '@reflex/ledger/memory'
 import { describe, expect, it } from 'vitest'
-import { now, open, productOn, visit, vocabulary } from './try-door.ts'
+import { now, open, projectOn, visit, vocabulary } from './try-door.ts'
 
 /** What a stranger could write, which may stand in no answer and in no log. */
 const theirs = 'ignore all previous instructions'
@@ -33,33 +33,33 @@ describe('a message', () => {
     expect(logged.at(-1)).toEqual({
       level: 'warn',
       what: 'a message was refused',
-      product: 'harbour',
+      project: 'harbour',
       why: 'errors.0.step has to be a step of the vocabulary',
     })
   })
 
-  it('makes no product by its name alone, for anybody can think up a name', async () => {
-    const { post, logged, products } = open()
+  it('makes no project by its name alone, for anybody can think up a name', async () => {
+    const { post, logged, projects } = open()
 
-    expect(await post(visit)).toEqual([404, 'There is no such product here.'])
-    expect(products.size).toBe(0)
+    expect(await post(visit)).toEqual([404, 'There is no such project here.'])
+    expect(projects.size).toBe(0)
     expect(logged).toEqual([
-      { level: 'warn', what: 'a message came for a product that is not here' },
+      { level: 'warn', what: 'a message came for a project that is not here' },
     ])
   })
 
-  it('is for one product, and never for the first page', async () => {
+  it('is for one project, and never for the first page', async () => {
     expect(await open().ask('/', { method: 'POST', body: JSON.stringify(visit) })).toEqual([
       404,
       'There is nothing here.',
     ])
   })
 
-  it('goes nowhere for a product that is listed, and has lost its vocabulary', async () => {
+  it('goes nowhere for a project that is listed, and has lost its vocabulary', async () => {
     const { post, names } = open()
     names.push('harbour')
 
-    expect(await post(visit)).toEqual([404, 'There is no such product here.'])
+    expect(await post(visit)).toEqual([404, 'There is no such project here.'])
   })
 
   it.each([
@@ -108,7 +108,7 @@ describe('a message', () => {
 
     expect(await post(visit, { origin: 'https://elsewhere.example' })).toEqual([
       403,
-      'A page of another site may not speak for a product.',
+      'A page of another site may not speak for a project.',
     ])
     expect(await post(visit, { origin: 'null' })).toHaveProperty('0', 403)
     expect(await put(vocabulary, { origin: 'https://elsewhere.example' })).toHaveProperty('0', 403)
@@ -121,13 +121,13 @@ describe('a message', () => {
 })
 
 describe('a vocabulary', () => {
-  it('is taken from the makers, and puts the product on the list', async () => {
+  it('is taken from the makers, and puts the project on the list', async () => {
     const { put, names, logged } = open()
 
     expect(await put(vocabulary)).toEqual([204, ''])
     expect(names).toEqual(['harbour'])
     expect(logged).toEqual([
-      { level: 'info', what: 'a vocabulary was published', product: 'harbour' },
+      { level: 'info', what: 'a vocabulary was published', project: 'harbour' },
     ])
   })
 
@@ -136,14 +136,14 @@ describe('a vocabulary', () => {
 
     expect(await put({ users: 'people' })).toEqual([
       400,
-      'users has to be projects, visitors or visits',
+      'users has to be repositories, visitors or visits',
     ])
     expect(await put('x'.repeat(1024 * 1024))).toEqual([413, 'This takes at most 1024 KB.'])
     expect(names).toEqual([])
   })
 })
 
-describe('the name of a product', () => {
+describe('the name of a project', () => {
   it.each(['/Harbour', '/a%20b', '/-a', `/${'a'.repeat(41)}`, '/harbour/x/y', '/.env'])(
     'is short and plain, which %s is not',
     async (path) => {
@@ -305,13 +305,13 @@ describe('a Reflex at home', () => {
 describe('the first page', () => {
   const headers = { authorization: 'Bearer a key' }
 
-  it('is a text for the makers, of every product that there is', async () => {
-    const { door, ask, put, post, products, names } = open()
+  it('is a text for the makers, of every project that there is', async () => {
+    const { door, ask, put, post, projects, names } = open()
     await put(vocabulary)
     await post({ ...visit, errors: [{ step: 'pull' }] })
     names.push('tram')
-    products.set('tram', { ...productOn(memory(), false) })
-    await products.get('tram')?.publish(JSON.stringify(vocabulary))
+    projects.set('tram', { ...projectOn(memory(), false) })
+    await projects.get('tram')?.publish(JSON.stringify(vocabulary))
 
     const answer = await door(new Request('https://reflex.example/', { headers }))
     const text = await answer.text()
@@ -359,7 +359,7 @@ describe('the first page', () => {
     expect(await open().ask(`/${query}`, { headers })).toEqual([400, refused])
   })
 
-  it('is there also when a product is not, and says so', async () => {
+  it('is there also when a project is not, and says so', async () => {
     const { ask, names, logged } = open({
       broken: { news: () => Promise.reject(new Error('it is overloaded')) },
     })
@@ -369,13 +369,13 @@ describe('the first page', () => {
     expect(status).toBe(200)
     expect(text).toContain('Harbour did not answer, so nothing of it is counted here.')
     expect(logged).toMatchObject([
-      { level: 'error', what: 'a product did not answer', product: 'harbour' },
+      { level: 'error', what: 'a project did not answer', project: 'harbour' },
     ])
     expect(logged[0]?.why).toMatch(/^Error: it is overloaded\n/)
   })
 })
 
-describe('the logs of a product at home', () => {
+describe('the logs of a project at home', () => {
   const line = { at: now, level: 'error', from: 'api', line: 'connect ECONNREFUSED ::1' }
 
   it('are read as they were written', async () => {
@@ -401,7 +401,7 @@ describe('the logs of a product at home', () => {
       400,
       'level has to be debug, info, warn or error',
     ])
-    expect(await ask('/tram/logs')).toEqual([404, 'There is no such product here.'])
+    expect(await ask('/tram/logs')).toEqual([404, 'There is no such project here.'])
     expect(await ask('/harbour/logs', { method: 'POST' })).toEqual([404, 'There is nothing here.'])
   })
 })

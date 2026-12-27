@@ -1,5 +1,5 @@
-import { Period, type ProductEvent } from '@reflex/counting'
-import type { EventsLately, News, ProductWhole, UsedIn } from '@reflex/ledger'
+import { Period, type ProjectEvent } from '@reflex/counting'
+import type { EventsLately, News, ProjectWhole, UsedIn } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { Fact } from './fact.ts'
@@ -12,13 +12,13 @@ import { say, type Wording } from './wording.ts'
 /** So many of the last months stand in the chart. */
 const IN_THE_CHART = 4
 
-/** How many things each part shows: docs/specs/004-interface-design/pages.md, "The page of a product". */
+/** How many things each part shows: docs/specs/004-interface-design/pages.md, "The page of a project". */
 const MOST = { Decide: 12, Check: 6, Look: 12 } as const
 
 /** What stands before a row or above a column, and the time that its facts are of, as in `2026-11`. */
 export type Head = { readonly name: string; readonly at?: string }
 
-/** Numbers of a product, of which each row or each column is of one time. */
+/** Numbers of a project, of which each row or each column is of one time. */
 export type Table = {
   readonly name: string
   /** What stands above each number. */
@@ -44,8 +44,8 @@ export type MonthColumn = {
   readonly says: Wording
 }
 
-export type ProductPage = {
-  readonly product: string
+export type ProjectPage = {
+  readonly project: string
   readonly says: Wording
   readonly below: Wording
   /** How many of its things need a person, or null when none does. */
@@ -60,7 +60,7 @@ export type ProductPage = {
 
 type Who = News['users']
 
-const ONE = { projects: 'project', visitors: 'visitor', visits: 'visit' } as const
+const ONE = { repositories: 'repository', visitors: 'visitor', visits: 'visit' } as const
 
 const headline = ([last, before]: readonly UsedIn[], who: Who, now: number): Wording => {
   if (last === undefined) return say`No whole month yet.`
@@ -74,7 +74,7 @@ const headline = ([last, before]: readonly UsedIn[], who: Who, now: number): Wor
   return say`${share} of the ${who} of ${Times.name(before.period, now)} came back ${within}.`
 }
 
-const HEADS = { projects: 'Projects', visitors: 'Visitors', visits: 'Visits' } as const
+const HEADS = { repositories: 'Repositories', visitors: 'Visitors', visits: 'Visits' } as const
 
 const timeOf = (period: Period, now: number): Head => ({
   name: capital(Times.name(period, now).replace('the ', '')),
@@ -102,7 +102,7 @@ const bare = (its: { name: 'used' | 'folders'; way?: string }, value: number | n
     ? say`not known`
     : say`${Fact.part(its, `about ${Count.inDigits(Math.round(value))}`)}`
 
-const waysIn = (lately: ProductWhole['ways'], now: number): Table[] => {
+const waysIn = (lately: ProjectWhole['ways'], now: number): Table[] => {
   if (lately === null) return []
 
   const [last, theOneBefore] = [
@@ -111,14 +111,14 @@ const waysIn = (lately: ProductWhole['ways'], now: number): Table[] => {
   ]
   return [
     {
-      name: 'Projects by way in',
+      name: 'Repositories by way in',
       heads: [last, theOneBefore, { ...last, name: 'Folders' }],
-      rows: lately.ways.map(({ way, projects, before, folders }) => {
+      rows: lately.ways.map(({ way, repositories, before, folders }) => {
         const by = way === null ? {} : { way }
         return {
           name: way ?? 'All together',
           counts: [
-            bare({ name: 'used', ...by }, projects),
+            bare({ name: 'used', ...by }, repositories),
             bare({ name: 'used', ...by }, before),
             bare({ name: 'folders', ...by }, folders),
           ],
@@ -132,7 +132,7 @@ const waysIn = (lately: ProductWhole['ways'], now: number): Table[] => {
 /** How a table of what happened is called, how its rows are, and what it says of those that it leaves out. */
 type Happened = {
   readonly name: string
-  readonly row: (event: ProductEvent) => string
+  readonly row: (event: ProjectEvent) => string
   readonly other: string
   readonly less: string
 }
@@ -144,7 +144,7 @@ const HAPPENED: Happened = {
   less: 'happened less often',
 }
 
-const toWhere = ([, , where = '']: ProductEvent): string => where
+const toWhere = ([, , where = '']: ProjectEvent): string => where
 
 const PARTS: Happened = {
   name: 'Visits by part of the site',
@@ -214,19 +214,19 @@ const columnOf = (used: UsedIn, before: UsedIn | undefined, who: Who, now: numbe
   }
 }
 
-export const ProductPage = {
-  of: (product: string, whole: ProductWhole, clock: Clock): ProductPage => {
+export const ProjectPage = {
+  of: (project: string, whole: ProjectWhole, clock: Clock): ProjectPage => {
     const { news, onlyCounted } = whole
     const { users, lastMessage } = news
     const { months, weeks, days } = whole.usedOverTime
-    const { parts, needYou } = Parts.of([{ product, news }], { most: MOST, isAlone: true }, clock)
+    const { parts, needYou } = Parts.of([{ project, news }], { most: MOST, isAlone: true }, clock)
     const inChart = months.slice(0, IN_THE_CHART)
     return {
-      product,
+      project,
       says: headline(months, users, clock.now),
       below: Handover.lastCame(lastMessage, clock),
       needs: needYou === 0 ? null : Handover.needs(needYou),
-      parts: [...parts, ...Parts.onlyCounted(product, onlyCounted, clock)],
+      parts: [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
       tables: [
         ...tableOf('By the month', months, users, clock.now),
         ...tableOf('By the week', weeks, users, clock.now),

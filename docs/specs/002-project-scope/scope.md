@@ -2,9 +2,9 @@
 
 ## What it does
 
-- It counts how many projects use a product, how often it runs, and how many projects are onboarded and offboarded:
+- It counts how many repositories use a project, how often it runs, and how many are onboarded and offboarded:
   [counting](../006-counting/counting.md).
-- It takes the errors of anything that happens in a product, and gathers those that say the same into one problem:
+- It takes the errors of anything that happens in a project, and gathers those that say the same into one problem:
   [problems](../007-problems/problems.md).
 - It holds a queue of tasks that agents assign themselves, do elsewhere and resolve: [tasks](../008-tasks/tasks.md).
 - It turns what comes in into metrics, which stay after the errors are gone.
@@ -15,9 +15,9 @@
 ## What it does not do
 
 - It runs no agents: [the platform runs no agents](../../adr/0001-the-platform-runs-no-agents.md).
-- It does not learn which projects there are:
-  [a project is a shared number](../../adr/0005-a-project-is-a-shared-number.md).
-- It takes no word of an error that the product or its tools did not write:
+- It does not learn which repositories there are:
+  [a repository is a shared number](../../adr/0005-a-repository-is-a-shared-number.md).
+- It takes no word of an error that the project or its tools did not write:
   [an error carries known words only](../../adr/0004-an-error-carries-known-words-only.md).
 - It opens no data by itself: [a person opens the data](../../adr/0003-a-person-opens-the-data.md).
 - A hosted one keeps no logs: [whole logs stay at home](../../adr/0011-whole-logs-stay-at-home.md).

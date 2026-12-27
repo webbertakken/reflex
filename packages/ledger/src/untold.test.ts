@@ -5,7 +5,7 @@ import { memory } from './memory.ts'
 const now = Date.parse('2026-12-26T10:00:00Z')
 
 const words = "can't load [file]"
-const vocabulary = { users: 'visits', steps: ['/start'], sentences: [{ words, owner: 'product' }] }
+const vocabulary = { users: 'visits', steps: ['/start'], sentences: [{ words, owner: 'project' }] }
 const errors = { problem: 1, name: 'errors' } as const
 const lastMonth = { month: 2026 * 12 + 10, name: 'used' } as const
 const agent = 'mender-1'
@@ -31,7 +31,7 @@ describe('a new task', () => {
     ledger.decide(1, 'repair', now)
     ledger.askWhy(errors, now + 1)
     ledger.askWhy(lastMonth, now + 2)
-    const about = { step: '/start', sentence: { words, owner: 'product' } }
+    const about = { step: '/start', sentence: { words, owner: 'project' } }
     expect(ledger.untold()).toMatchObject([
       { id: 1, put: now, users: 'visits', problem: 1, about },
       { id: 2, put: now + 1, why: { fact: errors, value: 1, about } },

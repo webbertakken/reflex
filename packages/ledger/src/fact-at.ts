@@ -1,6 +1,6 @@
-import { Period, type ProductEvent } from '@reflex/counting'
+import { Period, type ProjectEvent } from '@reflex/counting'
 
-/** What is told of a problem, and what of a product in a month, a week or a day. */
+/** What is told of a problem, and what of a project in a month, a week or a day. */
 const NAMES = {
   problem: ['errors', 'versions', 'rate', 'runs', 'expected', 'after-repair'],
   period: ['used', 'new', 'came-back', 'three-months', 'folders'],
@@ -17,13 +17,13 @@ type OfUse = {
   readonly way?: string
 }
 
-type OfEvent = { readonly name: 'happened'; readonly event: ProductEvent }
+type OfEvent = { readonly name: 'happened'; readonly event: ProjectEvent }
 
 export type FactOfUse = Period & OfUse
 
 export type FactOfEvent = Period & OfEvent
 
-/** A fact of a product that can be asked after: docs/specs/004-interface-design/parts.md, "A fact". */
+/** A fact of a project that can be asked after: docs/specs/004-interface-design/parts.md, "A fact". */
 export type FactAt = FactOfProblem | FactOfUse | FactOfEvent
 
 /** What is told of a month alone. */
@@ -49,7 +49,7 @@ const wordsIn = (address: string): readonly string[] | null => {
 const ofUse = (period: Period, said: string, [way, ...more]: readonly string[]): FactAt | null => {
   const name = nameIn(NAMES.period, said)
   if (name === null || more.length > 0) return null
-  // Projects are counted by the month, and nobody comes for the third month in a row in a week.
+  // Repositories are counted by the month, and nobody comes for the third month in a row in a week.
   if ((way !== undefined || MONTHLY.has(name)) && !('month' in period)) return null
   if (way === undefined) return { ...period, name }
   return way !== '' && BY_WAY.has(name) ? { ...period, name, way } : null

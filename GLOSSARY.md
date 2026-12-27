@@ -1,32 +1,33 @@
 # Reflex
 
-The language of a system that counts who depends on a product, gathers what goes wrong there, and hands the repair to
+The language of a system that counts who depends on a project, gathers what goes wrong there, and hands the repair to
 agents.
 
 ## Language
 
 ### Who
 
-**Product**:
-The software that reports to Reflex, such as a command-line tool.
-_Avoid_: app, service, client
+**Project**:
+What reports to Reflex, such as a command-line tool, a site or a server.
+_Avoid_: product, app, service, client
 
 **Place**:
-Where a product runs: on somebody's machine, in somebody's browser, on a server of its makers, or on a machine that
+Where a project runs: on somebody's machine, in somebody's browser, on a server of its makers, or on a machine that
 holds secrets.
-A product may run in several.
+A project may run in several.
 _Avoid_: platform, environment
 
 **At home**, **hosted**:
 Where a Reflex runs: on somebody's own machine, which nothing that it keeps ever leaves; or where others can reach it.
 _Avoid_: local, on-premise, self-hosted
 
-**Project**:
-A repository in which a product is used: one project, however many folders it holds and however often it runs.
-_Avoid_: account, customer
+**Repository**:
+Where somebody uses a project that is a tool.
+It counts as one, however many folders it holds and however often the tool runs there.
+_Avoid_: project, which is what is used there; customer
 
 **Core maintainer**:
-One of the people who run a product.
+One of the people who run a project.
 Only they see what it reports.
 _Avoid_: admin, member
 
@@ -38,17 +39,17 @@ _Avoid_: bot, worker, runner
 ### What is told
 
 **Vocabulary**:
-All that a product may tell: its events, its steps, its platforms, its ways in and its known sentences.
+All that a project may tell: its events, its steps, its platforms, its ways in and its known sentences.
 Whatever is not in it is refused.
 _Avoid_: schema, dictionary, configuration
 
 **Message**:
-What a product tells Reflex in one go.
+What a project tells Reflex in one go.
 It is added to the counts, and is not kept.
 _Avoid_: payload, beacon, request
 
 **Log line**:
-A line that a product wrote about itself, kept whole, and only at home.
+A line that a project wrote about itself, kept whole, and only at home.
 _Avoid_: log entry, log event
 
 ### What is counted
@@ -58,23 +59,23 @@ One run of a tool, one visit to a site, or one request that a server answered.
 _Avoid_: session, execution, invocation
 
 **Event**:
-Something that happened in a product, told in three words from its vocabulary: a category, an action and a type.
+Something that happened in a project, told in three words from its vocabulary: a category, an action and a type.
 No word of a user is ever among them.
 _Avoid_: log, hit
 
 **Shared number**:
-The number from 1 to 16,384 by which a project is counted.
-The project's own machine works it out, it never changes, and thousands of repositories have the same one.
+The number from 1 to 16,384 by which a repository is counted.
+Its own machine works it out, it never changes, and thousands of repositories have the same one.
 _Avoid_: token, key
 
 **Tally**:
 The shared numbers that were seen in one month.
-How full it is tells how many projects there were.
+How full it is tells how many repositories there were.
 _Avoid_: register, log
 
 **Way in**:
-How a product came to run, such as through an action, in a pipeline or at a terminal.
-A product names its own; a project may have several, and is still one project.
+How a project came to run, such as through an action, in a pipeline or at a terminal.
+A project names its own; a repository may have several, and still counts as one.
 _Avoid_: channel, source
 
 **Visitor**:
@@ -87,17 +88,17 @@ Never here before; here in the one just before as well; or here before, but not 
 _Avoid_: retained, resurrected
 
 **Three months in a row**:
-What a visitor or a project has come when it was seen in this month and in each of the two before it.
+What a visitor or a repository has come when it was seen in this month and in each of the two before it.
 _Avoid_: loyal, active
 
 **Folder**:
-A place in a project that the product is run on, such as one package of several.
-Folders are counted beside projects.
+A place in a repository that the project is run on, such as one package of several.
+Folders are counted beside repositories.
 _Avoid_: subproject, module
 
 **Onboarded**, **offboarded**:
-What a project is when it starts to use a product, and when it no longer does.
-Only their numbers are known, never which projects they are.
+What a repository is when it starts to use a project, and when it no longer does.
+Only their numbers are known, never which repositories they are.
 _Avoid_: churned, lost
 
 **Metric**:
@@ -107,7 +108,7 @@ _Avoid_: stat, counter
 ### What goes wrong
 
 **Error**:
-One thing that went wrong in a product.
+One thing that went wrong in a project.
 _Avoid_: exception, incident
 
 **Step**:
@@ -119,7 +120,7 @@ Where in the makers' own code an error arose: a file, a line and the version tha
 _Avoid_: frame, location
 
 **Known words**:
-What the product, or a tool that it runs, wrote in an error, as far as the product recognises it.
+What the project, or a tool that it runs, wrote in an error, as far as the project recognises it.
 Nothing else of an error leaves a machine: every other word is blanked first.
 _Avoid_: excerpt, sanitised log
 
@@ -129,11 +130,11 @@ It tells what kind of word stood there, and never which.
 _Avoid_: placeholder, variable, redaction
 
 **Unknown error**:
-An error in which the product recognises nothing; only the step it happened in is told.
+An error in which the project recognises nothing; only the step it happened in is told.
 _Avoid_: other, uncategorised
 
 **Owner**:
-Whose a known sentence is: the product's, or its user's.
+Whose a known sentence is: the project's, or its user's.
 _Avoid_: author, blame
 
 **Problem**:
@@ -149,7 +150,7 @@ How long it took from the first error of a problem until the version came out th
 _Avoid_: time to resolution, MTTR
 
 **Solved in**:
-The version of a product that holds the repair of a problem.
+The version of a project that holds the repair of a problem.
 _Avoid_: closed, fixed
 
 ### What is done about it

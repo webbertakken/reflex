@@ -13,7 +13,7 @@ const vocabulary = {
   users: 'visits',
   steps: ['/', '/timetable'],
   platforms: ['chrome'],
-  sentences: [{ words: "can't load [file]", owner: 'product' }],
+  sentences: [{ words: "can't load [file]", owner: 'project' }],
 }
 
 /** A packed file of which each line comes from one of these files, in this order. */

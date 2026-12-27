@@ -10,7 +10,7 @@ const words = "can't load [file]"
 const vocabulary = {
   users: 'visits',
   steps: ['/start', '/other'],
-  sentences: [{ words, owner: 'product', repair: 'a file that is gone' }],
+  sentences: [{ words, owner: 'project', repair: 'a file that is gone' }],
 }
 const agent = 'mender-1'
 const take = { does: 'take', agent } as const

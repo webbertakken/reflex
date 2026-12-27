@@ -13,7 +13,7 @@ const midnight = Date.parse('2026-12-26T00:00:00Z')
 const vocabulary = {
   users: 'visits',
   steps: ['/timetable'],
-  sentences: [{ words: "can't load [file]", owner: 'product' }],
+  sentences: [{ words: "can't load [file]", owner: 'project' }],
 }
 const gone = { step: '/timetable', words: "can't load [file]" }
 const agent = 'mender-1'

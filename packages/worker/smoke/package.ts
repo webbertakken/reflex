@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { pack } from '../../reflex/pack.ts'
 import { Reflex } from './reflex.ts'
 
-/** The Node that what somebody installs runs in, for a product may have an older one than this repository. */
+/** The Node that what somebody installs runs in, for a project may have an older one than this repository. */
 export const NODE = process.env['PACKAGE_NODE'] ?? process.execPath
 
 /** The package as it comes out, in a folder of its own for each file of tests. */

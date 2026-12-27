@@ -3,9 +3,9 @@ import { memory } from '@reflex/ledger/memory'
 import { Strangers, type Noted } from '@reflex/strangers'
 import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
-import { Door, type Inside, type PageFiles, type ProductInside } from './door.ts'
+import { Door, type Inside, type PageFiles, type ProjectInside } from './door.ts'
 
-// A door with products in memory behind it, for the tests of the door.
+// A door with projects in memory behind it, for the tests of the door.
 
 export const now = Date.parse('2026-12-26T10:00:00Z')
 
@@ -23,8 +23,8 @@ const files: PageFiles = {
     path === '/_/page.js' ? { type: 'text/javascript', bytes: new Uint8Array([49]) } : null,
 }
 
-/** A product as the Worker sees it, on a database in memory. */
-export const productOn = (sql: Sql, atHome: boolean): ProductInside => {
+/** A project as the Worker sees it, on a database in memory. */
+export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
   const ledger = Ledger.open(sql, { atHome })
 
   return {
@@ -39,7 +39,7 @@ export const productOn = (sql: Sql, atHome: boolean): ProductInside => {
     news: async (since) => ledger.kept()?.news(since, now, 4) ?? null,
     fact: async (fact) => ledger.kept()?.fact(fact, now) ?? null,
     find: async (words) => ledger.kept()?.find(words, now, 8) ?? null,
-    whole: async () => ledger.kept()?.product(now, 12) ?? null,
+    whole: async () => ledger.kept()?.project(now, 12) ?? null,
     problem: async (number) => ledger.kept()?.whole(number, now) ?? null,
     queue: async () => ledger.kept()?.queue(now) ?? null,
     act: async (about, act) => {
@@ -54,8 +54,8 @@ export const productOn = (sql: Sql, atHome: boolean): ProductInside => {
 }
 
 type Setting = Partial<Pick<Inside, 'atHome' | 'key' | 'signIn' | 'siteKey' | 'framedBy'>> & {
-  readonly broken?: Partial<ProductInside>
-  /** Gives each product its database. */
+  readonly broken?: Partial<ProjectInside>
+  /** Gives each project its database. */
   readonly database?: () => Sql
 }
 
@@ -68,7 +68,7 @@ export const open = ({
   broken = {},
   database = memory,
 }: Setting = {}) => {
-  const products = new Map<string, ProductInside>()
+  const projects = new Map<string, ProjectInside>()
   const names: string[] = []
   const logged: Noted[] = []
   const clock = { now }
@@ -80,9 +80,9 @@ export const open = ({
     framedBy,
     strangers: Strangers.count(() => clock.now),
     guessers: Strangers.count(() => clock.now),
-    product: (name) => {
-      const known = products.get(name) ?? { ...productOn(database(), atHome), ...broken }
-      products.set(name, known)
+    project: (name) => {
+      const known = projects.get(name) ?? { ...projectOn(database(), atHome), ...broken }
+      projects.set(name, known)
       return known
     },
     now: () => now,
@@ -109,5 +109,5 @@ export const open = ({
   const put = (body: unknown, headers: HeadersInit = { authorization: `Bearer ${key}` }) =>
     ask('/harbour', { method: 'PUT', body: JSON.stringify(body), headers })
 
-  return { door, ask, post, put, logged, names, products, clock }
+  return { door, ask, post, put, logged, names, projects, clock }
 }

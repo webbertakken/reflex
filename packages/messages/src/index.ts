@@ -5,7 +5,7 @@ export {
   type Place,
   type ReadMessage,
   type ToldError,
-  type ToldProject,
+  type ToldRepository,
   type ToldVisit,
 } from './message.ts'
 export { Vocabulary } from './vocabulary.ts'

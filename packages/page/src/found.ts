@@ -9,7 +9,7 @@ const fieldOf = (value: string, asked: Asked): Html => {
   const others = Object.entries(asked).filter(([name]) => name !== 'find' && name !== 'as')
   return html`<form class="find" role="search" action="/">
     ${others.map(([name, one]) => html`<input type="hidden" name="${name}" value="${one}" />`)}
-    <label class="vh" for="find">Find a product, a problem or an event</label>
+    <label class="vh" for="find">Find a project, a problem or an event</label>
     <input
       id="find"
       name="find"
@@ -43,7 +43,7 @@ const listOf = (name: string, rows: readonly Html[]): Html | false =>
 
 /** What was found: docs/specs/004-interface-design/parts.md, "Find". */
 export const foundOf = (
-  { asked: words, says, products, problems, events, more, silent }: FindPage,
+  { asked: words, says, projects, problems, events, more, silent }: FindPage,
   asked: Asked,
   problemOf: (problem: Thing) => Html,
 ): Html =>
@@ -51,16 +51,16 @@ export const foundOf = (
     ${fieldOf(words, asked)}
     <div class="found">
       ${listOf(
-        'Products',
-        products.map(({ product, says: last }) =>
-          rowOf(product, product, html`${Wording.text(last)}`),
+        'Projects',
+        projects.map(({ project, says: last }) =>
+          rowOf(project, project, html`${Wording.text(last)}`),
         ),
       )}
       ${listOf('Problems', problems.map(problemOf))}
       ${listOf(
         'Events',
-        events.map(({ product, at, name, says: its }) =>
-          rowOf(at, name, html`${product}. ${Sentence.plain(its)}`),
+        events.map(({ project, at, name, says: its }) =>
+          rowOf(at, name, html`${project}. ${Sentence.plain(its)}`),
         ),
       )}
       ${more && html`<p class="more">${Wording.text(more)}</p>`}
