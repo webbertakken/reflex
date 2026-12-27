@@ -106,6 +106,14 @@ describe('the switch', () => {
     expect(attributes(cookie.off.at(-1))).toContain('Max-Age=34560000')
   })
 
+  it('stays off for who said so before the switch had a cookie of its own', () => {
+    const older = 'theme=dark; reflex=off; tint=red'
+
+    expect(cookie.isOff(older)).toBe(true)
+    expect(cookie.visit(older, at('2026-10-07'))).toEqual({ tells: [], setCookies: cookie.off })
+    expect(cookie.on.filter(isGone)).toContainEqual(expect.stringMatching(/^reflex=;/))
+  })
+
   it('stays off when a late answer to a visit brings the dates back, and takes those away', () => {
     const { setCookies } = cookie.visit(null, at('2026-10-07'))
     const both = sent([...cookie.off, ...setCookies])
@@ -117,7 +125,14 @@ describe('the switch', () => {
 
   it('is on for a browser with dates, without a cookie, or with one that is not its own', () => {
     const { setCookies } = cookie.visit(null, at('2026-10-07'))
-    const others = [null, 'reflex=hello', 'reflex-off=yesterday', 'not-reflex-off=yes']
+    const others = [
+      null,
+      'reflex=hello',
+      'reflex=offer',
+      'not-reflex=off',
+      'reflex-off=yesterday',
+      'not-reflex-off=yes',
+    ]
 
     for (const one of [sent(setCookies), ...others]) expect(cookie.isOff(one)).toBe(false)
     expect(cookie.isOff('theme=dark; reflex-off=yes; tint=red')).toBe(true)

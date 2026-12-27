@@ -21,6 +21,7 @@ Repositories are counted in another way: [counting](counting.md).
 - It lasts 400 days from the last visit, the longest that Chrome allows (default).
 - One that cannot be read counts as none (default).
 - The switch takes the dates away, and leaves "off" in a cookie of its own, `reflex-off` (default).
+  Version 0.1.0 left it in the place of the dates, and that counts as well.
   So the answer to a visit that was under way can bring dates back, and still count nobody.
   The next visit takes those away.
 - "Off" lasts 400 days from the last visit as well; switched on again, the next visit is the first (default).
