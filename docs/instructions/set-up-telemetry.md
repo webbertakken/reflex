@@ -8,8 +8,7 @@ First comes all that needs no setup, then what its makers choose.
    A product may run in several; do these steps for each.
 2. Look up what it counts today, and what its privacy page promises.
    Reflex keeps to a promise that is stricter than its own.
-3. Install [the package](../specs/009-sending/package.md), one for whatever the product is.
-   It is not on npm yet: build it with `yarn workspace @webbertakken/reflex build`, and install the folder that it makes.
+3. Install [the package](../specs/009-sending/package.md), one for whatever the product is: `npm install @webbertakken/reflex`.
 4. Set up what needs no choice: [a site](#a-site), [a tool](#a-tool) or [a server](#a-server).
 5. Offer the makers the rest as one question, with [the table](#what-can-be-counted) made about their own product.
    Name real pages, buttons and errors of theirs in it, and what each count would let them decide.
