@@ -70,6 +70,16 @@ describe('the first page for a person', () => {
     expect(bounds).toContain("frame-ancestors 'none'")
   })
 
+  it('stands in the frames of whom its makers named', async () => {
+    const framedBy = ['https://desk.example', 'http://localhost:3000']
+    const { door } = open({ framedBy })
+    const { headers } = await door(new Request(`${host}/`, { headers: person }))
+
+    expect(headers.get('content-security-policy')).toMatch(
+      /; frame-ancestors https:\/\/desk\.example http:\/\/localhost:3000$/,
+    )
+  })
+
   it('keeps what was asked for in the addresses on it', async () => {
     const { ask } = await withProblem()
     const [, page] = await ask('/?zone=Asia/Tokyo', { headers: person })
