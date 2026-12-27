@@ -1,5 +1,7 @@
 import {
   Wording,
+  type AccountPage,
+  type CameOf,
   type FactPage,
   type FindPage,
   type FirstPage,
@@ -9,6 +11,7 @@ import {
   type Thing,
   type Usage,
 } from '@reflex/handover'
+import { accountOf } from './account.ts'
 import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { factOf } from './fact.ts'
@@ -66,7 +69,7 @@ const factsOf = (thing: Thing): string => `/${thing.project}/${withinOf(thing).r
 
 const whoOf = ({ project, number }: Thing): Html =>
   html`<div class="who">
-    ${project} ${number !== undefined && html`<span class="id">${number}</span>`}
+    ${Sentence.name(project)} ${number !== undefined && html`<span class="id">${number}</span>`}
   </div>`
 
 const wordsOf = (words: string): Html => html`<p class="words">${withBlanks(words)}</p>`
@@ -127,7 +130,9 @@ const rowOf = (thing: Thing, away: number): Html => {
     ${markOf(mark)}
     <div>
       <h3><a href="${whose}">${Sentence.plain(says)}</a></h3>
-      <p>${project} <span class="id">${number}</span>. ${Sentence.of(stands, whose)}</p>
+      <p>
+        ${Sentence.name(project)} <span class="id">${number}</span>. ${Sentence.of(stands, whose)}
+      </p>
       ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
     </div>
     ${chart && dots(chart, 'tiny', away)}
@@ -144,7 +149,7 @@ const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
     <div>
       <h3>${Sentence.of(says, whose)}</h3>
       <p>
-        ${isAmongOthers && html`${project}${id}. ${Sentence.plain(about)} `}${Sentence.plain(stands)}
+        ${isAmongOthers && html`${Sentence.name(project)}${id}. ${Sentence.plain(about)} `}${Sentence.plain(stands)}
       </p>
       ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
     </div>
@@ -212,7 +217,7 @@ const usageIn = ({ month, monthAt, usage }: FirstPage): Html => {
   const usageOf = ({ project, by, cameBack, threeMonths }: Usage): Html => {
     const whose = `/${project}/${monthAt}`
     return html`<tr>
-      <th scope="row"><a href="/${project}">${project}</a></th>
+      <th scope="row"><a href="/${project}">${Sentence.name(project)}</a></th>
       <td>${countOf(by, whose)}</td>
       <td>${Sentence.of(cameBack, whose)}</td>
       <td>${Sentence.of(threeMonths, whose)}</td>
@@ -289,7 +294,8 @@ export const PageHtml = {
       {
         title: `${Wording.text(thing.says)} ${thing.project} ${thing.number}. Reflex`,
         asText: `${itsAddress}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
-        whose: html`<a href="/${thing.project}">${thing.project}</a>
+        look: 'problem',
+        whose: html`<a href="/${thing.project}">${Sentence.name(thing.project)}</a>
           <span class="id">${thing.number}</span>`,
         main: problemOf(page, (why) => whyOf(why, false)),
       },
@@ -297,12 +303,24 @@ export const PageHtml = {
     )
   },
 
+  /** An account, with what came of what somebody just did there. */
+  ofAccount: (page: AccountPage, cameOf: CameOf | null, setting: Setting): string =>
+    shell(
+      {
+        title: `${Wording.text(page.says)} Reflex`,
+        asText: `/${page.account}?as=text`,
+        look: 'account',
+        main: accountOf(page, cameOf),
+      },
+      setting,
+    ),
+
   /** A fact at its own address, for whoever has no script, or was sent there. */
   ofFact: (page: FactPage, setting: Setting): string => {
     const { project, number, says, about } = page
     const main = html`<h1>${Sentence.plain(says)}</h1>
       <p class="below">
-        ${project}${number !== undefined && html` <span class="id">${number}</span>`}.
+        ${Sentence.name(project)}${number !== undefined && html` <span class="id">${number}</span>`}.
         ${Sentence.plain(about)}
       </p>
       ${factOf(page)}`

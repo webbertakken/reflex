@@ -31,7 +31,8 @@ At home there are no accounts, and nothing on this page counts there.
 - One setting, `REFLEX_OPEN`, lets everybody open one who signs in.
 - Whoever is let in to somebody's account need not be named: that opens that account to them, and gives them none of
   their own.
-- A person opens one account by themselves (default).
+- A person opens one account by themselves, and another one only once they left that (default).
+- They do so on the first page that they see: a name, and one button.
 
 ## Who is in it
 
@@ -74,12 +75,15 @@ At home there are no accounts, and nothing on this page counts there.
 - A key is made on the page of the account and shown once.
   Reflex keeps its digest, so nobody who reads what it keeps can show it.
 - A new one takes the place of the old one, which works for one more day, so that nothing stands still (default).
+  One that got into other hands is ended at once, by a button of its own.
 - The page says since when each key is there, and never what it is.
+- At most ten of a kind work at once (default).
 - Nobody has a key to every account, not even whoever runs this Reflex.
 
 ## Who listens
 
 - Each account names one address that hears of [its new tasks](../008-tasks/tasks.md#whoever-listens).
+  It begins with `https`, and holds no password.
 - The secret that signs them is made with it and shown once.
   Naming another address makes another secret.
 - Reflex keeps that secret as it is, for it signs with it.
@@ -89,12 +93,21 @@ At home there are no accounts, and nothing on this page counts there.
 `/mona` is for who sets something up, so nobody has to come here to follow the work.
 
 1. **Its projects**, each with when it told something last.
-   Without any, it says how the first one begins, in words that an agent can be given.
+   An agent sets up a new one: the page has the words to hand it, with the address and without a key.
 2. **Its keys**, and making a new one.
-3. **Who is in it**, and letting somebody in.
+   Without any project they come first, and the key for agents is the one thing that needs this person.
+3. **Who is in it**, and letting somebody in or out.
 4. **Who listens**.
 5. **What it uses**, of what it may.
 6. **Ending** a project, or all of it.
+
+- It stands in the place of the first page until there is a project.
+- An agent reads it as a text with the key of the makers, and changes nothing there.
+- Each part says what is so, with what can be done about it beside that.
+- What was refused is said in the part in which it was pressed.
+- A secret stands in a frame of its own, with a button that copies it.
+  Leaving or loading the page again is the end of it.
+- Every form works without a script.
 
 ## What whoever runs this Reflex does
 

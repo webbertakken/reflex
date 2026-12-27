@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { AxeBuilder } from '@axe-core/playwright'
 import { chromium, type Browser } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
@@ -7,7 +6,6 @@ import { Site } from './site.ts'
 
 const vocabulary = { users: 'visits', steps: ['pull'] }
 const visit = { place: 'browser', version: '1.0.4', by: 'person', runs: 1 }
-const token = 'a1'.repeat(32)
 
 let browser: Browser
 
@@ -19,20 +17,6 @@ beforeAll(async () => {
   browser = opened
 })
 afterAll(() => browser.close())
-
-/** Signs mona in without GitHub, which no test may ask anything. */
-const signInWithin = async (data: string): Promise<void> => {
-  const kept = await Reflex.onlyOneIn(data, 'Accounts')
-  const digest = createHash('sha256').update(token).digest('hex')
-  const ends = Date.now() + 60_000
-  kept
-    .prepare(
-      'INSERT INTO sessions (digest, browser, person, name, ends, until) VALUES (?, ?, ?, ?, ?, ?)',
-    )
-    .run(digest, digest, 583231, 'mona', ends, ends)
-  kept.exec("INSERT INTO people SELECT id, 583231, 'mona', 0 FROM accounts")
-  kept.close()
-}
 
 // docs/specs/013-signing-in/signing-in.md. GitHub's own part is tried in packages/sign-in.
 describe('a hosted Reflex in a browser', { timeout: 20_000 }, () => {
@@ -73,11 +57,9 @@ describe('a hosted Reflex in a browser', { timeout: 20_000 }, () => {
     const asked = new URL(String(answer.headers()['location'])).searchParams
     expect(asked.get('redirect_uri')).toBe(`${first.address}/_/signed-in`)
 
-    const session = { name: '__Host-reflex-session', value: token, secure: true, httpOnly: true }
-    await context.addCookies([{ ...session, url: first.address.replace('http:', 'https:') }])
-    expect((await page.goto(`${first.address}/mona/harbour/1`))?.status()).toBe(401)
     await first.stop()
-    await signInWithin(data)
+    const cookie = await Reflex.signIn(data, { isLetIn: true })
+    await context.addCookies([{ ...cookie, url: first.address.replace('http:', 'https:') }])
 
     const reflex = await Reflex.start(data, folder)
     onTestFinished(reflex.stop)

@@ -3,6 +3,7 @@ export {
   type AccountSeen,
   type AccountWhole,
   type Heard,
+  type KeyKept,
   type Most,
   type Opened,
   type ProjectSeen,

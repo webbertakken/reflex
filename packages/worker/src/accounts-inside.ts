@@ -1,10 +1,38 @@
-import { Accounts, type AccountSeen, type KeyOf, type Refused } from '@reflex/accounts'
+import {
+  Accounts,
+  type AccountSeen,
+  type AccountWhole,
+  type KeyOf,
+  type Refused,
+} from '@reflex/accounts'
 import type { Sql } from '@reflex/ledger'
 import { Sessions, type Person } from '@reflex/sign-in'
 import type { SettingUp } from './setting-up.ts'
 
 /** Somebody who is signed in, and all that they can reach. */
-export type CameIn = { readonly person: Person; readonly accounts: readonly AccountSeen[] }
+export type CameIn = {
+  readonly person: Person
+  readonly accounts: readonly AccountSeen[]
+  /** Whether they opened an account by themselves, for each opens one. */
+  readonly hasOpened: boolean
+}
+
+/** What somebody does with their account, once its secrets are made. */
+export type AccountChange =
+  | { readonly does: 'key'; readonly of: KeyOf; readonly digest: string }
+  | { readonly does: 'end old keys'; readonly of: KeyOf }
+  | { readonly does: 'let in'; readonly name: string }
+  | { readonly does: 'expect no more'; readonly name: string }
+  | { readonly does: 'take out'; readonly number: number }
+  | {
+      readonly does: 'listen'
+      readonly listener: { readonly address: string; readonly secret: string } | null
+    }
+
+const DONE = { done: true } as const
+
+const orDone = (outcome: object | Refused): typeof DONE | Refused =>
+  'refused' in outcome ? outcome : DONE
 
 type SetUp = { readonly opened: true } | { readonly allowed: true } | Refused
 
@@ -31,7 +59,13 @@ export const AccountsInside = {
       /** Who has this session, or null when it is none. */
       comesIn: async (token: string, now: number): Promise<CameIn | null> => {
         const person = await whoHas(token, now)
-        return person && { person, accounts: accounts.seenBy(person.number) }
+        return (
+          person && {
+            person,
+            accounts: accounts.seenBy(person.number),
+            hasOpened: accounts.hasOpened(person),
+          }
+        )
       },
 
       /** Lets a browser in for somebody whom an account expects, or who may open one. */
@@ -39,6 +73,40 @@ export const AccountsInside = {
         accounts.greet(person, now)
         const isLetIn = mayOpen || accounts.seenBy(person.number).length > 0
         return isLetIn ? begin(person, now) : null
+      },
+
+      /** All that stands in an account, for whoever is in it. */
+      whole: (name: string, now: number): AccountWhole => accounts.whole(name, now),
+
+      /** Opens an account for somebody by themselves. */
+      openOwn: (name: string, person: Person, now: number): { readonly opened: true } | Refused =>
+        accounts.hasOpened(person)
+          ? { refused: 'you have opened one already' }
+          : accounts.open(name, { people: [person], by: person }, now),
+
+      /** Does what somebody asked who is in it. */
+      change: (
+        name: string,
+        change: AccountChange,
+        now: number,
+      ): { readonly done: true } | Refused => {
+        switch (change.does) {
+          case 'key':
+            return orDone(accounts.keepKey(name, change.of, change.digest, now))
+          case 'let in':
+            return orDone(accounts.letIn(name, change.name, now))
+          case 'take out':
+            return orDone(accounts.takeOut(name, change.number))
+          case 'end old keys':
+            accounts.endOldKeys(name, change.of)
+            return DONE
+          case 'expect no more':
+            accounts.forgetExpected(name, change.name)
+            return DONE
+          default:
+            accounts.listen(name, change.listener)
+            return DONE
+        }
       },
 
       /** Opens an account with these two keys for whoever runs this Reflex, or sets what one may use. */

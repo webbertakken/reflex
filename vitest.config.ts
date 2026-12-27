@@ -11,7 +11,7 @@ export default defineConfig({
         'packages/worker/src/{accounts,files,project,sql-of}.ts',
         // What only the tests use.
         'packages/handover/src/night.ts',
-        'packages/worker/src/try-door.ts',
+        'packages/worker/src/{try-door,try-sign-in}.ts',
       ],
       thresholds: { 100: true },
     },

@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { cp, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -48,6 +49,21 @@ export const Reflex = {
     const folder = join(data, `reflex-${kind}`)
     const files = (await readdir(folder)).filter((file) => /^[\da-f]+\.sqlite$/.test(file))
     return new DatabaseSync(join(folder, String(files)))
+  },
+
+  /** Signs mona in without GitHub, which no test may ask anything, once Reflex has stopped. */
+  signIn: async (data: string, { isLetIn }: { readonly isLetIn: boolean }) => {
+    const [token, ends] = ['a1'.repeat(32), Date.now() + 60_000]
+    const digest = createHash('sha256').update(token).digest('hex')
+    const kept = await Reflex.onlyOneIn(data, 'Accounts')
+    kept
+      .prepare(
+        'INSERT INTO sessions (digest, browser, person, name, ends, until) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(digest, digest, 583231, 'mona', ends, ends)
+    if (isLetIn) kept.exec("INSERT INTO people SELECT id, 583231, 'mona', 0 FROM accounts")
+    kept.close()
+    return { name: '__Host-reflex-session', value: token, secure: true, httpOnly: true }
   },
 
   /** The same Worker as a hosted one, in a folder of its own. */

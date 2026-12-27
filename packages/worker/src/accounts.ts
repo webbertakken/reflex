@@ -1,7 +1,7 @@
 import type { KeyOf } from '@reflex/accounts'
 import type { Person } from '@reflex/sign-in'
 import { DurableObject } from 'cloudflare:workers'
-import { AccountsInside } from './accounts-inside.ts'
+import { AccountsInside, type AccountChange } from './accounts-inside.ts'
 import type { Env } from './env.ts'
 import type { SettingUp } from './setting-up.ts'
 import { sqlOf } from './sql-of.ts'
@@ -32,6 +32,18 @@ export class Accounts extends DurableObject<Env> {
 
   setUp(name: string, how: SettingUp, digests: Readonly<Record<KeyOf, string>>, now: number) {
     return this.#inside.setUp(name, how, digests, now)
+  }
+
+  whole(name: string, now: number) {
+    return this.#inside.whole(name, now)
+  }
+
+  openOwn(name: string, person: Person, now: number) {
+    return this.#inside.openOwn(name, person, now)
+  }
+
+  change(name: string, change: AccountChange, now: number) {
+    return this.#inside.change(name, change, now)
   }
 
   comesIn(token: string, now: number) {

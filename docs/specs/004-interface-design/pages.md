@@ -27,7 +27,8 @@
 - Problems without an error in the last 30 days are in no list, for nothing is left to go by (default).
   Their own page stays, and find leads to it.
 - Deciding one thing opens the next, so all of them can be gone through by key (default).
-- Whoever has no project yet reads how the first one begins, and is led to the page of their account.
+- Whoever has no project yet finds [the page of their account](../014-accounts/accounts.md#its-page) in its place,
+  which says how the first one begins.
 
 ## The page of a problem
 

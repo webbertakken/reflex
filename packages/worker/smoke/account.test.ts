@@ -1,0 +1,76 @@
+import { AxeBuilder } from '@axe-core/playwright'
+import { chromium, type Browser } from 'playwright-core'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { Reflex } from './reflex.ts'
+
+const vocabulary = { users: 'visits', steps: ['pull'] }
+
+let browser: Browser
+
+beforeAll(async () => {
+  const [, opened] = await Promise.all([
+    Reflex.build(),
+    chromium.launch({ args: ['--mute-audio'] }),
+  ])
+  browser = opened
+})
+afterAll(() => browser.close())
+
+// docs/specs/014-accounts/accounts.md
+describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
+  it('opens an account, and has a project in it with a key and a few words', async () => {
+    const [data, folder] = [await Reflex.newFolder(), await Reflex.newFolder()]
+    await Reflex.hostedIn(folder, {
+      REFLEX_GITHUB_ID: 'an app',
+      REFLEX_GITHUB_SECRET: 'a secret',
+      REFLEX_PEOPLE: '583231',
+    })
+    const first = await Reflex.start(data, folder)
+    onTestFinished(first.stop)
+    // The first question makes the tables.
+    await first.ask('POST', '/mona/harbour', { body: {} })
+    await first.stop()
+    const cookie = await Reflex.signIn(data, { isLetIn: false })
+
+    const reflex = await Reflex.start(data, folder)
+    onTestFinished(reflex.stop)
+    const context = await browser.newContext({
+      colorScheme: 'dark',
+      permissions: ['clipboard-read', 'clipboard-write'],
+    })
+    onTestFinished(() => context.close())
+    await context.addCookies([{ ...cookie, url: reflex.address.replace('http:', 'https:') }])
+    const page = await context.newPage()
+    const failsAxe = async () => (await new AxeBuilder({ page }).analyze()).violations
+    const copied = () => page.evaluate(() => navigator.clipboard.readText())
+
+    await page.goto(reflex.address)
+    expect(await failsAxe()).toEqual([])
+    expect(await page.getByRole('textbox').inputValue()).toBe('mona')
+    await page.getByRole('button', { name: 'Open it' }).click()
+    await page.getByRole('heading', { name: 'No project in mona yet.' }).waitFor()
+    expect(new URL(page.url()).pathname).toBe('/mona')
+    expect(await failsAxe()).toEqual([])
+
+    await page.getByRole('button', { name: 'Make it For agents and releases' }).click()
+    const once = page.getByRole('status')
+    await once.getByRole('button', { name: 'Copy' }).click()
+    await once.getByRole('button', { name: 'Copied' }).waitFor()
+    const key = await copied()
+    expect(key).toMatch(/^reflex-makers-[\da-f]{64}$/)
+    expect(await failsAxe()).toEqual([])
+
+    await page.getByRole('button', { name: 'Copy' }).last().click()
+    await expect.poll(copied).toContain(`Its address at Reflex: ${reflex.address}/mona/<name>`)
+
+    const headers = { authorization: `Bearer ${key}` }
+    expect(await reflex.ask('PUT', '/mona/harbour', { body: vocabulary, headers })).toEqual([
+      204,
+      '',
+    ])
+    await page.goto(`${reflex.address}/mona`)
+    await page.getByRole('link', { name: 'harbour' }).click()
+    await page.getByText('No message came yet.').waitFor()
+    expect(reflex.said()).not.toContain(key)
+  })
+})

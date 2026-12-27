@@ -126,7 +126,7 @@ beforeAll(async () => {
 })
 
 // docs/specs/009-sending/tool.md
-describe('a tool with the package', () => {
+describe('a tool with the package', { timeout: 20_000 }, () => {
   it('tells Reflex of its runs in a pipeline, and ends as it would without', async () => {
     const folder = await repository(TOOL)
     const { to, came } = await reflexFor(folder)

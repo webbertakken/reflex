@@ -7,6 +7,7 @@ export const pageFiles: PageFiles = {
     sentences: files.sentences.path,
     mono: files.mono.path,
     script: files.script.path,
+    account: files.account.path,
     wayIn: files.wayIn.path,
   },
   at: (path) => {

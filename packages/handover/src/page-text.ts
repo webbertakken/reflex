@@ -1,3 +1,4 @@
+import type { AccountPage } from './account-page.ts'
 import type { Choice } from './choice.ts'
 import type { FactPage } from './fact-page.ts'
 import type { FindPage } from './find-page.ts'
@@ -89,6 +90,37 @@ export const PageText = {
         ({ project, by, cameBack, threeMonths }) =>
           `| ${[project, ...[by, cameBack, threeMonths].map(text)].join(' | ')} |`,
       ),
+      '',
+    ].join('\n'),
+
+  /** An account, for an agent that has the key of its makers. */
+  ofAccount: ({ says, below, projects, begins, ...page }: AccountPage): string =>
+    [
+      `# ${text(says)}`,
+      '',
+      text(below),
+      '',
+      ...projects.map(({ project, says: last }) => `- ${project}: ${text(last)}`),
+      ...(projects.length === 0 ? [] : ['']),
+      '## To begin a project',
+      '',
+      begins,
+      '',
+      '## Keys',
+      '',
+      ...page.keys.map(({ name, is, says: stands, older }) =>
+        [`- ${name}: ${text(stands)}`, ...(older === null ? [] : [text(older)]), is].join(' '),
+      ),
+      '',
+      '## People',
+      '',
+      ...[...page.people, ...page.expected].map(
+        ({ name, says: since }) => `- ${name}: ${text(since)}`,
+      ),
+      '',
+      '## Who listens',
+      '',
+      [page.listener.address ?? 'Nobody', text(page.listener.says)].join(': '),
       '',
     ].join('\n'),
 

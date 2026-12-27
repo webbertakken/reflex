@@ -43,6 +43,15 @@ describe('what a project is asked for', () => {
   ])('is %j without its own name', (asked, words) => {
     expect(FindPage.within('harbour', asked)).toEqual(words)
   })
+
+  it.each([
+    ['mona/harbour/51', ['51']],
+    ['mona disk', ['disk']],
+    ['mon disk', ['mon', 'disk']],
+    ['harb disk', ['disk']],
+  ])('is %j without its own name and that of its account', (asked, words) => {
+    expect(FindPage.within('mona/harbour', asked)).toEqual(words)
+  })
 })
 
 describe('what was found', () => {

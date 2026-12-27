@@ -28,7 +28,7 @@ export const projectOf = (
   const drawn = tables.map((one) => tableOf(project, one))
   return html`<h1>${Wording.text(says)}</h1>
     <p class="below">
-      ${project}. ${Wording.text(below)}
+      ${Sentence.name(project)}. ${Wording.text(below)}
       ${needs && html`<a href="#${idOf(String(parts[0]?.name))}">${Sentence.plain(needs)}</a>`}
     </p>
     ${chart.length > 0 && months(chart)} ${toDo}
