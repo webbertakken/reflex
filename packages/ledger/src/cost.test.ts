@@ -1,3 +1,4 @@
+import { Day } from '@reflex/counting'
 import { describe, expect, it } from 'vitest'
 import { Ledger } from './ledger.ts'
 import { memory } from './memory.ts'
@@ -10,6 +11,8 @@ const vocabulary = {
   users: 'repositories',
   events: { build: { start: [], end: ['well', 'badly'] } },
   ways: { action: 1000 },
+  steps: ['pull'],
+  platforms: ['ubuntu', 'macos', 'windows'],
 }
 
 /** A project that had so many messages this month, of which chance does not pick the next ones to be counted. */
@@ -17,7 +20,11 @@ const open = (had = 1000) => {
   const sql = memory()
   const ledger = Ledger.open(sql, { atHome: false, chance: () => 0.5 })
   ledger.publish(JSON.stringify(vocabulary), 0)
-  sql.run(`INSERT INTO messages (month, came) VALUES (?, ?)`, 2026 * 12 + 11, had)
+  sql.run(
+    `INSERT INTO messages (kind, day, came) VALUES ('with key', ?, ?)`,
+    Day.of(new Date(TEN)),
+    had,
+  )
   const changed = (): number =>
     sql.run('SELECT total_changes() AS rows').reduce((_, row) => Column.number(row, 'rows'), 0)
 
@@ -70,5 +77,14 @@ describe('what a message costs', () => {
     expect(costOf({ repository }, TEN)).toBe(3)
     expect(costOf({ repository }, TEN)).toBe(1)
     expect(costOf({ repository: { ...repository, folders: [8, 9] } }, TEN)).toBe(3)
+  })
+
+  it('is two rows at most for each of ten things, of which it counts as one message', () => {
+    const costOf = open(100_000)
+    const on = { ubuntu: null, macos: null, windows: null }
+    const errors = Array.from({ length: 100 }, () => ({ step: 'pull', on }))
+
+    // 400 things, so it counts as 40.
+    expect(costOf({ errors }, TEN)).toBeLessThanOrEqual(2 * 400 + 5)
   })
 })

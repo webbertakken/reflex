@@ -14,11 +14,15 @@ const settingsIn = (file: string): Record<string, unknown> => {
 // docs/specs/003-system-architecture/architecture.md, "At home, or hosted"
 describe('the settings of a hosted Reflex', () => {
   const { vars, ...home } = settingsIn('wrangler.jsonc')
-  const { observability, ...hosted } = settingsIn('hosted.jsonc')
+  const { observability, compatibility_flags: flags, ...hosted } = settingsIn('hosted.jsonc')
 
   it('are those of one at home, which alone is told that it is there', () => {
     expect(vars).toEqual({ AT_HOME: 'yes' })
     expect(hosted).toEqual(home)
+  })
+
+  it('have it ask a listener as anybody else would, for anybody can name one', () => {
+    expect(flags).toEqual(['global_fetch_strictly_public'])
   })
 
   it('keep the log of Reflex, and none that holds the address of who sent something', () => {

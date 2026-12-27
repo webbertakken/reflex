@@ -21,12 +21,15 @@ const isAddress = (text: string): boolean => {
   return address?.protocol === 'https:' && `${address.username}${address.password}` === ''
 }
 
+const AFTER = 'has to be a moment, or 0'
+const wholeMoment = v.pipe(v.string(AFTER), v.regex(/^\d{1,15}$/, AFTER), v.transform(Number))
+
 /** What somebody asks of their account, as a form tells it: docs/specs/014-accounts/accounts.md, "Its page". */
 const read = Reader.by(
   v.variant(
     'does',
     [
-      fields({ does: v.literal('key'), of }),
+      fields({ does: v.literal('key'), of, after: wholeMoment }),
       fields({ does: v.literal('end old keys'), of }),
       fields({ does: v.picklist(['let in', 'expect no more']), name: nameAtGitHub }),
       fields({

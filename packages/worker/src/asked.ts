@@ -9,6 +9,15 @@ export type Asked = {
   readonly maker: Maker | null
 }
 
+/**
+ * What somebody sent, or null when it is too much. Whoever sends slowly may have been taken out since
+ * they began, so who they are is asked again once all of it is here.
+ */
+export type SentBy = (
+  asked: Asked,
+  most: number,
+) => Promise<Asked & { readonly words: string | null }>
+
 /** All that whoever asks may reach. What is not in here is not there for them. */
 export const reachedBy = ({ maker }: Asked): readonly Reached[] =>
   Address.reached(maker?.accounts ?? [])

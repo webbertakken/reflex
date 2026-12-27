@@ -43,8 +43,8 @@ export class Accounts extends DurableObject<Env> {
     return this.#inside.openOwn(name, person, now)
   }
 
-  async change(name: string, change: AccountChange, now: number) {
-    const outcome = this.#inside.change(name, change, now)
+  async change(name: string, change: AccountChange, who: number, now: number) {
+    const outcome = this.#inside.change(name, change, who, now)
     await this.#wakeAt(this.#inside.nextToGo())
     return outcome
   }

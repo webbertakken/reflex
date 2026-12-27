@@ -16,7 +16,23 @@ First comes all that needs no setup, then what its makers choose.
    Leave out what changes no decision.
 6. Set up what they chose, one kind after the other, and do the check of each before the next.
 7. Say to their users what is counted, and where they turn it off.
-8. Hand over the vocabulary with `reflex vocabulary <project> <file>`, and only then release the version that speaks it.
+8. Put each [key](#its-keys) where it belongs.
+9. Hand over the vocabulary with `reflex vocabulary <project> <file>`, and only then release the version that speaks it.
+
+## Its keys
+
+- Whoever is in the account finds both on its page, such as `https://reflex.example/mona`, where a key is shown once.
+  A Reflex at home needs none.
+
+| What                         | Who needs it                                   | Where it goes                                  |
+| ---------------------------- | ---------------------------------------------- | ---------------------------------------------- |
+| the address of the project   | whatever tells something                       | into the code, for it is no secret             |
+| the key for agents, releases | the release, and an agent that reads the queue | `REFLEX_KEY` among the secrets of the pipeline |
+| the key for sites            | the small address of a site                    | among the secrets of its host, passed as `key` |
+
+- The command reads `REFLEX_KEY`, and in `REFLEX_URL` the address of Reflex without the project.
+- No key goes into a page, a tool that others install, or a file of the repository.
+- Ask for a key when its step comes, and never write it in an answer.
 
 ## What can be counted
 

@@ -24,8 +24,12 @@ export type AboutTask = number | FactAt
 /** What the door asks of a project. The answer is null for as long as that has no vocabulary. */
 export type ProjectInside = {
   readonly publish: (text: string) => Promise<{ readonly published: true } | Refused>
-  /** Counts a message, of which it takes at most so many a month. */
-  readonly take: (text: string, most: number) => Promise<Counted | Refused | TooMany | null>
+  /** Counts a message, of which it takes at most so many a month: with a key, and as many without one. */
+  readonly take: (
+    text: string,
+    most: number,
+    hasKey: boolean,
+  ) => Promise<Counted | Refused | TooMany | null>
   readonly uses: () => Promise<Uses | null>
   /** All that is kept of it but the source maps, as JSON. */
   readonly asJson: () => Promise<ReadableStream<Uint8Array<ArrayBuffer>> | null>
@@ -33,7 +37,8 @@ export type ProjectInside = {
     version: string,
     file: string,
     blocks: readonly Block[],
-  ) => Promise<{ readonly kept: true } | null>
+    most: number,
+  ) => Promise<{ readonly kept: true } | Refused | TooMany | null>
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>

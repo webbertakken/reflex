@@ -49,7 +49,7 @@ const isSame = async (one: string, other: string): Promise<boolean> => {
 }
 
 /** The key that a program shows. */
-const keyIn = ({ headers }: Request): string | null =>
+export const keyIn = ({ headers }: Request): string | null =>
   /^Bearer (.+)$/.exec(headers.get('authorization') ?? '')?.[1] ?? null
 
 /** Whether a program shows this key. */

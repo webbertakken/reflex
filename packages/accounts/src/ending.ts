@@ -103,7 +103,7 @@ export const Ending = {
 
       /**
        * Forgets the accounts that cannot be taken back any more, once none of their projects is left,
-       * and gives their names.
+       * and gives their names. Those stay taken, for a tool that is out there goes on sending there.
        */
       forgetEnded: (now: number): readonly string[] =>
         sql.whole(() => {
@@ -115,6 +115,7 @@ export const Ending = {
           for (const row of gone) {
             for (const table of ['people', 'expected', 'keys', 'listeners'])
               sql.run(`DELETE FROM ${table} WHERE account = ?`, Column.number(row, 'id'))
+            sql.run(`INSERT INTO gone (name) VALUES (?)`, Column.text(row, 'name'))
           }
           return gone.map((row) => Column.text(row, 'name'))
         }),

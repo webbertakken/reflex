@@ -18,7 +18,10 @@ const knownAs = (address: string): string => {
   return plain.includes(':') ? firstHalf(plain) : plain
 }
 
-/** Counts what comes without a key. Who sends it is told apart by the IP address that it comes from. */
+/**
+ * Counts what comes within a minute, and takes so much of each. Whoever comes without a key is told
+ * apart by the IP address that it comes from, and anybody else by a name.
+ */
 export type Strangers = {
   readonly mostAMinute: number
   /** Counts one more request from there, and says how many seconds it has to wait: 0 when it is taken. */
@@ -29,13 +32,13 @@ export type Strangers = {
 
 export const Strangers = {
   /** All addresses are forgotten when the minute is over. */
-  count: (now: () => number): Strangers => {
+  count: (now: () => number, mostAMinute = MOST_A_MINUTE): Strangers => {
     const { timesOf, timesNow, secondsLeft } = PerMinute.count(now)
 
     return {
-      mostAMinute: MOST_A_MINUTE,
-      waitOf: (address) => (timesOf(knownAs(address)) > MOST_A_MINUTE ? secondsLeft() : 0),
-      isSpent: (address) => timesNow(knownAs(address)) > MOST_A_MINUTE,
+      mostAMinute,
+      waitOf: (address) => (timesOf(knownAs(address)) > mostAMinute ? secondsLeft() : 0),
+      isSpent: (address) => timesNow(knownAs(address)) > mostAMinute,
     }
   },
 } as const

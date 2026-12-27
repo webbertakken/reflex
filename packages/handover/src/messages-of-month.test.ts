@@ -16,7 +16,9 @@ describe('the messages of a month', () => {
     [812_400, 0, 'About 812,000 messages in December.'],
     [1_000_000, 12_310, 'About 1,000,000 messages in December. About 12,300 more were refused.'],
   ])('are told as they are known: %i and %i', (came, refused, says) => {
-    expect(Wording.text(MessagesOfMonth.says({ month, came, refused }, clock))).toBe(says)
+    expect(Wording.text(MessagesOfMonth.says({ month, came, refused, nearest: came }, clock))).toBe(
+      says,
+    )
   })
 
   it.each([
@@ -30,7 +32,8 @@ describe('the messages of a month', () => {
       'mona/harbour told all 1,000,000 messages that it may in December, so the rest is refused.',
     ],
   ])('are worth a word once there are %i', (came, says) => {
-    const told = MessagesOfMonth.nearing('mona/harbour', { month, came, refused: 0 }, most, clock)
+    const messages = { month, came: came + 200_000, refused: 0, nearest: came }
+    const told = MessagesOfMonth.nearing('mona/harbour', messages, most, clock)
 
     expect(told && Wording.text(told)).toBe(says)
   })
@@ -40,7 +43,10 @@ describe('the messages of a month', () => {
     [800_000, 'That is most of what it may tell. After that the rest is refused.'],
     [1_000_000, 'That is all that it may tell, so the rest is refused.'],
   ])('are followed by what comes of it: %i', (came, says) => {
-    const follows = MessagesOfMonth.follows({ month, came, refused: 0 }, most)
+    const follows = MessagesOfMonth.follows(
+      { month, came: came + 200_000, refused: 0, nearest: came },
+      most,
+    )
 
     expect(follows && Wording.text(follows)).toBe(says)
   })

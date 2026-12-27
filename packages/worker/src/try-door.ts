@@ -37,17 +37,14 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
 
   return {
     publish: async (text) => ledger.publish(text, now),
-    take: async (text, most) => ledger.kept()?.take(text, now, most) ?? null,
+    take: async (text, most, hasKey) => ledger.kept()?.take(text, now, most, hasKey) ?? null,
     uses: async () => ledger.kept()?.uses(now) ?? null,
     asJson: async () => {
       const pieces = ledger.kept()?.asJson()
       return pieces === undefined ? null : streamOf(pieces, note)
     },
-    keepMap: async (version, file, blocks) => {
-      const kept = ledger.kept()
-      kept?.keepMap(version, file, blocks, now)
-      return kept && { kept: true }
-    },
+    keepMap: async (version, file, blocks, most) =>
+      ledger.kept()?.keepMap(version, file, blocks, now, most) ?? null,
     logs: async (asked) => ledger.kept()?.logs(asked) ?? null,
     news: async (since) => ledger.kept()?.news(since, now, 4) ?? null,
     fact: async (fact) => ledger.kept()?.fact(fact, now) ?? null,
@@ -120,6 +117,8 @@ export const open = ({
     framedBy,
     strangers: Strangers.count(() => clock.now),
     guessers: Strangers.count(() => clock.now),
+    callers: Strangers.count(() => clock.now, 600),
+    exports: Strangers.count(() => clock.now, 3),
     project: (object) => {
       const known = projects.get(object) ?? { ...projectOn(database(), atHome), ...broken }
       projects.set(object, known)

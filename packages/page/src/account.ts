@@ -81,7 +81,7 @@ const cameOfIn = (at: CameOf['at'], { cameOf }: Where): Html | false => {
     ? html`<p class="wrong" role="alert">Nothing changed: ${cameOf.refused}.</p>`
     : html`<div class="once" role="status">
         <p>${Wording.text(cameOf.says)}</p>
-        ${toCopy(cameOf.secret, 'The secret')}
+        ${cameOf.secret !== null && toCopy(cameOf.secret, 'The secret')}
       </div>`
 }
 
@@ -130,12 +130,12 @@ const keysOf = ({ keys, projects }: AccountPage, where: Where): Html =>
     'Keys',
     html`${cameOfIn('keys', where)}
       <ul>
-        ${keys.map(({ of, name, is, says, isThere, older }) =>
+        ${keys.map(({ of, name, is, says, isThere, older, after }) =>
           row(
             name,
             html`${Sentence.of(says)} ${is} ${older && html`<br />${Sentence.of(older)}`}`,
             html`<div class="acts">
-              ${press(where, { does: 'key', of }, isThere ? 'Make a new one' : 'Make it', {
+              ${press(where, { does: 'key', of, after }, isThere ? 'Make a new one' : 'Make it', {
                 about: name,
                 // Nothing can begin before there is this one.
                 isFirst: !isThere && of === 'makers' && projects.length === 0,

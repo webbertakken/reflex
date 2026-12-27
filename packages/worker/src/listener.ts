@@ -27,8 +27,13 @@ const signatureOf = async (signed: string, secret: Uint8Array<ArrayBuffer>): Pro
   return new Uint8Array(signature).toBase64()
 }
 
+/** How many tasks are told before a project does something else. The rest follows at once. */
+const MOST_AT_ONCE = 20
+
 /** What a project has to tell. */
 export type News = {
+  /** Who hears of it now, and what the project is called to them, or null when nobody does any more. */
+  readonly heard: () => Promise<{ readonly project: string; readonly listener: Listener } | null>
   /** The first task that nobody was told of. */
   readonly next: () => NewTask | undefined
   readonly told: (task: NewTask) => void
@@ -82,14 +87,20 @@ export const Listener = {
 
   /** Tells of all that is new, one after the other, and says when to go on, or null when all is told. */
   tellAll: async (
-    { tell }: Listener,
-    project: string,
-    { next, told }: News,
+    { heard, next, told }: News,
     note: (noted: Noted) => void,
     now: () => number,
   ): Promise<number | null> => {
-    for (let task = next(); task !== undefined; task = next()) {
-      const why = await tell(project, task)
+    for (let nth = 0; next() !== undefined; nth += 1) {
+      if (nth === MOST_AT_ONCE) return now()
+
+      // Somebody may have named another one, or ended the project, while the one before was told.
+      const who = await heard()
+      const task = next()
+      if (who === null || task === undefined) return null
+
+      const { project, listener } = who
+      const why = await listener.tell(project, task)
       if (why !== null) {
         note({ level: 'warn', what: 'whoever listens did not hear of a new task', project, why })
         return again(task, now())

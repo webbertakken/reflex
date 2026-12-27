@@ -10,7 +10,7 @@ const hubot = { number: 480938, name: 'hubot', since: now }
 const month = 2026 * 12 + 11
 const usedBy = (came: number): UsesOf => ({
   project: 'mona/harbour',
-  uses: { lastMessage: now, messages: { month, came, refused: 0 } },
+  uses: { lastMessage: now, messages: { month, came, refused: 0, nearest: came } },
 })
 const harbour = usedBy(402)
 const key = { since: now, olderUntil: null }
@@ -88,9 +88,9 @@ describe('the page of an account', () => {
     })
 
     expect(buttonsIn(page)).toEqual([
-      '/mona does=key of=makers Make a new one For agents and releases',
+      `/mona does=key of=makers after=${now} Make a new one For agents and releases`,
       '/mona does=end old keys of=makers End the older one now For agents and releases',
-      '/mona does=key of=sites Make it For sites',
+      '/mona does=key of=sites after=0 Make it For sites',
       '/mona does=take out number=583231 Leave mona',
       '/mona does=take out number=480938 Take out hubot',
       '/mona does=expect no more name=octocat Take back octocat',
@@ -136,12 +136,16 @@ describe('the page of an account', () => {
   it('shows a secret in its place, and a refusal as well', () => {
     const says = [{ is: 'words', text: 'It is shown this once.' }] as const
     const shown = drawn({ cameOf: { at: 'keys', says, secret: 'reflex-makers-1' } })
+    const known = drawn({ cameOf: { at: 'people', says, secret: null } })
     const refused = drawn({ cameOf: { at: 'people', refused: 'hubot is in it already' } })
 
     expect(shown).toMatch(
       /<h2 id="keys">Keys<\/h2>\s*<div class="once" role="status">\s*<p>It is shown this once\.<\/p>.*reflex-makers-1/s,
     )
     expect(shown).not.toContain('role="alert"')
+    expect(shown).toContain('aria-label="The secret"')
+    expect(known).toMatch(/<h2 id="people">People<\/h2>\s*<div class="once" role="status">/)
+    expect(known).not.toContain('aria-label="The secret"')
     expect(refused).toMatch(
       /<h2 id="people">People<\/h2>\s*<p class="wrong" role="alert">Nothing changed: hubot is in it already\.<\/p>/,
     )

@@ -152,7 +152,7 @@ Since yesterday, 23:10.
   })
 
   it('says days before that a project will have told all that it may', () => {
-    const messages = { month: 2026 * 12 + 11, came: 900, refused: 0 }
+    const messages = { month: 2026 * 12 + 11, came: 900, refused: 0, nearest: 900 }
     const [near, far] = [answer('ferry', {}, { messages }), answer('tram', {})]
     const page = pageOf({ ...near, most: 1000 }, { ...far, most: 1000 }, near)
 

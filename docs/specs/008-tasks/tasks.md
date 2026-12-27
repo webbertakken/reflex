@@ -29,6 +29,7 @@
   That ends when an agent has taken the task, or a person took it back.
 - A task that an agent gave back is not new, so it is not told again (default).
 - Whoever begins to listen hears of all that waits, with the next new task (default).
+- Who listens is asked again before each task, and 20 are told at once: the rest follows right after (default).
 - The address has HTTPS.
 - Only a hosted Reflex tells anybody: at home nothing leaves the machine.
   Whoever is on that machine waits with `reflex list --wait` instead (default).

@@ -17,6 +17,10 @@ const MOST_KEYS = 10
 
 const MOST_PEOPLE = 50
 
+/** How many accounts somebody may open within this time, when they left those before. */
+const MOST_OPENED = 3
+const OPENED_LATELY = 30 * DAY
+
 /** What an account may use: docs/specs/014-accounts/accounts.md, "What it may cost". */
 export type Most = { readonly projects: number; readonly messages: number }
 
@@ -108,6 +112,8 @@ const TABLES = [
     ended INTEGER,
     UNIQUE (account, name)
   )`,
+  // The names of accounts that are gone, for what is out there goes on sending to them.
+  `CREATE TABLE IF NOT EXISTS gone (name TEXT PRIMARY KEY) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS listeners (
     account INTEGER PRIMARY KEY,
     address TEXT NOT NULL,
@@ -305,13 +311,22 @@ export const Accounts = {
         }
       },
 
-      /** Whether somebody is in an account that they opened by themselves, for each opens one. */
-      hasOpened: ({ number }: Someone): boolean =>
-        sql.run(
-          `SELECT 1 FROM accounts JOIN people ON people.account = accounts.id AND number = opened_by
-          WHERE opened_by = ?`,
-          number,
-        ).length > 0,
+      /**
+       * Whether somebody opened all accounts that they may for now: the one that they are in, or so
+       * many lately that leaving each would be a way round every limit.
+       */
+      hasOpened: ({ number }: Someone, now: number): boolean => {
+        const row = onlyRow(
+          sql.run(
+            `SELECT count(number) AS is_in, count(*) FILTER (WHERE opened > ?) AS lately FROM accounts
+            LEFT JOIN people ON people.account = accounts.id AND number = opened_by
+            WHERE opened_by = ?`,
+            now - OPENED_LATELY,
+            number,
+          ),
+        )
+        return Column.number(row, 'is_in') > 0 || Column.number(row, 'lately') >= MOST_OPENED
+      },
 
       /** Opens an account with these people in it, of whom one may have done it by themselves. */
       open: (
@@ -326,8 +341,12 @@ export const Accounts = {
           }
         }
         if (rowOf(name) !== null) return { refused: `somebody has the name ${name} already` }
+        // Whoever runs this Reflex may give it to somebody again, and nobody takes it by themselves.
+        const wasTaken = sql.run(`SELECT 1 FROM gone WHERE name = ?`, name).length > 0
+        if (wasTaken && by !== null) return { refused: `somebody had the name ${name} before` }
 
         sql.whole(() => {
+          sql.run(`DELETE FROM gone WHERE name = ?`, name)
           sql.run(
             `INSERT INTO accounts (name, opened, opened_by, most_projects, most_messages)
             VALUES (?, ?, ?, ?, ?)`,
@@ -408,14 +427,27 @@ export const Accounts = {
         return { out: true }
       },
 
-      /** Keeps the digest of a new key. The one before it opens for one more day, so that nothing stands still. */
+      /**
+       * Keeps the digest of a new key. The one before it opens for one more day, so that nothing
+       * stands still. Whoever names the moment of the last one that they saw makes none when there is
+       * a newer one, as when a browser sends the same form again.
+       */
       keepKey: (
         name: string,
         of: KeyOf,
         digest: string,
         now: number,
+        after?: number,
       ): { readonly kept: true } | Refused => {
         const id = idOf(name)
+        const [last] = sql.run(
+          `SELECT max(made) AS made FROM keys WHERE account = ? AND of = ? GROUP BY of`,
+          id,
+          of,
+        )
+        if (after !== undefined && after !== (last === undefined ? 0 : last['made'])) {
+          return { refused: 'a newer one was made since you loaded this page' }
+        }
         sql.run(`DELETE FROM keys WHERE until <= ?`, now)
         const there = sql.run(`SELECT 1 FROM keys WHERE account = ? AND of = ?`, id, of).length
         if (there >= MOST_KEYS) {

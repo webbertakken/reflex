@@ -89,3 +89,17 @@ export const withMona = async ({
 
   return { ...opened, asked, jar, browse, goToGitHub, signIn, decide }
 }
+
+/** Somebody who is signed in to a hosted Reflex, on the page of mona's account. */
+export const signedIn = async (setting: Parameters<typeof withMona>[0] = {}) => {
+  const reflex = await withMona(setting)
+  await reflex.signIn()
+  reflex.logged.length = 0
+  const does = (fields: Record<string, string>, path = '/mona') =>
+    reflex.browse(path, {
+      method: 'POST',
+      body: new URLSearchParams(fields),
+      headers: { origin: host },
+    })
+  return { ...reflex, does }
+}

@@ -1,16 +1,18 @@
+import { Key } from '@reflex/accounts'
 import { Choice, ForAgent, Wording, type Decided } from '@reflex/handover'
-import { FactAt, type LogQuestion } from '@reflex/ledger'
+import { FactAt, type LogQuestion, type TooMany } from '@reflex/ledger'
 import { Vocabulary } from '@reflex/messages'
 import { styleOfAccount, styleOfProblem, styleWith } from '@reflex/page'
 import { Version } from '@reflex/problems'
 import type { Reading } from '@reflex/reading'
+import { SessionCookie } from '@reflex/sign-in'
 import { PackedSpot, SourceMap } from '@reflex/spots'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
 import { AccountDoor, OPENING } from './account-door.ts'
 import type { AccountsInside } from './accounts-inside.ts'
 import { Address } from './address.ts'
 import { AgentAct } from './agent-act.ts'
-import { reaching, type Asked } from './asked.ts'
+import { reachedBy, reaching, type Asked, type SentBy } from './asked.ts'
 import { boundsOf } from './bounds.ts'
 import { Decision } from './decision.ts'
 import { LogText } from './log-text.ts'
@@ -28,7 +30,7 @@ import {
   wantsHtml,
   whyOf,
 } from './say.ts'
-import { addressOf, shows, WayIn, type Maker, type SignedIn, type SignIn } from './way-in.ts'
+import { addressOf, keyIn, shows, WayIn, type Maker, type SignedIn, type SignIn } from './way-in.ts'
 
 const KILOBYTE = 1024
 
@@ -59,6 +61,10 @@ export type Inside = {
   readonly strangers: Strangers
   /** Counts the keys and the sessions that are shown and are none. */
   readonly guessers: Strangers
+  /** Counts what each key and each session asks, for all of them ask one list. */
+  readonly callers: Strangers
+  /** Counts how often all that is kept of a project is taken along. */
+  readonly exports: Strangers
   /** The origins of the software that may show a page in a frame. */
   readonly framedBy: readonly string[]
   readonly now: () => number
@@ -107,10 +113,11 @@ const isFromElsewhere = (request: Request, url: URL): boolean => {
   return origin !== null && origin !== url.origin
 }
 
-/** Until the first of the next month, in the time of UTC. */
-const secondsLeftInMonth = (now: number): number => {
-  const today = new Date(now)
-  const next = Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1)
+/** Until the next day begins, or the next month, in the time of UTC. */
+const secondsLeftOf = (what: TooMany['tooMany'], now: number): number => {
+  const at = new Date(now)
+  const [year, month, day] = [at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()]
+  const next = what === 'today' ? Date.UTC(year, month, day + 1) : Date.UTC(year, month + 1)
   return Math.ceil((next - now) / 1000)
 }
 
@@ -132,6 +139,8 @@ export const Door = {
     keys,
     strangers,
     guessers,
+    callers,
+    exports,
     framedBy,
     now,
     zone,
@@ -168,27 +177,58 @@ export const Door = {
       keyless,
       note,
     })
+    const sentBy: SentBy = async (asked, most) => {
+      const words = await sentText(asked.request, most)
+      return { ...asked, words, maker: await wayIn.makerOf(asked.request, asked.url) }
+    }
     const accountDoor = AccountDoor.of({
       accounts,
       pages,
       keyless,
+      sentBy,
       bounds,
       files: files.paths,
       now,
       note,
     })
 
+    /** How long whoever shows this key or session has to wait, by what it is known as and never by itself. */
+    const waitOfCaller = async (request: Request): Promise<number> => {
+      const shown = keyIn(request) ?? SessionCookie.read(request.headers.get('cookie'))
+      return shown === null ? 0 : callers.waitOf(await Key.digestOf(shown))
+    }
+    const tooOften = (wait: number): Response => {
+      note({ level: 'warn', what: 'a key or a session asked more than it may in a minute' })
+      return say(429, `This takes ${callers.mostAMinute} requests a minute with a key.`, {
+        'retry-after': `${wait}`,
+      })
+    }
+
+    const tooMany = ({ tooMany: when }: TooMany, name: string): Response => {
+      const what = `a project told more than it may ${when}`
+      note({ level: 'warn', what, project: name })
+      return say(429, `This project told all that it may ${when}.`, {
+        'retry-after': `${secondsLeftOf(when, now())}`,
+      })
+    }
+
     const message = async (
       { account, project: its }: OfProject,
       request: Request,
+      isKnown: boolean,
     ): Promise<Response> => {
       const most = atHome ? MOST_WITH_LOGS : MOST
       const words = await sentText(request, most)
       if (words === null) return tooLong(most, note)
 
       const name = Address.nameOf(account, its)
-      const goesTo = await places.recall(name, async () => accounts.takes(account, its))
-      const outcome = goesTo && (await project(goesTo.object).take(words, goesTo.most))
+      let wait = 0
+      const goesTo = await places.recall(name, async () => {
+        wait = isKnown ? await waitOfCaller(request) : 0
+        return wait > 0 ? null : accounts.takes(account, its)
+      })
+      if (wait > 0) return tooOften(wait)
+      const outcome = goesTo && (await project(goesTo.object).take(words, goesTo.most, isKnown))
       if (outcome === null) {
         note({ level: 'warn', what: 'a message came for a project that is not here' })
         return noProject()
@@ -202,12 +242,7 @@ export const Door = {
         })
         return say(400, outcome.refused)
       }
-      if ('tooMany' in outcome) {
-        note({ level: 'warn', what: 'a project told more than it may in a month', project: name })
-        return say(429, 'This project told all messages that it may in this month.', {
-          'retry-after': `${secondsLeftInMonth(now())}`,
-        })
-      }
+      if ('tooMany' in outcome) return tooMany(outcome, name)
       if (outcome.unmapped !== null) {
         const what = 'no source map tells where an error arose'
         note({ level: 'warn', what, project: name, why: outcome.unmapped })
@@ -220,10 +255,10 @@ export const Door = {
       asked: Asked,
     ): Promise<Response> => {
       if (asked.maker === null) return keyless(asked)
-      if (!asked.maker.accounts.some((one) => one.name === account)) return nothingHere()
 
-      const words = await sentText(asked.request, MOST_OF_A_VOCABULARY)
+      const { words, maker } = await sentBy(asked, MOST_OF_A_VOCABULARY)
       if (words === null) return tooLong(MOST_OF_A_VOCABULARY, note)
+      if (!maker?.accounts.some((one) => one.name === account)) return nothingHere()
 
       // A vocabulary that nobody can read leaves no project behind.
       const reading = Vocabulary.read(words)
@@ -254,14 +289,27 @@ export const Door = {
         )
       }
 
-      const words = await sentText(request, MOST_OF_A_MAP)
-      if (words === null) return tooLong(MOST_OF_A_MAP, note)
+      const sent = await sentBy(asked, MOST_OF_A_MAP)
+      if (sent.words === null) return tooLong(MOST_OF_A_MAP, note)
 
-      const reading = SourceMap.blocks(words)
+      const reading = SourceMap.blocks(sent.words)
       if ('refused' in reading) return say(400, reading.refused)
 
-      const kept = await reach(name, asked)?.keepMap(version, file, reading.read)
-      if (!kept) return noProject()
+      const reached = reachedBy(sent).find((one) => one.name === name)
+      const outcome =
+        reached &&
+        (await project(reached.object).keepMap(version, file, reading.read, reached.most))
+      if (!outcome) return noProject()
+      if ('tooMany' in outcome) return tooMany(outcome, name)
+      if ('refused' in outcome) {
+        note({
+          level: 'warn',
+          what: 'a source map was refused',
+          project: name,
+          why: outcome.refused,
+        })
+        return nothingChanged(outcome)
+      }
 
       note({ level: 'info', what: 'a source map was handed over', project: name })
       return say(204, '')
@@ -284,17 +332,18 @@ export const Door = {
       about: Decided['about'],
       asked: Asked,
     ): Promise<Response> => {
-      const { request, url, maker } = asked
+      const { request, url } = asked
       if (asked.maker === null) return keyless(asked)
 
-      const words = await sentText(request, MOST_OF_A_DECISION)
-      if (words === null) return tooLong(MOST_OF_A_DECISION, note)
+      const sent = await sentBy(asked, MOST_OF_A_DECISION)
+      if (sent.words === null) return tooLong(MOST_OF_A_DECISION, note)
 
-      const question = Decision.read(about, words)
+      const { maker } = sent
+      const question = Decision.read(about, sent.words)
       if ('refused' in question) return say(400, question.refused)
 
       const decided = question.read
-      const outcome = await reach(name, asked)?.decide(decided)
+      const outcome = await reach(name, sent)?.decide(decided)
       if (!outcome) return noProject()
 
       const what = `a person decided: ${decided.does}`
@@ -316,13 +365,13 @@ export const Door = {
 
       const about = aboutTask(within)
       if (about === null) return nothingHere()
-      const words = await sentText(asked.request, MOST_OF_AN_ACT)
-      if (words === null) return tooLong(MOST_OF_AN_ACT, note)
+      const sent = await sentBy(asked, MOST_OF_AN_ACT)
+      if (sent.words === null) return tooLong(MOST_OF_AN_ACT, note)
 
-      const reading = AgentAct.read(words)
+      const reading = AgentAct.read(sent.words)
       if ('refused' in reading) return say(400, reading.refused)
 
-      const outcome = await reach(name, asked)?.act(about, reading.read)
+      const outcome = await reach(name, sent)?.act(about, reading.read)
       if (!outcome) return noProject()
 
       const what = `an agent said: ${reading.read.does}`
@@ -348,7 +397,14 @@ export const Door = {
     const asJson = async (name: string, asked: Asked): Promise<Response> => {
       const { maker } = asked
       if (maker === null) return keyless(asked)
-      const kept = await reach(name, asked)?.asJson()
+      const inside = reach(name, asked)
+      if (inside === null) return noProject()
+      const wait = exports.waitOf(name)
+      if (wait > 0) {
+        const says = `All that is kept is given ${exports.mostAMinute} times a minute.`
+        return say(429, says, { 'retry-after': `${wait}` })
+      }
+      const kept = await inside.asJson()
       if (!kept) return noProject()
 
       const by = maker.by === 'person' && { who: maker.person.number }
@@ -460,11 +516,15 @@ export const Door = {
         return say(421, 'This Reflex is at home, and answers there alone.')
       }
       const address = Address.read(url.pathname, atHome)
+      const isMessage = request.method === 'POST' && address?.project && address.within === null
+      const wait = atHome || isMessage ? 0 : await waitOfCaller(request)
+      if (wait > 0) return tooOften(wait)
+
       const coming = await comingFor(request, url, address)
       const refused = refusal(request, url, coming.isKnown)
       if (refused !== null) return refused
 
-      if (coming.is === 'message') return message(coming.of, request)
+      if (coming.is === 'message') return message(coming.of, request, coming.isKnown)
       if (coming.is === 'question') return question(coming.asked, address)
       return coming.isKnown
         ? accountDoor.setUp(coming.account, request)
