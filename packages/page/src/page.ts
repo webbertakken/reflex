@@ -289,6 +289,8 @@ export const PageHtml = {
       {
         title: `${Wording.text(thing.says)} ${thing.product} ${thing.number}. Reflex`,
         asText: `${itsAddress}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
+        whose: html`<a href="/${thing.product}">${thing.product}</a>
+          <span class="id">${thing.number}</span>`,
         main: problemOf(page, (why) => whyOf(why, false)),
       },
       setting,

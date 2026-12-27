@@ -64,14 +64,21 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 - After five that held, the page asks whether the next may go without a person: [trust](../008-tasks/tasks.md#trust).
 - It holds when nothing went by itself that was not proven five times and allowed once.
 
-## 8. Reflex speaks from counts
+## 8. A state is recognised before it is read
+
+- What a problem asks is one word on a colour, with a shape of its own: [the state](parts.md#the-state).
+- Size follows rank: the state and the count are huge, what broke is large, and the rest is small.
+- An icon means the same wherever it stands, and has its word beside it.
+- It holds when the state is still told at a third of the size.
+
+## 9. Reflex speaks from counts
 
 - Its own sentences are made from counts by a rule; no model writes them.
 - They are the same in the page, in its text and aloud, for they are made once.
 - There is no chat box, for there is no agent in Reflex to talk to.
 - What a person or an agent said is quoted, with who said it and when.
 
-## 9. Silence is health
+## 10. Silence is health
 
 - An empty page says that nothing needs anybody, and when the last message came.
   So it cannot be taken for a page that broke.
@@ -80,7 +87,7 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 - Every colour has a shape and a word beside it.
 - It holds when a page without anything to do has no orange on it.
 
-## 10. Strangers write the errors
+## 11. Strangers write the errors
 
 - Anybody can send Reflex an error, so what a stranger can choose is a blank: for the person, and for the agent.
 - Made-up error reports have made a coding agent run an attacker's code elsewhere:

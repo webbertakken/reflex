@@ -43,10 +43,13 @@ A part is designed when each of these is answered, or left out because it does n
 | hollow, did not come  | `#c9d6d8` | `#3c5054` | the edge of a dot                                     |
 | hollow, still to come | `#6d868f` | `#728a92` | the edge of a dot after now                           |
 | edge of a choice      | `#63808b` | `#6b838b` | a button that is not filled                           |
+| calm                  | `#22363e` | `#d3dfe1` | the ground of a state that needs nobody               |
 
 - Text has a contrast of 4.5 at least, and a shape 3, on each ground it stands on; a test works them out.
 - The light motif follows the system, by the same names and the same test (default).
 - Paper gets the light one (default).
+- **You** and **good** are the ground of a [state](#the-state) as well, where that is what the colour means.
+  What stands on them has one colour, which a test works out in the same way.
 - Whatever colour says, a shape and a word say too.
 
 ### Type
@@ -89,6 +92,53 @@ A part is designed when each of these is answered, or left out because it does n
   `only counted`.
   What stands under Decide needs a person, so it has none.
 - **Never**: a mark without words, or a colour that is not also a shape.
+
+## The state
+
+- **Tells**: where a problem stands, before anything is read. It serves saying go, and judging.
+- **Words**: one or two, as large as there is room for: at least four times the running text on a wide screen.
+
+| Word       | When                                              | Ground | Shape                               |
+| ---------- | ------------------------------------------------- | ------ | ----------------------------------- |
+| Repair it? | it waits for the go of a person                   | you    | a dotted ring, with a sign to go    |
+| Answer it? | its agent asks something                          | you    | a dotted ring, with a question mark |
+| Came back  | its repair did not hold                           | you    | a dotted ring, with an arrow back   |
+| Waiting    | it is on the queue                                | calm   | a ring, with an hourglass           |
+| In repair  | an agent has it                                   | calm   | a ring, with a spanner              |
+| Repaired   | an agent said so, and its version did not run yet | calm   | a ring, with a tick                 |
+| Proving    | runs of the repair are being counted              | calm   | a ring that fills by thirds         |
+| Solved     | the repair is proven                              | good   | a solid disc, with a tick           |
+| Counted    | a person chose to only count it                   | calm   | a solid disc, with a tally          |
+| User error | it is an error of its user                        | calm   | a solid disc, with a person         |
+
+- **Looks**: the whole top of the page in the colour of the ground, and the shape of the [mark](#the-mark) drawn large.
+  Under the word stands what broke, then what an agent said, what happens without this person, and the choices.
+- **States**: it changes with the fact, never by itself: an open page counts that as [new](#the-bar).
+- **Aloud**: the word, before the heading. The shape is silent.
+- **Text**: the mark, such as `needs a person`.
+- **Never**: orange for what needs nobody, or a word that says more than is known: what an agent said is not solved.
+
+## Whether it grows
+
+- **Tells**: whether errors come faster than before. It serves saying go.
+- **Words**: a verdict, and the counts that it is made of: "Getting worse", "36 since 03:00, 22 in the 6 hours before".
+
+| Verdict            | When                                                                   |
+| ------------------ | ---------------------------------------------------------------------- |
+| Getting worse      | the last 6 hours had more than the 6 before, beyond chance             |
+| Getting better     | they had fewer, beyond chance                                          |
+| It stopped         | they had none, and the 6 before at least five, or the repair is proven |
+| About the same     | chance explains the difference                                         |
+| Too few to compare | both together had fewer than five                                      |
+| None lately        | both had none                                                          |
+
+- Beyond chance is what equal hours would bring in one of twenty cases at most (default).
+- The running hour counts for as much of it as is over.
+- **Looks**: an arrow or a line before it. Only what gets worse is red, and only what is proven is green.
+- Beside it stands in how many runs it comes: "About 1 in 60 runs", of the versions that have it.
+  From a hundred on that is rounded to two figures.
+- **Text**: `trend` and `often`, each with its counts.
+- **Never**: a verdict without its counts.
 
 ## The dots
 
@@ -140,6 +190,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Words**: a verb and its object, such as "Let an agent repair it"; the consequence stands beside it.
 - **Looks**: 44 px high at least. The first is filled with orange, the others have an edge.
   One filled button in each thing that is open.
+  On the ground of a [state](#the-state) it is filled with the ink of that ground.
 - **States**: pressed, it answers within 100 ms by what it did: "On the queue, first in line".
   Refused, it says why, in the same place.
 - **Hands**: `1` to `3`, or a press. At most three buttons.

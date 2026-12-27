@@ -1,111 +1,182 @@
-import { Wording, type ProblemPage, type Thing } from '@reflex/handover'
-import { formsOf, markedOf } from './choices.ts'
+import { Wording, type ProblemPage, type Thing, type Trend } from '@reflex/handover'
 import { dots } from './dots.ts'
+import { faceOf, hasFace } from './faces.ts'
 import { html, type Html } from './html.ts'
-import { markOf } from './mark.ts'
+import { iconOf, type Icon } from './icons.ts'
 import { Sentence, toTheLetter, withBlanks } from './sentence.ts'
+import { stateOf } from './state.ts'
 import { storyOf } from './story.ts'
-import { section, table } from './table.ts'
+import { shareOf, table, type Row } from './table.ts'
 
-/** What it is, where it stands, and what can be done. */
-const headOf = ({ thing, where }: ProblemPage): Html => {
-  const { product, number, mark, says, stands, words, counted, chart, said, withoutYou } = thing
-  const address = `/${product}/${number}`
-  const choices = thing.choices?.filter(({ asks }) => asks !== null) ?? []
-  const first = mark === 'needs a person' || mark === 'failed' ? 'first' : ''
-  return html`<h1>${markOf(mark)}${Sentence.plain(says)}</h1>
-    <p class="below">
-      ${product} <span class="id">${number}</span>. ${Sentence.of(stands, address)}
-    </p>
-    ${said && markedOf(said)}
-    <div class="about">
-      <div>
-        ${words !== undefined && html`<p class="words">${withBlanks(words)}</p>`}
-        <p class="quiet">${Sentence.of(counted, address)} ${Sentence.plain(where)}</p>
-        ${
-          withoutYou &&
-          html`<p class="quiet"><b>Without you:</b> ${Sentence.of(withoutYou, address)}</p>`
-        }
-        ${choices.length > 0 && formsOf(choices, { to: address, first, next: '' })}
-      </div>
-      ${chart && html`<div class="chart">${dots(chart, 'large', chart.from + 86_400_000)}</div>`}
-    </div>`
+const DAY = 86_400_000
+
+const TRENDS: Readonly<Record<Trend['goes'], Icon>> = {
+  worse: 'worse',
+  better: 'better',
+  stopped: 'tick',
+  same: 'same',
+  unclear: 'few',
+  quiet: 'few',
+}
+
+/** The number at the head of a sentence stands large, and the rest of that sentence under it. */
+const countOf = (counted: Wording, address: string): Html => {
+  const large = counted.slice(0, 1).map((part) => ({ ...part, text: part.text.replace(/ .*/, '') }))
+  const small = counted.map((part, nth) =>
+    nth === 0 ? { is: 'words' as const, text: part.text.replace(/^\S+/, '') } : part,
+  )
+  return html`<p class="many${Wording.text(large).length > 5 && ' long'}">
+    ${Sentence.of(large, address)}
+    <span>${Sentence.of(small, address)}</span>
+  </p>`
+}
+
+/** How bad it is, and whether it grows. */
+const howBadOf = ({ thing, state, trend, inRuns }: ProblemPage): Html => {
+  const { product, number, counted, chart } = thing
+  const isProven = state === 'proven'
+  const colour = trend.goes === 'worse' ? 'bad' : isProven && trend.goes === 'stopped' && 'good'
+  return html`<div class="how-bad${isProven && ' over'}">
+    ${countOf(counted, `/${product}/${number}`)}
+    ${chart && html`<div class="chart">${dots(chart, 'large', chart.from + DAY)}</div>`}
+    <div class="pace">
+      <p>
+        <b class="${colour}">${iconOf(TRENDS[trend.goes])}${trend.says}</b>
+        <span>${trend.how}</span>
+      </p>
+      ${
+        inRuns &&
+        html`<p>
+          <b>${inRuns.says}</b>
+          <span>${inRuns.how}</span>
+        </p>`
+      }
+    </div>
+  </div>`
+}
+
+/** A part of the page, and the way to it. */
+type Told = {
+  readonly id: string
+  readonly icon: Icon
+  /** What its way on is called, where there is room for a word or two. */
+  readonly short: string
+  readonly name: string
+  readonly within: Html
+}
+
+const moreOf = (more: Wording | null): Html | null =>
+  more && html`<p class="more">${Wording.text(more)}</p>`
+
+const ranOf = ({ place, where, platforms }: ProblemPage): Told => {
+  const isKnown = platforms.some(({ platform }) => hasFace(platform))
+  const rows = platforms.map(({ platform, version, errors, share }) => ({
+    name: html`${isKnown && faceOf(platform)}${platform}
+    ${version !== null && html`<span class="faint">${version}</span>`}`,
+    cells: [shareOf(errors, share)],
+  }))
+  return {
+    id: 'ran',
+    icon: place,
+    short: 'Where',
+    name: 'Where it ran',
+    within: html`<p class="quiet">${Sentence.plain(where)}</p>
+      ${rows.length > 0 && table(['Platform', 'Errors'], rows)}`,
+  }
+}
+
+const versionsOf = ({ versions, moreVersions }: ProblemPage): Told => {
+  const rows = versions.map(({ name, cameOut, runs, errors, share }): Row => ({
+    name: html`<code>${name}</code>`,
+    cells: [cameOut, runs, shareOf(errors, share)],
+  }))
+  return {
+    id: 'versions',
+    icon: 'versions',
+    short: 'Versions',
+    name: 'In which versions',
+    within: html`${table(['Version', 'Came out', 'Runs', 'Errors'], rows)}${moreOf(moreVersions)}`,
+  }
+}
+
+const codeOf = ({ spots }: ProblemPage): Told => ({
+  id: 'code',
+  icon: 'code',
+  short: 'Code',
+  name: 'Where in the code',
+  within: table(
+    ['Line', 'Version', 'Errors'],
+    spots.map(({ name, version, errors }) => ({
+      name: toTheLetter(name),
+      cells: [html`<code>${version}</code>`, errors],
+    })),
+  ),
+})
+
+const pagesOf = ({ pages, morePages }: ProblemPage): Told => ({
+  id: 'pages',
+  icon: 'pages',
+  short: 'Pages',
+  name: 'On which pages',
+  within: html`${table(
+    ['Page', 'Errors'],
+    pages.map(({ name, errors }) => ({ name: toTheLetter(name), cells: [errors] })),
+  )}${moreOf(morePages)}`,
+})
+
+/** All that is known besides, of which a part with nothing in it is not there. */
+const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[] => {
+  const { thing, spots, pages, whys, done } = page
+  return [
+    ranOf(page),
+    versionsOf(page),
+    ...(thing.words === undefined
+      ? []
+      : [
+          {
+            id: 'words',
+            icon: 'words',
+            short: 'Words',
+            name: 'What the error said',
+            within: html`<p class="words">${withBlanks(thing.words)}</p>`,
+          } as const,
+        ]),
+    ...(spots.length === 0 ? [] : [codeOf(page)]),
+    ...(pages.length === 0 ? [] : [pagesOf(page)]),
+    ...(whys.length === 0
+      ? []
+      : [
+          {
+            id: 'asked',
+            icon: 'question',
+            short: 'Asked',
+            name: 'What was asked',
+            within: html`<ul>
+              ${whys.map(rowOf)}
+            </ul>`,
+          } as const,
+        ]),
+    { id: 'done', icon: 'done', short: 'Done', name: 'What was done', within: storyOf(done) },
+  ]
 }
 
 /** A problem on a page of its own: docs/specs/004-interface-design/pages.md, "The page of a problem". */
 export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html => {
-  const { done, whys, versions, moreVersions, platforms, spots, pages, morePages } = page
-  return html`<article class="problem">
-    ${headOf(page)}
-    <div class="side">
-      <div>
-        ${section('done', 'What was done', storyOf(done))}
-        ${
-          whys.length > 0 &&
-          section(
-            'asked',
-            'What was asked',
-            html`<ul>
-              ${whys.map(rowOf)}
-            </ul>`,
-          )
-        }
-      </div>
-      <div>
-        ${
-          spots.length > 0 &&
-          section(
-            'spots',
-            'Where in the code',
-            table(
-              ['Line', 'Version', 'Errors'],
-              spots.map(({ name, version, errors }) => ({
-                name: toTheLetter(name),
-                cells: [html`<code>${version}</code>`, errors],
-              })),
-            ),
-          )
-        }
-        ${
-          pages.length > 0 &&
-          section(
-            'pages',
-            'On which pages',
-            html`${table(
-              ['Page', 'Errors'],
-              pages.map(({ name, errors }) => ({
-                name: toTheLetter(name),
-                cells: [errors],
-              })),
-            )}${morePages && html`<p class="more">${Wording.text(morePages)}</p>`}`,
-          )
-        }
-        ${section(
-          'versions',
-          'Where it came',
-          html`${table(
-            ['Version', 'Came out', 'Runs', 'Errors'],
-            versions.map(({ name, cameOut, runs, errors }) => ({
-              name: html`<code>${name}</code>`,
-              cells: [cameOut, runs, errors],
-            })),
-          )}${moreVersions && html`<p class="more">${Wording.text(moreVersions)}</p>`}`,
-        )}
-        ${
-          platforms.length > 0 &&
-          section(
-            'platforms',
-            'What it ran on',
-            table(
-              ['Platform', 'Errors'],
-              platforms.map(({ name, errors }) => ({
-                name: html`<code>${name}</code>`,
-                cells: [errors],
-              })),
-            ),
-          )
-        }
-      </div>
+  const parts = partsOf(page, rowOf)
+  return html`<article class="problem" data-state="${page.state}">
+    ${stateOf(page)}
+    <div class="told">
+      ${howBadOf(page)}
+      <nav class="ways" aria-label="More about it">
+        ${parts.map(({ id, icon, short }) => html`<a href="#${id}">${iconOf(icon)}${short}</a>`)}
+      </nav>
+      ${parts.map(
+        ({ id, icon, name, within }) =>
+          html`<section aria-labelledby="${id}">
+            <h2 id="${id}">${iconOf(icon)}${name}</h2>
+            ${within}
+          </section>`,
+      )}
     </div>
   </article>`
 }

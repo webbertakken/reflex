@@ -87,6 +87,8 @@ describe('the page of a problem', () => {
 - lately: In the last 24 hours 103 errors came, and about 9 that were expected did not.
 - without you: It waits, and about 34 more errors come an hour.
 - choices: repair | only count | later
+- trend: Getting worse, 103 since 03:00, none in the 6 hours before
+- often: About 1 in 5 runs of the versions that have it
 
 ## Where in the code
 
@@ -118,14 +120,14 @@ describe('the page of a problem', () => {
   - stands: It waits for an agent.
   - choices: undo
 
-## Where it came
+## In which versions
 
 | Version | Came out | Runs | Errors |
 | --- | --- | --- | --- |
 | 1.0.5 | yesterday, 23:10 | 9 | 0 |
 | 1.0.4 | yesterday, 23:10 | 900 | 188 |
 
-## What it ran on
+## Where it ran
 
 - ubuntu 24.04: 1,180
 - docker: 8
@@ -137,7 +139,7 @@ describe('the page of a problem', () => {
 
     expect(text).not.toContain('## By the hour')
     expect(text).not.toContain('## What was asked')
-    expect(text).not.toContain('## What it ran on')
+    expect(text).not.toContain('## Where it ran')
     expect(text).not.toContain('## Where in the code')
     expect(text).not.toContain('## On which pages')
   })

@@ -54,6 +54,9 @@ export type Thing = {
   readonly choices?: readonly Choice[]
 }
 
+/** All that a problem is, of which it is always told what was counted. */
+export type WholeThing = Thing & Required<Pick<Thing, 'counted'>>
+
 /** A problem, as its product tells of it. */
 export type Found = { readonly product: string; readonly problem: ProblemInNews }
 
@@ -210,7 +213,7 @@ export const Thing = {
   },
 
   /** All that a problem is and asks, wherever it stands. */
-  whole: (found: Found, clock: Clock): Thing => {
+  whole: (found: Found, clock: Clock): WholeThing => {
     const { standing, sentence, task, rate } = found.problem
     const thing = {
       ...problemIn(found, clock),
@@ -229,9 +232,11 @@ export const Thing = {
       }
     }
     if (standing.state === 'back') return { ...thing, ...Thing.toCheck(found, clock) }
-    if (standing.state === 'new' || (task && InHand.asking(task, clock))) {
-      const stands = standing.state === 'new' ? Handover.needsYou : Handover.inHand(task, clock)
-      return { ...thing, stands, ...Thing.toDecide(found, clock) }
+    if (standing.state === 'new') {
+      return { ...thing, stands: Handover.needsYou, ...Thing.toDecide(found, clock) }
+    }
+    if (task && InHand.isAsking(task)) {
+      return { ...thing, stands: Handover.inHand(task, clock), ...Thing.toDecide(found, clock) }
     }
     return { ...thing, ...Thing.toLookAt(found, clock) }
   },

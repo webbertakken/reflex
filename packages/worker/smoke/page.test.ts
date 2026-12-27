@@ -279,6 +279,20 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     expect(faults).toEqual([])
   })
 
+  it('says that within the chart on the page of a problem as well', async () => {
+    const { page } = await open()
+    await page.goto(new URL('/harbour/1', page.url()).href)
+    await page.getByRole('group', { name: 'Errors by the hour.' }).focus()
+    await page.keyboard.press('ArrowLeft')
+
+    const [chart, hour] = await Promise.all(
+      ['.chart', '.hour'].map((selector) => page.locator(selector).first().boundingBox()),
+    )
+    if (!chart || !hour) throw new Error('the chart says nothing')
+    expect(hour.x).toBeGreaterThanOrEqual(chart.x)
+    expect(hour.y).toBeGreaterThanOrEqual(chart.y)
+  })
+
   it('counts what is new, and changes nothing until that is pressed', async () => {
     const { page, meets } = await open()
     await meets('publish')
@@ -289,6 +303,21 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     expect(await headline(page)).toBe('Three things need you.')
     await news.click()
     await page.getByRole('heading', { name: 'Four things need you.' }).waitFor()
+  })
+
+  it('counts it as new when a problem comes to stand elsewhere while its page is open', async () => {
+    const { page } = await open()
+    await page.goto(new URL('/harbour/1', page.url()).href)
+    // Somebody else decides, so this page is not told.
+    const { status } = await page.request
+      .post(page.url(), { form: { does: 'repair' } })
+      .then((answer) => ({ status: answer.status() }))
+    expect(status).toBeLessThan(400)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+    await page.getByRole('button', { name: '1 new' }).click()
+    await page.getByText('Waiting', { exact: true }).waitFor()
+    expect(await page.getByText('Repair it?').count()).toBe(0)
   })
 
   it('tells the time of the reader, also of one far from the server', async () => {

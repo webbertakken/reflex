@@ -1,4 +1,5 @@
 import { Palette } from './palette.ts'
+import { PROBLEM_STYLE } from './problem-style.ts'
 
 type Motif = (typeof Palette)[keyof typeof Palette]
 
@@ -18,7 +19,7 @@ const inOneLine = (style: string): string =>
     .replaceAll(';}', '}')
     .trim()
 
-/** All that the page looks like: docs/specs/004-interface-design/parts.md. */
+/** All that every page looks like: docs/specs/004-interface-design/parts.md. */
 export const styleWith = ({ sentences, mono }: Faces): string =>
   inOneLine(`
 @font-face { font-family: Figtree; font-weight: 300 900; font-display: optional; src: url(${sentences}) format("woff2") }
@@ -72,11 +73,6 @@ h3 { font-size: 23px; font-weight: 600; line-height: 1.28; letter-spacing: -.012
 .row h3 a:not(.fact) { display: inline-block; padding: 2px 0 }
 .row h3 a:not(.fact):hover, a.id:hover { text-decoration: underline 1.5px; text-underline-offset: 4px; text-decoration-color: var(--faint) }
 .more-of { color: var(--quiet); text-decoration: underline; text-underline-offset: 5px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px }
-h1 .mark { width: 24px; height: 24px; margin-right: 14px }
-.problem > .said { margin-top: 10px }
-.about { display: grid; grid-template-columns: minmax(0, 1fr) 580px; gap: 0 64px; margin-top: 18px }
-.about > div { display: grid; gap: 8px; align-content: start }
-.about .chart { min-height: 166px }
 .story { list-style: none }
 .story li { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 14px; border-top: 1px solid var(--line); padding: 9px 0; overflow-wrap: anywhere }
 .story q { white-space: pre-line }
@@ -189,7 +185,7 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 .dots line { stroke: var(--ink); stroke-width: 1.8 } .unit { fill: var(--bad) }
 
 @media (max-width: 1180px) {
-  .side, .about { grid-template-columns: minmax(0, 1fr); row-gap: 12px }
+  .side { grid-template-columns: minmax(0, 1fr); row-gap: 12px }
   .thing summary, .thing .body { grid-template-columns: 120px minmax(0, 1fr) 300px; column-gap: 24px }
   .body > .chart { width: 300px }
   .large { --dot: 6.4px; --hole: 3.8px } .small { --dot: 6.4px; --hole: 3.8px }
@@ -220,3 +216,6 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 @media (prefers-reduced-motion: no-preference) {
   .sheet { transition: opacity .15s, translate .15s } @starting-style { .sheet:popover-open { opacity: 0; translate: 0 6px } }
 }`)
+
+/** What the page of a problem looks like besides, which no other page has to bring. */
+export const styleOfProblem = inOneLine(PROBLEM_STYLE)

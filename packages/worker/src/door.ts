@@ -26,7 +26,7 @@ import {
   type Queue,
   type Refused,
 } from '@reflex/ledger'
-import { PageHtml, styleWith, type Setting } from '@reflex/page'
+import { PageHtml, styleOfProblem, styleWith, type Setting } from '@reflex/page'
 import { Version } from '@reflex/problems'
 import type { Reading } from '@reflex/reading'
 import { PackedSpot, SourceMap, type Block } from '@reflex/spots'
@@ -144,10 +144,14 @@ const digestOf = async (text: string): Promise<string> => {
 }
 
 /** What the page may do: ask this Reflex alone, show no script or style but its own, and stand in these frames. */
-const boundsOf = async (style: string, framedBy: readonly string[]): Promise<string> =>
-  [
+const boundsOf = async (
+  styles: readonly string[],
+  framedBy: readonly string[],
+): Promise<string> => {
+  const digests = await Promise.all(styles.map(digestOf))
+  return [
     "default-src 'none'",
-    `style-src 'sha256-${await digestOf(style)}'`,
+    `style-src ${digests.map((digest) => `'sha256-${digest}'`).join(' ')}`,
     "script-src 'self'",
     "font-src 'self'",
     "connect-src 'self'",
@@ -156,6 +160,7 @@ const boundsOf = async (style: string, framedBy: readonly string[]): Promise<str
     "base-uri 'none'",
     `frame-ancestors ${framedBy.length === 0 ? "'none'" : framedBy.join(' ')}`,
   ].join('; ')
+}
 
 /** What a page says, in each of the two ways to write it down. */
 type Written = { readonly text: () => string; readonly html: (setting: Setting) => string }
@@ -213,7 +218,7 @@ export const Door = {
     files,
     note,
   }: Inside) => {
-    const bounds = boundsOf(styleWith(files.paths), framedBy)
+    const bounds = boundsOf([styleWith(files.paths), styleOfProblem], framedBy)
 
     const listed = async (name: string): Promise<ProductInside | null> =>
       (await isListed(name)) ? product(name) : null

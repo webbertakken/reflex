@@ -11,6 +11,9 @@ const THIRDS: Readonly<Record<string, Html | null>> = {
   'proving 2 of 3': html`<path d="M8 8V1.4A6.6 6.6 0 1 1 2.3 11.3Z" />`,
 }
 
+/** How far a repair is proven, or nothing when that has only begun. */
+export const thirdsOf = (mark: Mark): Html | null | undefined => THIRDS[mark]
+
 const INSIDE: Readonly<Record<string, Html | null>> = {
   ...THIRDS,
   proven: FULL,

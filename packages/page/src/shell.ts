@@ -1,7 +1,7 @@
 import { Fact } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { howOf } from './sentence.ts'
-import { styleWith, type Faces } from './style.ts'
+import { styleOfProblem, styleWith, type Faces } from './style.ts'
 
 /** What a page asks for by itself. */
 export type Files = Faces & {
@@ -38,6 +38,8 @@ type Page = {
   /** Where the same is told as an agent reads it. */
   readonly asText: string
   readonly bar?: Html
+  /** Which problem it is about, beside the way home: it has a look of its own. */
+  readonly whose?: Html
   readonly main: Html
 }
 
@@ -55,6 +57,13 @@ const headOf = (title: string, files: Faces): Html =>
 
 const HOME = html`<a class="logo" href="/">${LOGO}Reflex</a>`
 
+const homeOf = (whose: Html | undefined): Html =>
+  whose === undefined
+    ? HOME
+    : html`<div class="whose">
+        <a class="logo" href="/" aria-label="Reflex">${LOGO}</a>${whose}
+      </div>`
+
 /** Around a page that tells nothing yet, for whoever is not let in. */
 export const bareShell = (title: string, main: Html, files: Faces, script?: string): string =>
   html`<!doctype html>
@@ -71,26 +80,26 @@ export const bareShell = (title: string, main: Html, files: Faces, script?: stri
 
 /** What every page has around what it tells. */
 export const shell = (
-  { title, asText, bar, main }: Page,
+  { title, asText, bar, whose, main }: Page,
   { files, zone, signedInAs }: Setting,
 ): string =>
   html`<!doctype html>
     <html lang="en-GB" data-zone="${zone}">
       <head>
-        ${headOf(title, files)}
+        ${headOf(title, files)}${whose && html`<style>${{ html: styleOfProblem }}</style>`}
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
         <script type="module" src="${files.script}"></script>
       </head>
       <body>
         <header class="top">
-          ${HOME}
+          ${homeOf(whose)}
           <nav aria-label="This page">
             ${bar}
             <a class="bar" id="to-find" href="/?find=" aria-label="Find"
               >${GLASS}<span class="wide">Find <kbd>/</kbd></span></a
             >
             <a class="bar${bar && ' wide'}" id="as-text" href="${asText}"
-              >As an agent reads it <kbd>T</kbd></a
+              >${whose ? 'As text' : 'As an agent reads it'} <kbd>T</kbd></a
             >
           </nav>
         </header>

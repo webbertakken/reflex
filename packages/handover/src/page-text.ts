@@ -153,6 +153,8 @@ export const PageText = {
       `- problem: ${thing.product}/${thing.number}, ${thing.mark}`,
       `- where: ${text(where)}`,
       ...about.map((one) => one.trimStart()),
+      `- trend: ${page.trend.says}, ${page.trend.how}`,
+      ...(page.inRuns === null ? [] : [`- often: ${page.inRuns.says} ${page.inRuns.how}`]),
       '',
       ...section(
         'Where in the code',
@@ -168,7 +170,7 @@ export const PageText = {
       ),
       ...storyIn(done),
       ...section('What was asked', whys.flatMap(thingIn)),
-      ...section('Where it came', [
+      ...section('In which versions', [
         '| Version | Came out | Runs | Errors |',
         '| --- | --- | --- | --- |',
         ...page.versions.map(
@@ -177,8 +179,11 @@ export const PageText = {
         ...(page.moreVersions === null ? [] : ['', text(page.moreVersions)]),
       ]),
       ...section(
-        'What it ran on',
-        page.platforms.map(({ name, errors }) => `- ${name}: ${errors}`),
+        'Where it ran',
+        page.platforms.map(
+          ({ platform, version, errors }) =>
+            `- ${version === null ? platform : `${platform} ${version}`}: ${errors}`,
+        ),
       ),
     ].join('\n')
   },

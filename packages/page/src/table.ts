@@ -2,6 +2,18 @@ import { html, type Html } from './html.ts'
 
 export type Row = { readonly name: Html | string; readonly cells: readonly (Html | string)[] }
 
+/** What had any has a bar that can be seen. */
+const widthOf = (share: number): number => (share > 0 ? Math.max(3, Math.round(100 * share)) : 0)
+
+/** A number of errors, behind a bar that shows how much of all errors that is. */
+export const shareOf = (errors: string, share: number): Html =>
+  html`<span class="share"
+    ><svg aria-hidden="true">
+      <rect class="all" width="100%" height="8" rx="4" />
+      <rect width="${widthOf(share)}%" height="8" rx="4" /></svg
+    >${errors}</span
+  >`
+
 /** A table of counts, each row by its name. */
 export const table = (heads: readonly string[], rows: readonly Row[]): Html =>
   html`<table>
