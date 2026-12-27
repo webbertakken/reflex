@@ -1,4 +1,9 @@
-# Reflex
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo/logo-on-dark.svg">
+    <img alt="Reflex" src="docs/assets/logo/logo-on-light.svg" width="270">
+  </picture>
+</h1>
 
 **Your stack flinches. Your agents fix it.**
 
