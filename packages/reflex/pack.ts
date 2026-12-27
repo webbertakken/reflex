@@ -30,7 +30,8 @@ const installed = {
   exports: Object.fromEntries(
     DOORS.map((door) => [`./${door}`, { types: `./${door}.d.ts`, default: `./${door}.js` }]),
   ),
-  bin: { reflex: './reflex.js' },
+  // Without a dot before it, or npm mends that and warns as if it took the command out.
+  bin: { reflex: 'reflex.js' },
 }
 
 /** Where each file that is no code comes from. */
