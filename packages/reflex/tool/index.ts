@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import process from 'node:process'
@@ -57,6 +57,15 @@ const remember = (file: string, answer: Answer): boolean => {
     return true
   } catch {
     return false
+  }
+}
+
+/** Where a folder really lies, for git follows links as well. One that is not there has no other place. */
+const placeOf = (path: string): string => {
+  try {
+    return realpathSync.native(path)
+  } catch {
+    return resolve(path)
   }
 }
 
@@ -125,7 +134,7 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
 
   /** The address of the repository, which stays on this machine: only its number is told. */
   const addressHere = async (): Promise<string | null> => {
-    const remote = (await git('config', '--get', 'remote.origin.url')) ?? Surroundings.remote(env)
+    const remote = (await git('remote', 'get-url', 'origin')) ?? Surroundings.remote(env)
     return remote === null ? null : Repository.address(remote)
   }
   const address = standing === 'off' ? null : await addressHere()
@@ -163,7 +172,7 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
     folder: async (path: string): Promise<void> => {
       const root = address === null ? null : await git('rev-parse', '--show-toplevel')
       const folder =
-        address === null || root === null ? null : Repository.folder(address, root, resolve(path))
+        address === null || root === null ? null : Repository.folder(address, root, placeOf(path))
       if (folder !== null) run.folder(await SharedNumber.of(product ?? '', folder))
     },
 

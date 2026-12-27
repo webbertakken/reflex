@@ -63,9 +63,13 @@ The first of these that fits decides, by the rules of [sending](sending.md):
 
 - The shared number is worked out from the address of `origin`, as git gives it.
   Where there is no git, a pipeline of GitHub or GitLab says it.
+  A short word that somebody made git understand is written out.
 - Its host, owner and name are taken, in small letters, without a scheme, a user, a port or `.git` at the end.
   So a person with `git@` and a pipeline with `https://` are one project.
-- A folder is that address with the path of the folder behind it.
+- GitHub, GitLab, Bitbucket and Azure have more hosts than one for the same repository, such as `ssh.github.com`.
+  Each becomes the address of the web, and so does what people with two accounts write, as `github.com-work`.
+- A folder is that address with the path of the folder behind it, in small letters as well.
+- A fork, a mirror and a repository that got another name or owner have another address, so each is a project of its own.
 - This is fixed for good, as the number itself is: `packages/counting/src/repository.test.ts` holds what must come out.
 - Outside of a repository, or with one that has no address on a network, no project is told.
 
