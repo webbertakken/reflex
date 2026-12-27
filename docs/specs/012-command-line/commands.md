@@ -40,7 +40,7 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 ## Where it asks
 
 - `REFLEX_URL` is where Reflex runs; without it that is `http://localhost:8787`, on the same machine.
-- `REFLEX_KEY` is the key of the makers of an [account](../014-accounts/accounts.md#its-keys), which a hosted Reflex asks for.
+- A hosted Reflex asks for the key of the makers of an [account](../014-accounts/accounts.md#its-keys): `REFLEX_KEY`.
   It is never a word on the command line.
 - The link of another Reflex is refused, so that a key never goes where it does not belong.
 
