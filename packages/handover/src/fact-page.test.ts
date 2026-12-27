@@ -28,7 +28,7 @@ describe('a fact at its own address', () => {
 - counted: Counted from the first error on. A run of a tool or a visit tells the same error once, however often it met it.
 - choices: why
 `)
-    expect(pageOf()).toMatchObject({ product: 'harbour', number: 51 })
+    expect(pageOf()).toMatchObject({ project: 'harbour', number: 51 })
     expect(choices({})).toEqual(['Find out why'])
   })
 
@@ -45,14 +45,14 @@ describe('a fact at its own address', () => {
     [{ problem: 51, name: 'runs' }, 900, '900 runs'],
     [{ problem: 51, name: 'expected' }, 6.1, '6 errors'],
     [{ problem: 51, name: 'after-repair' }, 6, '6 errors'],
-    [{ month, name: 'used' }, 9654.7, 'About 9,655 projects'],
+    [{ month, name: 'used' }, 9654.7, 'About 9,655 repositories'],
     [{ month, name: 'came-back' }, 0.951, '95 %'],
-    [{ month, name: 'three-months' }, 8612.2, 'About 8,612 projects'],
+    [{ month, name: 'three-months' }, 8612.2, 'About 8,612 repositories'],
   ] as const)('says %j alone, with its unit', (fact, value, words) => {
     expect(says({ fact, value })).toBe(words)
   })
 
-  it('names those who are counted, and says "about" of projects alone', () => {
+  it('names those who are counted, and says "about" of repositories alone', () => {
     const fact = { month, name: 'used' } as const
 
     expect(says({ fact, value: 5168, users: 'visitors' })).toBe('5,168 visitors')
@@ -78,7 +78,7 @@ describe('a fact at its own address', () => {
     expect(aboutOf({ fact, by: null })).toBe('"build end badly" happened in November.')
   })
 
-  it('says by which way in projects came, and what a folder is', () => {
+  it('says by which way in repositories came, and what a folder is', () => {
     const used = { month, name: 'used', way: 'terminal' } as const
     const folders = { month, name: 'folders' } as const
 
@@ -90,7 +90,7 @@ describe('a fact at its own address', () => {
     expect(says({ fact: folders, value: 11.7 })).toBe('About 12 folders')
   })
 
-  it('says in which month somebody used the product', () => {
+  it('says in which month somebody used the project', () => {
     const about = (at: number) => Wording.text(pageOf({ fact: { month: at, name: 'used' } }).about)
 
     expect(about(month)).toBe('Who used it in November.')

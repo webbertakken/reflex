@@ -13,8 +13,8 @@ const repair = (number: number, errors: number, during = HOUR, task: Task = wait
   const { hours: _, ...its } = problem(number)
   return { ...its, task, rate: { errors, during } } satisfies QueuedRepair
 }
-const queueOf = (product: string, queue: Partial<Queue> = {}): QueueOf => ({
-  product,
+const queueOf = (project: string, queue: Partial<Queue> = {}): QueueOf => ({
+  project,
   queue: { users: 'visits', repairs: [], whys: [], ...queue },
 })
 const textOf = (...told: QueueOf[]) => PageText.ofQueue(QueuePage.of(told, clock))
@@ -61,7 +61,7 @@ Take one with: reflex take <its address> --as <a name of your own>
   })
 
   it('says so when nothing waits, and names who did not answer', () => {
-    expect(textOf(queueOf('harbour'), { product: 'tram', queue: null }))
+    expect(textOf(queueOf('harbour'), { project: 'tram', queue: null }))
       .toBe(`# No tasks can be taken.
 
 Tram did not answer, so nothing of it is counted here.

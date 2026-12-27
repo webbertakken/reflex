@@ -1,23 +1,23 @@
 # Messages
 
-What a product tells Reflex, what Reflex refuses, and what is left of a message afterwards.
+What a project tells Reflex, what Reflex refuses, and what is left of a message afterwards.
 
 ## What a message holds
 
-- A message is one JSON object, posted to the address of its product at Reflex, such as `/harbour` (default).
+- A message is one JSON object, posted to the address of its project at Reflex, such as `/harbour` (default).
 - The first three fields are always there, and each of the others when it has something to tell.
 
-| Field     | Tells                                    | Holds                                                                   |
-| --------- | ---------------------------------------- | ----------------------------------------------------------------------- |
-| `place`   | where the product runs                   | `machine`, `browser` or `server`                                        |
-| `version` | which version of it speaks               | a number like 1.0.4, or a commit                                        |
-| `by`      | who caused it                            | `person`, `pipeline`, `agent` or `test`                                 |
-| `runs`    | how many runs began with it              | 0 or 1; a server tells how many requests it answered, up to 10,000      |
-| `events`  | what happened                            | events, each in its two or three words                                  |
-| `errors`  | what went wrong                          | for each its `step`, its known `words`, and what it ran `on`            |
-| `visitor` | whether this visitor came before         | the `day` it is about, and the words that it `tells`; from a browser    |
-| `project` | which shared number a project has        | its `number`, its `way` in, and numbers of `folders`; from a machine    |
-| `logs`    | what it wrote about itself, at home only | for each line when (`at`), how grave (`level`), `from` what, and `line` |
+| Field        | Tells                                    | Holds                                                                   |
+| ------------ | ---------------------------------------- | ----------------------------------------------------------------------- |
+| `place`      | where the project runs                   | `machine`, `browser` or `server`                                        |
+| `version`    | which version of it speaks               | a number like 1.0.4, or a commit                                        |
+| `by`         | who caused it                            | `person`, `pipeline`, `agent` or `test`                                 |
+| `runs`       | how many runs began with it              | 0 or 1; a server tells how many requests it answered, up to 10,000      |
+| `events`     | what happened                            | events, each in its two or three words                                  |
+| `errors`     | what went wrong                          | for each its `step`, its known `words`, and what it ran `on`            |
+| `visitor`    | whether this visitor came before         | the `day` it is about, and the words that it `tells`; from a browser    |
+| `repository` | which shared number a repository has     | its `number`, its `way` in, and numbers of `folders`; from a machine    |
+| `logs`       | what it wrote about itself, at home only | for each line when (`at`), how grave (`level`), `from` what, and `line` |
 
 A visit to a site that ran into an error:
 
@@ -42,11 +42,11 @@ A visit to a site that ran into an error:
 
 ## The vocabulary
 
-- A product's vocabulary is all that it may tell.
+- A project's vocabulary is all that it may tell.
   Its makers hand it to Reflex: `PUT`, at the same address (default).
-- It holds the `events`, the `steps`, the `platforms`, the `ways` in with how many projects are expected in each,
+- It holds the `events`, the `steps`, the `platforms`, the `ways` in with how many repositories are expected in each,
   and the known `sentences`.
-- It says as well how the `users` of the product are counted: as `projects`, as `visitors`, or only as `visits`.
+- It says as well how the `users` of the project are counted: as `repositories`, as `visitors`, or only as `visits`.
 - A new one takes the place of the old one whole.
   So it still holds the words of every older version that somebody runs, or Reflex refuses what that version tells.
 - It reaches Reflex before the version that speaks it comes out (default).
@@ -56,7 +56,7 @@ A visit to a site that ran into an error:
 ## What is refused
 
 - A message is taken whole, or not at all.
-- Refused is one with a field that is not above, or with a word that is not in the product's vocabulary.
+- Refused is one with a field that is not above, or with a word that is not in the project's vocabulary.
 - So is one of more than 64 KB, or with more than 100 events, errors or folders (default).
 - So is one with log lines, by a Reflex that is hosted.
   At home there may be 1,000 of them in 1 MB, each of at most 16,000 characters and of the last 29 days (default).

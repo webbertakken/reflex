@@ -104,7 +104,7 @@ const versionIn = (
 })
 
 export const ProblemPage = {
-  of: (product: string, whole: ProblemWhole, clock: Clock): ProblemPage => {
+  of: (project: string, whole: ProblemWhole, clock: Clock): ProblemPage => {
     const { problem, history, whys, users } = whole
     const { step, place, versions, ranOn, spots, pages, first } = problem
     const newest = versions.toReversed()
@@ -112,7 +112,7 @@ export const ProblemPage = {
     const morePages = pages.length - MOST_PAGES
     const onPlatforms = ranOn.reduce((all, { errors }) => all + errors, 0)
     return {
-      thing: Thing.whole({ product, problem }, clock),
+      thing: Thing.whole({ project, problem }, clock),
       state: State.of(problem),
       trend: Trend.of(problem, clock),
       inRuns: InRuns.of(versions),
@@ -120,7 +120,7 @@ export const ProblemPage = {
       where: say`It goes wrong in the step "${step}", ${PLACES[place]}.`,
       hours: hoursOf(problem, clock),
       done: [...Story.of(history, clock), Story.firstError(first, clock)],
-      whys: whys.map((why) => Thing.ofWhy({ product, users, why }, clock)),
+      whys: whys.map((why) => Thing.ofWhy({ project, users, why }, clock)),
       versions: newest.slice(0, MOST_VERSIONS).map((one) => versionIn(one, problem.errors, clock)),
       moreVersions: more > 0 ? say`${Count.of(more, 'version')} came out before those.` : null,
       platforms: ranOn.map(({ platform, version, errors }) => ({

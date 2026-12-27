@@ -83,6 +83,18 @@ export const CHANGES: readonly (readonly string[])[] = [
     `DROP TABLE older_problems`,
     `CREATE INDEX problems_by_first ON problems (place, first)`,
   ],
+  [
+    // What was a product is a project, and what was a project is a repository.
+    `UPDATE tallies SET counted = 'repositories' WHERE counted = 'projects'`,
+    `UPDATE about SET vocabulary = json_set(vocabulary, '$.users', 'repositories')
+      WHERE json_extract(vocabulary, '$.users') = 'projects'`,
+    `UPDATE about SET vocabulary = json_set(vocabulary, '$.sentences', json((
+        SELECT json_group_array(CASE json_extract(value, '$.owner')
+          WHEN 'product' THEN json_set(value, '$.owner', 'project')
+          ELSE json(value) END)
+        FROM (SELECT value FROM json_each(vocabulary, '$.sentences') ORDER BY key)
+      ))) WHERE json_type(vocabulary, '$.sentences') = 'array'`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

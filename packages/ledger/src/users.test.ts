@@ -21,19 +21,24 @@ const open = (users: string, began: string) => {
     expect(taken).toMatchObject({ counted: true })
   }
   return {
-    used: (at = now) => kept.product(at, 0).usedOverTime,
+    used: (at = now) => kept.project(at, 0).usedOverTime,
     visit: (day: string, ...tells: string[]) =>
       tell(day, { place: 'browser', by: 'person', runs: 1, visitor: { day, tells } }),
     run: (day: string, number: number) =>
-      tell(day, { place: 'machine', by: 'pipeline', runs: 1, project: { number, way: 'action' } }),
+      tell(day, {
+        place: 'machine',
+        by: 'pipeline',
+        runs: 1,
+        repository: { number, way: 'action' },
+      }),
   }
 }
 
 const written = (used: readonly { readonly period: Period }[]) =>
   used.map(({ period }) => Period.toText(period))
 
-// docs/specs/004-interface-design/pages.md, "The page of a product"
-describe('who used a product over time', () => {
+// docs/specs/004-interface-design/pages.md, "The page of a project"
+describe('who used a project over time', () => {
   it('goes back twelve months, eight weeks and fourteen days, the newest first', () => {
     const { months, weeks, days } = open('visitors', '2024-01-01').used()
 
@@ -105,8 +110,8 @@ describe('who used a product over time', () => {
     expect(days[2]).toMatchObject({ by: 2, ...only })
   })
 
-  it('knows projects by the month alone', () => {
-    const ledger = open('projects', '2026-09-01')
+  it('knows repositories by the month alone', () => {
+    const ledger = open('repositories', '2026-09-01')
     ledger.run('2026-10-05', 1)
     ledger.run('2026-11-05', 1)
     ledger.run('2026-11-05', 9000)

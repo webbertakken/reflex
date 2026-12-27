@@ -15,7 +15,7 @@ const vocabulary = {
   users: 'visitors',
   steps,
   sentences: [
-    { words: "can't load [file]", owner: 'product', repair: kind },
+    { words: "can't load [file]", owner: 'project', repair: kind },
     { words: 'not your file: [file]', owner: 'user', repair: kind },
   ],
 }

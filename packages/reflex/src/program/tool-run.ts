@@ -1,4 +1,4 @@
-import type { EventOf, ProductEvent, SharedNumber } from '@reflex/counting'
+import type { EventOf, ProjectEvent, SharedNumber } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
 import { KnownSentence } from '@reflex/problems'
 import { wordsOf } from './thrown.ts'
@@ -17,7 +17,7 @@ export type Begun = {
   /** What stands behind the name of the tool. */
   readonly args: readonly string[]
   readonly on: { readonly [platform: string]: string | null }
-  readonly project: { readonly number: SharedNumber; readonly way: string } | null
+  readonly repository: { readonly number: SharedNumber; readonly way: string } | null
 }
 
 type Told = { readonly step: string; readonly words: string | undefined }
@@ -35,10 +35,10 @@ const commandIn = (args: readonly string[], commands: readonly string[]): string
 export const ToolRun = {
   of: <Vocabulary extends ToolVocabulary>(
     { events: list, sentences }: Vocabulary,
-    { version, by, args, on, project }: Begun,
+    { version, by, args, on, repository }: Begun,
   ) => {
     const command = commandIn(args, list[RUN]?.['command'] ?? [])
-    const events: ProductEvent[] = []
+    const events: ProjectEvent[] = []
     const errors = new Map<string, Told>()
     const folders = new Set<SharedNumber>()
     let step = command ?? RUN
@@ -65,7 +65,7 @@ export const ToolRun = {
 
       /** All of it as one message, once the run ended. */
       ended: (how: 'well' | 'badly'): string => {
-        const ofItself: ProductEvent[] = [[RUN, 'end', how]]
+        const ofItself: ProjectEvent[] = [[RUN, 'end', how]]
         if (command !== null) ofItself.unshift([RUN, 'command', command])
         return JSON.stringify({
           place: 'machine',
@@ -74,7 +74,7 @@ export const ToolRun = {
           runs: 1,
           events: [...ofItself, ...events],
           errors: Array.from(errors.values(), (error) => ({ ...error, on })),
-          ...(project && { project: { ...project, folders: [...folders] } }),
+          ...(repository && { repository: { ...repository, folders: [...folders] } }),
         })
       },
     }

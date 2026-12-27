@@ -61,7 +61,7 @@ export const Decision = {
       : withAbout(about, aboutFact(told))
   },
 
-  /** Does what was decided in the ledger of its product, or says why not. */
+  /** Does what was decided in the ledger of its project, or says why not. */
   carryOut: (
     kept: Pick<Kept, 'decide' | 'act' | 'trust' | 'askWhy' | 'actOnWhy'>,
     decided: Decided,

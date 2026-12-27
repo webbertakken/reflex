@@ -32,7 +32,7 @@ type Located = Known & { readonly error: ToldError; readonly spot: Spot | null }
 export const sentenceIn =
   ({ sentences }: Pick<Vocabulary, 'sentences'>) =>
   (words: string): KnownSentence | null =>
-    words === NOTHING ? null : (KnownSentence.of(words, sentences) ?? { words, owner: 'product' })
+    words === NOTHING ? null : (KnownSentence.of(words, sentences) ?? { words, owner: 'project' })
 
 const ownFile = (spot: Spot | null): string =>
   spot !== null && SourceMap.isOwn(spot) ? spot.file : NOTHING

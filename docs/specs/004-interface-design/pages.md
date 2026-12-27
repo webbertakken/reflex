@@ -1,9 +1,9 @@
 # Pages
 
-## All products on one page
+## All projects on one page
 
-- One page shows every product, wherever it runs, and so does the text of that page.
-- A product on somebody's own machine is on that machine's page only:
+- One page shows every project, wherever it runs, and so does the text of that page.
+- A project on somebody's own machine is on that machine's page only:
   [linked](../003-system-architecture/architecture.md#linked).
 - A small house behind its name says that it never leaves.
 
@@ -13,16 +13,16 @@
 2. **Decide**: the first thing is open, and the others are one sentence each, with their evidence.
 3. **Check**: a repair that did not hold.
 4. **Look**: what was answered, what was proven, what is being proven, and what an agent has.
-5. **Who uses it**: every product, with who came back and who came three months in a row.
+5. **Who uses it**: every project, with who came back and who came three months in a row.
 
 - They stand in this order from top to bottom, on one page without tabs.
-- Decide and Check have three columns: the product, the words and the evidence.
+- Decide and Check have three columns: the project, the words and the evidence.
 - Look and Who uses it stand side by side under them.
 - A part with nothing in it is not there, so the page gets shorter as things go well.
   Who uses it always stands, in the same order.
 - Within a part the first is what waiting costs most: the errors that come of it in an hour.
 - Decide holds four things, Check two and Look four (default).
-  One row under them says how many more there are at which product, and leads to the same part of its page.
+  One row under them says how many more there are at which project, and leads to the same part of its page.
 - Problems without an error in the last 30 days are in no list, for nothing is left to go by (default).
   Their own page stays, and find leads to it.
 - Deciding one thing opens the next, so all of them can be gone through by key (default).
@@ -57,26 +57,26 @@ It is for who wants to judge it, and for the agent that repairs it.
 - A part with nothing in it is not there.
 - It holds when an agent that takes the task needs no other page to begin.
 
-## The page of a product
+## The page of a project
 
-A product has a page at its own address, such as `/harbour`, and its row under Who uses it leads there.
+A project has a page at its own address, such as `/harbour`, and its row under Who uses it leads there.
 It is for who wonders whether people stay, and for who wants all of its problems together.
 
 1. **The first sentence**: which share of a month's users came back in the next, for the last whole month.
-   The line under it says how many things of this product need this person, and leads to them.
+   The line under it says how many things of this project need this person, and leads to them.
 2. **The months**: the last four whole ones as [columns](parts.md#the-months), and up to twelve as a table.
-3. **Decide**, **Check** and **Look**: as on the first page, of this product alone and with more of each.
+3. **Decide**, **Check** and **Look**: as on the first page, of this project alone and with more of each.
    Decide holds twelve things, Check six and Look twelve, and none is open at first (default).
    Look goes back 30 days, for whoever comes here wants more than what is new (default).
 4. **Only counted**: the errors that a person chose to only count, and those of its user, twelve at most (default).
 5. **The weeks** and **the days**: the last eight and the last fourteen whole ones, each as a table (default).
-6. **Projects by way in**: of the last whole month, beside the month before and with the folders in them.
-   The first row is all of them together, for a project with two ways in is still one project.
+6. **Repositories by way in**: of the last whole month, beside the month before and with the folders in them.
+   The first row is all of them together, for a repository with two ways in still counts once.
 7. **Visits by part of the site** and **Visits by page**: how many visits came there.
    A site has them once it [names its pages](../009-sending/site.md#what-needs-no-words).
 8. **What happened**: how often each other [event](../010-places/places.md#the-same-everywhere) did.
 
-- A product that counts projects has months alone, for their numbers are kept by the month.
+- A project that counts repositories has months alone, for their numbers are kept by the month.
 - One that counts visits says how many there were, and that nobody asks there who comes back.
 - What is over the most of a part is counted under it, and comes in its place once something there is decided.
 - What happened and the visits stand in two columns: the last two whole months, or weeks, or days (default).
@@ -93,8 +93,8 @@ It is for who wonders whether people stay, and for who wants all of its problems
 | nothing to do              | says "Nothing needs you.", what went on, and when the last message came                   |
 | loading                    | is there at once: the server sends it whole, so there is no skeleton and nothing jumps    |
 | new facts while it is open | counts them in the bar, "3 new", and changes nothing under the eyes until that is pressed |
-| a product does not answer  | says so, and counts nothing of it (default)                                               |
-| no product answers         | says "No product answers.", for nobody can tell whether anything needs them (default)     |
+| a project does not answer  | says so, and counts nothing of it (default)                                               |
+| no project answers         | says "No project answers.", for nobody can tell whether anything needs them (default)     |
 | no message for an hour     | says so in the first sentence, for silence may be a fault as well                         |
 | no message ever            | says "No message came yet." (default)                                                     |
 | more than it can hold      | shows what waiting costs most, and one row that says how many more                        |

@@ -8,7 +8,7 @@
 - It is one file: the typefaces and the script of the page lie in it.
 - `packages/worker/smoke` proves the second on every change.
   It starts a Reflex in `workerd`, asks it something, and starts it anew.
-- A product is there once its makers handed over its [vocabulary](../009-sending/messages.md#the-vocabulary).
+- A project is there once its makers handed over its [vocabulary](../009-sending/messages.md#the-vocabulary).
   A message for any other is refused and leaves nothing behind, for anybody can think up a name (default).
 - Reflex writes down what it refuses and why, and never a word or an address of who sent it.
 - When the same happens often within a minute, it writes the first ten times down, then the 100th, the 1,000th and on.
@@ -17,7 +17,7 @@
 ## The rules
 
 - The rules are pure functions in `packages/`, one package for each concept, and none of them knows Cloudflare.
-- What is kept of a product is its **ledger**, which asks of its database only what any SQLite can do.
+- What is kept of a project is its **ledger**, which asks of its database only what any SQLite can do.
 - The Worker is a thin shell around them.
 
 ## The page
@@ -26,21 +26,21 @@
 - `packages/page` writes the HTML: whatever is put into it becomes words, so nothing that was sent can be a tag.
 - The browser is told to run and show nothing but what comes from this Reflex, and to put it in
   no frame but that of [who is named](../004-interface-design/embedded.md#who-may-frame-it).
-- A decision is a form, sent to `/product/number` or `/product/trust`; a program sends the same fields.
-- Each product is a page and a text at its own address, such as `/harbour`.
+- A decision is a form, sent to `/project/number` or `/project/trust`; a program sends the same fields.
+- Each project is a page and a text at its own address, such as `/harbour`.
   So is each of its problems, such as `/harbour/51`, and each fact, such as `/harbour/51/errors`.
   A question about it is sent there, and the script of a page shows it in place.
 - An agent never decides there: it has [a way in of its own](../008-tasks/tasks.md#the-way-in-for-agents).
 - When somebody last looked is in a cookie of their own browser: two moments, and nothing about who they are.
   Reflex reads them from there and keeps nothing of it.
-- What a person decided is written down, with the product and without a name.
+- What a person decided is written down, with the project and without a name.
   Only the log of a hosted Reflex says [by whom](../013-signing-in/signing-in.md#what-changes-something).
 
 ## The data
 
-- Every product has a Durable Object of its own, with its own SQLite database (default).
-- Who is signed in stands in an object of its own, apart from every product.
-- So two products never share a table, and whoever may see one product sees nothing of another.
+- Every project has a Durable Object of its own, with its own SQLite database (default).
+- Who is signed in stands in an object of its own, apart from every project.
+- So two projects never share a table, and whoever may see one project sees nothing of another.
 - A Durable Object does one thing at a time, so a task cannot be taken twice.
 
 ### What is kept
@@ -68,12 +68,12 @@
 
 ### When the tables change
 
-- The tables of a product have a number, which stands beside them.
+- The tables of a project have a number, which stands beside them.
 - A Reflex that opens the tables of an older one first makes each change since then, in order: all of them or none.
   It writes down from which number to which they went.
 - Nothing that was kept is lost by it, and nobody has to do anything.
 - It leaves the tables of a newer Reflex as they are, and says so.
-  That product does not answer, and every other one does.
+  That project does not answer, and every other one does.
 - A change never changes again once it is on `main`, for some tables have had it already.
 
 ## A site passes its messages on
@@ -88,13 +88,13 @@
 
 ## Linked
 
-- A Reflex can read others and show their products beside its own:
+- A Reflex can read others and show their projects beside its own:
   [it tells them nothing](../../adr/0008-a-reflex-reads-others.md).
-- What goes out is a question, or this person's choice about a product of the other one.
+- What goes out is a question, or this person's choice about a project of the other one.
 - The key it uses allows what this person may do there, and no more (default).
 - One that does not answer keeps its last facts on the page, with their time.
-- An experiment on 26 December 2026 showed 30 days of one product on this machine beside those of a hosted one.
-  One request left the machine, and it held no word about its own product.
+- An experiment on 26 December 2026 showed 30 days of one project on this machine beside those of a hosted one.
+  One request left the machine, and it held no word about its own project.
 
 ## What it is told when it starts
 
@@ -120,7 +120,7 @@
 - It listens on that machine alone, and so asks nobody who they are (default).
   It answers to that machine's own names only, so that no page of a stranger can lead there (default).
 - It keeps whole [log lines](../011-logs/logs.md) as well, for 30 days, so that an agent there can read all that a
-  product wrote.
+  project wrote.
 - A hosted Reflex refuses them: [whole logs stay at home](../../adr/0011-whole-logs-stay-at-home.md).
 - A hosted one opens to its makers' key, and to the people whom they [let in](../013-signing-in/signing-in.md).
   Without either it opens to nobody (default).

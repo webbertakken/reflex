@@ -14,4 +14,4 @@ export const scriptSentences = (): readonly KnownSentence[] =>
     '[name] is not defined',
     'Maximum call stack size exceeded',
     'too much recursion',
-  ].map((words) => ({ words, owner: 'product' }))
+  ].map((words) => ({ words, owner: 'project' }))

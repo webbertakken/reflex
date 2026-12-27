@@ -1,7 +1,7 @@
 import { all, first, make } from './dom.ts'
 import { askAgain } from './fresh.ts'
 
-/** So long nobody types before it is asked for, for each question goes to every product. */
+/** So long nobody types before it is asked for, for each question goes to every project. */
 const PAUSE = 80
 
 /** The arrows walk through what was found, and from the first of it back to the field. */
@@ -27,7 +27,7 @@ export const findHere = (): { readonly open: () => void } => {
   field.autocomplete = 'off'
   field.spellcheck = false
   field.placeholder = 'harbour disk, 51, end badly'
-  field.ariaLabel = 'Find a product, a problem or an event'
+  field.ariaLabel = 'Find a project, a problem or an event'
   const close = make('button', { className: 'choice', text: 'Close' })
   close.type = 'button'
   form.append(field, close)

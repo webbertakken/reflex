@@ -3,7 +3,7 @@ import type { KnownSentence } from '@reflex/problems'
 import { programSentences } from './program-sentences.ts'
 import { PLATFORMS } from './runs-on.ts'
 
-/** The vocabulary of a product that has a server, as its makers hand it to Reflex. */
+/** The vocabulary of a project that has a server, as its makers hand it to Reflex. */
 export type ServerVocabulary<Own extends EventList = EventList> = {
   readonly users: 'visitors' | 'visits'
   readonly events: Own
@@ -20,7 +20,7 @@ export type SaidOfServer<Own extends EventList> = {
   readonly events?: Own
   readonly platforms?: readonly string[]
   readonly sentences?: readonly KnownSentence[]
-  /** The vocabulary of the pages of the same product, for a product has one. */
+  /** The vocabulary of the pages of the same project, for a project has one. */
   readonly beside?: ServerVocabulary
 }
 
@@ -57,7 +57,7 @@ function of({
     platforms: all(platforms, beside.platforms),
     sentences: [
       ...known,
-      ...programSentences('product').filter((sentence) => !words.has(sentence.words)),
+      ...programSentences('project').filter((sentence) => !words.has(sentence.words)),
     ],
   }
 }

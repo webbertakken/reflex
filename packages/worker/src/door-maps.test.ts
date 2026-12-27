@@ -29,7 +29,7 @@ describe('a source map', () => {
     expect(logged).toContainEqual({
       level: 'info',
       what: 'a source map was handed over',
-      product: 'harbour',
+      project: 'harbour',
     })
     const [, page] = await ask('/harbour/1', { headers: { authorization } })
     expect(page).toContain('## Where in the code\n\n- src/board.ts:2 in 1.0.4: 1\n')
@@ -72,10 +72,10 @@ describe('a source map', () => {
     ])
   })
 
-  it('is of a product that is here', async () => {
+  it('is of a project that is here', async () => {
     expect((await handOver('/tram/maps/1.0.4/main.js')).answer).toEqual([
       404,
-      'There is no such product here.',
+      'There is no such project here.',
     ])
   })
 

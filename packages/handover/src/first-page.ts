@@ -10,8 +10,8 @@ import type { Wording } from './wording.ts'
 /** How many things each part shows: docs/specs/004-interface-design/pages.md. */
 const MOST = { Decide: 4, Check: 2, Look: 4 } as const
 
-/** What a product answered, or null when it did not. */
-export type Answer = { readonly product: string; readonly news: News | null }
+/** What a project answered, or null when it did not. */
+export type Answer = { readonly project: string; readonly news: News | null }
 
 export type FirstPage = {
   readonly headline: Wording
@@ -20,7 +20,7 @@ export type FirstPage = {
   /** From when on this person was away. */
   readonly away: number
   readonly now: number
-  /** One for each product that did not answer. */
+  /** One for each project that did not answer. */
   readonly silent: readonly Wording[]
   /** Only those that have something in them. */
   readonly parts: readonly Part[]
@@ -65,11 +65,11 @@ export const FirstPage = {
       now: clock.now,
       silent: answers
         .filter((answer) => !isTold(answer))
-        .map(({ product }) => Handover.silent(product)),
+        .map(({ project }) => Handover.silent(project)),
       parts,
       month: Times.name({ month: lastMonth }, clock.now),
       monthAt: Day.monthToText(lastMonth),
-      usage: told.map(({ product, news }) => Usage.of(product, news)),
+      usage: told.map(({ project, news }) => Usage.of(project, news)),
     }
   },
 } as const

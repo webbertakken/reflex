@@ -9,9 +9,9 @@ afterEach(() => {
 describe('what Reflex writes down about itself', () => {
   it.each(['info', 'warn', 'error'] as const)('is one line of JSON, as %s', (level) => {
     const written = vi.spyOn(console, level).mockImplementation(() => {})
-    note({ level, what: 'a message was refused', product: 'harbour' })
+    note({ level, what: 'a message was refused', project: 'harbour' })
 
-    expect(written.mock.calls).toEqual([['{"what":"a message was refused","product":"harbour"}']])
+    expect(written.mock.calls).toEqual([['{"what":"a message was refused","project":"harbour"}']])
   })
 })
 
@@ -36,12 +36,12 @@ describe('what happens often within a minute', () => {
     expect(written).toHaveBeenLastCalledWith('{"what":"a choice","who":29}')
   })
 
-  it('leaves no line out of anything else, or of another product', () => {
+  it('leaves no line out of anything else, or of another project', () => {
     const written = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const often = noteWith(PerMinute.count(() => 0).timesOf)
-    for (let nth = 0; nth < 11; nth++) often({ level: 'warn', what: 'one', product: 'harbour' })
-    often({ level: 'warn', what: 'one', product: 'tram' })
-    often({ level: 'warn', what: 'two', product: 'harbour' })
+    for (let nth = 0; nth < 11; nth++) often({ level: 'warn', what: 'one', project: 'harbour' })
+    often({ level: 'warn', what: 'one', project: 'tram' })
+    often({ level: 'warn', what: 'two', project: 'harbour' })
 
     expect(written).toHaveBeenCalledTimes(12)
   })

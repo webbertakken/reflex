@@ -12,14 +12,14 @@ const strangers = Strangers.count(Date.now)
 /** Who showed a session within this minute that is none. */
 const guessers = Strangers.count(Date.now)
 
-export { Product } from './product.ts'
-export { Products } from './products.ts'
+export { Project } from './project.ts'
+export { Projects } from './projects.ts'
 export { SignedIn } from './signed-in.ts'
 
-/** Every product is on one list. */
-const listIn = (env: Env) => env.PRODUCTS.getByName('all')
+/** Every project is on one list. */
+const listIn = (env: Env) => env.PROJECTS.getByName('all')
 
-/** The products that were found on the list before. None is ever taken off it. */
+/** The projects that were found on the list before. None is ever taken off it. */
 const known = new Set<string>()
 
 const isListed = async (name: string, env: Env): Promise<boolean> => {
@@ -69,7 +69,7 @@ export default {
       list: () => listIn(env).all(),
       isListed: (name) => isListed(name, env),
       enlist: (name) => listIn(env).add(name),
-      product: (name) => env.PRODUCT.getByName(name),
+      project: (name) => env.PROJECT.getByName(name),
       files: pageFiles,
       note,
     })

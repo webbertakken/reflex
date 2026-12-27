@@ -1,4 +1,4 @@
-/** A version of a product, by the name that the product itself tells. */
+/** A version of a project, by the name that the project itself tells. */
 export type Version = {
   readonly name: string
   /** The moment at which Reflex first heard of it. */

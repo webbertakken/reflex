@@ -12,7 +12,7 @@ import { say, type Wording } from './wording.ts'
 
 /** What a fact says at its own address: docs/specs/004-interface-design/parts.md, "A fact". */
 export type FactPage = {
-  readonly product: string
+  readonly project: string
   /** What people and agents call it by, as in `harbour/51/errors`. */
   readonly address: string
   readonly number?: number
@@ -83,12 +83,12 @@ const doneOf = ({ history }: FactNow, said: Said | undefined, clock: Clock): rea
   )
 
 export const FactPage = {
-  of: (product: string, now: FactNow, clock: Clock): FactPage => {
+  of: (project: string, now: FactNow, clock: Clock): FactPage => {
     const { fact, users, value, why } = now
     const [asking, asked] = [why && InHand.asking(why.task, clock), ofWhy(now, clock)]
     return {
-      product,
-      address: `${product}/${FactAt.address(fact)}`,
+      project,
+      address: `${project}/${FactAt.address(fact)}`,
       ...('problem' in fact ? { number: fact.problem } : {}),
       says: say`${capital(Fact.says(fact, value, users))}`,
       about: aboutOf(now, clock),

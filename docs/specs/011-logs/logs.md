@@ -1,6 +1,6 @@
 # Logs
 
-Whole lines that a product wrote about itself.
+Whole lines that a project wrote about itself.
 Only a Reflex [at home](../003-system-architecture/architecture.md#at-home-or-hosted) keeps them.
 
 ## A line

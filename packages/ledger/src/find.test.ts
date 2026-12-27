@@ -14,7 +14,7 @@ const vocabulary = {
   steps: ['fetch', 'unpack', 'pull 1'],
   events: { build: { start: [], end: ['well', 'badly'] } },
   sentences: [
-    { words: disk, owner: 'product', means: 'Downloads fill the disk.', repair: 'a full Volume' },
+    { words: disk, owner: 'project', means: 'Downloads fill the disk.', repair: 'a full Volume' },
     { words: 'no such package: [package]', owner: 'user' },
   ],
 }
@@ -50,7 +50,7 @@ const open = () => {
 }
 
 // docs/specs/004-interface-design/parts.md, "Find"
-describe('what is found in a product', () => {
+describe('what is found in a project', () => {
   it.each([
     ['its number', ['2'], [2]],
     ['its step', ['unpack'], [1]],

@@ -51,10 +51,10 @@ describe('a Reflex at home', () => {
     expect(page).toContain('- harbour/1: An unknown error in the step "pull".\n')
   })
 
-  // The pledge says that errors go after 30 days, also those of a product that never speaks again.
+  // The pledge says that errors go after 30 days, also those of a project that never speaks again.
   it('wakes by itself to forget, at least once a day while there is something to forget', async () => {
     const data = await Reflex.newFolder()
-    const folder = join(data, 'reflex-Product')
+    const folder = join(data, 'reflex-Project')
     const reflex = await start(data)
     await reflex.ask('PUT', '/harbour', { body: vocabulary })
     await reflex.ask('POST', '/harbour', { body: { ...visit, errors: [{ step: 'pull' }] } })
@@ -69,18 +69,18 @@ describe('a Reflex at home', () => {
     expect(ringsIn()).toBeLessThanOrEqual(DAY)
 
     // The same moment 31 days later: the error is that old, and the alarm rings.
-    const product = await Reflex.onlyProductIn(data)
-    product.exec(`UPDATE errors SET began = began - ${31 * DAY}`)
-    product.exec('UPDATE _cf_METADATA SET value = 1 WHERE key = 1')
+    const project = await Reflex.onlyProjectIn(data)
+    project.exec(`UPDATE errors SET began = began - ${31 * DAY}`)
+    project.exec('UPDATE _cf_METADATA SET value = 1 WHERE key = 1')
     alarms.exec('UPDATE _cf_ALARM SET scheduled_time = 1')
-    for (const database of [product, alarms]) database.close()
+    for (const database of [project, alarms]) database.close()
 
     const later = await start(data)
     await expect.poll(later.said, { timeout: 10_000 }).toContain('is forgotten')
     await later.stop()
 
-    product.open()
-    expect(product.prepare('SELECT began FROM errors').all()).toEqual([{ began: 0 }])
+    project.open()
+    expect(project.prepare('SELECT began FROM errors').all()).toEqual([{ began: 0 }])
   })
 
   it('brings the tables of an older one up to date, and refuses those of a newer one', async () => {
@@ -90,11 +90,11 @@ describe('a Reflex at home', () => {
     await reflex.ask('POST', '/harbour', { body: visit })
     await reflex.stop()
 
-    const product = await Reflex.onlyProductIn(data)
-    product.exec(
+    const project = await Reflex.onlyProjectIn(data)
+    project.exec(
       'DROP TABLE tables; DROP TABLE seen_on; DROP TABLE spots; DROP TABLE maps; ALTER TABLE tasks DROP COLUMN told',
     )
-    product.close()
+    project.close()
 
     const newer = await start(data)
     const [status, page] = await newer.ask('GET', '/harbour')
@@ -103,11 +103,11 @@ describe('a Reflex at home', () => {
       200,
       expect.stringContaining('The last message came just now.'),
     ])
-    expect(newer.said()).toContain('its tables went from number 2 to 7')
+    expect(newer.said()).toContain('its tables went from number 2 to 8')
 
-    product.open()
-    product.exec('UPDATE tables SET number = 99')
-    product.close()
+    project.open()
+    project.exec('UPDATE tables SET number = 99')
+    project.close()
 
     const older = await start(data)
     const answers = [await older.ask('GET', '/harbour'), await older.ask('GET', '/')]

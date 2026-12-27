@@ -26,8 +26,8 @@ const forward = (path: string): string =>
   path.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase()
 
 /**
- * What the shared number of a project is worked out from, on its own machine. Fixed for good: any
- * change makes projects look new. docs/specs/009-sending/tool.md, "The address of a repository".
+ * What the shared number of a repository is worked out from, on its own machine. Fixed for good: any
+ * change makes repositories look new. docs/specs/009-sending/tool.md, "The address of a repository".
  */
 export const Repository = {
   /** `github.com/owner/name`, however git was told of it, or null when it is on no network. */

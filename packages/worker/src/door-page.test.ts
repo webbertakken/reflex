@@ -11,7 +11,7 @@ const host = 'https://reflex.example'
 
 const agent = 'mender-1'
 const kind = 'a file that is gone'
-const lost = { words: "can't load [file]", owner: 'product', repair: kind }
+const lost = { words: "can't load [file]", owner: 'project', repair: kind }
 
 /** A Reflex with one problem, harbour/1. */
 const withProblem = async () => {
@@ -140,7 +140,7 @@ describe('what a person decides', () => {
     })
     expect(await text()).toContain('- harbour/1, waiting:')
     expect(logged).toEqual([
-      { level: 'info', what: 'a person decided: repair', product: 'harbour' },
+      { level: 'info', what: 'a person decided: repair', project: 'harbour' },
     ])
 
     expect(await decide('/harbour/1', { does: 'undo' })).toHaveProperty(
@@ -206,7 +206,7 @@ describe('what a person decides', () => {
     expect(logged.at(-1)).toEqual({
       level: 'warn',
       what: 'a person decided: only count',
-      product: 'harbour',
+      project: 'harbour',
       why: 'an agent has it',
     })
     expect(await decide('/harbour/9', { does: 'repair' })).toHaveProperty(
@@ -262,7 +262,7 @@ describe('what a person decides', () => {
     expect(await text()).toContain('# One thing needs you.')
   })
 
-  it('is short, of a product that is there, and never only read', async () => {
+  it('is short, of a project that is there, and never only read', async () => {
     const { decide, ask } = await withProblem()
 
     expect(await decide('/tram/1', { does: 'repair' })).toHaveProperty('status', 404)
@@ -274,8 +274,8 @@ describe('what a person decides', () => {
   })
 })
 
-// docs/specs/004-interface-design/pages.md, "The page of a product"
-describe('a product at its address', () => {
+// docs/specs/004-interface-design/pages.md, "The page of a project"
+describe('a project at its address', () => {
   it('is a page for a person and a text for anybody else, for the makers alone', async () => {
     const { ask, door } = await withProblem()
     const page = await door(new Request(`${host}/harbour`, { headers: person }))
@@ -283,7 +283,7 @@ describe('a product at its address', () => {
     expect(await ask('/harbour', { headers: key })).toEqual([
       200,
       expect.stringMatching(
-        /^# No whole month yet\.\n\n- product: harbour\n- The last message came just now\.\n- One thing needs you\.\n\n## Decide\n\n- harbour\/1: can't load \[file\]\n/,
+        /^# No whole month yet\.\n\n- project: harbour\n- The last message came just now\.\n- One thing needs you\.\n\n## Decide\n\n- harbour\/1: can't load \[file\]\n/,
       ),
     ])
     expect(await page.text()).toContain('<h1>No whole month yet.</h1>')
@@ -310,13 +310,13 @@ describe('what is found', () => {
     ])
   })
 
-  it('is every product without a word, and says which one does not answer', async () => {
+  it('is every project without a word, and says which one does not answer', async () => {
     const opened = open({ broken: { find: () => Promise.reject(new Error('it is overloaded')) } })
     opened.names.push('tram')
 
     expect(await (await withProblem()).ask('/?find=', { headers: key })).toEqual([
       200,
-      '# Find a product, a problem or an event.\n\n- harbour: The last message came just now.\n',
+      '# Find a project, a problem or an event.\n\n- harbour: The last message came just now.\n',
     ])
     const [, text] = await opened.ask('/?find=load', { headers: key })
     expect(text).toContain('- Tram did not answer, so it may have more.')
@@ -339,10 +339,10 @@ describe('a problem at its address', () => {
   })
 
   it.each(['/harbour/2', '/tram/1'])('is not there at %s', async (path) => {
-    const { ask, products } = await withProblem()
+    const { ask, projects } = await withProblem()
 
     expect(await ask(path, { headers: key })).toEqual([404, 'There is nothing here.'])
-    expect([...products.keys()]).toEqual(['harbour'])
+    expect([...projects.keys()]).toEqual(['harbour'])
   })
 
   it('lets a problem that is only counted ask again, long after that was decided', async () => {
@@ -446,7 +446,7 @@ describe('a fact at its address', () => {
     expect(text).toContain('- said: "It was moved." by mender-1, 19:00\n')
   })
 
-  it('is asked of its product in the words that its makers wrote', async () => {
+  it('is asked of its project in the words that its makers wrote', async () => {
     const asked: FactAt[] = []
     const fact = async (at: FactAt) => {
       asked.push(at)
@@ -476,10 +476,10 @@ describe('a fact at its address', () => {
     '/harbour/2027-01/used',
     '/tram/1/errors',
   ])('is not there at %s', async (path) => {
-    const { ask, products } = await withProblem()
+    const { ask, projects } = await withProblem()
 
     expect(await ask(path, { headers: key })).toEqual([404, 'There is nothing here.'])
-    expect([...products.keys()]).toEqual(['harbour'])
+    expect([...projects.keys()]).toEqual(['harbour'])
   })
 
   it('can be asked after, until somebody takes that back', async () => {
@@ -490,7 +490,7 @@ describe('a fact at its address', () => {
       says: 'It is on the queue, for the next agent that is free.',
     })
     expect(await text()).toContain('- harbour/1/errors, waiting: Why 1 error?')
-    expect(logged).toEqual([{ level: 'info', what: 'a person decided: why', product: 'harbour' }])
+    expect(logged).toEqual([{ level: 'info', what: 'a person decided: why', project: 'harbour' }])
 
     expect(await decide('/harbour/1/errors', { does: 'undo' })).toMatchObject({
       status: 200,

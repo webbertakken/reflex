@@ -1,13 +1,13 @@
 import type { Namespace } from 'cloudflare:workers'
-import type { Product } from './product.ts'
-import type { Products } from './products.ts'
+import type { Project } from './project.ts'
+import type { Projects } from './projects.ts'
 import type { SignedIn } from './signed-in.ts'
 
 /** What a Reflex is told when it starts, and the objects that it keeps. */
 export type Env = {
   /** `yes` on somebody's own machine: docs/specs/003-system-architecture/architecture.md. */
   readonly AT_HOME?: string
-  /** What the makers show to a hosted Reflex. It is a secret, and never in a file of the project. */
+  /** What the makers show to a hosted Reflex. It is a secret, and never in a file of the repository. */
   readonly REFLEX_KEY?: string
   /** The app at GitHub by which people sign in, and who is let in, by their numbers there. */
   readonly REFLEX_GITHUB_ID?: string | undefined
@@ -22,7 +22,7 @@ export type Env = {
   readonly REFLEX_WEBHOOK_SECRET?: string | undefined
   /** Where people reach this Reflex. */
   readonly REFLEX_ADDRESS?: string | undefined
-  readonly PRODUCT: Namespace<Product>
-  readonly PRODUCTS: Namespace<Products>
+  readonly PROJECT: Namespace<Project>
+  readonly PROJECTS: Namespace<Projects>
   readonly SIGNED_IN: Namespace<SignedIn>
 }

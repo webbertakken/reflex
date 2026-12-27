@@ -41,7 +41,7 @@ export const AgentAct = {
     () => true,
   ),
 
-  /** Does it in the ledger of its product, or says why not. */
+  /** Does it in the ledger of its project, or says why not. */
   carryOut: (
     kept: Pick<Kept, 'act' | 'actOnWhy'>,
     about: AboutTask,

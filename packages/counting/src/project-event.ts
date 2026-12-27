@@ -1,10 +1,10 @@
-/** All that a product may tell: its categories, the actions of each, and the types of those. */
+/** All that a project may tell: its categories, the actions of each, and the types of those. */
 export type EventList = {
   readonly [category: string]: { readonly [action: string]: readonly string[] }
 }
 
 /** Something that happened: a category, an action and a type, for an action that has types. */
-export type ProductEvent = readonly [category: string, action: string, type?: string]
+export type ProjectEvent = readonly [category: string, action: string, type?: string]
 
 /**
  * The events of one list, so that a word that is not on it fails before it runs. They are not
@@ -19,9 +19,9 @@ export type EventOf<List extends EventList> = {
 }[keyof List & string]
 
 /** Every event of a list, which is also what a site shows to whoever asks what it counts. */
-const all = (list: EventList): ProductEvent[] =>
+const all = (list: EventList): ProjectEvent[] =>
   Object.entries(list).flatMap(([category, actions]) =>
-    Object.entries(actions).flatMap(([action, types]): ProductEvent[] =>
+    Object.entries(actions).flatMap(([action, types]): ProjectEvent[] =>
       types.length === 0 ? [[category, action]] : types.map((type) => [category, action, type]),
     ),
   )
@@ -29,11 +29,11 @@ const all = (list: EventList): ProductEvent[] =>
 /** What the events name that a site tells by itself. */
 export type OfVisit = 'part' | 'page'
 
-export const ProductEvent = {
+export const ProjectEvent = {
   all,
 
   /** What a visit came to: a part of the site or a page of it. Null for any other event. */
-  visited: ([category, action]: ProductEvent): OfVisit | null =>
+  visited: ([category, action]: ProjectEvent): OfVisit | null =>
     category === 'visit' && (action === 'part' || action === 'page') ? action : null,
 
   /** Tells whether something is an event of this list, word for word; anything else is refused. */

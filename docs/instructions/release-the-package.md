@@ -6,7 +6,7 @@ How a new version of [`@webbertakken/reflex`](../specs/009-sending/package.md) c
 2. Choose the number: the last one for a repair, the middle one for anything new or for anything that somebody has to change.
    As long as the first one is 0, a change that breaks something takes the middle one as well.
 3. Hold [the address of a repository](../specs/009-sending/tool.md#the-address-of-a-repository) against the last version.
-   What came out for an address then has to come out now, or every project looks new.
+   What came out for an address then has to come out now, or every repository looks new.
 4. Hold what is sent against [messages](../specs/009-sending/messages.md): an older version goes on sending what it sent.
 5. Build it with `yarn workspace @webbertakken/reflex build`, and run `npm pack --dry-run` in `packages/reflex/dist`.
    Read the list, and open each file that was not there before.

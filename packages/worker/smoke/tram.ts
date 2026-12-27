@@ -90,8 +90,8 @@ export const Tram = {
       /** What Reflex counted. It stops for that. */
       counted: async () => {
         await reflex.stop()
-        const product = await Reflex.onlyProductIn(data)
-        const rows = (query: string) => product.prepare(query).all()
+        const project = await Reflex.onlyProjectIn(data)
+        const rows = (query: string) => project.prepare(query).all()
         const counted = {
           visits: { ...rows('SELECT person, test FROM runs ORDER BY began DESC LIMIT 1')[0] },
           visitors: Object.fromEntries(
@@ -116,7 +116,7 @@ export const Tram = {
             FROM problems WHERE words = '' ORDER BY number`,
           ).map((row) => Object.values(row)),
         }
-        product.close()
+        project.close()
         return counted
       },
     }

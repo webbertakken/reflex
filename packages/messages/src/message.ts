@@ -1,4 +1,4 @@
-import { Day, ProductEvent, SharedNumber, Visitor, type VisitorWord } from '@reflex/counting'
+import { Day, ProjectEvent, SharedNumber, Visitor, type VisitorWord } from '@reflex/counting'
 import { KnownSentence, Version } from '@reflex/problems'
 import { fields, listOf, Reader, shortText, wholeNumber, type Reading } from '@reflex/reading'
 import { PackedSpot } from '@reflex/spots'
@@ -20,14 +20,14 @@ const OLDEST_LINE = 29 * 24 * 60 * MINUTE
 /** A visit tells one word for a day, a week and a month, and two more for a month. */
 const MOST_WORDS_OF_A_VISIT = 5
 
-/** Where a product runs. */
+/** Where a project runs. */
 export type Place = 'machine' | 'browser' | 'server'
 
 export type Cause = 'person' | 'pipeline' | 'agent' | 'test'
 
 export type ToldError = {
   readonly step: string
-  /** A known sentence of the product. An error without one is unknown. */
+  /** A known sentence of the project. An error without one is unknown. */
   readonly words?: string
   /** What it ran on, each with its version, or null where that is not known. */
   readonly on: { readonly [platform: string]: string | null }
@@ -39,7 +39,7 @@ export type ToldError = {
   readonly earlier?: readonly (readonly PackedSpot[])[]
 }
 
-export type ToldProject = {
+export type ToldRepository = {
   readonly number: SharedNumber
   readonly way: string
   readonly folders: readonly SharedNumber[]
@@ -54,22 +54,22 @@ export type LogLine = {
   readonly line: string
 }
 
-/** What a product tells Reflex in one go: docs/specs/009-sending/messages.md. */
+/** What a project tells Reflex in one go: docs/specs/009-sending/messages.md. */
 export type Message = {
   readonly version: string
   readonly by: Cause
   /** How many runs began with it. */
   readonly runs: number
-  readonly events: readonly ProductEvent[]
+  readonly events: readonly ProjectEvent[]
   readonly errors: readonly ToldError[]
   readonly logs: readonly LogLine[]
 } & (
-  | { readonly place: 'machine'; readonly project?: ToldProject }
+  | { readonly place: 'machine'; readonly repository?: ToldRepository }
   | { readonly place: 'browser'; readonly visitor?: ToldVisit }
   | { readonly place: 'server' }
 )
 
-/** Reads what a product sent, by the clock of Reflex. */
+/** Reads what a project sent, by the clock of Reflex. */
 export type ReadMessage = (text: string, now: Date) => Reading<Message>
 
 const versionName = (needs: string) => v.pipe(v.string(needs), v.check(Version.isName, needs))
@@ -150,7 +150,7 @@ const errorIn = <More extends v.ObjectEntries>(
 }
 
 const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
-  const isEvent = ProductEvent.among(vocabulary.events)
+  const isEvent = ProjectEvent.among(vocabulary.events)
   const fromAnywhere = {
     version: versionName('has to be a number like 1.0.4, or a commit'),
     by: v.picklist(
@@ -158,7 +158,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
       'has to be person, pipeline, agent or test',
     ),
     events: v.optional(
-      listOf(v.custom<ProductEvent>(isEvent, 'has to be an event of the vocabulary'), MOST),
+      listOf(v.custom<ProjectEvent>(isEvent, 'has to be an event of the vocabulary'), MOST),
       [],
     ),
     errors: v.optional(
@@ -167,7 +167,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
     ),
     logs: v.optional(atHome ? listOf(logLine, MOST_LINES) : noLines, []),
   }
-  const project = fields({
+  const repository = fields({
     number: sharedNumber,
     way: v.picklist(Object.keys(vocabulary.ways), 'has to be a way in of the vocabulary'),
     folders: v.optional(listOf(sharedNumber, MOST), []),
@@ -180,7 +180,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
         place: v.literal('machine'),
         ...fromAnywhere,
         runs: oneRun,
-        project: v.exactOptional(project),
+        repository: v.exactOptional(repository),
         visitor: onlyFrom('browser'),
       }),
       fields({
@@ -189,7 +189,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
         errors: v.optional(listOf(errorIn(vocabulary, ofBrowser(vocabulary)), MOST), []),
         runs: oneRun,
         visitor: v.exactOptional(visitor),
-        project: onlyFrom('machine'),
+        repository: onlyFrom('machine'),
       }),
       fields({
         place: v.literal('server'),
@@ -198,7 +198,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
           wholeNumber(0, MOST_RUNS_OF_A_SERVER, 'has to be a whole number from 0 to 10,000'),
           0,
         ),
-        project: onlyFrom('machine'),
+        repository: onlyFrom('machine'),
         visitor: onlyFrom('browser'),
       }),
     ],
@@ -222,12 +222,12 @@ const wrongMoment = (message: Message, now: Date): string | null => {
 
 /** The fields of a message, which are all that a refusal names: any other name is a stranger's. */
 const OURS: ReadonlySet<unknown> = new Set(
-  `place version by runs events errors step words on page at earlier project number way folders
+  `place version by runs events errors step words on page at earlier repository number way folders
   visitor day tells logs at level from line`.split(/\s+/),
 )
 
 export const Message = {
-  /** Reads what a product sends, by its vocabulary. */
+  /** Reads what a project sends, by its vocabulary. */
   reader: (vocabulary: Vocabulary, { atHome }: { readonly atHome: boolean }): ReadMessage => {
     const read = Reader.ofJson(
       messageIn(vocabulary, atHome),

@@ -37,9 +37,9 @@ export const Reflex = {
 
   newFolder: () => mkdtemp(join(tmpdir(), 'reflex-')),
 
-  /** The database of the only product in this data, once Reflex has stopped. */
-  onlyProductIn: async (data: string): Promise<DatabaseSync> => {
-    const folder = join(data, 'reflex-Product')
+  /** The database of the only project in this data, once Reflex has stopped. */
+  onlyProjectIn: async (data: string): Promise<DatabaseSync> => {
+    const folder = join(data, 'reflex-Project')
     const files = (await readdir(folder)).filter((file) => /^[\da-f]+\.sqlite$/.test(file))
     return new DatabaseSync(join(folder, String(files)))
   },

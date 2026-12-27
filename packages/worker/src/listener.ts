@@ -11,7 +11,7 @@ const HOUR = 60 * MINUTE
 
 export type Listener = {
   /** Tells of a new task, and says why that did not work, or null when it did. */
-  readonly tell: (product: string, task: NewTask) => Promise<string | null>
+  readonly tell: (project: string, task: NewTask) => Promise<string | null>
 }
 
 type Told = Pick<Env, 'AT_HOME' | 'REFLEX_WEBHOOK' | 'REFLEX_WEBHOOK_SECRET' | 'REFLEX_ADDRESS'>
@@ -35,7 +35,7 @@ const signatureOf = async (signed: string, secret: Uint8Array<ArrayBuffer>): Pro
   return new Uint8Array(signature).toBase64()
 }
 
-/** What a product has to tell. */
+/** What a project has to tell. */
 export type News = {
   /** The first task that nobody was told of. */
   readonly next: () => NewTask | undefined
@@ -67,16 +67,16 @@ export const Listener = {
     if (own === null) return { wrong: 'REFLEX_ADDRESS has to say where this Reflex is reached' }
 
     return {
-      tell: async (product, task) => {
+      tell: async (project, task) => {
         const at = now()
-        const said = TaskTold.of(product, task, Clock.at(at, 'UTC'))
+        const said = TaskTold.of(project, task, Clock.at(at, 'UTC'))
         const link = new URL(`/${said.task}`, own).href
         const body = JSON.stringify({
           type: 'task.new',
           timestamp: new Date(task.put).toISOString(),
           data: { ...said, link },
         })
-        const [id, seconds] = [`${product}-${task.id}-${task.put}`, Math.floor(at / 1000)]
+        const [id, seconds] = [`${project}-${task.id}-${task.put}`, Math.floor(at / 1000)]
         const headers = {
           'content-type': 'application/json',
           'webhook-id': id,
@@ -99,19 +99,19 @@ export const Listener = {
   /** Tells of all that is new, one after the other, and says when to go on, or null when all is told. */
   tellAll: async (
     { tell }: Listener,
-    product: string,
+    project: string,
     { next, told }: News,
     note: (noted: Noted) => void,
     now: () => number,
   ): Promise<number | null> => {
     for (let task = next(); task !== undefined; task = next()) {
-      const why = await tell(product, task)
+      const why = await tell(project, task)
       if (why !== null) {
-        note({ level: 'warn', what: 'whoever listens did not hear of a new task', product, why })
+        note({ level: 'warn', what: 'whoever listens did not hear of a new task', project, why })
         return again(task, now())
       }
       told(task)
-      note({ level: 'info', what: 'whoever listens was told of a new task', product })
+      note({ level: 'info', what: 'whoever listens was told of a new task', project })
     }
     return null
   },

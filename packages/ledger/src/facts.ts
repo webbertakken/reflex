@@ -3,9 +3,9 @@ import { Task, type Act } from '@reflex/tasks'
 import { Events } from './events.ts'
 import type { FactAt, FactOfEvent, FactOfProblem, FactOfUse } from './fact-at.ts'
 import { History, type Happening } from './history.ts'
-import { Projects } from './projects.ts'
 import { Rates } from './rates.ts'
 import { Repairs, type Done, type Refused } from './repairs.ts'
+import { Repositories } from './repositories.ts'
 import type { ByCause } from './runs.ts'
 import type { Sql } from './sql.ts'
 import type { Users } from './users.ts'
@@ -31,13 +31,13 @@ const NOTHING = { by: null, fresh: null, cameBack: null, threeMonths: null }
 
 const DONE: Done = { done: true }
 
-/** What a page tells of a product as a number, each by its address. */
+/** What a page tells of a project as a number, each by its address. */
 export const Facts = {
   in: (sql: Sql, vocabulary: Vocabulary, { used, isWhole }: ReturnType<typeof Users.in>) => {
     const [repairs, whys] = [Repairs.in(sql, vocabulary), Whys.in(sql, vocabulary)]
-    const [events, projects] = [
+    const [events, repositories] = [
       Events.in(sql, vocabulary.events),
-      Projects.in(sql, vocabulary.ways),
+      Repositories.in(sql, vocabulary.ways),
     ]
 
     const ofProblem = ({ problem: number, name }: FactOfProblem, now: number): number | null => {
@@ -57,13 +57,14 @@ export const Facts = {
 
     /** What came by a way in, or null for what is none. */
     const byWay = ({ name, way }: FactOfUse, month: number): number | null => {
-      const came = projects.byWay(month).find((one) => one.way === (way ?? null))
-      return (name === 'used' ? came?.projects : came?.folders) ?? null
+      const came = repositories.byWay(month).find((one) => one.way === (way ?? null))
+      return (name === 'used' ? came?.repositories : came?.folders) ?? null
     }
 
     const ofUse = (fact: FactOfUse, now: number): number | null => {
       if (fact.way !== undefined || fact.name === 'folders') {
-        const isCounted = vocabulary.users === 'projects' && 'month' in fact && isWhole(fact, now)
+        const isCounted =
+          vocabulary.users === 'repositories' && 'month' in fact && isWhole(fact, now)
         return isCounted ? byWay(fact, fact.month) : null
       }
 
@@ -83,7 +84,7 @@ export const Facts = {
     }
 
     return {
-      /** A fact by its address, or null when the product tells of no such thing. */
+      /** A fact by its address, or null when the project tells of no such thing. */
       at: (fact: FactAt, now: number): FactNow | null => {
         const [counted, why] = [valueOf(fact, now), whys.at(fact)]
         const value = counted ?? why?.value

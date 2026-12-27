@@ -7,8 +7,8 @@ import type { Thing } from './thing.ts'
 import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
 
-/** What a product has on its queue, or null when it does not answer. */
-export type QueueOf = { readonly product: string; readonly queue: Queue | null }
+/** What a project has on its queue, or null when it does not answer. */
+export type QueueOf = { readonly project: string; readonly queue: Queue | null }
 
 type PartOfQueue = { readonly tasks: readonly Thing[]; readonly more: Wording | null }
 
@@ -36,12 +36,12 @@ const costOf = ({ rate }: QueuedRepair): number => rate.errors / rate.during
 
 const repairsIn = (told: readonly QueueOf[], clock: Clock): readonly OnQueue[] =>
   told
-    .flatMap(({ product, queue }) => (queue?.repairs ?? []).map((repair) => ({ product, repair })))
+    .flatMap(({ project, queue }) => (queue?.repairs ?? []).map((repair) => ({ project, repair })))
     .toSorted((one, other) => costOf(other.repair) - costOf(one.repair))
-    .map(({ product, repair }) => ({
+    .map(({ project, repair }) => ({
       task: repair.task,
       thing: {
-        product,
+        project,
         number: repair.number,
         says: Handover.heading(repair),
         ...howItStands(repair.task, clock),
@@ -49,14 +49,14 @@ const repairsIn = (told: readonly QueueOf[], clock: Clock): readonly OnQueue[] =
     }))
 
 const whyOnQueue = (
-  product: string,
+  project: string,
   users: Queue['users'],
   why: WhyInNews,
   clock: Clock,
 ): OnQueue => ({
   task: why.task,
   thing: {
-    product,
+    project,
     fact: FactAt.address(why.fact),
     says: Why.asks(why, users, clock),
     ...(why.about && { about: Handover.heading(why.about) }),
@@ -65,8 +65,8 @@ const whyOnQueue = (
 })
 
 const whysIn = (told: readonly QueueOf[], clock: Clock): readonly OnQueue[] =>
-  told.flatMap(({ product, queue }) =>
-    queue === null ? [] : queue.whys.map((why) => whyOnQueue(product, queue.users, why, clock)),
+  told.flatMap(({ project, queue }) =>
+    queue === null ? [] : queue.whys.map((why) => whyOnQueue(project, queue.users, why, clock)),
   )
 
 const partOf = (tasks: readonly OnQueue[]): PartOfQueue => {
@@ -90,7 +90,7 @@ export const QueuePage = {
       inHand: partOf(tasks.filter((one) => !isFree(one))),
       silent: told
         .filter(({ queue }) => queue === null)
-        .map(({ product }) => Handover.silent(product)),
+        .map(({ project }) => Handover.silent(project)),
     }
   },
 } as const

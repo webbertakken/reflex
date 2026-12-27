@@ -33,11 +33,11 @@ const countOf = (counted: Wording, address: string): Html => {
 
 /** How bad it is, and whether it grows. */
 const howBadOf = ({ thing, state, trend, inRuns }: ProblemPage): Html => {
-  const { product, number, counted, chart } = thing
+  const { project, number, counted, chart } = thing
   const isProven = state === 'proven'
   const colour = trend.goes === 'worse' ? 'bad' : isProven && trend.goes === 'stopped' && 'good'
   return html`<div class="how-bad${isProven && ' over'}">
-    ${countOf(counted, `/${product}/${number}`)}
+    ${countOf(counted, `/${project}/${number}`)}
     ${chart && html`<div class="chart">${dots(chart, 'large', chart.from + DAY)}</div>`}
     <div class="pace">
       <p>

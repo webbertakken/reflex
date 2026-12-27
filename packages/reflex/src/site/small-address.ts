@@ -11,7 +11,7 @@ const PATIENCE = 5000
 const ROBOT = /(?<!cu)bot\b|crawler|spider/i
 
 export type Site = {
-  /** The address of the product at Reflex, such as `https://reflex.example/harbour`. */
+  /** The address of the project at Reflex, such as `https://reflex.example/harbour`. */
   readonly reflex: string
   /** `REFLEX_SITE_KEY` of that Reflex. One at home needs none. */
   readonly key: string | null

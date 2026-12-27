@@ -2,7 +2,7 @@
 
 ## Who is asked
 
-- In a pipeline a product sends, unless that is turned off.
+- In a pipeline a project sends, unless that is turned off.
 - At a terminal it asks once and remembers the answer; until then it sends nothing.
 - Where there is no pipeline and nobody to ask, it sends nothing (default).
 - What a test starts sends nothing (default).
@@ -21,7 +21,7 @@
 ## What is said
 
 - The log of a pipeline says in one line what is sent, and how to turn it off (default).
-- A product can print exactly what it would send, instead of sending it (default).
+- A project can print exactly what it would send, instead of sending it (default).
 
 ## Never in the way
 

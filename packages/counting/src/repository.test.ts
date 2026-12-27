@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Repository } from './repository.ts'
 
-// docs/specs/009-sending/tool.md, "The address of a repository": any change makes projects look new.
+// docs/specs/009-sending/tool.md, "The address of a repository": any change makes repositories look new.
 describe('the address of a repository', () => {
   it.each([
     ['https://github.com/Studio/Harbour.git'],
@@ -66,7 +66,7 @@ describe('the address of a repository', () => {
     expect(Repository.address(remote)).toBe(address)
   })
 
-  it('keeps every group that a project is in', () => {
+  it('keeps every group that a repository is in', () => {
     expect(Repository.address('git@git.example:sea/north/harbour.git')).toBe(
       'git.example/sea/north/harbour',
     )

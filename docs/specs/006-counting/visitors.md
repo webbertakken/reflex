@@ -1,7 +1,7 @@
 # Visitors
 
-How many different visitors a product has and how many of them return, without telling one from another.
-Projects are counted in another way: [counting](counting.md).
+How many different visitors a project has and how many of them return, without telling one from another.
+Repositories are counted in another way: [counting](counting.md).
 
 ## What a browser carries
 
@@ -54,7 +54,7 @@ Projects are counted in another way: [counting](counting.md).
 ## What a visit tells
 
 - A visit is a tab of a browser, from opening until closing.
-- It tells each stage that it reaches once, from the product's own list.
+- It tells each stage that it reaches once, from the project's own list.
 - No number links the stages of a visit.
   What must be known of the way between them, the browser works out itself and tells in words from the list (default).
 
@@ -62,10 +62,10 @@ Projects are counted in another way: [counting](counting.md).
 
 - It counts browsers and not people: one person on two devices is two visitors.
 - A browser that was cleared is new again, and one that may not remember tells nothing.
-- A product with accounts can count people in its own records, and hand Reflex the number (default).
+- A project with accounts can count people in its own records, and hand Reflex the number (default).
 - A question that nobody thought of cannot be asked of the past, for only counts were kept.
 
-## What a product can leave out
+## What a project can leave out
 
 - **Returning visitors**: then it counts visits alone, and needs no cookie.
   A visit begins when a page is opened from outside the site.

@@ -1,4 +1,4 @@
-# Can a project be counted for good, and stay anonymous?
+# Can a repository be counted for good, and stay anonymous?
 
 Read and measured on 25 and 26 December 2026. This is an engineer's reading, not legal advice.
 
@@ -37,20 +37,20 @@ version 2.0, adopted on 7 October 2024.
 ## What a shared number does
 
 - A number from 1 to 16,384 is shared by about 24,000 public repositories on GitHub.
-- "In use" is the share of places that somebody has taken. The higher it is, the less a hit says about any one project.
-- The last column is what a suspicion of 10 % becomes for somebody who looks a project's number up and finds it in use.
+- "In use" is the share of places that somebody has taken. The higher it is, the less a hit says about any repository.
+- The last column is what a suspicion of 10 % becomes for somebody who finds a repository's number in use.
 
-| Projects | Places | In use | Count off by | Onboarded, off by | Offboarded, off by | 10 % becomes |
-| -------- | ------ | ------ | ------------ | ----------------- | ------------------ | ------------ |
-| 200      | 512    | 32 %   | 3.3 %        | 12, by 2          | 10, by 2           | 26 %         |
-| 200      | 16,384 | 1 %    | 0.6 %        | 12, by 0          | 10, by 0           | 90 %         |
-| 1,000    | 2,048  | 39 %   | 1.6 %        | 60, by 6          | 50, by 6           | 22 %         |
-| 1,000    | 16,384 | 6 %    | 0.6 %        | 60, by 2          | 50, by 2           | 65 %         |
-| 5,000    | 8,192  | 46 %   | 0.9 %        | 300, by 16        | 250, by 14         | 20 %         |
-| 5,000    | 16,384 | 26 %   | 0.6 %        | 300, by 10        | 250, by 9          | 30 %         |
-| 10,000   | 16,384 | 46 %   | 0.6 %        | 600, by 23        | 500, by 20         | 20 %         |
-| 20,000   | 16,384 | 70 %   | 0.7 %        | 1,200, by 54      | 1,000, by 50       | 14 %         |
+| Repositories | Places | In use | Count off by | Onboarded, off by | Offboarded, off by | 10 % becomes |
+| ------------ | ------ | ------ | ------------ | ----------------- | ------------------ | ------------ |
+| 200          | 512    | 32 %   | 3.3 %        | 12, by 2          | 10, by 2           | 26 %         |
+| 200          | 16,384 | 1 %    | 0.6 %        | 12, by 0          | 10, by 0           | 90 %         |
+| 1,000        | 2,048  | 39 %   | 1.6 %        | 60, by 6          | 50, by 6           | 22 %         |
+| 1,000        | 16,384 | 6 %    | 0.6 %        | 60, by 2          | 50, by 2           | 65 %         |
+| 5,000        | 8,192  | 46 %   | 0.9 %        | 300, by 16        | 250, by 14         | 20 %         |
+| 5,000        | 16,384 | 26 %   | 0.6 %        | 300, by 10        | 250, by 9          | 30 %         |
+| 10,000       | 16,384 | 46 %   | 0.6 %        | 600, by 23        | 500, by 20         | 20 %         |
+| 20,000       | 16,384 | 70 %   | 0.7 %        | 1,200, by 54      | 1,000, by 50       | 14 %         |
 
-- Each row was simulated 1,500 times, with 6 % of the projects joining and 5 % leaving in a month.
+- Each row was simulated 1,500 times, with 6 % of the repositories joining and 5 % leaving in a month.
 - A tally with too many places gives a small crowd away, which is why its places follow its crowd.
-- The count follows from linear counting: `projects = -places * ln(1 - used / places)`.
+- The count follows from linear counting: `repositories = -places * ln(1 - used / places)`.

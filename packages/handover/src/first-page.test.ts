@@ -70,9 +70,9 @@ Since yesterday, 23:10.
 
 ## Who used it in November
 
-| Product | Used by | Came back | Three months in a row |
+| Project | Used by | Came back | Three months in a row |
 | --- | --- | --- | --- |
-| harbour | about 9,655 projects | 95 % | about 8,612 |
+| harbour | about 9,655 repositories | 95 % | about 8,612 |
 | tram | 5,168 visitors | 8 % | 213 |
 | ferry | 612 visits | not asked there | not asked there |
 `)
@@ -83,8 +83,8 @@ const numbers = (page: ReturnType<typeof pageOf>) =>
   Object.fromEntries(
     page.parts.map(({ name, things }) => [
       name,
-      things.map(({ product, number }) =>
-        number === undefined ? product : `${product}/${number}`,
+      things.map(({ project, number }) =>
+        number === undefined ? project : `${project}/${number}`,
       ),
     ]),
   )
@@ -109,13 +109,13 @@ Since yesterday, 23:10.
 
 ## Who used it in November
 
-| Product | Used by | Came back | Three months in a row |
+| Project | Used by | Came back | Three months in a row |
 | --- | --- | --- | --- |
 | ferry | 612 visits | not asked there | not asked there |
 `)
   })
 
-  it('says that no message came yet, before the first product and before its first message', () => {
+  it('says that no message came yet, before the first project and before its first message', () => {
     const silent = answer('ferry', {}, { lastMessage: null })
 
     expect(textOf()).toContain('# No message came yet.')
@@ -123,35 +123,35 @@ Since yesterday, 23:10.
     expect(textOf(silent, harbour)).toContain('# Two things need you.')
   })
 
-  it('goes by the last message of any product', () => {
+  it('goes by the last message of any project', () => {
     const old = answer('ferry', {}, { lastMessage: now - DAY })
 
     expect(textOf(old)).toContain('# Nothing needs you, but no message came for one day.')
     expect(textOf(old, answer('tram', {}))).toContain('# Nothing needs you.\n')
   })
 
-  it('never takes products that do not answer for ones that never told anything', () => {
-    const silent = { product: 'harbour', news: null }
+  it('never takes projects that do not answer for ones that never told anything', () => {
+    const silent = { project: 'harbour', news: null }
 
     expect(textOf(silent)).toContain(
-      '# No product answers.\n\nNothing is known here until one does.',
+      '# No project answers.\n\nNothing is known here until one does.',
     )
     expect(textOf(silent, answer('ferry', {}))).toContain('# Nothing needs you.')
   })
 
-  it('names a product that did not answer, and counts nothing of it', () => {
-    const page = pageOf({ product: 'harbour', news: null }, answer('ferry', {}))
+  it('names a project that did not answer, and counts nothing of it', () => {
+    const page = pageOf({ project: 'harbour', news: null }, answer('ferry', {}))
 
     expect(page.silent.map(Wording.text)).toEqual([
       'Harbour did not answer, so nothing of it is counted here.',
     ])
-    expect(page.usage.map(({ product }) => product)).toEqual(['ferry'])
+    expect(page.usage.map(({ project }) => project)).toEqual(['ferry'])
     expect(PageText.of(page)).toContain(
       'Since yesterday, 23:10.\nHarbour did not answer, so nothing of it is counted here.\n',
     )
   })
 
-  it('puts first what waiting costs most, whichever product it is of', () => {
+  it('puts first what waiting costs most, whichever project it is of', () => {
     const slow = answer('ferry', { new: costing(2, 1), back: costing(1) })
     const fast = answer('tram', { asking: costing(3), back: costing(2) })
 
@@ -192,7 +192,7 @@ Since yesterday, 23:10.
     )
   })
 
-  it('says at which products there is more, and only at those', () => {
+  it('says at which projects there is more, and only at those', () => {
     const asked = { trusts: [{ kind: 'x', held: 5 }] }
     const page = pageOf(
       answer('harbour', { new: costing(9, 8), asking: costing(1) }),
@@ -278,23 +278,23 @@ describe('who used it', () => {
       ['1 visitor', 'not known', 'not known'],
     ],
     [
-      { users: 'projects', used: { by: null, fresh: null, cameBack: null, threeMonths: null } },
+      { users: 'repositories', used: { by: null, fresh: null, cameBack: null, threeMonths: null } },
       ['not known', 'not known', 'not known'],
     ],
     [
-      { users: 'projects', used: { by: 0.4, fresh: null, cameBack: 1.02, threeMonths: 12.4 } },
-      ['about 0 projects', '100 %', 'about 12'],
+      { users: 'repositories', used: { by: 0.4, fresh: null, cameBack: 1.02, threeMonths: 12.4 } },
+      ['about 0 repositories', '100 %', 'about 12'],
     ],
     [
-      { users: 'projects', used: { by: 7, fresh: null, cameBack: -0.02, threeMonths: 0 } },
-      ['about 7 projects', '0 %', 'about 0'],
+      { users: 'repositories', used: { by: 7, fresh: null, cameBack: -0.02, threeMonths: 0 } },
+      ['about 7 repositories', '0 %', 'about 0'],
     ],
     [
       { users: 'visits', used: { by: null, fresh: null, cameBack: null, threeMonths: null } },
       ['not known', 'not asked there', 'not asked there'],
     ],
   ] satisfies [Partial<News>, string[]][])(
-    'is told in the words of its product: %j',
+    'is told in the words of its project: %j',
     (news, told) => {
       const usage = usageOf(news)
 

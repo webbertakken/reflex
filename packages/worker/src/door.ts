@@ -7,7 +7,7 @@ import {
   ForAgent,
   PageText,
   ProblemPage,
-  ProductPage,
+  ProjectPage,
   QueuePage,
   Wording,
   type Decided,
@@ -22,7 +22,7 @@ import {
   type LogQuestion,
   type News,
   type ProblemWhole,
-  type ProductWhole,
+  type ProjectWhole,
   type Queue,
   type Refused,
 } from '@reflex/ledger'
@@ -55,8 +55,8 @@ const MOST_OF_AN_ACT = 32 * KILOBYTE
 /** What a task is about: a problem by its number, or the fact at which somebody asked why. */
 export type AboutTask = number | FactAt
 
-/** What the door asks of a product. The answer is null for as long as that has no vocabulary. */
-export type ProductInside = {
+/** What the door asks of a project. The answer is null for as long as that has no vocabulary. */
+export type ProjectInside = {
   readonly publish: (text: string) => Promise<{ readonly published: true } | Refused>
   readonly take: (text: string) => Promise<Counted | Refused | null>
   readonly keepMap: (
@@ -68,7 +68,7 @@ export type ProductInside = {
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>
   readonly find: (words: readonly string[]) => Promise<FoundHere | null>
-  readonly whole: () => Promise<ProductWhole | null>
+  readonly whole: () => Promise<ProjectWhole | null>
   readonly problem: (number: number) => Promise<ProblemWhole | null>
   readonly decide: (decided: Decided) => Promise<Done | Refused | null>
   readonly queue: () => Promise<Queue | null>
@@ -104,12 +104,12 @@ export type Inside = {
   readonly now: () => number
   /** The time zone of whoever reads, when they name none. */
   readonly zone: string
-  /** The names of all products, in the order in which they came. */
+  /** The names of all projects, in the order in which they came. */
   readonly list: () => Promise<readonly string[]>
-  /** Whether a product is on the list. One that is not is never asked anything, or it would exist. */
+  /** Whether a project is on the list. One that is not is never asked anything, or it would exist. */
   readonly isListed: (name: string) => Promise<boolean>
   readonly enlist: (name: string) => Promise<void>
-  readonly product: (name: string) => ProductInside
+  readonly project: (name: string) => ProjectInside
   readonly files: PageFiles
   readonly note: (noted: Noted) => void
 }
@@ -117,7 +117,7 @@ export type Inside = {
 /** What came to the door, and who asks it: null is a stranger. */
 type Asked = { readonly request: Request; readonly url: URL; readonly maker: Maker | null }
 
-/** A short and plain name, and what is asked for of the product that has it. */
+/** A short and plain name, and what is asked for of the project that has it. */
 const ADDRESS = /^\/(?<name>[a-z][\da-z-]{0,39})(?:\/(?<within>.+))?$/
 
 const PROBLEM = /^[1-9]\d{0,14}$/
@@ -125,14 +125,14 @@ const PROBLEM = /^[1-9]\d{0,14}$/
 const aboutTask = (within: string): AboutTask | null =>
   PROBLEM.test(within) ? Number(within) : FactAt.read(within)
 
-/** What a person can decide about, by its address within a product. */
+/** What a person can decide about, by its address within a project. */
 const aboutIn = (within: string): Decided['about'] | null =>
   within === 'trust' ? within : aboutTask(within)
 
-/** What lies behind this within a product is for agents: `queue` itself, and each task on it. */
+/** What lies behind this within a project is for agents: `queue` itself, and each task on it. */
 const QUEUE = /^queue(?:\/(?<task>.+))?$/
 
-/** What lies behind this within a product are source maps, each of a packed file of a version. */
+/** What lies behind this within a project are source maps, each of a packed file of a version. */
 const MAPS = /^maps\/(?<version>[^/]+)\/(?<file>.+)$/
 
 const MARKDOWN = 'text/markdown; charset=utf-8'
@@ -169,7 +169,7 @@ const nothingHere = (): Response => say(404, 'There is nothing here.')
 
 const isRead = (): Response => say(405, 'The queue is only read here.', { allow: 'GET' })
 
-const noProduct = (): Response => say(404, 'There is no such product here.')
+const noProject = (): Response => say(404, 'There is no such project here.')
 
 const nothingChanged = ({ refused }: Refused): Response => say(409, `Nothing changed: ${refused}.`)
 
@@ -199,7 +199,7 @@ const cameFrom = (request: Request, url: URL): string => {
 const whyOf = (error: unknown): string =>
   error instanceof Error ? `${error.stack}` : String(error)
 
-/** The way in to a Reflex, for products, for their makers and for agents. */
+/** The way in to a Reflex, for projects, for their makers and for agents. */
 export const Door = {
   of: ({
     atHome,
@@ -214,14 +214,14 @@ export const Door = {
     list,
     isListed,
     enlist,
-    product,
+    project,
     files,
     note,
   }: Inside) => {
     const bounds = boundsOf([styleWith(files.paths), styleOfProblem], framedBy)
 
-    const listed = async (name: string): Promise<ProductInside | null> =>
-      (await isListed(name)) ? product(name) : null
+    const listed = async (name: string): Promise<ProjectInside | null> =>
+      (await isListed(name)) ? project(name) : null
 
     const wayIn = WayIn.of({
       atHome,
@@ -253,14 +253,14 @@ export const Door = {
 
       const outcome = await (await listed(name))?.take(words)
       if (!outcome) {
-        note({ level: 'warn', what: 'a message came for a product that is not here' })
-        return noProduct()
+        note({ level: 'warn', what: 'a message came for a project that is not here' })
+        return noProject()
       }
       if ('refused' in outcome) {
         note({
           level: 'warn',
           what: 'a message was refused',
-          product: name,
+          project: name,
           why: outcome.refused,
         })
         return say(400, outcome.refused)
@@ -274,11 +274,11 @@ export const Door = {
       const words = await sentText(asked.request, MOST_OF_A_VOCABULARY)
       if (words === null) return tooLong(MOST_OF_A_VOCABULARY)
 
-      const outcome = await product(name).publish(words)
+      const outcome = await project(name).publish(words)
       if ('refused' in outcome) return say(400, outcome.refused)
 
       await enlist(name)
-      note({ level: 'info', what: 'a vocabulary was published', product: name })
+      note({ level: 'info', what: 'a vocabulary was published', project: name })
       return say(204, '')
     }
 
@@ -306,24 +306,24 @@ export const Door = {
       if ('refused' in reading) return say(400, reading.refused)
 
       const kept = await (await listed(name))?.keepMap(version, file, reading.read)
-      if (!kept) return noProduct()
+      if (!kept) return noProject()
 
-      note({ level: 'info', what: 'a source map was handed over', product: name })
+      note({ level: 'info', what: 'a source map was handed over', project: name })
       return say(204, '')
     }
 
-    /** What every product says, or null of one that does not answer: then the page is still there. */
+    /** What every project says, or null of one that does not answer: then the page is still there. */
     const askAll = async <Said>(
-      ask: (inside: ProductInside, name: string) => Promise<Said>,
+      ask: (inside: ProjectInside, name: string) => Promise<Said>,
       names?: readonly string[],
     ): Promise<readonly { readonly name: string; readonly said: Said | null }[]> =>
       Promise.all(
         (names ?? (await list())).map(async (name) => {
           try {
-            return { name, said: await ask(product(name), name) }
+            return { name, said: await ask(project(name), name) }
           } catch (error) {
             const why = whyOf(error)
-            note({ level: 'error', what: 'a product did not answer', product: name, why })
+            note({ level: 'error', what: 'a project did not answer', project: name, why })
             return { name, said: null }
           }
         }),
@@ -333,7 +333,7 @@ export const Door = {
       const answers = await askAll((one, name) => one.find(FindPage.within(name, asked)))
       const page = FindPage.of(
         asked,
-        answers.map(({ name, said }) => ({ product: name, found: said })),
+        answers.map(({ name, said }) => ({ project: name, found: said })),
         clock,
       )
       return {
@@ -390,7 +390,7 @@ export const Door = {
 
         const answers = await askAll((one) => one.news(since))
         const page = FirstPage.of(
-          answers.map(({ name, said }) => ({ product: name, news: said })),
+          answers.map(({ name, said }) => ({ project: name, news: said })),
           since,
           clock,
         )
@@ -449,15 +449,15 @@ export const Door = {
 
       const decided = question.read
       const outcome = await (await listed(name))?.decide(decided)
-      if (!outcome) return noProduct()
+      if (!outcome) return noProject()
 
       const what = `a person decided: ${decided.does}`
       if ('refused' in outcome) {
-        note({ level: 'warn', what, product: name, why: outcome.refused })
+        note({ level: 'warn', what, project: name, why: outcome.refused })
         return nothingChanged(outcome)
       }
       const by = maker?.by === 'person' && { who: maker.account.number }
-      note({ level: 'info', what, product: name, ...by })
+      note({ level: 'info', what, project: name, ...by })
       const follows = Choice.follows(decided)
       return wantsHtml(request)
         ? say(303, follows, { location: cameFrom(request, url) })
@@ -477,25 +477,25 @@ export const Door = {
       if ('refused' in reading) return say(400, reading.refused)
 
       const outcome = await (await listed(name))?.act(about, reading.read)
-      if (!outcome) return noProduct()
+      if (!outcome) return noProject()
 
       const what = `an agent said: ${reading.read.does}`
       if ('refused' in outcome) {
-        note({ level: 'warn', what, product: name, why: outcome.refused })
+        note({ level: 'warn', what, project: name, why: outcome.refused })
         return nothingChanged(outcome)
       }
-      note({ level: 'info', what, product: name })
+      note({ level: 'info', what, project: name })
       const stands = Wording.text(ForAgent.stands(`${name}/${within}`, outcome.task))
       return say(ForAgent.isAsking(outcome.task) ? 202 : 200, stands)
     }
 
-    /** What is open in one product, or in all of them. */
+    /** What is open in one project, or in all of them. */
     const queue = async (asked: Asked, only: string | null): Promise<Response> => {
       if (asked.maker === null) return keyless(asked)
-      if (only !== null && !(await isListed(only))) return noProduct()
+      if (only !== null && !(await isListed(only))) return noProject()
 
       const answers = await askAll((one) => one.queue(), only === null ? undefined : [only])
-      const told = answers.map(({ name, said }) => ({ product: name, queue: said }))
+      const told = answers.map(({ name, said }) => ({ project: name, queue: said }))
       const page = QueuePage.of(told, Clock.at(now(), zone))
       const status = page.free.tasks.length > 0 ? 200 : 202
       return say(status, PageText.ofQueue(page), { 'content-type': MARKDOWN })
@@ -506,31 +506,31 @@ export const Door = {
       if ('refused' in question) return say(400, question.refused)
 
       const page = await (await listed(name))?.logs(question.read)
-      return page ? say(200, LogText.of(page, searchParams)) : noProduct()
+      return page ? say(200, LogText.of(page, searchParams)) : noProject()
     }
 
-    const productPage = (name: string, asked: Asked): Promise<Response> =>
+    const projectPage = (name: string, asked: Asked): Promise<Response> =>
       inBothWays(asked, async (_, clock) => {
         const found = await (await listed(name))?.whole()
         if (!found) return null
 
-        const page = ProductPage.of(name, found, clock)
+        const page = ProjectPage.of(name, found, clock)
         return {
-          text: () => PageText.ofProduct(page),
-          html: (setting) => PageHtml.ofProduct(page, setting),
+          text: () => PageText.ofProject(page),
+          html: (setting) => PageHtml.ofProject(page, setting),
         }
       })
 
-    const ofProduct = async (name: string, asked: Asked): Promise<Response> => {
+    const ofProject = async (name: string, asked: Asked): Promise<Response> => {
       const { request } = asked
-      if (request.method === 'GET') return productPage(name, asked)
+      if (request.method === 'GET') return projectPage(name, asked)
       if (request.method === 'POST') return message(name, request)
       if (request.method === 'PUT') return vocabulary(name, asked)
-      return say(405, 'A product takes a message or a vocabulary.', { allow: 'GET, POST, PUT' })
+      return say(405, 'A project takes a message or a vocabulary.', { allow: 'GET, POST, PUT' })
     }
 
-    /** What lies behind the name of a product: its logs, its source maps, its queue, its problems, and trust. */
-    const inProduct = async (name: string, within: string, asked: Asked): Promise<Response> => {
+    /** What lies behind the name of a project: its logs, its source maps, its queue, its problems, and trust. */
+    const inProject = async (name: string, within: string, asked: Asked): Promise<Response> => {
       const { request, url } = asked
       if (within === 'logs') {
         return atHome && request.method === 'GET' ? logs(name, url) : nothingHere()
@@ -575,8 +575,8 @@ export const Door = {
         })
       }
       if (request.method !== 'GET' && isFromElsewhere(request, url)) {
-        note({ level: 'warn', what: 'a page of another site spoke for a product' })
-        return say(403, 'A page of another site may not speak for a product.')
+        note({ level: 'warn', what: 'a page of another site spoke for a project' })
+        return say(403, 'A page of another site may not speak for a project.')
       }
 
       if (url.pathname === '/' && request.method === 'GET') return firstPage(asked)
@@ -587,7 +587,7 @@ export const Door = {
 
       const { name, within } = ADDRESS.exec(url.pathname)?.groups ?? {}
       if (name === undefined) return nothingHere()
-      return within === undefined ? ofProduct(name, asked) : inProduct(name, within, asked)
+      return within === undefined ? ofProject(name, asked) : inProject(name, within, asked)
     }
 
     return async (request: Request): Promise<Response> => {

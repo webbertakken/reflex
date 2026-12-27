@@ -17,10 +17,10 @@ const repairedIn = (day: number, foundProven: { expected: number } | null = null
 
 describe('Problem.isMadeBy', () => {
   // problems.md, "Whose an error is"
-  it("takes the product's own errors and unknown ones, and not those of its user", () => {
+  it("takes the project's own errors and unknown ones, and not those of its user", () => {
     const words = "can't load [file]"
 
-    expect(Problem.isMadeBy({ words, owner: 'product' })).toBe(true)
+    expect(Problem.isMadeBy({ words, owner: 'project' })).toBe(true)
     expect(Problem.isMadeBy({ words, owner: 'user' })).toBe(false)
     expect(Problem.isMadeBy(null)).toBe(true)
   })

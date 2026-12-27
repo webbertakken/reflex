@@ -1,8 +1,8 @@
-import type { News, ProductWhole, UsedIn } from '@reflex/ledger'
+import type { News, ProjectWhole, UsedIn } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { answer, clock, problem, wholeOf } from './night.ts'
 import { PageText } from './page-text.ts'
-import { ProductPage } from './product-page.ts'
+import { ProjectPage } from './project-page.ts'
 import { Wording } from './wording.ts'
 
 const november = 2026 * 12 + 10
@@ -16,12 +16,12 @@ const month = (nth: number, used: Partial<UsedIn> = {}): UsedIn => ({
   ...used,
 })
 
-const pageOf = (used: Partial<ProductWhole['usedOverTime']> = {}, news: Partial<News> = {}) =>
-  ProductPage.of('tram', wholeOf({ users: 'visitors', ...news }, used), clock)
-const saysOf = (page: ProductPage) => Wording.text(page.says)
+const pageOf = (used: Partial<ProjectWhole['usedOverTime']> = {}, news: Partial<News> = {}) =>
+  ProjectPage.of('tram', wholeOf({ users: 'visitors', ...news }, used), clock)
+const saysOf = (page: ProjectPage) => Wording.text(page.says)
 
-// docs/specs/004-interface-design/pages.md, "The page of a product"
-describe('the page of a product', () => {
+// docs/specs/004-interface-design/pages.md, "The page of a project"
+describe('the page of a project', () => {
   it('tells an agent who used it by the month, the week and the day', () => {
     const page = pageOf({
       months: [month(0), month(1, { cameBack: null, threeMonths: null })],
@@ -29,9 +29,9 @@ describe('the page of a product', () => {
       days: [{ period: { day: 20_787 }, by: 9, fresh: 3, cameBack: null, threeMonths: null }],
     })
 
-    expect(PageText.ofProduct(page)).toBe(`# 50 % of the visitors of October came back in November.
+    expect(PageText.ofProject(page)).toBe(`# 50 % of the visitors of October came back in November.
 
-- product: tram
+- project: tram
 - The last message came 2 seconds ago.
 
 ## By the month
@@ -56,18 +56,18 @@ describe('the page of a product', () => {
   })
 
   it('says what it can of the last whole month', () => {
-    const [first, projects] = [month(0, { cameBack: null }), { users: 'projects' } as const]
+    const [first, repositories] = [month(0, { cameBack: null }), { users: 'repositories' } as const]
 
     expect(saysOf(pageOf())).toBe('No whole month yet.')
     expect(saysOf(pageOf({ months: [first] }))).toBe('1,000 visitors came in November.')
-    expect(saysOf(pageOf({ months: [first] }, projects))).toBe(
-      'About 1,000 projects came in November.',
+    expect(saysOf(pageOf({ months: [first] }, repositories))).toBe(
+      'About 1,000 repositories came in November.',
     )
     expect(saysOf(pageOf({ months: [month(0, { by: 0 }), month(1)] }))).toBe(
       'No visitor came in November.',
     )
-    expect(saysOf(pageOf({ months: [month(0), month(1)] }, projects))).toBe(
-      '50 % of the projects of October came back in November.',
+    expect(saysOf(pageOf({ months: [month(0), month(1)] }, repositories))).toBe(
+      '50 % of the repositories of October came back in November.',
     )
   })
 
@@ -85,8 +85,8 @@ describe('the page of a product', () => {
   it('says that nothing came yet', () => {
     const page = pageOf({}, { lastMessage: null })
 
-    expect(PageText.ofProduct(page)).toBe(
-      '# No whole month yet.\n\n- product: tram\n- No message came yet.\n',
+    expect(PageText.ofProject(page)).toBe(
+      '# No whole month yet.\n\n- project: tram\n- No message came yet.\n',
     )
   })
 })
@@ -96,11 +96,11 @@ const many = (first: number) => ({
   first: Array.from({ length: 12 }, (_, nth) => problem(first + nth)),
 })
 
-describe('the problems on the page of a product', () => {
+describe('the problems on the page of a project', () => {
   const its = { words: 'not your file: [file]', owner: 'user' } as const
   const { news } = answer('tram', { back: [problem(41)], waiting: [problem(7)], new: [problem(9)] })
   const counted = [problem(3, { sentence: its, errors: 1 }), problem(5, { onlyCounted: true })]
-  const page = ProductPage.of('tram', wholeOf(news ?? {}, {}, counted), clock)
+  const page = ProjectPage.of('tram', wholeOf(news ?? {}, {}, counted), clock)
 
   it('stand in the parts of the first page, and what is only counted after them', () => {
     expect(
@@ -114,7 +114,7 @@ describe('the problems on the page of a product', () => {
   })
 
   it('are in its text, with how many of them need a person', () => {
-    const text = PageText.ofProduct(page)
+    const text = PageText.ofProject(page)
 
     expect(text).toContain('- The last message came 2 seconds ago.\n- Two things need you.\n')
     expect(text).toContain('## Decide\n\n- tram/9: Downloads run out of disk while they unpack.\n')
@@ -133,7 +133,7 @@ describe('the problems on the page of a product', () => {
       ...wholeOf({ problems: { ...problems, new: many(1), back: many(21), waiting: many(41) } }),
       onlyCounted: many(61),
     }
-    const { needs, parts } = ProductPage.of('tram', crowd, clock)
+    const { needs, parts } = ProjectPage.of('tram', crowd, clock)
 
     expect(Wording.text(needs ?? [])).toBe('40 things need you.')
     expect(parts.map(({ things, more }) => [things.length, Wording.text(more ?? [])])).toEqual([
@@ -151,14 +151,14 @@ describe('the problems on the page of a product', () => {
   })
 })
 
-describe('what happened, on the page of a product', () => {
+describe('what happened, on the page of a project', () => {
   const whole = {
-    ...wholeOf({ users: 'projects' }, { months: [month(0)] }),
+    ...wholeOf({ users: 'repositories' }, { months: [month(0)] }),
     ways: {
       month: november,
       ways: [
-        { way: null, projects: 1203.6, before: 960.4, folders: 2020 },
-        { way: 'terminal', projects: 400, before: null, folders: 12 },
+        { way: null, repositories: 1203.6, before: 960.4, folders: 2020 },
+        { way: 'terminal', repositories: 400, before: null, folders: 12 },
       ],
     },
     events: {
@@ -179,11 +179,11 @@ describe('what happened, on the page of a product', () => {
       all: 2,
       first: [{ event: ['visit', 'page', '/news/storm'], counts: [50, 0] }],
     },
-  } as const satisfies ProductWhole
-  const page = ProductPage.of('harbour', whole, clock)
+  } as const satisfies ProjectWhole
+  const page = ProjectPage.of('harbour', whole, clock)
 
-  it('is told to an agent beside the projects of each way in', () => {
-    expect(PageText.ofProduct(page)).toContain(`## Projects by way in
+  it('is told to an agent beside the repositories of each way in', () => {
+    expect(PageText.ofProject(page)).toContain(`## Repositories by way in
 
 |  | November, 2026-11 | October, 2026-10 | Folders, 2026-11 |
 | --- | --- | --- | --- |
@@ -238,8 +238,8 @@ describe('what happened, on the page of a product', () => {
 
   it('says of one other event that it is one, and nothing where nothing happened', () => {
     const [first] = whole.events.first
-    const moreOf = (events: ProductWhole['events']) =>
-      ProductPage.of('harbour', { ...whole, events }, clock)
+    const moreOf = (events: ProjectWhole['events']) =>
+      ProjectPage.of('harbour', { ...whole, events }, clock)
         .tables.filter(({ name }) => name === 'What happened')
         .map(({ more }) => more && Wording.text(more))
 
@@ -250,7 +250,7 @@ describe('what happened, on the page of a product', () => {
 })
 
 // docs/specs/004-interface-design/parts.md, "The months"
-describe('the months of a product', () => {
+describe('the months of a project', () => {
   it('stand beside each other, the last four of them and the oldest first', () => {
     const { chart } = pageOf({ months: [0, 1, 2, 3, 4].map((nth) => month(nth)) })
 
@@ -281,13 +281,13 @@ describe('the months of a product', () => {
     const alone = { fresh: null, cameBack: null, threeMonths: null }
     const { chart } = pageOf(
       { months: [month(0), month(1, { threeMonths: null }), month(2, alone)] },
-      { users: 'projects' },
+      { users: 'repositories' },
     )
 
     expect(chart.map(({ says }) => Wording.text(says))).toEqual([
-      'In September about 800 projects came.',
-      'In October about 900 projects came, about 400 of them new.',
-      'In November about 1,000 projects came, about 400 of them new and about 200 for the third month in a row.',
+      'In September about 800 repositories came.',
+      'In October about 900 repositories came, about 400 of them new.',
+      'In November about 1,000 repositories came, about 400 of them new and about 200 for the third month in a row.',
     ])
     expect(chart[0]).toMatchObject({ isApart: false, before: 0, inARow: 0 })
     expect(chart[1]?.again).toEqual({ count: 400, share: '50 %' })

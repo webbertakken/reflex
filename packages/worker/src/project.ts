@@ -13,17 +13,17 @@ import { sqlOf } from './sql-of.ts'
 
 const DAY = 86_400_000
 
-/** How many problems of each state the first page has room for, if they are all of one product. */
+/** How many problems of each state the first page has room for, if they are all of one project. */
 const MOST_OF_A_STATE = 4
 
 /** The same of its own page. */
 const MOST_ON_ITS_PAGE = 12
 
 /**
- * One product, with a database of its own. It does one thing at a time, so no task is ever taken
+ * One project, with a database of its own. It does one thing at a time, so no task is ever taken
  * twice. All that it knows is in its ledger, for it can be woken up anywhere, at any time.
  */
-export class Product extends DurableObject<Env> {
+export class Project extends DurableObject<Env> {
   readonly #ledger = Ledger.open(sqlOf(this.ctx.storage), { atHome: this.env.AT_HOME === 'yes' })
 
   /** Whether it is telling somebody of a new task already. */
@@ -35,7 +35,7 @@ export class Product extends DurableObject<Env> {
     if (updated === null) return
 
     const what = `its tables went from number ${updated.from} to ${updated.to}`
-    note({ level: 'info', what, product: this.ctx.id.name ?? '' })
+    note({ level: 'info', what, project: this.ctx.id.name ?? '' })
   }
 
   publish(text: string) {
@@ -52,7 +52,7 @@ export class Product extends DurableObject<Env> {
     if (outcome.toForget) await this.#wakeToForget()
     if (outcome.unmapped !== null) {
       const what = 'no source map tells where an error arose'
-      note({ level: 'warn', what, product: this.ctx.id.name ?? '', why: outcome.unmapped })
+      note({ level: 'warn', what, project: this.ctx.id.name ?? '', why: outcome.unmapped })
     }
     if (outcome.toTell) this.ctx.waitUntil(this.#tell())
     return outcome
@@ -104,7 +104,7 @@ export class Product extends DurableObject<Env> {
     const now = Date.now()
     const kept = this.#ledger.kept()
     kept?.settle(now)
-    return kept?.product(now, MOST_ON_ITS_PAGE) ?? null
+    return kept?.project(now, MOST_ON_ITS_PAGE) ?? null
   }
 
   /** All that is known of one of its problems. */
@@ -140,10 +140,10 @@ export class Product extends DurableObject<Env> {
     const listener = Listener.from(this.env, fetch, Date.now)
     if (this.#isTelling || kept === null || listener === null || kept.untold().length === 0) return
 
-    const product = this.ctx.id.name ?? ''
+    const project = this.ctx.id.name ?? ''
     if ('wrong' in listener) {
       const why = listener.wrong
-      note({ level: 'error', what: 'nobody can be told of a new task', product, why })
+      note({ level: 'error', what: 'nobody can be told of a new task', project, why })
       return
     }
 
@@ -153,7 +153,7 @@ export class Product extends DurableObject<Env> {
         next: () => kept.untold()[0],
         told: ({ id }: NewTask) => kept.told(id, Date.now()),
       }
-      const later = await Listener.tellAll(listener, product, news, note, Date.now)
+      const later = await Listener.tellAll(listener, project, news, note, Date.now)
       if (later !== null) await this.#wakeBy(later)
     } finally {
       this.#isTelling = false

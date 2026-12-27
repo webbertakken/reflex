@@ -135,7 +135,7 @@ describe('somebody whom the makers named', () => {
     expect(logged.at(-1)).toEqual({
       level: 'info',
       what: 'a person decided: repair',
-      product: 'harbour',
+      project: 'harbour',
       who: 583231,
     })
   })
@@ -334,7 +334,7 @@ describe('a frame of other software', () => {
     expect((await browse(...show(pass))).status).toBe(401)
     expect(logged).toEqual([
       { level: 'warn', what: 'a frame showed a pass that is no good' },
-      { level: 'warn', what: 'a page of another site spoke for a product' },
+      { level: 'warn', what: 'a page of another site spoke for a project' },
       { level: 'warn', what: 'a frame showed a pass that is no good' },
     ])
   })

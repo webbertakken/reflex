@@ -44,7 +44,7 @@ const sameSize = (months: readonly Tally[]): Tally[] =>
 
 const bitsIn = (byte: number): number => (byte === 0 ? 0 : 1 + bitsIn(byte & (byte - 1)))
 
-/** Linear counting: the fuller a tally, the more projects share a place. A full one tells nothing. */
+/** Linear counting: the fuller a tally, the more repositories share a place. A full one tells nothing. */
 const estimate = (tally: Tally): number => {
   const places = placesOf(tally)
   const free = places - tally.reduce((sum, byte) => sum + bitsIn(byte), 0)
@@ -69,9 +69,9 @@ const inEvery = (months: readonly Tally[]): number =>
     0,
   )
 
-const projects = (tally: Tally): number | null => known(estimate(tally))
+const repositories = (tally: Tally): number | null => known(estimate(tally))
 
-/** The fewest places that at most half fill with this many projects: fewer hide them better. */
+/** The fewest places that at most half fill with this many repositories: fewer hide them better. */
 const placesFor = (expected: number): number => {
   const room = expected / -Math.log(1 - FULLEST)
   const places = 2 ** Math.ceil(Math.log2(Math.max(room, FEWEST_PLACES)))
@@ -79,7 +79,7 @@ const placesFor = (expected: number): number => {
   return Math.min(places, SharedNumber.last)
 }
 
-/** How many projects it takes on average to fill a tally, one by one. */
+/** How many repositories it takes on average to fill a tally, one by one. */
 const toFill = (places: number): number => places * Math.log(places)
 
 export const Tally = {
@@ -88,16 +88,16 @@ export const Tally = {
   /** The tally with this number in it: the same one, when somebody has that place already. */
   add,
 
-  /** How many projects there were, or null when the tally is full and cannot tell. */
-  projects,
+  /** How many repositories there were, or null when the tally is full and cannot tell. */
+  repositories,
 
   /**
-   * How many projects were seen in every one of these months: in two of them for who stayed, in
+   * How many repositories were seen in every one of these months: in two of them for who stayed, in
    * three for who came three months in a row. Null when a month is too full to tell.
    */
   inEvery: (months: readonly Tally[]): number | null => known(inEvery(months)),
 
-  /** How many projects came and how many went between two months, or null when one is too full. */
+  /** How many repositories came and how many went between two months, or null when one is too full. */
   moves: (before: Tally, after: Tally): Moves | null => {
     const stayed = known(inEvery([before, after]))
     if (stayed === null) return null
@@ -110,5 +110,6 @@ export const Tally = {
   placesFor,
 
   /** The places for a month, by the crowd of the month before it. */
-  placesAfter: (before: Tally): number => placesFor(projects(before) ?? toFill(placesOf(before))),
+  placesAfter: (before: Tally): number =>
+    placesFor(repositories(before) ?? toFill(placesOf(before))),
 } as const

@@ -1,4 +1,4 @@
-import type { EventOf, ProductEvent } from '@reflex/counting'
+import type { EventOf, ProjectEvent } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
 import { KnownSentence } from '@reflex/problems'
 import { PageOfSite } from '../site/page-of-site.ts'
@@ -32,7 +32,7 @@ export const Answers = {
     { version, by, on, after, send }: AroundServer,
   ) => {
     let runs = 0
-    let events: ProductEvent[] = []
+    let events: ProjectEvent[] = []
     let errors: Told[] = []
     let isDueSoon = false
     let isDue = false

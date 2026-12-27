@@ -94,7 +94,7 @@ afterEach(() => {
 })
 
 describe('what a page tells', () => {
-  it('goes to the product at Reflex, with the key of the site and nothing of the visitor', async () => {
+  it('goes to the project at Reflex, with the key of the site and nothing of the visitor', async () => {
     const { ask, sent, passedOn } = tram()
     const headers = { 'user-agent': 'Safari 26.1', referer: 'https://tram.example/timetable' }
     const answer = await ask({ told: opened, headers: { cookie: 'session=secret', ...headers } })

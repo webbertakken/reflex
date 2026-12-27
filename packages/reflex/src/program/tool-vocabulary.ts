@@ -12,12 +12,12 @@ export type ToolVocabulary<
   Step extends string = string,
   Way extends string = string,
 > = {
-  readonly users: 'projects'
+  readonly users: 'repositories'
   /** The events that the tool tells, beside those of a run, which it tells by itself. */
   readonly events: Own
   readonly steps: readonly Step[]
   readonly platforms: readonly string[]
-  /** Its ways in, each with how many projects are expected there. */
+  /** Its ways in, each with how many repositories are expected there. */
   readonly ways: { readonly [Name in Way]: number }
   readonly sentences: readonly KnownSentence[]
 }
@@ -53,7 +53,7 @@ function of({
 }: SaidOfTool<EventList, string, string>): ToolVocabulary {
   const run = { end: ['well', 'badly'], ...(commands.length > 0 && { command: commands }) }
   return {
-    users: 'projects',
+    users: 'repositories',
     events: { [RUN]: run, ...events },
     steps: [...new Set([RUN, ...commands, ...steps])],
     platforms,

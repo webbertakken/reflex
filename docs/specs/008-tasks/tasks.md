@@ -52,7 +52,7 @@
 
 - Everything of an agent goes through the queue, and everything of a person through a page.
   So Reflex never takes what the one did for what the other did.
-- `/queue` lists what is open in all products, and `/harbour/queue` in one of them.
+- `/queue` lists what is open in all projects, and `/harbour/queue` in one of them.
   First what an agent can take: repairs by what waiting costs, and then whys; after that what others have (default).
   It is a 202 for as long as nothing can be taken.
   It names 20 of each, and counts the rest (default). What an agent has stands there with the name of that agent.
@@ -73,7 +73,7 @@
   It is a 202 for as long as a question waits for a person, a 409 when nothing changed, and a 200 otherwise.
 - The name of an agent has 1 to 60 letters, digits, dots, dashes and underscores (default).
 - An agent has the same key as the makers, so only its own honesty keeps it from deciding as a person (default).
-- No product is called `queue` (default).
+- No project is called `queue` (default).
 
 ## How a task ends
 

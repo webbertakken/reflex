@@ -8,7 +8,7 @@ const at = (moment: string) => Date.parse(`${moment}Z`)
 const words = ['build', 'end', 'badly'] as const
 
 const vocabulary = {
-  users: 'projects',
+  users: 'repositories',
   ways: { terminal: 200, 'by hand': 100 },
   events: { build: { start: [], end: ['well', 'badly'] }, 'a / b': { 'c.d': [] } },
 }
@@ -34,11 +34,11 @@ const open = (began: string, all: object = vocabulary) => {
       const fact = FactAt.read(address)
       return fact && kept.fact(fact, at(moment))
     },
-    lately: (moment: string) => kept.product(at(moment), 0),
+    lately: (moment: string) => kept.project(at(moment), 0),
   }
 }
 
-/** Every project of these numbers used it once in this month. */
+/** Every repository of these numbers used it once in this month. */
 const use = (
   ledger: ReturnType<typeof open>,
   month: string,
@@ -46,7 +46,7 @@ const use = (
   way = 'terminal',
 ) => {
   for (const number of numbers) {
-    ledger.tell(`${month}-10T10:00`, { project: { number, way, folders: [number, number + 1] } })
+    ledger.tell(`${month}-10T10:00`, { repository: { number, way, folders: [number, number + 1] } })
   }
 }
 
@@ -58,8 +58,8 @@ const periodsAt = (moment: string) =>
 
 const rounded = (value: number | null | undefined) => value && Math.round(value)
 
-// docs/specs/004-interface-design/pages.md, "The page of a product"
-describe('what happened in a product', () => {
+// docs/specs/004-interface-design/pages.md, "The page of a project"
+describe('what happened in a project', () => {
   it('is told of the last two whole months, in the order of the vocabulary', () => {
     const ledger = open('2026-09-20T00:00')
     ledger.tell('2026-09-30T23:59', { events: [['build', 'start']] })
@@ -155,7 +155,7 @@ describe('what happened in a product', () => {
   })
 })
 
-describe('the ways in of a product', () => {
+describe('the ways in of a project', () => {
   it('are told of the last whole month, beside the one before it', () => {
     const ledger = open('2026-10-01T00:00')
     use(ledger, '2026-10', [1, 400, 1000])
@@ -165,9 +165,9 @@ describe('the ways in of a product', () => {
 
     expect(ways?.month).toBe(2026 * 12 + 10)
     expect(
-      ways?.ways.map(({ way, projects, before, folders }) => [
+      ways?.ways.map(({ way, repositories, before, folders }) => [
         way,
-        ...[projects, before, folders].map(rounded),
+        ...[repositories, before, folders].map(rounded),
       ]),
     ).toEqual([
       [null, 2, 3, 3],
@@ -186,7 +186,7 @@ describe('the ways in of a product', () => {
   })
 
   it.each([
-    ['nobody counts projects', { ...vocabulary, users: 'visitors' }],
+    ['nobody counts repositories', { ...vocabulary, users: 'visitors' }],
     ['there is none', { ...vocabulary, ways: {} }],
   ])('are not told where %s', (_, all) => {
     expect(open('2026-10-01T00:00', all).lately('2026-12-26T00:00').ways).toBeNull()
@@ -225,7 +225,7 @@ describe('the ways in of a product', () => {
     expect(ledger.lately('2026-12-26T00:00').ways?.ways[0]).toMatchObject({ before: null })
   })
 
-  it('are no facts of a product that counts its users otherwise', () => {
+  it('are no facts of a project that counts its users otherwise', () => {
     const ledger = open('2026-10-01T00:00', { ...vocabulary, users: 'visitors' })
 
     expect(ledger.fact('2026-11/folders', '2026-12-26T00:00')).toBeNull()

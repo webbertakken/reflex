@@ -9,7 +9,7 @@ export type Command =
   | { readonly at: string; readonly why: true }
   /** What the makers hand over: the source maps in a folder, each to be put below this path. */
   | { readonly below: string; readonly folder: string }
-  /** And all that a product may tell, out of a file, to be put at this path. */
+  /** And all that a project may tell, out of a file, to be put at this path. */
   | { readonly to: string; readonly file: string }
   | { readonly helps: true }
 
@@ -30,11 +30,11 @@ export type Beside = {
   readonly piped: string
 }
 
-export const HELP = `Reflex: what goes wrong in a product, and the work that comes of it.
+export const HELP = `Reflex: what goes wrong in a project, and the work that comes of it.
 
-  reflex list [product] [--wait]    what is on the queue: first what can be taken
+  reflex list [project] [--wait]    what is on the queue: first what can be taken
   reflex show [address]             the text of a page, or of the first one
-  reflex find <words>               the products, problems and events with these words
+  reflex find <words>               the projects, problems and events with these words
 
   reflex take <address>             take a task, and see all that is known of it
   reflex alive <address>            give a sign of life, at least once an hour
@@ -46,9 +46,9 @@ export const HELP = `Reflex: what goes wrong in a product, and the work that com
 
   reflex why <address>              ask why a fact is as it is, for the person you work for
 
-  reflex vocabulary <product> <file>
-                                    hand over all that a product may tell
-  reflex maps <product> <version> <folder>
+  reflex vocabulary <project> <file>
+                                    hand over all that a project may tell
+  reflex maps <project> <version> <folder>
                                     hand over the source maps of a site, without its code
 
 An address is what a text calls a thing by: harbour, harbour/51, harbour/51/errors.
@@ -58,7 +58,7 @@ With - in the place of the words they are read from what is piped in.
   REFLEX_URL                        where Reflex runs, or http://localhost:8787
   REFLEX_KEY                        the key of its makers, for a hosted one
 
-How a product comes to tell Reflex something, step by step, for whoever sets it up:
+How a project comes to tell Reflex something, step by step, for whoever sets it up:
 https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md`
 
 const wrong = (words: string): Wrong => ({ wrong: words })
@@ -72,7 +72,7 @@ const linkTo = (address: string, reflex: URL): URL | Wrong => {
     : wrong(`${address} is of another Reflex than ${reflex.origin}. Set REFLEX_URL to ask that.`)
 }
 
-const TASK = /^\/(?<product>[^/]+)\/(?<within>.+)$/
+const TASK = /^\/(?<project>[^/]+)\/(?<within>.+)$/
 
 /** What an agent does with a task, and which field its words are for. */
 const ACTS: Readonly<Record<string, { readonly does: string; readonly field?: string }>> = {
@@ -118,7 +118,7 @@ const actOf = (
 
   const link = linkTo(address, reflex)
   if ('wrong' in link) return link
-  const { product, within } = TASK.exec(link.pathname)?.groups ?? {}
+  const { project, within } = TASK.exec(link.pathname)?.groups ?? {}
   if (within === undefined) return wrong(`${address} is no task: that is one like harbour/51.`)
 
   const said = words.map((word) => (word === '-' ? piped : word)).join(' ')
@@ -134,7 +134,7 @@ const actOf = (
 
   const choices = options.choice ?? []
   return {
-    at: `/${product}/queue/${within}`,
+    at: `/${project}/queue/${within}`,
     act: {
       agent: called,
       does,
@@ -146,20 +146,20 @@ const actOf = (
 }
 
 const mapsOf = (words: readonly string[], reflex: URL): Command | Wrong => {
-  const [product, version, folder, ...more] = words
-  if (product === undefined || version === undefined || folder === undefined || more.length > 0) {
+  const [project, version, folder, ...more] = words
+  if (project === undefined || version === undefined || folder === undefined || more.length > 0) {
     return wrong('Say of what: reflex maps harbour 1.0.4 dist.')
   }
-  const link = linkTo(product, reflex)
+  const link = linkTo(project, reflex)
   return 'wrong' in link ? link : { below: `${link.pathname}/maps/${version}/`, folder }
 }
 
 const vocabularyOf = (words: readonly string[], reflex: URL): Command | Wrong => {
-  const [product, file, ...more] = words
-  if (product === undefined || file === undefined || more.length > 0) {
+  const [project, file, ...more] = words
+  if (project === undefined || file === undefined || more.length > 0) {
     return wrong('Say of what: reflex vocabulary harbour src/vocabulary.ts.')
   }
-  const link = linkTo(product, reflex)
+  const link = linkTo(project, reflex)
   return 'wrong' in link ? link : { to: link.pathname, file }
 }
 

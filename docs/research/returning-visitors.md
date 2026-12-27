@@ -27,15 +27,15 @@ Simulated with the rules of `packages/counting/src/visitor.ts`, 4,000 visitors a
 
 - Whoever is forgotten comes back as new, so returning is counted too low and visitors too high.
 
-## Three months in a row, for projects
+## Three months in a row, for repositories
 
-- Projects have shared numbers and remember nothing; three tallies together tell who was in each of them.
+- Repositories have shared numbers and remember nothing; three tallies together tell who was in each of them.
 - Simulated with `Tally.inEvery`, with 5 % leaving and 6 % joining in a month:
 
-| Projects | Places | Month over month, off by | Three months in a row, off by |
-| -------- | ------ | ------------------------ | ----------------------------- |
-| 200      | 512    | 3.5 %                    | 3.6 %                         |
-| 1,000    | 2,048  | 1.6 %                    | 1.7 %                         |
-| 5,000    | 8,192  | 0.9 %                    | 1.0 %                         |
-| 10,000   | 16,384 | 0.7 %                    | 0.7 %                         |
-| 20,000   | 16,384 | 0.6 %                    | 0.7 %                         |
+| Repositories | Places | Month over month, off by | Three months in a row, off by |
+| ------------ | ------ | ------------------------ | ----------------------------- |
+| 200          | 512    | 3.5 %                    | 3.6 %                         |
+| 1,000        | 2,048  | 1.6 %                    | 1.7 %                         |
+| 5,000        | 8,192  | 0.9 %                    | 1.0 %                         |
+| 10,000       | 16,384 | 0.7 %                    | 0.7 %                         |
+| 20,000       | 16,384 | 0.6 %                    | 0.7 %                         |

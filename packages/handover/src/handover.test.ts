@@ -139,11 +139,11 @@ describe('what stands beside the things', () => {
     expect(text(Handover.more(part, count))).toBe(told)
   })
 
-  it('says at which products the others are', () => {
+  it('says at which projects the others are', () => {
     const [harbour, tram, ferry] = [
-      { product: 'harbour', count: 1 },
-      { product: 'tram', count: 2 },
-      { product: 'ferry', count: 1200 },
+      { project: 'harbour', count: 1 },
+      { project: 'tram', count: 2 },
+      { project: 'ferry', count: 1200 },
     ]
 
     expect(text(Handover.moreAt('Check', [harbour]))).toBe('1 more needs you at harbour.')
@@ -151,7 +151,7 @@ describe('what stands beside the things', () => {
       '1,203 more go on without you: 1 at harbour, 2 at tram, and 1,200 at ferry.',
     )
     expect(Handover.moreAt('Decide', [harbour])).toContainEqual({
-      is: 'product',
+      is: 'project',
       text: 'harbour',
       part: 'Decide',
     })
@@ -162,13 +162,13 @@ describe('the heading of a problem', () => {
   const words = "can't load [file]"
 
   it('is what its sentence means, or else its known words', () => {
-    const sentence: KnownSentence = { words, owner: 'product', means: 'Pictures are gone.' }
+    const sentence: KnownSentence = { words, owner: 'project', means: 'Pictures are gone.' }
 
     expect(text(Handover.heading({ sentence, file: null, step: 'Show' }))).toBe(
       'Pictures are gone.',
     )
     expect(
-      text(Handover.heading({ sentence: { words, owner: 'product' }, file: null, step: 'Show' })),
+      text(Handover.heading({ sentence: { words, owner: 'project' }, file: null, step: 'Show' })),
     ).toBe(words)
   })
 
@@ -186,15 +186,17 @@ describe('the heading of a problem', () => {
   })
 })
 
-const counted = (errors: number, projects: number | null, ...versions: string[]) =>
-  text(Handover.counted({ errors, projects, first: at('2026-12-26T03:12:00Z'), versions }, clock))
+const counted = (errors: number, repositories: number | null, ...versions: string[]) =>
+  text(
+    Handover.counted({ errors, repositories, first: at('2026-12-26T03:12:00Z'), versions }, clock),
+  )
 
 describe('what was counted of a problem', () => {
   it('says how many errors, where, since when and from which version', () => {
     expect(counted(188, 71.3, '1.0.4')).toBe(
-      '188 errors in about 71 projects since 03:12, all from 1.0.4.',
+      '188 errors in about 71 repositories since 03:12, all from 1.0.4.',
     )
-    expect(counted(1, 1, '1.0.4')).toBe('1 error in about 1 project since 03:12, from 1.0.4.')
+    expect(counted(1, 1, '1.0.4')).toBe('1 error in about 1 repository since 03:12, from 1.0.4.')
     expect(counted(9655, null, '1.0.4')).toBe('9,655 errors since 03:12, all from 1.0.4.')
   })
 
@@ -209,9 +211,9 @@ describe('what was counted of a problem', () => {
     expect(counted(8, null)).toBe('8 errors since 03:12.')
   })
 
-  it('never says that there are no projects', () => {
+  it('never says that there are no repositories', () => {
     expect(counted(2, 0.2, '1.0.4')).toBe(
-      '2 errors in about 1 project since 03:12, all from 1.0.4.',
+      '2 errors in about 1 repository since 03:12, all from 1.0.4.',
     )
   })
 })
@@ -362,15 +364,18 @@ describe('what can be pressed or copied', () => {
     const first = now - HOUR
 
     expect(
-      marks(Handover.counted({ errors: 188, projects: 71, first, versions: ['1.0.4'] }, clock)),
+      marks(Handover.counted({ errors: 188, repositories: 71, first, versions: ['1.0.4'] }, clock)),
     ).toEqual([
       ['errors', '188 errors'],
-      ['projects', 'about 71 projects'],
+      ['repositories', 'about 71 repositories'],
       ['version', '1.0.4'],
     ])
     expect(
       marks(
-        Handover.counted({ errors: 2, projects: null, first, versions: ['1', '2', '3'] }, clock),
+        Handover.counted(
+          { errors: 2, repositories: null, first, versions: ['1', '2', '3'] },
+          clock,
+        ),
       ),
     ).toEqual([
       ['errors', '2 errors'],

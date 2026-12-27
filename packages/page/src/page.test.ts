@@ -44,7 +44,7 @@ const drawnOf = (why: WhyInNews) => PageHtml.ofFact(factOf(why), { files, zone: 
 
 describe('who uses it, on a phone', () => {
   it('has room for the numbers alone', () => {
-    expect(drawn(night)).toMatch(/about 9,655<\/a><span class="of"> projects<\/span>/)
+    expect(drawn(night)).toMatch(/about 9,655<\/a><span class="of"> repositories<\/span>/)
     expect(drawn(FirstPage.of([ferry], since, clock))).not.toContain('class="of">not')
   })
 })
@@ -63,8 +63,8 @@ describe('the page and its text', () => {
   ])('have the same sentences: %s', (_, page) => {
     const read = lettersOf(readOf(drawn(page)))
     const sentences = page.parts.flatMap(({ things, more }) => [
-      ...things.flatMap(({ product, number, says, about, stands, counted, withoutYou, said }) => [
-        number === undefined ? product : `${product} ${number}`,
+      ...things.flatMap(({ project, number, says, about, stands, counted, withoutYou, said }) => [
+        number === undefined ? project : `${project} ${number}`,
         ...[says, about, stands, counted, withoutYou].map((one) => Wording.text(one ?? [])),
         said ? `${said.words} said by ${said.by}, ${said.at}` : '',
       ]),
@@ -132,8 +132,8 @@ describe('the page', () => {
     expect(thingsOf(drawn(FirstPage.of([back], since, clock)))).toEqual(['tram-1, open', 'tram-2'])
   })
 
-  it('names a product that did not answer', () => {
-    const page = drawn(FirstPage.of([{ product: 'harbour', news: null }], since, clock))
+  it('names a project that did not answer', () => {
+    const page = drawn(FirstPage.of([{ project: 'harbour', news: null }], since, clock))
 
     expect(page).toContain('Harbour did not answer, so nothing of it is counted here.')
   })
@@ -163,10 +163,10 @@ describe('the page', () => {
         task: null,
       })
     const four = [1, 2, 3, 4].map(crowded)
-    const products = Array.from({ length: 12 }, (_, nth) =>
-      answer(`product-${nth}`, { new: four, back: four, 'in hand': four }),
+    const projects = Array.from({ length: 12 }, (_, nth) =>
+      answer(`project-${nth}`, { new: four, back: four, 'in hand': four }),
     )
-    const page = drawn(FirstPage.of(products, since, clock))
+    const page = drawn(FirstPage.of(projects, since, clock))
 
     expect(thingsOf(page)).toHaveLength(6)
     expect(new TextEncoder().encode(page).length).toBeLessThan(50 * 1024)
@@ -257,7 +257,7 @@ describe('a thing', () => {
     const words = '<script>alert(1)</script>'
     const page = drawn(
       FirstPage.of(
-        [answer('harbour', { new: [problem(1, { sentence: { words, owner: 'product' } })] })],
+        [answer('harbour', { new: [problem(1, { sentence: { words, owner: 'project' } })] })],
         since,
         clock,
       ),

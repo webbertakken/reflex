@@ -11,7 +11,7 @@ import { handOver } from '../outside/hand-over.ts'
 import { print, say } from '../outside/print.ts'
 import { runtime } from '../outside/runtime.ts'
 import { Consent, type Answer } from '../src/program/consent.ts'
-import { fileOfAnswer, productIn } from '../src/program/product.ts'
+import { fileOfAnswer, projectIn } from '../src/program/project.ts'
 import { RunsOn } from '../src/program/runs-on.ts'
 import { Surroundings } from '../src/program/surroundings.ts'
 import { ToolRun } from '../src/program/tool-run.ts'
@@ -22,7 +22,7 @@ export { ToolVocabulary, type SaidOfTool }
 type WayOf<Words extends ToolVocabulary> = keyof Words['ways'] & string
 
 export type ToldByTool<Words extends ToolVocabulary> = {
-  /** The address of the product at Reflex, such as `https://reflex.example/harbour`. */
+  /** The address of the project at Reflex, such as `https://reflex.example/harbour`. */
   readonly reflex: string | null
   /** The version of the tool; null while its makers work on it, and then nothing is told. */
   readonly version: string | null
@@ -95,8 +95,8 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
 }: ToldByTool<Words>) => {
   const { env } = process
   const args = process.argv.slice(2)
-  const product = reflex === null ? null : productIn(reflex)
-  const file = fileOfAnswer(product ?? '', { env, platform: process.platform, home: homedir() })
+  const project = reflex === null ? null : projectIn(reflex)
+  const file = fileOfAnswer(project ?? '', { env, platform: process.platform, home: homedir() })
   const isPipeline = Surroundings.isPipeline(env)
   const cause = Surroundings.cause(env)
   const more = about === undefined ? '' : ` More: ${about}`
@@ -112,7 +112,7 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
     if (consent !== 'ask') return consent
 
     const typed = await ask(
-      `May ${product} tell its makers which command you run and what goes wrong?\n` +
+      `May ${project} tell its makers which command you run and what goes wrong?\n` +
         `It never tells who you are, nor any word of yours, and REFLEX_TELEMETRY=print shows it all.${more} [y/N] `,
     )
     if (typed === null) {
@@ -124,11 +124,11 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
     return answer
   }
 
-  const canTell = reflex !== null && product !== null && version !== null
+  const canTell = reflex !== null && project !== null && version !== null
   let standing = canTell ? await decide() : 'off'
   if (standing === 'on' && isPipeline)
     say(
-      `${product} tells its makers which command ran and what went wrong, and never whose it was. ` +
+      `${project} tells its makers which command ran and what went wrong, and never whose it was. ` +
         `REFLEX_TELEMETRY=0 turns that off.${more}`,
     )
 
@@ -139,15 +139,15 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
   }
   const address = standing === 'off' ? null : await addressHere()
   const way = told.way ?? (isPipeline ? 'pipeline' : 'terminal')
-  const project =
-    address === null ? null : { number: await SharedNumber.of(product ?? '', address), way }
+  const repository =
+    address === null ? null : { number: await SharedNumber.of(project ?? '', address), way }
 
   const run = ToolRun.of(vocabulary, {
     version: version ?? '',
     by: cause,
     args,
     on: RunsOn.of(runtime(), vocabulary.platforms),
-    project,
+    repository,
   })
 
   process.on('uncaughtExceptionMonitor', run.error)
@@ -173,7 +173,7 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
       const root = address === null ? null : await git('rev-parse', '--show-toplevel')
       const folder =
         address === null || root === null ? null : Repository.folder(address, root, placeOf(path))
-      if (folder !== null) run.folder(await SharedNumber.of(product ?? '', folder))
+      if (folder !== null) run.folder(await SharedNumber.of(project ?? '', folder))
     },
 
     /** Whether this run is told. */
@@ -182,7 +182,7 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
     /** The switch, which this machine remembers from now on. It says whether that was done. */
     turn: (to: 'on' | 'off'): boolean => {
       if (to === 'off') standing = 'off'
-      return product !== null && remember(file, to)
+      return project !== null && remember(file, to)
     },
   }
 }

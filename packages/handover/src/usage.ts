@@ -3,7 +3,7 @@ import { Fact } from './fact.ts'
 import { fact } from './handover.ts'
 import { say, type Wording } from './wording.ts'
 
-/** Who used a product in one time, in the words of the page. */
+/** Who used a project in one time, in the words of the page. */
 export type UsageIn = {
   readonly by: Wording
   readonly fresh: Wording
@@ -12,12 +12,12 @@ export type UsageIn = {
 }
 
 /** The same of the last whole month, for the first page. */
-export type Usage = Omit<UsageIn, 'fresh'> & { readonly product: string }
+export type Usage = Omit<UsageIn, 'fresh'> & { readonly project: string }
 
 const NOT_ASKED = say`not asked there`
 const NOT_KNOWN = say`not known`
 
-/** As in `about 9,655 projects`: the number, and what it counts. */
+/** As in `about 9,655 repositories`: the number, and what it counts. */
 const parted = (says: string): readonly [string, string] => {
   const at = says.lastIndexOf(' ')
   return [says.slice(0, at), says.slice(at + 1)]
@@ -44,11 +44,11 @@ export const usageIn = (used: Used, who: News['users']): UsageIn => {
 }
 
 export const Usage = {
-  of: (product: string, { users, used }: News): Usage => {
+  of: (project: string, { users, used }: News): Usage => {
     if (used === null) {
-      return { product, by: say`no whole month yet`, cameBack: NOT_KNOWN, threeMonths: NOT_KNOWN }
+      return { project, by: say`no whole month yet`, cameBack: NOT_KNOWN, threeMonths: NOT_KNOWN }
     }
     const { by, cameBack, threeMonths } = usageIn(used, users)
-    return { product, by, cameBack, threeMonths }
+    return { project, by, cameBack, threeMonths }
   },
 } as const

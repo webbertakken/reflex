@@ -10,14 +10,14 @@
   "observability": { "logs": { "enabled": true, "invocation_logs": false } },
   "durable_objects": {
     "bindings": [
-      { "name": "PRODUCT", "class_name": "Product" },
-      { "name": "PRODUCTS", "class_name": "Products" },
+      { "name": "PROJECT", "class_name": "Project" },
+      { "name": "PROJECTS", "class_name": "Projects" },
       { "name": "SIGNED_IN", "class_name": "SignedIn" },
     ],
   },
   "exports": {
-    "Product": { "type": "durable-object", "storage": "sqlite" },
-    "Products": { "type": "durable-object", "storage": "sqlite" },
+    "Project": { "type": "durable-object", "storage": "sqlite" },
+    "Projects": { "type": "durable-object", "storage": "sqlite" },
     "SignedIn": { "type": "durable-object", "storage": "sqlite" },
   },
 }

@@ -1,17 +1,17 @@
 # Places
 
-What is the same for every product, and what depends on where it runs.
-A product that runs in several places follows the rules of each: a web app has a browser, a server and perhaps a tool.
+What is the same for every project, and what depends on where it runs.
+A project that runs in several places follows the rules of each: a web app has a browser, a server and perhaps a tool.
 
 ## The same everywhere
 
-- **Events** are three words from the product's vocabulary: a category, an action and a type.
+- **Events** are three words from the project's vocabulary: a category, an action and a type.
   Reflex refuses an event that is not in it, word for word.
   An action that says it all has no types; then the event is two words (default).
 - **Errors** carry known words only, and become problems and tasks: [problems](../007-problems/problems.md).
-- Every [message](../009-sending/messages.md) names the place, and the version of the product there.
+- Every [message](../009-sending/messages.md) names the place, and the version of the project there.
 - It tells whether a person, a pipeline, an agent or a test caused it, so that people can be counted apart (default).
-  Only a person is a visitor, and what a test does counts for no project (default).
+  Only a person is a visitor, and what a test does counts for no repository (default).
 - An IP address is dropped before anything is written.
 - One switch turns everything off, and sending is never in the way.
 
@@ -33,6 +33,6 @@ A product that runs in several places follows the rules of each: a web app has a
 
 ## What the subject decides
 
-- For some products the use alone tells something about a person, such as the website of a medical practice.
-- Such a product counts its visits as a whole: no page, and no returning visitor.
+- For some projects the use alone tells something about a person, such as the website of a medical practice.
+- Such a project counts its visits as a whole: no page, and no returning visitor.
 - Its errors name the page that broke, and never a visit.

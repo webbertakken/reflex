@@ -3,20 +3,20 @@
 How an agent gives a project what Reflex can count.
 First comes all that needs no setup, then what its makers choose.
 
-1. Find out in which [places](../specs/010-places/places.md) the product runs:
+1. Find out in which [places](../specs/010-places/places.md) the project runs:
    a browser, somebody's machine or a server.
-   A product may run in several; do these steps for each.
+   A project may run in several; do these steps for each.
 2. Look up what it counts today, and what its privacy page promises.
    Reflex keeps to a promise that is stricter than its own.
-3. Install [the package](../specs/009-sending/package.md), one for whatever the product is.
+3. Install [the package](../specs/009-sending/package.md), one for whatever the project is.
    It is not on npm yet: build it with `yarn workspace @webbertakken/reflex build`, and install the folder that it makes.
 4. Set up what needs no choice: [a site](#a-site), [a tool](#a-tool) or [a server](#a-server).
-5. Offer the makers the rest as one question, with [the table](#what-can-be-counted) made about their own product.
+5. Offer the makers the rest as one question, with [the table](#what-can-be-counted) made about their own project.
    Name real pages, buttons and errors of theirs in it, and what each count would let them decide.
    Leave out what changes no decision.
 6. Set up what they chose, one kind after the other, and do the check of each before the next.
 7. Say to their users what is counted, and where they turn it off.
-8. Hand over the vocabulary with `reflex vocabulary <product> <file>`, and only then release the version that speaks it.
+8. Hand over the vocabulary with `reflex vocabulary <project> <file>`, and only then release the version that speaks it.
 
 ## What can be counted
 
@@ -25,17 +25,17 @@ First comes all that needs no setup, then what its makers choose.
 | visits and visitors      | do people come back                         | none                             |
 | pages and parts          | what do they look at                        | the list of pages                |
 | errors nothing caught    | what breaks, for how many, in which browser | none                             |
-| errors that it caught    | what a framework or the product hides       | one call where it is caught      |
+| errors that it caught    | what a framework or the project hides       | one call where it is caught      |
 | its own sentences        | which of its own errors it was              | a line for each sentence         |
 | events                   | do they do what it was made for             | a line and a call for each event |
 | lines of the source code | where in the code it broke                  | source maps, once in its release |
-| projects                 | how many use a tool, and who stops          | a shared number in each run      |
+| repositories             | how many use a tool, and who stops          | a shared number in each run      |
 
 - All of it is anonymous: no kind needs a name, a number of a person or an address, so none may be added.
 - A maker leaves out a kind by not setting it up; for a site there are two that work until they are turned off:
   - `users: 'visits'` counts visits and no visitors, and sets no cookie.
   - Without `pages` no page and no part is counted.
-- A product whose use alone tells something about a person, such as a medical practice, turns both off.
+- A project whose use alone tells something about a person, such as a medical practice, turns both off.
 
 ## A site
 
@@ -75,14 +75,14 @@ First comes all that needs no setup, then what its makers choose.
 
 1. Search for each `catch`, each boundary of React and each place that shows an error to somebody.
 2. Call `error(thrown)` there, beside what it does already.
-3. Write the product's own sentences with a blank for each word of somebody else, as in `can't load [file]`.
-   Say whose it is: `product` makes a problem and work for an agent, `user` is only counted.
+3. Write the project's own sentences with a blank for each word of somebody else, as in `can't load [file]`.
+   Say whose it is: `project` makes a problem and work for an agent, `user` is only counted.
 4. Check: cause one with a word of your own in it, and see that this word is not in the request.
 
 ## Lines of the source code
 
 1. Let the release make source maps, without naming them in the scripts.
-2. Before it goes live, run `reflex maps <product> <version> <folder>`, with the version that the pages tell.
+2. Before it goes live, run `reflex maps <project> <version> <folder>`, with the version that the pages tell.
 3. Take the maps out of what is served.
 4. Check: cause an error, and see a line of the source on the page of its problem.
 
@@ -132,7 +132,7 @@ First comes all that needs no setup, then what its makers choose.
    export const vocabulary = ServerVocabulary.of({ routes: ['/orders', '/orders/[order]'] })
    ```
 
-   With pages of the same product, give it their vocabulary as `beside`, and hand over only the one that comes out.
+   With pages of the same project, give it their vocabulary as `beside`, and hand over only the one that comes out.
 
 2. Call `tellReflex` once from `@webbertakken/reflex/server`, before the server listens, with that and its version.
 3. Call `reflex.error(thrown)` in the one place where its framework hands over an error.

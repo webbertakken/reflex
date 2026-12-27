@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { SharedNumber } from './shared-number.ts'
 
-const sevenNumbers = async (product: string) =>
+const sevenNumbers = async (project: string) =>
   Promise.all(
     Array.from({ length: 7 }, (_, index) =>
-      SharedNumber.of(product, `github.com/studio/game-${index}`),
+      SharedNumber.of(project, `github.com/studio/game-${index}`),
     ),
   )
 
 describe('SharedNumber.of', () => {
-  // counting.md, "The shared number": any change here makes every project look new.
-  it('gives a project the same number for good', async () => {
+  // counting.md, "The shared number": any change here makes every repository look new.
+  it('gives a repository the same number for good', async () => {
     expect(await sevenNumbers('game-builder')).toEqual([14400, 1326, 5270, 9035, 7157, 4816, 11969])
   })
 
-  it('gives one repository unrelated numbers in two products', async () => {
+  it('gives one repository unrelated numbers in two projects', async () => {
     const [one, other] = [await sevenNumbers('game-builder'), await sevenNumbers('level-editor')]
 
     expect(one.filter((number, index) => number === other[index])).toEqual([])

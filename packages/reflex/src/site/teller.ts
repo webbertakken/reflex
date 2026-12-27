@@ -1,4 +1,4 @@
-import type { EventOf, ProductEvent } from '@reflex/counting'
+import type { EventOf, ProjectEvent } from '@reflex/counting'
 import { KnownSentence } from '@reflex/problems'
 import { Stack } from '@reflex/spots/stack'
 import { BrowserName } from './browser-name.ts'
@@ -42,7 +42,7 @@ export type InPage = {
 type Waiting = {
   readonly runs: 0 | 1
   readonly visitor?: true
-  readonly events: readonly ProductEvent[]
+  readonly events: readonly ProjectEvent[]
   readonly errors: readonly {
     readonly step: string
     /** Undefined when it is unknown, which JSON leaves out. */
@@ -142,7 +142,7 @@ export const Teller = {
       })
     }
 
-    const happened = (event: ProductEvent): void => {
+    const happened = (event: ProjectEvent): void => {
       once(JSON.stringify(event), { events: [event] })
     }
 

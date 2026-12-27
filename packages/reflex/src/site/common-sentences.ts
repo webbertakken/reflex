@@ -9,35 +9,35 @@ const PIECE = 'a piece of a page that is gone'
 const ofReact = (): readonly KnownSentence[] => [
   {
     words: 'Minified React error #418',
-    owner: 'product',
+    owner: 'project',
     repair: DRAWN_AGAIN,
     means: 'The page that was built is not what the browser draws, so it is drawn again.',
   },
   {
     words: 'Minified React error #423',
-    owner: 'product',
+    owner: 'project',
     repair: DRAWN_AGAIN,
     means: 'Drawing the page in the browser failed at first, so all of it is drawn again.',
   },
   {
     words: 'Minified React error #185',
-    owner: 'product',
+    owner: 'project',
     means: 'A part of the page keeps changing itself, over and over.',
   },
   {
     words: 'Minified React error #130',
-    owner: 'product',
+    owner: 'project',
     means: 'A part of the page is not there.',
   },
   {
     words: 'Minified React error #300',
-    owner: 'product',
+    owner: 'project',
     repair: HOOKS,
     means: 'A part of the page runs fewer hooks than the time before.',
   },
   {
     words: 'Minified React error #310',
-    owner: 'product',
+    owner: 'project',
     repair: HOOKS,
     means: 'A part of the page runs more hooks than the time before.',
   },
@@ -53,7 +53,7 @@ const ofPackers = (): readonly KnownSentence[] =>
     'Importing a module script failed',
   ].map((words) => ({
     words,
-    owner: 'product',
+    owner: 'project',
     repair: PIECE,
     means: 'A piece of a page did not load.',
   }))

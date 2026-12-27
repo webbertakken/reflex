@@ -8,7 +8,7 @@ const vocabulary = {
   steps: ['/', '/timetable/night', '/timetable', '/tickets/'],
   platforms: ['safari'],
   sentences: [
-    { words: "can't load [file]", owner: 'product' },
+    { words: "can't load [file]", owner: 'project' },
     { words: 'no seat is left', owner: 'user' },
   ],
 } as const satisfies SiteVocabulary

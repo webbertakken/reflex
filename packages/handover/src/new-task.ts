@@ -13,14 +13,14 @@ export type TaskTold = {
 }
 
 export const TaskTold = {
-  of: (product: string, task: NewTask, clock: Clock): TaskTold => {
+  of: (project: string, task: NewTask, clock: Clock): TaskTold => {
     if ('problem' in task) {
       const says = Wording.text(Handover.heading(task.about))
-      return { task: `${product}/${task.problem}`, asks: 'repair', says }
+      return { task: `${project}/${task.problem}`, asks: 'repair', says }
     }
 
     const { why, users } = task
     const says = Wording.text(Why.asks(why, users, clock))
-    return { task: `${product}/${FactAt.address(why.fact)}`, asks: 'why', says }
+    return { task: `${project}/${FactAt.address(why.fact)}`, asks: 'why', says }
   },
 } as const

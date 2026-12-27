@@ -8,17 +8,17 @@ Measured on 26 December 2026 with `yarn workspace @reflex/worker measure`, on `w
   [pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/).
 - These are the rows of each kind of message, as `workerd` itself counts them:
 
-| A message                                               | Rows written | Rows read | A million of them, written |
-| ------------------------------------------------------- | ------------ | --------- | -------------------------- |
-| a visit, by somebody who was here yesterday             | 3            | 6         | $3.00                      |
-| a visit, by somebody new                                | 5            | 8         | $5.00                      |
-| what a visit tells later, with two events               | 3            | 7         | $3.00                      |
-| a run of a tool, in a project that ran before           | 2            | 7         | $2.00                      |
-| the first run of a project in a month, in three folders | 6            | 9         | $6.00                      |
-| a thousand requests that a server answered              | 1            | 3         | $1.00                      |
-| a visit with an error that is known                     | 5            | 10        | $5.00                      |
-| a visit with an error that nobody saw before            | 11           | 10        | $11.00                     |
-| the first message of an hour                            | 5            | 7         | $5.00                      |
+| A message                                                  | Rows written | Rows read | A million of them, written |
+| ---------------------------------------------------------- | ------------ | --------- | -------------------------- |
+| a visit, by somebody who was here yesterday                | 3            | 6         | $3.00                      |
+| a visit, by somebody new                                   | 5            | 8         | $5.00                      |
+| what a visit tells later, with two events                  | 3            | 7         | $3.00                      |
+| a run of a tool, in a repository that ran before           | 2            | 7         | $2.00                      |
+| the first run of a repository in a month, in three folders | 6            | 9         | $6.00                      |
+| a thousand requests that a server answered                 | 1            | 3         | $1.00                      |
+| a visit with an error that is known                        | 5            | 10        | $5.00                      |
+| a visit with an error that nobody saw before               | 11           | 10        | $11.00                     |
+| the first message of an hour                               | 5            | 7         | $5.00                      |
 
 - A million messages ask for a million requests of the Worker (0.30 dollars) and of the object (0.15) as well.
 - So a million messages cost 2 to 6 dollars, and most of it is rows.

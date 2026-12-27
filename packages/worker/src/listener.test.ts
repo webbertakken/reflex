@@ -162,7 +162,7 @@ describe('whoever listens', () => {
       {
         level: 'warn',
         what: 'whoever listens did not hear of a new task',
-        product: 'harbour',
+        project: 'harbour',
         why: 'it answered 503',
       },
     ])

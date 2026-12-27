@@ -5,14 +5,14 @@ import type {
   News,
   ProblemInNews,
   ProblemState,
-  ProductWhole,
+  ProjectWhole,
   WhyInNews,
 } from '@reflex/ledger'
 import { Task, type Act, type Question } from '@reflex/tasks'
 import { Clock } from './clock.ts'
 import type { Answer } from './first-page.ts'
 
-// A night of made-up products, for the tests of whatever tells of one.
+// A night of made-up projects, for the tests of whatever tells of one.
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -67,7 +67,7 @@ export const problem = (number: number, about: Partial<ProblemInNews> = {}): Pro
   file: null,
   sentence: {
     words: 'no space left on device while unpacking [archive]',
-    owner: 'product',
+    owner: 'project',
     means: 'Downloads run out of disk while they unpack.',
   },
   first: at('2026-12-26T03:12:00Z'),
@@ -89,11 +89,11 @@ export const problem = (number: number, about: Partial<ProblemInNews> = {}): Pro
 })
 
 export const answer = (
-  product: string,
+  project: string,
   problems: Partial<Record<ProblemState, readonly ProblemInNews[]>>,
   news: Partial<News> = {},
 ): Answer => ({
-  product,
+  project,
   news: {
     ...quiet,
     problems: {
@@ -106,12 +106,12 @@ export const answer = (
   },
 })
 
-/** All that a product tells on its own page, of which most is nothing. */
+/** All that a project tells on its own page, of which most is nothing. */
 export const wholeOf = (
   news: Partial<News>,
-  used: Partial<ProductWhole['usedOverTime']> = {},
+  used: Partial<ProjectWhole['usedOverTime']> = {},
   onlyCounted: readonly ProblemInNews[] = [],
-): ProductWhole => ({
+): ProjectWhole => ({
   news: { ...quiet, ...news },
   onlyCounted: { all: onlyCounted.length, first: onlyCounted },
   usedOverTime: { months: [], weeks: [], days: [], ...used },
@@ -190,12 +190,12 @@ type Told = Pick<FactNow, 'users' | 'value' | 'isCounted' | 'by' | 'why' | 'hist
   readonly about: AboutProblem
 }
 
-/** A fact of harbour as its product tells of it. */
+/** A fact of harbour as its project tells of it. */
 export const factNow = (fact: FactAt, more: Partial<Told> = {}): FactNow => {
   const { step, sentence } = problem(51)
   const { about, ...told } = {
     about: { step, file: null, sentence },
-    users: 'projects',
+    users: 'repositories',
     value: 188,
     isCounted: true,
     by: null,
@@ -217,7 +217,7 @@ export const asked = answer(
   'harbour',
   {},
   {
-    users: 'projects',
+    users: 'repositories',
     whys: askedWhys,
   },
 )
@@ -236,7 +236,7 @@ export const harbour = answer(
     new: [problem(51, { hours: hoursOf({ 18: 100, 23: 88 }) })],
     asking: [
       problem(48, {
-        sentence: { words: 'too many requests: [registry]', owner: 'product' },
+        sentence: { words: 'too many requests: [registry]', owner: 'project' },
         first: at('2026-12-24T10:00:00Z'),
         errors: 240,
         versions: ['1.0.3', '1.0.4', '1.0.5'].map((name) => ({
@@ -254,7 +254,7 @@ export const harbour = answer(
     ],
     proven: [
       problem(42, {
-        sentence: { words: 'x', owner: 'product', means: 'The licence file is written again.' },
+        sentence: { words: 'x', owner: 'project', means: 'The licence file is written again.' },
         standing: { state: 'proven', expected: 31.2 },
         hours: hoursOf({}, { 20: 11.2, 21: 20 }),
         task: repairedIn('1.0.4'),
@@ -272,7 +272,7 @@ export const harbour = answer(
   {
     came: 9,
     proven: 6,
-    users: 'projects',
+    users: 'repositories',
     used: { by: 9654.7, fresh: null, cameBack: 0.951, threeMonths: 8612.2 },
   },
 )
@@ -282,7 +282,7 @@ export const tram = answer(
   {
     back: [
       problem(49, {
-        sentence: { words: 'cannot read parentNode of null', owner: 'product' },
+        sentence: { words: 'cannot read parentNode of null', owner: 'project' },
         standing: { state: 'back', expected: 6.1, came: 6 },
         task: repairedIn('2.31.0'),
         rate: { errors: 6, during: DAY },
