@@ -105,6 +105,17 @@ describe('the page of an account', () => {
   it('says what to type to end something', () => {
     expect(drawn()).toContain('Type mona/harbour to end that project, or mona to end all of it')
     expect(drawn({ told: [] })).toContain('Type mona to end the account')
+    expect(drawn({ told: [] })).toMatch(/<summary>\s*End the account\s*<\/summary>/)
+  })
+
+  it('keeps that folded away, but for whoever just tried it', () => {
+    const refused = 'there is no mona/tram'
+
+    expect(drawn()).not.toMatch(/<details class="another"\s+open>/)
+    expect(drawn({ cameOf: { at: 'keys', refused } })).not.toMatch(
+      /<details class="another"\s+open>/,
+    )
+    expect(drawn({ cameOf: { at: 'ending', refused } })).toMatch(/<details class="another"\s+open>/)
   })
 
   it('has all that is kept of a project beside it', () => {
