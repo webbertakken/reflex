@@ -6,6 +6,7 @@ import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
+import { MetErrors } from './met-errors.ts'
 import { News, type FoundHere, type ProblemWhole, type ProductWhole } from './news.ts'
 import { Problems } from './problems.ts'
 import { Projects } from './projects.ts'
@@ -50,7 +51,7 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
   const [logs, news] = [Logs.in(sql), News.in(sql, vocabulary, users)]
-  const spots = Spots.in(sql)
+  const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
   const read = Message.reader(vocabulary, { atHome })
@@ -58,18 +59,17 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
   const count = (told: Told, now: number): Pick<Counted, 'toTell' | 'unmapped'> => {
     const day = Day.of(new Date(now))
     // A test breaks things on purpose.
-    const errors = problems.meet(told.place, told.by === 'test' ? [] : told.errors, now)
+    const errors = told.by === 'test' ? [] : metErrors.of(told, now)
     const stretch = Math.max(now - (now % HOUR), problems.newest(told.place))
 
     const isFirstInStretch = versions.hear(told.place, told.version, stretch, now)
     runs.add(told, stretch, now)
-    const met = errors.map((error) => {
+    const isOnQueue = errors.map((error) => {
       problems.add(error, told.version, stretch, now)
-      const isMapped =
-        error.at.length === 0 || spots.add(error.problem, told.version, error.at, now)
-      const isOnQueue = repairs.letGo(error, now)
+      if (error.spot !== null) spots.add(error.problem, told.version, error.spot, now)
+      const wentByItself = repairs.letGo(error, now)
       repairs.notice(error, told, now)
-      return { isOnQueue, isMapped }
+      return wentByItself
     })
     if (isFirstInStretch) repairs.settle(now)
     events.add(told.events, told.by, day)
@@ -81,8 +81,8 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     }
     logs.add(told.logs)
     return {
-      toTell: met.some(({ isOnQueue }) => isOnQueue),
-      unmapped: met.every(({ isMapped }) => isMapped) ? null : told.version,
+      toTell: isOnQueue.includes(true),
+      unmapped: errors.some(({ isUnmapped }) => isUnmapped) ? told.version : null,
     }
   }
 

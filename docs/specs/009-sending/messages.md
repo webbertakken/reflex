@@ -37,6 +37,7 @@ A visit to a site that ran into an error:
 - What an error ran `on` is a system, a browser or a tool, each with its version, or `null` where that is not known.
 - An error of a browser tells on which `page` of the vocabulary it happened, when that is listed.
 - An error of a browser tells `at` which [spots](../007-problems/spots.md) in the site's packed code it arose.
+- An unknown one tells `earlier` the spots of each unknown error that the same visit told in that step before.
 - A message of a tool tells a whole run, once it ended; a site tells its visit as it goes (default).
 
 ## The vocabulary

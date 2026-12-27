@@ -1,10 +1,8 @@
-import type { Place, ToldError, Vocabulary } from '@reflex/messages'
-import { KnownSentence, type InVersion } from '@reflex/problems'
+import type { Place, Vocabulary } from '@reflex/messages'
+import type { KnownSentence, InVersion } from '@reflex/problems'
+import { NOTHING, sentenceIn, type MetError } from './met-errors.ts'
 import { Spots, type SpotOfErrors } from './spots.ts'
 import { Column, onlyRow, type Sql } from './sql.ts'
-
-/** What an unknown error says, and the version of a platform that nobody told. */
-const NOTHING = ''
 
 export type RanOn = {
   readonly platform: string
@@ -20,6 +18,8 @@ export type ProblemKept = {
   readonly number: number
   readonly place: Place
   readonly step: string
+  /** The file of the makers that tells an unknown error of a browser apart, or null. */
+  readonly file: string | null
   /** Null for an unknown error. */
   readonly sentence: KnownSentence | null
   /** When its first error came. */
@@ -37,35 +37,13 @@ export type ProblemKept = {
   readonly pages: readonly PageOfErrors[]
 }
 
-/** An error of a message, by the number of its problem, which is new when this is its first. */
-export type MetError = {
-  readonly problem: number
-  readonly isNew: boolean
-  readonly sentence: KnownSentence | null
-  readonly on: ToldError['on']
-  readonly page: string | null
-  readonly at: NonNullable<ToldError['at']>
-}
-
 type Since = Pick<ProblemKept, 'number' | 'place' | 'first'>
 
 const PLACES = ['machine', 'browser', 'server'] as const satisfies readonly Place[]
 
-/** The errors of a message as far as each is one of a run: a run tells the same problem once. */
-const oncePerRun = (place: Place, errors: readonly ToldError[]): readonly ToldError[] =>
-  place === 'server'
-    ? errors
-    : [
-        ...new Map(
-          errors.map((error) => [JSON.stringify([error.step, error.words]), error]),
-        ).values(),
-      ]
-
 export const Problems = {
-  in: (sql: Sql, { sentences }: Pick<Vocabulary, 'sentences'>) => {
-    /** A sentence that the vocabulary no longer has is still what the error said. */
-    const sentenceOf = (words: string): KnownSentence | null =>
-      words === NOTHING ? null : (KnownSentence.of(words, sentences) ?? { words, owner: 'product' })
+  in: (sql: Sql, vocabulary: Pick<Vocabulary, 'sentences'>) => {
+    const sentenceOf = sentenceIn(vocabulary)
 
     const versionsSince = ({ number, place, first }: Since): InVersion[] =>
       sql
@@ -123,6 +101,7 @@ export const Problems = {
         number,
         place,
         step: Column.text(row, 'step'),
+        file: Column.text(row, 'file') || null,
         sentence: sentenceOf(Column.text(row, 'words')),
         first,
         onlyCounted: Column.orNull(row, 'only_counted') !== null,
@@ -144,36 +123,6 @@ export const Problems = {
         if (problem === null) throw new Error(`problem ${number} is gone`)
         return problem
       },
-
-      /** The errors of a message, each as the number of its problem; a new one begins here. */
-      meet: (place: Place, errors: readonly ToldError[], now: number): MetError[] =>
-        oncePerRun(place, errors).map(({ step, words = NOTHING, on, page = null, at = [] }) => {
-          const known = sql.run(
-            `SELECT number FROM problems WHERE place = ? AND step = ? AND words = ?`,
-            place,
-            step,
-            words,
-          )
-          const rows =
-            known.length > 0
-              ? known
-              : sql.run(
-                  `INSERT INTO problems (place, step, words, first) VALUES (?, ?, ?, ?)
-                  RETURNING number`,
-                  place,
-                  step,
-                  words,
-                  now,
-                )
-          return {
-            problem: Column.number(onlyRow(rows), 'number'),
-            isNew: known.length === 0,
-            sentence: sentenceOf(words),
-            on,
-            page,
-            at,
-          }
-        }),
 
       /** When the newest problem of a place began. */
       newest: (place: Place): number =>

@@ -41,6 +41,14 @@ export type Meanwhile = {
   readonly failed: number
 }
 
+/** What the errors of a problem say of themselves. */
+export type SaidByErrors = {
+  readonly sentence: KnownSentence | null
+  /** The file of the makers in which an unknown error arose, where that is known. */
+  readonly file: string | null
+  readonly step: string
+}
+
 /** What was counted of a problem. */
 export type CountedProblem = {
   readonly errors: number
@@ -77,6 +85,7 @@ export const fact = (name: FactName, text: string): Part => ({ is: 'fact', text,
 
 const you = (text: string): Part => ({ is: 'you', text })
 
+/** What must be copied to the letter: a version, or a file. */
 const version = (text: string): Part => ({ is: 'version', text })
 
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
@@ -190,11 +199,14 @@ export const Handover = {
     }
   },
 
-  /** What a problem is called: what its known sentence means, or that nobody knows it yet. */
-  heading: (sentence: KnownSentence | null, step: string): Wording =>
-    sentence === null
-      ? say`An unknown error in the step "${step}".`
-      : say`${sentence.means ?? sentence.words}`,
+  /** What a problem is called: what its known sentence means, or where an error came that nobody knows yet. */
+  heading: ({ sentence, file, step }: SaidByErrors): Wording => {
+    if (sentence !== null) return say`${sentence.means ?? sentence.words}`
+    const where = say`in the step "${step}"`
+    return file === null
+      ? say`An unknown error ${where}.`
+      : say`An unknown error in ${version(file)}, ${where}.`
+  },
 
   /** How often it came, where, since when and from which versions. */
   counted: ({ errors, projects, first, versions }: CountedProblem, clock: Clock): Wording => {

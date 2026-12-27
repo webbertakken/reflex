@@ -79,6 +79,25 @@ describe('a message', () => {
     })
   })
 
+  it('of a browser tells where the unknown errors before one arose', () => {
+    const step = '/timetable'
+    const spot = { file: 'main.js', line: 1, column: 7 }
+    const after = (earlier: unknown) => ({ ...visit, errors: [{ step, earlier }] })
+
+    expect(read(after([['main.js:1:7'], []]))).toMatchObject({
+      read: { errors: [{ earlier: [[spot], []] }] },
+    })
+    expect(read(after([['of anna']]))).toEqual({
+      refused: 'errors.0.earlier.0.0 has to be a spot such as assets/main.js:1:20480',
+    })
+    expect(read(after([[], [], [], [], []]))).toEqual({
+      refused: 'errors.0.earlier has to be at most 4',
+    })
+    expect(read({ ...run, errors: [{ step, earlier: [] }] })).toEqual({
+      refused: 'errors.0.earlier is told by a browser only',
+    })
+  })
+
   it('of a browser tells on which page of the vocabulary an error happened', () => {
     const pages = { ...vocabulary, events: { visit: { page: ['/', '/orders/[order]'] } } }
     const from = (sent: object) =>

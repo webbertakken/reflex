@@ -1,4 +1,5 @@
 import { tellReflex, type SiteVocabulary } from '@webbertakken/reflex/page'
+import { breakOnTheMap } from './tram-map.ts'
 
 /** What the site of the tram company may tell. */
 export const vocabulary = {
@@ -13,6 +14,7 @@ declare global {
   interface Window {
     readonly tram: ReturnType<typeof tellReflex<typeof vocabulary>>
     readonly breakWith: (words: string) => void
+    readonly breakOnTheMap: (words: string) => void
   }
 }
 
@@ -26,5 +28,5 @@ const breakWith = (words: string): void => {
 /** What each page of it runs. */
 export const start = (users: SiteVocabulary['users']): void => {
   const tram = tellReflex({ vocabulary: { ...vocabulary, users }, version: '4.8.1' })
-  Object.assign(window, { tram, breakWith })
+  Object.assign(window, { tram, breakWith, breakOnTheMap })
 }

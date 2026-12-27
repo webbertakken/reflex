@@ -31,9 +31,45 @@
 ## One problem
 
 - Errors of a product that say the same in the same step, in the same place, are one problem (default).
+- An unknown error of a browser says nothing, so there the file of the makers in which it arose tells it apart:
+  [unknown errors](#unknown-errors-of-a-browser).
 - The pages of a site on which they came stand beside that, and split no problem (default).
   One page points at that page, and many point at what they share.
 - A page goes 30 days after the last error there, as what an error ran on does.
+
+## Unknown errors of a browser
+
+- Those that arose in the same file of the makers, in the same step, are one problem.
+- The file is that of the [spot](spots.md) that Reflex keeps, when that is in the makers' own code.
+  Without one, as where no source map tells it, there is one problem for all of them in a step.
+- The line does not tell them apart, for it moves with every version.
+- Its heading names the file, on a page and in the text for an agent.
+- A visit may meet several files in one step, and tells each once.
+  An unknown error that comes later in a visit so says where those before it arose, in the packed code.
+  Reflex leaves it out when that was in the same file.
+- A visit tells at most five unknown errors in one step (default).
+
+### Before the file was known
+
+- An error that came before its source map did stays where it is: in the problem without a file.
+  The next one, whose file is known, begins the problem of that file.
+- So the problem without a file goes quiet, and that must not prove its repair.
+  While a repair of it holds, the first unknown error of its step from that version on speaks against it.
+  Whatever its file is, it brings the problem back, and those after it go to the problems of their own files.
+- That holds only for a problem that may have errors of any file: one with an error from a version without a source map,
+  or from before Reflex told files apart (default).
+- An error in a file that has a problem already is always that one's (default).
+
+### When a file gets another name
+
+- An error in a file that is new begins a problem of its own, and that of the old name goes quiet.
+- So that must not prove a repair there either.
+  An unknown error of its step speaks against it when the version that tells it no longer has the old file,
+  and no version before the repair had the new one.
+  The problem comes back, and goes on under the new name with its number and its history.
+- When several files are gone, it is the one with the same name in another folder.
+  Without such a one it is the problem that was repaired last (default).
+- Only source maps that are kept can tell this. Without one of before the repair, the new file has a problem of its own.
 
 ## From the first error to the proof
 

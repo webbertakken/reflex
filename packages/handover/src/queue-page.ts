@@ -38,13 +38,13 @@ const repairsIn = (told: readonly QueueOf[], clock: Clock): readonly OnQueue[] =
   told
     .flatMap(({ product, queue }) => (queue?.repairs ?? []).map((repair) => ({ product, repair })))
     .toSorted((one, other) => costOf(other.repair) - costOf(one.repair))
-    .map(({ product, repair: { number, sentence, step, task } }) => ({
-      task,
+    .map(({ product, repair }) => ({
+      task: repair.task,
       thing: {
         product,
-        number,
-        says: Handover.heading(sentence, step),
-        ...howItStands(task, clock),
+        number: repair.number,
+        says: Handover.heading(repair),
+        ...howItStands(repair.task, clock),
       },
     }))
 
@@ -59,7 +59,7 @@ const whyOnQueue = (
     product,
     fact: FactAt.address(why.fact),
     says: Why.asks(why, users, clock),
-    ...(why.about && { about: Handover.heading(why.about.sentence, why.about.step) }),
+    ...(why.about && { about: Handover.heading(why.about) }),
     ...howItStands(why.task, clock),
   },
 })

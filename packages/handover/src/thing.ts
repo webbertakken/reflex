@@ -70,12 +70,12 @@ const markOf = (standing: Standing): Mark => {
 }
 
 const problemIn = ({ product, problem }: Found, clock: Clock) => {
-  const { number, sentence, step } = problem
+  const { number, sentence } = problem
   const chart = Chart.of(problem, clock)
   return {
     product,
     number,
-    says: Handover.heading(sentence, step),
+    says: Handover.heading(problem),
     ...(sentence?.means === undefined ? {} : { words: sentence.words }),
     ...(chart === null ? {} : { chart }),
   }
@@ -102,8 +102,7 @@ const standsOf = ({ standing, task }: ProblemInNews, clock: Clock): Wording =>
     : Handover.inHand(task, clock)
 
 /** What the errors of a problem mean, or nothing for a fact that is about none. */
-const aboutIn = (about: About): Wording | null =>
-  about && Handover.heading(about.sentence, about.step)
+const aboutIn = (about: About): Wording | null => about && Handover.heading(about)
 
 export const Thing = {
   /** Asks whether a problem is to be repaired, or what its agent wants to know. */

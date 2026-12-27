@@ -164,12 +164,23 @@ describe('the heading of a problem', () => {
   it('is what its sentence means, or else its known words', () => {
     const sentence: KnownSentence = { words, owner: 'product', means: 'Pictures are gone.' }
 
-    expect(text(Handover.heading(sentence, 'Show'))).toBe('Pictures are gone.')
-    expect(text(Handover.heading({ words, owner: 'product' }, 'Show'))).toBe(words)
+    expect(text(Handover.heading({ sentence, file: null, step: 'Show' }))).toBe(
+      'Pictures are gone.',
+    )
+    expect(
+      text(Handover.heading({ sentence: { words, owner: 'product' }, file: null, step: 'Show' })),
+    ).toBe(words)
+  })
+
+  it('names the file of the makers in which an unknown error arose, where that is known', () => {
+    const heading = Handover.heading({ sentence: null, file: 'src/board.ts', step: '/timetable' })
+
+    expect(text(heading)).toBe('An unknown error in src/board.ts, in the step "/timetable".')
+    expect(heading[1]).toEqual({ is: 'version', text: 'src/board.ts' })
   })
 
   it('names the step of an unknown error, for that is all there is', () => {
-    expect(text(Handover.heading(null, 'Pull the image'))).toBe(
+    expect(text(Handover.heading({ sentence: null, file: null, step: 'Pull the image' }))).toBe(
       'An unknown error in the step "Pull the image".',
     )
   })

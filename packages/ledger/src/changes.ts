@@ -52,6 +52,37 @@ export const CHANGES: readonly (readonly string[])[] = [
       PRIMARY KEY (problem, page)
     ) WITHOUT ROWID`,
   ],
+  [
+    // What makes a problem one of its kind cannot be changed in a table that is there.
+    `ALTER TABLE problems RENAME TO older_problems`,
+    `DROP INDEX problems_by_first`,
+    `CREATE TABLE problems (
+      number INTEGER PRIMARY KEY,
+      place TEXT NOT NULL,
+      step TEXT NOT NULL,
+      words TEXT NOT NULL,
+      file TEXT NOT NULL,
+      first INTEGER NOT NULL,
+      only_counted INTEGER,
+      UNIQUE (place, step, words, file)
+    )`,
+    // An unknown error has the file of its problem when all of its errors are known to have come from there.
+    `INSERT INTO problems (number, place, step, words, file, first, only_counted)
+      SELECT number, place, step, words, CASE
+        WHEN place = 'browser' AND words = ''
+          AND (SELECT count(DISTINCT file) FROM spots WHERE problem = number) = 1
+          AND NOT EXISTS (SELECT 1 FROM spots WHERE problem = number AND (
+            file GLOB 'node_modules/*' OR file GLOB '*/node_modules/*'
+            OR file GLOB 'webpack/*' OR file GLOB '../*'))
+          AND (SELECT sum(came) FROM spots WHERE problem = number) =
+            (SELECT sum(all_of_it) FROM (SELECT max(came) AS all_of_it FROM errors
+              WHERE problem = number GROUP BY version))
+        THEN (SELECT file FROM spots WHERE problem = number LIMIT 1)
+        ELSE '' END, first, only_counted
+      FROM older_problems`,
+    `DROP TABLE older_problems`,
+    `CREATE INDEX problems_by_first ON problems (place, first)`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

@@ -25,8 +25,7 @@ export const Spots = {
       return SourceMap.find(Column.json(row, 'block', isBlock), { line, column })
     }
 
-    /** The first in the makers' own code, or else the first of all. */
-    const ownOf = (version: string, at: readonly PackedSpot[]): Spot | null => {
+    const find = (version: string, at: readonly PackedSpot[]): Spot | null => {
       let first: Spot | null = null
       for (const packed of at) {
         const spot = lookUp(version, packed)
@@ -37,6 +36,21 @@ export const Spots = {
     }
 
     return {
+      /** The first in the makers' own code, or else the first of all, or null when no map tells it. */
+      find,
+
+      /** The versions of which something is kept. */
+      versions: (): readonly string[] =>
+        sql.run(`SELECT DISTINCT version FROM maps`).map((row) => Column.text(row, 'version')),
+
+      /** Whether something of a version came from this file. */
+      isIn: (version: string, file: string): boolean =>
+        sql.run(
+          `SELECT 1 FROM maps, json_each(block, '$.files') WHERE version = ? AND value = ? LIMIT 1`,
+          version,
+          file,
+        ).length > 0,
+
       /** Keeps what the makers hand over of a packed file, in the place of what was there. */
       keep: (version: string, file: string, blocks: readonly Block[], now: number): void => {
         sql.run(`DELETE FROM maps WHERE version = ? AND file = ?`, version, file)
@@ -53,11 +67,8 @@ export const Spots = {
         }
       },
 
-      /** Counts where an error of a problem arose, and says whether that was found. */
-      add: (problem: number, version: string, at: readonly PackedSpot[], now: number): boolean => {
-        const spot = ownOf(version, at)
-        if (spot === null) return false
-
+      /** Counts where an error of a problem arose. */
+      add: (problem: number, version: string, spot: Spot, now: number): void => {
         sql.run(
           `INSERT INTO spots (problem, version, file, line, came, last) VALUES (?, ?, ?, ?, 1, ?)
           ON CONFLICT DO UPDATE SET came = came + 1, last = excluded.last`,
@@ -67,7 +78,6 @@ export const Spots = {
           spot.line,
           now,
         )
-        return true
       },
 
       /** Where the errors of a problem arose, the most common first. */

@@ -47,7 +47,7 @@ const doneBy = (by: ByCause): Wording =>
   )
 
 const aboutOf = (now: FactNow, clock: Clock): Wording => {
-  if (now.about !== null) return Handover.heading(now.about.sentence, now.about.step)
+  if (now.about !== null) return Handover.heading(now.about)
 
   const { fact, value } = now
   const within = Times.within(fact, clock.now)

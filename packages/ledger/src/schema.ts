@@ -74,9 +74,10 @@ const TABLES = [
     place TEXT NOT NULL,
     step TEXT NOT NULL,
     words TEXT NOT NULL, -- empty for an unknown error
+    file TEXT NOT NULL, -- of the makers, that tells an unknown error of a browser apart, or empty
     first INTEGER NOT NULL, -- when its first error came
     only_counted INTEGER, -- when a person chose not to have it repaired, for as long as that holds
-    UNIQUE (place, step, words)
+    UNIQUE (place, step, words, file)
   )`,
   `CREATE INDEX problems_by_first ON problems (place, first)`,
 

@@ -15,8 +15,7 @@ export type TaskTold = {
 export const TaskTold = {
   of: (product: string, task: NewTask, clock: Clock): TaskTold => {
     if ('problem' in task) {
-      const { sentence, step } = task.about
-      const says = Wording.text(Handover.heading(sentence, step))
+      const says = Wording.text(Handover.heading(task.about))
       return { task: `${product}/${task.problem}`, asks: 'repair', says }
     }
 

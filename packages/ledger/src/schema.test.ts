@@ -75,7 +75,7 @@ describe('the tables of an older Reflex', () => {
   it('become those of a new one', () => {
     const sql = oldestLedger()
 
-    expect(open(sql).updated()).toEqual({ from: 1, to: 6 })
+    expect(open(sql).updated()).toEqual({ from: 1, to: 7 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
     expect(open(sql).updated()).toBeNull()
   })
@@ -106,7 +106,7 @@ describe('the tables of an older Reflex', () => {
     for (const table of ['tables', 'seen_on', 'spots', 'maps']) sql.run(`DROP TABLE ${table}`)
     sql.run(before)
 
-    expect(open(sql).updated()).toEqual({ from, to: 6 })
+    expect(open(sql).updated()).toEqual({ from, to: 7 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
   })
 
@@ -115,7 +115,61 @@ describe('the tables of an older Reflex', () => {
     sql.run(`DROP TABLE seen_on`)
     sql.run(`UPDATE tables SET number = 5`)
 
-    expect(open(sql).updated()).toEqual({ from: 5, to: 6 })
+    expect(open(sql).updated()).toEqual({ from: 5, to: 7 })
+    expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
+  })
+
+  it('give an unknown error its file when all of its errors came from there, and only then', () => {
+    const sql = newLedger()
+    sql.run(`DROP TABLE problems`)
+    sql.run(`CREATE TABLE problems (number INTEGER PRIMARY KEY, place TEXT NOT NULL, step TEXT NOT NULL,
+      words TEXT NOT NULL, first INTEGER NOT NULL, only_counted INTEGER, UNIQUE (place, step, words))`)
+    sql.run(`CREATE INDEX problems_by_first ON problems (place, first)`)
+    sql.run(`UPDATE tables SET number = 6`)
+    const spots = [
+      [
+        'all from one file',
+        '',
+        [
+          ['src/a.ts', 1],
+          ['src/a.ts', 2],
+        ],
+        3,
+      ],
+      ['one from nobody knows where', '', [['src/a.ts', 2]], 3],
+      [
+        'from two files',
+        '',
+        [
+          ['src/a.ts', 1],
+          ['src/b.ts', 2],
+        ],
+        3,
+      ],
+      ['from a package', '', [['node_modules/react/index.js', 3]], 3],
+      ['with known words', 'words', [['src/a.ts', 3]], 3],
+      ['without a spot', '', [], 3],
+    ] as const
+    for (const [nth, [step, words, from, came]] of spots.entries()) {
+      sql.run(`INSERT INTO problems VALUES (?, 'browser', ?, ?, 7, NULL)`, nth + 1, step, words)
+      sql.run(
+        `INSERT INTO errors VALUES (?1, '1.0.0', 0, 1), (?1, '1.0.0', 9, 2), (?1, '1.0.1', 9, ?2)`,
+        nth + 1,
+        came - 2,
+      )
+      for (const [line, [file, many]] of from.entries())
+        sql.run(`INSERT INTO spots VALUES (?, '1.0.0', ?, ?, ?, 9)`, nth + 1, file, line, many)
+    }
+
+    expect(open(sql).updated()).toEqual({ from: 6, to: 7 })
+    expect(sql.run(`SELECT number, step, file, first FROM problems`)).toEqual(
+      spots.map(([step], nth) => ({
+        number: nth + 1,
+        step,
+        file: nth === 0 ? 'src/a.ts' : '',
+        first: 7,
+      })),
+    )
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
   })
 
@@ -132,7 +186,7 @@ describe('the tables of an older Reflex', () => {
 
     expect(() => open(failing)).toThrow('disk full')
     expect(shapeOf(sql)).toEqual(before)
-    expect(open(sql).updated()).toEqual({ from: 1, to: 6 })
+    expect(open(sql).updated()).toEqual({ from: 1, to: 7 })
   })
 })
 
@@ -149,11 +203,11 @@ describe('the tables of this Reflex', () => {
 describe('the tables of a newer Reflex', () => {
   it('are refused, and left as they are', () => {
     const sql = newLedger()
-    sql.run(`UPDATE tables SET number = 7`)
+    sql.run(`UPDATE tables SET number = 8`)
 
     expect(() => open(sql)).toThrow(
-      'these tables are number 7, of a newer Reflex: this one knows none above 6',
+      'these tables are number 8, of a newer Reflex: this one knows none above 7',
     )
-    expect(sql.run(`SELECT number FROM tables`)).toEqual([{ number: 7 }])
+    expect(sql.run(`SELECT number FROM tables`)).toEqual([{ number: 8 }])
   })
 })

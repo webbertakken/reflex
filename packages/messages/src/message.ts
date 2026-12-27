@@ -7,6 +7,7 @@ import type { Vocabulary } from './vocabulary.ts'
 
 const MOST = 100
 const MOST_SPOTS = 10
+const MOST_EARLIER = 4
 const MOST_RUNS_OF_A_SERVER = 10_000
 const MOST_LINES = 1000
 const LONGEST_LINE = 16_000
@@ -34,6 +35,8 @@ export type ToldError = {
   readonly page?: string
   /** Where in the packed code of a site it arose, the last call first. */
   readonly at?: readonly PackedSpot[]
+  /** The same of each unknown error that this visit told in this step before. */
+  readonly earlier?: readonly (readonly PackedSpot[])[]
 }
 
 export type ToldProject = {
@@ -121,6 +124,7 @@ const ofBrowser = ({ events }: Vocabulary) => ({
     v.picklist(events['visit']?.['page'] ?? [], 'has to be a page of the vocabulary'),
   ),
   at: v.exactOptional(spots),
+  earlier: v.exactOptional(listOf(spots, MOST_EARLIER)),
 })
 
 const notHere = v.exactOptional(v.never('is told by a browser only'))
@@ -157,7 +161,10 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
       listOf(v.custom<ProductEvent>(isEvent, 'has to be an event of the vocabulary'), MOST),
       [],
     ),
-    errors: v.optional(listOf(errorIn(vocabulary, { page: notHere, at: notHere }), MOST), []),
+    errors: v.optional(
+      listOf(errorIn(vocabulary, { page: notHere, at: notHere, earlier: notHere }), MOST),
+      [],
+    ),
     logs: v.optional(atHome ? listOf(logLine, MOST_LINES) : noLines, []),
   }
   const project = fields({
@@ -215,7 +222,7 @@ const wrongMoment = (message: Message, now: Date): string | null => {
 
 /** The fields of a message, which are all that a refusal names: any other name is a stranger's. */
 const OURS: ReadonlySet<unknown> = new Set(
-  `place version by runs events errors step words on page at project number way folders
+  `place version by runs events errors step words on page at earlier project number way folders
   visitor day tells logs at level from line`.split(/\s+/),
 )
 

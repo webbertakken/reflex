@@ -145,7 +145,7 @@ export const News = {
       sql
         .run(
           `WITH ${Rates.COUNTED}
-          SELECT number, step, words, first, only_counted, in_a_day, in_a_month, tasks.*
+          SELECT number, step, words, file, first, only_counted, in_a_day, in_a_month, tasks.*
           FROM problems JOIN counted ON counted.problem = number
           LEFT JOIN tasks ON tasks.id = (SELECT max(id) FROM tasks
             WHERE tasks.problem = number AND task ->> 'state' <> 'taken back')
@@ -165,6 +165,7 @@ export const News = {
               number,
               Column.text(row, 'step'),
               words,
+              Column.text(row, 'file'),
               sentence?.means,
               sentence?.repair,
             ].join(' '),

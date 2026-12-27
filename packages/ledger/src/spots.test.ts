@@ -6,7 +6,9 @@ import { memory } from './memory.ts'
 const DAY = 86_400_000
 const now = Date.UTC(2026, 11, 26, 12)
 
-const vocabulary = { users: 'visits', steps: ['/'] }
+/** Its known words keep the errors of several files in one problem. */
+const words = 'the board is gone'
+const vocabulary = { users: 'visits', steps: ['/'], sentences: [{ words, owner: 'product' }] }
 
 /** Line 1: src/board.ts, line 1, then react from column 5, then src/board.ts, line 3, from column 9. */
 const map = {
@@ -37,7 +39,7 @@ const open = () => {
           place: 'browser',
           version,
           by: 'person',
-          errors: [{ step: '/', ...(at && { at }) }],
+          errors: [{ step: '/', words, ...(at && { at }) }],
         }),
         when,
       ),

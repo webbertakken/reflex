@@ -87,6 +87,12 @@ const isTold = (thrown: unknown, file: string | null) => {
 }
 const stacked = (stack: string) => Object.assign(new Error('unknown'), { stack })
 
+/** An unknown error in this line of the packed code, and the spot that it tells. */
+const thrownAt = (line: number) =>
+  stacked(`unknown\n    at t (https://tram.example/main.js:${line}:1)`)
+
+const spot = (line: number) => [`main.js:${line}:1`]
+
 describe('a visit', () => {
   it('is told a second after the page opened, with what happened in it', () => {
     const { event, wait, sent } = open(vocabulary)
@@ -216,7 +222,7 @@ describe('an error', () => {
     [undefined],
     [Object.create(null) as unknown],
   ])('without one is unknown', (thrown) => {
-    const errors = [{ step: '/timetable', on: { safari: '26.1' } }]
+    const errors = [{ step: '/timetable', on: { safari: '26.1' }, earlier: [] }]
     expect(tellsOf(thrown)).toEqual([{ ...nothing, errors }])
   })
 
@@ -259,6 +265,40 @@ describe('an error', () => {
 
     expect(sent).toMatchObject([
       { errors: [{ step: '/timetable' }, { words: 'no seat is left' }, { step: '/' }] },
+    ])
+    expect(JSON.stringify(sent).match(/earlier/g)).toHaveLength(2)
+  })
+
+  it('is told again in a visit when it is unknown and arose elsewhere, up to five in a step', () => {
+    const { error, wait, sent, at, tab } = open(vocabulary)
+    for (const line of [1, 1, 2]) error(thrownAt(line))
+    error('no stack')
+    wait()
+    const next = open(vocabulary, { remembers: tab.text })
+    for (const line of [2, 3, 4, 5, 6]) next.error(thrownAt(line))
+    next.at.path = '/'
+    next.error(thrownAt(1))
+    next.wait()
+
+    const step = '/timetable'
+    expect(sent).toMatchObject([
+      {
+        errors: [
+          { step, at: spot(1), earlier: [] },
+          { step, at: spot(2), earlier: [spot(1)] },
+          { step, earlier: [spot(1), spot(2)] },
+        ],
+      },
+    ])
+    expect(at.path).toBe(step)
+    expect(next.sent).toMatchObject([
+      {
+        errors: [
+          { step, at: spot(3), earlier: [spot(1), spot(2), []] },
+          { step, at: spot(4), earlier: [spot(1), spot(2), [], spot(3)] },
+          { step: '/', at: spot(1), earlier: [] },
+        ],
+      },
     ])
   })
 

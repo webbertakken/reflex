@@ -98,6 +98,7 @@ How the pages of a site tell Reflex something, without ever talking to it.
 - Where visits alone are counted nothing is remembered.
   A visit begins when a page is opened from outside the site, and not when it is loaded again.
 - An event is told once in a visit, and so is an error with the same words in the same step.
+  An unknown error is told again when it arose elsewhere, up to five in a step, and says where those before it did.
   Where nothing is remembered that goes for each page that loads.
 
 ### An error

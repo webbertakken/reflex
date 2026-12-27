@@ -7,10 +7,10 @@ const task = { id: 7, put: now, users: 'visits' } as const
 // docs/specs/008-tasks/tasks.md, "Whoever listens"
 describe('what is told of a new task', () => {
   it('is what is asked, and where', () => {
-    const { step, sentence } = problem(51)
+    const { step, file, sentence } = problem(51)
 
     expect(
-      TaskTold.of('harbour', { ...task, problem: 51, about: { step, sentence } }, clock),
+      TaskTold.of('harbour', { ...task, problem: 51, about: { step, file, sentence } }, clock),
     ).toEqual({
       task: 'harbour/51',
       asks: 'repair',
