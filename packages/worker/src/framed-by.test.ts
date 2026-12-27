@@ -31,6 +31,7 @@ describe('who may frame a page', () => {
     ['https://Desk.example'],
     ['https://desk.example:443'],
     ['https://desk.example;script-src'],
+    ['https://999.1.1.1'],
     ['http://desk.example'],
     ['http://localhost.desk.example'],
     ['null'],
