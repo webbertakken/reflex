@@ -1,6 +1,6 @@
 import { execFile, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { SharedNumber } from '@reflex/counting'
@@ -28,7 +28,7 @@ const TOOL = `
   const [command] = process.argv.slice(2)
   if (command === 'vocabulary') console.log(JSON.stringify(vocabulary))
   if (command === 'build') reflex.event('ship', 'load', 'coal')
-  await reflex.folder('ships/tug')
+  await reflex.folder('tug')
   if (command === 'crash') { reflex.step('load'); throw new Error("ENOENT: no such file or directory, open '/secret'") }
   if (command === 'leave') process.exit(3)
   if (command === 'off') console.log(reflex.isOn(), reflex.turn('off'), reflex.isOn())
@@ -55,10 +55,12 @@ let made: Packed
 /** A repository on some machine, with an address that git knows. */
 const repository = async (program: string) => {
   const folder = await made.installed({ 'harbour.js': program, 'ships/tug/README.md': '' })
-  await run('git', ['init', '--quiet'], { cwd: folder })
-  await run('git', ['config', 'remote.origin.url', 'git@git.example:Studio/Harbour.git'], {
-    cwd: folder,
-  })
+  // Somebody writes a short word for the host, and has a link to the folder that they work in.
+  const git = (...args: readonly string[]) => run('git', args, { cwd: folder })
+  await git('init', '--quiet')
+  await git('config', 'url.git@git.example:.insteadOf', 'sea:')
+  await git('remote', 'add', 'origin', 'sea:Studio/Harbour.git')
+  await symlink('ships/tug', join(folder, 'tug'))
   return folder
 }
 
