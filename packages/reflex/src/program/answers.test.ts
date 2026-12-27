@@ -61,6 +61,28 @@ describe('what a server answers', () => {
     expect(sent).toHaveLength(1)
   })
 
+  it('is told with as many errors as requests', () => {
+    const { answered, pass, sent } = server()
+    answered('/orders', 500)
+    pass(1)
+
+    expect(sent).toMatchObject([{ at: 1000, message: { runs: 1, errors: [{ step: '/orders' }] } }])
+  })
+
+  it('waits for one minute at a time, however many requests come in it', () => {
+    const waits: number[] = []
+    const { answered } = Answers.of(words, {
+      version: '4.8.1',
+      by: 'person',
+      on: {},
+      after: (milliseconds) => waits.push(milliseconds),
+      send: () => {},
+    })
+    for (let nth = 0; nth < 5; nth++) answered('/', 200)
+
+    expect(waits).toEqual([60_000])
+  })
+
   it('goes along with what is told within a second', () => {
     const { answered, event, pass, sent } = server()
     answered('/', 200)
