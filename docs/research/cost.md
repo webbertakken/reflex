@@ -39,5 +39,17 @@ A Reflex at home, after a month of 100,000 messages, on a machine that had two t
 - A message takes the processor about 1 ms, of which the ledger takes a quarter.
 - The rest of the wait is the disk: every answer waits until it is written down.
   Writing 4 KB to that disk for certain took 4 ms at the time, and 10 ms once in twenty times.
-- We want 95 % of the messages answered within 5 ms. Here an empty answer took almost as long, so it is not proven yet.
-- Nothing here was measured on Cloudflare, where an object writes to several places before it answers.
+- We want 95 % of the messages answered within 5 ms. Here an empty answer took almost as long, so it is not proven.
+
+A Reflex at Cloudflare on 27 December 2026, asked 200 times over one connection from 20 ms away:
+
+| Asked                                 | Half  | 95 %   | 99 %   |
+| ------------------------------------- | ----- | ------ | ------ |
+| nothing: an address that is not there | 21 ms | 65 ms  | 157 ms |
+| a message                             | 48 ms | 112 ms | 162 ms |
+| the first page                        | 62 ms | 131 ms | 157 ms |
+
+- So a message takes 26 ms more there than an empty answer, and 60 ms once in twenty times.
+  The object writes to several places before it answers, and that is most of it: worked out from what it does at home.
+- 5 ms there would take an answer before anything is kept, and then a message could be lost without a word.
+  Nobody waits for that answer: a tool, a page and a site go on without it. So it stays as it is.
