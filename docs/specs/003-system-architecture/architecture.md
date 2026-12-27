@@ -24,7 +24,8 @@
 
 - `packages/handover` makes the page once, as a model; the text and the HTML are two ways to write that down.
 - `packages/page` writes the HTML: whatever is put into it becomes words, so nothing that was sent can be a tag.
-- The browser is told to run and show nothing but what comes from this Reflex, and to put it in no frame.
+- The browser is told to run and show nothing but what comes from this Reflex, and to put it in
+  no frame but that of [who is named](../004-interface-design/embedded.md#who-may-frame-it).
 - A decision is a form, sent to `/product/number` or `/product/trust`; a program sends the same fields.
 - Each product is a page and a text at its own address, such as `/harbour`.
   So is each of its problems, such as `/harbour/51`, and each fact, such as `/harbour/51/errors`.
@@ -99,6 +100,7 @@
 | `AT_HOME`               | `yes` on somebody's own machine                                                           |
 | `REFLEX_KEY`            | what its makers show to a hosted one                                                      |
 | `REFLEX_SITE_KEY`       | what a site shows that [passes messages on](../009-sending/messages.md#how-much-is-taken) |
+| `REFLEX_FRAMED_BY`      | the origins of software that may [show a view](../004-interface-design/embedded.md)       |
 | `REFLEX_WEBHOOK`        | the address that is told of [each new task](../008-tasks/tasks.md#whoever-listens)        |
 | `REFLEX_WEBHOOK_SECRET` | what that is signed with: `whsec_` and 24 to 64 bytes in base64                           |
 | `REFLEX_ADDRESS`        | where people reach this Reflex, for the links in what it tells                            |

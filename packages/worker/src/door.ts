@@ -36,6 +36,7 @@ import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
 import { LogText } from './log-text.ts'
 import { Looked } from './looked.ts'
+import { OWN_NAMES } from './own-names.ts'
 import { PageQuestion } from './page-question.ts'
 import { ReaderZone } from './reader-zone.ts'
 
@@ -92,6 +93,8 @@ export type Inside = {
   readonly siteKey: string | null
   /** Counts what comes without a key. */
   readonly strangers: Strangers
+  /** The origins of the software that may show a page in a frame. */
+  readonly framedBy: readonly string[]
   readonly now: () => number
   /** The time zone of whoever reads, when they name none. */
   readonly zone: string
@@ -123,9 +126,6 @@ const QUEUE = /^queue(?:\/(?<task>.+))?$/
 /** What lies behind this within a product are source maps, each of a packed file of a version. */
 const MAPS = /^maps\/(?<version>[^/]+)\/(?<file>.+)$/
 
-/** The names of this machine, for itself alone. */
-const OWN_NAMES: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]'])
-
 /** What no answer is without, so that no page of another site can make use of it. */
 const GUARDS = {
   'cache-control': 'no-store',
@@ -141,8 +141,8 @@ const say = (status: number, words: string, headers: Record<string, string> = {}
     headers: { 'content-type': 'text/plain; charset=utf-8', ...GUARDS, ...headers },
   })
 
-/** What the page may do: ask this Reflex alone, and show no script or style but its own. */
-const boundsOf = async (style: string): Promise<string> =>
+/** What the page may do: ask this Reflex alone, show no script or style but its own, and stand in these frames. */
+const boundsOf = async (style: string, framedBy: readonly string[]): Promise<string> =>
   [
     "default-src 'none'",
     `style-src 'sha256-${btoa(String.fromCodePoint(...(await digestOf(style))))}'`,
@@ -152,7 +152,7 @@ const boundsOf = async (style: string): Promise<string> =>
     'img-src data:',
     "form-action 'self'",
     "base-uri 'none'",
-    "frame-ancestors 'none'",
+    `frame-ancestors ${framedBy.length === 0 ? "'none'" : framedBy.join(' ')}`,
   ].join('; ')
 
 /** What a page says, in each of the two ways to write it down. */
@@ -187,9 +187,15 @@ const shows = async ({ headers }: Request, key: string | null): Promise<boolean>
 const wantsHtml = (request: Request): boolean =>
   request.headers.get('accept')?.includes('text/html') === true
 
-/** Whether somebody sees the first page by this. The page itself asks for it as well, once a minute. */
-const isLook = (request: Request, { pathname, searchParams }: URL): boolean =>
-  pathname === '/' && !searchParams.has('find') && request.headers.get('reflex-peeks') === null
+/**
+ * Whether somebody sees the first page by this. The page itself asks for it as well, once a minute, and
+ * a frame may stand open in a corner all day.
+ */
+const isLook = ({ headers }: Request, { pathname, searchParams }: URL): boolean =>
+  pathname === '/' &&
+  !searchParams.has('find') &&
+  headers.get('reflex-peeks') === null &&
+  headers.get('sec-fetch-dest') !== 'iframe'
 
 /** The page that somebody came from, with what they had asked of it. */
 const cameFrom = (request: Request, url: URL): string => {
@@ -211,6 +217,7 @@ export const Door = {
     key,
     siteKey,
     strangers,
+    framedBy,
     now,
     zone,
     list,
@@ -220,7 +227,7 @@ export const Door = {
     files,
     note,
   }: Inside) => {
-    const bounds = boundsOf(styleWith(files.paths))
+    const bounds = boundsOf(styleWith(files.paths), framedBy)
 
     const listed = async (name: string): Promise<ProductInside | null> =>
       (await isListed(name)) ? product(name) : null

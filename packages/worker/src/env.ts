@@ -10,6 +10,8 @@ export type Env = {
   readonly REFLEX_KEY?: string
   /** What a site shows that passes the messages of its visitors on. */
   readonly REFLEX_SITE_KEY?: string
+  /** The origins of the software that may show a page in a frame, with a space between them. */
+  readonly REFLEX_FRAMED_BY?: string
   /** The address that is told of each new task, and what that is signed with. */
   readonly REFLEX_WEBHOOK?: string | undefined
   readonly REFLEX_WEBHOOK_SECRET?: string | undefined

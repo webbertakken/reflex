@@ -2,6 +2,7 @@ import { note, Strangers } from '@reflex/strangers'
 import { Door } from './door.ts'
 import type { Env } from './env.ts'
 import { pageFiles } from './files.ts'
+import { FramedBy } from './framed-by.ts'
 
 /** What strangers sent within this minute. */
 const strangers = Strangers.count(Date.now)
@@ -20,6 +21,16 @@ const isListed = async (name: string, env: Env): Promise<boolean> => {
   return known.has(name)
 }
 
+/** Who may frame a page. A name that is no origin counts for nobody, and that is written down. */
+const framedBy = (env: Env): readonly string[] => {
+  const { origins, wrong } = FramedBy.read(env.REFLEX_FRAMED_BY)
+  if (wrong.length > 0) {
+    const what = 'REFLEX_FRAMED_BY takes whole origins with https, or with http on this machine'
+    note({ level: 'warn', what, why: wrong.join(' ') })
+  }
+  return origins
+}
+
 export default {
   fetch: (request: Request, env: Env): Promise<Response> => {
     const door = Door.of({
@@ -27,6 +38,7 @@ export default {
       key: env.REFLEX_KEY || null,
       siteKey: env.REFLEX_SITE_KEY || null,
       strangers,
+      framedBy: framedBy(env),
       now: Date.now,
       zone: env.AT_HOME === 'yes' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
       list: () => listIn(env).all(),

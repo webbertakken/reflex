@@ -8,6 +8,7 @@ A line tagged `(default)` fills a silence and stands until a person confirms or 
 - ./002-project-scope/scope.md - when deciding whether something belongs in Reflex, or how fast it must be
 - ./003-system-architecture/architecture.md - when choosing where code or data goes, or how Reflex is hosted
 - ./004-interface-design/agent-native.md - when asking what a page is for, or whether something belongs on one
+- ./004-interface-design/embedded.md - when working on a view of Reflex in other software: who may frame it, its speed
 - ./004-interface-design/pages.md - when working on a page: what it holds, its states, a phone, its speed
 - ./004-interface-design/parts.md - when working on any part of a page: its words, looks, states, keys and text
 - ./006-counting/counting.md - when working on how projects are counted, or on what is kept of them
