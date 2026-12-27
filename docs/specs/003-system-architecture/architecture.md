@@ -34,10 +34,12 @@
 - When somebody last looked is in a cookie of their own browser: two moments, and nothing about who they are.
   Reflex reads them from there and keeps nothing of it.
 - What a person decided is written down, with the product and without a name.
+  Only the log of a hosted Reflex says [by whom](../013-signing-in/signing-in.md#what-changes-something).
 
 ## The data
 
 - Every product has a Durable Object of its own, with its own SQLite database (default).
+- Who is signed in stands in an object of its own, apart from every product.
 - So two products never share a table, and whoever may see one product sees nothing of another.
 - A Durable Object does one thing at a time, so a task cannot be taken twice.
 
@@ -58,6 +60,7 @@
 | source maps, no code     | version and packed file                | until 30 days after its last message  |
 | problems and tasks       | with all that was done to them         | for good                              |
 | log lines, at home       | line                                   | 30 days                               |
+| who is signed in         | browser                                | 30 days, or until they sign out       |
 
 - Runs and errors are kept as totals: how many there had been by the end of an hour.
   So a count over any time is one subtraction, however long that time is.
@@ -100,6 +103,9 @@
 | `AT_HOME`               | `yes` on somebody's own machine                                                           |
 | `REFLEX_KEY`            | what its makers show to a hosted one                                                      |
 | `REFLEX_SITE_KEY`       | what a site shows that [passes messages on](../009-sending/messages.md#how-much-is-taken) |
+| `REFLEX_GITHUB_ID`      | the app at GitHub by which [people sign in](../013-signing-in/signing-in.md)              |
+| `REFLEX_GITHUB_SECRET`  | the secret of that app                                                                    |
+| `REFLEX_PEOPLE`         | the numbers at GitHub of the people who are let in                                        |
 | `REFLEX_FRAMED_BY`      | the origins of software that may [show a view](../004-interface-design/embedded.md)       |
 | `REFLEX_WEBHOOK`        | the address that is told of [each new task](../008-tasks/tasks.md#whoever-listens)        |
 | `REFLEX_WEBHOOK_SECRET` | what that is signed with: `whsec_` and 24 to 64 bytes in base64                           |
@@ -116,7 +122,8 @@
 - It keeps whole [log lines](../011-logs/logs.md) as well, for 30 days, so that an agent there can read all that a
   product wrote.
 - A hosted Reflex refuses them: [whole logs stay at home](../../adr/0011-whole-logs-stay-at-home.md).
-- A hosted one opens to its makers' key; to nobody while it has none (default).
+- A hosted one opens to its makers' key, and to the people whom they [let in](../013-signing-in/signing-in.md).
+  Without either it opens to nobody (default).
 - One that is not told that it is at home is hosted, so forgetting to say so opens nothing (default).
 - `packages/worker/wrangler.jsonc` is what one at home is made of, and `hosted.jsonc` beside it one at Cloudflare.
 - At Cloudflare the log holds what Reflex writes down, and no line of Cloudflare's own about each request.

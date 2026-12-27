@@ -13,3 +13,4 @@ Follow the references below only as needed; never upfront.
 - ./0009-errors-that-do-not-come-prove-a-repair.md - when asking whether a repair worked, or who may say so
 - ./0010-trust-is-earned-by-a-kind-of-repair.md - when a task would go onto the queue without a person
 - ./0011-whole-logs-stay-at-home.md - when a log line would be sent, kept or shown
+- ./0012-reflex-signs-people-in-itself.md - when a library, a database or a second way to sign in comes up

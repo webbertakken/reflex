@@ -1,4 +1,4 @@
-// A Reflex at Cloudflare. Its secrets are never in a file: REFLEX_KEY, and as needed those of
+// A Reflex at Cloudflare. Its secrets are never in a file: REFLEX_KEY and REFLEX_GITHUB_SECRET, and as needed those of
 // docs/specs/003-system-architecture/architecture.md, "What it is told when it starts".
 {
   "name": "reflex",
@@ -12,10 +12,12 @@
     "bindings": [
       { "name": "PRODUCT", "class_name": "Product" },
       { "name": "PRODUCTS", "class_name": "Products" },
+      { "name": "SIGNED_IN", "class_name": "SignedIn" },
     ],
   },
   "exports": {
     "Product": { "type": "durable-object", "storage": "sqlite" },
     "Products": { "type": "durable-object", "storage": "sqlite" },
+    "SignedIn": { "type": "durable-object", "storage": "sqlite" },
   },
 }

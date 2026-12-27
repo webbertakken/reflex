@@ -68,7 +68,7 @@ A visit to a site that ran into an error:
 ## How much is taken
 
 - Anybody can send a hosted Reflex a message, so it takes 60 requests a minute from one address (default).
-  That goes for all that comes without a key, also for a wrong one, so nobody can try many keys.
+  That goes for all that comes without a key or a session, also for a wrong one, so nobody can try many.
 - The next one is refused, with status 429 and the seconds until it takes more.
   What it told is lost, for a sender tells nothing twice.
 - An address of the newer kind, IPv6, is known by its first half, for somebody has all addresses with that half.

@@ -689,6 +689,16 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@reflex/sign-in@workspace:*, @reflex/sign-in@workspace:packages/sign-in":
+  version: 0.0.0-use.local
+  resolution: "@reflex/sign-in@workspace:packages/sign-in"
+  dependencies:
+    "@reflex/ledger": "workspace:*"
+    "@reflex/reading": "workspace:*"
+    valibot: "npm:^1.6.0"
+  languageName: unknown
+  linkType: soft
+
 "@reflex/spots@workspace:*, @reflex/spots@workspace:packages/spots":
   version: 0.0.0-use.local
   resolution: "@reflex/spots@workspace:packages/spots"
@@ -725,6 +735,7 @@ __metadata:
     "@reflex/page": "workspace:*"
     "@reflex/problems": "workspace:*"
     "@reflex/reading": "workspace:*"
+    "@reflex/sign-in": "workspace:*"
     "@reflex/spots": "workspace:*"
     "@reflex/strangers": "workspace:*"
     "@reflex/tasks": "workspace:*"

@@ -48,7 +48,7 @@ export const productOn = (sql: Sql, atHome: boolean): ProductInside => {
   }
 }
 
-type Setting = Partial<Pick<Inside, 'atHome' | 'key' | 'siteKey' | 'framedBy'>> & {
+type Setting = Partial<Pick<Inside, 'atHome' | 'key' | 'signIn' | 'siteKey' | 'framedBy'>> & {
   readonly broken?: Partial<ProductInside>
   /** Gives each product its database. */
   readonly database?: () => Sql
@@ -57,6 +57,7 @@ type Setting = Partial<Pick<Inside, 'atHome' | 'key' | 'siteKey' | 'framedBy'>> 
 export const open = ({
   atHome = false,
   key = 'a key',
+  signIn = null,
   siteKey = null,
   framedBy = [],
   broken = {},
@@ -69,6 +70,7 @@ export const open = ({
   const door = Door.of({
     atHome,
     key,
+    signIn,
     siteKey,
     framedBy,
     strangers: Strangers.count(() => clock.now),

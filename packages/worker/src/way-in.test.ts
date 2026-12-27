@@ -1,0 +1,298 @@
+import { memory } from '@reflex/ledger/memory'
+import { GitHub, Sessions, type Account } from '@reflex/sign-in'
+import { describe, expect, it } from 'vitest'
+import { open, visit, vocabulary } from './try-door.ts'
+
+const host = 'https://reflex.example'
+const key = { authorization: 'Bearer a key' }
+const accept = 'text/html,*/*;q=0.8'
+const mona: Account = { number: 583231, name: 'mona' }
+
+/** A hosted Reflex that lets mona in, and a browser with its cookies. */
+const withMona = async ({
+  people = [mona.number],
+  says = mona,
+}: { readonly people?: readonly number[]; readonly says?: Account | null } = {}) => {
+  const told = { people: new Set(people), says }
+  const kept = Sessions.on(memory())
+  const asked: string[] = []
+  const github = GitHub.as({
+    id: 'an app',
+    secret: 'a secret',
+    ask: async (address) =>
+      address.endsWith('/user')
+        ? Response.json({ id: told.says?.number, login: told.says?.name })
+        : Response.json(
+            told.says === null
+              ? { error: 'incorrect_client_credentials' }
+              : { access_token: 'a token' },
+          ),
+  })
+  const opened = open({
+    signIn: {
+      people: told.people,
+      github,
+      sessions: {
+        ...kept,
+        whoHas: (token, at) => {
+          asked.push(token)
+          return kept.whoHas(token, at)
+        },
+      },
+    },
+  })
+  await opened.put(vocabulary)
+  await opened.post({ ...visit, errors: [{ step: 'pull' }] })
+  opened.logged.length = 0
+
+  const jar = new Map<string, string>()
+  const browse = async (path: string, init: RequestInit = {}) => {
+    const headers = new Headers({ accept, ...Object.fromEntries(new Headers(init.headers)) })
+    headers.set('cookie', [...jar].map((pair) => pair.join('=')).join('; '))
+    const answer = await opened.door(new Request(new URL(path, host), { ...init, headers }))
+    for (const cookie of answer.headers.getSetCookie()) {
+      const [, name = '', value = ''] = /^([^=]+)=([^;]*)/.exec(cookie) ?? []
+      if (value === '') jar.delete(name)
+      else jar.set(name, value)
+    }
+    return {
+      status: answer.status,
+      to: answer.headers.get('location'),
+      headers: answer.headers,
+      page: await answer.text(),
+    }
+  }
+  /** Goes to GitHub, and gives the address by which that sends somebody back. */
+  const goToGitHub = async (path = '/_/sign-in?to=%2Fharbour%2F1', answer = 'code=a+code') => {
+    const { to } = await browse(path)
+    const state = new URL(String(to)).searchParams.get('state')
+    return `/_/signed-in?${answer}&state=${state}`
+  }
+  const signIn = async () => browse(await goToGitHub())
+  const decide = (headers: HeadersInit) =>
+    browse('/harbour/1', { method: 'POST', body: new URLSearchParams({ does: 'repair' }), headers })
+
+  return { ...opened, told, kept, asked, jar, browse, goToGitHub, signIn, decide }
+}
+
+const buttonIn = (page: string): string | undefined =>
+  /<a class="choice first" href="([^"]*)">/.exec(page)?.[1]?.replaceAll('&amp;', '&')
+
+describe('a page for whoever is not signed in', () => {
+  it('has the way in, and tells nothing else', async () => {
+    const { browse } = await withMona()
+    const { status, page, headers } = await browse('/harbour/1?zone=UTC')
+
+    expect(status).toBe(401)
+    expect(page).toContain('<h1>Sign in to read this.</h1>')
+    expect(page).toContain('Sign in with GitHub')
+    expect(buttonIn(page)).toBe('/_/sign-in?to=%2Fharbour%2F1%3Fzone%3DUTC')
+    expect(page).not.toMatch(/pull|<script/)
+    expect(headers.get('content-security-policy')).toContain("default-src 'none'")
+    expect(headers.get('content-type')).toBe('text/html; charset=utf-8')
+    expect(headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('is no page for a program, nor where nobody can sign in', async () => {
+    const refused = [401, 'This takes the key of its makers.']
+    const { ask, logged } = await withMona()
+
+    expect(await ask('/')).toEqual(refused)
+    expect(logged).toEqual([{ level: 'warn', what: 'the key was wrong, or there was none' }])
+    expect(await open().ask('/', { headers: { accept } })).toEqual(refused)
+  })
+})
+
+describe('somebody whom the makers named', () => {
+  it('is back at the page that they opened, and reads it', async () => {
+    const { signIn, browse, jar, logged } = await withMona()
+    const { status, to } = await signIn()
+
+    expect([status, to]).toEqual([303, '/harbour/1'])
+    expect([...jar.keys()]).toEqual(['__Host-reflex-session'])
+    expect(logged).toEqual([{ level: 'info', what: 'somebody signed in', who: 583231 }])
+    const page = await browse('/harbour/1')
+    expect(page.status).toBe(200)
+    expect(page.page).toMatch(/Signed in as mona\. <a href="\/_\/sign-out">Sign out<\/a>/)
+  })
+
+  it('decides from a page of this Reflex alone', async () => {
+    const { signIn, decide, logged, ask } = await withMona()
+    await signIn()
+    logged.length = 0
+
+    expect((await decide({})).status).toBe(401)
+    expect((await decide({ origin: 'null' })).status).toBe(403)
+    expect((await decide({ origin: 'https://elsewhere.example' })).status).toBe(403)
+    expect((await ask('/', { headers: key }))[1]).toContain('needs you')
+    expect((await decide({ origin: host })).status).toBe(303)
+    expect(logged.at(-1)).toEqual({
+      level: 'info',
+      what: 'a person decided: repair',
+      product: 'harbour',
+      who: 583231,
+    })
+  })
+
+  it('is out as soon as nobody names them', async () => {
+    const { signIn, browse, told, decide } = await withMona()
+    await signIn()
+    told.people.delete(mona.number)
+
+    expect((await browse('/')).status).toBe(401)
+    const { status, page } = await decide({ origin: host })
+    expect([status, page]).toEqual([401, 'You are signed out. Load this page again to sign in.'])
+  })
+
+  it('is no stranger, however much they read', async () => {
+    const { signIn, browse } = await withMona()
+    await signIn()
+    const statuses = new Set<number>()
+    for (let nth = 0; nth < 70; nth++) statuses.add((await browse('/harbour')).status)
+
+    expect(statuses).toEqual(new Set([200]))
+  })
+})
+
+describe('whoever makes up a session', () => {
+  it('is a stranger, and soon asks nothing of what keeps them', async () => {
+    const { browse, jar, asked } = await withMona()
+    jar.set('__Host-reflex-session', 'a1'.repeat(32))
+    const statuses = []
+    for (let nth = 0; nth < 100; nth++) statuses.push((await browse('/harbour')).status)
+
+    // Its vocabulary came with the key, and the one message before this without.
+    expect(statuses.filter((status) => status === 401)).toHaveLength(59)
+    expect(statuses.at(-1)).toBe(429)
+    expect(asked).toHaveLength(60)
+  })
+})
+
+describe('whoever is not let in', () => {
+  it('reads their own number, and can try another account', async () => {
+    const { signIn, jar, logged, browse } = await withMona({ people: [] })
+    const { status, page } = await signIn()
+
+    expect(status).toBe(403)
+    expect(page).toContain('Nobody has let mona in here yet.')
+    expect(page).toContain('with your number at GitHub: 583231.')
+    expect(buttonIn(page)).toBe('/_/sign-in?to=%2Fharbour%2F1&other=yes')
+    expect((await browse(String(buttonIn(page)))).to).toMatch(/prompt=select_account$/)
+    expect(jar.has('__Host-reflex-session')).toBe(false)
+    expect(logged).toEqual([{ level: 'warn', what: 'somebody signed in whom nobody named' }])
+  })
+
+  it('may have said no at GitHub', async () => {
+    const { goToGitHub, browse, logged } = await withMona()
+    const { status, page } = await browse(await goToGitHub(undefined, 'error=access_denied'))
+
+    expect(status).toBe(403)
+    expect(page).toContain('for that was not allowed there')
+    expect(buttonIn(page)).toBe('/_/sign-in?to=%2Fharbour%2F1')
+    expect(logged).toEqual([])
+  })
+
+  it('hears that GitHub did not answer, and that is written down', async () => {
+    const { signIn, logged } = await withMona({ says: null })
+    const { status, page } = await signIn()
+
+    expect(status).toBe(502)
+    expect(page).toContain('GitHub did not say who you are. That is written down here.')
+    expect(logged).toEqual([
+      {
+        level: 'error',
+        what: 'GitHub did not say who somebody is',
+        why: 'incorrect_client_credentials',
+      },
+    ])
+  })
+
+  it('may come back in another browser, too late, or twice', async () => {
+    const { goToGitHub, browse, jar } = await withMona()
+    const back = await goToGitHub()
+    const kept = new Map(jar)
+    jar.clear()
+
+    const { status, page } = await browse(back)
+    expect(status).toBe(400)
+    expect(page).toContain('That took too long, or began elsewhere.')
+    expect(buttonIn(page)).toBe('/_/sign-in?to=%2F')
+
+    for (const [name, value] of kept) jar.set(name, value)
+    expect((await browse(back)).status).toBe(303)
+    expect((await browse(back)).status).toBe(400)
+  })
+})
+
+const out = (where: string): RequestInit => ({
+  method: 'POST',
+  body: new URLSearchParams({ where }),
+  headers: { origin: host },
+})
+
+describe('signing out', () => {
+  it('is asked on a page of its own', async () => {
+    const { signIn, browse } = await withMona()
+    await signIn()
+    const { status, page } = await browse('/_/sign-out')
+
+    expect(status).toBe(200)
+    expect(page).toContain('You are signed in as mona.')
+    expect(page.match(/name="where" value="\w+"/g)).toEqual([
+      'name="where" value="here"',
+      'name="where" value="everywhere"',
+    ])
+  })
+
+  it.each([
+    ['here', 200],
+    ['everywhere', 401],
+  ])('%s ends this session, and elsewhere a page answers %i', async (where, elsewhere) => {
+    const { signIn, browse, jar, logged } = await withMona()
+    await signIn()
+    const other = new Map(jar)
+    await signIn()
+    const mine = new Map(jar)
+    logged.length = 0
+
+    const { status, to } = await browse('/_/sign-out', out(where))
+    expect([status, to, jar.size]).toEqual([303, '/', 0])
+    expect(logged).toEqual([{ level: 'info', what: 'somebody signed out', who: 583231 }])
+    const statusWith = async (cookies: Map<string, string>) => {
+      jar.clear()
+      for (const [name, value] of cookies) jar.set(name, value)
+      return (await browse('/harbour')).status
+    }
+    expect(await statusWith(mine)).toBe(401)
+    expect(await statusWith(other)).toBe(elsewhere)
+  })
+
+  it('leaves everybody else in when too much is sent along', async () => {
+    const { signIn, browse } = await withMona()
+    await signIn()
+
+    expect((await browse('/_/sign-out', out('a'.repeat(2000)))).status).toBe(303)
+  })
+
+  it('leads whoever is not signed in to the first page', async () => {
+    const { browse } = await withMona()
+
+    expect(await browse('/_/sign-out')).toMatchObject({ status: 303, to: '/' })
+  })
+})
+
+describe('the addresses of signing in', () => {
+  it('are nothing where nobody can sign in', async () => {
+    for (const path of ['/_/sign-in', '/_/signed-in', '/_/sign-out'])
+      expect(await open().ask(path, { headers: key })).toEqual([404, 'There is nothing here.'])
+  })
+
+  it('are only read, and any other is nothing', async () => {
+    const { browse } = await withMona()
+    const headers = { origin: host }
+
+    expect((await browse('/_/sign-in', { method: 'POST', headers })).status).toBe(404)
+    expect((await browse('/_/sign-out', { method: 'PUT', headers })).status).toBe(404)
+    expect((await browse('/_/other')).status).toBe(404)
+  })
+})
