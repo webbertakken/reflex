@@ -1,0 +1,91 @@
+# Embedded
+
+How other software shows a view of Reflex: in a frame, as it shows a video.
+
+```html
+<iframe
+  src="https://reflex.example/harbour/51"
+  title="harbour 51 at Reflex"
+  loading="lazy"
+  style="color-scheme: dark"
+></iframe>
+```
+
+- Every page can stand in a frame, at the address that it has anyway (default).
+  Which of them get a form of their own for it, and how that looks, is not decided yet.
+- The other software needs no script, no package and no word with Reflex before it knows the address.
+
+## Who may frame it
+
+- Nobody, until whoever runs Reflex names them: `REFLEX_FRAMED_BY`, one or more origins with a space between them.
+- An origin is written out whole, such as `https://desk.example` or `http://localhost:3000`.
+  There is no word for everybody, nor for every host of a domain.
+- One over `http` is taken on the same machine alone.
+- What is no such origin is left out and written down, and the others count.
+- Whoever is named can lay something over a frame, and have somebody press a choice that they do not see.
+  So a name is given only to software that one trusts with one's own choices.
+  No page of anybody else can show a frame at all.
+- A framed page still asks this Reflex alone, and a choice is taken from its own pages alone.
+
+## How fast
+
+What it may cost, and what it does cost, measured on 27 December 2026 in Chromium 161.
+A slow phone is a sixth of a fast processor, on a connection of 1.6 Mbit/s that takes 150 ms there and back.
+
+|                                                        | At most           | Measured               |
+| ------------------------------------------------------ | ----------------- | ---------------------- |
+| the first view at a host                               | 5 requests, 80 KB | 4 requests, 73 KB      |
+| each one after that                                    | 1 request, 50 KB  | 1 request, 16 to 26 KB |
+| first paint on a desktop                               | 100 ms            | 20 to 76 ms            |
+| first paint on a slow phone, the first time            | 500 ms            | 364 to 424 ms          |
+| first paint on a slow phone, after that                | 300 ms            | 248 to 260 ms          |
+| the page hears a press on a slow phone, the first time | 700 ms            | 584 to 622 ms          |
+| a choice is answered on a slow phone                   | 500 ms            | 376 ms                 |
+| twelve frames at once, until the last one is drawn     | 300 ms            | 97 to 117 ms           |
+| twelve frames that nobody sees yet                     | nothing           | nothing                |
+
+- The bytes are those that a Reflex at home sends, which packs nothing.
+  At Cloudflare a page travels as 5 to 7 KB.
+- `packages/worker/smoke/framed.test.ts` holds the requests and the bytes on every change.
+  A machine of others is too uneven to hold milliseconds.
+- A frame with `loading="lazy"` is loaded once it comes near the screen, and one that is not displayed is not loaded.
+- A page looks for news once a minute, but in a frame only while that is on the screen.
+  It looks at once when it comes back there.
+
+## What a frame changes
+
+- **A look**: a frame may stand open in a corner all day, so it is none.
+  The moment since which a page tells is moved only by a page of its own.
+  Where a browser does not say when somebody looked, that is the last 24 hours.
+- **The time zone**: a browser keeps a cookie of a frame for that host alone (`Partitioned`).
+  Where it keeps none, the page is drawn once more with the zone in its address.
+- **Light and dark** follow what the other software says of the frame, by `color-scheme` on it, or else the system.
+- **Focus**: a page takes the focus only when somebody presses something in it, and its keys work only then.
+- **Links** lead to other pages in the same frame, and the way back is that of the browser (default).
+- **Height** is what the other software gives it, and the page scrolls within that.
+  Every page can be read from 320 pixels on.
+- **A sign-in** at a hosted Reflex cannot happen in a frame, for GitHub shows itself in none.
+  That is worked out with the sign-in itself.
+
+## Why it is made this way
+
+The workspace of LiveDoc in Spinner is slow to open. Its own code says why, and measuring it on the same day agrees:
+
+1. **Nothing can start before a ticket is there.**
+   A press asks Spinner's server, which starts a program, which asks LiveDoc for a ticket.
+   Only then is the address of the frame known.
+   Starting that program takes 200 ms before it asks anything.
+   Here the address is all there is, and it never changes.
+2. **The frame brings an application to show one line.**
+   Before it says "Opening" it asks for 53 files, 916 KB packed and 2.8 MB unpacked.
+   On a slow phone the last of them is there after 5.3 seconds.
+   Here the first answer is the page itself, drawn at the server.
+3. **Its steps wait for one another.**
+   The ticket is traded for a session, the two pages greet each other, and only then does it load what it shows.
+   Here nothing is agreed on: the browser itself knows who may frame it.
+4. **It opens at home, and then goes to where somebody was.**
+   So it loads two views to show one.
+   Here the address is the view.
+5. **Each opening begins anew**, because a ticket works once.
+   So Spinner never lets that frame go, and it keeps its memory.
+   Here the second view costs one request, so a frame can be thrown away and made again.

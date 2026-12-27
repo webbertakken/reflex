@@ -1,3 +1,6 @@
+/** Whether other software shows this page in a frame. */
+export const isFramed = window.parent !== window
+
 export const all = (selector: string, within: ParentNode = document): HTMLElement[] => [
   ...within.querySelectorAll<HTMLElement>(selector),
 ]

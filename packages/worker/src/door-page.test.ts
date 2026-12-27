@@ -380,6 +380,8 @@ describe('since this person last looked', () => {
     expect(await cookieOf('/?as=text', person)).toBeNull()
     expect(await cookieOf('/harbour/1', person)).toBeNull()
     expect(await cookieOf('/?find=disk', person)).toBeNull()
+    expect(await cookieOf('/', { ...person, 'sec-fetch-dest': 'iframe' })).toBeNull()
+    expect(await cookieOf('/', { ...person, 'sec-fetch-dest': 'document' })).not.toBeNull()
   })
 
   it('can be set to any moment, and back to that look', async () => {

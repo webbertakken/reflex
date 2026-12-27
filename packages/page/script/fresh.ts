@@ -1,5 +1,5 @@
 import { askedSince } from './decisions.ts'
-import { all, first, make } from './dom.ts'
+import { all, first, isFramed, make } from './dom.ts'
 
 const MINUTE = 60_000
 
@@ -54,6 +54,23 @@ export const showAgain = async ({ isLook = true } = {}): Promise<void> => {
   document.dispatchEvent(new Event('shown'))
 }
 
+/** Says whether the page is on a screen, and calls this each time that it comes back there. */
+const onScreen = (cameBack: () => void): (() => boolean) => {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) cameBack()
+  })
+  if (!isFramed) return () => !document.hidden
+
+  // The software around a frame may keep it where nobody sees it, and tells nothing of that.
+  let isShown = true
+  new IntersectionObserver((changes) => {
+    const wasShown = isShown
+    isShown = changes.at(-1)?.isIntersecting ?? isShown
+    if (isShown && !wasShown) cameBack()
+  }).observe(document.body)
+  return () => isShown && !document.hidden
+}
+
 /**
  * Counts in the bar what came since the page was opened, and shows it once that is pressed: nothing
  * changes under the eyes of who reads.
@@ -68,7 +85,7 @@ export const watchForNews = (): void => {
 
   let seen = new Set(standingIn(document))
   const look = async (): Promise<void> => {
-    if (document.hidden) return
+    if (!isOnScreen()) return
     const page = await askAgain()
     if (page === null) {
       say('Reflex does not answer.')
@@ -98,6 +115,6 @@ export const watchForNews = (): void => {
   bar.addEventListener('click', () => void show())
   // What a person decided here is no news to them.
   document.addEventListener('decided', () => void isKnown())
+  const isOnScreen = onScreen(() => void look())
   setInterval(() => void look(), MINUTE)
-  document.addEventListener('visibilitychange', () => void look())
 }
