@@ -68,6 +68,8 @@
 | who is in which account  | account and person                     | until they are taken out, or it ends  |
 | digests of keys          | account and kind                       | one day after there is a new one      |
 
+- What stays for good goes with the project, 30 days after somebody
+  [ended it](../014-accounts/accounts.md#when-it-ends).
 - Runs and errors are kept as totals: how many there had been by the end of an hour.
   So a count over any time is one subtraction, however long that time is.
 - A new problem begins an hour of its own: so what ran before its first error can be told from what ran after it.

@@ -27,6 +27,8 @@ export type ProjectInside = {
   /** Counts a message, of which it takes at most so many a month. */
   readonly take: (text: string, most: number) => Promise<Counted | Refused | TooMany | null>
   readonly uses: () => Promise<Uses | null>
+  /** All that is kept of it but the source maps, as JSON. */
+  readonly asJson: () => Promise<ReadableStream<Uint8Array<ArrayBuffer>> | null>
   readonly keepMap: (
     version: string,
     file: string,

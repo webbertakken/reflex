@@ -13,5 +13,8 @@
     "@reflex/problems": "workspace:*",
     "@reflex/spots": "workspace:*",
     "@reflex/tasks": "workspace:*"
+  },
+  "devDependencies": {
+    "valibot": "^1.6.0"
   }
 }

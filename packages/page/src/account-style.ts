@@ -3,6 +3,8 @@ export const ACCOUNT_STYLE = `
 .account { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start }
 .part { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; align-items: center; min-height: 66px; padding: 11px 0; border-top: 1px solid var(--line) }
 .part h3 { font-size: 17px; letter-spacing: 0 } .part h3 a { color: inherit; text-underline-offset: 4px; text-decoration-color: var(--faint) }
+.back { margin-top: 24px }
+.kept { color: var(--quiet); font-size: 15px; text-underline-offset: 4px; padding: 10px 0 }
 .part p, .another p, .steps { color: var(--quiet); text-wrap: pretty }
 .acts { display: grid; gap: 8px; justify-items: end }
 .part .choice { min-height: 40px; padding: 5px 14px; font-size: 15px }

@@ -10,7 +10,7 @@ const STEPS =
   'https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md'
 
 /** The parts of the page in which somebody can do something. */
-export type AccountPart = 'keys' | 'people' | 'listener'
+export type AccountPart = 'keys' | 'people' | 'listener' | 'ending'
 
 /** What came of what somebody did there: why nothing changed, or a secret that is shown this once. */
 export type CameOf = { readonly at: AccountPart } & (
@@ -56,6 +56,8 @@ export type AccountPage = {
   }[]
   readonly expected: readonly { readonly name: string; readonly says: Wording }[]
   readonly listener: { readonly address: string | null; readonly says: Wording }
+  /** The projects that were ended, for as long as they can be taken back. */
+  readonly ended: readonly { readonly project: string; readonly says: Wording }[]
 }
 
 const KEYS = {
@@ -108,7 +110,7 @@ const saysOf = (project: string, uses: Uses | null, clock: Clock): Wording => {
 
 export const AccountPage = {
   of: (
-    { name: account, people, expected, keys, listener, most }: AccountWhole,
+    { name: account, people, expected, keys, listener, most, projects }: AccountWhole,
     told: readonly UsesOf[],
     { origin, reader, clock }: Reader,
   ): AccountPage => {
@@ -148,6 +150,14 @@ export const AccountPage = {
             ? say`Nobody hears of a new task, so it waits until an agent looks.`
             : say`It hears of each new task at once.`,
       },
+      ended: projects.flatMap(({ name, gone }) =>
+        gone === null
+          ? []
+          : {
+              project: `${account}/${name}`,
+              says: say`It was ended, and is gone for good ${clock.toCome(gone)}.`,
+            },
+      ),
     }
   },
 } as const

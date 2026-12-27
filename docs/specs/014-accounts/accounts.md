@@ -93,13 +93,14 @@ At home there are no accounts, and nothing on this page counts there.
 `/mona` is for who sets something up, so nobody has to come here to follow the work.
 
 1. **Its projects**, each with when it told something last and how many messages came in this month.
+   Beside it is all that is kept of it, as JSON.
    Below them stands how much the account may use.
    An agent sets up a new one: the page has the words to hand it, with the address and without a key.
 2. **Its keys**, and making a new one.
    Without any project they come first, and the key for agents is the one thing that needs this person.
 3. **Who is in it**, and letting somebody in or out.
 4. **Who listens**.
-5. **Ending** a project, or all of it.
+5. **Ending** a project, or all of it, and taking that back.
 
 - It stands in the place of the first page until there is a project.
 - An agent reads it as a text with the key of the makers, and changes nothing there.
@@ -148,8 +149,14 @@ At home there are no accounts, and nothing on this page counts there.
 ## When it ends
 
 - Whoever is in an account can end a project or the whole account.
-  They type its name first, for that is the one thing here that nobody can undo later.
+  They type its name first, for that is the one thing here that nobody can undo later: `mona/harbour`, or `mona`.
 - It takes no message from then on, and is on no page but that of its account.
+  A message that comes within the next minute can still be taken, for Reflex remembers that long where one goes.
 - Everything of it is gone after 30 days, and until then they can take that back (default).
-  Nobody else gets its name before that.
-- They can take all that is kept of a project with them, as JSON (default).
+  Its name stays taken until then, and it counts among the projects that an account may have.
+- An account that was ended has a page that offers to take it back, and nothing else.
+  Its keys open nothing, and whoever opened it can open no other one before it is gone.
+- What cannot be emptied after those 30 days is tried again an hour later, and that is written down.
+- Whoever is in an account can take along all that is kept of a project, at `/mona/harbour/kept.json` (default).
+  That has the tables of its database as they are, by their names, with a row on each line.
+  Bytes are in base64, and the source maps are left out, for those came from the makers.

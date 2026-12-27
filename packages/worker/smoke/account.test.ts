@@ -69,7 +69,7 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
       '',
     ])
     await page.goto(`${reflex.address}/mona`)
-    await page.getByRole('link', { name: 'harbour' }).click()
+    await page.getByRole('link', { name: 'harbour', exact: true }).click()
     await page.getByText('No message came yet.').waitFor()
     expect(reflex.said()).not.toContain(key)
   })

@@ -33,7 +33,7 @@ const drawn = ({ told = [harbour], cameOf, setting, ...whole }: Told = {}): stri
   const page = AccountPage.of(
     {
       name: 'mona',
-      ended: null,
+      gone: null,
       most: { projects: 20, messages: 1_000_000 },
       projects: [],
       people: [mona],
@@ -84,6 +84,7 @@ describe('the page of an account', () => {
       expected: [{ name: 'octocat', until: now }],
       keys: { makers: { since: now, olderUntil: now }, sites: null },
       listener: 'https://relay.example/',
+      projects: [{ name: 'raft', object: 'b', since: now, gone: now }],
     })
 
     expect(buttonsIn(page)).toEqual([
@@ -96,7 +97,18 @@ describe('the page of an account', () => {
       '/mona does=let in Let in',
       '/mona does=listen address= Tell nobody',
       '/mona does=listen Tell it',
+      '/mona does=take back what=mona/raft Take it back mona/raft',
+      '/mona does=end End it',
     ])
+  })
+
+  it('says what to type to end something', () => {
+    expect(drawn()).toContain('Type mona/harbour to end that project, or mona to end all of it')
+    expect(drawn({ told: [] })).toContain('Type mona to end the account')
+  })
+
+  it('has all that is kept of a project beside it', () => {
+    expect(drawn()).toContain('href="/mona/harbour/kept.json" download')
   })
 
   it('says loudly when a project has told nearly all that it may', () => {
@@ -142,6 +154,32 @@ describe('the page of an account', () => {
     expect(one).not.toContain('Open an account')
     expect(two).toContain('<a href="/hubot">Account hubot</a>')
     expect(two).toContain('<a href="/_/account">Open an account</a>')
+  })
+})
+
+// docs/specs/014-accounts/accounts.md, "When it ends"
+describe('the page of an account that was ended', () => {
+  const ended = {
+    account: 'mona',
+    says: [{ is: 'words', text: 'mona was ended.' }],
+    below: [{ is: 'words', text: 'It is gone for good tomorrow.' }],
+  } as const
+  const setting = { files, asked: {}, zone: 'UTC' }
+
+  it('offers one thing, which is to take it back', () => {
+    const page = PageHtml.ofEnded(ended, null, setting)
+
+    expect(page).toContain('<h1>mona was ended.</h1>')
+    expect(buttonsIn(page)).toEqual(['/mona does=take back what=mona Take it back'])
+    expect(page).not.toContain('role="alert"')
+  })
+
+  it('says why anything else was refused', () => {
+    const refused = 'mona was ended, and can only be taken back'
+
+    expect(PageHtml.ofEnded(ended, { at: 'keys', refused }, setting)).toContain(
+      '<p class="wrong" role="alert">Nothing changed: mona was ended, and can only be taken back.</p>',
+    )
   })
 })
 

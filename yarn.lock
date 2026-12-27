@@ -661,6 +661,7 @@ __metadata:
     "@reflex/problems": "workspace:*"
     "@reflex/spots": "workspace:*"
     "@reflex/tasks": "workspace:*"
+    valibot: "npm:^1.6.0"
   languageName: unknown
   linkType: soft
 

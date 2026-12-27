@@ -4,6 +4,9 @@ import * as v from 'valibot'
 const NAME = 'has to be a name at GitHub'
 const NUMBER = 'has to be a number of GitHub, such as 583231'
 const ADDRESS = 'has to be an address with https'
+const ENDS = 'has to be the name of an account, or of a project such as mona/harbour'
+/** Of an account and a project in it, and what stands between them. */
+const MOST_OF_A_NAME = 81
 const of = v.picklist(['makers', 'sites'], 'has to be makers or sites')
 
 /** What somebody may be called at GitHub, where one of a company ends in `_company`. */
@@ -39,8 +42,12 @@ const read = Reader.by(
           v.check((address) => address === '' || isAddress(address), ADDRESS),
         ),
       }),
+      fields({
+        does: v.picklist(['end', 'take back']),
+        what: v.pipe(v.string(ENDS), v.trim(), v.maxLength(MOST_OF_A_NAME, ENDS)),
+      }),
     ],
-    'has to be key, end old keys, let in, expect no more, take out or listen',
+    'has to be key, end old keys, let in, expect no more, take out, listen, end or take back',
   ),
   () => true,
 )

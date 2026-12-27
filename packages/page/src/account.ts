@@ -1,4 +1,4 @@
-import { Wording, type AccountPage, type CameOf } from '@reflex/handover'
+import { Wording, type AccountPage, type CameOf, type EndedAccount } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { Sentence } from './sentence.ts'
 import { section } from './table.ts'
@@ -110,6 +110,9 @@ const projectsOf = ({ projects, most, keys, begins }: AccountPage): Html =>
               row(
                 html`<a href="/${project}">${Sentence.name(project)}</a>`,
                 html`${Sentence.of(says)}${follows && html`<br /><b>${Wording.text(follows)}</b>`}`,
+                html`<a class="kept" href="/${project}/kept.json" download
+                  >As JSON<span class="vh"> ${project}</span></a
+                >`,
               ),
             )}
           </ul>
@@ -204,12 +207,61 @@ const listenerOf = ({ listener }: AccountPage, where: Where): Html =>
       )}`,
   )
 
+const endingOf = ({ account, projects, ended }: AccountPage, where: Where): Html =>
+  section(
+    'ending',
+    'Ending',
+    html`${cameOfIn('ending', where)}
+      ${
+        ended.length > 0 &&
+        html`<ul>
+          ${ended.map(({ project, says }) =>
+            row(
+              Sentence.name(project),
+              Sentence.of(says),
+              press(where, { does: 'take back', what: project }, 'Take it back', {
+                about: project,
+              }),
+            ),
+          )}
+        </ul>`
+      }
+      <p class="more">
+        What is ended takes no message from then on. It can be taken back for 30 days, and after
+        that it is gone for good.
+      </p>
+      ${fieldFor(
+        where.to,
+        { does: 'end' },
+        {
+          id: 'what',
+          name: 'what',
+          label: projects[0]
+            ? `Type ${projects[0].project} to end that project, or ${account} to end all of it`
+            : `Type ${account} to end the account`,
+          button: 'End it',
+          most: 81,
+        },
+      )}`,
+  )
+
+/** The page of an account that was ended, on which it can be taken back and nothing else. */
+export const endedOf = ({ account, says, below }: EndedAccount, cameOf: CameOf | null): Html => {
+  const where = { to: `/${account}`, cameOf }
+  return html`<h1>${Wording.text(says)}</h1>
+    <p class="below">${Sentence.of(below)}</p>
+    ${cameOf && cameOfIn(cameOf.at, where)}
+    <div class="back">
+      ${press(where, { does: 'take back', what: account }, 'Take it back', { isFirst: true })}
+    </div>`
+}
+
 /** The page of docs/specs/014-accounts/accounts.md, "Its page". */
 export const accountOf = (page: AccountPage, cameOf: CameOf | null): Html => {
   const where = { to: `/${page.account}`, cameOf }
   const [keys, rest] = [
     keysOf(page, where),
-    html`${peopleOf(page, where)}${listenerOf(page, where)}`,
+    html`${peopleOf(page, where)}${listenerOf(page, where)}${endingOf(page, where)}`,
   ]
   const isNew = page.projects.length === 0
   return html`<h1>${Wording.text(page.says)}</h1>

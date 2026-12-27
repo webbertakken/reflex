@@ -1,6 +1,8 @@
 import { Column, onlyRow, type Row, type Sql } from '@reflex/ledger'
+import { Ending, goneIn } from './ending.ts'
 import type { KeyOf } from './key.ts'
 import { Name } from './name.ts'
+import type { Refused } from './refused.ts'
 
 const DAY = 86_400_000
 
@@ -12,9 +14,6 @@ const OLD_KEY_LASTS = DAY
 
 /** How many keys of a kind may open at once. */
 const MOST_KEYS = 10
-
-/** For how long what was ended can be taken back. */
-const TAKEN_BACK_WITHIN = 30 * DAY
 
 const MOST_PEOPLE = 50
 
@@ -32,8 +31,7 @@ export type ProjectSeen = { readonly name: string; readonly object: string }
 /** All that somebody can reach of an account. Whatever is not in here is not there for them. */
 export type AccountSeen = {
   readonly name: string
-  /** When it was ended, for as long as that can be taken back. Then nothing in it can be reached. */
-  readonly ended: number | null
+  /** Those that nobody ended, and none once the account itself is. */
   readonly projects: readonly ProjectSeen[]
   readonly most: Most
 }
@@ -46,11 +44,12 @@ export type Opened = { readonly by: KeyOf; readonly account: AccountSeen }
 /** All that the page of an account shows. */
 export type AccountWhole = {
   readonly name: string
-  readonly ended: number | null
+  /** When all of it is gone for good, once somebody ended it. */
+  readonly gone: number | null
   readonly most: Most
   readonly projects: readonly (ProjectSeen & {
     readonly since: number
-    readonly ended: number | null
+    readonly gone: number | null
   })[]
   readonly people: readonly (Someone & { readonly since: number })[]
   /** Who was let in and did not come yet, by their name at GitHub. */
@@ -67,8 +66,6 @@ export type Heard = {
   readonly project: string
   readonly listener: { readonly address: string; readonly secret: string } | null
 }
-
-export type Refused = { readonly refused: string }
 
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS accounts (
@@ -152,9 +149,8 @@ export const Accounts = {
     const idOf = (name: string): number => Column.number(accountOf(name), 'id')
 
     const seen = (row: Row): AccountSeen => {
-      const ended = Column.orNull(row, 'ended')
       const projects =
-        ended === null
+        goneIn(row) === null
           ? sql.run(
               `SELECT name, object FROM projects WHERE account = ? AND ended IS NULL ORDER BY nth`,
               Column.number(row, 'id'),
@@ -162,7 +158,6 @@ export const Accounts = {
           : []
       return {
         name: Column.text(row, 'name'),
-        ended,
         projects: projects.map(projectIn),
         most: mostIn(row),
       }
@@ -283,14 +278,14 @@ export const Accounts = {
         const [listener] = sql.run(`SELECT address FROM listeners WHERE account = ?`, id)
         return {
           name,
-          ended: Column.orNull(row, 'ended'),
+          gone: goneIn(row),
           most: mostIn(row),
           projects: sql
             .run(`SELECT * FROM projects WHERE account = ? ORDER BY nth`, id)
             .map((one) => ({
               ...projectIn(one),
               since: Column.number(one, 'since'),
-              ended: Column.orNull(one, 'ended'),
+              gone: goneIn(one),
             })),
           people: sql
             .run(`SELECT * FROM people WHERE account = ? ORDER BY since, number`, id)
@@ -477,6 +472,7 @@ export const Accounts = {
         object: string = crypto.randomUUID(),
       ): ProjectSeen | Refused => {
         const row = accountOf(name)
+        if (goneIn(row) !== null) return { refused: `${name} was ended` }
         const id = Column.number(row, 'id')
         const all = sql.run(`SELECT name, object, ended FROM projects WHERE account = ?`, id)
         const same = all.find((one) => one['name'] === project)
@@ -499,68 +495,7 @@ export const Accounts = {
         return { name: project, object }
       },
 
-      /** Ends a project, or the account with all that is in it. It can be taken back for 30 days. */
-      end: (name: string, project: string | null, now: number): void => {
-        const id = idOf(name)
-        if (project === null) {
-          sql.run(`UPDATE accounts SET ended = ? WHERE id = ? AND ended IS NULL`, now, id)
-        } else {
-          sql.run(
-            `UPDATE projects SET ended = ? WHERE account = ? AND name = ? AND ended IS NULL`,
-            now,
-            id,
-            project,
-          )
-        }
-      },
-
-      takeBack: (name: string, project: string | null): void => {
-        const id = idOf(name)
-        if (project === null) sql.run(`UPDATE accounts SET ended = NULL WHERE id = ?`, id)
-        else sql.run(`UPDATE projects SET ended = NULL WHERE account = ? AND name = ?`, id, project)
-      },
-
-      /** When the first thing that was ended is to go, or null when nothing was. */
-      nextToGo: (): number | null => {
-        const row = onlyRow(
-          sql.run(
-            `SELECT min(ended) AS first FROM
-            (SELECT ended FROM accounts UNION ALL SELECT ended FROM projects)`,
-          ),
-        )
-        const first = Column.orNull(row, 'first')
-        return first === null ? null : first + TAKEN_BACK_WITHIN
-      },
-
-      /** The objects of all that cannot be taken back any more. */
-      toGo: (now: number): readonly string[] =>
-        sql
-          .run(
-            `SELECT object FROM projects JOIN accounts ON accounts.id = projects.account
-            WHERE min(coalesce(projects.ended, ?1), coalesce(accounts.ended, ?1)) <= ?1 - ?2`,
-            now,
-            TAKEN_BACK_WITHIN,
-          )
-          .map((row) => Column.text(row, 'object')),
-
-      /** Forgets a project whose object is empty now. */
-      forget: (object: string): void => {
-        sql.run(`DELETE FROM projects WHERE object = ?`, object)
-      },
-
-      /** Forgets the accounts that cannot be taken back any more, once none of their projects is left. */
-      forgetEnded: (now: number): void => {
-        sql.whole(() => {
-          for (const row of sql.run(
-            `DELETE FROM accounts WHERE ended <= ?
-              AND NOT EXISTS (SELECT 1 FROM projects WHERE account = accounts.id) RETURNING id`,
-            now - TAKEN_BACK_WITHIN,
-          )) {
-            for (const table of ['people', 'expected', 'keys', 'listeners'])
-              sql.run(`DELETE FROM ${table} WHERE account = ?`, Column.number(row, 'id'))
-          }
-        })
-      },
+      ...Ending.in(sql, idOf),
     }
   },
 } as const

@@ -7,7 +7,11 @@ import {
 } from '@reflex/accounts'
 import type { Sql } from '@reflex/ledger'
 import { Sessions, type Person } from '@reflex/sign-in'
+import type { Noted } from '@reflex/strangers'
+import { whyOf } from './say.ts'
 import type { SettingUp } from './setting-up.ts'
+
+const HOUR = 3_600_000
 
 /** Somebody who is signed in, and all that they can reach. */
 export type CameIn = {
@@ -28,6 +32,8 @@ export type AccountChange =
       readonly does: 'listen'
       readonly listener: { readonly address: string; readonly secret: string } | null
     }
+  /** Of a project, or of the whole account without the name of one. */
+  | { readonly does: 'end' | 'take back'; readonly project: string | null }
 
 const DONE = { done: true } as const
 
@@ -90,7 +96,15 @@ export const AccountsInside = {
         change: AccountChange,
         now: number,
       ): { readonly done: true } | Refused => {
+        const isBack = change.does === 'take back' && change.project === null
+        if (accounts.whole(name, now).gone !== null && !isBack) {
+          return { refused: `${name} was ended, and can only be taken back` }
+        }
         switch (change.does) {
+          case 'end':
+            return orDone(accounts.end(name, change.project, now))
+          case 'take back':
+            return orDone(accounts.takeBack(name, change.project, now))
           case 'key':
             return orDone(accounts.keepKey(name, change.of, change.digest, now))
           case 'let in':
@@ -108,6 +122,41 @@ export const AccountsInside = {
             return DONE
         }
       },
+
+      /**
+       * Empties all that cannot be taken back any more, and says when to look again. What fails is
+       * tried again, for its name stays taken until it is gone.
+       */
+      clear: async (
+        empty: (object: string) => Promise<void>,
+        now: number,
+        note: (noted: Noted) => void,
+      ): Promise<number | null> => {
+        let hasFailed = false
+        for (const { account, project, object } of accounts.toGo(now)) {
+          const its = `${account}/${project}`
+          try {
+            await empty(object)
+            accounts.forget(object)
+            note({ level: 'info', what: 'a project that was ended is gone', project: its })
+          } catch (error) {
+            hasFailed = true
+            const why = whyOf(error)
+            note({
+              level: 'error',
+              what: 'a project that was ended is not gone',
+              project: its,
+              why,
+            })
+          }
+        }
+        for (const account of accounts.forgetEnded(now)) {
+          note({ level: 'info', what: 'an account that was ended is gone', account })
+        }
+        return hasFailed ? now + HOUR : accounts.nextToGo()
+      },
+
+      nextToGo: accounts.nextToGo,
 
       /** Opens an account with these two keys for whoever runs this Reflex, or sets what one may use. */
       setUp: (
@@ -137,5 +186,7 @@ type Answering<Self> = {
     : never
 }
 
-/** The same from elsewhere, where every answer comes later. */
-export type AccountsInside = Answering<ReturnType<typeof AccountsInside.on>>
+/** The same from elsewhere, where every answer comes later. Only its own alarm clears anything. */
+export type AccountsInside = Answering<
+  Omit<ReturnType<typeof AccountsInside.on>, 'clear' | 'nextToGo'>
+>

@@ -1,5 +1,6 @@
 import type { AccountPage } from './account-page.ts'
 import type { Choice } from './choice.ts'
+import type { EndedAccount } from './ended-account.ts'
 import type { FactPage } from './fact-page.ts'
 import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
@@ -103,7 +104,14 @@ export const PageText = {
       ...projects.map(({ project, says: last, follows }) =>
         [`- ${project}: ${text(last)}`, ...(follows === null ? [] : [text(follows)])].join(' '),
       ),
-      ...(projects.length === 0 ? [] : ['', text(most), '']),
+      ...(projects.length === 0
+        ? []
+        : [
+            '',
+            text(most),
+            `All that is kept of a project is at /${page.account}/<name>/kept.json.`,
+            '',
+          ]),
       '## To begin a project',
       '',
       begins,
@@ -124,7 +132,13 @@ export const PageText = {
       '',
       [page.listener.address ?? 'Nobody', text(page.listener.says)].join(': '),
       '',
+      ...(page.ended.length === 0 ? [] : ['## Ended', '']),
+      ...page.ended.map(({ project, says: gone }) => `- ${project}: ${text(gone)}`),
+      ...(page.ended.length === 0 ? [] : ['']),
     ].join('\n'),
+
+  /** An account that somebody ended. */
+  ofEnded: ({ says, below }: EndedAccount): string => `# ${text(says)}\n\n${text(below)}\n`,
 
   /** What was found, each by the address that tells more of it. */
   ofFound: ({ says, projects, problems, events, more, silent }: FindPage): string =>

@@ -14,12 +14,17 @@ describe('what somebody asks of their account', () => {
     ['does=take+out&number=480938', { does: 'take out', number: 480938 }],
     ['does=listen&address=https://a.example/x', { does: 'listen', address: 'https://a.example/x' }],
     ['does=listen&address=', { does: 'listen', address: '' }],
+    ['does=end&what=+mona/harbour+', { does: 'end', what: 'mona/harbour' }],
+    ['does=take+back&what=mona', { does: 'take back', what: 'mona' }],
   ])('is read from %s', (form, read) => {
     expect(AccountAct.read(form)).toEqual({ read })
   })
 
   it.each([
-    ['', 'does has to be key, end old keys, let in, expect no more, take out or listen'],
+    [
+      '',
+      'does has to be key, end old keys, let in, expect no more, take out, listen, end or take back',
+    ],
     ['does=key&of=all', 'of has to be makers or sites'],
     ['does=let+in&name=', 'name has to be a name at GitHub'],
     ['does=let+in&name=a/b', 'name has to be a name at GitHub'],
@@ -30,6 +35,10 @@ describe('what somebody asks of their account', () => {
     ['does=listen&address=http://relay.example', 'address has to be an address with https'],
     ['does=listen&address=https://a:b@relay.example', 'address has to be an address with https'],
     [`does=listen&address=${long}`, 'address has to be at most 500 characters'],
+    [
+      `does=end&what=${'a'.repeat(82)}`,
+      'what has to be the name of an account, or of a project such as mona/harbour',
+    ],
     ['does=key&of=makers&as=me', 'it has an unknown field: as'],
   ])('is refused as %s', (form, refused) => {
     expect(AccountAct.read(form)).toEqual({ refused })

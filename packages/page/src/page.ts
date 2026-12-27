@@ -2,6 +2,7 @@ import {
   Wording,
   type AccountPage,
   type CameOf,
+  type EndedAccount,
   type FactPage,
   type FindPage,
   type FirstPage,
@@ -11,7 +12,7 @@ import {
   type Thing,
   type Usage,
 } from '@reflex/handover'
-import { accountOf } from './account.ts'
+import { accountOf, endedOf } from './account.ts'
 import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { factOf } from './fact.ts'
@@ -311,6 +312,18 @@ export const PageHtml = {
         asText: `/${page.account}?as=text`,
         look: 'account',
         main: accountOf(page, cameOf),
+      },
+      setting,
+    ),
+
+  /** An account that somebody ended, with why it was not taken back or changed. */
+  ofEnded: (page: EndedAccount, cameOf: CameOf | null, setting: Setting): string =>
+    shell(
+      {
+        title: `${Wording.text(page.says)} Reflex`,
+        asText: `/${page.account}?as=text`,
+        look: 'account',
+        main: endedOf(page, cameOf),
       },
       setting,
     ),

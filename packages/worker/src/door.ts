@@ -93,6 +93,9 @@ const aboutIn = (within: string): Decided['about'] | null =>
 /** What lies behind this within a project is for agents: `queue` itself, and each task on it. */
 const QUEUE = /^queue(?:\/(?<task>.+))?$/
 
+/** Behind this within a project is all that is kept of it, for whoever takes it along. */
+const KEPT = 'kept.json'
+
 /** What lies behind this within a project are source maps, each of a packed file of a version. */
 const MAPS = /^maps\/(?<version>[^/]+)\/(?<file>.+)$/
 
@@ -341,6 +344,23 @@ export const Door = {
       return page ? say(200, LogText.of(page, searchParams)) : noProject()
     }
 
+    /** All that is kept of a project, as a file. At home its database is one already. */
+    const asJson = async (name: string, asked: Asked): Promise<Response> => {
+      const { maker } = asked
+      if (maker === null) return keyless(asked)
+      const kept = await reach(name, asked)?.asJson()
+      if (!kept) return noProject()
+
+      const by = maker.by === 'person' && { who: maker.person.number }
+      note({ level: 'info', what: 'somebody took along what is kept', project: name, ...by })
+      const called = `${name.replace('/', '-')}-${new Date(now()).toISOString().slice(0, 10)}.json`
+      const headers = {
+        'content-type': 'application/json',
+        'content-disposition': `attachment; filename="${called}"`,
+      }
+      return new Response(kept, { headers: { ...GUARDS, ...headers } })
+    }
+
     const ofProject = async (its: OfProject, asked: Asked): Promise<Response> => {
       const { method } = asked.request
       if (method === 'GET') return pages.project(Address.nameOf(its.account, its.project), asked)
@@ -354,6 +374,7 @@ export const Door = {
       if (within === 'logs') {
         return atHome && request.method === 'GET' ? logs(name, asked) : nothingHere()
       }
+      if (within === KEPT && !atHome && request.method === 'GET') return asJson(name, asked)
       const ofMap = MAPS.exec(within)?.groups
       if (ofMap !== undefined) return sourceMap(name, ofMap, asked)
 
