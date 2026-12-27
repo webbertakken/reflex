@@ -19,15 +19,6 @@ describe('a session', () => {
     expect(await sessions.whoHas('0'.repeat(64), now)).toBeNull()
   })
 
-  it('is shorter for a pass', async () => {
-    const sessions = Sessions.on(memory())
-    const { token, seconds } = await sessions.begin(mona, now, 60)
-
-    expect(seconds).toBe(60)
-    expect(await sessions.whoHas(token, now + 59_999)).toEqual(mona)
-    expect(await sessions.whoHas(token, now + 60_000)).toBeNull()
-  })
-
   it('is kept as a digest alone, and not after its end', async () => {
     const sql = memory()
     const sessions = Sessions.on(sql)
@@ -47,10 +38,64 @@ describe('a session', () => {
     const other = await begin(hubot)
     const isIn = async (token: string) => (await sessions.whoHas(token, now)) !== null
 
-    await sessions.end(one)
+    await sessions.endBrowserOf(one)
+    await sessions.endBrowserOf('0'.repeat(64))
     expect([await isIn(one), await isIn(two)]).toEqual([false, true])
     await sessions.endAllOf(mona.number)
     expect([await isIn(two), await isIn(three), await isIn(other)]).toEqual([false, false, true])
+  })
+})
+
+const withPass = async (at = now) => {
+  const sessions = Sessions.on(memory())
+  const { token } = await sessions.begin(mona, now)
+  const pass = String(await sessions.passFor(token, at))
+  return { sessions, token, pass }
+}
+
+describe('a pass for a frame', () => {
+  it('lets one frame in, until the session ends that gave it', async () => {
+    const { sessions, pass } = await withPass(now + 29 * DAY)
+    const taken = await sessions.takePass(pass, now + 29 * DAY)
+
+    expect(taken).toMatchObject({ account: mona, seconds: DAY / 1000 })
+    expect(await sessions.whoHas(String(taken?.token), now + 30 * DAY - 1)).toEqual(mona)
+    expect(await sessions.whoHas(String(taken?.token), now + 30 * DAY)).toBeNull()
+  })
+
+  it('works once, also for two at the same moment', async () => {
+    const { sessions, pass } = await withPass()
+    const taken = await Promise.all([sessions.takePass(pass, now), sessions.takePass(pass, now)])
+
+    expect(taken.filter((one) => one !== null)).toHaveLength(1)
+    expect(await sessions.takePass(pass, now)).toBeNull()
+  })
+
+  it('is good for a minute, and is no session, nor a session a pass', async () => {
+    const { sessions, token, pass } = await withPass()
+
+    expect(await sessions.whoHas(pass, now)).toBeNull()
+    expect(await sessions.takePass(token, now)).toBeNull()
+    expect(await sessions.takePass(pass, now + 60_000)).toBeNull()
+    expect(await sessions.takePass(pass, now + 59_999)).not.toBeNull()
+  })
+
+  it('is given by nobody who is not signed in', async () => {
+    const { sessions, token } = await withPass()
+
+    expect(await sessions.passFor('0'.repeat(64), now)).toBeNull()
+    expect(await sessions.passFor(token, now + 30 * DAY)).toBeNull()
+  })
+
+  it.each(['the page', 'the frame'])('signs out with its browser, from %s', async (where) => {
+    const { sessions, token, pass } = await withPass()
+    const frame = String((await sessions.takePass(pass, now))?.token)
+    const unused = String(await sessions.passFor(token, now))
+
+    await sessions.endBrowserOf(where === 'the page' ? token : frame)
+    expect(await sessions.whoHas(token, now)).toBeNull()
+    expect(await sessions.whoHas(frame, now)).toBeNull()
+    expect(await sessions.takePass(unused, now)).toBeNull()
   })
 })
 

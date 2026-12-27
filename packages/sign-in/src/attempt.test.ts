@@ -57,6 +57,15 @@ describe('an attempt to sign in', () => {
     expect(from('%2Ftram')).toBe('/tram')
   })
 
+  it.each(['//reflex.example//evil.example/', '//reflex.example//reflex.example//evil.example/'])(
+    'that began at %s does not leave this Reflex on its second reading either',
+    (to) => {
+      const attempt = Attempt.begin(to, origin)
+
+      expect(Attempt.read(sent(Attempt.kept(attempt)), attempt.state, origin)?.to).toBe('/')
+    },
+  )
+
   it('is taken out of the browser once it is over', () => {
     expect(Attempt.gone).toContain('__Host-reflex-attempt=; Max-Age=0; Path=/;')
   })

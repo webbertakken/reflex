@@ -9,6 +9,9 @@ import type { SignIn } from './way-in.ts'
 /** What strangers sent within this minute. */
 const strangers = Strangers.count(Date.now)
 
+/** Who showed a session within this minute that is none. */
+const guessers = Strangers.count(Date.now)
+
 export { Product } from './product.ts'
 export { Products } from './products.ts'
 export { SignedIn } from './signed-in.ts'
@@ -47,7 +50,7 @@ const signIn = (env: Env): SignIn | null => {
   return {
     people: numbers,
     github: GitHub.as({ id, secret, ask: (address, init) => fetch(address, init) }),
-    sessions: env.SIGNED_IN.getByName('all'),
+    sessions: env.SIGNED_IN.getByName('browsers'),
   }
 }
 
@@ -59,6 +62,7 @@ export default {
       signIn: signIn(env),
       siteKey: env.REFLEX_SITE_KEY || null,
       strangers,
+      guessers,
       framedBy: framedBy(env),
       now: Date.now,
       zone: env.AT_HOME === 'yes' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',

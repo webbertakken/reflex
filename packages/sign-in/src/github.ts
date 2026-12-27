@@ -11,12 +11,15 @@ const WAITS_FOR = 10_000
 const text = v.string('has to be a text')
 const mayName = (field: unknown): boolean => typeof field === 'string'
 
+/** What GitHub calls an error by, and never a sentence that somebody else put there. */
+const WORD = /^[a-z_]{1,60}$/
+
 /** GitHub answers 200 as well when it refuses, with one of its own words for why. */
 const readToken = Reader.ofJson(
   v.object(
     {
       access_token: v.optional(text),
-      error: v.optional(v.pipe(text, v.regex(/^[a-z_]{1,60}$/, 'has to be a word of GitHub'))),
+      error: v.optional(v.pipe(text, v.regex(WORD, 'has to be a word of GitHub'))),
     },
     'has to be there',
   ),
@@ -47,6 +50,12 @@ type App = {
 
 /** What an app of GitHub is asked: docs/specs/013-signing-in/signing-in.md, "What GitHub is asked". */
 export const GitHub = {
+  /** Why somebody was sent back without a code, or null when they said no themselves. */
+  refusalIn: (error: string | null): string | null => {
+    if (error === 'access_denied') return null
+    return error !== null && WORD.test(error) ? error : 'it sent somebody back without a word'
+  },
+
   as: ({ id, secret, ask }: App) => {
     /** The words of an answer, or why there are none. */
     const wordsOf = async (address: string, init: RequestInit): Promise<Reading<string>> => {

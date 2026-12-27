@@ -42,6 +42,17 @@ describe('what somebody is sent to GitHub with', () => {
   })
 })
 
+describe('somebody who came back without a code', () => {
+  it.each([
+    ['access_denied', null],
+    ['redirect_uri_mismatch', 'redirect_uri_mismatch'],
+    ['Read this!', 'it sent somebody back without a word'],
+    [null, 'it sent somebody back without a word'],
+  ])('%s means %s', (error, refusal) => {
+    expect(GitHub.refusalIn(error)).toBe(refusal)
+  })
+})
+
 describe('who came back from GitHub', () => {
   it('is the number and the name of an account', async () => {
     const { ask, github } = answering(Response.json(token), Response.json(mona))

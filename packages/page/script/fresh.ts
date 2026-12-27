@@ -77,7 +77,8 @@ const onScreen = (cameBack: () => void): (() => boolean) => {
 
 const signInAgain = (): (string | HTMLElement)[] => {
   const link = make('a', { className: 'bar box', text: 'You are signed out. Sign in again' })
-  link.setAttribute('href', location.href)
+  // With what stands behind a hash the browser would stay on this page.
+  link.setAttribute('href', `${location.pathname}${location.search}`)
   return [link]
 }
 

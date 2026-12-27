@@ -97,6 +97,8 @@ export type Inside = {
   readonly siteKey: string | null
   /** Counts what comes without a key. */
   readonly strangers: Strangers
+  /** Counts the sessions that are shown and are none. */
+  readonly guessers: Strangers
   /** The origins of the software that may show a page in a frame. */
   readonly framedBy: readonly string[]
   readonly now: () => number
@@ -200,6 +202,7 @@ export const Door = {
     signIn,
     siteKey,
     strangers,
+    guessers,
     framedBy,
     now,
     zone,
@@ -219,7 +222,7 @@ export const Door = {
       atHome,
       key,
       signIn,
-      strangers,
+      guessers,
       bounds,
       files: files.paths,
       now,

@@ -19,6 +19,11 @@ const isWritten = (times: number): boolean => times < 10 || /^10+$/.test(String(
  */
 export const noteWith = (timesOf: PerMinute['timesOf']) => {
   return ({ level, ...noted }: Noted): void => {
+    // Whoever is named here is no stranger, and all that they did has to be found again.
+    if (noted.who !== undefined) {
+      console[level](JSON.stringify(noted))
+      return
+    }
     const times = timesOf(`${level} ${noted.product} ${noted.what}`)
     if (!isWritten(times)) return
     console[level](JSON.stringify(times < 10 ? noted : { ...noted, times }))

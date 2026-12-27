@@ -1,5 +1,5 @@
 import { WayInHtml, type Files } from '@reflex/page'
-import { Attempt, SessionCookie, type Account, type GitHub, type Sessions } from '@reflex/sign-in'
+import { Attempt, GitHub, SessionCookie, type Account, type Sessions } from '@reflex/sign-in'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
 import { say, wantsHtml } from './say.ts'
 
@@ -20,7 +20,7 @@ type Behind = {
   readonly key: string | null
   /** Null where nobody can sign in, and only the key opens anything. */
   readonly signIn: SignIn | null
-  readonly strangers: Strangers
+  readonly guessers: Strangers
   /** What a page may do. */
   readonly bounds: Promise<string>
   readonly files: Files
@@ -31,9 +31,6 @@ type Behind = {
 const BACK = '/_/signed-in'
 const LET_IN = '/_/let-in'
 const MOST_OF_A_CHOICE = 1024
-
-/** How many seconds a window has to hand its pass to a frame. */
-const A_PASS_LASTS = 60
 
 const digestOf = async (text: string): Promise<Uint8Array> =>
   new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
@@ -62,16 +59,22 @@ const fieldOf = async (request: Request, name: string): Promise<string> =>
 const signInAt = (to: string, isOther = false): string =>
   `/_/sign-in?${new URLSearchParams({ to, ...(isOther && { other: 'yes' }) })}`
 
-const begin = async ({ github }: SignIn, { origin, searchParams }: URL): Promise<Response> => {
+const begin = async (
+  { github }: SignIn,
+  { origin, searchParams }: URL,
+  maker: Maker | null,
+): Promise<Response> => {
   const attempt = Attempt.begin(searchParams.get('to'), origin)
   const isOther = searchParams.has('other')
+  if (maker?.by === 'person' && !isOther) return say(303, '', { location: attempt.to })
+
   const location = await github.addressFor(attempt, { back: `${origin}${BACK}`, isOther })
   return say(303, '', { location, 'set-cookie': Attempt.kept(attempt) })
 }
 
 /** How somebody gets in: docs/specs/013-signing-in/signing-in.md. */
 export const WayIn = {
-  of: ({ atHome, key, signIn, strangers, bounds, files, now, note }: Behind) => {
+  of: ({ atHome, key, signIn, guessers, bounds, files, now, note }: Behind) => {
     const page = async (
       status: number,
       words: string,
@@ -100,13 +103,16 @@ export const WayIn = {
 
       const token = SessionCookie.read(request.headers.get('cookie'))
       if (signIn === null || token === null || !isAskedHere(request, url)) return null
-      // Whoever makes up sessions is a stranger, and soon asks nothing of what keeps them.
-      if (strangers.isSpent(addressOf(request))) return null
+      // Whoever makes sessions up soon asks nothing of what keeps them.
+      const address = addressOf(request)
+      if (guessers.isSpent(address)) return null
 
       const account = await signIn.sessions.whoHas(token, now())
-      return account !== null && signIn.people.has(account.number)
-        ? { by: 'person', account, token }
-        : null
+      if (account !== null && signIn.people.has(account.number)) {
+        return { by: 'person', account, token }
+      }
+      guessers.waitOf(address)
+      return null
     }
 
     /** What whoever is not let in reads. */
@@ -128,6 +134,7 @@ export const WayIn = {
     const comeBack = async (
       { github, people, sessions }: SignIn,
       attempt: Attempt | null,
+      maker: Maker | null,
       { origin, searchParams }: URL,
     ): Promise<Response> => {
       if (attempt === null) {
@@ -137,12 +144,16 @@ export const WayIn = {
       }
       const again = signInAt(attempt.to)
       const code = searchParams.get('code')
-      if (code === null) {
+      const refusal = GitHub.refusalIn(searchParams.get('error'))
+      if (code === null && refusal === null) {
         const below = 'GitHub did not say who you are, for that was not allowed there.'
         return ask(403, { says: 'You are not signed in.', below }, again)
       }
 
-      const who = await github.whoIs(code, attempt.verifier, `${origin}${BACK}`)
+      const who =
+        code === null
+          ? { refused: String(refusal) }
+          : await github.whoIs(code, attempt.verifier, `${origin}${BACK}`)
       if ('refused' in who) {
         note({ level: 'error', what: 'GitHub did not say who somebody is', why: who.refused })
         const below = 'GitHub did not say who you are. That is written down here.'
@@ -158,6 +169,8 @@ export const WayIn = {
         return ask(403, { says, below }, other, 'Sign in with another account')
       }
 
+      // Its cookie is about to go, and its frames are not to outlive it.
+      if (maker?.by === 'person') await sessions.endBrowserOf(maker.token)
       const { token, seconds } = await sessions.begin(who.read, now())
       note({ level: 'info', what: 'somebody signed in', who: number })
       return say(303, '', {
@@ -175,7 +188,7 @@ export const WayIn = {
 
       const isEverywhere = (await fieldOf(request, 'where')) === 'everywhere'
       if (isEverywhere) await sessions.endAllOf(number)
-      else await sessions.end(token)
+      else await sessions.endBrowserOf(token)
       note({ level: 'info', what: 'somebody signed out', who: number })
       const answer = say(303, '', { location: '/' })
       for (const cookie of SessionCookie.gone) answer.headers.append('set-cookie', cookie)
@@ -183,19 +196,24 @@ export const WayIn = {
     }
 
     /** Gives a window what lets the frame in that opened it. */
-    const givePass = async ({ sessions }: SignIn, { account }: Person): Promise<Response> => {
-      const { token } = await sessions.begin(account, now(), A_PASS_LASTS)
-      return page(200, WayInHtml.ofPass(token, files))
+    const givePass = async (
+      { sessions }: SignIn,
+      { token }: Person,
+      request: Request,
+      url: URL,
+    ): Promise<Response> => {
+      const pass = await sessions.passFor(token, now())
+      return pass === null ? refuse(request, url) : page(200, WayInHtml.ofPass(pass, files))
     }
 
     /** Lets a frame in that shows a pass, which works once. */
     const takePass = async ({ people, sessions }: SignIn, request: Request): Promise<Response> => {
-      const pass = await fieldOf(request, 'pass')
-      const account = await sessions.whoHas(pass, now())
-      await sessions.end(pass)
-      if (account === null || !people.has(account.number)) return say(401, 'This pass is no good.')
-
-      const { token, seconds } = await sessions.begin(account, now())
+      const taken = await sessions.takePass(await fieldOf(request, 'pass'), now())
+      if (taken === null || !people.has(taken.account.number)) {
+        note({ level: 'warn', what: 'a frame showed a pass that is no good' })
+        return say(401, 'This pass is no good.')
+      }
+      const { account, token, seconds } = taken
       note({ level: 'info', what: 'somebody signed in, in a frame', who: account.number })
       return say(204, '', { 'set-cookie': SessionCookie.keptInFrame(token, seconds) })
     }
@@ -217,13 +235,16 @@ export const WayIn = {
         }
         if (request.method !== 'GET') return null
         if (pathname === LET_IN) {
-          return maker?.by === 'person' ? givePass(signIn, maker) : refuse(request, url)
+          return maker?.by === 'person'
+            ? givePass(signIn, maker, request, url)
+            : refuse(request, url)
         }
-        if (pathname === '/_/sign-in') return begin(signIn, url)
+        if (pathname === '/_/sign-in') return begin(signIn, url, maker)
         if (pathname !== BACK) return null
 
         const [cookies, state] = [request.headers.get('cookie'), url.searchParams.get('state')]
-        const answer = await comeBack(signIn, Attempt.read(cookies, state, url.origin), url)
+        const attempt = Attempt.read(cookies, state, url.origin)
+        const answer = await comeBack(signIn, attempt, maker, url)
         answer.headers.append('set-cookie', Attempt.gone)
         return answer
       },
