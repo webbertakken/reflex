@@ -22,10 +22,13 @@ const within = (to: string | null, origin: string): string => {
   const url = URL.parse(to ?? '/', origin)
   if (url?.origin !== origin) return '/'
   const address = `${url.pathname}${url.search}`
-  return address.length > LONGEST_ADDRESS ? '/' : address
+  // One that begins so would lead to another host, once it is read again.
+  return address.startsWith('//') || address.length > LONGEST_ADDRESS ? '/' : address
 }
 
 export const Attempt = {
+  within,
+
   begin: (to: string | null, origin: string): Attempt => ({
     state: randomWord(),
     verifier: randomWord(),

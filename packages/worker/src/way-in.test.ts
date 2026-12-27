@@ -1,7 +1,7 @@
 import { memory } from '@reflex/ledger/memory'
 import { GitHub, Sessions, type Account } from '@reflex/sign-in'
 import { describe, expect, it } from 'vitest'
-import { open, visit, vocabulary } from './try-door.ts'
+import { now, open, visit, vocabulary } from './try-door.ts'
 
 const host = 'https://reflex.example'
 const key = { authorization: 'Bearer a key' }
@@ -12,7 +12,12 @@ const mona: Account = { number: 583231, name: 'mona' }
 const withMona = async ({
   people = [mona.number],
   says = mona,
-}: { readonly people?: readonly number[]; readonly says?: Account | null } = {}) => {
+  hasNoPass = false,
+}: {
+  readonly people?: readonly number[]
+  readonly says?: Account | null
+  readonly hasNoPass?: boolean
+} = {}) => {
   const told = { people: new Set(people), says }
   const kept = Sessions.on(memory())
   const asked: string[] = []
@@ -34,6 +39,7 @@ const withMona = async ({
       github,
       sessions: {
         ...kept,
+        ...(hasNoPass && { passFor: async () => null }),
         whoHas: (token, at) => {
           asked.push(token)
           return kept.whoHas(token, at)
@@ -154,17 +160,54 @@ describe('somebody whom the makers named', () => {
   })
 })
 
+describe('somebody who is signed in already', () => {
+  it('goes on without GitHub', async () => {
+    const { signIn, browse } = await withMona()
+    await signIn()
+
+    expect(await browse('/_/sign-in?to=%2F_%2Flet-in')).toMatchObject({
+      status: 303,
+      to: '/_/let-in',
+    })
+  })
+
+  it('leaves nothing behind of the account before this one', async () => {
+    const { signIn, browse, goToGitHub, jar, kept } = await withMona()
+    await signIn()
+    const before = String(jar.get('__Host-reflex-session'))
+    await browse(await goToGitHub('/_/sign-in?other=yes'))
+
+    expect(await kept.whoHas(before, now)).toBeNull()
+    expect((await browse('/harbour')).status).toBe(200)
+  })
+
+  it('is let in whatever strangers send from the same address', async () => {
+    const { signIn, browse, post } = await withMona()
+    await signIn()
+    for (let nth = 0; nth < 70; nth++) await post(visit)
+
+    expect((await post(visit))[0]).toBe(429)
+    expect((await browse('/harbour')).status).toBe(200)
+  })
+
+  it('gets no pass once the session is over', async () => {
+    const { signIn, browse } = await withMona({ hasNoPass: true })
+    await signIn()
+
+    expect((await browse('/_/let-in')).status).toBe(401)
+  })
+})
+
 describe('whoever makes up a session', () => {
-  it('is a stranger, and soon asks nothing of what keeps them', async () => {
+  it('soon asks nothing of what keeps them', async () => {
     const { browse, jar, asked } = await withMona()
     jar.set('__Host-reflex-session', 'a1'.repeat(32))
     const statuses = []
     for (let nth = 0; nth < 100; nth++) statuses.push((await browse('/harbour')).status)
 
-    // Its vocabulary came with the key, and the one message before this without.
     expect(statuses.filter((status) => status === 401)).toHaveLength(59)
     expect(statuses.at(-1)).toBe(429)
-    expect(asked).toHaveLength(60)
+    expect(asked).toHaveLength(61)
   })
 })
 
@@ -190,6 +233,14 @@ describe('whoever is not let in', () => {
     expect(page).toContain('for that was not allowed there')
     expect(buttonIn(page)).toBe('/_/sign-in?to=%2Fharbour%2F1')
     expect(logged).toEqual([])
+  })
+
+  it('hears that GitHub sent them back for another reason', async () => {
+    const { goToGitHub, browse, logged } = await withMona()
+    const { status } = await browse(await goToGitHub(undefined, 'error=application_suspended'))
+
+    expect(status).toBe(502)
+    expect(logged).toMatchObject([{ level: 'error', why: 'application_suspended' }])
   })
 
   it('hears that GitHub did not answer, and that is written down', async () => {
@@ -274,13 +325,18 @@ describe('a frame of other software', () => {
   })
 
   it('is not let in without one, by one of somebody who is out, or from elsewhere', async () => {
-    const { browse, pass, told } = await withPass()
+    const { browse, pass, told, logged } = await withPass()
 
     expect((await browse(...show(''))).status).toBe(401)
     expect((await browse(...show(pass, {}))).status).toBe(404)
     expect((await browse(...show(pass, { origin: 'https://desk.example' }))).status).toBe(403)
     told.people.clear()
     expect((await browse(...show(pass))).status).toBe(401)
+    expect(logged).toEqual([
+      { level: 'warn', what: 'a frame showed a pass that is no good' },
+      { level: 'warn', what: 'a page of another site spoke for a product' },
+      { level: 'warn', what: 'a frame showed a pass that is no good' },
+    ])
   })
 
   it('gets no pass from a window that is not signed in', async () => {
@@ -314,6 +370,7 @@ describe('signing out', () => {
     const { signIn, browse, jar, logged } = await withMona()
     await signIn()
     const other = new Map(jar)
+    jar.clear()
     await signIn()
     const mine = new Map(jar)
     logged.length = 0

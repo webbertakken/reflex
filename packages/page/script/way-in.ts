@@ -7,17 +7,36 @@ const { pass } = document.querySelector('main')?.dataset ?? {}
 
 const isWindow = (opener: unknown): opener is Window => opener !== null
 
-const letIn = async (given: string): Promise<void> => {
-  const answer = await fetch('/_/let-in', {
-    method: 'POST',
-    body: new URLSearchParams({ pass: given }),
-  })
-  if (answer.ok) location.reload()
+const say = (words: string): void => {
+  const below = document.querySelector('.below')
+  below?.setAttribute('role', 'status')
+  if (below !== null) below.textContent = words
+}
+
+/** Whether the frame is let in now, and why not. */
+const letIn = async (given: string): Promise<string | null> => {
+  const body = new URLSearchParams({ pass: given })
+  const answer = await fetch('/_/let-in', { method: 'POST', body })
+  if (!answer.ok) return 'That did not let this frame in. Try it again.'
+
+  const page = await fetch(location.href, { headers: { accept: 'text/html' } })
+  if (page.status !== 401) return null
+  return 'This browser keeps no sign-in for a frame. Open Reflex in a window of its own.'
+}
+
+const showPage = async (given: string): Promise<void> => {
+  try {
+    const why = await letIn(given)
+    if (why === null) location.reload()
+    else say(why)
+  } catch {
+    say('Reflex does not answer. Try it again.')
+  }
 }
 
 if (pass === undefined) {
   window.addEventListener('message', ({ origin, data }: MessageEvent<unknown>) => {
-    if (origin === location.origin && typeof data === 'string') void letIn(data)
+    if (origin === location.origin && typeof data === 'string') void showPage(data)
   })
 } else if (isWindow(window.opener)) {
   window.opener.postMessage(pass, location.origin)

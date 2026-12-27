@@ -79,6 +79,7 @@ export const open = ({
     siteKey,
     framedBy,
     strangers: Strangers.count(() => clock.now),
+    guessers: Strangers.count(() => clock.now),
     product: (name) => {
       const known = products.get(name) ?? { ...productOn(database(), atHome), ...broken }
       products.set(name, known)

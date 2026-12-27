@@ -29,9 +29,13 @@ const signInWithin = async (data: string): Promise<void> => {
   const folder = join(data, 'reflex-SignedIn')
   const files = (await readdir(folder)).filter((file) => /^[\da-f]+\.sqlite$/.test(file))
   const kept = new DatabaseSync(join(folder, String(files)))
+  const digest = createHash('sha256').update(token).digest('hex')
+  const ends = Date.now() + 60_000
   kept
-    .prepare('INSERT INTO sessions (digest, account, name, until) VALUES (?, ?, ?, ?)')
-    .run(createHash('sha256').update(token).digest('hex'), 583231, 'mona', Date.now() + 60_000)
+    .prepare(
+      'INSERT INTO sessions (digest, browser, account, name, ends, until) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    .run(digest, digest, 583231, 'mona', ends, ends)
   kept.close()
 }
 
@@ -87,10 +91,6 @@ describe('a hosted Reflex in a browser', { timeout: 20_000 }, () => {
     // Another host shows it in a frame, where the cookie of this page does not come along.
     shown.frame = `<!doctype html><title>Desk</title><iframe src="${reflex.address}/harbour/1" title="harbour 1" width="600" height="700"></iframe>`
     const around = await context.newPage()
-    // GitHub sends whoever it knows straight back.
-    await context.route('**/_/sign-in?*', (route) =>
-      route.fulfill({ status: 303, headers: { location: `${reflex.address}/_/let-in` } }),
-    )
     await around.goto(desk)
     const frame = around.frameLocator('iframe')
     const [window] = await Promise.all([
@@ -102,7 +102,7 @@ describe('a hosted Reflex in a browser', { timeout: 20_000 }, () => {
 
     await page.getByRole('link', { name: 'Sign out' }).click()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-    await page.getByRole('button', { name: 'Everywhere' }).click()
+    await page.getByRole('button', { name: 'In this browser' }).click()
     await page.getByRole('heading', { name: 'Sign in to read this.' }).waitFor()
     await around.reload()
     await frame.getByRole('heading', { name: 'Sign in to read this.' }).waitFor()

@@ -7,16 +7,24 @@ import { sqlOf } from './sql-of.ts'
 export class SignedIn extends DurableObject<Env> {
   readonly #sessions = Sessions.on(sqlOf(this.ctx.storage))
 
-  begin(account: Account, now: number, seconds?: number) {
-    return this.#sessions.begin(account, now, seconds)
+  begin(account: Account, now: number) {
+    return this.#sessions.begin(account, now)
   }
 
   whoHas(token: string, now: number) {
     return this.#sessions.whoHas(token, now)
   }
 
-  end(token: string) {
-    return this.#sessions.end(token)
+  passFor(token: string, now: number) {
+    return this.#sessions.passFor(token, now)
+  }
+
+  takePass(pass: string, now: number) {
+    return this.#sessions.takePass(pass, now)
+  }
+
+  endBrowserOf(token: string) {
+    return this.#sessions.endBrowserOf(token)
   }
 
   endAllOf(number: number) {
