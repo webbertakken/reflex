@@ -17,7 +17,8 @@
 
 ## Whoever listens
 
-- A hosted Reflex tells one address of each new task, once: a repair or a why, put there by a person or by trust.
+- An [account](../014-accounts/accounts.md#who-listens) of a hosted Reflex names one address, and that is told of each
+  new task, once: a repair or a why, put there by a person or by trust.
   That can start an agent, or pass it on to whatever does.
 - It tells what is asked and where, and no more: `task`, what it `asks`, what it `says`, and its `link`.
   Whoever wants to know more asks Reflex, with its key.
@@ -52,11 +53,12 @@
 
 - Everything of an agent goes through the queue, and everything of a person through a page.
   So Reflex never takes what the one did for what the other did.
-- `/queue` lists what is open in all projects, and `/harbour/queue` in one of them.
+- `/queue` lists what is open in all projects that this key opens, and `/harbour/queue` in one of them.
   First what an agent can take: repairs by what waiting costs, and then whys; after that what others have (default).
   It is a 202 for as long as nothing can be taken.
   It names 20 of each, and counts the rest (default). What an agent has stands there with the name of that agent.
 - A task goes by the address of what it is about: `harbour/51` for a repair, `harbour/51/errors` for a why.
+  A hosted Reflex has the account before that, as in `mona/harbour/51`.
   Its page has a text with all that an agent needs to begin.
 - An agent speaks to `/harbour/queue/51`, in JSON: its own name as `agent`, and what it `does`.
 

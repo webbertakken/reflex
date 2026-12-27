@@ -1,6 +1,7 @@
 # Accounts
 
 One hosted Reflex serves many makers, and each of them sees only what is theirs.
+At home there are no accounts, and nothing on this page counts there.
 
 ## One Reflex for everybody
 
@@ -17,48 +18,92 @@ One hosted Reflex serves many makers, and each of them sees only what is theirs.
 - A project belongs to one account.
 - What feeds a project are its [places](../010-places/places.md): a tool, a site, a server.
   They come by themselves with the first message of each, and nobody sets them up (default).
-- An account has a name of its own: 1 to 40 small letters, digits and dashes, and it begins with a letter (default).
+- An account has a name of its own: 1 to 40 small letters, digits and dashes, and it begins with a letter or a digit
+  (default).
   It is proposed from the name at GitHub, and nobody else here has it.
+- No account is called `queue`, for that address is taken.
 - Two accounts can each have a project of the same name.
 
 ## Who may open one
 
-- Whoever runs this Reflex names the people who may open an account, by their number at GitHub.
-  Each of them has one after signing in, and nobody else gets further than a page that says so.
+- Whoever runs this Reflex names the people who may open an account, in `REFLEX_PEOPLE`, by their number at GitHub.
+  Each of them is asked for its name after signing in, and nobody else gets further than a page that says so.
 - One setting, `REFLEX_OPEN`, lets everybody open one who signs in.
 - Whoever is let in to somebody's account need not be named: that opens that account to them, and gives them none of
   their own.
-- A person opens one account by themselves, and more when whoever runs this Reflex allows it (default).
+- A person opens one account by themselves (default).
 
 ## Who is in it
 
 - A person signs in [with GitHub](../013-signing-in/signing-in.md), and can be in several accounts.
 - Everybody in an account may do the same there (default).
 - Whoever is in it lets others in, by their name at GitHub, and takes them out again.
-  Reflex keeps their number, for a name can go to somebody else.
+- Somebody who is let in is in from their next sign-in with that name on.
+  From then on Reflex goes by their number, for a name can go to somebody else.
+- That waits for 14 days, and lapses after that (default).
+  So a name with a mistake in it opens nothing for good, and the page links to it at GitHub to look.
+- Whoever is taken out is out at the next thing that they ask.
 - The last one cannot be taken out (default).
+- An account has at most 50 people, with those who are still to come (default).
 
 ## Where it is
 
 - A hosted Reflex names the account before the project: `/mona/harbour/51` (default).
   At home there is no account, and it stays `/harbour/51`.
-- The first page of somebody shows the projects of all their accounts, those that need them first.
-- Whoever may not see an account reads that there is nothing at its address.
+- `/mona` is the [page of the account](#its-page).
+- The first page of somebody shows the projects of all their accounts together.
+- A page calls a project by its own name, and by both names where its reader is in more than one account.
+  A text always has both, for an agent has to say both.
+- Whoever may not see an account reads that there is nothing at its address, the same as where nothing is.
   So nobody learns which accounts and projects there are.
 - A message is the exception: whoever sends one knows the address already.
 
+## Its projects
+
+- A project is there once its makers handed over its [vocabulary](../009-sending/messages.md#the-vocabulary), with the
+  key of their account.
+  Nobody has to make one first.
+
 ## Its keys
 
-- An account has a key of its makers, for its agents and its releases, and a key for its sites.
+- An account has a key of its **makers**, for its agents and its releases, and a key of its **sites**.
   Each opens that account alone.
-- A key is made on the page of the account and shown once; Reflex keeps its digest.
+- The key of its makers does all that an agent does.
+  It lets nobody in and makes no key, for only a person does that.
+- The key of its sites takes away [how much is taken](../009-sending/messages.md#how-much-is-taken), and opens nothing.
+- A key is made on the page of the account and shown once.
+  Reflex keeps its digest, so nobody who reads what it keeps can show it.
 - A new one takes the place of the old one, which works for one more day, so that nothing stands still (default).
+- The page says since when each key is there, and never what it is.
 - Nobody has a key to every account, not even whoever runs this Reflex.
 
 ## Who listens
 
-- Each account names the address that hears of [its new tasks](../008-tasks/tasks.md#whoever-listens).
-  The secret that signs them is made with it and shown once.
+- Each account names one address that hears of [its new tasks](../008-tasks/tasks.md#whoever-listens).
+- The secret that signs them is made with it and shown once.
+  Naming another address makes another secret.
+- Reflex keeps that secret as it is, for it signs with it.
+
+## Its page
+
+`/mona` is for who sets something up, so nobody has to come here to follow the work.
+
+1. **Its projects**, each with when it told something last.
+   Without any, it says how the first one begins, in words that an agent can be given.
+2. **Its keys**, and making a new one.
+3. **Who is in it**, and letting somebody in.
+4. **Who listens**.
+5. **What it uses**, of what it may.
+6. **Ending** a project, or all of it.
+
+## What whoever runs this Reflex does
+
+- `REFLEX_KEY` is the key of whoever runs this Reflex.
+  It opens an account and sets how much one may use, and reads nothing of any.
+- `PUT /mona` with that key opens the account `mona`, and answers with its two keys.
+  The body names `people` by their number and name at GitHub, or nobody.
+- The same with `most` says how many projects it may have, and how many messages a month.
+- So a Reflex without an app at GitHub works as well: its keys come from there, and nobody signs in.
 
 ## What it may cost
 
@@ -70,19 +115,25 @@ One hosted Reflex serves many makers, and each of them sees only what is theirs.
 | messages of a project  | 1,000,000 a month |
 | source maps            | of 20 versions    |
 
-- Whoever comes near a limit reads so on the first page, days before it is met.
-- Past it a message is refused and counted as refused, and nothing that is there goes away.
-- Whoever runs this Reflex can raise it for one account.
+- Whoever comes to four fifths of the messages reads so on the first page, days before the limit is met.
+- Past it a message is refused with 429 and counted as refused, and nothing that is there goes away.
+- The maps of a 21st version take the place of the oldest ones.
+- Whoever runs this Reflex can raise the first two for one account.
 
 ## Apart from each other
 
-- Every project keeps its [database of its own](../003-system-architecture/architecture.md#the-data), and every
-  account has an object that knows its people, keys and projects.
-- The door asks that object first, so nothing of a project is read for somebody who may not see its account.
-- The log of Reflex names the account, and never who sent a message.
+- Every project keeps its [database of its own](../003-system-architecture/architecture.md#the-data).
+  That goes by a random name that no address has, and only the list of the accounts tells which it is.
+- The door asks that list first who somebody is and what they may see:
+  [one list says who may see what](../../adr/0013-one-list-says-who-may-see-what.md).
+  After that it can reach nothing else, so no page has to remember to ask.
+- The log of Reflex names the account and the project, and never who sent a message.
 
 ## When it ends
 
 - Whoever is in an account can end a project or the whole account.
-  Everything of it is gone after 30 days, and until then they can take that back (default).
-- They can take all that is kept with them, as JSON (default).
+  They type its name first, for that is the one thing here that nobody can undo later.
+- It takes no message from then on, and is on no page but that of its account.
+- Everything of it is gone after 30 days, and until then they can take that back (default).
+  Nobody else gets its name before that.
+- They can take all that is kept of a project with them, as JSON (default).

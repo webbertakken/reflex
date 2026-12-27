@@ -4,7 +4,7 @@ How other software shows a view of Reflex: in a frame, as it shows a video.
 
 ```html
 <iframe
-  src="https://reflex.example/harbour/51"
+  src="https://reflex.example/mona/harbour/51"
   title="harbour 51 at Reflex"
   loading="lazy"
   style="color-scheme: dark"

@@ -2,7 +2,8 @@
 
 ## All projects on one page
 
-- One page shows every project, wherever it runs, and so does the text of that page.
+- One page shows every project of its reader's [accounts](../014-accounts/accounts.md), wherever it runs.
+  So does the text of that page.
 - A project on somebody's own machine is on that machine's page only:
   [linked](../003-system-architecture/architecture.md#linked).
 - A small house behind its name says that it never leaves.
@@ -26,6 +27,7 @@
 - Problems without an error in the last 30 days are in no list, for nothing is left to go by (default).
   Their own page stays, and find leads to it.
 - Deciding one thing opens the next, so all of them can be gone through by key (default).
+- Whoever has no project yet reads how the first one begins, and is led to the page of their account.
 
 ## The page of a problem
 
