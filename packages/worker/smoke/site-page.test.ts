@@ -194,7 +194,7 @@ describe('what runs in the page of a site', { timeout: 20_000 }, () => {
     expect((await counted()).visits).toMatchObject({ person: 1 })
   })
 
-  it('turns off after what is under way, whose answer would else count the browser again', async () => {
+  it('turns off while a visit is under way, whose answer does not count the browser again', async () => {
     const { page, context, site } = await open()
     const { promise: isHeld, resolve: hold } = Promise.withResolvers<void>()
     const { promise: isFree, resolve: free } = Promise.withResolvers<void>()
@@ -210,20 +210,33 @@ describe('what runs in the page of a site', { timeout: 20_000 }, () => {
     await page.clock.runFor(1000)
     await isHeld
 
-    let isTurned = false
-    const turned = page
-      .evaluate(() => window.tram.turn('off'))
-      .finally(() => {
-        isTurned = true
-      })
-    const waits = () => page.evaluate(async () => (await navigator.locks.query()).pending?.length)
-    await expect.poll(async () => isTurned || (await waits()) === 1).toBe(true)
+    expect(await page.evaluate(() => window.tram.turn('off'))).toBe(true)
     free()
     await visit
 
-    expect(await turned).toBe(true)
-    const [cookie] = await context.cookies(`${site.address}/reflex`)
-    expect(cookie?.value).toBe('off')
+    const names = async () =>
+      (await context.cookies(`${site.address}/reflex`)).map(({ name }) => name)
+    await expect.poll(names).toEqual(['reflex-off', 'reflex'])
+    expect(await page.evaluate(() => window.tram.isOn())).toBe(false)
+  })
+
+  it('gives up what is never answered, so that nothing holds what comes after it', async () => {
+    const { page, context } = await open()
+    const asked = (method: string) => page.waitForRequest((one) => one.method() === method)
+    await context.route('**/reflex', () => {})
+    const visit = asked('POST')
+    await page.clock.runFor(1000)
+    await visit
+
+    const put = asked('PUT')
+    const turned = page.evaluate(() => window.tram.turn('off'))
+    await put
+    await page.evaluate(() => window.tram.event('ticket', 'buy'))
+    const next = asked('POST')
+    await page.clock.runFor(10_000)
+
+    expect(await turned).toBe(false)
+    await next
   })
 
   it('says that it did not turn off when the browser keeps no cookie', async () => {

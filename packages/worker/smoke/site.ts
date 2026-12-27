@@ -15,7 +15,10 @@ const requestOf = async (asked: IncomingMessage): Promise<Request> => {
 }
 
 const send = async (answer: Response, to: ServerResponse): Promise<void> => {
-  to.writeHead(answer.status, Object.fromEntries(answer.headers))
+  to.writeHead(answer.status, {
+    ...Object.fromEntries(answer.headers),
+    'set-cookie': answer.headers.getSetCookie(),
+  })
   to.end(new Uint8Array(await answer.arrayBuffer()))
 }
 

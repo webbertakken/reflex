@@ -20,8 +20,10 @@ Projects are counted in another way: [counting](counting.md).
 - No script can read the cookie, and it goes to that address alone (default).
 - It lasts 400 days from the last visit, the longest that Chrome allows (default).
 - One that cannot be read counts as none (default).
-- The switch takes the dates away, and leaves "off" and nothing else (default).
-  That lasts 400 days from the last visit as well; switched on again, the next visit is the first (default).
+- The switch takes the dates away, and leaves "off" in a cookie of its own, `reflex-off` (default).
+  So the answer to a visit that was under way can bring dates back, and still count nobody.
+  The next visit takes those away.
+- "Off" lasts 400 days from the last visit as well; switched on again, the next visit is the first (default).
 - How it is written is fixed for good, because a browser whose dates cannot be read is counted as new.
   `packages/counting/src/visitor-cookie.test.ts` holds one that must always be read.
 

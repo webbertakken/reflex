@@ -72,8 +72,8 @@ describe('the small address of a site', () => {
 
     expect(await ask(page, post(visit))).toEqual([204, ''])
     expect(await ask(page, { method: 'GET' })).toEqual([200, 'off'])
-    expect((await context.cookies(`${page.url()}reflex`)).map(({ value }) => value)).toEqual([
-      'off',
+    expect((await context.cookies(`${page.url()}reflex`)).map(({ name }) => name)).toEqual([
+      'reflex-off',
     ])
     expect(await counted()).toMatchObject({ visits: {}, visitors: {} })
   })

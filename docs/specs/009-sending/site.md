@@ -63,6 +63,7 @@ How the pages of a site tell Reflex something, without ever talking to it.
   So a visitor who came while Reflex was away is counted at the next visit that day.
 - For a browser that is switched off it passes nothing on, and answers as if it had.
 - The same goes for a robot that says in its name that it is one, for it is new at every visit (default).
+- An answer to a browser that is switched off sets two cookies, so the site's server passes on each of them.
 - It never throws, for that may stop the server of the site: then the answer is 500.
 - It waits five seconds for Reflex, and tells it nothing twice (default).
 
@@ -82,8 +83,10 @@ How the pages of a site tell Reflex something, without ever talking to it.
 
 - The site's own code calls one function once, `tellReflex`, with its vocabulary and its version.
   It gives back `event`, `error`, and `isOn` and `turn` for the switch.
-- The switch turns after a visit that is under way, for the answer to that would else count the browser again.
+- The switch waits for no visit that is under way, for the answer to that
+  [cannot count the browser again](../006-counting/visitors.md#who-turns-the-dates-into-words).
   It asks how it stands afterwards, and says that it did not turn where the browser keeps no cookie.
+- What the small address does not answer within ten seconds is given up, so nothing holds the next question (default).
 - Whether a browser is counted is never guessed: when the small address does not say, neither does the page.
 - The vocabulary is the same that the makers hand to Reflex, so a word that is not in it fails before the site is built.
 - It says whether visitors are counted, or visits alone, so that stands in one place.
@@ -120,5 +123,6 @@ How the pages of a site tell Reflex something, without ever talking to it.
 - What is told within a second goes together (default), and at once when the page is left.
   A site on HTTP/1.1 may lose that last one, when the browser still waits for a connection; one on HTTP/2 does not.
 - Tabs that open together tell of their visitor one after the other, so the second one has the cookie of the first.
+  An answer that never comes holds the others for ten seconds at most.
 - It waits for nothing, shows nothing and tells nothing twice.
   When Reflex or the small address is away, the site goes on as it was.
