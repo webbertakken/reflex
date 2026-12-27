@@ -29,9 +29,12 @@ const read = (text: string | undefined): Memory | null => {
 const datesIn = (cookies: string | null): string | undefined =>
   cookies?.match(/(?:^|;) ?reflex=([^;]*)/)?.[1]
 
-/** Whether this browser is switched off, so that nothing at all may be passed on. */
+/**
+ * Whether this browser is switched off, so that nothing at all may be passed on. The switch of
+ * version 0.1.0 left "off" in the place of the dates, and whoever pressed that is still off.
+ */
 const isOff = (cookies: string | null): boolean =>
-  /(?:^|;) ?reflex-off=yes(?:;|$)/.test(cookies ?? '')
+  /(?:^|;) ?reflex(?:-off=yes|=off)(?:;|$)/.test(cookies ?? '')
 
 /**
  * The three dates of a visitor, in a cookie that the site's own server sets. The dates never come
