@@ -12,10 +12,12 @@ const vocabulary = {
   ways: { action: 1000 },
 }
 
-const open = () => {
+/** A project that had so many messages this month, of which chance does not pick the next ones to be counted. */
+const open = (had = 1000) => {
   const sql = memory()
-  const ledger = Ledger.open(sql, { atHome: false })
+  const ledger = Ledger.open(sql, { atHome: false, chance: () => 0.5 })
   ledger.publish(JSON.stringify(vocabulary), 0)
+  sql.run(`INSERT INTO messages (month, came) VALUES (?, ?)`, 2026 * 12 + 11, had)
   const changed = (): number =>
     sql.run('SELECT total_changes() AS rows').reduce((_, row) => Column.number(row, 'rows'), 0)
 
@@ -38,6 +40,14 @@ describe('what a message costs', () => {
     expect(costOf({}, TEN)).toBe(2)
     expect(costOf({}, TEN + MINUTE)).toBe(1)
     expect(costOf({}, TEN + 60 * MINUTE)).toBe(2)
+  })
+
+  it('is one row more for the first thousand of a month, for those are counted one by one', () => {
+    const costOf = open(998)
+    costOf({}, TEN)
+
+    expect(costOf({}, TEN)).toBe(2)
+    expect(costOf({}, TEN)).toBe(1)
   })
 
   it('is one row more for each event that differs, however often it happened', () => {

@@ -12,6 +12,8 @@ import type {
   ProjectWhole,
   Queue,
   Refused,
+  TooMany,
+  Uses,
 } from '@reflex/ledger'
 import type { Block } from '@reflex/spots'
 import type { ActOfAgent, Task } from '@reflex/tasks'
@@ -22,7 +24,9 @@ export type AboutTask = number | FactAt
 /** What the door asks of a project. The answer is null for as long as that has no vocabulary. */
 export type ProjectInside = {
   readonly publish: (text: string) => Promise<{ readonly published: true } | Refused>
-  readonly take: (text: string) => Promise<Counted | Refused | null>
+  /** Counts a message, of which it takes at most so many a month. */
+  readonly take: (text: string, most: number) => Promise<Counted | Refused | TooMany | null>
+  readonly uses: () => Promise<Uses | null>
   readonly keepMap: (
     version: string,
     file: string,

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { accountsOf, reachedBy, reaching } from './asked.ts'
 
 const harbour = { name: 'harbour', object: 'object-1' }
-const mona = { name: 'mona', ended: null, projects: [harbour] }
+const most = { projects: 20, messages: 7 }
+const mona = { name: 'mona', ended: null, projects: [harbour], most }
 const url = new URL('https://reflex.example/mona/harbour')
 const request = new Request(url)
 
@@ -22,6 +23,6 @@ describe('what somebody may reach', () => {
     const asked = { request, url, maker: { by: 'key', accounts: [mona] } } as const
 
     expect(accountsOf(asked)).toEqual(['mona'])
-    expect(reachedBy(asked)).toEqual([{ name: 'mona/harbour', object: 'object-1' }])
+    expect(reachedBy(asked)).toEqual([{ name: 'mona/harbour', object: 'object-1', most: 7 }])
   })
 })

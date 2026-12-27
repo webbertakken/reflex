@@ -245,12 +245,12 @@ const usageIn = ({ month, monthAt, usage }: FirstPage): Html => {
 /** The first page as a person reads it, whole: docs/specs/004-interface-design/pages.md. */
 export const PageHtml = {
   of: (page: FirstPage, setting: Setting): string => {
-    const { headline, below, silent } = page
+    const { headline, below, silent, nearing } = page
     const { toDo, goesOn } = partsOf(page.parts, page.away, 'the first is open')
 
     const main = html`<h1>${Sentence.plain(headline)}</h1>
       <p class="below">${Sentence.of(below)}</p>
-      ${silent.map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}${toDo}
+      ${[...silent, ...nearing].map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}${toDo}
       <div class="side">${goesOn}${usageIn(page)}</div>`
     return shell(
       {

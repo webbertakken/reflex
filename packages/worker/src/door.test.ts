@@ -303,6 +303,40 @@ describe('a stranger at a hosted Reflex', () => {
     expect(await send(reflex, 1, headers)).toEqual([404])
   })
 
+  it('hears that a project told all that it may in this month, whatever key they have', async () => {
+    const { put, post, accounts, logged, clock } = open()
+    accounts.allow('mona', { messages: 2 })
+    await put(vocabulary)
+    for (let nth = 0; nth < 2; nth++) expect((await post(visit))[0]).toBe(204)
+
+    expect(await post(visit, mona)).toEqual([
+      429,
+      'This project told all messages that it may in this month.',
+    ])
+    expect(logged.at(-1)).toEqual({
+      level: 'warn',
+      what: 'a project told more than it may in a month',
+      project: 'mona/harbour',
+    })
+
+    accounts.allow('mona', { messages: 3 })
+    clock.now += 60_000
+    expect((await post(visit))[0]).toBe(204)
+  })
+
+  it('is told when the next month begins', async () => {
+    const { door, put, accounts } = open()
+    accounts.allow('mona', { messages: 0 })
+    await put(vocabulary)
+    const body = JSON.stringify(visit)
+    const answer = await door(
+      new Request('https://reflex.example/mona/harbour', { method: 'POST', body }),
+    )
+
+    const seconds = (Date.UTC(2027, 0) - now) / 1000
+    expect(answer.headers.get('retry-after')).toBe(String(seconds))
+  })
+
   it('is let in nowhere by the key of a site', async () => {
     const { ask, put } = open()
     const headers = { authorization: "Bearer mona's site" }

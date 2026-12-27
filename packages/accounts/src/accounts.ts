@@ -35,6 +35,7 @@ export type AccountSeen = {
   /** When it was ended, for as long as that can be taken back. Then nothing in it can be reached. */
   readonly ended: number | null
   readonly projects: readonly ProjectSeen[]
+  readonly most: Most
 }
 
 /** Since when a key is there, and until when an older one still opens, or null when none does. */
@@ -125,6 +126,11 @@ const projectIn = (row: Row): ProjectSeen => ({
   object: Column.text(row, 'object'),
 })
 
+const mostIn = (row: Row): Most => ({
+  projects: Column.number(row, 'most_projects'),
+  messages: Column.number(row, 'most_messages'),
+})
+
 /**
  * Who has which projects in a hosted Reflex, and who may reach them. Whoever asks for an account by
  * its name has to know already that its reader may see it, from `seenBy` or `openedBy`.
@@ -154,7 +160,12 @@ export const Accounts = {
               Column.number(row, 'id'),
             )
           : []
-      return { name: Column.text(row, 'name'), ended, projects: projects.map(projectIn) }
+      return {
+        name: Column.text(row, 'name'),
+        ended,
+        projects: projects.map(projectIn),
+        most: mostIn(row),
+      }
     }
 
     const add = (account: number, { number, name }: Someone, now: number): void => {
@@ -273,10 +284,7 @@ export const Accounts = {
         return {
           name,
           ended: Column.orNull(row, 'ended'),
-          most: {
-            projects: Column.number(row, 'most_projects'),
-            messages: Column.number(row, 'most_messages'),
-          },
+          most: mostIn(row),
           projects: sql
             .run(`SELECT * FROM projects WHERE account = ? ORDER BY nth`, id)
             .map((one) => ({

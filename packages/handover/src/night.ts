@@ -30,6 +30,7 @@ const NO_WHYS = { asking: NONE, answered: NONE, 'in hand': NONE, waiting: NONE }
 export const quiet: News = {
   users: 'visits',
   lastMessage: now - 2000,
+  messages: { month: 2026 * 12 + 11, came: 402, refused: 0 },
   came: 0,
   proven: 0,
   failed: 0,

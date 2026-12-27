@@ -95,6 +95,13 @@ export const CHANGES: readonly (readonly string[])[] = [
         FROM (SELECT value FROM json_each(vocabulary, '$.sentences') ORDER BY key)
       ))) WHERE json_type(vocabulary, '$.sentences') = 'array'`,
   ],
+  [
+    `CREATE TABLE messages (
+      month INTEGER PRIMARY KEY,
+      came INTEGER NOT NULL DEFAULT 0,
+      refused INTEGER NOT NULL DEFAULT 0
+    )`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

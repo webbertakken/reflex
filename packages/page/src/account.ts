@@ -85,7 +85,7 @@ const cameOfIn = (at: CameOf['at'], { cameOf }: Where): Html | false => {
       </div>`
 }
 
-const projectsOf = ({ projects, keys, begins }: AccountPage): Html =>
+const projectsOf = ({ projects, most, keys, begins }: AccountPage): Html =>
   projects.length === 0
     ? section(
         'begin',
@@ -106,10 +106,14 @@ const projectsOf = ({ projects, keys, begins }: AccountPage): Html =>
         'projects',
         'Projects',
         html`<ul>
-            ${projects.map(({ project, says }) =>
-              row(html`<a href="/${project}">${Sentence.name(project)}</a>`, Sentence.of(says)),
+            ${projects.map(({ project, says, follows }) =>
+              row(
+                html`<a href="/${project}">${Sentence.name(project)}</a>`,
+                html`${Sentence.of(says)}${follows && html`<br /><b>${Wording.text(follows)}</b>`}`,
+              ),
             )}
           </ul>
+          <p class="more">${Wording.text(most)}</p>
           <details class="another">
             <summary>Begin another one</summary>
             <p>Hand these words to an agent that works in the repository of the project.</p>

@@ -151,6 +151,17 @@ Since yesterday, 23:10.
     )
   })
 
+  it('says days before that a project will have told all that it may', () => {
+    const messages = { month: 2026 * 12 + 11, came: 900, refused: 0 }
+    const [near, far] = [answer('ferry', {}, { messages }), answer('tram', {})]
+    const page = pageOf({ ...near, most: 1000 }, { ...far, most: 1000 }, near)
+
+    expect(page.nearing.map(Wording.text)).toEqual([
+      'ferry told 900 of the 1,000 messages that it may in December. After those the rest is refused.',
+    ])
+    expect(PageText.of(page)).toContain('\nferry told 900 of the 1,000 messages')
+  })
+
   it('puts first what waiting costs most, whichever project it is of', () => {
     const slow = answer('ferry', { new: costing(2, 1), back: costing(1) })
     const fast = answer('tram', { asking: costing(3), back: costing(2) })

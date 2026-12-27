@@ -70,15 +70,17 @@ export const Pages = {
     const askAll = <Said>(
       reached: readonly Reached[],
       ask: (inside: ProjectInside, name: string) => Promise<Said>,
-    ): Promise<readonly { readonly name: string; readonly said: Said | null }[]> =>
+    ): Promise<
+      readonly { readonly name: string; readonly most: number; readonly said: Said | null }[]
+    > =>
       Promise.all(
-        reached.map(async ({ name, object }) => {
+        reached.map(async ({ name, object, most }) => {
           try {
-            return { name, said: await ask(project(object), name) }
+            return { name, most, said: await ask(project(object), name) }
           } catch (error) {
             const why = whyOf(error)
             note({ level: 'error', what: 'a project did not answer', project: name, why })
-            return { name, said: null }
+            return { name, most, said: null }
           }
         }),
       )
@@ -155,13 +157,10 @@ export const Pages = {
       const reached = Address.reached([
         { ...whole, projects: whole.projects.filter(({ ended }) => ended === null) },
       ])
-      const answers = await askAll(reached, (one) => one.find([]))
+      const answers = await askAll(reached, (one) => one.uses())
       const page = AccountPage.of(
         whole,
-        answers.map(({ name: whose, said }) => ({
-          project: whose,
-          lastMessage: said && { at: said.lastMessage },
-        })),
+        answers.map(({ name: whose, said }) => ({ project: whose, uses: said })),
         {
           origin: url.origin,
           reader: maker?.by === 'person' ? maker.person.number : null,
@@ -194,7 +193,7 @@ export const Pages = {
 
         const answers = await askAll(reached, (one) => one.news(since))
         const page = FirstPage.of(
-          answers.map(({ name, said }) => ({ project: name, news: said })),
+          answers.map(({ name, most, said }) => ({ project: name, most, news: said })),
           since,
           clock,
         )

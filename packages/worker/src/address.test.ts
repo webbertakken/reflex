@@ -42,11 +42,13 @@ describe('an address', () => {
   it('is what every page and text calls a project by', () => {
     const projects = [{ name: 'harbour', object: 'object-1' }]
 
-    expect(Address.reached([{ name: 'mona', ended: null, projects }])).toEqual([
-      { name: 'mona/harbour', object: 'object-1' },
+    const most = { projects: 20, messages: 7 }
+    const its = { object: 'object-1', most: 7 }
+    expect(Address.reached([{ name: 'mona', ended: null, projects, most }])).toEqual([
+      { name: 'mona/harbour', ...its },
     ])
-    expect(Address.reached([{ name: '', ended: null, projects }])).toEqual([
-      { name: 'harbour', object: 'object-1' },
+    expect(Address.reached([{ name: '', ended: null, projects, most }])).toEqual([
+      { name: 'harbour', ...its },
     ])
   })
 })

@@ -9,7 +9,12 @@ export type Address = {
 }
 
 /** A project that somebody may reach: what every page and text calls it by, and the object that keeps it. */
-export type Reached = { readonly name: string; readonly object: string }
+export type Reached = {
+  readonly name: string
+  readonly object: string
+  /** How many messages a month it takes. */
+  readonly most: number
+}
 
 const PROJECT = '(?<project>[a-z][\\da-z-]{0,39})(?:/(?<within>.+))?'
 const AT_HOME = new RegExp(`^/${PROJECT}$`)
@@ -31,7 +36,11 @@ export const Address = {
 
   /** All projects in these accounts. */
   reached: (accounts: readonly AccountSeen[]): readonly Reached[] =>
-    accounts.flatMap(({ name: account, projects }) =>
-      projects.map(({ name, object }) => ({ name: Address.nameOf(account, name), object })),
+    accounts.flatMap(({ name: account, projects, most }) =>
+      projects.map(({ name, object }) => ({
+        name: Address.nameOf(account, name),
+        object,
+        most: most.messages,
+      })),
     ),
 } as const

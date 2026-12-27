@@ -44,12 +44,12 @@ export class Project extends DurableObject<Env> {
     return this.#ledger.publish(text, Date.now())
   }
 
-  async take(text: string) {
+  async take(text: string, most: number) {
     const kept = this.#ledger.kept()
     if (kept === null) return null
 
-    const outcome = kept.take(text, Date.now())
-    if ('refused' in outcome) return outcome
+    const outcome = kept.take(text, Date.now(), most)
+    if (!('counted' in outcome)) return outcome
 
     if (outcome.toForget) await this.#wakeToForget()
     if (outcome.toTell) this.ctx.waitUntil(this.#tell())
@@ -64,6 +64,11 @@ export class Project extends DurableObject<Env> {
     kept.keepMap(version, file, blocks, Date.now())
     await this.#wakeToForget()
     return { kept: true } as const
+  }
+
+  /** What it uses of what it may. */
+  uses() {
+    return this.#ledger.kept()?.uses(Date.now()) ?? null
   }
 
   logs(asked: LogQuestion) {

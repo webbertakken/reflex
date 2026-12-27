@@ -4,6 +4,7 @@ import { Accounts, type Refused, type ProjectSeen } from './accounts.ts'
 
 const now = Date.parse('2026-12-26T10:00:00Z')
 const DAY = 86_400_000
+const most = { projects: 20, messages: 1_000_000 }
 const mona = { number: 583231, name: 'Mona' }
 const hubot = { number: 480938, name: 'hubot' }
 
@@ -26,10 +27,10 @@ describe('an account', () => {
     const accounts = opened()
 
     expect(accounts.seenBy(mona.number)).toEqual([
-      { name: 'mona', ended: null, projects: [harbourOf('object-1')] },
+      { name: 'mona', ended: null, projects: [harbourOf('object-1')], most },
     ])
     expect(accounts.seenBy(hubot.number)).toEqual([
-      { name: 'hubot', ended: null, projects: [harbourOf('object-2')] },
+      { name: 'hubot', ended: null, projects: [harbourOf('object-2')], most },
     ])
     expect(accounts.seenBy(7)).toEqual([])
   })
@@ -161,7 +162,7 @@ describe('the keys of an account', () => {
     accounts.keepKey('mona', 'makers', 'm', now)
     accounts.keepKey('mona', 'sites', 's', now)
 
-    const account = { name: 'mona', ended: null, projects: [harbourOf('object-1')] }
+    const account = { name: 'mona', ended: null, projects: [harbourOf('object-1')], most }
     expect(accounts.openedBy('m', now)).toEqual({ by: 'makers', account })
     expect(accounts.openedBy('s', now)).toEqual({ by: 'sites', account })
     expect(accounts.openedBy('x', now)).toBeNull()
@@ -283,7 +284,9 @@ describe('the end of a project', () => {
     const accounts = opened()
     accounts.end('mona', 'harbour', now)
 
-    expect(accounts.seenBy(mona.number)).toEqual([{ name: 'mona', ended: null, projects: [] }])
+    expect(accounts.seenBy(mona.number)).toEqual([
+      { name: 'mona', ended: null, projects: [], most },
+    ])
     expect(accounts.takes('mona', 'harbour')).toBeNull()
     expect(accounts.heard('object-1')).toBeNull()
     expect(accounts.whole('mona', now).projects).toEqual([
@@ -327,7 +330,7 @@ describe('the end of an account', () => {
     accounts.end('mona', null, now)
     accounts.end('mona', null, now + DAY)
 
-    expect(accounts.seenBy(mona.number)).toEqual([{ name: 'mona', ended: now, projects: [] }])
+    expect(accounts.seenBy(mona.number)).toEqual([{ name: 'mona', ended: now, projects: [], most }])
     expect(accounts.openedBy('m', now)).toBeNull()
     expect(accounts.takes('mona', 'harbour')).toBeNull()
     expect(accounts.heard('object-1')).toBeNull()
@@ -341,7 +344,7 @@ describe('the end of an account', () => {
     accounts.takeBack('mona', null)
 
     expect(accounts.seenBy(mona.number)).toEqual([
-      { name: 'mona', ended: null, projects: [harbourOf('object-1')] },
+      { name: 'mona', ended: null, projects: [harbourOf('object-1')], most },
     ])
   })
 

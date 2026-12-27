@@ -6,6 +6,7 @@ import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
+import { MessagesTaken } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
 import { News, type FoundHere, type ProblemWhole, type ProjectWhole } from './news.ts'
 import { Problems } from './problems.ts'
@@ -25,7 +26,20 @@ const HOUR = 3_600_000
 /** For how long an error is kept, and a log line: docs/specs/002-project-scope/scope.md. */
 const KEPT_FOR = 30 * 24 * HOUR
 
-type Setting = { readonly atHome: boolean }
+/** For how many versions a hosted Reflex keeps the source maps: docs/specs/014-accounts/accounts.md. */
+const MOST_VERSIONS_WITH_MAPS = 20
+
+type Setting = {
+  readonly atHome: boolean
+  /** What picks the messages that are counted for many: a number of at least 0 and less than 1. */
+  readonly chance?: () => number
+}
+
+/** That a month had all messages that it may. */
+export type TooMany = { readonly tooMany: true }
+
+/** What a project uses of what it may. */
+export type Uses = { readonly lastMessage: number | null; readonly messages: MessagesTaken }
 
 export type Counted = {
   readonly counted: true
@@ -38,7 +52,13 @@ export type Counted = {
 }
 
 /** What is kept of a project with this vocabulary, since the moment at which that began. */
-const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: number) => {
+const keptOf = (
+  sql: Sql,
+  { atHome, chance = Math.random }: Setting,
+  vocabulary: Vocabulary,
+  began: number,
+) => {
+  const messages = MessagesTaken.in(sql, chance)
   const [versions, runs, events] = [
     Versions.in(sql),
     Runs.in(sql),
@@ -50,7 +70,7 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
     Users.in(sql, began),
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
-  const [logs, news] = [Logs.in(sql), News.in(sql, vocabulary, users)]
+  const [logs, news] = [Logs.in(sql), News.in(sql, vocabulary, users, messages)]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
@@ -89,20 +109,36 @@ const keptOf = (sql: Sql, { atHome }: Setting, vocabulary: Vocabulary, began: nu
   return {
     vocabulary,
 
-    /** Adds a message to the counts, or says why it is refused. */
-    take: (text: string, now: number): Counted | Refused => {
+    /** Adds a message to the counts, of which at most so many a month, or says why it is refused. */
+    take: (text: string, now: number, most = Infinity): Counted | Refused | TooMany => {
+      if (messages.of(now).came >= most) {
+        messages.add('refused', now)
+        return { tooMany: true }
+      }
       const reading = read(text, new Date(now))
       if ('refused' in reading) return reading
 
       const told = reading.read
-      const counted = sql.whole(() => count(told, now))
+      const counted = sql.whole(() => {
+        messages.add('came', now)
+        return count(told, now)
+      })
       const toForget = told.errors.length > 0 || told.logs.length > 0
       return { counted: true, toForget, ...counted }
     },
 
     /** Keeps what tells where the packed code of a site came from. It has to be forgotten one day. */
     keepMap: (version: string, file: string, blocks: readonly Block[], now: number): void =>
-      sql.whole(() => spots.keep(version, file, blocks, now)),
+      sql.whole(() => {
+        const isNew = !spots.hasMapsOf(version)
+        spots.keep(version, file, blocks, now)
+        if (isNew && !atHome) spots.keepVersions(MOST_VERSIONS_WITH_MAPS)
+      }),
+
+    uses: (now: number): Uses => ({
+      lastMessage: runs.lastMessage(),
+      messages: messages.of(now),
+    }),
 
     /** Forgets all that was kept for 30 days, and says when the next has to go, if anything has. */
     sweep: (now: number): number | null => {

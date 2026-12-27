@@ -1,6 +1,6 @@
 import type { AccountWhole } from '@reflex/accounts'
 import { describe, expect, it } from 'vitest'
-import { AccountPage, type LastTold } from './account-page.ts'
+import { AccountPage, type UsesOf } from './account-page.ts'
 import { clock, now } from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
@@ -19,7 +19,13 @@ const empty: AccountWhole = {
   listener: null,
 }
 
-const pageOf = (whole: Partial<AccountWhole> = {}, told: readonly LastTold[] = []) =>
+/** What a project uses that told so many messages, the last one at this moment. */
+const using = (project: string, lastMessage: number | null, came = 402): UsesOf => ({
+  project,
+  uses: { lastMessage, messages: { month: 2026 * 12 + 11, came, refused: 0 } },
+})
+
+const pageOf = (whole: Partial<AccountWhole> = {}, told: readonly UsesOf[] = []) =>
   AccountPage.of({ ...empty, ...whole }, told, {
     origin: 'https://reflex.example',
     reader: mona.number,
@@ -72,19 +78,23 @@ Nobody: Nobody hears of a new task, so it waits until an agent looks.
         listener: 'https://relay.example/',
       },
       [
-        { project: 'mona/harbour', lastMessage: { at: now - 120_000 } },
-        { project: 'mona/tram', lastMessage: { at: null } },
-        { project: 'mona/ferry', lastMessage: null },
+        using('mona/harbour', now - 120_000, 850_000),
+        using('mona/buoy', now - 180_000),
+        using('mona/tram', null, 0),
+        { project: 'mona/ferry', uses: null },
       ],
     )
 
-    expect(PageText.ofAccount(page)).toBe(`# Three projects in mona.
+    expect(PageText.ofAccount(page)).toBe(`# Four projects in mona.
 
 Two people in it. The last message came 2 minutes ago.
 
-- mona/harbour: The last message came 2 minutes ago.
+- mona/harbour: The last message came 2 minutes ago. About 850,000 messages in December. That is most of what it may tell. After that the rest is refused.
+- mona/buoy: The last message came 3 minutes ago. 402 messages in December.
 - mona/tram: No message came yet.
 - mona/ferry: mona/ferry did not answer, so it may have more.
+
+It may have 20 projects, and each may tell 1,000,000 messages a month.
 
 ## To begin a project
 
@@ -109,7 +119,7 @@ https://relay.example/: It hears of each new task at once.
   })
 
   it('says so when none of its projects ever told anything', () => {
-    const page = pageOf({}, [{ project: 'mona/harbour', lastMessage: { at: null } }])
+    const page = pageOf({}, [using('mona/harbour', null, 0)])
 
     expect(Wording.text(page.says)).toBe('One project in mona.')
     expect(Wording.text(page.below)).toBe('One person in it. No message came yet.')

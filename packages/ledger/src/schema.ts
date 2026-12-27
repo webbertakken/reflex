@@ -69,6 +69,12 @@ const TABLES = [
     PRIMARY KEY (month, counted, way)
   ) WITHOUT ROWID`,
 
+  `CREATE TABLE messages (
+    month INTEGER PRIMARY KEY,
+    came INTEGER NOT NULL DEFAULT 0, -- and were taken
+    refused INTEGER NOT NULL DEFAULT 0 -- for the month had enough of them
+  )`,
+
   `CREATE TABLE problems (
     number INTEGER PRIMARY KEY,
     place TEXT NOT NULL,

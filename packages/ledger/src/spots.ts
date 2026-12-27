@@ -51,6 +51,18 @@ export const Spots = {
           file,
         ).length > 0,
 
+      hasMapsOf: (version: string): boolean =>
+        sql.run(`SELECT 1 FROM maps WHERE version = ? LIMIT 1`, version).length > 0,
+
+      /** Keeps those of so many versions, and lets go of the ones that were handed over before them. */
+      keepVersions: (most: number): void => {
+        sql.run(
+          `DELETE FROM maps WHERE version IN
+            (SELECT version FROM maps GROUP BY version ORDER BY max(put) DESC LIMIT -1 OFFSET ?)`,
+          most,
+        )
+      },
+
       /** Keeps what the makers hand over of a packed file, in the place of what was there. */
       keep: (version: string, file: string, blocks: readonly Block[], now: number): void => {
         sql.run(`DELETE FROM maps WHERE version = ? AND file = ?`, version, file)

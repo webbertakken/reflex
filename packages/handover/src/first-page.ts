@@ -2,6 +2,7 @@ import { Day } from '@reflex/counting'
 import type { News } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
+import { MessagesOfMonth } from './messages-of-month.ts'
 import { Parts, type Part, type Told } from './parts.ts'
 import { Times } from './times.ts'
 import { Usage } from './usage.ts'
@@ -11,7 +12,12 @@ import type { Wording } from './wording.ts'
 const MOST = { Decide: 4, Check: 2, Look: 4 } as const
 
 /** What a project answered, or null when it did not. */
-export type Answer = { readonly project: string; readonly news: News | null }
+export type Answer = {
+  readonly project: string
+  /** How many messages it may tell in a month. */
+  readonly most?: number
+  readonly news: News | null
+}
 
 export type FirstPage = {
   readonly headline: Wording
@@ -22,6 +28,8 @@ export type FirstPage = {
   readonly now: number
   /** One for each project that did not answer. */
   readonly silent: readonly Wording[]
+  /** One for each project that told nearly all messages that it may in this month. */
+  readonly nearing: readonly Wording[]
   /** Only those that have something in them. */
   readonly parts: readonly Part[]
   /** The last whole month, such as November. */
@@ -31,7 +39,7 @@ export type FirstPage = {
   readonly usage: readonly Usage[]
 }
 
-const isTold = (answer: Answer): answer is Told => answer.news !== null
+const isTold = (answer: Answer): answer is Answer & Told => answer.news !== null
 
 /** The handover: what needs a person, and what went on while they were away. */
 export const FirstPage = {
@@ -66,6 +74,11 @@ export const FirstPage = {
       silent: answers
         .filter((answer) => !isTold(answer))
         .map(({ project }) => Handover.silent(project)),
+      nearing: told
+        .map(({ project, most = Infinity, news }) =>
+          MessagesOfMonth.nearing(project, news.messages, most, clock),
+        )
+        .filter((one) => one !== null),
       parts,
       month: Times.name({ month: lastMonth }, clock.now),
       monthAt: Day.monthToText(lastMonth),

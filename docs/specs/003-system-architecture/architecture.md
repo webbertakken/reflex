@@ -56,6 +56,7 @@
 | events, by who did them  | event and day                          | for good                              |
 | visitors                 | word and day                           | for good                              |
 | tallies                  | way in and month                       | for good                              |
+| messages, how many       | month                                  | for good                              |
 | errors                   | problem, version and hour              | 30 days, and after that only how many |
 | what they ran on         | problem, and platform with its version | until 30 days after the last          |
 | where they arose         | problem, and line of the makers' code  | until 30 days after the last          |

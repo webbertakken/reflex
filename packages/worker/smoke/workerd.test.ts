@@ -92,7 +92,7 @@ describe('a Reflex at home', () => {
 
     const project = await Reflex.onlyOneIn(data, 'Project')
     project.exec(
-      'DROP TABLE tables; DROP TABLE seen_on; DROP TABLE spots; DROP TABLE maps; ALTER TABLE tasks DROP COLUMN told',
+      'DROP TABLE tables; DROP TABLE messages; DROP TABLE seen_on; DROP TABLE spots; DROP TABLE maps; ALTER TABLE tasks DROP COLUMN told',
     )
     project.close()
 
@@ -103,7 +103,7 @@ describe('a Reflex at home', () => {
       200,
       expect.stringContaining('The last message came just now.'),
     ])
-    expect(newer.said()).toContain('tables of a project went from number 2 to 8')
+    expect(newer.said()).toContain('tables of a project went from number 2 to 9')
 
     project.open()
     project.exec('UPDATE tables SET number = 99')
