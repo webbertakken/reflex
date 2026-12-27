@@ -27,7 +27,8 @@ const tram = ({ site = {}, ...world }: { site?: Partial<Site> } & Partial<Around
   const reflex = { answers: (): Response => new Response(null, { status: 204 }) }
   const sent: Request[] = []
   const logged: Noted[] = []
-  let cookie: string | null = null
+  const jar = new Map<string, string>()
+  const cookies = () => [...jar].map((one) => one.join('=')).join('; ')
 
   const address = SmallAddress.of(
     { reflex: 'https://reflex.example/tram', key: 'a site', ...site },
@@ -57,15 +58,18 @@ const tram = ({ site = {}, ...world }: { site?: Partial<Site> } & Partial<Around
         method,
         headers: {
           ...(fetchedFrom !== null && { 'sec-fetch-site': fetchedFrom }),
-          ...(cookie !== null && { cookie }),
+          ...(jar.size > 0 && { cookie: cookies() }),
           ...headers,
         },
         ...(told !== undefined && { body: typeof told === 'string' ? told : JSON.stringify(told) }),
       }),
       from,
     )
-    const set = answer.headers.get('set-cookie')
-    if (set !== null) cookie = set.includes('Max-Age=0') ? null : (set.split('; ')[0] ?? null)
+    for (const set of answer.headers.getSetCookie()) {
+      const [, name = '', value = ''] = /^([^=]+)=([^;]*)/.exec(set) ?? []
+      if (set.includes('; Max-Age=0;')) jar.delete(name)
+      else jar.set(name, value)
+    }
     return answer
   }
 
@@ -80,7 +84,7 @@ const tram = ({ site = {}, ...world }: { site?: Partial<Site> } & Partial<Around
       return [answer.status, await answer.text()]
     },
     passedOn: () => Promise.all(sent.map((request): Promise<unknown> => request.json())),
-    cookie: () => cookie,
+    cookies,
   }
 }
 
@@ -141,7 +145,7 @@ describe('what a page tells', () => {
 
 describe('a visit', () => {
   it('passes on the words, by the clock of the site, and leaves the dates in the browser', async () => {
-    const { ask, clock, passedOn, cookie } = tram()
+    const { ask, clock, passedOn, cookies } = tram()
     await ask({ told: visit })
     clock.now += DAY
     await ask({ told: visit })
@@ -151,7 +155,7 @@ describe('a visit', () => {
       { ...passed, visitor: { day: '2026-12-26', tells: ['Day.New', 'Week.New', 'Month.New'] } },
       { ...passed, visitor: { day: '2026-12-27', tells: ['Day.Returning'] } },
     ])
-    expect(cookie()).toBe('reflex=last=2026-12-27&first=2026-12&since=2026-12')
+    expect(cookies()).toBe('reflex=last=2026-12-27&first=2026-12&since=2026-12')
   })
 
   it('leaves a cookie for the small address alone, wherever that is', async () => {
@@ -164,26 +168,26 @@ describe('a visit', () => {
   it.each(['pipeline', 'agent', 'test'])(
     'of a %s is no visitor, and sets no cookie',
     async (by) => {
-      const { ask, passedOn, cookie } = tram()
+      const { ask, passedOn, cookies } = tram()
       await ask({ told: { ...visit, by } })
 
       expect(await passedOn()).toEqual([{ place: 'browser', version: '4.8.1', by, runs: 1 }])
-      expect(cookie()).toBeNull()
+      expect(cookies()).toBe('')
     },
   )
 
   it('is told again when Reflex did not take it the first time', async () => {
-    const { ask, reflex, passedOn, cookie } = tram()
+    const { ask, reflex, passedOn, cookies } = tram()
     const { answers } = reflex
     reflex.answers = () => new Response(null, { status: 503 })
     await ask({ told: visit })
-    expect(cookie()).toBeNull()
+    expect(cookies()).toBe('')
 
     reflex.answers = answers
     await ask({ told: visit })
     const [first, second] = await passedOn()
     expect(second).toEqual(first)
-    expect(cookie()).not.toBeNull()
+    expect(cookies()).not.toBe('')
   })
 })
 
@@ -193,10 +197,10 @@ describe('a robot', () => {
     'Mozilla/5.0 (compatible; Yahoo! Slurp Spider)',
     'some crawler',
   ])('that says so counts for nothing: %s', async (name) => {
-    const { said, sent, cookie } = tram()
+    const { said, sent, cookies } = tram()
 
     expect(await said({ told: visit, headers: { 'user-agent': name } })).toEqual([204, ''])
-    expect([sent, cookie()]).toEqual([[], null])
+    expect([sent, cookies()]).toEqual([[], ''])
   })
 
   it('is not taken for a phone named Cubot', async () => {
@@ -209,7 +213,7 @@ describe('a robot', () => {
 
 describe('the switch', () => {
   it('is on until somebody turns it off, and then nothing is passed on', async () => {
-    const { ask, said, sent, cookie } = tram()
+    const { ask, said, sent, cookies } = tram()
     await ask({ told: visit })
     expect(await said({ method: 'GET' })).toEqual([200, 'on'])
 
@@ -218,8 +222,8 @@ describe('the switch', () => {
     const answer = await ask({ told: visit })
 
     expect([answer.status, sent.length]).toEqual([204, 1])
-    expect(cookie()).toBe('reflex=off')
-    expect(answer.headers.get('set-cookie')).toContain('reflex=off; Max-Age=34560000')
+    expect(cookies()).toBe('reflex-off=yes')
+    expect(answer.headers.get('set-cookie')).toContain('reflex-off=yes; Max-Age=34560000')
   })
 
   it('is asked anew each time, so no answer is kept', async () => {
@@ -229,21 +233,21 @@ describe('the switch', () => {
   })
 
   it('makes a visitor new when it is turned on again', async () => {
-    const { ask, said, cookie } = tram()
+    const { ask, said, cookies } = tram()
     await ask({ method: 'PUT', told: 'off' })
     await ask({ method: 'PUT', told: 'on' })
 
-    expect(cookie()).toBeNull()
+    expect(cookies()).toBe('')
     expect(await said({ method: 'GET' })).toEqual([200, 'on'])
   })
 
   it('leaves the dates alone when it was on already', async () => {
-    const { ask, cookie } = tram()
+    const { ask, cookies } = tram()
     await ask({ told: visit })
-    const dates = cookie()
+    const dates = cookies()
     await ask({ method: 'PUT', told: 'on' })
 
-    expect(cookie()).toBe(dates)
+    expect(cookies()).toBe(dates)
   })
 
   it('knows no third way', async () => {

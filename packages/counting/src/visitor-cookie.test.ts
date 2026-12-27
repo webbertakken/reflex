@@ -5,34 +5,40 @@ const cookie = VisitorCookie.at('/reflex')
 
 const at = (date: string) => new Date(`${date}T12:00:00Z`)
 
-/** What a browser sends back of a cookie that it was given. */
-const sent = (setCookie: string) => setCookie.split('; ')[0] ?? ''
+const isGone = (setCookie: string) => setCookie.includes('; Max-Age=0;')
 
-const attributes = (setCookie: string) => setCookie.split('; ').slice(1)
+/** What a browser sends back of the cookies that it was given. */
+const sent = (setCookies: readonly string[]) =>
+  setCookies
+    .filter((one) => !isGone(one))
+    .map((one) => one.split('; ')[0])
+    .join('; ')
+
+const attributes = (setCookie = '') => setCookie.split('; ').slice(1)
 
 describe('a visit', () => {
   it('is new without a cookie, and leaves three dates that anybody can read', () => {
-    const { tells, setCookie } = cookie.visit(null, at('2026-10-07'))
+    const { tells, setCookies } = cookie.visit(null, at('2026-10-07'))
 
     expect(tells).toEqual(['Day.New', 'Week.New', 'Month.New'])
-    expect(sent(setCookie)).toBe('reflex=last=2026-10-07&first=2026-10&since=2026-10')
+    expect(sent(setCookies)).toBe('reflex=last=2026-10-07&first=2026-10&since=2026-10')
   })
 
   it('goes by the dates that the browser sends back', () => {
     const first = cookie.visit(null, at('2026-10-07'))
-    const second = cookie.visit(sent(first.setCookie), at('2026-11-08'))
-    const third = cookie.visit(sent(second.setCookie), at('2026-12-09'))
+    const second = cookie.visit(sent(first.setCookies), at('2026-11-08'))
+    const third = cookie.visit(sent(second.setCookies), at('2026-12-09'))
 
     expect(second.tells).toContain('Month.Returning')
     expect(third.tells).toContain('ThreeMonthsInARow')
-    expect(sent(third.setCookie)).toBe('reflex=last=2026-12-09&first=2026-10&since=2026-10')
+    expect(sent(third.setCookies)).toBe('reflex=last=2026-12-09&first=2026-10&since=2026-10')
   })
 
   // visitors.md, "Who turns the dates into words"
   it('keeps the dates from every script and every other address, for 400 days from this visit', () => {
-    const { setCookie } = cookie.visit(null, at('2026-10-07'))
+    const { setCookies } = cookie.visit(null, at('2026-10-07'))
 
-    expect(attributes(setCookie)).toEqual([
+    expect(attributes(setCookies[0])).toEqual([
       'Max-Age=34560000',
       'Path=/reflex',
       'HttpOnly',
@@ -42,9 +48,9 @@ describe('a visit', () => {
   })
 
   it('knows a visitor whose first visit was on the first day of a month', () => {
-    const { setCookie } = cookie.visit(null, at('2026-10-01'))
+    const { setCookies } = cookie.visit(null, at('2026-10-01'))
 
-    expect(cookie.visit(sent(setCookie), at('2026-10-02')).tells).toEqual(['Day.Returning'])
+    expect(cookie.visit(sent(setCookies), at('2026-10-02')).tells).toEqual(['Day.Returning'])
   })
 
   it('finds its own among the other cookies of the site', () => {
@@ -57,7 +63,7 @@ describe('a visit', () => {
   it('always reads what the first version wrote', () => {
     const written = 'reflex=last=2026-12-26&first=2026-10&since=2026-11'
 
-    const { tells, setCookie } = cookie.visit(written, at('2027-01-02'))
+    const { tells, setCookies } = cookie.visit(written, at('2027-01-02'))
 
     expect(tells).toEqual([
       'Day.Regained',
@@ -66,7 +72,7 @@ describe('a visit', () => {
       'ThreeMonthsInARow',
       'After3Months',
     ])
-    expect(sent(setCookie)).toBe('reflex=last=2027-01-02&first=2026-10&since=2026-11')
+    expect(sent(setCookies)).toBe('reflex=last=2027-01-02&first=2026-10&since=2026-11')
   })
 
   it.each([
@@ -87,27 +93,39 @@ describe('a visit', () => {
 
 describe('the switch', () => {
   it('takes the dates away and leaves "off"', () => {
-    expect(sent(cookie.off)).toBe('reflex=off')
+    expect(sent(cookie.off)).toBe('reflex-off=yes')
+    expect(cookie.off.filter(isGone)).toEqual([expect.stringMatching(/^reflex=;.* Path=\/reflex;/)])
     expect(cookie.isOff(sent(cookie.off))).toBe(true)
   })
 
   it('tells nothing while it is off, and stays off for 400 days from every visit', () => {
     expect(cookie.visit(sent(cookie.off), at('2026-10-07'))).toEqual({
       tells: [],
-      setCookie: cookie.off,
+      setCookies: cookie.off,
     })
-    expect(attributes(cookie.off)).toContain('Max-Age=34560000')
+    expect(attributes(cookie.off.at(-1))).toContain('Max-Age=34560000')
   })
 
-  it('is on for a browser with dates, without a cookie, or with one that cannot be read', () => {
-    const { setCookie } = cookie.visit(null, at('2026-10-07'))
+  it('stays off when a late answer to a visit brings the dates back, and takes those away', () => {
+    const { setCookies } = cookie.visit(null, at('2026-10-07'))
+    const both = sent([...cookie.off, ...setCookies])
 
-    expect([sent(setCookie), null, 'reflex=hello'].map(cookie.isOff)).toEqual([false, false, false])
+    expect(both).toContain('reflex=last=2026-10-07')
+    expect(cookie.isOff(both)).toBe(true)
+    expect(cookie.visit(both, at('2026-10-08'))).toEqual({ tells: [], setCookies: cookie.off })
   })
 
-  it('switched on again, takes the cookie away', () => {
-    expect(sent(cookie.on)).toBe('reflex=')
-    expect(attributes(cookie.on)).toContain('Max-Age=0')
-    expect(attributes(cookie.on)).toContain('Path=/reflex')
+  it('is on for a browser with dates, without a cookie, or with one that is not its own', () => {
+    const { setCookies } = cookie.visit(null, at('2026-10-07'))
+    const others = [null, 'reflex=hello', 'reflex-off=yesterday', 'not-reflex-off=yes']
+
+    for (const one of [sent(setCookies), ...others]) expect(cookie.isOff(one)).toBe(false)
+    expect(cookie.isOff('theme=dark; reflex-off=yes; tint=red')).toBe(true)
+  })
+
+  it('switched on again, takes all of it away', () => {
+    expect(cookie.on.filter(isGone)).toHaveLength(2)
+    expect(cookie.on.map((one) => one.split('; ')[0])).toEqual(['reflex=', 'reflex-off='])
+    for (const one of cookie.on) expect(attributes(one)).toContain('Path=/reflex')
   })
 })

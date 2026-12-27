@@ -4,12 +4,10 @@ import { Visitor, type Memory, type VisitorWord } from './visitor.ts'
 /** 400 days: Chrome keeps no cookie for longer. */
 const LASTS = 400 * 86_400
 
-const OFF = 'off'
-
 export type CookieVisit = {
   readonly tells: readonly VisitorWord[]
-  /** The value of the `Set-Cookie` header to answer with. */
-  readonly setCookie: string
+  /** The value of each `Set-Cookie` header to answer with. */
+  readonly setCookies: readonly string[]
 }
 
 const written = ({ last, first, since }: Memory): string =>
@@ -28,40 +26,46 @@ const read = (text: string | undefined): Memory | null => {
 }
 
 /** What the cookie named `reflex` holds, among all that a request brings along. */
-const valueIn = (cookies: string | null): string | undefined =>
+const datesIn = (cookies: string | null): string | undefined =>
   cookies?.match(/(?:^|;) ?reflex=([^;]*)/)?.[1]
+
+/** Whether this browser is switched off, so that nothing at all may be passed on. */
+const isOff = (cookies: string | null): boolean =>
+  /(?:^|;) ?reflex-off=yes(?:;|$)/.test(cookies ?? '')
 
 /**
  * The three dates of a visitor, in a cookie that the site's own server sets. The dates never come
- * out of here: whoever calls it gets the words to pass on, and a cookie to answer with.
+ * out of here: whoever calls it gets the words to pass on, and cookies to answer with.
+ *
+ * The switch has a cookie of its own. A browser takes the cookies of an answer also when its page
+ * gave that up, so a late answer to a visit would else write its dates over "off".
  */
 export const VisitorCookie = {
-  /** For the one address of the site that the cookie is sent to, such as `/reflex`. */
+  /** For the one address of the site that the cookies are sent to, such as `/reflex`. */
   at: (address: string) => {
-    const setCookie = (value: string, lasts = LASTS): string =>
-      `reflex=${value}; Max-Age=${lasts}; Path=${address}; HttpOnly; Secure; SameSite=Strict`
+    const setCookie = (name: string, value: string, lasts = LASTS): string =>
+      `${name}=${value}; Max-Age=${lasts}; Path=${address}; HttpOnly; Secure; SameSite=Strict`
 
-    const off = setCookie(OFF)
-
-    /** Whether this browser is switched off, so that nothing at all may be passed on. */
-    const isOff = (cookies: string | null): boolean => valueIn(cookies) === OFF
+    // A server that passes on one cookie of an answer alone keeps the last, so the switch stands there.
+    const noDates = setCookie('reflex', '', 0)
+    const off = [noDates, setCookie('reflex-off', 'yes')]
 
     return {
       isOff,
 
       /** What a visit tells, by the cookies of its request; nothing when it is switched off. */
       visit: (cookies: string | null, now: Date): CookieVisit => {
-        if (isOff(cookies)) return { tells: [], setCookie: off }
+        if (isOff(cookies)) return { tells: [], setCookies: off }
 
-        const { tells, remembers } = Visitor.visit(read(valueIn(cookies)), Day.of(now))
-        return { tells, setCookie: setCookie(written(remembers)) }
+        const { tells, remembers } = Visitor.visit(read(datesIn(cookies)), Day.of(now))
+        return { tells, setCookies: [setCookie('reflex', written(remembers))] }
       },
 
-      /** The `Set-Cookie` that switches a browser off, and takes its dates away. */
+      /** What switches a browser off, and takes its dates away. */
       off,
 
-      /** The one that switches it on again: its next visit is its first. */
-      on: setCookie('', 0),
+      /** What switches it on again: its next visit is its first. */
+      on: [noDates, setCookie('reflex-off', '', 0)],
     }
   },
 } as const

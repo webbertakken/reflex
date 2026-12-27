@@ -6,6 +6,9 @@ export { SiteVocabulary, type SaidOfSite }
 
 const KEY = 'reflex'
 
+/** So long it waits for an answer, in milliseconds. */
+const PATIENCE = 10_000
+
 /** What this tab remembers, or null in a browser that lets no page remember anything. */
 const tabHere = (): Tab | null => {
   try {
@@ -66,9 +69,16 @@ export const tellReflex = <const Words extends SiteVocabulary>({
   version,
   path = '/reflex',
 }: ToldBySite<Words>) => {
+  /** Visits are told one after the other, so an answer that never comes would hold all the others. */
+  const ask = (init: RequestInit = {}): Promise<Response> => {
+    const patience = new AbortController()
+    setTimeout(() => patience.abort(), PATIENCE)
+    return fetch(path, { ...init, signal: patience.signal })
+  }
+
   /** One that is lost stays lost. The browser itself writes down which request failed. */
   const send = async (body: string): Promise<void> => {
-    await fetch(path, { method: 'POST', body, keepalive: true }).catch(() => null)
+    await ask({ method: 'POST', body, keepalive: true }).catch(() => null)
   }
 
   const start = () =>
@@ -116,7 +126,7 @@ export const tellReflex = <const Words extends SiteVocabulary>({
   })
 
   const isOn = async (): Promise<boolean> => {
-    const answer = await fetch(path)
+    const answer = await ask()
     if (!answer.ok) throw new Error(`${path} answered ${answer.status}`)
     const said = await answer.text()
     // A site may show a page of its own, with status 200, for an address that it does not know.
@@ -125,8 +135,8 @@ export const tellReflex = <const Words extends SiteVocabulary>({
   }
 
   /** A browser that keeps no cookie forgets the switch, so it is asked how that stands now. */
-  const turnNow = async (to: 'on' | 'off'): Promise<boolean> => {
-    const { ok } = await fetch(path, { method: 'PUT', body: to })
+  const turned = async (to: 'on' | 'off'): Promise<boolean> => {
+    const { ok } = await ask({ method: 'PUT', body: to })
     return ok && (await isOn()) === (to === 'on')
   }
 
@@ -143,8 +153,7 @@ export const tellReflex = <const Words extends SiteVocabulary>({
      */
     isOn,
 
-    /** The switch. It says whether that was done, and waits for a visit whose answer is under way. */
-    turn: async (to: 'on' | 'off'): Promise<boolean> =>
-      inTurn(() => turnNow(to)).catch(() => false),
+    /** The switch. It says whether that was done. */
+    turn: (to: 'on' | 'off'): Promise<boolean> => turned(to).catch(() => false),
   }
 }

@@ -50,6 +50,13 @@ const say = (status: number, words = '', headers: Record<string, string> = {}): 
     },
   })
 
+/** There is nothing to say, but for what the browser is to keep. */
+const keep = (setCookies: readonly string[]): Response => {
+  const answer = say(204)
+  for (const one of setCookies) answer.headers.append('set-cookie', one)
+  return answer
+}
+
 /** Whether the page of another site asks. A browser too old to say so still tells its own host. */
 const isFromElsewhere = ({ headers, url }: Request): boolean => {
   const from = headers.get('sec-fetch-site')
@@ -112,7 +119,7 @@ export const SmallAddress = {
       if ('refused' in reading) return refused(400, 'what a page told was refused', reading.refused)
 
       const cookies = request.headers.get('cookie')
-      if (cookie.isOff(cookies)) return say(204, '', { 'set-cookie': cookie.off })
+      if (cookie.isOff(cookies)) return keep(cookie.off)
       if (isRobot(request)) return say(204)
 
       const { visitor, ...told } = reading.read
@@ -125,17 +132,17 @@ export const SmallAddress = {
         ...told,
         ...(visit && { visitor: { day: Day.toText(Day.of(at)), tells: visit.tells } }),
       })
-      return instead ?? say(204, '', visit ? { 'set-cookie': visit.setCookie } : {})
+      return instead ?? keep(visit?.setCookies ?? [])
     }
 
     const turn = async (request: Request): Promise<Response> => {
       const to = await sentText(request, MOST_BYTES)
-      if (to === 'off') return say(204, '', { 'set-cookie': cookie.off })
+      if (to === 'off') return keep(cookie.off)
       if (to !== 'on') return refused(400, 'the switch was refused', 'it has to be on or off')
 
       // Who is counted already keeps the dates.
       const isOff = cookie.isOff(request.headers.get('cookie'))
-      return say(204, '', isOff ? { 'set-cookie': cookie.on } : {})
+      return keep(isOff ? cookie.on : [])
     }
 
     const answer = (request: Request, from: string): Response | Promise<Response> => {
