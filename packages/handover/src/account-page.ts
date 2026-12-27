@@ -1,7 +1,9 @@
 import type { AccountWhole, KeyKept, KeyOf } from '@reflex/accounts'
+import type { Uses } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
+import { MessagesOfMonth } from './messages-of-month.ts'
 import { say, type Wording } from './wording.ts'
 
 const STEPS =
@@ -16,11 +18,8 @@ export type CameOf = { readonly at: AccountPart } & (
   | { readonly says: Wording; readonly secret: string }
 )
 
-/** When a project told something last. Null is one that did not answer, and in it one that never told anything. */
-export type LastTold = {
-  readonly project: string
-  readonly lastMessage: { readonly at: number | null } | null
-}
+/** What a project of the account uses, or null when it did not answer. */
+export type UsesOf = { readonly project: string; readonly uses: Uses | null }
 
 export type KeyShown = {
   readonly of: KeyOf
@@ -37,7 +36,14 @@ export type AccountPage = {
   readonly account: string
   readonly says: Wording
   readonly below: Wording
-  readonly projects: readonly { readonly project: string; readonly says: Wording }[]
+  readonly projects: readonly {
+    readonly project: string
+    readonly says: Wording
+    /** That it told nearly all messages that it may, or null for as long as there is room. */
+    readonly follows: Wording | null
+  }[]
+  /** How much it may use. */
+  readonly most: Wording
   /** What somebody hands to an agent, so that a project begins to tell something. */
   readonly begins: string
   readonly keys: readonly KeyShown[]
@@ -84,18 +90,26 @@ That name is short and plain, such as harbour.
 REFLEX_URL: ${origin}
 REFLEX_KEY: the key of ${account} for agents and releases. Ask me for it once you need it, and write it in no file here.`
 
-const lastOf = (told: readonly LastTold[]): number | null => {
-  const moments = told.flatMap(({ lastMessage }) => lastMessage?.at ?? [])
+const lastOf = (told: readonly UsesOf[]): number | null => {
+  const moments = told.flatMap(({ uses }) => uses?.lastMessage ?? [])
   return moments.length === 0 ? null : Math.max(...moments)
 }
 
 /** Who reads it, by their number at GitHub, or null for a program. */
 type Reader = { readonly origin: string; readonly reader: number | null; readonly clock: Clock }
 
+const saysOf = (project: string, uses: Uses | null, clock: Clock): Wording => {
+  if (uses === null) return Handover.didNotAnswer(project)
+  const last = Handover.lastCame(uses.lastMessage, clock)
+  return uses.lastMessage === null
+    ? last
+    : say`${last} ${MessagesOfMonth.says(uses.messages, clock)}`
+}
+
 export const AccountPage = {
   of: (
-    { name: account, people, expected, keys, listener }: AccountWhole,
-    told: readonly LastTold[],
+    { name: account, people, expected, keys, listener, most }: AccountWhole,
+    told: readonly UsesOf[],
     { origin, reader, clock }: Reader,
   ): AccountPage => {
     const inIt = say`${capital(Count.ofInWords(people.length, 'person'))} in it.`
@@ -109,13 +123,12 @@ export const AccountPage = {
         told.length === 0
           ? say`An agent sets up the first one, with a key and a few words of yours.`
           : say`${inIt} ${Handover.lastCame(lastOf(told), clock)}`,
-      projects: told.map(({ project, lastMessage }) => ({
+      projects: told.map(({ project, uses }) => ({
         project,
-        says:
-          lastMessage === null
-            ? Handover.didNotAnswer(project)
-            : Handover.lastCame(lastMessage.at, clock),
+        says: saysOf(project, uses, clock),
+        follows: uses && MessagesOfMonth.follows(uses.messages, most.messages),
       })),
+      most: say`It may have ${Count.of(most.projects, 'project')}, and each may tell ${Count.of(most.messages, 'message')} a month.`,
       begins: begin(account, origin),
       keys: [keyOf('makers', keys.makers, clock), keyOf('sites', keys.sites, clock)],
       people: people.map(({ number, name, since }) => ({

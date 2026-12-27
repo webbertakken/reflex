@@ -5,6 +5,7 @@ import type { Task } from '@reflex/tasks'
 import { Events, type EventFound, type HappenedLately } from './events.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
+import type { MessagesTaken } from './messages-taken.ts'
 import { Problems } from './problems.ts'
 import { Rates, type Rate } from './rates.ts'
 import { Repairs, type Happened, type ProblemNow } from './repairs.ts'
@@ -45,6 +46,8 @@ export type News = Happened & {
   readonly whys: { readonly [state in WhyState]: WhyInState }
   /** The kinds of repair that ask whether the next may go without a person. */
   readonly trusts: readonly Asking[]
+  /** How many messages came in this month. */
+  readonly messages: MessagesTaken
   /** Who used it in the last whole month, or null when that was not seen whole. */
   readonly used: Used | null
 }
@@ -118,7 +121,12 @@ const MOST_EVENTS = 60
 const costOf = ({ rate: { errors, during } }: Candidate): number => errors / during
 
 export const News = {
-  in: (sql: Sql, vocabulary: Vocabulary, users: ReturnType<typeof Users.in>) => {
+  in: (
+    sql: Sql,
+    vocabulary: Vocabulary,
+    users: ReturnType<typeof Users.in>,
+    messages: ReturnType<typeof MessagesTaken.in>,
+  ) => {
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
@@ -208,6 +216,7 @@ export const News = {
     ): News => ({
       users: vocabulary.users,
       lastMessage: Runs.in(sql).lastMessage(),
+      messages: messages.of(now),
       ...happened(since),
       problems: {
         new: standing('new'),

@@ -104,6 +104,13 @@ const isFromElsewhere = (request: Request, url: URL): boolean => {
   return origin !== null && origin !== url.origin
 }
 
+/** Until the first of the next month, in the time of UTC. */
+const secondsLeftInMonth = (now: number): number => {
+  const today = new Date(now)
+  const next = Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1)
+  return Math.ceil((next - now) / 1000)
+}
+
 /** The page that somebody came from, with what they had asked of it. */
 const cameFrom = (request: Request, url: URL, atHome: boolean): string => {
   const from = URL.parse(request.headers.get('referer') ?? '')
@@ -178,7 +185,7 @@ export const Door = {
 
       const name = Address.nameOf(account, its)
       const goesTo = await places.recall(name, async () => accounts.takes(account, its))
-      const outcome = goesTo && (await project(goesTo.object).take(words))
+      const outcome = goesTo && (await project(goesTo.object).take(words, goesTo.most))
       if (outcome === null) {
         note({ level: 'warn', what: 'a message came for a project that is not here' })
         return noProject()
@@ -191,6 +198,12 @@ export const Door = {
           why: outcome.refused,
         })
         return say(400, outcome.refused)
+      }
+      if ('tooMany' in outcome) {
+        note({ level: 'warn', what: 'a project told more than it may in a month', project: name })
+        return say(429, 'This project told all messages that it may in this month.', {
+          'retry-after': `${secondsLeftInMonth(now())}`,
+        })
       }
       if (outcome.unmapped !== null) {
         const what = 'no source map tells where an error arose'

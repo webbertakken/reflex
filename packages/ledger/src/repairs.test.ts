@@ -31,7 +31,7 @@ const open = (sql = memory()) => {
   const visit = (version: string, now: number, errors: object[] = []) => {
     const message = { place: 'browser', version, by: 'person', runs: 1, errors }
     const outcome = kept.take(JSON.stringify(message), now)
-    if ('refused' in outcome) throw new Error(outcome.refused)
+    if (!('counted' in outcome)) throw new Error('it was not counted')
     return outcome
   }
 

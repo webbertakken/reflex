@@ -1,4 +1,4 @@
-import { AccountPage, type CameOf, type LastTold } from '@reflex/handover'
+import { AccountPage, type CameOf, type UsesOf } from '@reflex/handover'
 import { clock, now } from '@reflex/handover/night'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
@@ -7,7 +7,12 @@ import { WayInHtml } from './way-in.ts'
 
 const mona = { number: 583231, name: 'mona', since: now }
 const hubot = { number: 480938, name: 'hubot', since: now }
-const harbour = { project: 'mona/harbour', lastMessage: { at: now } }
+const month = 2026 * 12 + 11
+const usedBy = (came: number): UsesOf => ({
+  project: 'mona/harbour',
+  uses: { lastMessage: now, messages: { month, came, refused: 0 } },
+})
+const harbour = usedBy(402)
 const key = { since: now, olderUntil: null }
 
 const files = {
@@ -19,7 +24,7 @@ const files = {
 }
 
 type Told = Partial<Parameters<typeof AccountPage.of>[0]> & {
-  readonly told?: readonly LastTold[]
+  readonly told?: readonly UsesOf[]
   readonly cameOf?: CameOf
   readonly setting?: Partial<Setting>
 }
@@ -92,6 +97,13 @@ describe('the page of an account', () => {
       '/mona does=listen address= Tell nobody',
       '/mona does=listen Tell it',
     ])
+  })
+
+  it('says loudly when a project has told nearly all that it may', () => {
+    expect(drawn({ told: [usedBy(900_000)] })).toContain(
+      '<b>That is most of what it may tell. After that the rest is refused.</b>',
+    )
+    expect(drawn()).not.toContain('<b>That is')
   })
 
   it('lets nobody leave who is the last one, and has nobody to tell no more', () => {

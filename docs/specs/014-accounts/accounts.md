@@ -92,14 +92,14 @@ At home there are no accounts, and nothing on this page counts there.
 
 `/mona` is for who sets something up, so nobody has to come here to follow the work.
 
-1. **Its projects**, each with when it told something last.
+1. **Its projects**, each with when it told something last and how many messages came in this month.
+   Below them stands how much the account may use.
    An agent sets up a new one: the page has the words to hand it, with the address and without a key.
 2. **Its keys**, and making a new one.
    Without any project they come first, and the key for agents is the one thing that needs this person.
 3. **Who is in it**, and letting somebody in or out.
 4. **Who listens**.
-5. **What it uses**, of what it may.
-6. **Ending** a project, or all of it.
+5. **Ending** a project, or all of it.
 
 - It stands in the place of the first page until there is a project.
 - An agent reads it as a text with the key of the makers, and changes nothing there.
@@ -128,6 +128,9 @@ At home there are no accounts, and nothing on this page counts there.
 | messages of a project  | 1,000,000 a month |
 | source maps            | of 20 versions    |
 
+- The first thousand messages of a month are counted one by one.
+  Of more than that chance picks one in ten, and then one in a hundred, which stands for all of them.
+  So a million is right to about one in a hundred, and counting costs next to nothing.
 - Whoever comes to four fifths of the messages reads so on the first page, days before the limit is met.
 - Past it a message is refused with 429 and counted as refused, and nothing that is there goes away.
 - The maps of a 21st version take the place of the oldest ones.

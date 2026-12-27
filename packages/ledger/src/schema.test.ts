@@ -75,7 +75,7 @@ describe('the tables of an older Reflex', () => {
   it('become those of a new one', () => {
     const sql = oldestLedger()
 
-    expect(open(sql).updated()).toEqual({ from: 1, to: 8 })
+    expect(open(sql).updated()).toEqual({ from: 1, to: 9 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
     expect(open(sql).updated()).toBeNull()
   })
@@ -103,25 +103,26 @@ describe('the tables of an older Reflex', () => {
     [3, `SELECT 1`],
   ])('are told apart where they have no number: %i', (from, before) => {
     const sql = newLedger()
-    for (const table of ['tables', 'seen_on', 'spots', 'maps']) sql.run(`DROP TABLE ${table}`)
+    for (const table of ['tables', 'messages', 'seen_on', 'spots', 'maps'])
+      sql.run(`DROP TABLE ${table}`)
     sql.run(before)
 
-    expect(open(sql).updated()).toEqual({ from, to: 8 })
+    expect(open(sql).updated()).toEqual({ from, to: 9 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
   })
 
   it('get what they lack, and no more', () => {
     const sql = newLedger()
-    sql.run(`DROP TABLE seen_on`)
+    for (const table of ['messages', 'seen_on']) sql.run(`DROP TABLE ${table}`)
     sql.run(`UPDATE tables SET number = 5`)
 
-    expect(open(sql).updated()).toEqual({ from: 5, to: 8 })
+    expect(open(sql).updated()).toEqual({ from: 5, to: 9 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
   })
 
   it('give an unknown error its file when all of its errors came from there, and only then', () => {
     const sql = newLedger()
-    sql.run(`DROP TABLE problems`)
+    for (const table of ['messages', 'problems']) sql.run(`DROP TABLE ${table}`)
     sql.run(`CREATE TABLE problems (number INTEGER PRIMARY KEY, place TEXT NOT NULL, step TEXT NOT NULL,
       words TEXT NOT NULL, first INTEGER NOT NULL, only_counted INTEGER, UNIQUE (place, step, words))`)
     sql.run(`CREATE INDEX problems_by_first ON problems (place, first)`)
@@ -161,7 +162,7 @@ describe('the tables of an older Reflex', () => {
         sql.run(`INSERT INTO spots VALUES (?, '1.0.0', ?, ?, ?, 9)`, nth + 1, file, line, many)
     }
 
-    expect(open(sql).updated()).toEqual({ from: 6, to: 8 })
+    expect(open(sql).updated()).toEqual({ from: 6, to: 9 })
     expect(sql.run(`SELECT number, step, file, first FROM problems`)).toEqual(
       spots.map(([step], nth) => ({
         number: nth + 1,
@@ -187,9 +188,10 @@ describe('the tables of an older Reflex', () => {
     }
     sql.run(`UPDATE about SET vocabulary = ?`, JSON.stringify(older, null, 2))
     sql.run(`INSERT INTO tallies VALUES (9, 'projects', '', x'01'), (9, 'folders', '', x'02')`)
+    sql.run(`DROP TABLE messages`)
     sql.run(`UPDATE tables SET number = 7`)
 
-    expect(open(sql).updated()).toEqual({ from: 7, to: 8 })
+    expect(open(sql).updated()).toEqual({ from: 7, to: 9 })
     expect(
       JSON.parse(Column.text(onlyRow(sql.run(`SELECT vocabulary FROM about`)), 'vocabulary')),
     ).toEqual({
@@ -220,7 +222,7 @@ describe('the tables of an older Reflex', () => {
 
     expect(() => open(failing)).toThrow('disk full')
     expect(shapeOf(sql)).toEqual(before)
-    expect(open(sql).updated()).toEqual({ from: 1, to: 8 })
+    expect(open(sql).updated()).toEqual({ from: 1, to: 9 })
   })
 })
 
@@ -237,11 +239,11 @@ describe('the tables of this Reflex', () => {
 describe('the tables of a newer Reflex', () => {
   it('are refused, and left as they are', () => {
     const sql = newLedger()
-    sql.run(`UPDATE tables SET number = 9`)
+    sql.run(`UPDATE tables SET number = 10`)
 
     expect(() => open(sql)).toThrow(
-      'these tables are number 9, of a newer Reflex: this one knows none above 8',
+      'these tables are number 10, of a newer Reflex: this one knows none above 9',
     )
-    expect(sql.run(`SELECT number FROM tables`)).toEqual([{ number: 9 }])
+    expect(sql.run(`SELECT number FROM tables`)).toEqual([{ number: 10 }])
   })
 })

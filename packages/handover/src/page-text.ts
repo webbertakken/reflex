@@ -73,13 +73,13 @@ const storyIn = (done: readonly Done[]): readonly string[] =>
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
-  of: ({ headline, below, since, silent, parts, month, usage }: FirstPage): string =>
+  of: ({ headline, below, since, silent, nearing, parts, month, usage }: FirstPage): string =>
     [
       `# ${text(headline)}`,
       '',
       text(below),
       text(since),
-      ...silent.map(text),
+      ...[...silent, ...nearing].map(text),
       '',
       ...parts.flatMap(partIn),
       `## Who used it in ${month}`,
@@ -94,14 +94,16 @@ export const PageText = {
     ].join('\n'),
 
   /** An account, for an agent that has the key of its makers. */
-  ofAccount: ({ says, below, projects, begins, ...page }: AccountPage): string =>
+  ofAccount: ({ says, below, projects, most, begins, ...page }: AccountPage): string =>
     [
       `# ${text(says)}`,
       '',
       text(below),
       '',
-      ...projects.map(({ project, says: last }) => `- ${project}: ${text(last)}`),
-      ...(projects.length === 0 ? [] : ['']),
+      ...projects.map(({ project, says: last, follows }) =>
+        [`- ${project}: ${text(last)}`, ...(follows === null ? [] : [text(follows)])].join(' '),
+      ),
+      ...(projects.length === 0 ? [] : ['', text(most), '']),
       '## To begin a project',
       '',
       begins,
