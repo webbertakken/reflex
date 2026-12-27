@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
 
-const files = { sentences: '/s', mono: '/m', script: '/x' }
+const files = { sentences: '/s', mono: '/m', script: '/x', wayIn: '/_/way-in.js' }
 
 const found = {
   lastMessage: now - 2000,

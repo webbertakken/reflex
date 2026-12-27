@@ -1,6 +1,5 @@
 import { html, type Html } from './html.ts'
-import { bareShell } from './shell.ts'
-import type { Faces } from './style.ts'
+import { bareShell, type Files } from './shell.ts'
 
 const GITHUB = html`<svg viewBox="0 0 16 16" aria-hidden="true">
   <path
@@ -15,17 +14,16 @@ type SignIn = {
   readonly button: string
   /** Where that button leads. */
   readonly to: string
+  /** Other software shows this in a frame, so a window signs in for it. */
+  readonly isFramed: boolean
 }
 
-const pageOf = (says: string, rest: Html, files: Faces): string =>
-  bareShell(
-    `${says} Reflex`,
-    html`<div class="way-in">
-      <h1>${says}</h1>
-      ${rest}
-    </div>`,
-    files,
-  )
+const mainOf = (says: string, below: string, rest?: Html, pass?: string): Html =>
+  html`<main class="way-in" ${pass !== undefined && html` data-pass="${pass}"`}>
+    <h1>${says}</h1>
+    <p class="below">${below}</p>
+    ${rest}
+  </main>`
 
 const choiceOf = (where: string, button: string): Html =>
   html`<form method="post" action="/_/sign-out">
@@ -34,21 +32,31 @@ const choiceOf = (where: string, button: string): Html =>
 
 /** The pages of docs/specs/013-signing-in/signing-in.md. */
 export const WayInHtml = {
-  ofSignIn: ({ says, below, button, to }: SignIn, files: Faces): string =>
-    pageOf(
-      says,
-      html`<p class="below">${below}</p>
-        <p><a class="choice first" href="${to}">${GITHUB}${button}</a></p>`,
-      files,
-    ),
+  ofSignIn: ({ says, below, button, to, isFramed }: SignIn, files: Files): string => {
+    const inAWindow = isFramed && html` target="_blank" rel="opener"`
+    const link = html`<a class="choice first" href="${to}" ${inAWindow}>${GITHUB}${button}</a>`
+    const script = isFramed ? files.wayIn : undefined
+    return bareShell(`${says} Reflex`, mainOf(says, below, link), files, script)
+  },
 
-  ofSignOut: (name: string, files: Faces): string => {
-    return pageOf(
-      'Sign out',
-      html`<p class="below">You are signed in as ${name}.</p>
-        <div class="choices">
-          ${choiceOf('here', 'In this browser')}${choiceOf('everywhere', 'Everywhere')}
-        </div>`,
+  /** What a window shows that signed in for a frame, until its script hands this pass over. */
+  ofPass: (pass: string, files: Files): string => {
+    const main = mainOf(
+      'You are signed in.',
+      'Go back to where you came from. This window can be closed.',
+      undefined,
+      pass,
+    )
+    return bareShell('You are signed in. Reflex', main, files, files.wayIn)
+  },
+
+  ofSignOut: (name: string, files: Files): string => {
+    const choices = html`<div class="choices">
+      ${choiceOf('here', 'In this browser')}${choiceOf('everywhere', 'Everywhere')}
+    </div>`
+    return bareShell(
+      'Sign out. Reflex',
+      mainOf('Sign out', `You are signed in as ${name}.`, choices),
       files,
     )
   },

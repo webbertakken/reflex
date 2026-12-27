@@ -76,7 +76,7 @@ const withMona = async ({
 }
 
 const buttonIn = (page: string): string | undefined =>
-  /<a class="choice first" href="([^"]*)">/.exec(page)?.[1]?.replaceAll('&amp;', '&')
+  /<a class="choice first" href="([^"]*)"/.exec(page)?.[1]?.replaceAll('&amp;', '&')
 
 describe('a page for whoever is not signed in', () => {
   it('has the way in, and tells nothing else', async () => {
@@ -230,6 +230,69 @@ const out = (where: string): RequestInit => ({
   headers: { origin: host },
 })
 
+const passIn = (page: string) => String(/ data-pass="([\da-f]{64})"/.exec(page)?.[1])
+const show = (pass: string, headers: HeadersInit = { origin: host }): [string, RequestInit] => [
+  '/_/let-in',
+  { method: 'POST', body: new URLSearchParams({ pass }), headers },
+]
+
+/** Signs in within a window, and gives the pass that it has for the frame. */
+const withPass = async () => {
+  const opened = await withMona()
+  await opened.browse(await opened.goToGitHub('/_/sign-in?to=%2F_%2Flet-in'))
+  const pass = passIn((await opened.browse('/_/let-in')).page)
+  opened.jar.clear()
+  opened.logged.length = 0
+  return { ...opened, pass }
+}
+
+describe('a frame of other software', () => {
+  const framed = { 'sec-fetch-dest': 'iframe' }
+  it('has a window sign in for it', async () => {
+    const { browse } = await withMona()
+    const { page } = await browse('/harbour/1', { headers: framed })
+
+    expect(buttonIn(page)).toBe('/_/sign-in?to=%2F_%2Flet-in')
+    expect(page).toMatch(/ target="_blank" rel="opener"/)
+    expect(page).toContain('<script type="module" src="/_/way-in.js"></script>')
+  })
+
+  it('is let in by the pass of that window, once', async () => {
+    const { browse, jar, pass, logged } = await withPass()
+
+    expect(await browse(...show(pass))).toMatchObject({ status: 204, page: '' })
+    expect([...jar.keys()]).toEqual(['__Host-reflex-framed'])
+    expect(logged).toEqual([{ level: 'info', what: 'somebody signed in, in a frame', who: 583231 }])
+    expect((await browse('/harbour/1', { headers: framed })).page).toContain('Signed in as mona')
+
+    jar.clear()
+    expect(await browse(...show(pass))).toMatchObject({
+      status: 401,
+      page: 'This pass is no good.',
+    })
+    expect(jar.size).toBe(0)
+  })
+
+  it('is not let in without one, by one of somebody who is out, or from elsewhere', async () => {
+    const { browse, pass, told } = await withPass()
+
+    expect((await browse(...show(''))).status).toBe(401)
+    expect((await browse(...show(pass, {}))).status).toBe(404)
+    expect((await browse(...show(pass, { origin: 'https://desk.example' }))).status).toBe(403)
+    told.people.clear()
+    expect((await browse(...show(pass))).status).toBe(401)
+  })
+
+  it('gets no pass from a window that is not signed in', async () => {
+    const { browse } = await withMona()
+    const { status, page } = await browse('/_/let-in')
+
+    expect(status).toBe(401)
+    expect(buttonIn(page)).toBe('/_/sign-in?to=%2F_%2Flet-in')
+    expect(page).not.toContain('data-pass')
+  })
+})
+
 describe('signing out', () => {
   it('is asked on a page of its own', async () => {
     const { signIn, browse } = await withMona()
@@ -283,7 +346,7 @@ describe('signing out', () => {
 
 describe('the addresses of signing in', () => {
   it('are nothing where nobody can sign in', async () => {
-    for (const path of ['/_/sign-in', '/_/signed-in', '/_/sign-out'])
+    for (const path of ['/_/sign-in', '/_/signed-in', '/_/sign-out', '/_/let-in'])
       expect(await open().ask(path, { headers: key })).toEqual([404, 'There is nothing here.'])
   })
 

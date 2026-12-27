@@ -65,7 +65,7 @@ A slow phone is a sixth of a fast processor, on a connection of 1.6 Mbit/s that 
 - **Height** is what the other software gives it, and the page scrolls within that.
   Every page can be read from 320 pixels on.
 - **A sign-in** at a hosted Reflex cannot happen in a frame, for GitHub shows itself in none.
-  That is worked out with the sign-in itself.
+  A window [signs in for it](../013-signing-in/signing-in.md#in-a-frame).
 
 ## Why it is made this way
 

@@ -19,6 +19,15 @@ describe('a session', () => {
     expect(await sessions.whoHas('0'.repeat(64), now)).toBeNull()
   })
 
+  it('is shorter for a pass', async () => {
+    const sessions = Sessions.on(memory())
+    const { token, seconds } = await sessions.begin(mona, now, 60)
+
+    expect(seconds).toBe(60)
+    expect(await sessions.whoHas(token, now + 59_999)).toEqual(mona)
+    expect(await sessions.whoHas(token, now + 60_000)).toBeNull()
+  })
+
   it('is kept as a digest alone, and not after its end', async () => {
     const sql = memory()
     const sessions = Sessions.on(sql)
@@ -54,7 +63,18 @@ describe('the cookie of a session', () => {
       `__Host-reflex-session=${token}; Max-Age=60; Path=/; HttpOnly; Secure; SameSite=Lax`,
     )
     expect(SessionCookie.read(`a=b; __Host-reflex-session=${token}`)).toBe(token)
-    expect(SessionCookie.gone).toContain('__Host-reflex-session=; Max-Age=0;')
+    expect(SessionCookie.gone[0]).toContain('__Host-reflex-session=; Max-Age=0;')
+  })
+
+  it('of a frame is one that a browser keeps for the software around that alone', () => {
+    const token = 'b2'.repeat(32)
+    const bounds = 'Path=/; HttpOnly; Secure; SameSite=None; Partitioned'
+
+    expect(SessionCookie.keptInFrame(token, 60)).toBe(
+      `__Host-reflex-framed=${token}; Max-Age=60; ${bounds}`,
+    )
+    expect(SessionCookie.gone[1]).toBe(`__Host-reflex-framed=; Max-Age=0; ${bounds}`)
+    expect(SessionCookie.read(`__Host-reflex-framed=${token}`)).toBe(token)
   })
 
   it.each([null, '', '__Host-reflex-session=', '__Host-reflex-session=a', 'reflex-session=a'])(

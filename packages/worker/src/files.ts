@@ -7,6 +7,7 @@ export const pageFiles: PageFiles = {
     sentences: files.sentences.path,
     mono: files.mono.path,
     script: files.script.path,
+    wayIn: files.wayIn.path,
   },
   at: (path) => {
     const file = Object.values(files).find((one) => one.path === path)
