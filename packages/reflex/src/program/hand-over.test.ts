@@ -18,6 +18,8 @@ describe('the last message of a program', () => {
 
   it('is not handed to a tool that Node was packed into, for that would start itself', () => {
     expect(of('/usr/local/bin/harbour')).toBeNull()
+    expect(of('/opt/node/bin/harbour')).toBeNull()
+    expect(of('/usr/local/bin/node-harbour')).toBeNull()
   })
 
   it('is waited for by the first process of a container', () => {

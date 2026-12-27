@@ -34,6 +34,8 @@ describe('what is said of telling', () => {
     [{ REFLEX_TELEMETRY: '0' }, 'off'],
     [{ REFLEX_TELEMETRY: 'false' }, 'off'],
     [{ REFLEX_TELEMETRY: '' }, 'off'],
+    [{ REFLEX_TELEMETRY: ' Off ' }, 'off'],
+    [{ REFLEX_TELEMETRY: ' Print ' }, 'print'],
     [{ REFLEX_TELEMETRY: '1' }, 'on'],
     [{ REFLEX_TELEMETRY: 'print' }, 'print'],
     [{ DO_NOT_TRACK: '1' }, 'off'],
