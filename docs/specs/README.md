@@ -26,4 +26,4 @@ A line tagged `(default)` fills a silence and stands until a person confirms or 
 - ./011-logs/logs.md - when working on log lines at home: what is kept of them, how they are found, when they go
 - ./012-command-line/commands.md - when working on what an agent does at a terminal, or on who it speaks for
 - ./013-signing-in/signing-in.md - when working on who gets in to a hosted Reflex, on a session, or on GitHub
-- ./014-accounts/accounts.md - when working on who has which products in a hosted Reflex, on keys, or on what one may use
+- ./014-accounts/accounts.md - when working on who has which projects in a hosted Reflex, on keys, or on what one may use
