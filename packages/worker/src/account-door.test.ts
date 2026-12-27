@@ -343,6 +343,7 @@ describe('whoever ends something', () => {
       expect(page).toContain('<h1>mona was ended.</h1>')
       expect(page).not.toContain('harbour')
     }
+    expect((await browse('/mona?as=text')).page).toMatch(/^# mona was ended\.\n/)
     expect(await browse('/mona/harbour')).toMatchObject({ status: 404 })
     expect(await ask('/mona', { headers: mona })).toHaveProperty('0', 401)
     expect(await put(vocabulary)).toHaveProperty('0', 401)
