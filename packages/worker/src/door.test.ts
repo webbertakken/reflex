@@ -103,7 +103,7 @@ describe('a message', () => {
 
   // messages.md, "What is refused": a site passes its messages on by itself.
   it('is not taken from the page of another site, and nor is a vocabulary', async () => {
-    const { post, put, logged } = open()
+    const { ask, post, put, logged } = open()
     await put(vocabulary)
 
     expect(await post(visit, { origin: 'https://elsewhere.example' })).toEqual([
@@ -113,6 +113,9 @@ describe('a message', () => {
     expect(await post(visit, { origin: 'null' })).toHaveProperty('0', 403)
     expect(await put(vocabulary, { origin: 'https://elsewhere.example' })).toHaveProperty('0', 403)
     expect(await post(visit, { origin: 'https://reflex.example' })).toEqual([204, ''])
+    // What is only read changes nothing, and a browser keeps the answer from that page.
+    const read = { headers: { authorization: 'Bearer a key', origin: 'https://elsewhere.example' } }
+    expect(await ask('/', read)).toHaveProperty('0', 200)
     expect(JSON.stringify(logged)).not.toContain('elsewhere')
   })
 })

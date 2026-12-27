@@ -51,6 +51,13 @@ describe('a source map', () => {
     ])
   })
 
+  it('is handed over at its own address alone', async () => {
+    expect((await handOver('/harbour/xmaps/1.0.4/main.js')).answer).toEqual([
+      404,
+      'There is nothing here.',
+    ])
+  })
+
   it('is refused when it is none, or too long', async () => {
     const path = '/harbour/maps/1.0.4/main.js'
 

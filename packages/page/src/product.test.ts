@@ -161,6 +161,9 @@ describe('the page of a product', () => {
     ])
       expect(html).toContain(`<a class="fact" href="/harbour/${at}">`)
     expect(html).toContain('<p class="more">1 other event happened less often.</p>')
+    expect(right).toMatch(
+      /<th scope="col"><\/th>\s*<th scope="col">November<\/th>\s*<th scope="col">October<\/th>/,
+    )
     expect([namesIn(left), namesIn(right)]).toEqual([
       ['by-the-month', 'projects-by-way-in'],
       ['what-happened'],

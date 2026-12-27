@@ -21,7 +21,8 @@ export type Site = {
 
 /** All that is outside of this function. */
 export type Around = {
-  readonly fetch: (request: Request) => Promise<Response>
+  /** Node 22 and 24 may lose the time limit of a `Request`, so it is told beside the address. */
+  readonly fetch: (address: string, init: RequestInit) => Promise<Response>
   readonly now: () => number
   readonly strangers: Strangers
   readonly note: (noted: Noted) => void
@@ -31,7 +32,7 @@ export type Around = {
 
 /** The count is here and not in `of`, for a site may well call that again for each request. */
 const around: Around = {
-  fetch: (request) => fetch(request),
+  fetch: (address, init) => fetch(address, init),
   now: Date.now,
   strangers: Strangers.count(Date.now),
   note,
@@ -84,18 +85,16 @@ export const SmallAddress = {
     /** Null when Reflex took it, and otherwise what to answer. */
     const passOn = async (message: object): Promise<Response | null> => {
       try {
-        const answer = await fetch(
-          new Request(reflex, {
-            method: 'POST',
-            headers: {
-              'content-type': 'application/json',
-              ...(key !== null && { authorization: `Bearer ${key}` }),
-            },
-            body: JSON.stringify(message),
-            redirect: 'manual',
-            signal: AbortSignal.timeout(patience),
-          }),
-        )
+        const answer = await fetch(reflex, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            ...(key !== null && { authorization: `Bearer ${key}` }),
+          },
+          body: JSON.stringify(message),
+          redirect: 'manual',
+          signal: AbortSignal.timeout(patience),
+        })
         const words = await answer.text()
         if (answer.ok) return null
         if (answer.status === 400) return refused(400, 'what a page told was refused', words)

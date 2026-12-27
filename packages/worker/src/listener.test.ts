@@ -102,6 +102,12 @@ describe('whoever listens', () => {
     expect(Listener.from({}, with204, () => now)).toBeNull()
   })
 
+  it.each([24, 64])('takes a secret of %i bytes', (length) => {
+    const long = `whsec_${Buffer.alloc(length).toString('base64')}`
+
+    expect(() => listening(with204, { REFLEX_WEBHOOK_SECRET: long })).not.toThrow()
+  })
+
   it.each([
     [{ REFLEX_WEBHOOK: 'listener' }, 'REFLEX_WEBHOOK has to be an address with https'],
     [{ REFLEX_WEBHOOK: 'http://a.example' }, 'REFLEX_WEBHOOK has to be an address with https'],

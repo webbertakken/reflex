@@ -32,8 +32,8 @@ const tram = ({ site = {}, ...world }: { site?: Partial<Site> } & Partial<Around
   const address = SmallAddress.of(
     { reflex: 'https://reflex.example/tram', key: 'a site', ...site },
     {
-      fetch: async (request) => {
-        sent.push(request.clone())
+      fetch: async (to, init) => {
+        sent.push(new Request(to, init))
         return reflex.answers()
       },
       now: () => clock.now,
@@ -342,9 +342,9 @@ describe('when Reflex does not take it', () => {
   it('stops waiting for it', async () => {
     const { said, logged } = tram({
       patience: 5,
-      fetch: ({ signal }) =>
-        new Promise((_, fails) => {
-          signal.addEventListener('abort', () => fails(new Error(String(signal.reason))))
+      fetch: (_, { signal }) =>
+        new Promise((__, fails) => {
+          signal?.addEventListener('abort', () => fails(new Error(String(signal.reason))))
         }),
     })
 

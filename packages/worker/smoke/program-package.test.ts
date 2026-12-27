@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { SharedNumber } from '@reflex/counting'
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { Package, type Packed } from './package.ts'
+import { NODE, Package, type Packed } from './package.ts'
 import { Reflex } from './reflex.ts'
 import { Site } from './site.ts'
 
@@ -73,7 +73,7 @@ const repository = async (program: string) => {
 const reflexFor = async (folder: string) => {
   const reflex = await Reflex.start(await Reflex.newFolder())
   onTestFinished(reflex.stop)
-  const { stdout } = await run(process.execPath, ['harbour.js', 'vocabulary'], {
+  const { stdout } = await run(NODE, ['harbour.js', 'vocabulary'], {
     cwd: folder,
     env: CLEAN,
   })
@@ -92,7 +92,7 @@ const reflexFor = async (folder: string) => {
 
 /** Runs the tool to its end, and gives back how that was. */
 const runsIn = (folder: string) => async (args: readonly string[], env: object) => {
-  const child = spawn(process.execPath, ['harbour.js', ...args], {
+  const child = spawn(NODE, ['harbour.js', ...args], {
     cwd: folder,
     env: { ...at(folder), ...env },
   })
@@ -105,7 +105,7 @@ const runsIn = (folder: string) => async (args: readonly string[], env: object) 
 
 /** The same with somebody at its terminal, who types this. Only Linux has a `script` that can do it. */
 const atTerminal = async (folder: string, typed: string, env: object): Promise<string> => {
-  const command = `${process.execPath} harbour.js build`
+  const command = `${NODE} harbour.js build`
   const child = spawn('script', ['-qec', command, '/dev/null'], {
     cwd: folder,
     env: { ...at(folder), ...env },
@@ -232,7 +232,7 @@ describe('a server with the package', () => {
   it('tells what it answers and what breaks, down to the crash that ends it', async () => {
     const folder = await repository(SERVER)
     const { to, came } = await reflexFor(folder)
-    const child = spawn(process.execPath, ['harbour.js'], {
+    const child = spawn(NODE, ['harbour.js'], {
       cwd: folder,
       env: { ...CLEAN, TO: to },
     })
