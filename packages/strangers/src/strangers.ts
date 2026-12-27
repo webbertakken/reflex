@@ -23,16 +23,19 @@ export type Strangers = {
   readonly mostAMinute: number
   /** Counts one more request from there, and says how many seconds it has to wait: 0 when it is taken. */
   readonly waitOf: (address: string) => number
+  /** Whether it has sent more from there than there may be, without counting. */
+  readonly isSpent: (address: string) => boolean
 }
 
 export const Strangers = {
   /** All addresses are forgotten when the minute is over. */
   count: (now: () => number): Strangers => {
-    const { timesOf, secondsLeft } = PerMinute.count(now)
+    const { timesOf, timesNow, secondsLeft } = PerMinute.count(now)
 
     return {
       mostAMinute: MOST_A_MINUTE,
       waitOf: (address) => (timesOf(knownAs(address)) > MOST_A_MINUTE ? secondsLeft() : 0),
+      isSpent: (address) => timesNow(knownAs(address)) > MOST_A_MINUTE,
     }
   },
 } as const

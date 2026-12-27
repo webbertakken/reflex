@@ -4,6 +4,8 @@ const MINUTE = 60_000
 export type PerMinute = {
   /** Counts one more of it, and says how many that makes. */
   readonly timesOf: (what: string) => number
+  /** The same without one more. */
+  readonly timesNow: (what: string) => number
   /** How long this minute still lasts, in seconds and at least one. */
   readonly secondsLeft: () => number
 }
@@ -13,13 +15,18 @@ export const PerMinute = {
     const times = new Map<string, number>()
     let minute = 0
 
-    return {
-      timesOf: (what) => {
-        const current = Math.floor(now() / MINUTE)
-        if (current !== minute) times.clear()
-        minute = current
+    const timesNow = (what: string): number => {
+      const current = Math.floor(now() / MINUTE)
+      if (current !== minute) times.clear()
+      minute = current
+      return times.get(what) ?? 0
+    }
 
-        const more = (times.get(what) ?? 0) + 1
+    return {
+      timesNow,
+
+      timesOf: (what) => {
+        const more = timesNow(what) + 1
         times.set(what, more)
         return more
       },

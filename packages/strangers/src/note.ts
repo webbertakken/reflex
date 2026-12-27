@@ -6,6 +6,8 @@ export type Noted = {
   readonly what: string
   readonly product?: string
   readonly why?: string
+  /** The number at GitHub of a person whom the makers let in. */
+  readonly who?: number
 }
 
 /** The first ten times, then the 100th, the 1,000th and so on. */

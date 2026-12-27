@@ -10,6 +10,8 @@ export type Setting = {
   readonly asked: Readonly<Record<string, string>>
   /** The time zone of its times. */
   readonly zone: string
+  /** Who reads it, by their name at GitHub, once they signed in. */
+  readonly signedInAs?: string | undefined
 }
 
 const LOGO = html`<svg viewBox="0 0 34 16" aria-hidden="true">
@@ -36,23 +38,44 @@ const HOW = Fact.names
   .filter((name) => !Fact.hasAddress(name))
   .map((name) => html`<p class="sheet" id="${howOf(name)}" popover>${Fact.how(name)}</p>`)
 
+const headOf = (title: string, files: Faces): Html =>
+  html`<meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>${title}</title>
+    <link rel="icon" href="${ICON}" />
+    <link rel="preload" href="${files.sentences}" as="font" type="font/woff2" crossorigin />
+    <style>${{ html: styleWith(files) }}</style>`
+
+const HOME = html`<a class="logo" href="/">${LOGO}Reflex</a>`
+
+/** Around a page that tells nothing yet, for whoever is not let in: it has no script. */
+export const bareShell = (title: string, main: Html, files: Faces): string =>
+  html`<!doctype html>
+    <html lang="en-GB">
+      <head>
+        ${headOf(title, files)}
+      </head>
+      <body>
+        <header class="top">${HOME}</header>
+        <main>${main}</main>
+      </body>
+    </html>`.html
+
 /** What every page has around what it tells. */
-export const shell = ({ title, asText, bar, main }: Page, { files, zone }: Setting): string =>
+export const shell = (
+  { title, asText, bar, main }: Page,
+  { files, zone, signedInAs }: Setting,
+): string =>
   html`<!doctype html>
     <html lang="en-GB" data-zone="${zone}">
       <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width,initial-scale=1" />
-        <title>${title}</title>
-        <link rel="icon" href="${ICON}" />
-        <link rel="preload" href="${files.sentences}" as="font" type="font/woff2" crossorigin />
+        ${headOf(title, files)}
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
-        <style>${{ html: styleWith(files) }}</style>
         <script type="module" src="${files.script}"></script>
       </head>
       <body>
         <header class="top">
-          <a class="logo" href="/">${LOGO}Reflex</a>
+          ${HOME}
           <nav aria-label="This page">
             ${bar}
             <a class="bar" id="to-find" href="/?find=" aria-label="Find"
@@ -64,6 +87,12 @@ export const shell = ({ title, asText, bar, main }: Page, { files, zone }: Setti
           </nav>
         </header>
         <main tabindex="-1">${main}</main>
+        ${
+          signedInAs !== undefined &&
+          html`<footer class="foot">
+            Signed in as ${signedInAs}. <a href="/_/sign-out">Sign out</a>
+          </footer>`
+        }
         ${HOW}
       </body>
     </html>`.html

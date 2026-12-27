@@ -41,3 +41,17 @@ describe('a stranger', () => {
     expect(afterAllOf(one).waitOf(other)).toBe(0)
   })
 })
+
+describe('a stranger who has sent all', () => {
+  it('is known without one more request, until the minute is over', () => {
+    const clock = { now: 5 * MINUTE }
+    const strangers = afterAllOf('192.0.2.1', () => clock.now)
+
+    expect(strangers.isSpent('192.0.2.1')).toBe(false)
+    strangers.waitOf('192.0.2.1')
+    expect(strangers.isSpent('192.0.2.1')).toBe(true)
+    expect(strangers.isSpent('192.0.2.2')).toBe(false)
+    clock.now += MINUTE
+    expect(strangers.isSpent('192.0.2.1')).toBe(false)
+  })
+})

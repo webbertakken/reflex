@@ -1,14 +1,17 @@
+import { GitHub, People } from '@reflex/sign-in'
 import { note, Strangers } from '@reflex/strangers'
 import { Door } from './door.ts'
 import type { Env } from './env.ts'
 import { pageFiles } from './files.ts'
 import { FramedBy } from './framed-by.ts'
+import type { SignIn } from './way-in.ts'
 
 /** What strangers sent within this minute. */
 const strangers = Strangers.count(Date.now)
 
 export { Product } from './product.ts'
 export { Products } from './products.ts'
+export { SignedIn } from './signed-in.ts'
 
 /** Every product is on one list. */
 const listIn = (env: Env) => env.PRODUCTS.getByName('all')
@@ -31,11 +34,29 @@ const framedBy = (env: Env): readonly string[] => {
   return origins
 }
 
+/** How a person gets in. Without an app at GitHub nobody can, and only the key opens anything. */
+const signIn = (env: Env): SignIn | null => {
+  const { REFLEX_GITHUB_ID: id, REFLEX_GITHUB_SECRET: secret } = env
+  if (!id || !secret) return null
+
+  const { numbers, wrong } = People.read(env.REFLEX_PEOPLE)
+  if (wrong.length > 0) {
+    const what = 'REFLEX_PEOPLE takes the numbers of accounts at GitHub, and no names'
+    note({ level: 'warn', what, why: wrong.join(' ') })
+  }
+  return {
+    people: numbers,
+    github: GitHub.as({ id, secret, ask: (address, init) => fetch(address, init) }),
+    sessions: env.SIGNED_IN.getByName('all'),
+  }
+}
+
 export default {
   fetch: (request: Request, env: Env): Promise<Response> => {
     const door = Door.of({
       atHome: env.AT_HOME === 'yes',
       key: env.REFLEX_KEY || null,
+      signIn: signIn(env),
       siteKey: env.REFLEX_SITE_KEY || null,
       strangers,
       framedBy: framedBy(env),

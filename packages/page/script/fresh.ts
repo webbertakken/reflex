@@ -3,11 +3,15 @@ import { all, first, isFramed, make } from './dom.ts'
 
 const MINUTE = 60_000
 
+/** Set once Reflex says that whoever reads here is not signed in any more. */
+const session = { isOver: false }
+
 const ask = async (address: string, isLook: boolean): Promise<Document | null> => {
   try {
     const answer = await fetch(address, {
       headers: { accept: 'text/html', ...(isLook ? {} : { 'reflex-peeks': 'yes' }) },
     })
+    session.isOver = answer.status === 401
     if (!answer.ok) return null
     return new DOMParser().parseFromString(await answer.text(), 'text/html')
   } catch {
@@ -71,6 +75,12 @@ const onScreen = (cameBack: () => void): (() => boolean) => {
   return () => isShown && !document.hidden
 }
 
+const signInAgain = (): (string | HTMLElement)[] => {
+  const link = make('a', { className: 'bar box', text: 'You are signed out. Sign in again' })
+  link.setAttribute('href', location.href)
+  return [link]
+}
+
 /**
  * Counts in the bar what came since the page was opened, and shows it once that is pressed: nothing
  * changes under the eyes of who reads.
@@ -88,7 +98,7 @@ export const watchForNews = (): void => {
     if (!isOnScreen()) return
     const page = await askAgain()
     if (page === null) {
-      say('Reflex does not answer.')
+      say(...(session.isOver ? signInAgain() : ['Reflex does not answer.']))
       return
     }
 

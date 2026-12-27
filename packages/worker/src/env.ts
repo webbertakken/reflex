@@ -1,6 +1,7 @@
 import type { Namespace } from 'cloudflare:workers'
 import type { Product } from './product.ts'
 import type { Products } from './products.ts'
+import type { SignedIn } from './signed-in.ts'
 
 /** What a Reflex is told when it starts, and the objects that it keeps. */
 export type Env = {
@@ -8,6 +9,10 @@ export type Env = {
   readonly AT_HOME?: string
   /** What the makers show to a hosted Reflex. It is a secret, and never in a file of the project. */
   readonly REFLEX_KEY?: string
+  /** The app at GitHub by which people sign in, and who is let in, by their numbers there. */
+  readonly REFLEX_GITHUB_ID?: string | undefined
+  readonly REFLEX_GITHUB_SECRET?: string | undefined
+  readonly REFLEX_PEOPLE?: string | undefined
   /** What a site shows that passes the messages of its visitors on. */
   readonly REFLEX_SITE_KEY?: string
   /** The origins of the software that may show a page in a frame, with a space between them. */
@@ -19,4 +24,5 @@ export type Env = {
   readonly REFLEX_ADDRESS?: string | undefined
   readonly PRODUCT: Namespace<Product>
   readonly PRODUCTS: Namespace<Products>
+  readonly SIGNED_IN: Namespace<SignedIn>
 }
