@@ -112,6 +112,14 @@ describe('the people of an account', () => {
     expect(accounts.seenBy(7)).toHaveLength(1)
   })
 
+  it('are expected on the page no longer than that', () => {
+    const accounts = opened()
+    accounts.letIn('mona', 'hubot', now)
+
+    expect(accounts.whole('mona', now + 14 * DAY - 1).expected).toHaveLength(1)
+    expect(accounts.whole('mona', now + 14 * DAY).expected).toEqual([])
+  })
+
   it('are called what they are called now', () => {
     const accounts = opened()
 
@@ -143,6 +151,7 @@ describe('the people of an account', () => {
     expect(refusalOf(accounts.letIn('mona', 'hubot', now))).toBe(
       'it has 50 people, and that is the most',
     )
+    expect(accounts.letIn('mona', 'hubot', now + 14 * DAY)).toEqual({ expected: true })
   })
 
   it('are out at once, but for the last one', () => {
@@ -150,6 +159,7 @@ describe('the people of an account', () => {
     accounts.letIn('mona', 'hubot', now)
     accounts.greet(hubot, now)
 
+    expect(refusalOf(accounts.letIn('mona', 'mona', now))).toBe('mona is in it already')
     expect(refusalOf(accounts.takeOut('mona', 7))).toBe('nobody with that number is in it')
     expect(accounts.takeOut('mona', mona.number)).toEqual({ out: true })
     expect(accounts.seenBy(mona.number)).toEqual([])
@@ -366,6 +376,25 @@ describe('the end of an account', () => {
     expect(accounts.seenBy(mona.number)).toEqual([
       { name: 'mona', projects: [harbourOf('object-1')], most },
     ])
+  })
+
+  it('leaves nothing that the next account could open or read', () => {
+    const accounts = opened()
+    // The database gives the number of the last account to the one after it.
+    accounts.keepKey('hubot', 'makers', 'm', now)
+    accounts.listen('hubot', { address: 'https://relay.example/', secret: 'whsec_x' })
+    accounts.letIn('hubot', 'lisa', now)
+    accounts.end('hubot', null, now)
+    accounts.forget('object-2')
+    accounts.forgetEnded(now + 30 * DAY)
+    accounts.open('lisa', { people: [], by: null }, now)
+
+    accounts.greet({ number: 7, name: 'lisa' }, now)
+
+    expect(accounts.openedBy('m', now)).toBeNull()
+    expect(accounts.seenBy(hubot.number)).toEqual([])
+    expect(accounts.seenBy(7)).toEqual([])
+    expect(accounts.whole('lisa', now).listener).toBeNull()
   })
 
   it('leaves nothing after 30 days, once its projects are empty', () => {

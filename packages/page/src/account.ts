@@ -226,23 +226,28 @@ const endingOf = ({ account, projects, ended }: AccountPage, where: Where): Html
           )}
         </ul>`
       }
-      <p class="more">
-        What is ended takes no message from then on. It can be taken back for 30 days, and after
-        that it is gone for good.
-      </p>
-      ${fieldFor(
-        where.to,
-        { does: 'end' },
-        {
-          id: 'what',
-          name: 'what',
-          label: projects[0]
-            ? `Type ${projects[0].project} to end that project, or ${account} to end all of it`
-            : `Type ${account} to end the account`,
-          button: 'End it',
-          most: 81,
-        },
-      )}`,
+      <details class="another" ${where.cameOf?.at === 'ending' && 'open'}>
+        <summary>
+          ${projects.length > 0 ? 'End a project, or the account' : 'End the account'}
+        </summary>
+        <p>
+          What is ended takes no message from then on. It can be taken back for 30 days, and after
+          that it is gone for good.
+        </p>
+        ${fieldFor(
+          where.to,
+          { does: 'end' },
+          {
+            id: 'what',
+            name: 'what',
+            label: projects[0]
+              ? `Type ${projects[0].project} to end that project, or ${account} to end all of it`
+              : `Type ${account} to end the account`,
+            button: 'End it',
+            most: 81,
+          },
+        )}
+      </details>`,
   )
 
 /** The page of an account that was ended, on which it can be taken back and nothing else. */
