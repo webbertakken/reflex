@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import process from 'node:process'
-import { HandOver } from '../src/hand-over.ts'
+import { HandOver } from '../src/program/hand-over.ts'
 
 /**
  * Hands a message to a process of its own, which outlives this one. It works while this process

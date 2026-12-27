@@ -1,4 +1,4 @@
-import type { SiteVocabulary } from '@reflex/site'
+import type { SiteVocabulary } from '@webbertakken/reflex/site'
 import { chromium, type Browser, type Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { Reflex } from './reflex.ts'

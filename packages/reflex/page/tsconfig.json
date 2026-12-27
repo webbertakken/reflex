@@ -1,0 +1,7 @@
+{
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2025", "ESNext.TypedArrays", "DOM", "DOM.Iterable"]
+  },
+  "include": ["."]
+}

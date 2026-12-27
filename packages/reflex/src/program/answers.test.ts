@@ -1,6 +1,6 @@
 import { Message, Vocabulary } from '@reflex/messages'
-import { SiteVocabulary } from '@reflex/site'
 import { describe, expect, it } from 'vitest'
+import { SiteVocabulary } from '../site/site-vocabulary.ts'
 import { Answers } from './answers.ts'
 import { ServerVocabulary } from './server-vocabulary.ts'
 

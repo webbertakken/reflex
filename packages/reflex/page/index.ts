@@ -1,6 +1,6 @@
 import type { EventOf } from '@reflex/counting'
-import { SiteVocabulary, type SaidOfSite } from '../src/site-vocabulary.ts'
-import { Teller, type Tab } from '../src/teller.ts'
+import { SiteVocabulary, type SaidOfSite } from '../src/site/site-vocabulary.ts'
+import { Teller, type Tab } from '../src/site/teller.ts'
 
 export { SiteVocabulary, type SaidOfSite }
 

@@ -1,6 +1,6 @@
 import { release } from 'node:os'
 import process from 'node:process'
-import type { Runtime } from '../src/runs-on.ts'
+import type { Runtime } from '../src/program/runs-on.ts'
 
 export const runtime = (): Runtime => ({
   platform: process.platform,

@@ -1,7 +1,7 @@
 # The command-line tool
 
 `reflex` gives an agent all that a page gives a person, and a way to take work from [the queue](../008-tasks/tasks.md).
-It is one file without anything it depends on, and works nothing out: it passes on what Reflex says.
+It comes in [the package](../009-sending/package.md), and works nothing out: it passes on what Reflex says.
 
 ## What it can do
 

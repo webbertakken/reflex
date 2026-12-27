@@ -25,8 +25,8 @@
     "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
     "@fontsource-variable/figtree": "^5.3.1",
     "@reflex/counting": "workspace:*",
-    "@reflex/site": "workspace:*",
     "@types/node": "^26.6.12",
+    "@webbertakken/reflex": "workspace:*",
     "playwright-core": "^1.66.1",
     "rolldown": "^1.5.1",
     "workerd": "^1.20261217.1"

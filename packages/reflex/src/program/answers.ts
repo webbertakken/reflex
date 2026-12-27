@@ -1,7 +1,7 @@
 import type { EventOf, ProductEvent } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
 import { KnownSentence } from '@reflex/problems'
-import { PageOfSite } from '@reflex/site/page-of-site'
+import { PageOfSite } from '../site/page-of-site.ts'
 import type { ServerVocabulary } from './server-vocabulary.ts'
 import { wordsOf } from './thrown.ts'
 

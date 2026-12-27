@@ -1,18 +1,15 @@
 import { execFile } from 'node:child_process'
-import { resolve } from 'node:path'
 import { promisify } from 'node:util'
-import { build } from 'rolldown'
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
-import config from '../../command-line/rolldown.config.ts'
+import { Package, type Packed } from './package.ts'
 import { Reflex } from './reflex.ts'
-
-const tool = resolve(import.meta.dirname, '../../command-line')
 
 const vocabulary = { users: 'visits', steps: ['pull'] }
 const visit = { place: 'server', version: '1.0.4', by: 'person', runs: 3 }
 
+let made: Packed
 beforeAll(async () => {
-  await Promise.all([Reflex.build(), build({ ...config, cwd: tool })])
+  ;[made] = await Promise.all([Package.pack(), Reflex.build()])
 })
 
 // docs/specs/012-command-line/commands.md
@@ -25,8 +22,7 @@ describe('an agent at a terminal', () => {
     await reflex.ask('POST', '/harbour/1', { body: 'does=repair' })
     const env = { ...process.env, REFLEX_URL: reflex.address, REFLEX_AGENT: 'mender-1' }
     const run = async (...args: string[]) =>
-      (await promisify(execFile)(process.execPath, [`${tool}/dist/reflex.js`, ...args], { env }))
-        .stdout
+      (await promisify(execFile)(process.execPath, [made.command, ...args], { env })).stdout
 
     expect(await run('list')).toContain(
       '- harbour/1, waiting: An unknown error in the step "pull".',

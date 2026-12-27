@@ -24,5 +24,5 @@
     "allowUnusedLabels": false
   },
   "include": ["packages/*/src/**/*.ts", "vitest.config.ts"],
-  "exclude": ["packages/command-line"]
+  "exclude": ["packages/reflex/src/command"]
 }

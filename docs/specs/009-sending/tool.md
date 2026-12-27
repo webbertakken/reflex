@@ -2,13 +2,8 @@
 
 How a command-line tool tells Reflex of its runs, with one call by its makers.
 
-## The package
-
-- One package serves all that runs in Node or Bun: `/tool` for a command-line tool, `/server` for [a server](server.md).
-- `packages/program` holds it.
-  `yarn workspace @reflex/program build` makes it, as a folder that can be installed as it is.
-  It has no name on npm yet, so no registry takes it (default).
-- It needs no other package, and it still works when the makers pack their tool into one file.
+- It comes in by `/tool` of [the package](package.md), in Node and in Bun.
+- It still works when the makers pack their tool into one file.
 
 ## What needs no words
 

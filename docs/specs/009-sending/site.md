@@ -7,7 +7,7 @@ How the pages of a site tell Reflex something, without ever talking to it.
 - It is one address on the site's own host, `/reflex` (default), which the site's own server answers.
 - The site calls one function there, with a request and the IP address that it came from.
   It answers with what that gives.
-  `packages/site` holds it: `SmallAddress`.
+  [The package](package.md) has it as `SmallAddress`, behind `/site`.
 - The function reads and writes the standard `Request` and `Response`, so it runs on any server that knows those.
 - The IP address is for counting how much one sender sends, and goes nowhere else.
   The site says where it is found, for a header that one server writes itself, anybody can make up at another.
@@ -20,11 +20,8 @@ How the pages of a site tell Reflex something, without ever talking to it.
 
 ## The package
 
-- A site installs one package: the small address for its server, and `/page` for its pages.
-- It brings its types, so a word that is not in the vocabulary fails where the site is built.
-- It needs one other package, `valibot`, on the server alone.
-- `yarn workspace @reflex/site build` makes it, as a folder that can be installed as it is.
-  It has no name on npm yet, so no registry takes it (default).
+- A site uses two doors of [the package](package.md): `/site` for its server, and `/page` for its pages.
+- A word that is not in the vocabulary fails where the site is built, for the package brings its types.
 
 ## What needs no words
 

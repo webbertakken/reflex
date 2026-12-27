@@ -8,13 +8,15 @@ First comes all that needs no setup, then what its makers choose.
    A product may run in several; do these steps for each.
 2. Look up what it counts today, and what its privacy page promises.
    Reflex keeps to a promise that is stricter than its own.
-3. Set up what needs no choice: [a site](#a-site), [a tool](#a-tool) or [a server](#a-server).
-4. Offer the makers the rest as one question, with [the table](#what-can-be-counted) made about their own product.
+3. Install [the package](../specs/009-sending/package.md), one for whatever the product is.
+   It is not on npm yet: build it with `yarn workspace @webbertakken/reflex build`, and install the folder that it makes.
+4. Set up what needs no choice: [a site](#a-site), [a tool](#a-tool) or [a server](#a-server).
+5. Offer the makers the rest as one question, with [the table](#what-can-be-counted) made about their own product.
    Name real pages, buttons and errors of theirs in it, and what each count would let them decide.
    Leave out what changes no decision.
-5. Set up what they chose, one kind after the other, and do the check of each before the next.
-6. Say to their users what is counted, and where they turn it off.
-7. Hand over the vocabulary with `reflex vocabulary <product> <file>`, and only then release the version that speaks it.
+6. Set up what they chose, one kind after the other, and do the check of each before the next.
+7. Say to their users what is counted, and where they turn it off.
+8. Hand over the vocabulary with `reflex vocabulary <product> <file>`, and only then release the version that speaks it.
 
 ## What can be counted
 
@@ -37,17 +39,15 @@ First comes all that needs no setup, then what its makers choose.
 
 ## A site
 
-1. Build the package with `yarn workspace @reflex/site build`, and install the folder that it makes.
-   It is not on npm yet.
-2. Write one file, `vocabulary.ts`, that imports nothing but that package:
+1. Write one file, `vocabulary.ts`, that imports nothing but that package:
 
    ```ts
-   import { SiteVocabulary } from 'reflex-site/page'
+   import { SiteVocabulary } from '@webbertakken/reflex/page'
 
    export const vocabulary = SiteVocabulary.of({ pages: ['/', '/news', '/orders/[order]'] })
    ```
 
-3. List the pages from what the site knows itself, and never by hand where a list exists:
+2. List the pages from what the site knows itself, and never by hand where a list exists:
 
    | Site       | Where its pages stand                                            |
    | ---------- | ---------------------------------------------------------------- |
@@ -59,9 +59,9 @@ First comes all that needs no setup, then what its makers choose.
 
    A word that a visitor typed or that names somebody is a blank, always.
 
-4. Add a test that fails when a page exists and is not listed.
-5. Give the site its small address and call `tellReflex`, by the steps of [join a site](join-a-site.md).
-6. Check: open two pages of it, and see `visit page` with both in the request to the small address.
+3. Add a test that fails when a page exists and is not listed.
+4. Give the site its small address and call `tellReflex`, by the steps of [join a site](join-a-site.md).
+5. Check: open two pages of it, and see `visit page` with both in the request to the small address.
 
 ## An event
 
@@ -88,21 +88,19 @@ First comes all that needs no setup, then what its makers choose.
 
 ## A tool
 
-1. Build the package with `yarn workspace @reflex/program build`, and install the folder that it makes.
-   It is not on npm yet.
-2. Write one file, `vocabulary.ts`, with the commands from where the tool itself lists them:
+1. Write one file, `vocabulary.ts`, with the commands from where the tool itself lists them:
 
    ```ts
-   import { ToolVocabulary } from 'reflex-program/tool'
+   import { ToolVocabulary } from '@webbertakken/reflex/tool'
 
    export const vocabulary = ToolVocabulary.of({ commands: ['build', 'remote add'] })
    ```
 
-3. Add a test that fails when a command exists and is not listed.
-4. Call it once, before the tool does anything else:
+2. Add a test that fails when a command exists and is not listed.
+3. Call it once, before the tool does anything else:
 
    ```ts
-   import { tellReflex } from 'reflex-program/tool'
+   import { tellReflex } from '@webbertakken/reflex/tool'
    import { vocabulary } from './vocabulary.ts'
 
    const reflex = await tellReflex({
@@ -113,30 +111,30 @@ First comes all that needs no setup, then what its makers choose.
    })
    ```
 
-5. Let the tool's own parser take `--no-telemetry`, or it refuses that word before anybody hears it.
-6. Give it a command that is the switch, which calls `reflex.turn('on')` or `reflex.turn('off')`.
+4. Let the tool's own parser take `--no-telemetry`, or it refuses that word before anybody hears it.
+5. Give it a command that is the switch, which calls `reflex.turn('on')` or `reflex.turn('off')`.
    That run, and each whose output a script reads, passes `asks: false`.
-7. Call `reflex.error(thrown)` where the tool catches an error to say it in its own way.
+6. Call `reflex.error(thrown)` where the tool catches an error to say it in its own way.
    A tool that catches all of them at the top has one such place.
-8. Call `await reflex.folder(path)` when the tool runs on a part of a repository, such as one package of many.
-9. Check: run it with `REFLEX_TELEMETRY=print`, and read what would be sent.
+7. Call `await reflex.folder(path)` when the tool runs on a part of a repository, such as one package of many.
+8. Check: run it with `REFLEX_TELEMETRY=print`, and read what would be sent.
    There may be no word of yours in it, no path and no name of the repository.
-10. Check: run it with `REFLEX_TELEMETRY=0`, and with an address where nobody answers.
-    It has to end as fast and with the same exit code.
+9. Check: run it with `REFLEX_TELEMETRY=0`, and with an address where nobody answers.
+   It has to end as fast and with the same exit code.
 
 ## A server
 
-1. Install the same package as [a tool](#a-tool), and write its vocabulary with the routes from its router:
+1. Write its vocabulary with the routes from its router:
 
    ```ts
-   import { ServerVocabulary } from 'reflex-program/server'
+   import { ServerVocabulary } from '@webbertakken/reflex/server'
 
    export const vocabulary = ServerVocabulary.of({ routes: ['/orders', '/orders/[order]'] })
    ```
 
    With pages of the same product, give it their vocabulary as `beside`, and hand over only the one that comes out.
 
-2. Call `tellReflex` once from `reflex-program/server`, before the server listens, with that and its version.
+2. Call `tellReflex` once from `@webbertakken/reflex/server`, before the server listens, with that and its version.
 3. Call `reflex.error(thrown)` in the one place where its framework hands over an error.
    Without that call, an answer of 500 is told as an unknown error in its route.
 4. In Bun, or with HTTP/2, call `reflex.answered(path, status)` after each answer.
