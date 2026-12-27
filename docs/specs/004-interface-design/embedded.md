@@ -12,7 +12,7 @@ How other software shows a view of Reflex: in a frame, as it shows a video.
 ```
 
 - Every page can stand in a frame, at the address that it has anyway (default).
-  Which of them get a form of their own for it, and how that looks, is not decided yet.
+  The page of a [problem](pages.md#the-page-of-a-problem) is made for it: it says what it asks in one word.
 - The other software needs no script, no package and no word with Reflex before it knows the address.
 
 ## Who may frame it

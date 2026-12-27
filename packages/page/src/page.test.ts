@@ -387,9 +387,11 @@ describe('the page of a problem', () => {
       expect(read).toContain(lettersOf(Wording.text(says)))
       expect(read).toContain(lettersOf(said))
     }
-    const { says, stands, counted, withoutYou } = full.thing
-    for (const one of [says, stands, counted, withoutYou, full.where])
+    const { says, counted, withoutYou } = full.thing
+    for (const one of [says, counted, withoutYou, full.where])
       expect(read).toContain(lettersOf(Wording.text(one ?? [])))
+    for (const { says: verdict, how } of [full.trend, full.inRuns ?? { says: '', how: '-' }])
+      expect(read).toContain(lettersOf(verdict + how))
     expect(read).toContain('VersionCameoutRunsErrors105yesterday231090')
     expect(read).toContain('PlatformErrorsubuntu')
     expect(read).toContain('nospaceleftondevicewhileunpackingarchive')
@@ -405,7 +407,7 @@ describe('the page of a problem', () => {
     const html = problemIn(full)
 
     expect(html).toContain('<title>Downloads run out of disk while they unpack. harbour 51. Reflex')
-    expect(html).toContain('<a class="fact" href="/harbour/51/errors">188 errors</a>')
+    expect(html).toContain('<a class="fact" href="/harbour/51/errors">188</a>')
     expect(html).toMatch(/action="\/harbour\/51">[^]*?<button class="choice first">Let an agent/)
     expect(html).not.toContain('class="later"')
     expect(html).toContain('href="/harbour/51?as=text"')
@@ -415,7 +417,7 @@ describe('the page of a problem', () => {
     const html = problemIn(whole({ onlyCounted: true, standing: { state: 'only counted' } }))
 
     expect(html).toContain('<button class="choice">Let an agent repair it</button>')
-    expect(html).toMatch(/<h1><svg class="mark "[^>]*>[^>]*>[^>]*class="full"/)
+    expect(html).toContain('<div class="state calm">')
   })
 
   it('leaves out what is not there', () => {
@@ -428,7 +430,8 @@ describe('the page of a problem', () => {
       'class="choices"',
       'class="words"',
       'What was asked',
-      'What it ran on',
+      'Platform',
+      '#asked',
     ])
       expect(html).not.toContain(one)
   })
@@ -444,7 +447,7 @@ describe('the page of a problem', () => {
     )
 
     expect(html).toContain('<p class="more">1 version came out before those.</p>')
-    expect(html).toMatch(/<\/p>\s*<p class="said">/)
+    expect(html).toContain('<p class="word">Answer it?</p>')
     expect(html).toContain('<q>Wait?\n\nOr not?</q>')
   })
 
@@ -462,7 +465,59 @@ describe('the page of a problem', () => {
     const html = problemIn(whole({ standing: back, task: repairedIn('1.0.5') }))
 
     expect(html).toContain('<button class="choice first">Let an agent repair it</button>')
-    expect(html).toMatch(/<h1><svg class="mark bad"/)
+    expect(html).toContain('<div class="state asks">')
+    expect(html).toContain('<p class="word">Came back</p>')
+  })
+
+  it('says what it asks first, on the colour of whom that is for', () => {
+    const task = repairedIn('1.0.5')
+    const proven = whole({ standing: { state: 'proven', expected: 6 }, task })
+    const proving = whole({
+      standing: { state: 'being proven', expected: 1, thirds: 2, runs: 9, needed: 12, since: at },
+      task,
+    })
+
+    expect(problemIn(full)).toMatch(/class="state asks">[^]*class="word">Repair it\?<\/p>\s*<h1>/)
+    expect(problemIn(proven)).toMatch(/class="state well">[^]*class="word">Solved</)
+    expect(problemIn(proving)).toMatch(/class="state calm">[^]*class="thirds"[^>]*><path/)
+  })
+
+  it('has red for what gets worse alone, and green for what stopped once that is proven', () => {
+    const hours = hoursOf({ 12: 9 })
+    const standing = { state: 'proven', expected: 6 } as const
+    const proven = whole({ hours, standing, task: repairedIn('1.0.5') })
+
+    expect(problemIn(full)).toMatch(/<b class="bad"><svg[^]*?<\/svg>Getting worse/)
+    expect(problemIn(whole({ hours }))).toMatch(/<b class=""><svg[^]*?<\/svg>It stopped/)
+    expect(problemIn(proven)).toMatch(/<b class="good"><svg[^]*?<\/svg>It stopped/)
+  })
+
+  it('leads to each part by an icon and a word', () => {
+    const html = problemIn(full)
+    const ways = [...html.matchAll(/<a href="#([a-z]+)">/g)].map(([, id]) => id)
+
+    expect(ways).toEqual(['ran', 'versions', 'words', 'code', 'pages', 'asked', 'done'])
+    for (const id of ways) expect(html).toContain(`<h2 id="${id}">`)
+  })
+
+  it('makes room for a large number, and says nothing of runs that nobody counted', () => {
+    const version = { version: { name: '1.0.4', cameOut: at }, errors: 1_180_204, runs: 0 }
+    const html = problemIn(whole({ errors: 1_180_204, versions: [version] }))
+
+    expect(html).toContain('<p class="many long">')
+    expect(html).not.toContain('of the versions that have it')
+  })
+
+  it('shows the face of a platform, or as much room beside others that have one', () => {
+    const [ubuntu, docker] = ['ubuntu', 'docker'].map((platform) => ({
+      platform,
+      version: null,
+      errors: 1,
+    }))
+    if (ubuntu === undefined || docker === undefined) throw new Error('there are two')
+
+    expect(problemIn(whole({ ranOn: [ubuntu, docker] })).match(/class="face"/g)).toHaveLength(2)
+    expect(problemIn(whole({ ranOn: [docker] }))).not.toContain('class="face"')
   })
 
   it('marks no hours as those that somebody was away, for it tells of no such time', () => {

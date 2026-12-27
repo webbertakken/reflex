@@ -27,9 +27,9 @@ export const askAgain = (
 
 /** Every thing, with where it stands and how it is known: when that changes, it is new. */
 const standingIn = (page: Document): string[] =>
-  all('.thing, .row', page).map((thing) => {
+  all('.thing, .row, [data-state]', page).map((thing) => {
     const part = thing.closest('section')?.getAttribute('aria-labelledby')
-    const mark = first('.mark', thing)?.getAttribute('class')
+    const mark = thing.dataset['state'] ?? first('.mark', thing)?.getAttribute('class')
     return [part, thing.id, mark].join(' ')
   })
 

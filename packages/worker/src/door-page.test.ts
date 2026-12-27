@@ -55,18 +55,24 @@ describe('the first page for a person', () => {
     expect(await typeFor('/?as=text', person)).toBe('text/markdown; charset=utf-8')
   })
 
-  it('runs no script and shows no style but its own, whatever stands in it', async () => {
+  it.each([
+    ['/', 1],
+    ['/harbour/1', 2],
+  ])('runs no script and shows no style but its own, whatever stands in %s', async (path, many) => {
     const { door } = await withProblem()
-    const answer = await door(new Request(`${host}/`, { headers: person }))
+    const answer = await door(new Request(host + path, { headers: person }))
     const page = await answer.text()
-    const [, style = ''] = /<style>([^<]*)<\/style>/.exec(page) ?? []
-    const digest = createHash('sha256').update(style).digest('base64')
+    const digests = [...page.matchAll(/<style>([^<]*)<\/style>/g)].map(([, style = '']) =>
+      createHash('sha256').update(style).digest('base64'),
+    )
     const bounds = answer.headers.get('content-security-policy')
 
     expect(page).toMatch(/^<!doctype html>/)
     expect(page).toContain('<script type="module" src="/_/page.js"></script>')
     expect(page).not.toMatch(/ style="| on\w+="/)
-    expect(bounds).toContain(`default-src 'none'; style-src 'sha256-${digest}'; script-src 'self'`)
+    expect(digests).toHaveLength(many)
+    for (const digest of digests) expect(bounds).toMatch(`'sha256-${digest}'`)
+    expect(bounds).toMatch(/default-src 'none'; style-src( 'sha256-[^']+'){2}; script-src 'self'/)
     expect(bounds).toContain("frame-ancestors 'none'")
   })
 
@@ -328,7 +334,7 @@ describe('a problem at its address', () => {
       expect.stringMatching(/^# can't load \[file\]\n\n- problem: harbour\/1, needs a person\n/),
     ])
     expect(page.headers.get('content-type')).toBe('text/html; charset=utf-8')
-    expect(await page.text()).toContain('<article class="problem">')
+    expect(await page.text()).toContain('<article class="problem" data-state="new">')
     expect(await ask('/harbour/1')).toHaveProperty('0', 401)
   })
 

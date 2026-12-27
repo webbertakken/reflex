@@ -25,6 +25,9 @@ export const InHand = {
 
   short: ({ words, ...said }: Said): Said => ({ ...said, words: short(words) }),
 
+  /** Whether its agent waits for a person. */
+  isAsking: (task: Task): boolean => task.state === 'in hand' && task.question?.chosen === null,
+
   /** What the agent asks of a person, or null when it asks nothing. */
   asking: (
     task: Task,

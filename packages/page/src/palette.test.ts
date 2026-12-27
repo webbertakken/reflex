@@ -31,6 +31,8 @@ describe.each(Object.entries(Palette))('the %s colours', (_, motif) => {
   it('can be read on every ground', () => {
     expect(tooFaint(motif, TEXT, 4.5)).toEqual([])
     expect(contrast(motif['on-you'], motif.you)).toBeGreaterThan(4.5)
+    expect(contrast(motif['on-good'], motif.good)).toBeGreaterThan(4.5)
+    expect(contrast(motif.ink, motif.calm)).toBeGreaterThan(4.5)
   })
 
   it('can be told from every ground where they are a shape', () => {

@@ -2,8 +2,11 @@ import type { ProblemWhole } from '@reflex/ledger'
 import type { InVersion } from '@reflex/problems'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { InRuns } from './in-runs.ts'
+import { State } from './state.ts'
 import { Story, type Done } from './story.ts'
-import { Thing } from './thing.ts'
+import { Thing, type WholeThing } from './thing.ts'
+import { Trend } from './trend.ts'
 import { say, type Wording } from './wording.ts'
 
 const HOUR = 3_600_000
@@ -28,11 +31,27 @@ export type VersionTold = {
   readonly cameOut: string
   readonly runs: string
   readonly errors: string
+  readonly share: number
 }
+
+export type PlatformTold = {
+  readonly platform: string
+  readonly version: string | null
+  readonly errors: string
+  readonly share: number
+}
+
+/** Which part of all errors came there, from 0 to 1. */
+const shareOf = (errors: number, all: number): number => errors / Math.max(all, 1)
 
 /** All that is known of one problem: docs/specs/004-interface-design/pages.md, "The page of a problem". */
 export type ProblemPage = {
-  readonly thing: Thing
+  readonly thing: WholeThing
+  readonly state: State
+  readonly trend: Trend
+  /** Null when no run was counted. */
+  readonly inRuns: InRuns | null
+  readonly place: ProblemWhole['problem']['place']
   /** Where it goes wrong. */
   readonly where: Wording
   readonly hours: readonly HourTold[]
@@ -42,7 +61,7 @@ export type ProblemPage = {
   readonly versions: readonly VersionTold[]
   /** How many versions there are besides, or null when these are all. */
   readonly moreVersions: Wording | null
-  readonly platforms: readonly { readonly name: string; readonly errors: string }[]
+  readonly platforms: readonly PlatformTold[]
   /** Where in the makers' own code it arose. */
   readonly spots: readonly {
     readonly name: string
@@ -72,11 +91,16 @@ const hoursOf = (
     return [{ at: clock.time(from + nth * HOUR), says }]
   })
 
-const versionIn = ({ version, runs, errors }: InVersion, clock: Clock): VersionTold => ({
+const versionIn = (
+  { version, runs, errors }: InVersion,
+  all: number,
+  clock: Clock,
+): VersionTold => ({
   name: version.name,
   cameOut: clock.moment(version.cameOut),
   runs: Count.inDigits(runs),
   errors: Count.inDigits(errors),
+  share: shareOf(errors, all),
 })
 
 export const ProblemPage = {
@@ -86,17 +110,24 @@ export const ProblemPage = {
     const newest = versions.toReversed()
     const more = newest.length - MOST_VERSIONS
     const morePages = pages.length - MOST_PAGES
+    const onPlatforms = ranOn.reduce((all, { errors }) => all + errors, 0)
     return {
       thing: Thing.whole({ product, problem }, clock),
+      state: State.of(problem),
+      trend: Trend.of(problem, clock),
+      inRuns: InRuns.of(versions),
+      place,
       where: say`It goes wrong in the step "${step}", ${PLACES[place]}.`,
       hours: hoursOf(problem, clock),
       done: [...Story.of(history, clock), Story.firstError(first, clock)],
       whys: whys.map((why) => Thing.ofWhy({ product, users, why }, clock)),
-      versions: newest.slice(0, MOST_VERSIONS).map((one) => versionIn(one, clock)),
+      versions: newest.slice(0, MOST_VERSIONS).map((one) => versionIn(one, problem.errors, clock)),
       moreVersions: more > 0 ? say`${Count.of(more, 'version')} came out before those.` : null,
       platforms: ranOn.map(({ platform, version, errors }) => ({
-        name: version === null ? platform : `${platform} ${version}`,
+        platform,
+        version,
         errors: Count.inDigits(errors),
+        share: shareOf(errors, onPlatforms),
       })),
       spots: spots.map(({ file, line, version, errors }) => ({
         name: `${file}:${line}`,
