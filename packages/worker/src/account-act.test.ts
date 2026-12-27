@@ -6,7 +6,7 @@ const long = `https://relay.example/${'a'.repeat(479)}`
 // docs/specs/014-accounts/accounts.md, "Its page"
 describe('what somebody asks of their account', () => {
   it.each([
-    ['does=key&of=makers', { does: 'key', of: 'makers' }],
+    ['does=key&of=makers&after=0', { does: 'key', of: 'makers', after: 0 }],
     ['does=end+old+keys&of=sites', { does: 'end old keys', of: 'sites' }],
     ['does=let+in&name=+hubot+', { does: 'let in', name: 'hubot' }],
     ['does=let+in&name=octocat_company', { does: 'let in', name: 'octocat_company' }],
@@ -39,7 +39,8 @@ describe('what somebody asks of their account', () => {
       `does=end&what=${'a'.repeat(82)}`,
       'what has to be the name of an account, or of a project such as mona/harbour',
     ],
-    ['does=key&of=makers&as=me', 'it has an unknown field: as'],
+    ['does=key&of=makers&after=now', 'after has to be a moment, or 0'],
+    ['does=key&of=makers&after=0&as=me', 'it has an unknown field: as'],
   ])('is refused as %s', (form, refused) => {
     expect(AccountAct.read(form)).toEqual({ refused })
   })

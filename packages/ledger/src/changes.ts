@@ -97,10 +97,12 @@ export const CHANGES: readonly (readonly string[])[] = [
   ],
   [
     `CREATE TABLE messages (
-      month INTEGER PRIMARY KEY,
+      kind TEXT NOT NULL,
+      day INTEGER NOT NULL,
       came INTEGER NOT NULL DEFAULT 0,
-      refused INTEGER NOT NULL DEFAULT 0
-    )`,
+      refused INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (kind, day)
+    ) WITHOUT ROWID`,
   ],
 ]
 

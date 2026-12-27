@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto'
 import type { NewTask } from '@reflex/ledger'
 import type { Noted } from '@reflex/strangers'
 import { describe, expect, it } from 'vitest'
-import { Listener } from './listener.ts'
+import { Listener, type News } from './listener.ts'
 
 const now = Date.parse('2026-12-26T10:00:00.900Z')
 const put = now - 5000
@@ -31,18 +31,22 @@ const listening = (answer: () => Promise<Response>) => {
 const with204 = async () => new Response(null, { status: 204 })
 
 /** Two tasks that are put at this moment, for a listener that says this of each. */
-const telling = (tell: Listener['tell'], at = put) => {
+const telling = (tell: Listener['tell'], at = put, ids = [7, 8]) => {
   const [heard, noted]: [number[], Noted[]] = [[], []]
   const news = {
-    next: () =>
-      [7, 8].map((id) => ({ ...task, id, put: at })).find(({ id }) => !heard.includes(id)),
+    heard: async (): Promise<Awaited<ReturnType<News['heard']>>> => ({
+      project: 'harbour',
+      listener: { tell },
+    }),
+    next: () => ids.map((id) => ({ ...task, id, put: at })).find(({ id }) => !heard.includes(id)),
     told: ({ id }: NewTask) => void heard.push(id),
   }
   const note = (one: Noted) => void noted.push(one)
   return {
     heard,
     noted,
-    tellAll: () => Listener.tellAll({ tell }, 'harbour', news, note, () => now),
+    news,
+    tellAll: () => Listener.tellAll(news, note, () => now),
   }
 }
 
@@ -107,6 +111,33 @@ describe('whoever listens', () => {
       'whoever listens was told of a new task',
       'whoever listens was told of a new task',
     ])
+  })
+
+  it('hears no more once somebody named another one, or nobody', async () => {
+    const { heard, news } = telling(async () => null)
+    const whileFirst: News = {
+      ...news,
+      heard: async () => (heard.length === 0 ? news.heard() : null),
+    }
+
+    expect(
+      await Listener.tellAll(
+        whileFirst,
+        () => undefined,
+        () => now,
+      ),
+    ).toBeNull()
+    expect(heard).toEqual([7])
+  })
+
+  it('hears of 20 at once, and of the rest right after that', async () => {
+    const ids = Array.from({ length: 21 }, (_, nth) => nth)
+    const { tellAll, heard } = telling(async () => null, put, ids)
+
+    expect(await tellAll()).toBe(now)
+    expect(heard).toHaveLength(20)
+    expect(await tellAll()).toBeNull()
+    expect(heard).toEqual(ids)
   })
 
   it.each([

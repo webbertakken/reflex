@@ -12,6 +12,8 @@ declare module 'cloudflare:workers' {
     waitUntil(work: Promise<unknown>): void
     readonly storage: {
       readonly sql: {
+        /** In bytes. */
+        readonly databaseSize: number
         exec(
           statement: string,
           ...values: readonly (Kept | Uint8Array)[]

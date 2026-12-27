@@ -70,10 +70,12 @@ const TABLES = [
   ) WITHOUT ROWID`,
 
   `CREATE TABLE messages (
-    month INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL, -- with key, without key, or the blocks of source maps
+    day INTEGER NOT NULL,
     came INTEGER NOT NULL DEFAULT 0, -- and were taken
-    refused INTEGER NOT NULL DEFAULT 0 -- for the month had enough of them
-  )`,
+    refused INTEGER NOT NULL DEFAULT 0, -- for the month, or the day, had enough of them
+    PRIMARY KEY (kind, day)
+  ) WITHOUT ROWID`,
 
   `CREATE TABLE problems (
     number INTEGER PRIMARY KEY,

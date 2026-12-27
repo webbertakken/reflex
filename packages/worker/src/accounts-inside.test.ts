@@ -13,7 +13,9 @@ describe('an account that somebody opens by themselves', () => {
     const inside = AccountsInside.on(memory())
 
     expect(inside.openOwn('mona', mona, now)).toEqual({ opened: true })
-    expect(inside.openOwn('mona-2', mona, now)).toEqual({ refused: 'you have opened one already' })
+    expect(inside.openOwn('mona-2', mona, now)).toEqual({
+      refused: 'you have opened one already, or three within 30 days',
+    })
   })
 })
 
@@ -26,8 +28,8 @@ const ended = () => {
     if ('refused' in enlisted) throw new Error(enlisted.refused)
     return enlisted.object
   })
-  inside.change('mona', { does: 'end', project: 'tram' }, now - DAY)
-  inside.change('mona', { does: 'end', project: null }, now)
+  inside.change('mona', { does: 'end', project: 'tram' }, mona.number, now - DAY)
+  inside.change('mona', { does: 'end', project: null }, mona.number, now)
   const emptied: string[] = []
   const clear = (
     at: number,
@@ -48,7 +50,10 @@ describe('what was ended', () => {
     expect(emptied).toEqual([tram])
     expect(await clear(now + 30 * DAY)).toBeNull()
     expect(emptied).toEqual([tram, harbour])
-    expect(inside.openOwn('mona', mona, now)).toEqual({ opened: true })
+    expect(inside.openOwn('mona', mona, now)).toEqual({
+      refused: 'somebody had the name mona before',
+    })
+    expect(inside.openOwn('mona-2', mona, now)).toEqual({ opened: true })
     expect(logged).toEqual([
       { level: 'info', what: 'a project that was ended is gone', project: 'mona/tram' },
       { level: 'info', what: 'a project that was ended is gone', project: 'mona/harbour' },
@@ -74,5 +79,22 @@ describe('what was ended', () => {
 
     expect(await clear(at + HOUR)).toBeNull()
     expect(emptied).toEqual([objects[1], objects[0]])
+  })
+})
+
+describe('what is changed in an account', () => {
+  it('is changed by whoever is in it at that moment, and by nobody else', () => {
+    const inside = AccountsInside.on(memory())
+    inside.openOwn('mona', mona, now)
+    const end = { does: 'end', project: null } as const
+
+    expect(inside.change('mona', end, 480938, now)).toEqual({
+      refused: 'you are not in it any more',
+    })
+    expect(inside.whole('mona', now).gone).toBeNull()
+    expect(inside.change('mona', end, mona.number, now)).toEqual({ done: true })
+    expect(inside.change('mona', end, mona.number, now)).toEqual({
+      refused: 'mona was ended, and can only be taken back',
+    })
   })
 })

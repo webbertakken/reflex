@@ -7,7 +7,7 @@ import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
-import { MessagesTaken } from './messages-taken.ts'
+import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
 import { News, type FoundHere, type ProblemWhole, type ProjectWhole } from './news.ts'
 import { Problems } from './problems.ts'
@@ -36,8 +36,17 @@ type Setting = {
   readonly chance?: () => number
 }
 
-/** That a month had all messages that it may. */
-export type TooMany = { readonly tooMany: true }
+/** So many things of a message are counted for the same as none, for that is what a common one holds. */
+const IN_ONE = 10
+
+/** For how many messages one counts, for each thing in it is a row or two that is paid for. */
+const weightOf = (told: Told): number => {
+  const inErrors = told.errors.reduce((sum, { on }) => sum + 1 + Object.keys(on).length, 0)
+  const ofVisitor = told.place === 'browser' ? (told.visitor?.tells.length ?? 0) : 0
+  const ofRepository = told.place === 'machine' ? (told.repository?.folders.length ?? 0) : 0
+  const things = told.events.length + inErrors + ofVisitor + ofRepository
+  return Math.max(1, Math.ceil(things / IN_ONE))
+}
 
 /** What a project uses of what it may. */
 export type Uses = { readonly lastMessage: number | null; readonly messages: MessagesTaken }
@@ -110,18 +119,28 @@ const keptOf = (
   return {
     vocabulary,
 
-    /** Adds a message to the counts, of which at most so many a month, or says why it is refused. */
-    take: (text: string, now: number, most = Infinity): Counted | Refused | TooMany => {
-      if (messages.of(now).came >= most) {
-        messages.add('refused', now)
-        return { tooMany: true }
+    /**
+     * Adds a message to the counts, or says why it is refused. At most so many come in a month with
+     * a key of the account, and as many without one.
+     */
+    take: (
+      text: string,
+      now: number,
+      most = Infinity,
+      hasKey = true,
+    ): Counted | Refused | TooMany => {
+      const kind = hasKey ? 'with key' : 'without key'
+      const full = messages.isFull(kind, most, now)
+      if (full !== null) {
+        messages.add('refused', kind, now)
+        return full
       }
       const reading = read(text, new Date(now))
       if ('refused' in reading) return reading
 
       const told = reading.read
       const counted = sql.whole(() => {
-        messages.add('came', now)
+        messages.add('came', kind, now, weightOf(told))
         return count(told, now)
       })
       const toForget = told.errors.length > 0 || told.logs.length > 0
@@ -129,12 +148,24 @@ const keptOf = (
     },
 
     /** Keeps what tells where the packed code of a site came from. It has to be forgotten one day. */
-    keepMap: (version: string, file: string, blocks: readonly Block[], now: number): void =>
-      sql.whole(() => {
+    keepMap: (
+      version: string,
+      file: string,
+      blocks: readonly Block[],
+      now: number,
+      most = Infinity,
+    ): { readonly kept: true } | TooMany => {
+      const full = messages.isFull('source maps', most, now)
+      if (full !== null) return full
+
+      return sql.whole(() => {
         const isNew = !spots.hasMapsOf(version)
         spots.keep(version, file, blocks, now)
+        messages.add('came', 'source maps', now, blocks.length)
         if (isNew && !atHome) spots.keepVersions(MOST_VERSIONS_WITH_MAPS)
-      }),
+        return { kept: true }
+      })
+    },
 
     uses: (now: number): Uses => ({
       lastMessage: runs.lastMessage(),

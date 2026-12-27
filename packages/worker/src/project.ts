@@ -18,6 +18,9 @@ const DAY = 86_400_000
 /** How many problems of each state the first page has room for, if they are all of one project. */
 const MOST_OF_A_STATE = 4
 
+/** How many bytes may be there when source maps come, so that there is always room for what is told. */
+const MOST_WITH_MAPS = 1024 ** 3
+
 /** The same of its own page. */
 const MOST_ON_ITS_PAGE = 12
 
@@ -45,11 +48,11 @@ export class Project extends DurableObject<Env> {
     return this.#ledger.publish(text, Date.now())
   }
 
-  async take(text: string, most: number) {
+  async take(text: string, most: number, hasKey: boolean) {
     const kept = this.#ledger.kept()
     if (kept === null) return null
 
-    const outcome = kept.take(text, Date.now(), most)
+    const outcome = kept.take(text, Date.now(), most, hasKey)
     if (!('counted' in outcome)) return outcome
 
     if (outcome.toForget) await this.#wakeToForget()
@@ -58,13 +61,16 @@ export class Project extends DurableObject<Env> {
   }
 
   /** Keeps what tells where a packed file of a version came from. */
-  async keepMap(version: string, file: string, blocks: readonly Block[]) {
+  async keepMap(version: string, file: string, blocks: readonly Block[], most: number) {
     const kept = this.#ledger.kept()
     if (kept === null) return null
 
-    kept.keepMap(version, file, blocks, Date.now())
+    if (this.ctx.storage.sql.databaseSize > MOST_WITH_MAPS) {
+      return { refused: 'this project keeps 1 GB already, so it takes no more source maps' }
+    }
+    const outcome = kept.keepMap(version, file, blocks, Date.now(), most)
     await this.#wakeToForget()
-    return { kept: true } as const
+    return outcome
   }
 
   /** What it uses of what it may. */
@@ -156,25 +162,30 @@ export class Project extends DurableObject<Env> {
 
     this.#isTelling = true
     try {
-      const heard = await this.env.ACCOUNTS.getByName('all').heard(this.ctx.id.name ?? '')
-      if (heard === null || heard.listener === null) return
-
-      const project = Address.nameOf(heard.account, heard.project)
-      const listener = Listener.at(heard.listener, this.env.REFLEX_ADDRESS, fetch, Date.now)
-      if ('wrong' in listener) {
-        const why = listener.wrong
-        note({ level: 'error', what: 'nobody can be told of a new task', project, why })
-        return
-      }
       const news = {
+        heard: () => this.#heard(),
         next: () => kept.untold()[0],
         told: ({ id }: NewTask) => kept.told(id, Date.now()),
       }
-      const later = await Listener.tellAll(listener, project, news, note, Date.now)
+      const later = await Listener.tellAll(news, note, Date.now)
       if (later !== null) await this.#wakeBy(later)
     } finally {
       this.#isTelling = false
     }
+  }
+
+  /** Who hears of a new task now, and what this project is called. */
+  async #heard() {
+    const heard = await this.env.ACCOUNTS.getByName('all').heard(this.ctx.id.name ?? '')
+    if (heard === null || heard.listener === null) return null
+
+    const project = Address.nameOf(heard.account, heard.project)
+    const listener = Listener.at(heard.listener, this.env.REFLEX_ADDRESS, fetch, Date.now)
+    if (!('wrong' in listener)) return { project, listener }
+
+    const why = listener.wrong
+    note({ level: 'error', what: 'nobody can be told of a new task', project, why })
+    return null
   }
 
   /** Wakes it at this moment, or sooner when something else has to be done before that. */

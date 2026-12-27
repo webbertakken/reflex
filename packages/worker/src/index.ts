@@ -13,6 +13,12 @@ const strangers = Strangers.count(Date.now)
 /** Who showed a key or a session within this minute that is none. */
 const guessers = Strangers.count(Date.now)
 
+/** What each key and each session asked within this minute. */
+const callers = Strangers.count(Date.now, 600)
+
+/** How often all that is kept of each project was taken along within this minute. */
+const exports = Strangers.count(Date.now, 3)
+
 /** Where messages went within this minute, and by which keys they came. */
 const places = Remembered.of<Taken>(Date.now)
 const keys = Remembered.of<string>(Date.now)
@@ -57,6 +63,8 @@ export default {
       keys,
       strangers,
       guessers,
+      callers,
+      exports,
       framedBy: framedBy(env),
       now: Date.now,
       zone: env.AT_HOME === 'yes' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',

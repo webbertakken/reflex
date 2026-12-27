@@ -21,6 +21,8 @@ How a website comes to tell Reflex something: see what breaks today, choose the 
      Behind Cloudflare that is an address of Cloudflare, and `cf-connecting-ip` is the visitor's.
      Believe that one only when `x-real-ip` is in [Cloudflare's ranges](https://www.cloudflare.com/ips/).
 9. Give the small address one function, at the path that the host gives it, so nothing has to be sent on.
+   It takes [the key for sites](set-up-telemetry.md#its-keys) from the secrets of its host.
+   Without that key a site with many visitors is taken for one stranger, and most of what they tell is refused.
 10. Start `tellReflex` before the first page is drawn, in the browser alone, and only with the version of a release.
     A preview and a build at home have none, so nobody counts them.
 11. Hand over what step 2 found, and what the site itself catches.
@@ -30,7 +32,7 @@ How a website comes to tell Reflex something: see what breaks today, choose the 
 14. Put the built site beside a hosted Reflex on the same machine, and go through it in a browser.
     Tell each event once, break it in each way of step 2, and turn the switch off.
 15. Read what Reflex counted, and hold each line against what was done.
-16. Hand over the vocabulary, then release.
+16. Hand over the vocabulary with the key for agents and releases, then release.
 
 ## Gotchas
 

@@ -1,3 +1,4 @@
+import { Day } from '@reflex/counting'
 import { describe, expect, it } from 'vitest'
 import { Ledger } from './ledger.ts'
 import { memory } from './memory.ts'
@@ -6,7 +7,8 @@ import { onlyRow, type Row } from './sql.ts'
 const now = Date.parse('2026-12-31T23:59:00Z')
 const december = 2026 * 12 + 11
 const vocabulary = JSON.stringify({ users: 'visits', steps: ['/start'] })
-const visit = JSON.stringify({ place: 'browser', version: '1.0.4', by: 'person', runs: 1 })
+const told = { place: 'browser', version: '1.0.4', by: 'person', runs: 1 }
+const visit = JSON.stringify(told)
 
 const open = (setting: { readonly atHome?: boolean; readonly chance?: () => number } = {}) => {
   const sql = memory()
@@ -17,7 +19,11 @@ const open = (setting: { readonly atHome?: boolean; readonly chance?: () => numb
 
   /** As if so many had come already. */
   const had = (came: number) =>
-    sql.run(`INSERT OR REPLACE INTO messages (month, came) VALUES (?, ?)`, december, came)
+    sql.run(
+      `INSERT OR REPLACE INTO messages (kind, day, came) VALUES ('with key', ?, ?)`,
+      Day.firstOf(december),
+      came,
+    )
   const runs = (): Row => onlyRow(sql.run(`SELECT sum(person) AS n FROM runs`))
   return { ...kept, had, runs }
 }
@@ -37,15 +43,15 @@ describe('the messages of a month', () => {
     const { take, uses } = open()
     expect(uses(now)).toEqual({
       lastMessage: null,
-      messages: { month: december, came: 0, refused: 0 },
+      messages: { month: december, came: 0, refused: 0, nearest: 0 },
     })
     for (let nth = 0; nth < 3; nth += 1) take(visit, now)
     take(visit, now + 60_000)
 
-    expect(uses(now).messages).toEqual({ month: december, came: 3, refused: 0 })
+    expect(uses(now).messages).toEqual({ month: december, came: 3, refused: 0, nearest: 3 })
     expect(uses(now + 60_000)).toEqual({
       lastMessage: now + 60_000,
-      messages: { month: december + 1, came: 1, refused: 0 },
+      messages: { month: december + 1, came: 1, refused: 0, nearest: 1 },
     })
   })
 
@@ -72,10 +78,50 @@ describe('the messages of a month', () => {
 
     expect(take(visit, now, 2)).toHaveProperty('counted')
     expect(take(visit, now, 2)).toHaveProperty('counted')
-    expect(take(visit, now, 2)).toEqual({ tooMany: true })
+    expect(take(visit, now, 2)).toEqual({ tooMany: 'this month' })
     expect(runs()).toEqual({ n: 2 })
-    expect(uses(now).messages).toEqual({ month: december, came: 2, refused: 1 })
+    expect(uses(now).messages).toEqual({ month: december, came: 2, refused: 1, nearest: 2 })
     expect(take(visit, now, 3)).toHaveProperty('counted')
+  })
+
+  it('come without a key a twentieth of the month at most in a day, and then again the next day', () => {
+    const { take, uses } = open()
+    const stranger = (at: number) => take(visit, at, 40, false)
+
+    expect([stranger(now), stranger(now)]).not.toContainEqual({ tooMany: 'today' })
+    expect(stranger(now)).toEqual({ tooMany: 'today' })
+    expect(take(visit, now, 40)).toHaveProperty('counted')
+    expect(uses(now).messages).toEqual({ month: december, came: 3, refused: 1, nearest: 2 })
+    expect(stranger(now + 60_000)).toHaveProperty('counted')
+  })
+
+  it('use up nothing with a key of what may come without one, or the other way round', () => {
+    const { take } = open()
+    const early = Date.parse('2026-12-01T10:00:00Z')
+    for (let nth = 0; nth < 20; nth += 1) take(visit, early + nth * 86_400_000, 20, false)
+
+    expect(take(visit, now, 20, false)).toEqual({ tooMany: 'this month' })
+    for (let nth = 0; nth < 20; nth += 1) expect(take(visit, now, 20)).toHaveProperty('counted')
+    expect(take(visit, now, 20)).toEqual({ tooMany: 'this month' })
+  })
+
+  it('count for more than one when they tell more than ten things', () => {
+    const { take, uses } = open()
+    const telling = (errors: number) =>
+      take(
+        JSON.stringify({
+          ...told,
+          errors: Array.from({ length: errors }, () => ({ step: '/start' })),
+        }),
+        now,
+      )
+
+    telling(10)
+    expect(uses(now).messages.came).toBe(1)
+    telling(11)
+    expect(uses(now).messages.came).toBe(3)
+    telling(100)
+    expect(uses(now).messages.came).toBe(13)
   })
 })
 

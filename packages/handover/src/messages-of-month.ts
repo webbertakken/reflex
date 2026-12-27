@@ -32,21 +32,21 @@ export const MessagesOfMonth = {
   /** The same beside how many it may tell, for a page of all projects, or null while there is room. */
   nearing: (
     project: string,
-    { month, came }: MessagesTaken,
+    { month, nearest }: MessagesTaken,
     most: number,
     clock: Clock,
   ): Wording | null => {
-    if (came < NEAR * most) return null
+    if (nearest < NEAR * most) return null
     const all = `${Count.inDigits(most)} messages that it may ${Times.within({ month }, clock.now)}`
-    return came < most
-      ? say`${project} told ${about(came)} of the ${all}. After those the rest is refused.`
+    return nearest < most
+      ? say`${project} told ${about(nearest)} of the ${all}. After those the rest is refused.`
       : say`${project} told all ${all}, so the rest is refused.`
   },
 
   /** What follows from their number where that stands already, or null while there is room. */
-  follows: ({ came }: MessagesTaken, most: number): Wording | null => {
-    if (came < NEAR * most) return null
-    return came < most
+  follows: ({ nearest }: MessagesTaken, most: number): Wording | null => {
+    if (nearest < NEAR * most) return null
+    return nearest < most
       ? say`That is most of what it may tell. After that the rest is refused.`
       : say`That is all that it may tell, so the rest is refused.`
   },

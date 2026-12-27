@@ -105,3 +105,33 @@ describe('a source map', () => {
     expect((await ask('/mona/harbour/maps', { headers: { authorization } }))[0]).toBe(404)
   })
 })
+
+// docs/specs/014-accounts/accounts.md, "What it may cost"
+describe('source maps that take too much', () => {
+  const headers = { authorization }
+  const put = { method: 'PUT', body: map, headers }
+
+  it('are refused once their blocks are as many as may come in a month', async () => {
+    const { ask, accounts, answer, logged } = await handOver('/mona/harbour/maps/1.0.4/a.js')
+    accounts.allow('mona', { messages: 1 })
+
+    expect(answer[0]).toBe(204)
+    expect(await ask('/mona/harbour/maps/1.0.4/b.js', put)).toEqual([
+      429,
+      'This project told all that it may this month.',
+    ])
+    expect(logged.at(-1)).toMatchObject({ level: 'warn', project: 'mona/harbour' })
+  })
+
+  it('are refused once the project is as large as it may be', async () => {
+    const refused = 'this project keeps 1 GB already'
+    const reflex = open({ broken: { keepMap: async () => ({ refused }) } })
+    await reflex.put(vocabulary)
+
+    expect(await reflex.ask('/mona/harbour/maps/1.0.4/a.js', put)).toEqual([
+      409,
+      `Nothing changed: ${refused}.`,
+    ])
+    expect(reflex.logged.at(-1)).toMatchObject({ level: 'warn', why: refused })
+  })
+})

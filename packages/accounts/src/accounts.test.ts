@@ -49,9 +49,10 @@ describe('an account', () => {
   it('is one for each who opens it by themselves', () => {
     const accounts = opened()
 
-    expect(accounts.hasOpened(mona)).toBe(true)
+    expect(accounts.hasOpened(mona, now)).toBe(true)
+    expect(accounts.hasOpened(mona, now + 99 * DAY)).toBe(true)
     accounts.open('team', { people: [{ number: 7, name: 'lisa' }], by: null }, now)
-    expect(accounts.hasOpened({ number: 7, name: 'lisa' })).toBe(false)
+    expect(accounts.hasOpened({ number: 7, name: 'lisa' }, now)).toBe(false)
   })
 
   it('can be opened anew by whoever left the one before', () => {
@@ -60,7 +61,21 @@ describe('an account', () => {
     accounts.greet(hubot, now)
     accounts.takeOut('mona', mona.number)
 
-    expect(accounts.hasOpened(mona)).toBe(false)
+    expect(accounts.hasOpened(mona, now)).toBe(false)
+  })
+
+  it('is one of three at most within 30 days, also for whoever leaves each', () => {
+    const accounts = opened()
+    for (const name of ['mona-2', 'mona-3']) {
+      accounts.open(name, { people: [mona, hubot], by: mona }, now)
+      accounts.takeOut(name, mona.number)
+    }
+    accounts.letIn('mona', 'hubot', now)
+    accounts.greet(hubot, now)
+    accounts.takeOut('mona', mona.number)
+
+    expect(accounts.hasOpened(mona, now + 30 * DAY - 1)).toBe(true)
+    expect(accounts.hasOpened(mona, now + 30 * DAY)).toBe(false)
   })
 
   it('shows on its page all that it holds', () => {
@@ -204,6 +219,17 @@ describe('the keys of an account', () => {
     expect(accounts.openedBy('first', now + DAY)).not.toBeNull()
     expect(accounts.openedBy('first', now + DAY + 1)).toBeNull()
     expect(accounts.openedBy('second', now + DAY + 1)).not.toBeNull()
+  })
+
+  it('are made once, also when a browser sends the same form again', () => {
+    const accounts = opened()
+    const newer = { refused: 'a newer one was made since you loaded this page' }
+
+    expect(accounts.keepKey('mona', 'makers', 'first', now, 0)).toEqual({ kept: true })
+    expect(accounts.keepKey('mona', 'makers', 'again', now + 1, 0)).toEqual(newer)
+    expect(accounts.keepKey('mona', 'sites', 'of a site', now + 1, 0)).toEqual({ kept: true })
+    expect(accounts.keepKey('mona', 'makers', 'second', now + 2, now)).toEqual({ kept: true })
+    expect(accounts.openedBy('again', now + 2)).toBeNull()
   })
 
   it('open no more at once when somebody says so, but for the last one', () => {
@@ -412,6 +438,10 @@ describe('the end of an account', () => {
     accounts.forgetEnded(now + 30 * DAY - 1)
     expect(accounts.seenBy(mona.number)).toHaveLength(1)
     expect(accounts.forgetEnded(now + 30 * DAY)).toEqual(['mona'])
+    // What is out there goes on sending to that name, so only whoever runs this Reflex gives it anew.
+    expect(accounts.open('mona', { people: [hubot], by: hubot }, now)).toEqual({
+      refused: 'somebody had the name mona before',
+    })
 
     expect(accounts.seenBy(mona.number)).toEqual([])
     expect(accounts.seenBy(hubot.number)).toHaveLength(1)

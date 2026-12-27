@@ -32,6 +32,7 @@ At home there are no accounts, and nothing on this page counts there.
 - Whoever is let in to somebody's account need not be named: that opens that account to them, and gives them none of
   their own.
 - A person opens one account by themselves, and another one only once they left that (default).
+  They open three within 30 days at most, or leaving each would be a way round every limit (default).
 - They do so on the first page that they see: a name, and one button.
 
 ## Who is in it
@@ -44,6 +45,9 @@ At home there are no accounts, and nothing on this page counts there.
 - That waits for 14 days, and lapses after that (default).
   So a name with a mistake in it opens nothing for good, and the page links to it at GitHub to look.
 - Whoever is taken out is out at the next thing that they ask.
+  So is what they began to send before that: who they are is asked again once all of it is here.
+- A key that they saw still opens the account, for releases need it when somebody leaves.
+  The page says so once somebody is out, beside the buttons that make a new one and end the older one.
 - The last one cannot be taken out (default).
 - An account has at most 50 people, with those who are still to come (default).
 
@@ -78,6 +82,7 @@ At home there are no accounts, and nothing on this page counts there.
   One that got into other hands is ended at once, by a button of its own.
 - The page says since when each key is there, and never what it is.
 - At most ten of a kind work at once (default).
+- A form that a browser sends twice makes one key.
 - Nobody has a key to every account, not even whoever runs this Reflex.
 
 ## Who listens
@@ -127,15 +132,28 @@ At home there are no accounts, and nothing on this page counts there.
 | ---------------------- | ----------------- |
 | projects in an account | 20                |
 | messages of a project  | 1,000,000 a month |
+| those without a key    | 50,000 a day      |
 | source maps            | of 20 versions    |
+| their blocks           | 1,000,000 a month |
+| a project with them    | 1 GB              |
+| requests with a key    | 600 a minute      |
+| all of it as JSON      | 3 times a minute  |
 
+- A message counts as one for each ten things that it tells, such as an event, an error or a platform.
+  Each of those is written down by itself and paid for, so whoever sends a hundred of them sends ten messages.
+- Messages with a key of the account are counted by themselves, and so are those without one.
+  Anybody can send the latter, for the address of a project is in each copy of a tool.
+  So a flood of them uses up nothing of what a site sends with its key, and no more than its own day.
 - The first thousand messages of a month are counted one by one.
   Of more than that chance picks one in ten, and then one in a hundred, which stands for all of them.
   So a million is right to about one in a hundred, and counting costs next to nothing.
 - Whoever comes to four fifths of the messages reads so on the first page, days before the limit is met.
 - Past it a message is refused with 429 and counted as refused, and nothing that is there goes away.
 - The maps of a 21st version take the place of the oldest ones.
-- Whoever runs this Reflex can raise the first two for one account.
+- A source map that finds no room is refused, and that is said to whoever hands it over.
+- What a key or a session asks is counted by each isolate, for all of them ask one list of accounts.
+  Messages are not among it, but for those of which the isolate does not know yet where they go.
+- Whoever runs this Reflex can raise the first two for one account, and the days and the blocks go up with the messages.
 
 ## Apart from each other
 
@@ -153,7 +171,10 @@ At home there are no accounts, and nothing on this page counts there.
 - It takes no message from then on, and is on no page but that of its account.
   A message that comes within the next minute can still be taken, for Reflex remembers that long where one goes.
 - Everything of it is gone after 30 days, and until then they can take that back (default).
-  Its name stays taken until then, and it counts among the projects that an account may have.
+  A project counts among those that the account may have until then.
+- The name of an account that is gone stays taken for good, and nothing else of it.
+  What is out there goes on sending to it, so whoever had that name next would hear from the users of somebody else.
+  Only whoever runs this Reflex can give it to somebody again.
 - An account that was ended has a page that offers to take it back, and nothing else.
   Its keys open nothing, and whoever opened it can open no other one before it is gone.
 - What cannot be emptied after those 30 days is tried again an hour later, and that is written down.

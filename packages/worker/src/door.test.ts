@@ -303,25 +303,32 @@ describe('a stranger at a hosted Reflex', () => {
     expect(await send(reflex, 1, headers)).toEqual([404])
   })
 
+  it('uses up what may come in a day without a key, and nothing of what comes with one', async () => {
+    const { put, post, accounts } = open()
+    accounts.allow('mona', { messages: 40 })
+    await put(vocabulary)
+    for (let nth = 0; nth < 2; nth++) expect((await post(visit))[0]).toBe(204)
+
+    expect(await post(visit)).toEqual([429, 'This project told all that it may today.'])
+    expect((await post(visit, { authorization: "Bearer mona's site" }))[0]).toBe(204)
+  })
+
   it('hears that a project told all that it may in this month, whatever key they have', async () => {
     const { put, post, accounts, logged, clock } = open()
     accounts.allow('mona', { messages: 2 })
     await put(vocabulary)
-    for (let nth = 0; nth < 2; nth++) expect((await post(visit))[0]).toBe(204)
+    for (let nth = 0; nth < 2; nth++) expect((await post(visit, mona))[0]).toBe(204)
 
-    expect(await post(visit, mona)).toEqual([
-      429,
-      'This project told all messages that it may in this month.',
-    ])
+    expect(await post(visit, mona)).toEqual([429, 'This project told all that it may this month.'])
     expect(logged.at(-1)).toEqual({
       level: 'warn',
-      what: 'a project told more than it may in a month',
+      what: 'a project told more than it may this month',
       project: 'mona/harbour',
     })
 
     accounts.allow('mona', { messages: 3 })
     clock.now += 60_000
-    expect((await post(visit))[0]).toBe(204)
+    expect((await post(visit, mona))[0]).toBe(204)
   })
 
   it('is told when the next month begins', async () => {

@@ -5,11 +5,11 @@ import { sentText, type Noted } from '@reflex/strangers'
 import { AccountAct } from './account-act.ts'
 import type { AccountChange, AccountsInside } from './accounts-inside.ts'
 import { Address } from './address.ts'
-import type { Asked } from './asked.ts'
+import type { Asked, SentBy } from './asked.ts'
 import type { Pages } from './pages.ts'
 import { nothingChanged, nothingHere, say, tooLong } from './say.ts'
 import { SettingUp } from './setting-up.ts'
-import type { SignedIn } from './way-in.ts'
+import type { Maker, SignedIn } from './way-in.ts'
 
 const MOST = 32 * 1024
 const MOST_OF_AN_ACT = 4 * 1024
@@ -21,6 +21,8 @@ type Behind = {
   readonly accounts: AccountsInside
   readonly pages: ReturnType<typeof Pages.of>
   readonly keyless: (asked: Asked) => Promise<Response>
+  /** What somebody sent, and who they are once all of it is here. */
+  readonly sentBy: SentBy
   /** What a page may do. */
   readonly bounds: Promise<string>
   readonly files: Files
@@ -47,6 +49,13 @@ const SHOWN = {
 
 const SIGNS =
   'With this secret it can tell that a task comes from here. It is shown this once, so give it to whoever listens.'
+
+/** A key is of the account and of nobody in it, for releases need it when somebody leaves. */
+const STILL_OPENS =
+  'They are out. A key that they saw still opens the account, so make a new one and end the older one.'
+
+const isIn = (account: string, maker: Maker): boolean =>
+  maker.accounts.some(({ name }) => name === account)
 
 const words = (text: string): Wording => [{ is: 'words', text }]
 
@@ -78,13 +87,14 @@ const changeOf = async (account: string, act: AccountAct): Promise<Changing | Re
 
 /** What can be done with an account as a whole: docs/specs/014-accounts/accounts.md. */
 export const AccountDoor = {
-  of: ({ accounts, pages, keyless, bounds, files, now, note }: Behind) => {
-    const act = async (account: string, asked: Asked): Promise<Response> => {
-      const { maker, request } = asked
-      if (maker?.by !== 'person') return say(403, 'Only a person who is signed in does this.')
-
-      const form = await sentText(request, MOST_OF_AN_ACT)
+  of: ({ accounts, pages, keyless, sentBy, bounds, files, now, note }: Behind) => {
+    const act = async (account: string, before: Asked): Promise<Response> => {
+      const { words: form, ...asked } = await sentBy(before, MOST_OF_AN_ACT)
       if (form === null) return tooLong(MOST_OF_AN_ACT, note)
+      const { maker } = asked
+      if (maker === null || !isIn(account, maker)) return nothingHere()
+      if (maker.by !== 'person') return say(403, 'Only a person who is signed in does this.')
+
       const reading = AccountAct.read(form)
       if ('refused' in reading) return say(400, reading.refused)
 
@@ -99,15 +109,17 @@ export const AccountDoor = {
       if ('refused' in changing) return refuse(changing)
 
       const { change, shows } = changing
-      const outcome = await accounts.change(account, change, now())
+      const outcome = await accounts.change(account, change, who, now())
       if ('refused' in outcome) return refuse(outcome)
 
       const its = 'project' in change &&
         change.project !== null && { project: Address.nameOf(account, change.project) }
       note({ level: 'info', what, account, who, ...its })
       if (shows !== undefined) return pages.account(account, asked, { at, ...shows })
-      const hasLeft = change.does === 'take out' && change.number === who
-      return say(303, '', { location: hasLeft ? '/' : `/${account}#${at}` })
+      if (change.does !== 'take out') return say(303, '', { location: `/${account}#${at}` })
+      return change.number === who
+        ? say(303, '', { location: '/' })
+        : pages.account(account, asked, { at, says: words(STILL_OPENS), secret: null })
     }
 
     return {
@@ -168,7 +180,7 @@ export const AccountDoor = {
       /** The page of an account, and what somebody does there. */
       answer: async (account: string, asked: Asked): Promise<Response> => {
         if (asked.maker === null) return keyless(asked)
-        if (!asked.maker.accounts.some(({ name }) => name === account)) return nothingHere()
+        if (!isIn(account, asked.maker)) return nothingHere()
 
         if (asked.request.method === 'GET') return pages.account(account, asked)
         return asked.request.method === 'POST'

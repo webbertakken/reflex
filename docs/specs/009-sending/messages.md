@@ -79,6 +79,7 @@ A visit to a site that ran into an error:
   has, and opens nothing else (default).
   The site itself sees to it that no visitor sends too many.
 - A project takes [so many a month](../014-accounts/accounts.md#what-it-may-cost), and the rest gets 429 as well.
+  Those that come without a key have a share of each day, so that a flood is over the day after.
 - A Reflex at home takes all that comes.
 
 ## What is left of it

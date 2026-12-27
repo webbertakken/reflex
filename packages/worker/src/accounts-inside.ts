@@ -23,7 +23,13 @@ export type CameIn = {
 
 /** What somebody does with their account, once its secrets are made. */
 export type AccountChange =
-  | { readonly does: 'key'; readonly of: KeyOf; readonly digest: string }
+  /** After the last one that they saw, by its moment, or 0 when there was none. */
+  | {
+      readonly does: 'key'
+      readonly of: KeyOf
+      readonly digest: string
+      readonly after: number
+    }
   | { readonly does: 'end old keys'; readonly of: KeyOf }
   | { readonly does: 'let in'; readonly name: string }
   | { readonly does: 'expect no more'; readonly name: string }
@@ -69,7 +75,7 @@ export const AccountsInside = {
           person && {
             person,
             accounts: accounts.seenBy(person.number),
-            hasOpened: accounts.hasOpened(person),
+            hasOpened: accounts.hasOpened(person, now),
           }
         )
       },
@@ -86,18 +92,23 @@ export const AccountsInside = {
 
       /** Opens an account for somebody by themselves. */
       openOwn: (name: string, person: Person, now: number): { readonly opened: true } | Refused =>
-        accounts.hasOpened(person)
-          ? { refused: 'you have opened one already' }
+        accounts.hasOpened(person, now)
+          ? { refused: 'you have opened one already, or three within 30 days' }
           : accounts.open(name, { people: [person], by: person }, now),
 
-      /** Does what somebody asked who is in it. */
+      /** Does what somebody asked who is in it, by their number at GitHub. */
       change: (
         name: string,
         change: AccountChange,
+        who: number,
         now: number,
       ): { readonly done: true } | Refused => {
+        if (!accounts.seenBy(who).some((one) => one.name === name)) {
+          return { refused: 'you are not in it any more' }
+        }
         const isBack = change.does === 'take back' && change.project === null
-        if (accounts.whole(name, now).gone !== null && !isBack) {
+        const whole = accounts.whole(name, now)
+        if (whole.gone !== null && !isBack) {
           return { refused: `${name} was ended, and can only be taken back` }
         }
         switch (change.does) {
@@ -106,7 +117,7 @@ export const AccountsInside = {
           case 'take back':
             return orDone(accounts.takeBack(name, change.project, now))
           case 'key':
-            return orDone(accounts.keepKey(name, change.of, change.digest, now))
+            return orDone(accounts.keepKey(name, change.of, change.digest, now, change.after))
           case 'let in':
             return orDone(accounts.letIn(name, change.name, now))
           case 'take out':
@@ -118,6 +129,9 @@ export const AccountsInside = {
             accounts.forgetExpected(name, change.name)
             return DONE
           default:
+            if (change.listener !== null && change.listener.address === whole.listener) {
+              return { refused: 'it hears of each new task already' }
+            }
             accounts.listen(name, change.listener)
             return DONE
         }

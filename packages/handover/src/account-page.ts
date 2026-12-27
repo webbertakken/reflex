@@ -12,10 +12,10 @@ const STEPS =
 /** The parts of the page in which somebody can do something. */
 export type AccountPart = 'keys' | 'people' | 'listener' | 'ending'
 
-/** What came of what somebody did there: why nothing changed, or a secret that is shown this once. */
+/** What came of what somebody did there: why nothing changed, or what they have to know, with a secret or none. */
 export type CameOf = { readonly at: AccountPart } & (
   | { readonly refused: string }
-  | { readonly says: Wording; readonly secret: string }
+  | { readonly says: Wording; readonly secret: string | null }
 )
 
 /** What a project of the account uses, or null when it did not answer. */
@@ -29,6 +29,8 @@ export type KeyShown = {
   /** That there is one, so that a new one takes its place. */
   readonly isThere: boolean
   readonly older: Wording | null
+  /** The moment of the last one, or 0, so that a form that is sent twice makes one key. */
+  readonly after: number
 }
 
 /** An account as whoever is in it sees it: docs/specs/014-accounts/accounts.md, "Its page". */
@@ -76,6 +78,7 @@ const keyOf = (of: KeyOf, kept: KeyKept | null, clock: Clock): KeyShown => ({
   ...KEYS[of],
   says: kept === null ? say`There is none yet.` : say`It is from ${clock.moment(kept.since)}.`,
   isThere: kept !== null,
+  after: kept?.since ?? 0,
   older:
     kept === null || kept.olderUntil === null
       ? null
