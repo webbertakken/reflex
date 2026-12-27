@@ -1,0 +1,33 @@
+# Publishes the package when somebody tags a version of it: docs/instructions/release-the-package.md.
+# npm trusts this file in this repository, so no token of npm is kept anywhere.
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  # How GitHub shows npm which workflow this is.
+  id-token: write
+
+jobs:
+  publish:
+    name: The package on npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Is this version of main, and the one that the package has?
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          test "$GITHUB_REF_NAME" = "v$(jq -r .version packages/reflex/package.json)"
+      - name: Install Node and Yarn (mise.toml)
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: yarn install --immutable
+      - run: yarn vitest run packages/worker/smoke/package.test.ts packages/worker/smoke/program-package.test.ts packages/worker/smoke/command-line.test.ts
+      - run: yarn workspace @webbertakken/reflex build
+      - run: npm publish
+        working-directory: packages/reflex/dist
