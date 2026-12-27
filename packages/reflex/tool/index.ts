@@ -10,12 +10,12 @@ import { Repository, SharedNumber, type EventOf } from '@reflex/counting'
 import { handOver } from '../outside/hand-over.ts'
 import { print, say } from '../outside/print.ts'
 import { runtime } from '../outside/runtime.ts'
-import { Consent, type Answer } from '../src/consent.ts'
-import { fileOfAnswer, productIn } from '../src/product.ts'
-import { RunsOn } from '../src/runs-on.ts'
-import { Surroundings } from '../src/surroundings.ts'
-import { ToolRun } from '../src/tool-run.ts'
-import { ToolVocabulary, type SaidOfTool } from '../src/tool-vocabulary.ts'
+import { Consent, type Answer } from '../src/program/consent.ts'
+import { fileOfAnswer, productIn } from '../src/program/product.ts'
+import { RunsOn } from '../src/program/runs-on.ts'
+import { Surroundings } from '../src/program/surroundings.ts'
+import { ToolRun } from '../src/program/tool-run.ts'
+import { ToolVocabulary, type SaidOfTool } from '../src/program/tool-vocabulary.ts'
 
 export { ToolVocabulary, type SaidOfTool }
 

@@ -1,0 +1,129 @@
+import { execFile } from 'node:child_process'
+import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { rolldown } from 'rolldown'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { Package, type Packed } from './package.ts'
+
+const run = promisify(execFile)
+
+/** The compiler that this repository installed. */
+const compiler = join(import.meta.dirname, '../../../node_modules/.bin/tsrs')
+
+const settings = {
+  compilerOptions: {
+    module: 'NodeNext',
+    lib: ['ES2025', 'DOM'],
+    types: [],
+    strict: true,
+    noEmit: true,
+  },
+}
+
+const NAME = '@webbertakken/reflex'
+
+/** A page that calls it by a function of its own, as a site does whose pages are drawn on a server too. */
+const pageThatTells = (event: string): string => `
+  import { tellReflex } from '${NAME}/page'
+  const vocabulary = { users: 'visits', events: { ticket: { buy: ['day'] }, page: { open: [] } }, steps: ['/'] } as const
+  const reflex = tellReflex({ vocabulary, version: '4.8.1' })
+  const tell = (...event: Parameters<typeof reflex.event>) => reflex.event(...event)
+  tell(${event})
+`
+
+let made: Packed
+beforeAll(async () => {
+  made = await Package.pack()
+})
+
+/** What the compiler says of these files. */
+const typesOf = async (files: Readonly<Record<string, string>>): Promise<string> => {
+  const cwd = await made.installed({ 'tsconfig.json': JSON.stringify(settings), ...files })
+  return run(compiler, [], { cwd }).then(
+    ({ stdout }) => stdout,
+    ({ stdout }: { readonly stdout: string }) => stdout,
+  )
+}
+
+// docs/specs/009-sending/package.md
+describe('the package', () => {
+  it('has a file for each door and for the command, and says so', async () => {
+    const files = await readdir(made.packed)
+    const told: unknown = JSON.parse(await readFile(join(made.packed, 'package.json'), 'utf8'))
+
+    expect(files.toSorted().join(' ')).toBe(
+      'LICENSE LICENSE-valibot.md package.json page.d.ts page.js reflex.js ' +
+        'server.d.ts server.js site.d.ts site.js tool.d.ts tool.js',
+    )
+    expect(told).toMatchObject({ name: NAME, sideEffects: false, private: true })
+    expect(told).not.toHaveProperty('dependencies')
+  })
+
+  it.each(['page', 'site', 'tool', 'server'])('opens /%s with nothing beside it', async (door) => {
+    const cwd = await made.installed({
+      'main.js': `import * as door from '${NAME}/${door}'; console.log(Object.keys(door).length)`,
+    })
+
+    expect((await run(process.execPath, ['main.js'], { cwd })).stdout).toBe('2\n')
+  })
+
+  it.each(['page', 'site'])('gives a bundler a /%s without a word of Node', async (door) => {
+    const cwd = await made.installed({ 'main.js': `export * from '${NAME}/${door}'` })
+    const warnings: string[] = []
+    const packed = await rolldown({
+      cwd,
+      input: 'main.js',
+      platform: 'browser',
+      onLog: (_, { message }) => warnings.push(message),
+    })
+    const { output } = await packed.generate({ format: 'esm' })
+
+    expect(warnings).toEqual([])
+    expect(output).toHaveLength(1)
+    expect(output[0].imports).toEqual([])
+    expect(output[0].code).toContain('SiteVocabulary')
+    expect(output[0].code).not.toMatch(/node:|\bprocess\b|\brequire\b/)
+  })
+
+  it('leaves out what a page does not use', async () => {
+    const cwd = await made.installed({ 'main.js': `import '${NAME}/page'; console.log('tram')` })
+    const packed = await rolldown({ cwd, input: 'main.js', platform: 'browser' })
+    const { output } = await packed.generate({ format: 'esm', minify: true })
+
+    expect(output[0].code.trim()).toBe('console.log(`tram`);')
+  })
+
+  it('answers for the server of another repository', async () => {
+    const small = `
+      import { SmallAddress } from '${NAME}/site'
+      const small = SmallAddress.of({ reflex: 'https://reflex.example/tram', key: null })
+      const answer = await small(new Request('https://tram.example/reflex'), '192.0.2.1')
+      console.log(answer.status, await answer.text())
+    `
+    const cwd = await made.installed({ 'small.js': small })
+
+    expect((await run(process.execPath, ['small.js'], { cwd })).stdout).toBe('200 on\n')
+  })
+
+  it('brings types that know the words of the vocabulary', async () => {
+    expect(await typesOf({ 'page.ts': pageThatTells("'ticket', 'buy', 'day'") })).toBe('')
+    expect(await typesOf({ 'page.ts': pageThatTells("'ticket', 'buy', 'year'") })).toContain(
+      'error TS',
+    )
+  })
+
+  it('lets one vocabulary serve a server and its pages', async () => {
+    const files = {
+      'pages.ts': `import { SiteVocabulary } from '${NAME}/page'
+        export const pages = SiteVocabulary.of({ pages: ['/', '/news'] })`,
+      'server.ts': `import { ServerVocabulary } from '${NAME}/server'
+        import { pages } from './pages.js'
+        export const vocabulary = ServerVocabulary.of({ routes: ['/orders'], beside: pages })`,
+      'tool.ts': `import { ToolVocabulary } from '${NAME}/tool'
+        export const vocabulary = ToolVocabulary.of({ commands: ['build'] })`,
+    }
+
+    expect(await typesOf(files)).toBe('')
+  })
+})

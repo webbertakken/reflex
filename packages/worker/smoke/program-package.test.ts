@@ -1,18 +1,15 @@
 import { execFile, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { SharedNumber } from '@reflex/counting'
-import { build } from 'rolldown'
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
-import config from '../../program/rolldown.config.ts'
+import { Package, type Packed } from './package.ts'
 import { Reflex } from './reflex.ts'
 import { Site } from './site.ts'
 
 const run = promisify(execFile)
-
-const packed = join(import.meta.dirname, '../../program/dist')
 
 /** The variables that every program gets here, without those that say that a test runs. */
 const CLEAN = {
@@ -21,7 +18,7 @@ const CLEAN = {
 }
 
 const TOOL = `
-  import { tellReflex, ToolVocabulary } from 'reflex-program/tool'
+  import { tellReflex, ToolVocabulary } from '@webbertakken/reflex/tool'
   export const vocabulary = ToolVocabulary.of({
     commands: ['build', 'crash', 'leave'],
     steps: ['load'],
@@ -39,7 +36,7 @@ const TOOL = `
 
 const SERVER = `
   import { createServer } from 'node:http'
-  import { tellReflex, ServerVocabulary } from 'reflex-program/server'
+  import { tellReflex, ServerVocabulary } from '@webbertakken/reflex/server'
   export const vocabulary = ServerVocabulary.of({ routes: ['/orders', '/orders/[order]'] })
   if (process.argv[2] === 'vocabulary') { console.log(JSON.stringify(vocabulary)); process.exit() }
   const reflex = tellReflex({ reflex: process.env.TO, version: '4.8.1', vocabulary })
@@ -53,14 +50,11 @@ const SERVER = `
   }).listen(0, '127.0.0.1', function () { console.log(this.address().port) })
 `
 
-/** Another repository on some machine, which has nothing of this one but the package. */
+let made: Packed
+
+/** A repository on some machine, with an address that git knows. */
 const repository = async (program: string) => {
-  const folder = await Reflex.newFolder()
-  await mkdir(join(folder, 'node_modules'))
-  await mkdir(join(folder, 'ships/tug'), { recursive: true })
-  await cp(packed, join(folder, 'node_modules/reflex-program'), { recursive: true })
-  await writeFile(join(folder, 'package.json'), '{ "type": "module" }')
-  await writeFile(join(folder, 'harbour.js'), program)
+  const folder = await made.installed({ 'harbour.js': program, 'ships/tug/README.md': '' })
   await run('git', ['init', '--quiet'], { cwd: folder })
   await run('git', ['config', 'remote.origin.url', 'git@git.example:Studio/Harbour.git'], {
     cwd: folder,
@@ -120,7 +114,9 @@ const atTerminal = async (folder: string, typed: string, env: object): Promise<s
 
 const PATIENCE = { timeout: 10_000, interval: 20 }
 
-beforeAll(() => Promise.all([Reflex.build(), build(config)]))
+beforeAll(async () => {
+  ;[made] = await Promise.all([Package.pack(), Reflex.build()])
+})
 
 // docs/specs/009-sending/tool.md
 describe('a tool with the package', () => {

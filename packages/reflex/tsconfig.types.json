@@ -1,22 +1,21 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "types": ["node"],
-    "resolveJsonModule": true
+    "lib": ["ES2025", "ESNext.TypedArrays", "DOM", "DOM.Iterable"],
+    "types": ["node"]
   },
   "include": [
-    "src",
+    "page",
+    "site",
     "tool",
     "server",
-    "outside",
-    "rolldown.config.ts",
+    "src",
     "../counting/src",
     "../messages/src",
     "../problems/src",
     "../reading/src",
-    "../site/src",
     "../spots/src",
     "../strangers/src"
   ],
-  "exclude": ["dist", "../*/src/**/*.test.ts"]
+  "exclude": ["**/*.test.ts", "src/command"]
 }

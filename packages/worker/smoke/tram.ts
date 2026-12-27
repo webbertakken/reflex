@@ -1,5 +1,5 @@
-import { SmallAddress, type SiteVocabulary } from '@reflex/site'
 import { Strangers, type Noted } from '@reflex/strangers'
+import { SmallAddress, type SiteVocabulary } from '@webbertakken/reflex/site'
 import type { Browser } from 'playwright-core'
 import { onTestFinished } from 'vitest'
 import { Reflex } from './reflex.ts'

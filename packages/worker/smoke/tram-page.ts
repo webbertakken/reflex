@@ -1,4 +1,4 @@
-import { tellReflex, type SiteVocabulary } from '@reflex/site/page'
+import { tellReflex, type SiteVocabulary } from '@webbertakken/reflex/page'
 
 /** What the site of the tram company may tell. */
 export const vocabulary = {

@@ -1,21 +1,19 @@
 import { execFile } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { gzipSync } from 'node:zlib'
-import { SiteVocabulary } from '@reflex/site'
+import { SiteVocabulary } from '@webbertakken/reflex/site'
 import { chromium, type Browser } from 'playwright-core'
-import { build, rolldown } from 'rolldown'
+import { rolldown } from 'rolldown'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
-import config from '../../command-line/rolldown.config.ts'
+import { Package, type Packed } from './package.ts'
 import { Reflex } from './reflex.ts'
 import { Site } from './site.ts'
 import { vocabulary } from './tram-page.ts'
 import { Tram } from './tram.ts'
 
-const tool = resolve(import.meta.dirname, '../../command-line')
-
-type Packed = { readonly script: string; readonly map: string }
+type Script = { readonly script: string; readonly map: string }
 
 /** The line of what the pages run that holds this. */
 const lineOf = async (code: string): Promise<number> => {
@@ -24,7 +22,7 @@ const lineOf = async (code: string): Promise<number> => {
 }
 
 /** Packs what the pages run, as a site does. */
-const pack = async (users: 'visitors' | 'visits'): Promise<Packed> => {
+const pack = async (users: 'visitors' | 'visits'): Promise<Script> => {
   const packed = await rolldown({
     input: 'main',
     cwd: import.meta.dirname,
@@ -50,20 +48,22 @@ const pack = async (users: 'visitors' | 'visits'): Promise<Packed> => {
 
 const ferry = SiteVocabulary.of({ pages: ['/', '/news', '/orders/[order]'] })
 
-let scripts: Record<'visitors' | 'visits', Packed>
+let scripts: Record<'visitors' | 'visits', Script>
+let made: Packed
 let browser: Browser
 
 beforeAll(async () => {
-  const [, , visitors, visits, opened] = await Promise.all([
-    Reflex.build(),
-    build({ ...config, cwd: tool }),
+  const [packed, visitors, visits, opened] = await Promise.all([
+    Package.pack(),
     pack('visitors'),
     pack('visits'),
     // Without this a page is told that a program steers it.
     chromium.launch({
       args: ['--mute-audio', '--disable-blink-features=AutomationControlled'],
     }),
+    Reflex.build(),
   ])
+  made = packed
   scripts = { visitors, visits }
   browser = opened
 })
@@ -74,7 +74,7 @@ const open = async (users: 'visitors' | 'visits' = 'visitors', by = browser) => 
   const tram = await Tram.start({ ...vocabulary, users }, script, async (env) => {
     const folder = await Reflex.newFolder()
     await writeFile(join(folder, 'main.js.map'), map)
-    const words = [join(tool, 'dist/reflex.js'), 'maps', 'tram', '4.8.1', folder]
+    const words = [made.command, 'maps', 'tram', '4.8.1', folder]
     await promisify(execFile)(process.execPath, words, { env })
   })
   const { context, page } = await tram.visitedBy(by)

@@ -1,10 +1,11 @@
+#!/usr/bin/env node
 import { randomBytes } from 'node:crypto'
 import { access, glob, readFile } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { setTimeout as wait } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
-import { run } from '../src/run.ts'
+import { run } from '../src/command/run.ts'
 
 /** The folder is the root of the site, so a file there has the path that a browser knows it by. */
 async function* mapsIn(folder: string) {

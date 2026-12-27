@@ -1,4 +1,4 @@
-import { SiteVocabulary, tellReflex } from '@reflex/site/page'
+import { SiteVocabulary, tellReflex } from '@webbertakken/reflex/page'
 
 /** A site that says nothing of itself but which pages it has. */
 const vocabulary = SiteVocabulary.of({ pages: ['/', '/news', '/orders/[order]'] })

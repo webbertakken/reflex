@@ -7,11 +7,11 @@ import { note } from '@reflex/strangers'
 import { handOver } from '../outside/hand-over.ts'
 import { print } from '../outside/print.ts'
 import { runtime } from '../outside/runtime.ts'
-import { Answers } from '../src/answers.ts'
-import { productIn } from '../src/product.ts'
-import { RunsOn } from '../src/runs-on.ts'
-import { ServerVocabulary, type SaidOfServer } from '../src/server-vocabulary.ts'
-import { Surroundings } from '../src/surroundings.ts'
+import { Answers } from '../src/program/answers.ts'
+import { productIn } from '../src/program/product.ts'
+import { RunsOn } from '../src/program/runs-on.ts'
+import { ServerVocabulary, type SaidOfServer } from '../src/program/server-vocabulary.ts'
+import { Surroundings } from '../src/program/surroundings.ts'
 
 export { ServerVocabulary, type SaidOfServer }
 

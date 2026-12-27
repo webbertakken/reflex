@@ -2,7 +2,7 @@
 
 How a server of the makers tells Reflex what it answers and what goes wrong there, with one call.
 
-- It comes in [the same package](tool.md#the-package) as the part for a tool.
+- It comes in by `/server` of [the package](package.md), in Node and in Bun.
 
 ## What needs no words
 

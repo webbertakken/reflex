@@ -16,7 +16,7 @@
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives",
-    "typecheck": "tsrs --noEmit && tsrs --noEmit -p packages/worker/smoke && tsrs --noEmit -p packages/worker/measure && tsrs --noEmit -p packages/page/script && tsrs --noEmit -p packages/site && tsrs --noEmit -p packages/command-line && tsrs --noEmit -p packages/program",
+    "typecheck": "tsrs --noEmit && tsrs --noEmit -p packages/worker/smoke && tsrs --noEmit -p packages/worker/measure && tsrs --noEmit -p packages/page/script && tsrs --noEmit -p packages/reflex && tsrs --noEmit -p packages/reflex/page",
     "test": "vitest run --coverage"
   },
   "lint-staged": {

@@ -626,17 +626,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@reflex/command-line@workspace:packages/command-line":
-  version: 0.0.0-use.local
-  resolution: "@reflex/command-line@workspace:packages/command-line"
-  dependencies:
-    "@types/node": "npm:^26.6.12"
-    rolldown: "npm:^1.5.1"
-  bin:
-    reflex: ./dist/reflex.js
-  languageName: unknown
-  linkType: soft
-
 "@reflex/counting@workspace:*, @reflex/counting@workspace:packages/counting":
   version: 0.0.0-use.local
   resolution: "@reflex/counting@workspace:packages/counting"
@@ -692,40 +681,10 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@reflex/program@workspace:packages/program":
-  version: 0.0.0-use.local
-  resolution: "@reflex/program@workspace:packages/program"
-  dependencies:
-    "@reflex/counting": "workspace:*"
-    "@reflex/messages": "workspace:*"
-    "@reflex/problems": "workspace:*"
-    "@reflex/site": "workspace:*"
-    "@reflex/strangers": "workspace:*"
-    "@types/node": "npm:^26.6.12"
-    rolldown: "npm:^1.5.1"
-    rolldown-plugin-dts: "npm:^0.31.3"
-  languageName: unknown
-  linkType: soft
-
 "@reflex/reading@workspace:*, @reflex/reading@workspace:packages/reading":
   version: 0.0.0-use.local
   resolution: "@reflex/reading@workspace:packages/reading"
   dependencies:
-    valibot: "npm:^1.6.0"
-  languageName: unknown
-  linkType: soft
-
-"@reflex/site@workspace:*, @reflex/site@workspace:packages/site":
-  version: 0.0.0-use.local
-  resolution: "@reflex/site@workspace:packages/site"
-  dependencies:
-    "@reflex/counting": "workspace:*"
-    "@reflex/problems": "workspace:*"
-    "@reflex/reading": "workspace:*"
-    "@reflex/spots": "workspace:*"
-    "@reflex/strangers": "workspace:*"
-    rolldown: "npm:^1.5.1"
-    rolldown-plugin-dts: "npm:^0.31.3"
     valibot: "npm:^1.6.0"
   languageName: unknown
   linkType: soft
@@ -766,11 +725,11 @@ __metadata:
     "@reflex/page": "workspace:*"
     "@reflex/problems": "workspace:*"
     "@reflex/reading": "workspace:*"
-    "@reflex/site": "workspace:*"
     "@reflex/spots": "workspace:*"
     "@reflex/strangers": "workspace:*"
     "@reflex/tasks": "workspace:*"
     "@types/node": "npm:^26.6.12"
+    "@webbertakken/reflex": "workspace:*"
     playwright-core: "npm:^1.66.1"
     rolldown: "npm:^1.5.1"
     valibot: "npm:^1.6.0"
@@ -1068,6 +1027,23 @@ __metadata:
   checksum: 10c0/9388eb19eb81b8283be32810c2f859853eb81386d58c8afefa2e434dc520c2bf54ec9d5c3eae24ef7dbdc0ff36c3ce2a950ee766128471a03717f5cda512c7e5
   languageName: node
   linkType: hard
+
+"@webbertakken/reflex@workspace:*, @webbertakken/reflex@workspace:packages/reflex":
+  version: 0.0.0-use.local
+  resolution: "@webbertakken/reflex@workspace:packages/reflex"
+  dependencies:
+    "@reflex/counting": "workspace:*"
+    "@reflex/messages": "workspace:*"
+    "@reflex/problems": "workspace:*"
+    "@reflex/reading": "workspace:*"
+    "@reflex/spots": "workspace:*"
+    "@reflex/strangers": "workspace:*"
+    "@types/node": "npm:^26.6.12"
+    rolldown: "npm:^1.5.1"
+    rolldown-plugin-dts: "npm:^0.31.3"
+    valibot: "npm:^1.6.0"
+  languageName: unknown
+  linkType: soft
 
 "@yuku-toolchain/darwin-arm64@npm:0.30.2":
   version: 0.30.2
