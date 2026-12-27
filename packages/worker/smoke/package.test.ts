@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process'
+import { exec, execFile } from 'node:child_process'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -59,6 +59,16 @@ describe('the package', () => {
     expect(told).toMatchObject({ name: NAME, sideEffects: false, engines: { node: '>=22.1' } })
     expect(told).not.toHaveProperty('dependencies')
     expect(told).not.toHaveProperty('private')
+  })
+
+  it('has nothing that npm would mend as it is published', async () => {
+    const cwd = await made.installed({})
+    const folder = join(cwd, 'node_modules', NAME)
+    await promisify(exec)('npm pkg fix', { cwd: folder })
+
+    expect(await readFile(join(folder, 'package.json'), 'utf8')).toBe(
+      await readFile(join(made.packed, 'package.json'), 'utf8'),
+    )
   })
 
   it.each(['page', 'site', 'tool', 'server'])('opens /%s with nothing beside it', async (door) => {
