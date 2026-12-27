@@ -121,7 +121,7 @@ q { quotes: "\\201C" "\\201D"; overflow-wrap: anywhere }
 .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 6px }
 .choice { min-height: 44px; padding: 8px 17px; border-radius: 9px; border: 1.5px solid var(--edge); font-weight: 600; font-size: 15.5px }
 a.choice { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: inherit } .choice svg { width: 20px; height: 20px; flex: none; fill: currentColor }
-.way-in { display: grid; gap: 18px; max-width: 560px; margin: 12vh auto 0; overflow-wrap: anywhere } .way-in h1 { margin: 0 }
+.way-in { display: grid; justify-items: start; gap: 18px; max-width: 560px; margin: 12vh auto 0; overflow-wrap: anywhere } .way-in h1 { margin: 0 }
 .foot { margin-top: 40px; font-size: 15px; color: var(--quiet) } .foot a { display: inline-block; padding: 10px 0; color: inherit; text-underline-offset: 5px }
 .choice:hover { background: var(--raised) }
 .choice.first { background: var(--you); border-color: var(--you); color: var(--on-you) }

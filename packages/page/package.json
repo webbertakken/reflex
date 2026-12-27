@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./script": "./script/script.ts"
+    "./script": "./script/script.ts",
+    "./way-in": "./script/way-in.ts"
   },
   "dependencies": {
     "@reflex/handover": "workspace:*"

@@ -49,6 +49,23 @@ At home nobody signs in, for that Reflex answers its own machine alone.
 - The foot of every page names the account and leads to signing out: in this browser, or everywhere.
 - Whoever is taken off `REFLEX_PEOPLE` is out at the next thing that they ask, for every request is held against it.
 
+## In a frame
+
+GitHub shows itself in no frame, and a browser keeps the cookies of a frame apart from those of a page.
+So a frame of [other software](../004-interface-design/embedded.md) signs in by a window:
+
+1. The page in the frame has the same button, and that opens a window.
+2. The window signs in as any page does, gives the frame a pass, and closes.
+3. The frame trades the pass for a session of its own, and shows its page.
+
+- A pass works once and lasts a minute.
+  The window hands it only to a page of this same Reflex, so no other software ever hears it.
+- That session counts within that software alone (`Partitioned`), and ends as any other does.
+- Somebody whom GitHub knows already presses one button and sees no page of GitHub.
+- A frame on another host of the same site has the session of the page itself, and needs none of this.
+- A browser that keeps no cookie for a frame cannot sign in there; the page itself still can.
+- A frame with `sandbox` has to allow windows, scripts and its own origin.
+
 ## What changes something
 
 - A browser sends the cookie along by itself.

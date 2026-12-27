@@ -1,4 +1,4 @@
-import { WayInHtml, type Faces } from '@reflex/page'
+import { WayInHtml, type Files } from '@reflex/page'
 import { Attempt, SessionCookie, type Account, type GitHub, type Sessions } from '@reflex/sign-in'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
 import { say, wantsHtml } from './say.ts'
@@ -23,13 +23,17 @@ type Behind = {
   readonly strangers: Strangers
   /** What a page may do. */
   readonly bounds: Promise<string>
-  readonly faces: Faces
+  readonly files: Files
   readonly now: () => number
   readonly note: (noted: Noted) => void
 }
 
 const BACK = '/_/signed-in'
+const LET_IN = '/_/let-in'
 const MOST_OF_A_CHOICE = 1024
+
+/** How many seconds a window has to hand its pass to a frame. */
+const A_PASS_LASTS = 60
 
 const digestOf = async (text: string): Promise<Uint8Array> =>
   new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
@@ -51,6 +55,10 @@ export const addressOf = ({ headers }: Request): string => headers.get('cf-conne
 const isAskedHere = ({ method, headers }: Request, { origin }: URL): boolean =>
   method === 'GET' || headers.get('origin') === origin
 
+/** One field of a form, or nothing when it is not there, or too much was sent. */
+const fieldOf = async (request: Request, name: string): Promise<string> =>
+  new URLSearchParams((await sentText(request, MOST_OF_A_CHOICE)) ?? '').get(name) ?? ''
+
 const signInAt = (to: string, isOther = false): string =>
   `/_/sign-in?${new URLSearchParams({ to, ...(isOther && { other: 'yes' }) })}`
 
@@ -63,7 +71,7 @@ const begin = async ({ github }: SignIn, { origin, searchParams }: URL): Promise
 
 /** How somebody gets in: docs/specs/013-signing-in/signing-in.md. */
 export const WayIn = {
-  of: ({ atHome, key, signIn, strangers, bounds, faces, now, note }: Behind) => {
+  of: ({ atHome, key, signIn, strangers, bounds, files, now, note }: Behind) => {
     const page = async (
       status: number,
       words: string,
@@ -82,7 +90,9 @@ export const WayIn = {
       why: { readonly says: string; readonly below: string },
       to: string,
       button = 'Sign in with GitHub',
-    ): Promise<Response> => page(status, WayInHtml.ofSignIn({ ...why, button, to }, faces))
+      isFramed = false,
+    ): Promise<Response> =>
+      page(status, WayInHtml.ofSignIn({ ...why, button, to, isFramed }, files))
 
     const makerOf = async (request: Request, url: URL): Promise<Maker | null> => {
       if (atHome) return { by: 'home' }
@@ -104,7 +114,9 @@ export const WayIn = {
       if (signIn !== null && request.method === 'GET' && wantsHtml(request)) {
         const says = 'Sign in to read this.'
         const below = 'This Reflex is open to the people whom its makers let in.'
-        return ask(401, { says, below }, signInAt(`${pathname}${search}`))
+        const isFramed = request.headers.get('sec-fetch-dest') === 'iframe'
+        const to = isFramed ? LET_IN : `${pathname}${search}`
+        return ask(401, { says, below }, signInAt(to), 'Sign in with GitHub', isFramed)
       }
       if (signIn !== null && request.headers.has('origin')) {
         return say(401, 'You are signed out. Load this page again to sign in.')
@@ -159,15 +171,33 @@ export const WayIn = {
       { account: { name, number }, token }: Person,
       request: Request,
     ): Promise<Response> => {
-      if (request.method === 'GET') return page(200, WayInHtml.ofSignOut(name, faces))
+      if (request.method === 'GET') return page(200, WayInHtml.ofSignOut(name, files))
 
-      const isEverywhere =
-        new URLSearchParams((await sentText(request, MOST_OF_A_CHOICE)) ?? '').get('where') ===
-        'everywhere'
+      const isEverywhere = (await fieldOf(request, 'where')) === 'everywhere'
       if (isEverywhere) await sessions.endAllOf(number)
       else await sessions.end(token)
       note({ level: 'info', what: 'somebody signed out', who: number })
-      return say(303, '', { location: '/', 'set-cookie': SessionCookie.gone })
+      const answer = say(303, '', { location: '/' })
+      for (const cookie of SessionCookie.gone) answer.headers.append('set-cookie', cookie)
+      return answer
+    }
+
+    /** Gives a window what lets the frame in that opened it. */
+    const givePass = async ({ sessions }: SignIn, { account }: Person): Promise<Response> => {
+      const { token } = await sessions.begin(account, now(), A_PASS_LASTS)
+      return page(200, WayInHtml.ofPass(token, files))
+    }
+
+    /** Lets a frame in that shows a pass, which works once. */
+    const takePass = async ({ people, sessions }: SignIn, request: Request): Promise<Response> => {
+      const pass = await fieldOf(request, 'pass')
+      const account = await sessions.whoHas(pass, now())
+      await sessions.end(pass)
+      if (account === null || !people.has(account.number)) return say(401, 'This pass is no good.')
+
+      const { token, seconds } = await sessions.begin(account, now())
+      note({ level: 'info', what: 'somebody signed in, in a frame', who: account.number })
+      return say(204, '', { 'set-cookie': SessionCookie.keptInFrame(token, seconds) })
     }
 
     return {
@@ -182,7 +212,13 @@ export const WayIn = {
           if (maker?.by === 'person') return signOut(signIn, maker, request)
           return say(303, '', { location: '/' })
         }
+        if (pathname === LET_IN && request.method === 'POST' && isAskedHere(request, url)) {
+          return takePass(signIn, request)
+        }
         if (request.method !== 'GET') return null
+        if (pathname === LET_IN) {
+          return maker?.by === 'person' ? givePass(signIn, maker) : refuse(request, url)
+        }
         if (pathname === '/_/sign-in') return begin(signIn, url)
         if (pathname !== BACK) return null
 

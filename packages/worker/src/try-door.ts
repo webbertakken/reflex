@@ -13,7 +13,12 @@ export const vocabulary = { users: 'visits', steps: ['pull'], events: { page: { 
 export const visit = { place: 'browser', version: '4.8.1', by: 'person', runs: 1 }
 
 const files: PageFiles = {
-  paths: { sentences: '/_/sentences.woff2', mono: '/_/mono.woff2', script: '/_/page.js' },
+  paths: {
+    sentences: '/_/sentences.woff2',
+    mono: '/_/mono.woff2',
+    script: '/_/page.js',
+    wayIn: '/_/way-in.js',
+  },
   at: (path) =>
     path === '/_/page.js' ? { type: 'text/javascript', bytes: new Uint8Array([49]) } : null,
 }

@@ -10,8 +10,8 @@ const FACES = {
 
 const pathOf = (inPackage: string): string => fileURLToPath(import.meta.resolve(inPackage))
 
-const scriptOfThePage = async (): Promise<Buffer> => {
-  const input = pathOf('@reflex/page/script')
+const scriptOf = async (inPackage: string): Promise<Buffer> => {
+  const input = pathOf(inPackage)
   const { output } = await build({
     input,
     write: false,
@@ -41,7 +41,18 @@ export const filesOfThePage: Plugin = {
     const files = {
       sentences: fileOf('sentences', 'woff2', 'font/woff2', sentences),
       mono: fileOf('mono', 'woff2', 'font/woff2', mono),
-      script: fileOf('page', 'js', 'text/javascript; charset=utf-8', await scriptOfThePage()),
+      script: fileOf(
+        'page',
+        'js',
+        'text/javascript; charset=utf-8',
+        await scriptOf('@reflex/page/script'),
+      ),
+      wayIn: fileOf(
+        'way-in',
+        'js',
+        'text/javascript; charset=utf-8',
+        await scriptOf('@reflex/page/way-in'),
+      ),
     }
     return `export default ${JSON.stringify(files)}`
   },

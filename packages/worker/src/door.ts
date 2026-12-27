@@ -221,7 +221,7 @@ export const Door = {
       signIn,
       strangers,
       bounds,
-      faces: files.paths,
+      files: files.paths,
       now,
       note,
     })

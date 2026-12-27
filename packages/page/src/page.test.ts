@@ -23,7 +23,12 @@ import { toTheLetter } from './sentence.ts'
 
 const HOUR = 3_600_000
 
-const files = { sentences: '/_/sentences.woff2', mono: '/_/mono.woff2', script: '/_/page.js' }
+const files = {
+  sentences: '/_/sentences.woff2',
+  mono: '/_/mono.woff2',
+  script: '/_/page.js',
+  wayIn: '/_/way-in.js',
+}
 
 const night = FirstPage.of([harbour, tram, ferry], since, clock)
 const drawn = (page: FirstPage, asked: Record<string, string> = {}) =>

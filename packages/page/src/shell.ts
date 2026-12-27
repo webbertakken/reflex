@@ -3,9 +3,16 @@ import { html, type Html } from './html.ts'
 import { howOf } from './sentence.ts'
 import { styleWith, type Faces } from './style.ts'
 
+/** What a page asks for by itself. */
+export type Files = Faces & {
+  readonly script: string
+  /** The script of the pages of signing in, where one is needed. */
+  readonly wayIn: string
+}
+
 /** What a page needs besides what it tells. */
 export type Setting = {
-  readonly files: Faces & { readonly script: string }
+  readonly files: Files
   /** What was asked for in its address. */
   readonly asked: Readonly<Record<string, string>>
   /** The time zone of its times. */
@@ -48,16 +55,17 @@ const headOf = (title: string, files: Faces): Html =>
 
 const HOME = html`<a class="logo" href="/">${LOGO}Reflex</a>`
 
-/** Around a page that tells nothing yet, for whoever is not let in: it has no script. */
-export const bareShell = (title: string, main: Html, files: Faces): string =>
+/** Around a page that tells nothing yet, for whoever is not let in. */
+export const bareShell = (title: string, main: Html, files: Faces, script?: string): string =>
   html`<!doctype html>
     <html lang="en-GB">
       <head>
         ${headOf(title, files)}
+        ${script !== undefined && html`<script type="module" src="${script}"></script>`}
       </head>
       <body>
         <header class="top">${HOME}</header>
-        <main>${main}</main>
+        ${main}
       </body>
     </html>`.html
 

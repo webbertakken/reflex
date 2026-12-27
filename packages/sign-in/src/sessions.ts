@@ -20,6 +20,7 @@ export const Sessions = {
       begin: async (
         { number, name }: Account,
         now: number,
+        seconds = LASTS,
       ): Promise<{ readonly token: string; readonly seconds: number }> => {
         const token = randomWord()
         const digest = await hexDigestOf(token)
@@ -29,9 +30,9 @@ export const Sessions = {
           digest,
           number,
           name,
-          now + LASTS * 1000,
+          now + seconds * 1000,
         )
-        return { token, seconds: LASTS }
+        return { token, seconds }
       },
 
       whoHas: async (token: string, now: number): Promise<Account | null> => {
