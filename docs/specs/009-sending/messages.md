@@ -4,7 +4,7 @@ What a project tells Reflex, what Reflex refuses, and what is left of a message 
 
 ## What a message holds
 
-- A message is one JSON object, posted to the address of its project at Reflex, such as `/harbour` (default).
+- A message is one JSON object, posted to the address of its project: `/mona/harbour`, or `/harbour` at home (default).
 - The first three fields are always there, and each of the others when it has something to tell.
 
 | Field        | Tells                                    | Holds                                                                   |
@@ -51,7 +51,8 @@ A visit to a site that ran into an error:
   So it still holds the words of every older version that somebody runs, or Reflex refuses what that version tells.
 - It reaches Reflex before the version that speaks it comes out (default).
 - It has at most 1 MB (default).
-- `reflex vocabulary harbour src/vocabulary.ts` hands it over, from JSON or from a module that exports `vocabulary`.
+- `reflex vocabulary mona/harbour src/vocabulary.ts` hands it over.
+  It reads JSON, or a module that exports `vocabulary`.
 
 ## What is refused
 
@@ -74,8 +75,10 @@ A visit to a site that ran into an error:
 - An address of the newer kind, IPv6, is known by its first half, for somebody has all addresses with that half.
 - The addresses are kept in memory alone, and forgotten when the minute is over.
 - A site passes its visitors' messages on from few addresses.
-  So it shows a key of its own, which lets it send as many as it has, and opens nothing else (default).
+  So it shows the [key of its account's sites](../014-accounts/accounts.md#its-keys), which lets it send as many as it
+  has, and opens nothing else (default).
   The site itself sees to it that no visitor sends too many.
+- A project takes [so many a month](../014-accounts/accounts.md#what-it-may-cost), and the rest gets 429 as well.
 - A Reflex at home takes all that comes.
 
 ## What is left of it

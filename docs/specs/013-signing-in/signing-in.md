@@ -5,17 +5,18 @@ At home nobody signs in, for that Reflex answers its own machine alone.
 
 ## Who gets in
 
-- A person signs in with GitHub.
-  GitHub says who they are, and Reflex lets in the accounts that whoever runs it names.
-- `REFLEX_PEOPLE` names them by their number at GitHub, with a space between them.
-  A number stays with its account for good; a name can be given up, and then somebody else can take it.
-- Nobody is let in before they are named.
-  Whoever is not named reads their own number, so that they can pass it on to whoever runs this Reflex.
+- A person signs in with GitHub, which says who they are.
+- Reflex lets them in when they are in an [account](../014-accounts/accounts.md), when somebody in one let them in by
+  their name, or when they may open one.
+- `REFLEX_PEOPLE` names who may open an account, by their number at GitHub, with a space between them.
+  A number stays with somebody for good; a name can be given up, and then somebody else can take it.
+- `REFLEX_OPEN` is `yes` where everybody may.
+- Whoever may do none of this reads their own number, so that they can pass it on to whoever runs this Reflex.
 - `gh api users/mona --jq .id` tells the number of a name as well.
 - What is no number is left out and written down, and the others count.
-- A program shows [the key](../003-system-architecture/architecture.md#what-it-is-told-when-it-starts) instead,
+- A program shows [a key of an account](../014-accounts/accounts.md#its-keys) instead,
   and an agent has no other way in.
-- A person who is signed in may do what the key allows (default).
+- A person who is signed in may do in their accounts what the key of the makers allows, and see to the account itself.
 
 ## How it goes
 
@@ -23,7 +24,7 @@ At home nobody signs in, for that Reflex answers its own machine alone.
 2. GitHub asks them once whether Reflex may know who they are, and after that no more.
 3. They are back at the page that they opened first.
 
-- Without `REFLEX_GITHUB_ID` and `REFLEX_GITHUB_SECRET` there is no such button, and only the key opens anything.
+- Without `REFLEX_GITHUB_ID` and `REFLEX_GITHUB_SECRET` there is no such button, and only keys open anything.
 - A program that shows no key hears that it takes one, and no page.
 - An attempt lasts ten minutes, and ends in the browser in which it began.
   A random word that GitHub gives back proves the second (`state`), and a secret that GitHub never sees before the
@@ -35,7 +36,7 @@ At home nobody signs in, for that Reflex answers its own machine alone.
 
 ## What GitHub is asked
 
-- One thing: the number and the name of the account.
+- One thing: the number and the name of whoever signs in.
   Reflex asks for no permission, so it can read or write nothing else there.
 - What GitHub gives for that is used once and kept nowhere.
 - It is asked by a GitHub App of whoever runs this Reflex, with `https://<its host>/_/signed-in` as its callback.
@@ -44,13 +45,15 @@ At home nobody signs in, for that Reflex answers its own machine alone.
 ## A session
 
 - A browser that is signed in has one session: 32 random bytes in a cookie that no script can read.
-- Reflex keeps the digest of those bytes, with the account and the end.
+- Reflex keeps the digest of those bytes, with who it is and the end.
   So nobody who reads what it keeps can sign in with that.
 - It ends after 30 days, however often somebody comes (default).
 - A page that stands open when its session ends says so in its bar, and leads to signing in again.
-- The foot of every page names the account and leads to signing out: in this browser with its frames, or everywhere.
+- The foot of every page names who is signed in and leads to signing out.
+  That goes for this browser with its frames, or for everywhere.
 - Whoever shows more than 60 sessions a minute that are none is a stranger until that minute is over.
-- Whoever is taken off `REFLEX_PEOPLE` is out at the next thing that they ask, for every request is held against it.
+- Every request is held against the accounts anew, so whoever is taken out of one is out at the next thing they ask.
+  Taking somebody off `REFLEX_PEOPLE` only keeps them from opening another one.
 
 ## In a frame
 
@@ -77,7 +80,7 @@ So a frame of [other software](../004-interface-design/embedded.md) signs in by 
   So what a person decides is taken only from a page of this Reflex: the request has to name that origin.
   One that names none counts as sent without a session.
 - A program with the key names no origin, and needs none.
-- The log of Reflex says by which account something was decided, in its number, every time (default).
+- The log of Reflex says by whom something was decided, by their number at GitHub, every time (default).
   A page does not say so yet, for that matters once more than one person decides.
 
 ## Made by itself

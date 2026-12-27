@@ -20,7 +20,8 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 | `reflex vocabulary <project> <file>`            | hands over all that a project may tell                        |
 | `reflex maps <project> <version> <folder>`      | hands over the source maps of a site, without its code        |
 
-- An address is what a text calls a thing by, such as `harbour/51/errors`, or the link to its page.
+- An address is what a text calls a thing by, such as `mona/harbour/51/errors`, or the link to its page.
+  At home there is no account in it: `harbour/51/errors`.
 - With `-` in the place of the words it reads them from what is piped in.
 - The first `--choice` is what the agent itself would do.
 - `ask --wait` ends once a person chose. Told again it goes on waiting, for the same question asked twice is one.
@@ -39,7 +40,8 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 ## Where it asks
 
 - `REFLEX_URL` is where Reflex runs; without it that is `http://localhost:8787`, on the same machine.
-- `REFLEX_KEY` is the key of its makers, which a hosted Reflex asks for. It is never a word on the command line.
+- `REFLEX_KEY` is the key of the makers of an [account](../014-accounts/accounts.md#its-keys), which a hosted Reflex asks for.
+  It is never a word on the command line.
 - The link of another Reflex is refused, so that a key never goes where it does not belong.
 
 ## How it ends

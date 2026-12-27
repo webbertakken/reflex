@@ -27,6 +27,8 @@
 - The browser is told to run and show nothing but what comes from this Reflex, and to put it in
   no frame but that of [who is named](../004-interface-design/embedded.md#who-may-frame-it).
 - A decision is a form, sent to `/project/number` or `/project/trust`; a program sends the same fields.
+- A hosted Reflex has the [account](../014-accounts/accounts.md#where-it-is) before each of these: `/mona/harbour/51`.
+  These pages leave it out, for all else is the same.
 - Each project is a page and a text at its own address, such as `/harbour`.
   So is each of its problems, such as `/harbour/51`, and each fact, such as `/harbour/51/errors`.
   A question about it is sent there, and the script of a page shows it in place.
@@ -39,7 +41,8 @@
 ## The data
 
 - Every project has a Durable Object of its own, with its own SQLite database (default).
-- Who is signed in stands in an object of its own, apart from every project.
+- Who is signed in, the accounts, and which projects there are stand in one object, apart from every project:
+  [one list says who may see what](../../adr/0013-one-list-says-who-may-see-what.md).
 - So two projects never share a table, and whoever may see one project sees nothing of another.
 - A Durable Object does one thing at a time, so a task cannot be taken twice.
 
@@ -61,6 +64,8 @@
 | problems and tasks       | with all that was done to them         | for good                              |
 | log lines, at home       | line                                   | 30 days                               |
 | who is signed in         | browser                                | 30 days, or until they sign out       |
+| who is in which account  | account and person                     | until they are taken out, or it ends  |
+| digests of keys          | account and kind                       | one day after there is a new one      |
 
 - Runs and errors are kept as totals: how many there had been by the end of an hour.
   So a count over any time is one subtraction, however long that time is.
@@ -80,7 +85,7 @@
 
 - A site has one small address on its own host, which takes what its pages tell.
 - It works out the words of a visit, leaves out the IP address, and passes the rest on to Reflex.
-- It shows Reflex the key of a site.
+- It shows Reflex the key of its account's sites.
   It takes no more from one address than [Reflex does](../009-sending/messages.md#how-much-is-taken).
 - So Reflex never sees where a visitor is, and a page talks to nobody but its own site.
 - It is one function that runs on any server, called from the site's own code (default):
@@ -98,21 +103,18 @@
 
 ## What it is told when it starts
 
-| Name                    | What it holds                                                                             |
-| ----------------------- | ----------------------------------------------------------------------------------------- |
-| `AT_HOME`               | `yes` on somebody's own machine                                                           |
-| `REFLEX_KEY`            | what its makers show to a hosted one                                                      |
-| `REFLEX_SITE_KEY`       | what a site shows that [passes messages on](../009-sending/messages.md#how-much-is-taken) |
-| `REFLEX_GITHUB_ID`      | the app at GitHub by which [people sign in](../013-signing-in/signing-in.md)              |
-| `REFLEX_GITHUB_SECRET`  | the secret of that app                                                                    |
-| `REFLEX_PEOPLE`         | the numbers at GitHub of the people who are let in                                        |
-| `REFLEX_FRAMED_BY`      | the origins of software that may [show a view](../004-interface-design/embedded.md)       |
-| `REFLEX_WEBHOOK`        | the address that is told of [each new task](../008-tasks/tasks.md#whoever-listens)        |
-| `REFLEX_WEBHOOK_SECRET` | what that is signed with: `whsec_` and 24 to 64 bytes in base64                           |
-| `REFLEX_ADDRESS`        | where people reach this Reflex, for the links in what it tells                            |
+| Name                   | What it holds                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `AT_HOME`              | `yes` on somebody's own machine                                                              |
+| `REFLEX_KEY`           | what [whoever runs it](../014-accounts/accounts.md#what-whoever-runs-this-reflex-does) shows |
+| `REFLEX_GITHUB_ID`     | the app at GitHub by which [people sign in](../013-signing-in/signing-in.md)                 |
+| `REFLEX_GITHUB_SECRET` | the secret of that app                                                                       |
+| `REFLEX_PEOPLE`        | the numbers at GitHub of the people who may open an account                                  |
+| `REFLEX_OPEN`          | `yes` where everybody may                                                                    |
+| `REFLEX_FRAMED_BY`     | the origins of software that may [show a view](../004-interface-design/embedded.md)          |
+| `REFLEX_ADDRESS`       | where people reach this Reflex, for the links in what it tells                               |
 
-- A webhook without its secret or its address tells nothing, and neither does one at home.
-  That is written down each time.
+- Without `REFLEX_ADDRESS` a hosted Reflex tells no listener of a new task, and writes that down each time.
 
 ## At home, or hosted
 
@@ -122,8 +124,8 @@
 - It keeps whole [log lines](../011-logs/logs.md) as well, for 30 days, so that an agent there can read all that a
   project wrote.
 - A hosted Reflex refuses them: [whole logs stay at home](../../adr/0011-whole-logs-stay-at-home.md).
-- A hosted one opens to its makers' key, and to the people whom they [let in](../013-signing-in/signing-in.md).
-  Without either it opens to nobody (default).
+- A hosted one opens to [accounts](../014-accounts/accounts.md): to the people in them, and to their keys.
+  Without any it opens to nobody (default).
 - One that is not told that it is at home is hosted, so forgetting to say so opens nothing (default).
 - `packages/worker/wrangler.jsonc` is what one at home is made of, and `hosted.jsonc` beside it one at Cloudflare.
 - At Cloudflare the log holds what Reflex writes down, and no line of Cloudflare's own about each request.
