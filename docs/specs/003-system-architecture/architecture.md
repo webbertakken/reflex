@@ -128,3 +128,4 @@
 - `packages/worker/wrangler.jsonc` is what one at home is made of, and `hosted.jsonc` beside it one at Cloudflare.
 - At Cloudflare the log holds what Reflex writes down, and no line of Cloudflare's own about each request.
   That would hold the IP address of who sent it.
+  It adds to each of those lines which address of Reflex was asked for, and nothing of who asked.
