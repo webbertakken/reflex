@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { rolldown } from 'rolldown'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { Package, type Packed } from './package.ts'
+import { NODE, Package, type Packed } from './package.ts'
 
 const run = promisify(execFile)
 
@@ -76,7 +76,7 @@ describe('the package', () => {
       'main.js': `import * as door from '${NAME}/${door}'; console.log(Object.keys(door).length)`,
     })
 
-    expect((await run(process.execPath, ['main.js'], { cwd })).stdout).toBe('2\n')
+    expect((await run(NODE, ['main.js'], { cwd })).stdout).toBe('2\n')
   })
 
   it.each(['page', 'site'])('gives a bundler a /%s without a word of Node', async (door) => {
@@ -114,7 +114,29 @@ describe('the package', () => {
     `
     const cwd = await made.installed({ 'small.js': small })
 
-    expect((await run(process.execPath, ['small.js'], { cwd })).stdout).toBe('200 on\n')
+    expect((await run(NODE, ['small.js'], { cwd })).stdout).toBe('200 on\n')
+  })
+
+  it('stops waiting for a Reflex that does not answer, whatever Node clears away meanwhile', async () => {
+    const patient = `
+      import { createServer } from 'node:http'
+      import { SmallAddress } from '${NAME}/site'
+      const silent = createServer(() => {}).listen(0, '127.0.0.1', async () => {
+        const small = SmallAddress.of(
+          { reflex: \`http://127.0.0.1:\${silent.address().port}/tram\`, key: null },
+          { fetch, now: Date.now, strangers: { waitOf: () => 0 }, note: () => {}, patience: 60 },
+        )
+        const body = JSON.stringify({ version: '1.0.0', by: 'person', runs: 1 })
+        const told = small(new Request('https://tram.example/reflex', { method: 'POST', body }), '192.0.2.1')
+        for (const at of [1, 10, 30]) setTimeout(gc, at)
+        const late = new Promise((then) => setTimeout(then, 2000, { status: 'waits on' }))
+        console.log((await Promise.race([told, late])).status)
+        process.exit()
+      })
+    `
+    const cwd = await made.installed({ 'patient.js': patient })
+
+    expect((await run(NODE, ['--expose-gc', 'patient.js'], { cwd })).stdout).toBe('502\n')
   })
 
   it('brings types that know the words of the vocabulary', async () => {

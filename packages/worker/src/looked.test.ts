@@ -29,6 +29,13 @@ describe('since when a page tells', () => {
     ])
   })
 
+  it('is their last look also when that was the first of its visit, or is this very moment', () => {
+    const cookie = `reflex-looked=${start}.${start}`
+
+    expect(Looked.since(cookie, start)).toBe(start)
+    expect(Looked.since(cookie, start + 2 * HOUR)).toBe(start)
+  })
+
   it('stays the same for as long as they keep looking', () => {
     const nearly = HOUR - 1
 

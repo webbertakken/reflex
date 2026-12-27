@@ -391,6 +391,8 @@ describe('the page of a problem', () => {
     expect(read).toContain('WhatwasaskedWhyfrom3versions')
     expect(read).toContain('ubuntu2404188')
     expect(read).toContain('LineVersionErrorssrcboardts4210417')
+    expect(read).toContain('PageErrorsnews03news13')
+    expect(read).toContain('1morepagehaderrors')
     expect(html).toContain('data-hours="0 0')
   })
 

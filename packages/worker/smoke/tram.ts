@@ -39,7 +39,7 @@ export const Tram = {
     const small = SmallAddress.of(
       { reflex: `${reflex.address}/tram`, key: 'a site' },
       {
-        fetch: (request) => fetch(request),
+        fetch: (address, init) => fetch(address, init),
         now: () => clock.now,
         strangers: Strangers.count(() => clock.now),
         note: (noted) => logged.push(noted),

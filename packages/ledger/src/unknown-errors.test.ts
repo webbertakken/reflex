@@ -246,6 +246,18 @@ describe('a problem from before its file was known', () => {
     ])
   })
 
+  it('may be of any file for as long as one of its errors was of a file that the makers wrote', () => {
+    const { packs, breaks, repairs, problems } = repairedBlind()
+    breaks('1.0.1', 'src/map.ts')
+    packs('1.0.0', THEIRS)
+    breaks('1.0.0', THEIRS)
+    repairs(1, '1.0.2')
+    packs('1.0.2', 'src/clock.ts')
+    breaks('1.0.2', 'src/clock.ts')
+
+    expect(problems()).toEqual([['/', null, 7, 'back']])
+  })
+
   it('is judged by itself when every version of its errors had a source map', () => {
     const { packs, breaks, visit, repairs, problems } = open()
     packs('1.0.0', THEIRS, 'src/map.ts')
@@ -282,6 +294,28 @@ describe('a problem whose file got another name', () => {
       ['/', 'src/board.ts', 4, 'being proven'],
       ['/', 'src/plan.ts', 1, 'new'],
       ['/', 'src/map.ts', 1, 'new'],
+    ])
+  })
+
+  it('stays as it is when the other one was there in one of the versions before', () => {
+    const { breaks, packs, problems } = repairedIn('src/plan.ts', 'src/map.ts')
+    packs('0.9.0', 'src/board.ts')
+    breaks('0.9.0', 'src/board.ts')
+    breaks('1.0.1', 'src/map.ts')
+
+    expect(problems()).toEqual([
+      ['/', 'src/board.ts', 5, 'being proven'],
+      ['/', 'src/map.ts', 1, 'new'],
+    ])
+  })
+
+  it('stays as it is when nothing tells in which file an error arose', () => {
+    const { breaks, problems } = repairedIn('src/plan.ts')
+    breaks('1.0.1', 'nowhere')
+
+    expect(problems()).toEqual([
+      ['/', 'src/board.ts', 4, 'being proven'],
+      ['/', null, 1, 'new'],
     ])
   })
 

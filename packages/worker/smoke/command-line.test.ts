@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
-import { Package, type Packed } from './package.ts'
+import { NODE, Package, type Packed } from './package.ts'
 import { Reflex } from './reflex.ts'
 
 const vocabulary = { users: 'visits', steps: ['pull'] }
@@ -22,7 +22,7 @@ describe('an agent at a terminal', () => {
     await reflex.ask('POST', '/harbour/1', { body: 'does=repair' })
     const env = { ...process.env, REFLEX_URL: reflex.address, REFLEX_AGENT: 'mender-1' }
     const run = async (...args: string[]) =>
-      (await promisify(execFile)(process.execPath, [made.command, ...args], { env })).stdout
+      (await promisify(execFile)(NODE, [made.command, ...args], { env })).stdout
 
     expect(await run('list')).toContain(
       '- harbour/1, waiting: An unknown error in the step "pull".',
