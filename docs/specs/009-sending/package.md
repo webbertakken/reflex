@@ -5,7 +5,10 @@ What the makers of a product install, whatever that product is: `@webbertakken/r
 - There is one package, for [a site](site.md), [a tool](tool.md) and [a server](server.md) alike.
   It brings [the command `reflex`](../012-command-line/commands.md) as well.
 - `packages/reflex` holds it, and `yarn workspace @webbertakken/reflex build` makes it as one folder.
-  It is not on npm yet, so no registry takes that folder.
+- A version comes to npm by [a tag](../../instructions/release-the-package.md), and no token of npm is kept for it.
+- It needs Node 22.1 or later.
+  The command reads a vocabulary in TypeScript from Node 22.18 on.
+- Every change is tried on Linux, Windows and macOS, in a repository that has nothing but the package.
 
 ## Its doors
 
