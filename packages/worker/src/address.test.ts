@@ -44,11 +44,9 @@ describe('an address', () => {
 
     const most = { projects: 20, messages: 7 }
     const its = { object: 'object-1', most: 7 }
-    expect(Address.reached([{ name: 'mona', ended: null, projects, most }])).toEqual([
+    expect(Address.reached([{ name: 'mona', projects, most }])).toEqual([
       { name: 'mona/harbour', ...its },
     ])
-    expect(Address.reached([{ name: '', ended: null, projects, most }])).toEqual([
-      { name: 'harbour', ...its },
-    ])
+    expect(Address.reached([{ name: '', projects, most }])).toEqual([{ name: 'harbour', ...its }])
   })
 })

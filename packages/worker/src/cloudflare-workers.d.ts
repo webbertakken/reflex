@@ -26,6 +26,8 @@ declare module 'cloudflare:workers' {
       transactionSync<Result>(work: () => Result): Result
       getAlarm(): Promise<number | null>
       setAlarm(at: number): Promise<void>
+      /** All that it keeps, and its alarm with that. Then it is as if it never was. */
+      deleteAll(): Promise<void>
     }
   }
 

@@ -1,6 +1,7 @@
 import type { AccountWhole } from '@reflex/accounts'
 import { describe, expect, it } from 'vitest'
 import { AccountPage, type UsesOf } from './account-page.ts'
+import { EndedAccount } from './ended-account.ts'
 import { clock, now } from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
@@ -10,7 +11,7 @@ const mona = { number: 583231, name: 'mona', since: now - 40 * DAY }
 
 const empty: AccountWhole = {
   name: 'mona',
-  ended: null,
+  gone: null,
   most: { projects: 20, messages: 1_000_000 },
   projects: [],
   people: [mona],
@@ -39,6 +40,16 @@ Its address at Reflex: https://reflex.example/mona/<name>
 That name is short and plain, such as harbour.
 REFLEX_URL: https://reflex.example
 REFLEX_KEY: the key of mona for agents and releases. Ask me for it once you need it, and write it in no file here.`
+
+// docs/specs/014-accounts/accounts.md, "When it ends"
+describe('the page of an account that was ended', () => {
+  it('says until when it can be taken back', () => {
+    expect(PageText.ofEnded(EndedAccount.of(empty, now + DAY, clock))).toBe(`# mona was ended.
+
+It takes no message any more, and is gone for good tomorrow. Until then whoever is in it can take it back, with all that is in it.
+`)
+  })
+})
 
 // docs/specs/014-accounts/accounts.md, "Its page"
 describe('the page of an account', () => {
@@ -76,6 +87,10 @@ Nobody: Nobody hears of a new task, so it waits until an agent looks.
           sites: { since: now - 3 * DAY, olderUntil: null },
         },
         listener: 'https://relay.example/',
+        projects: [
+          { name: 'harbour', object: 'a', since: now, gone: null },
+          { name: 'raft', object: 'b', since: now, gone: now + 30 * DAY },
+        ],
       },
       [
         using('mona/harbour', now - 120_000, 850_000),
@@ -95,6 +110,7 @@ Two people in it. The last message came 2 minutes ago.
 - mona/ferry: mona/ferry did not answer, so it may have more.
 
 It may have 20 projects, and each may tell 1,000,000 messages a month.
+All that is kept of a project is at /mona/<name>/kept.json.
 
 ## To begin a project
 
@@ -114,6 +130,10 @@ ${BEGINS}
 ## Who listens
 
 https://relay.example/: It hears of each new task at once.
+
+## Ended
+
+- mona/raft: It was ended, and is gone for good about 25 January 2027.
 `)
     expect(page.people.map(({ isReader }) => isReader)).toEqual([true, false])
   })

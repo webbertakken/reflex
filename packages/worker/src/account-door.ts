@@ -1,9 +1,10 @@
-import { Key, Name, type KeyOf } from '@reflex/accounts'
+import { Key, Name, type KeyOf, type Refused } from '@reflex/accounts'
 import type { CameOf, Wording } from '@reflex/handover'
 import { WayInHtml, type Files } from '@reflex/page'
 import { sentText, type Noted } from '@reflex/strangers'
 import { AccountAct } from './account-act.ts'
 import type { AccountChange, AccountsInside } from './accounts-inside.ts'
+import { Address } from './address.ts'
 import type { Asked } from './asked.ts'
 import type { Pages } from './pages.ts'
 import { nothingChanged, nothingHere, say, tooLong } from './say.ts'
@@ -34,6 +35,8 @@ const PART = {
   'expect no more': 'people',
   'take out': 'people',
   listen: 'listener',
+  end: 'ending',
+  'take back': 'ending',
 } as const satisfies Record<AccountAct['does'], CameOf['at']>
 
 const SHOWN = {
@@ -53,7 +56,13 @@ type Changing = {
   readonly shows?: { readonly says: Wording; readonly secret: string }
 }
 
-const changeOf = async (act: AccountAct): Promise<Changing> => {
+const changeOf = async (account: string, act: AccountAct): Promise<Changing | Refused> => {
+  if ('what' in act) {
+    const what = Address.read(`/${act.what}`, false)
+    return what?.account === account && what.within === null
+      ? { change: { does: act.does, project: what.project } }
+      : { refused: `it has to be ${account}, or ${account}/ and the name of a project` }
+  }
   if (act.does === 'key') {
     const secret = Key.make(act.of)
     const change = { ...act, digest: await Key.digestOf(secret) }
@@ -80,15 +89,22 @@ export const AccountDoor = {
       if ('refused' in reading) return say(400, reading.refused)
 
       const at = PART[reading.read.does]
-      const { change, shows } = await changeOf(reading.read)
-      const outcome = await accounts.change(account, change, now())
-      const what = `somebody changed an account: ${change.does}`
+      const what = `somebody changed an account: ${reading.read.does}`
       const who = maker.person.number
-      if ('refused' in outcome) {
-        note({ level: 'warn', what, account, who, why: outcome.refused })
-        return pages.account(account, asked, { at, ...outcome })
+      const refuse = ({ refused }: Refused): Promise<Response> => {
+        note({ level: 'warn', what, account, who, why: refused })
+        return pages.account(account, asked, { at, refused })
       }
-      note({ level: 'info', what, account, who })
+      const changing = await changeOf(account, reading.read)
+      if ('refused' in changing) return refuse(changing)
+
+      const { change, shows } = changing
+      const outcome = await accounts.change(account, change, now())
+      if ('refused' in outcome) return refuse(outcome)
+
+      const its = 'project' in change &&
+        change.project !== null && { project: Address.nameOf(account, change.project) }
+      note({ level: 'info', what, account, who, ...its })
       if (shows !== undefined) return pages.account(account, asked, { at, ...shows })
       const hasLeft = change.does === 'take out' && change.number === who
       return say(303, '', { location: hasLeft ? '/' : `/${account}#${at}` })

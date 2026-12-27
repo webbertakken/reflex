@@ -1,5 +1,6 @@
 import type { KeyOf } from '@reflex/accounts'
 import type { Person } from '@reflex/sign-in'
+import { note } from '@reflex/strangers'
 import { DurableObject } from 'cloudflare:workers'
 import { AccountsInside, type AccountChange } from './accounts-inside.ts'
 import type { Env } from './env.ts'
@@ -42,8 +43,20 @@ export class Accounts extends DurableObject<Env> {
     return this.#inside.openOwn(name, person, now)
   }
 
-  change(name: string, change: AccountChange, now: number) {
-    return this.#inside.change(name, change, now)
+  async change(name: string, change: AccountChange, now: number) {
+    const outcome = this.#inside.change(name, change, now)
+    await this.#wakeAt(this.#inside.nextToGo())
+    return outcome
+  }
+
+  /** Empties what was ended so long ago that nobody can take it back. */
+  async alarm() {
+    const empty = (object: string) => this.env.PROJECT.getByName(object).empty()
+    await this.#wakeAt(await this.#inside.clear(empty, Date.now(), note))
+  }
+
+  async #wakeAt(moment: number | null) {
+    if (moment !== null) await this.ctx.storage.setAlarm(moment)
   }
 
   comesIn(token: string, now: number) {

@@ -1,6 +1,7 @@
 import { memory } from '@reflex/ledger/memory'
 import { describe, expect, it } from 'vitest'
-import { Accounts, type Refused, type ProjectSeen } from './accounts.ts'
+import { Accounts, type ProjectSeen } from './accounts.ts'
+import type { Refused } from './refused.ts'
 
 const now = Date.parse('2026-12-26T10:00:00Z')
 const DAY = 86_400_000
@@ -27,10 +28,10 @@ describe('an account', () => {
     const accounts = opened()
 
     expect(accounts.seenBy(mona.number)).toEqual([
-      { name: 'mona', ended: null, projects: [harbourOf('object-1')], most },
+      { name: 'mona', projects: [harbourOf('object-1')], most },
     ])
     expect(accounts.seenBy(hubot.number)).toEqual([
-      { name: 'hubot', ended: null, projects: [harbourOf('object-2')], most },
+      { name: 'hubot', projects: [harbourOf('object-2')], most },
     ])
     expect(accounts.seenBy(7)).toEqual([])
   })
@@ -70,9 +71,9 @@ describe('an account', () => {
 
     expect(accounts.whole('mona', now)).toEqual({
       name: 'mona',
-      ended: null,
+      gone: null,
       most: { projects: 20, messages: 1_000_000 },
-      projects: [{ name: 'harbour', object: 'object-1', since: now, ended: null }],
+      projects: [{ name: 'harbour', object: 'object-1', since: now, gone: null }],
       people: [{ ...mona, since: now }],
       expected: [{ name: 'hubot', until: now + 14 * DAY }],
       keys: { makers: { since: now + 5, olderUntil: null }, sites: null },
@@ -162,7 +163,7 @@ describe('the keys of an account', () => {
     accounts.keepKey('mona', 'makers', 'm', now)
     accounts.keepKey('mona', 'sites', 's', now)
 
-    const account = { name: 'mona', ended: null, projects: [harbourOf('object-1')], most }
+    const account = { name: 'mona', projects: [harbourOf('object-1')], most }
     expect(accounts.openedBy('m', now)).toEqual({ by: 'makers', account })
     expect(accounts.openedBy('s', now)).toEqual({ by: 'sites', account })
     expect(accounts.openedBy('x', now)).toBeNull()
@@ -284,13 +285,11 @@ describe('the end of a project', () => {
     const accounts = opened()
     accounts.end('mona', 'harbour', now)
 
-    expect(accounts.seenBy(mona.number)).toEqual([
-      { name: 'mona', ended: null, projects: [], most },
-    ])
+    expect(accounts.seenBy(mona.number)).toEqual([{ name: 'mona', projects: [], most }])
     expect(accounts.takes('mona', 'harbour')).toBeNull()
     expect(accounts.heard('object-1')).toBeNull()
     expect(accounts.whole('mona', now).projects).toEqual([
-      { ...harbourOf('object-1'), since: now, ended: now },
+      { ...harbourOf('object-1'), since: now, gone: now + 30 * DAY },
     ])
     expect(refusalOf(accounts.enlist('mona', 'harbour', now))).toBe(
       'harbour was ended, and can be taken back on the page of mona',
@@ -301,16 +300,33 @@ describe('the end of a project', () => {
   it('can be taken back for 30 days, counted from the first time', () => {
     const accounts = opened()
     expect(accounts.nextToGo()).toBeNull()
-    accounts.end('mona', 'harbour', now)
-    accounts.end('mona', 'harbour', now + DAY)
+    expect(accounts.end('mona', 'harbour', now)).toEqual({ ended: true })
+    expect(accounts.end('mona', 'harbour', now + DAY)).toEqual({
+      refused: 'mona/harbour was ended already',
+    })
 
     expect(accounts.nextToGo()).toBe(now + 30 * DAY)
     expect(accounts.toGo(now + 30 * DAY - 1)).toEqual([])
-    expect(accounts.toGo(now + 30 * DAY)).toEqual(['object-1'])
+    expect(accounts.toGo(now + 30 * DAY)).toEqual([
+      { account: 'mona', project: 'harbour', object: 'object-1' },
+    ])
 
-    accounts.takeBack('mona', 'harbour')
+    expect(accounts.takeBack('mona', 'harbour', now + 30 * DAY - 1)).toEqual({ back: true })
     expect(accounts.takes('mona', 'harbour')).not.toBeNull()
     expect(accounts.nextToGo()).toBeNull()
+  })
+
+  it('is refused of what is not there, and cannot be undone once some of it may be gone', () => {
+    const accounts = opened()
+
+    expect(accounts.end('mona', 'tram', now)).toEqual({ refused: 'there is no mona/tram' })
+    expect(accounts.takeBack('mona', 'tram', now)).toEqual({ refused: 'mona/tram was not ended' })
+    expect(accounts.takeBack('mona', null, now)).toEqual({ refused: 'mona was not ended' })
+    accounts.end('mona', 'harbour', now)
+    expect(accounts.takeBack('mona', 'harbour', now + 30 * DAY)).toEqual({
+      refused: 'mona/harbour was ended too long ago',
+    })
+    expect(accounts.takes('mona', 'harbour')).toBeNull()
   })
 
   it('leaves its name to somebody else once it is gone', () => {
@@ -330,21 +346,25 @@ describe('the end of an account', () => {
     accounts.end('mona', null, now)
     accounts.end('mona', null, now + DAY)
 
-    expect(accounts.seenBy(mona.number)).toEqual([{ name: 'mona', ended: now, projects: [], most }])
+    expect(accounts.seenBy(mona.number)).toEqual([{ name: 'mona', projects: [], most }])
     expect(accounts.openedBy('m', now)).toBeNull()
     expect(accounts.takes('mona', 'harbour')).toBeNull()
     expect(accounts.heard('object-1')).toBeNull()
-    expect(accounts.whole('mona', now)).toMatchObject({ ended: now, projects: [{ ended: null }] })
+    expect(accounts.whole('mona', now)).toMatchObject({
+      gone: now + 30 * DAY,
+      projects: [{ gone: null }],
+    })
+    expect(accounts.enlist('mona', 'tram', now)).toEqual({ refused: 'mona was ended' })
     expect(refusalOf(accounts.open('mona', { people: [], by: null }, now))).toMatch(/already$/)
   })
 
   it('can be taken back whole', () => {
     const accounts = opened()
     accounts.end('mona', null, now)
-    accounts.takeBack('mona', null)
+    accounts.takeBack('mona', null, now + DAY)
 
     expect(accounts.seenBy(mona.number)).toEqual([
-      { name: 'mona', ended: null, projects: [harbourOf('object-1')], most },
+      { name: 'mona', projects: [harbourOf('object-1')], most },
     ])
   })
 
@@ -355,14 +375,14 @@ describe('the end of an account', () => {
     accounts.letIn('mona', 'lisa', now)
     accounts.end('mona', null, now)
 
-    accounts.forgetEnded(now + 30 * DAY)
+    expect(accounts.forgetEnded(now + 30 * DAY)).toEqual([])
     expect(accounts.seenBy(mona.number)).toHaveLength(1)
 
-    expect(accounts.toGo(now + 30 * DAY)).toEqual(['object-1'])
+    expect(accounts.toGo(now + 30 * DAY)).toMatchObject([{ object: 'object-1' }])
     accounts.forget('object-1')
     accounts.forgetEnded(now + 30 * DAY - 1)
     expect(accounts.seenBy(mona.number)).toHaveLength(1)
-    accounts.forgetEnded(now + 30 * DAY)
+    expect(accounts.forgetEnded(now + 30 * DAY)).toEqual(['mona'])
 
     expect(accounts.seenBy(mona.number)).toEqual([])
     expect(accounts.seenBy(hubot.number)).toHaveLength(1)

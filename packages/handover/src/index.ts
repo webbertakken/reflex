@@ -1,4 +1,5 @@
 export { AccountPage, type CameOf, type UsesOf } from './account-page.ts'
+export { EndedAccount } from './ended-account.ts'
 export type { Chart } from './chart.ts'
 export { Choice, type Asked, type Decided } from './choice.ts'
 export { Clock } from './clock.ts'

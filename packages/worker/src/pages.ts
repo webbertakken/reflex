@@ -1,6 +1,7 @@
 import {
   AccountPage,
   Clock,
+  EndedAccount,
   FactPage,
   FindPage,
   FirstPage,
@@ -154,8 +155,16 @@ export const Pages = {
       clock: Clock,
     ): Promise<Written> => {
       const whole = await accounts.whole(name, now())
+      if (whole.gone !== null) {
+        const ended = EndedAccount.of(whole, whole.gone, clock)
+        return {
+          text: () => PageText.ofEnded(ended),
+          html: (setting) => PageHtml.ofEnded(ended, cameOf, setting),
+        }
+      }
+
       const reached = Address.reached([
-        { ...whole, projects: whole.projects.filter(({ ended }) => ended === null) },
+        { ...whole, projects: whole.projects.filter(({ gone }) => gone === null) },
       ])
       const answers = await askAll(reached, (one) => one.uses())
       const page = AccountPage.of(

@@ -2,6 +2,7 @@ import { Day, type Period } from '@reflex/counting'
 import { Message, Vocabulary, type Message as Told, type Place } from '@reflex/messages'
 import type { Block } from '@reflex/spots'
 import type { Act, Task } from '@reflex/tasks'
+import { AsJson } from './as-json.ts'
 import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
@@ -212,6 +213,9 @@ const keptOf = (
 
     /** Who used the project in this time, or null when that was not seen whole. */
     used: (period: Period, now: number): Used | null => users.used(period, vocabulary.users, now),
+
+    /** All of it but the source maps, for its makers to take along, in pieces that follow each other. */
+    asJson: (): Generator<string> => AsJson.of(sql),
   }
 }
 

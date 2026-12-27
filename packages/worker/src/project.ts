@@ -11,6 +11,7 @@ import type { Env } from './env.ts'
 import { Listener } from './listener.ts'
 import type { AboutTask } from './project-inside.ts'
 import { sqlOf } from './sql-of.ts'
+import { streamOf } from './stream-of.ts'
 
 const DAY = 86_400_000
 
@@ -87,6 +88,17 @@ export class Project extends DurableObject<Env> {
   act(about: AboutTask, act: ActOfAgent) {
     const kept = this.#ledger.kept()
     return kept && AgentAct.carryOut(kept, about, act, Date.now())
+  }
+
+  /** All that is kept of it, for its makers to take along. */
+  asJson() {
+    const pieces = this.#ledger.kept()?.asJson()
+    return pieces === undefined ? null : streamOf(pieces, note)
+  }
+
+  /** Leaves nothing of it, once nobody can take it back any more. */
+  async empty() {
+    await this.ctx.storage.deleteAll()
   }
 
   /** What is open. */

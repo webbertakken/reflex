@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { Accounts } from '@reflex/accounts'
 import { Ledger, type Sql } from '@reflex/ledger'
 import { memory } from '@reflex/ledger/memory'
-import { Strangers, type Noted } from '@reflex/strangers'
+import { note, Strangers, type Noted } from '@reflex/strangers'
 import { AccountsInside } from './accounts-inside.ts'
 import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
@@ -10,6 +10,7 @@ import { Door, type Inside } from './door.ts'
 import type { PageFiles } from './pages.ts'
 import type { ProjectInside } from './project-inside.ts'
 import { Remembered } from './remembered.ts'
+import { streamOf } from './stream-of.ts'
 
 // A door with projects in memory behind it, for the tests of the door.
 
@@ -38,6 +39,10 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
     publish: async (text) => ledger.publish(text, now),
     take: async (text, most) => ledger.kept()?.take(text, now, most) ?? null,
     uses: async () => ledger.kept()?.uses(now) ?? null,
+    asJson: async () => {
+      const pieces = ledger.kept()?.asJson()
+      return pieces === undefined ? null : streamOf(pieces, note)
+    },
     keepMap: async (version, file, blocks) => {
       const kept = ledger.kept()
       kept?.keepMap(version, file, blocks, now)
