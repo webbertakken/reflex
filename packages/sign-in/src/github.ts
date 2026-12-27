@@ -3,8 +3,8 @@ import * as v from 'valibot'
 import type { Attempt } from './attempt.ts'
 import { digestOf } from './random.ts'
 
-/** Who somebody is at GitHub. The number stays with an account, and its name does not. */
-export type Account = { readonly number: number; readonly name: string }
+/** Who somebody is at GitHub. The number stays with somebody, and a name does not. */
+export type Person = { readonly number: number; readonly name: string }
 
 const WAITS_FOR = 10_000
 
@@ -25,7 +25,7 @@ const readToken = Reader.ofJson(
   ),
   mayName,
 )
-const readAccount = Reader.ofJson(
+const readPerson = Reader.ofJson(
   v.object(
     {
       id: v.pipe(v.number('has to be a number'), v.safeInteger('has to be a whole number')),
@@ -86,7 +86,7 @@ export const GitHub = {
       },
 
       /** Who came back with this code. What GitHub gives for it is used here once, and kept nowhere. */
-      whoIs: async (code: string, verifier: string, back: string): Promise<Reading<Account>> => {
+      whoIs: async (code: string, verifier: string, back: string): Promise<Reading<Person>> => {
         const given = await wordsOf('https://github.com/login/oauth/access_token', {
           method: 'POST',
           headers: { accept: 'application/json' },
@@ -111,9 +111,9 @@ export const GitHub = {
             'user-agent': 'reflex',
           },
         })
-        const account = 'refused' in said ? said : readAccount(said.read)
-        if ('refused' in account) return account
-        return { read: { number: account.read.id, name: account.read.login } }
+        const person = 'refused' in said ? said : readPerson(said.read)
+        if ('refused' in person) return person
+        return { read: { number: person.read.id, name: person.read.login } }
       },
     }
   },

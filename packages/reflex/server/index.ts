@@ -18,9 +18,9 @@ export { ServerVocabulary, type SaidOfServer }
 const PATIENCE = 5000
 
 export type ToldByServer<Words extends ServerVocabulary> = {
-  /** The address of the project at Reflex, such as `https://reflex.example/harbour`. */
+  /** The address of the project at Reflex, such as `https://reflex.example/mona/harbour`. */
   readonly reflex: string | null
-  /** `REFLEX_SITE_KEY` of that Reflex, for several servers behind one address. */
+  /** The key of its account for sites, for several servers behind one address. */
   readonly key?: string | null
   /** The version of the server; null while its makers work on it, and then nothing is told. */
   readonly version: string | null

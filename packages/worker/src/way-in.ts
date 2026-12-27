@@ -1,25 +1,36 @@
+import { Key, type AccountSeen } from '@reflex/accounts'
 import { WayInHtml, type Files } from '@reflex/page'
-import { Attempt, GitHub, SessionCookie, type Account, type Sessions } from '@reflex/sign-in'
+import { Attempt, GitHub, SessionCookie, type Person } from '@reflex/sign-in'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
+import type { AccountsInside } from './accounts-inside.ts'
+import type { Remembered } from './remembered.ts'
 import { say, wantsHtml } from './say.ts'
 
-/** Who may read and decide here: whoever is at this machine, a program with the key, or a person. */
-type Person = { readonly by: 'person'; readonly account: Account; readonly token: string }
-export type Maker = { readonly by: 'home' | 'key' } | Person
+/** All that somebody may reach here. */
+type Reaching = { readonly accounts: readonly AccountSeen[] }
+type SignedIn = Reaching & {
+  readonly by: 'person'
+  readonly person: Person
+  readonly token: string
+}
+
+/** Who may read and decide here: whoever is at this machine, a program with a key, or a person. */
+export type Maker = (Reaching & { readonly by: 'home' | 'key' }) | SignedIn
 
 /** All that signing in takes: docs/specs/013-signing-in/signing-in.md. */
 export type SignIn = {
-  /** The numbers at GitHub of everybody who is let in. */
-  readonly people: ReadonlySet<number>
+  /** Whether somebody with this number at GitHub may open an account. */
+  readonly mayOpen: (number: number) => boolean
   readonly github: ReturnType<typeof GitHub.as>
-  readonly sessions: ReturnType<typeof Sessions.on>
 }
 
 type Behind = {
   readonly atHome: boolean
-  readonly key: string | null
-  /** Null where nobody can sign in, and only the key opens anything. */
+  /** Null where nobody can sign in, and only keys open anything. */
   readonly signIn: SignIn | null
+  readonly accounts: AccountsInside
+  /** Which account a key opens that came with a message. */
+  readonly keys: Remembered<string>
   readonly guessers: Strangers
   /** What a page may do. */
   readonly bounds: Promise<string>
@@ -41,9 +52,13 @@ const isSame = async (one: string, other: string): Promise<boolean> => {
   return first.every((byte, at) => byte === second[at])
 }
 
+/** The key that a program shows. */
+const keyIn = ({ headers }: Request): string | null =>
+  /^Bearer (.+)$/.exec(headers.get('authorization') ?? '')?.[1] ?? null
+
 /** Whether a program shows this key. */
-export const shows = async ({ headers }: Request, key: string | null): Promise<boolean> =>
-  key !== null && (await isSame(headers.get('authorization') ?? '', `Bearer ${key}`))
+export const shows = async (request: Request, key: string | null): Promise<boolean> =>
+  key !== null && (await isSame(keyIn(request) ?? '', key))
 
 /** Cloudflare writes the IP address down, and so does a proxy before any other `workerd`. */
 export const addressOf = ({ headers }: Request): string => headers.get('cf-connecting-ip') ?? ''
@@ -74,7 +89,7 @@ const begin = async (
 
 /** How somebody gets in: docs/specs/013-signing-in/signing-in.md. */
 export const WayIn = {
-  of: ({ atHome, key, signIn, guessers, bounds, files, now, note }: Behind) => {
+  of: ({ atHome, signIn, accounts, keys, guessers, bounds, files, now, note }: Behind) => {
     const page = async (
       status: number,
       words: string,
@@ -97,29 +112,59 @@ export const WayIn = {
     ): Promise<Response> =>
       page(status, WayInHtml.ofSignIn({ ...why, button, to, isFramed }, files))
 
-    const makerOf = async (request: Request, url: URL): Promise<Maker | null> => {
-      if (atHome) return { by: 'home' }
-      if (await shows(request, key)) return { by: 'key' }
-
-      const token = SessionCookie.read(request.headers.get('cookie'))
-      if (signIn === null || token === null || !isAskedHere(request, url)) return null
-      // Whoever makes sessions up soon asks nothing of what keeps them.
+    /** Finds what somebody shows, unless whoever is there showed too much already that is nothing. */
+    const unlessGuessed = async <Found>(
+      request: Request,
+      find: () => Promise<Found | null>,
+    ): Promise<Found | null> => {
       const address = addressOf(request)
       if (guessers.isSpent(address)) return null
 
-      const account = await signIn.sessions.whoHas(token, now())
-      if (account !== null && signIn.people.has(account.number)) {
-        return { by: 'person', account, token }
+      const found = await find()
+      if (found === null) guessers.waitOf(address)
+      return found
+    }
+
+    const openedBy = async (key: string) => accounts.openedBy(await Key.digestOf(key), now())
+
+    const makerOf = async (request: Request, url: URL): Promise<Maker | null> => {
+      if (atHome) return { by: 'home', accounts: [await accounts.atHome(now())] }
+
+      const key = keyIn(request)
+      if (key !== null) {
+        const opened = await unlessGuessed(request, () => openedBy(key))
+        return opened?.by === 'makers' ? { by: 'key', accounts: [opened.account] } : null
       }
-      guessers.waitOf(address)
-      return null
+
+      const token = SessionCookie.read(request.headers.get('cookie'))
+      if (signIn === null || token === null || !isAskedHere(request, url)) return null
+
+      const cameIn = await unlessGuessed(request, async () => accounts.comesIn(token, now()))
+      if (cameIn === null) return null
+      const isIn = cameIn.accounts.length > 0 || signIn.mayOpen(cameIn.person.number)
+      return isIn ? { by: 'person', token, ...cameIn } : null
+    }
+
+    /**
+     * Whether a message comes with a key of the account that it goes to. That is remembered for a
+     * minute, for it only says how many of them are taken.
+     */
+    const isOf = async (account: string, request: Request): Promise<boolean> => {
+      const key = keyIn(request)
+      if (key === null) return false
+
+      const opens = await keys.recall(await Key.digestOf(key), async () => {
+        const opened = await unlessGuessed(request, () => openedBy(key))
+        return opened && opened.account.name
+      })
+      return opens === account
     }
 
     /** What whoever is not let in reads. */
     const refuse = async (request: Request, { pathname, search }: URL): Promise<Response> => {
       if (signIn !== null && request.method === 'GET' && wantsHtml(request)) {
         const says = 'Sign in to read this.'
-        const below = 'This Reflex is open to the people whom its makers let in.'
+        const below = 'It is there for the people of its account.'
         const isFramed = request.headers.get('sec-fetch-dest') === 'iframe'
         const to = isFramed ? LET_IN : `${pathname}${search}`
         return ask(401, { says, below }, signInAt(to), 'Sign in with GitHub', isFramed)
@@ -132,7 +177,7 @@ export const WayIn = {
     }
 
     const comeBack = async (
-      { github, people, sessions }: SignIn,
+      { github, mayOpen }: SignIn,
       attempt: Attempt | null,
       maker: Maker | null,
       { origin, searchParams }: URL,
@@ -161,7 +206,8 @@ export const WayIn = {
       }
 
       const { number, name } = who.read
-      if (!people.has(number)) {
+      const begun = await accounts.signIn(who.read, mayOpen(number), now())
+      if (begun === null) {
         note({ level: 'warn', what: 'somebody signed in whom nobody named' })
         const says = `Nobody has let ${name} in here yet.`
         const below = `Whoever runs this Reflex can do that, with your number at GitHub: ${number}.`
@@ -170,25 +216,23 @@ export const WayIn = {
       }
 
       // Its cookie is about to go, and its frames are not to outlive it.
-      if (maker?.by === 'person') await sessions.endBrowserOf(maker.token)
-      const { token, seconds } = await sessions.begin(who.read, now())
+      if (maker?.by === 'person') await accounts.endBrowserOf(maker.token)
       note({ level: 'info', what: 'somebody signed in', who: number })
       return say(303, '', {
         location: attempt.to,
-        'set-cookie': SessionCookie.kept(token, seconds),
+        'set-cookie': SessionCookie.kept(begun.token, begun.seconds),
       })
     }
 
     const signOut = async (
-      { sessions }: SignIn,
-      { account: { name, number }, token }: Person,
+      { person: { name, number }, token }: SignedIn,
       request: Request,
     ): Promise<Response> => {
       if (request.method === 'GET') return page(200, WayInHtml.ofSignOut(name, files))
 
       const isEverywhere = (await fieldOf(request, 'where')) === 'everywhere'
-      if (isEverywhere) await sessions.endAllOf(number)
-      else await sessions.endBrowserOf(token)
+      if (isEverywhere) await accounts.endAllOf(number)
+      else await accounts.endBrowserOf(token)
       note({ level: 'info', what: 'somebody signed out', who: number })
       const answer = say(303, '', { location: '/' })
       for (const cookie of SessionCookie.gone) answer.headers.append('set-cookie', cookie)
@@ -196,30 +240,27 @@ export const WayIn = {
     }
 
     /** Gives a window what lets the frame in that opened it. */
-    const givePass = async (
-      { sessions }: SignIn,
-      { token }: Person,
-      request: Request,
-      url: URL,
-    ): Promise<Response> => {
-      const pass = await sessions.passFor(token, now())
+    const givePass = async ({ token }: SignedIn, request: Request, url: URL): Promise<Response> => {
+      const pass = await accounts.passFor(token, now())
       return pass === null ? refuse(request, url) : page(200, WayInHtml.ofPass(pass, files))
     }
 
     /** Lets a frame in that shows a pass, which works once. */
-    const takePass = async ({ people, sessions }: SignIn, request: Request): Promise<Response> => {
-      const taken = await sessions.takePass(await fieldOf(request, 'pass'), now())
-      if (taken === null || !people.has(taken.account.number)) {
+    const takePass = async (request: Request): Promise<Response> => {
+      const taken = await accounts.takePass(await fieldOf(request, 'pass'), now())
+      if (taken === null) {
         note({ level: 'warn', what: 'a frame showed a pass that is no good' })
         return say(401, 'This pass is no good.')
       }
-      const { account, token, seconds } = taken
-      note({ level: 'info', what: 'somebody signed in, in a frame', who: account.number })
+      const { person, token, seconds } = taken
+      note({ level: 'info', what: 'somebody signed in, in a frame', who: person.number })
       return say(204, '', { 'set-cookie': SessionCookie.keptInFrame(token, seconds) })
     }
 
     return {
       makerOf,
+
+      isOf,
       refuse,
 
       /** Answers what belongs to signing in, and nothing else. */
@@ -227,17 +268,15 @@ export const WayIn = {
         if (signIn === null) return null
         const { pathname } = url
         if (pathname === '/_/sign-out' && ['GET', 'POST'].includes(request.method)) {
-          if (maker?.by === 'person') return signOut(signIn, maker, request)
+          if (maker?.by === 'person') return signOut(maker, request)
           return say(303, '', { location: '/' })
         }
         if (pathname === LET_IN && request.method === 'POST' && isAskedHere(request, url)) {
-          return takePass(signIn, request)
+          return takePass(request)
         }
         if (request.method !== 'GET') return null
         if (pathname === LET_IN) {
-          return maker?.by === 'person'
-            ? givePass(signIn, maker, request, url)
-            : refuse(request, url)
+          return maker?.by === 'person' ? givePass(maker, request, url) : refuse(request, url)
         }
         if (pathname === '/_/sign-in') return begin(signIn, url, maker)
         if (pathname !== BACK) return null

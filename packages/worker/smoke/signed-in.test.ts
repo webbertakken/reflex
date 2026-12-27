@@ -1,14 +1,10 @@
 import { createHash } from 'node:crypto'
-import { readdir } from 'node:fs/promises'
-import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import { AxeBuilder } from '@axe-core/playwright'
 import { chromium, type Browser } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { Reflex } from './reflex.ts'
 import { Site } from './site.ts'
 
-const headers = { authorization: 'Bearer a key' }
 const vocabulary = { users: 'visits', steps: ['pull'] }
 const visit = { place: 'browser', version: '1.0.4', by: 'person', runs: 1 }
 const token = 'a1'.repeat(32)
@@ -26,16 +22,15 @@ afterAll(() => browser.close())
 
 /** Signs mona in without GitHub, which no test may ask anything. */
 const signInWithin = async (data: string): Promise<void> => {
-  const folder = join(data, 'reflex-SignedIn')
-  const files = (await readdir(folder)).filter((file) => /^[\da-f]+\.sqlite$/.test(file))
-  const kept = new DatabaseSync(join(folder, String(files)))
+  const kept = await Reflex.onlyOneIn(data, 'Accounts')
   const digest = createHash('sha256').update(token).digest('hex')
   const ends = Date.now() + 60_000
   kept
     .prepare(
-      'INSERT INTO sessions (digest, browser, account, name, ends, until) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO sessions (digest, browser, person, name, ends, until) VALUES (?, ?, ?, ?, ?, ?)',
     )
     .run(digest, digest, 583231, 'mona', ends, ends)
+  kept.exec("INSERT INTO people SELECT id, 583231, 'mona', 0 FROM accounts")
   kept.close()
 }
 
@@ -49,23 +44,28 @@ describe('a hosted Reflex in a browser', { timeout: 20_000 }, () => {
     onTestFinished(software.stop)
     const desk = software.address.replace('127.0.0.1', 'localhost')
     const [data, folder] = [await Reflex.newFolder(), await Reflex.newFolder()]
-    await Reflex.toldIn(folder, {
-      REFLEX_KEY: 'a key',
+    await Reflex.hostedIn(folder, {
       REFLEX_GITHUB_ID: 'an app',
       REFLEX_GITHUB_SECRET: 'a secret',
-      REFLEX_PEOPLE: '583231',
       REFLEX_FRAMED_BY: desk,
     })
     const first = await Reflex.start(data, folder)
     onTestFinished(first.stop)
-    expect(await first.ask('PUT', '/harbour', { body: vocabulary, headers })).toEqual([204, ''])
+    const { makers: headers } = await first.openAccount()
+    expect(await first.ask('PUT', '/mona/harbour', { body: vocabulary, headers })).toEqual([
+      204,
+      '',
+    ])
     const errors = [{ step: 'pull' }]
-    expect(await first.ask('POST', '/harbour', { body: { ...visit, errors } })).toEqual([204, ''])
+    expect(await first.ask('POST', '/mona/harbour', { body: { ...visit, errors } })).toEqual([
+      204,
+      '',
+    ])
 
     const context = await browser.newContext({ colorScheme: 'dark' })
     onTestFinished(() => context.close())
     const page = await context.newPage()
-    expect((await page.goto(`${first.address}/harbour/1`))?.status()).toBe(401)
+    expect((await page.goto(`${first.address}/mona/harbour/1`))?.status()).toBe(401)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     const wayIn = await page.getByRole('link', { name: 'Sign in with GitHub' }).getAttribute('href')
     // A browser would go on to GitHub from here, and no test may.
@@ -75,13 +75,13 @@ describe('a hosted Reflex in a browser', { timeout: 20_000 }, () => {
 
     const session = { name: '__Host-reflex-session', value: token, secure: true, httpOnly: true }
     await context.addCookies([{ ...session, url: first.address.replace('http:', 'https:') }])
-    expect((await page.goto(`${first.address}/harbour/1`))?.status()).toBe(401)
+    expect((await page.goto(`${first.address}/mona/harbour/1`))?.status()).toBe(401)
     await first.stop()
     await signInWithin(data)
 
     const reflex = await Reflex.start(data, folder)
     onTestFinished(reflex.stop)
-    expect((await page.goto(`${reflex.address}/harbour/1`))?.status()).toBe(200)
+    expect((await page.goto(`${reflex.address}/mona/harbour/1`))?.status()).toBe(200)
     await expect.poll(() => page.locator('footer').textContent()).toContain('Signed in as mona.')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
@@ -89,7 +89,7 @@ describe('a hosted Reflex in a browser', { timeout: 20_000 }, () => {
     await expect.poll(() => reflex.said()).toContain('"who":583231')
 
     // Another host shows it in a frame, where the cookie of this page does not come along.
-    shown.frame = `<!doctype html><title>Desk</title><iframe src="${reflex.address}/harbour/1" title="harbour 1" width="600" height="700"></iframe>`
+    shown.frame = `<!doctype html><title>Desk</title><iframe src="${reflex.address}/mona/harbour/1" title="harbour 1" width="600" height="700"></iframe>`
     const around = await context.newPage()
     await around.goto(desk)
     const frame = around.frameLocator('iframe')

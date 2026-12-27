@@ -4,9 +4,11 @@ import { PerMinute } from './per-minute.ts'
 export type Noted = {
   readonly level: 'info' | 'warn' | 'error'
   readonly what: string
+  /** By the names of both, such as `mona/harbour`. */
   readonly project?: string
+  readonly account?: string
   readonly why?: string
-  /** The number at GitHub of a person whom the makers let in. */
+  /** The number at GitHub of a person who is signed in. */
   readonly who?: number
 }
 
@@ -24,7 +26,7 @@ export const noteWith = (timesOf: PerMinute['timesOf']) => {
       console[level](JSON.stringify(noted))
       return
     }
-    const times = timesOf(`${level} ${noted.project} ${noted.what}`)
+    const times = timesOf(`${level} ${noted.account} ${noted.project} ${noted.what}`)
     if (!isWritten(times)) return
     console[level](JSON.stringify(times < 10 ? noted : { ...noted, times }))
   }

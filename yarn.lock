@@ -626,7 +626,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@reflex/accounts@workspace:packages/accounts":
+"@reflex/accounts@workspace:*, @reflex/accounts@workspace:packages/accounts":
   version: 0.0.0-use.local
   resolution: "@reflex/accounts@workspace:packages/accounts"
   dependencies:
@@ -737,9 +737,11 @@ __metadata:
     "@axe-core/playwright": "npm:^4.14.1"
     "@fontsource-variable/atkinson-hyperlegible-mono": "npm:^5.3.1"
     "@fontsource-variable/figtree": "npm:^5.3.1"
+    "@reflex/accounts": "workspace:*"
     "@reflex/counting": "workspace:*"
     "@reflex/handover": "workspace:*"
     "@reflex/ledger": "workspace:*"
+    "@reflex/messages": "workspace:*"
     "@reflex/page": "workspace:*"
     "@reflex/problems": "workspace:*"
     "@reflex/reading": "workspace:*"

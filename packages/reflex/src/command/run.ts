@@ -145,7 +145,7 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
   }
   if ('why' in command) return endWith(await post(command.at, 'does=why'))
 
-  const { at, act, waits } = command
+  const { at, about, act, waits } = command
   const tell = () => post(at, JSON.stringify(act))
   const answer = await tell()
   const end = endWith(answer)
@@ -153,5 +153,5 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
   if (end !== 0 || act.does !== 'take') return end
 
   say('')
-  return endWith(await ask(at.replace('/queue/', '/')))
+  return endWith(await ask(about))
 }

@@ -1,7 +1,6 @@
 import { Clock, TaskTold } from '@reflex/handover'
 import type { NewTask } from '@reflex/ledger'
 import type { Noted } from '@reflex/strangers'
-import type { Env } from './env.ts'
 
 /** How long a listener may take to answer. */
 const PATIENCE = 10_000
@@ -14,19 +13,12 @@ export type Listener = {
   readonly tell: (project: string, task: NewTask) => Promise<string | null>
 }
 
-type Told = Pick<Env, 'AT_HOME' | 'REFLEX_WEBHOOK' | 'REFLEX_WEBHOOK_SECRET' | 'REFLEX_ADDRESS'>
+/** The address that somebody named, and what the tasks that go there are signed with. */
+type Named = { readonly address: string; readonly secret: string }
 
-/** The bytes of a secret as Standard Webhooks writes it, or null for any other. */
-const bytesIn = (secret: string): Uint8Array<ArrayBuffer> | null => {
-  const [, base64] = secret.split(/^whsec_/)
-  if (base64 === undefined) return null
-  try {
-    const bytes = Uint8Array.fromBase64(base64)
-    return bytes.length >= 24 && bytes.length <= 64 ? bytes : null
-  } catch {
-    return null
-  }
-}
+/** The bytes of a secret as Standard Webhooks writes it. */
+const bytesIn = (secret: string): Uint8Array<ArrayBuffer> =>
+  Uint8Array.fromBase64(secret.replace(/^whsec_/, ''))
 
 const signatureOf = async (signed: string, secret: Uint8Array<ArrayBuffer>): Promise<string> => {
   const algorithm = { name: 'HMAC', hash: 'SHA-256' }
@@ -48,22 +40,14 @@ const again = ({ put }: NewTask, now: number): number =>
 
 /** Whoever is told of each new task: docs/specs/008-tasks/tasks.md, "Whoever listens". */
 export const Listener = {
-  /** Null when nobody listens, or why nobody can be told. */
-  from: (
-    told: Told,
+  /** Whoever listens at this address, or why nobody can be told. `ownAddress` is where this Reflex is reached. */
+  at: (
+    { address, secret }: Named,
+    ownAddress: string | undefined,
     ask: (request: Request) => Promise<Response>,
     now: () => number,
-  ): Listener | { readonly wrong: string } | null => {
-    if (!told.REFLEX_WEBHOOK) return null
-
-    const [to, own] = [URL.parse(told.REFLEX_WEBHOOK), URL.parse(told.REFLEX_ADDRESS ?? '')]
-    const secret = bytesIn(told.REFLEX_WEBHOOK_SECRET ?? '')
-    if (told.AT_HOME === 'yes') return { wrong: 'nothing leaves a Reflex at home' }
-    if (to?.protocol !== 'https:')
-      return { wrong: 'REFLEX_WEBHOOK has to be an address with https' }
-    if (secret === null) {
-      return { wrong: 'REFLEX_WEBHOOK_SECRET has to be whsec_ and 24 to 64 bytes in base64' }
-    }
+  ): Listener | { readonly wrong: string } => {
+    const own = URL.parse(ownAddress ?? '')
     if (own === null) return { wrong: 'REFLEX_ADDRESS has to say where this Reflex is reached' }
 
     return {
@@ -81,12 +65,12 @@ export const Listener = {
           'content-type': 'application/json',
           'webhook-id': id,
           'webhook-timestamp': `${seconds}`,
-          'webhook-signature': `v1,${await signatureOf(`${id}.${seconds}.${body}`, secret)}`,
+          'webhook-signature': `v1,${await signatureOf(`${id}.${seconds}.${body}`, bytesIn(secret))}`,
         }
         try {
           const signal = AbortSignal.timeout(PATIENCE)
           const answer = await ask(
-            new Request(to, { method: 'POST', headers, body, redirect: 'manual', signal }),
+            new Request(address, { method: 'POST', headers, body, redirect: 'manual', signal }),
           )
           return answer.ok ? null : `it answered ${answer.status}`
         } catch (error) {

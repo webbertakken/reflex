@@ -31,7 +31,7 @@ describe('a session', () => {
     expect(kept()).toMatchObject([{ name: 'hubot' }])
   })
 
-  it('ends in one browser, or in all of its account', async () => {
+  it('ends in one browser, or in all of its person', async () => {
     const sessions = Sessions.on(memory())
     const begin = async (who: typeof mona) => (await sessions.begin(who, now)).token
     const [one, two, three] = [await begin(mona), await begin(mona), await begin(mona)]
@@ -58,7 +58,7 @@ describe('a pass for a frame', () => {
     const { sessions, pass } = await withPass(now + 29 * DAY)
     const taken = await sessions.takePass(pass, now + 29 * DAY)
 
-    expect(taken).toMatchObject({ account: mona, seconds: DAY / 1000 })
+    expect(taken).toMatchObject({ person: mona, seconds: DAY / 1000 })
     expect(await sessions.whoHas(String(taken?.token), now + 30 * DAY - 1)).toEqual(mona)
     expect(await sessions.whoHas(String(taken?.token), now + 30 * DAY)).toBeNull()
   })

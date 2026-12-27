@@ -1,5 +1,5 @@
 export { Attempt } from './attempt.ts'
-export { GitHub, type Account } from './github.ts'
+export { GitHub, type Person } from './github.ts'
 export { People } from './people.ts'
 export { SessionCookie } from './session-cookie.ts'
 export { Sessions } from './sessions.ts'

@@ -2,7 +2,7 @@ import type { Kept, Refused } from '@reflex/ledger'
 import { fields, listOf, Reader, wholeNumber } from '@reflex/reading'
 import type { ActOfAgent, Task } from '@reflex/tasks'
 import * as v from 'valibot'
-import type { AboutTask } from './door.ts'
+import type { AboutTask } from './project-inside.ts'
 
 const NAME = 'has to be 1 to 60 letters, digits, dots, dashes and underscores'
 const PICK = 'has to be 0, 1 or 2'

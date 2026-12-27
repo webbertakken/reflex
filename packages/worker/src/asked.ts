@@ -1,0 +1,22 @@
+import { Address, type Reached } from './address.ts'
+import type { ProjectInside } from './project-inside.ts'
+import type { Maker } from './way-in.ts'
+
+/** What came to the door, and who asks it: null is a stranger. */
+export type Asked = {
+  readonly request: Request
+  readonly url: URL
+  readonly maker: Maker | null
+}
+
+/** All that whoever asks may reach. What is not in here is not there for them. */
+export const reachedBy = ({ maker }: Asked): readonly Reached[] =>
+  Address.reached(maker?.accounts ?? [])
+
+/** Finds a project by its name, for whoever may reach it, and gives null to anybody else. */
+export const reaching =
+  (project: (object: string) => ProjectInside) =>
+  (name: string, asked: Asked): ProjectInside | null => {
+    const found = reachedBy(asked).find((one) => one.name === name)
+    return found === undefined ? null : project(found.object)
+  }

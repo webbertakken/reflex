@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { reachedBy, reaching } from './asked.ts'
+
+const harbour = { name: 'harbour', object: 'object-1' }
+const mona = { name: 'mona', ended: null, projects: [harbour] }
+const url = new URL('https://reflex.example/mona/harbour')
+const request = new Request(url)
+
+describe('what somebody may reach', () => {
+  it('is nothing for a stranger, and no project is ever asked for one', () => {
+    const asked = { request, url, maker: null }
+    const reach = reaching((object) => {
+      throw new Error(`${object} was asked`)
+    })
+
+    expect(reachedBy(asked)).toEqual([])
+    expect(reach('mona/harbour', asked)).toBeNull()
+  })
+
+  it('is what stands in their accounts, by its whole name', () => {
+    const asked = { request, url, maker: { by: 'key', accounts: [mona] } } as const
+
+    expect(reachedBy(asked)).toEqual([{ name: 'mona/harbour', object: 'object-1' }])
+  })
+})

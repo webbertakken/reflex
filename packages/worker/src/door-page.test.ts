@@ -3,9 +3,9 @@ import { Ledger, type FactAt } from '@reflex/ledger'
 import { memory } from '@reflex/ledger/memory'
 import type { Act } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
-import { now, open, visit, vocabulary } from './try-door.ts'
+import { mona, now, open, visit, vocabulary } from './try-door.ts'
 
-const key = { authorization: 'Bearer a key' }
+const key = mona
 const person = { ...key, accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' }
 const host = 'https://reflex.example'
 
@@ -13,7 +13,7 @@ const agent = 'mender-1'
 const kind = 'a file that is gone'
 const lost = { words: "can't load [file]", owner: 'project', repair: kind }
 
-/** A Reflex with one problem, harbour/1. */
+/** A Reflex with one problem, mona/harbour/1. */
 const withProblem = async () => {
   const sql = memory()
   const opened = open({ database: () => sql })
@@ -57,7 +57,7 @@ describe('the first page for a person', () => {
 
   it.each([
     ['/', 1],
-    ['/harbour/1', 2],
+    ['/mona/harbour/1', 2],
   ])('runs no script and shows no style but its own, whatever stands in %s', async (path, many) => {
     const { door } = await withProblem()
     const answer = await door(new Request(host + path, { headers: person }))
@@ -133,22 +133,22 @@ describe('what a person decides', () => {
   it('is done, written down, and told in the place where it was asked', async () => {
     const { decide, text, logged } = await withProblem()
 
-    expect(await decide('/harbour/1', { does: 'repair' })).toEqual({
+    expect(await decide('/mona/harbour/1', { does: 'repair' })).toEqual({
       status: 200,
       says: 'It is on the queue, for the next agent that is free.',
       to: null,
     })
-    expect(await text()).toContain('- harbour/1, waiting:')
+    expect(await text()).toContain('- mona/harbour/1, waiting:')
     expect(logged).toEqual([
-      { level: 'info', what: 'a person decided: repair', project: 'harbour' },
+      { level: 'info', what: 'a person decided: repair', project: 'mona/harbour' },
     ])
 
-    expect(await decide('/harbour/1', { does: 'undo' })).toHaveProperty(
+    expect(await decide('/mona/harbour/1', { does: 'undo' })).toHaveProperty(
       'says',
       'It waits for you again.',
     )
     expect(await text()).toContain('# One thing needs you.')
-    expect(await decide('/harbour/1', { does: 'only count' })).toHaveProperty(
+    expect(await decide('/mona/harbour/1', { does: 'only count' })).toHaveProperty(
       'says',
       'It is only counted from now on.',
     )
@@ -160,35 +160,37 @@ describe('what a person decides', () => {
     const from = (referer: string) => ({ ...person, referer })
     const undo = { does: 'undo' }
 
-    expect(await decide('/harbour/1', { does: 'repair' }, from(`${host}/?zone=UTC`))).toMatchObject(
-      {
-        status: 303,
-        to: '/?zone=UTC',
-      },
-    )
-    expect(await decide('/harbour/1', undo, person)).toMatchObject({ status: 303, to: '/' })
-    expect(await decide('/harbour/1', undo, from('https://elsewhere.example/?a=b'))).toMatchObject({
+    expect(
+      await decide('/mona/harbour/1', { does: 'repair' }, from(`${host}/?zone=UTC`)),
+    ).toMatchObject({
+      status: 303,
+      to: '/?zone=UTC',
+    })
+    expect(await decide('/mona/harbour/1', undo, person)).toMatchObject({ status: 303, to: '/' })
+    expect(
+      await decide('/mona/harbour/1', undo, from('https://elsewhere.example/?a=b')),
+    ).toMatchObject({
       to: '/',
     })
-    expect(await decide('/harbour/1', undo, from('no address'))).toMatchObject({ to: '/' })
+    expect(await decide('/mona/harbour/1', undo, from('no address'))).toMatchObject({ to: '/' })
   })
 
   it('answers what an agent asked, until that has heard it', async () => {
     const { decide, act } = await withProblem()
     const question = { words: 'Wait, or not?', choices: ['Wait', 'Go'], pick: 0 }
-    await decide('/harbour/1', { does: 'repair' })
+    await decide('/mona/harbour/1', { does: 'repair' })
     act(1, { does: 'take', agent })
     act(1, { does: 'ask', agent, question })
 
-    expect(await decide('/harbour/1', { does: 'choose', choice: '1' })).toHaveProperty(
+    expect(await decide('/mona/harbour/1', { does: 'choose', choice: '1' })).toHaveProperty(
       'says',
       'The agent reads your choice at its next sign.',
     )
-    expect(await decide('/harbour/1', { does: 'choose', choice: '' })).toHaveProperty(
+    expect(await decide('/mona/harbour/1', { does: 'choose', choice: '' })).toHaveProperty(
       'says',
       'The question is open again.',
     )
-    expect(await decide('/harbour/1', { does: 'choose', choice: '2' })).toMatchObject({
+    expect(await decide('/mona/harbour/1', { does: 'choose', choice: '2' })).toMatchObject({
       status: 409,
       says: 'Nothing changed: that is not one of its choices.',
     })
@@ -196,20 +198,20 @@ describe('what a person decides', () => {
 
   it('changes nothing where that cannot be, and says why', async () => {
     const { decide, act, logged } = await withProblem()
-    await decide('/harbour/1', { does: 'repair' })
+    await decide('/mona/harbour/1', { does: 'repair' })
     act(1, { does: 'take', agent })
 
-    expect(await decide('/harbour/1', { does: 'only count' })).toMatchObject({
+    expect(await decide('/mona/harbour/1', { does: 'only count' })).toMatchObject({
       status: 409,
       says: 'Nothing changed: an agent has it.',
     })
     expect(logged.at(-1)).toEqual({
       level: 'warn',
       what: 'a person decided: only count',
-      project: 'harbour',
+      project: 'mona/harbour',
       why: 'an agent has it',
     })
-    expect(await decide('/harbour/9', { does: 'repair' })).toHaveProperty(
+    expect(await decide('/mona/harbour/9', { does: 'repair' })).toHaveProperty(
       'says',
       'Nothing changed: there is no problem 9.',
     )
@@ -218,32 +220,32 @@ describe('what a person decides', () => {
   it('is asked of a kind of repair only once that earned it', async () => {
     const { decide } = await withProblem()
 
-    expect(await decide('/harbour/trust', { does: 'yes', kind })).toMatchObject({
+    expect(await decide('/mona/harbour/trust', { does: 'yes', kind })).toMatchObject({
       status: 409,
       says: 'Nothing changed: five repairs of this kind in a row have to hold first.',
     })
-    expect(await decide('/harbour/trust', { does: 'no', kind })).toMatchObject({
+    expect(await decide('/mona/harbour/trust', { does: 'no', kind })).toMatchObject({
       says: 'The next of its kind wait for you.',
     })
   })
 
   it.each([
-    ['/harbour/1', {}, 'does has to be repair, only count, undo or choose'],
-    ['/harbour/1', { does: 'yes' }, 'does has to be repair, only count, undo or choose'],
-    ['/harbour/1', { does: 'choose' }, 'choice has to be there'],
+    ['/mona/harbour/1', {}, 'does has to be repair, only count, undo or choose'],
+    ['/mona/harbour/1', { does: 'yes' }, 'does has to be repair, only count, undo or choose'],
+    ['/mona/harbour/1', { does: 'choose' }, 'choice has to be there'],
     [
-      '/harbour/1',
+      '/mona/harbour/1',
       { does: 'choose', choice: 'x' },
       'choice has to be 0, 1 or 2, or nothing to take it back',
     ],
     [
-      '/harbour/1',
+      '/mona/harbour/1',
       { does: 'choose', choice: '3' },
       'choice has to be 0, 1 or 2, or nothing to take it back',
     ],
-    ['/harbour/1', { does: 'repair', by: 'me' }, 'it has an unknown field: by'],
-    ['/harbour/trust', { does: 'repair', kind }, 'does has to be yes, no or undo'],
-    ['/harbour/trust', { does: 'yes' }, 'kind has to be there'],
+    ['/mona/harbour/1', { does: 'repair', by: 'me' }, 'it has an unknown field: by'],
+    ['/mona/harbour/trust', { does: 'repair', kind }, 'does has to be yes, no or undo'],
+    ['/mona/harbour/trust', { does: 'yes' }, 'kind has to be there'],
   ] as [string, Record<string, string>, string][])(
     'is refused at %s when it says %j',
     async (path, form, says) => {
@@ -257,20 +259,25 @@ describe('what a person decides', () => {
     const { decide, text } = await withProblem()
     const elsewhere = { ...key, origin: 'https://elsewhere.example' }
 
-    expect(await decide('/harbour/1', { does: 'repair' }, {})).toHaveProperty('status', 401)
-    expect(await decide('/harbour/1', { does: 'repair' }, elsewhere)).toHaveProperty('status', 403)
+    expect(await decide('/mona/harbour/1', { does: 'repair' }, {})).toHaveProperty('status', 401)
+    expect(await decide('/mona/harbour/1', { does: 'repair' }, elsewhere)).toHaveProperty(
+      'status',
+      403,
+    )
     expect(await text()).toContain('# One thing needs you.')
   })
 
   it('is short, of a project that is there, and never only read', async () => {
     const { decide, ask } = await withProblem()
 
-    expect(await decide('/tram/1', { does: 'repair' })).toHaveProperty('status', 404)
-    expect(await decide('/harbour/1', { does: 'repair', by: 'x'.repeat(1024) })).toMatchObject({
-      status: 413,
-      says: 'This takes at most 1 KB.',
-    })
-    expect(await ask('/harbour/trust')).toEqual([405, 'This takes what a person decides.'])
+    expect(await decide('/mona/tram/1', { does: 'repair' })).toHaveProperty('status', 404)
+    expect(await decide('/mona/harbour/1', { does: 'repair', by: 'x'.repeat(1024) })).toMatchObject(
+      {
+        status: 413,
+        says: 'This takes at most 1 KB.',
+      },
+    )
+    expect(await ask('/mona/harbour/trust')).toEqual([405, 'This takes what a person decides.'])
   })
 })
 
@@ -278,17 +285,17 @@ describe('what a person decides', () => {
 describe('a project at its address', () => {
   it('is a page for a person and a text for anybody else, for the makers alone', async () => {
     const { ask, door } = await withProblem()
-    const page = await door(new Request(`${host}/harbour`, { headers: person }))
+    const page = await door(new Request(`${host}/mona/harbour`, { headers: person }))
 
-    expect(await ask('/harbour', { headers: key })).toEqual([
+    expect(await ask('/mona/harbour', { headers: key })).toEqual([
       200,
       expect.stringMatching(
-        /^# No whole month yet\.\n\n- project: harbour\n- The last message came just now\.\n- One thing needs you\.\n\n## Decide\n\n- harbour\/1: can't load \[file\]\n/,
+        /^# No whole month yet\.\n\n- project: mona\/harbour\n- The last message came just now\.\n- One thing needs you\.\n\n## Decide\n\n- mona\/harbour\/1: can't load \[file\]\n/,
       ),
     ])
     expect(await page.text()).toContain('<h1>No whole month yet.</h1>')
-    expect(await ask('/harbour')).toHaveProperty('0', 401)
-    expect(await ask('/tram', { headers: key })).toEqual([404, 'There is nothing here.'])
+    expect(await ask('/mona/harbour')).toHaveProperty('0', 401)
+    expect(await ask('/mona/tram', { headers: key })).toEqual([404, 'There is nothing here.'])
   })
 })
 
@@ -298,9 +305,11 @@ describe('what is found', () => {
     const { ask, door } = await withProblem()
     const page = await door(new Request(`${host}/?find=load`, { headers: person }))
 
-    expect(await ask('/?find=harbour%20load', { headers: key })).toEqual([
+    expect(await ask('/?find=mona/harbour%20load', { headers: key })).toEqual([
       200,
-      expect.stringMatching(/^# 2 found for "harbour load"\.\n\n- harbour: [^\n]*\n- harbour\/1: /),
+      expect.stringMatching(
+        /^# 2 found for "mona\/harbour load"\.\n\n- mona\/harbour: [^\n]*\n- mona\/harbour\/1: /,
+      ),
     ])
     expect(await page.text()).toContain('<h1>1 found for &quot;load&quot;.</h1>')
     expect(await ask('/?find=load')).toHaveProperty('0', 401)
@@ -312,14 +321,14 @@ describe('what is found', () => {
 
   it('is every project without a word, and says which one does not answer', async () => {
     const opened = open({ broken: { find: () => Promise.reject(new Error('it is overloaded')) } })
-    opened.names.push('tram')
+    opened.enlist('tram')
 
     expect(await (await withProblem()).ask('/?find=', { headers: key })).toEqual([
       200,
-      '# Find a project, a problem or an event.\n\n- harbour: The last message came just now.\n',
+      '# Find a project, a problem or an event.\n\n- mona/harbour: The last message came just now.\n',
     ])
     const [, text] = await opened.ask('/?find=load', { headers: key })
-    expect(text).toContain('- Tram did not answer, so it may have more.')
+    expect(text).toContain('- mona/tram did not answer, so it may have more.')
   })
 })
 
@@ -327,33 +336,35 @@ describe('what is found', () => {
 describe('a problem at its address', () => {
   it('is a page for a person and a text for anybody else, for the makers alone', async () => {
     const { ask, door } = await withProblem()
-    const page = await door(new Request(`${host}/harbour/1`, { headers: person }))
+    const page = await door(new Request(`${host}/mona/harbour/1`, { headers: person }))
 
-    expect(await ask('/harbour/1', { headers: key })).toEqual([
+    expect(await ask('/mona/harbour/1', { headers: key })).toEqual([
       200,
-      expect.stringMatching(/^# can't load \[file\]\n\n- problem: harbour\/1, needs a person\n/),
+      expect.stringMatching(
+        /^# can't load \[file\]\n\n- problem: mona\/harbour\/1, needs a person\n/,
+      ),
     ])
     expect(page.headers.get('content-type')).toBe('text/html; charset=utf-8')
     expect(await page.text()).toContain('<article class="problem" data-state="new">')
-    expect(await ask('/harbour/1')).toHaveProperty('0', 401)
+    expect(await ask('/mona/harbour/1')).toHaveProperty('0', 401)
   })
 
-  it.each(['/harbour/2', '/tram/1'])('is not there at %s', async (path) => {
+  it.each(['/mona/harbour/2', '/mona/tram/1'])('is not there at %s', async (path) => {
     const { ask, projects } = await withProblem()
 
     expect(await ask(path, { headers: key })).toEqual([404, 'There is nothing here.'])
-    expect([...projects.keys()]).toEqual(['harbour'])
+    expect(projects.size).toBe(1)
   })
 
   it('lets a problem that is only counted ask again, long after that was decided', async () => {
     const { ask, decide, text } = await withProblem()
-    await decide('/harbour/1', { does: 'only count' })
+    await decide('/mona/harbour/1', { does: 'only count' })
     expect(await text()).toContain('# Nothing needs you.')
 
-    const [, page] = await ask('/harbour/1', { headers: key })
+    const [, page] = await ask('/mona/harbour/1', { headers: key })
     expect(page).toContain('- choices: repair | undo\n')
     expect(page).toContain('- 11:00: Somebody chose to only count it.\n')
-    await decide('/harbour/1', { does: 'undo' })
+    await decide('/mona/harbour/1', { does: 'undo' })
     expect(await text()).toContain('# One thing needs you.')
   })
 })
@@ -394,7 +405,7 @@ describe('since this person last looked', () => {
     expect(await cookieOf('/', { ...person, 'reflex-peeks': 'yes' })).toBeNull()
     expect(await cookieOf('/', key)).toBeNull()
     expect(await cookieOf('/?as=text', person)).toBeNull()
-    expect(await cookieOf('/harbour/1', person)).toBeNull()
+    expect(await cookieOf('/mona/harbour/1', person)).toBeNull()
     expect(await cookieOf('/?find=disk', person)).toBeNull()
     expect(await cookieOf('/', { ...person, 'sec-fetch-dest': 'iframe' })).toBeNull()
     expect(await cookieOf('/', { ...person, 'sec-fetch-dest': 'document' })).not.toBeNull()
@@ -423,26 +434,26 @@ describe('since this person last looked', () => {
 describe('a fact at its address', () => {
   it('is a page for a person and a text for anybody else, for the makers alone', async () => {
     const { ask, door } = await withProblem()
-    const [status, text] = await ask('/harbour/1/errors', { headers: key })
-    const page = await door(new Request(`${host}/harbour/1/errors`, { headers: person }))
+    const [status, text] = await ask('/mona/harbour/1/errors', { headers: key })
+    const page = await door(new Request(`${host}/mona/harbour/1/errors`, { headers: person }))
 
     expect([status, text]).toEqual([
       200,
-      expect.stringMatching(/^# 1 error\n\n- fact: harbour\/1\/errors\n/),
+      expect.stringMatching(/^# 1 error\n\n- fact: mona\/harbour\/1\/errors\n/),
     ])
     expect(await page.text()).toContain('<h1>1 error</h1>')
     expect(page.headers.get('content-security-policy')).toContain("default-src 'none'")
-    expect(await ask('/harbour/1/errors')).toHaveProperty('0', 401)
-    expect(await ask('/harbour/1/errors?as=pdf', { headers: key })).toHaveProperty('0', 400)
+    expect(await ask('/mona/harbour/1/errors')).toHaveProperty('0', 401)
+    expect(await ask('/mona/harbour/1/errors?as=pdf', { headers: key })).toHaveProperty('0', 400)
   })
 
   it('tells the time as the first page does', async () => {
     const { ask, decide, wonder } = await withProblem()
-    await decide('/harbour/1/errors', { does: 'why' })
+    await decide('/mona/harbour/1/errors', { does: 'why' })
     wonder({ does: 'take', agent })
     wonder({ does: 'answer', agent, words: 'It was moved.' })
 
-    const [, text] = await ask('/harbour/1/errors?zone=Asia/Tokyo', { headers: key })
+    const [, text] = await ask('/mona/harbour/1/errors?zone=Asia/Tokyo', { headers: key })
     expect(text).toContain('- said: "It was moved." by mender-1, 19:00\n')
   })
 
@@ -455,7 +466,7 @@ describe('a fact at its address', () => {
     const { ask, put } = open({ broken: { fact } })
     await put(vocabulary)
 
-    await ask('/harbour/2026-11/happened/sign%20in/ask%2Fagain', { headers: key })
+    await ask('/mona/harbour/2026-11/happened/sign%20in/ask%2Fagain', { headers: key })
     expect(asked).toEqual([
       { month: 2026 * 12 + 10, name: 'happened', event: ['sign in', 'ask/again'] },
     ])
@@ -465,39 +476,41 @@ describe('a fact at its address', () => {
     const { ask } = await withProblem()
     const said = [405, 'This takes what a person decides.']
 
-    expect(await ask('/harbour/1/errors', { method: 'PUT', headers: key })).toEqual(said)
+    expect(await ask('/mona/harbour/1/errors', { method: 'PUT', headers: key })).toEqual(said)
   })
 
   it.each([
-    '/harbour/01',
-    '/1/harbour/1/errors',
-    '/harbour/2/errors',
-    '/harbour/1/used',
-    '/harbour/2027-01/used',
-    '/tram/1/errors',
+    '/mona/harbour/01',
+    '/1/mona/harbour/1/errors',
+    '/mona/harbour/2/errors',
+    '/mona/harbour/1/used',
+    '/mona/harbour/2027-01/used',
+    '/mona/tram/1/errors',
   ])('is not there at %s', async (path) => {
     const { ask, projects } = await withProblem()
 
     expect(await ask(path, { headers: key })).toEqual([404, 'There is nothing here.'])
-    expect([...projects.keys()]).toEqual(['harbour'])
+    expect(projects.size).toBe(1)
   })
 
   it('can be asked after, until somebody takes that back', async () => {
     const { decide, text, logged } = await withProblem()
 
-    expect(await decide('/harbour/1/errors', { does: 'why' })).toMatchObject({
+    expect(await decide('/mona/harbour/1/errors', { does: 'why' })).toMatchObject({
       status: 200,
       says: 'It is on the queue, for the next agent that is free.',
     })
-    expect(await text()).toContain('- harbour/1/errors, waiting: Why 1 error?')
-    expect(logged).toEqual([{ level: 'info', what: 'a person decided: why', project: 'harbour' }])
+    expect(await text()).toContain('- mona/harbour/1/errors, waiting: Why 1 error?')
+    expect(logged).toEqual([
+      { level: 'info', what: 'a person decided: why', project: 'mona/harbour' },
+    ])
 
-    expect(await decide('/harbour/1/errors', { does: 'undo' })).toMatchObject({
+    expect(await decide('/mona/harbour/1/errors', { does: 'undo' })).toMatchObject({
       status: 200,
       says: 'Nobody looks for it any more.',
     })
     expect(await text()).not.toContain('Why 1 error?')
-    expect(await decide('/harbour/1/errors', { does: 'undo' })).toMatchObject({
+    expect(await decide('/mona/harbour/1/errors', { does: 'undo' })).toMatchObject({
       status: 409,
       says: 'Nothing changed: nobody asked why.',
     })
@@ -505,16 +518,16 @@ describe('a fact at its address', () => {
 
   it('takes the choice that its agent asks for', async () => {
     const { ask, decide, wonder } = await withProblem()
-    await decide('/harbour/1/errors', { does: 'why' })
+    await decide('/mona/harbour/1/errors', { does: 'why' })
     wonder({ does: 'take', agent })
     const question = { words: 'Since when?', choices: ['Today', 'Ever'], pick: 0 }
     wonder({ does: 'ask', agent, question })
 
-    expect(await decide('/harbour/1/errors', { does: 'choose', choice: '1' })).toMatchObject({
+    expect(await decide('/mona/harbour/1/errors', { does: 'choose', choice: '1' })).toMatchObject({
       status: 200,
       says: 'The agent reads your choice at its next sign.',
     })
-    const [, text] = await ask('/harbour/1/errors', { headers: key })
+    const [, text] = await ask('/mona/harbour/1/errors', { headers: key })
     expect(text).toContain('Somebody chose "Ever".')
     expect(text).toContain('- choices: undo')
   })
@@ -522,7 +535,7 @@ describe('a fact at its address', () => {
   it('takes no other decision than those', async () => {
     const { decide } = await withProblem()
 
-    expect(await decide('/harbour/1/errors', { does: 'repair' })).toMatchObject({
+    expect(await decide('/mona/harbour/1/errors', { does: 'repair' })).toMatchObject({
       status: 400,
       says: 'does has to be why, undo or choose',
     })
@@ -531,13 +544,13 @@ describe('a fact at its address', () => {
   it('leads a person without a script back to where they asked', async () => {
     const { decide } = await withProblem()
     const from = (referer: string) =>
-      decide('/harbour/1/errors', { does: 'why' }, { ...person, referer })
+      decide('/mona/harbour/1/errors', { does: 'why' }, { ...person, referer })
 
-    expect(await from(`${host}/harbour/1/errors?zone=UTC`)).toMatchObject({
+    expect(await from(`${host}/mona/harbour/1/errors?zone=UTC`)).toMatchObject({
       status: 303,
-      to: '/harbour/1/errors?zone=UTC',
+      to: '/mona/harbour/1/errors?zone=UTC',
     })
     expect(await from(`${host}//elsewhere.example`)).toHaveProperty('to', '/')
-    expect(await from('https://elsewhere.example/harbour/1/errors')).toHaveProperty('to', '/')
+    expect(await from('https://elsewhere.example/mona/harbour/1/errors')).toHaveProperty('to', '/')
   })
 })

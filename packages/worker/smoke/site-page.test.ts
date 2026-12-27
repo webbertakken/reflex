@@ -74,7 +74,7 @@ const open = async (users: 'visitors' | 'visits' = 'visitors', by = browser) => 
   const tram = await Tram.start({ ...vocabulary, users }, script, async (env) => {
     const folder = await Reflex.newFolder()
     await writeFile(join(folder, 'main.js.map'), map)
-    const words = [made.command, 'maps', 'tram', '4.8.1', folder]
+    const words = [made.command, 'maps', 'mona/tram', '4.8.1', folder]
     await promisify(execFile)(process.execPath, words, { env })
   })
   const { context, page } = await tram.visitedBy(by)

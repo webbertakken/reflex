@@ -1,31 +1,24 @@
 import { GitHub, People } from '@reflex/sign-in'
 import { note, Strangers } from '@reflex/strangers'
-import { Door } from './door.ts'
+import { Door, type Taken } from './door.ts'
 import type { Env } from './env.ts'
 import { pageFiles } from './files.ts'
 import { FramedBy } from './framed-by.ts'
+import { Remembered } from './remembered.ts'
 import type { SignIn } from './way-in.ts'
 
 /** What strangers sent within this minute. */
 const strangers = Strangers.count(Date.now)
 
-/** Who showed a session within this minute that is none. */
+/** Who showed a key or a session within this minute that is none. */
 const guessers = Strangers.count(Date.now)
 
+/** Where messages went within this minute, and by which keys they came. */
+const places = Remembered.of<Taken>(Date.now)
+const keys = Remembered.of<string>(Date.now)
+
+export { Accounts } from './accounts.ts'
 export { Project } from './project.ts'
-export { Projects } from './projects.ts'
-export { SignedIn } from './signed-in.ts'
-
-/** Every project is on one list. */
-const listIn = (env: Env) => env.PROJECTS.getByName('all')
-
-/** The projects that were found on the list before. None is ever taken off it. */
-const known = new Set<string>()
-
-const isListed = async (name: string, env: Env): Promise<boolean> => {
-  if (!known.has(name)) for (const one of await listIn(env).all()) known.add(one)
-  return known.has(name)
-}
 
 /** Who may frame a page. A name that is no origin counts for nobody, and that is written down. */
 const framedBy = (env: Env): readonly string[] => {
@@ -37,7 +30,7 @@ const framedBy = (env: Env): readonly string[] => {
   return origins
 }
 
-/** How a person gets in. Without an app at GitHub nobody can, and only the key opens anything. */
+/** How a person gets in. Without an app at GitHub nobody can, and only keys open anything. */
 const signIn = (env: Env): SignIn | null => {
   const { REFLEX_GITHUB_ID: id, REFLEX_GITHUB_SECRET: secret } = env
   if (!id || !secret) return null
@@ -48,9 +41,8 @@ const signIn = (env: Env): SignIn | null => {
     note({ level: 'warn', what, why: wrong.join(' ') })
   }
   return {
-    people: numbers,
+    mayOpen: (number) => env.REFLEX_OPEN === 'yes' || numbers.has(number),
     github: GitHub.as({ id, secret, ask: (address, init) => fetch(address, init) }),
-    sessions: env.SIGNED_IN.getByName('browsers'),
   }
 }
 
@@ -60,16 +52,15 @@ export default {
       atHome: env.AT_HOME === 'yes',
       key: env.REFLEX_KEY || null,
       signIn: signIn(env),
-      siteKey: env.REFLEX_SITE_KEY || null,
+      accounts: env.ACCOUNTS.getByName('all'),
+      places,
+      keys,
       strangers,
       guessers,
       framedBy: framedBy(env),
       now: Date.now,
       zone: env.AT_HOME === 'yes' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
-      list: () => listIn(env).all(),
-      isListed: (name) => isListed(name, env),
-      enlist: (name) => listIn(env).add(name),
-      project: (name) => env.PROJECT.getByName(name),
+      project: (object) => env.PROJECT.getByName(object),
       files: pageFiles,
       note,
     })

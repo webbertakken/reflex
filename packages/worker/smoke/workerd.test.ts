@@ -69,7 +69,7 @@ describe('a Reflex at home', () => {
     expect(ringsIn()).toBeLessThanOrEqual(DAY)
 
     // The same moment 31 days later: the error is that old, and the alarm rings.
-    const project = await Reflex.onlyProjectIn(data)
+    const project = await Reflex.onlyOneIn(data, 'Project')
     project.exec(`UPDATE errors SET began = began - ${31 * DAY}`)
     project.exec('UPDATE _cf_METADATA SET value = 1 WHERE key = 1')
     alarms.exec('UPDATE _cf_ALARM SET scheduled_time = 1')
@@ -90,7 +90,7 @@ describe('a Reflex at home', () => {
     await reflex.ask('POST', '/harbour', { body: visit })
     await reflex.stop()
 
-    const project = await Reflex.onlyProjectIn(data)
+    const project = await Reflex.onlyOneIn(data, 'Project')
     project.exec(
       'DROP TABLE tables; DROP TABLE seen_on; DROP TABLE spots; DROP TABLE maps; ALTER TABLE tasks DROP COLUMN told',
     )
@@ -103,7 +103,7 @@ describe('a Reflex at home', () => {
       200,
       expect.stringContaining('The last message came just now.'),
     ])
-    expect(newer.said()).toContain('its tables went from number 2 to 8')
+    expect(newer.said()).toContain('tables of a project went from number 2 to 8')
 
     project.open()
     project.exec('UPDATE tables SET number = 99')
@@ -121,19 +121,19 @@ describe('a Reflex at home', () => {
 })
 
 describe('a hosted Reflex', () => {
-  it('opens to its key alone, and has no logs', async () => {
+  it('opens to the key of an account alone, and has no logs', async () => {
     const [data, folder] = [await Reflex.newFolder(), await Reflex.newFolder()]
-    await Reflex.toldIn(folder, { REFLEX_KEY: 'a key' })
+    await Reflex.hostedIn(folder)
     const reflex = await start(data, folder)
-    const headers = { authorization: 'Bearer a key' }
+    const { makers: headers } = await reflex.openAccount()
     const line = { at: Date.now(), level: 'error', from: 'api', line: 'a word of a user' }
 
     const answers = [
-      await reflex.ask('PUT', '/harbour', { body: vocabulary }),
-      await reflex.ask('PUT', '/harbour', { body: vocabulary, headers }),
-      await reflex.ask('POST', '/harbour', { body: visit }),
-      await reflex.ask('POST', '/harbour', { body: { ...visit, logs: [line] } }),
-      await reflex.ask('GET', '/harbour/logs', { headers }),
+      await reflex.ask('PUT', '/mona/harbour', { body: vocabulary }),
+      await reflex.ask('PUT', '/mona/harbour', { body: vocabulary, headers }),
+      await reflex.ask('POST', '/mona/harbour', { body: visit }),
+      await reflex.ask('POST', '/mona/harbour', { body: { ...visit, logs: [line] } }),
+      await reflex.ask('GET', '/mona/harbour/logs', { headers }),
     ]
     await reflex.stop()
 
@@ -150,15 +150,15 @@ describe('a hosted Reflex', () => {
 
   it('takes so much a minute from a stranger, all of a site, and fills no log', async () => {
     const [data, folder] = [await Reflex.newFolder(), await Reflex.newFolder()]
-    await Reflex.toldIn(folder, { REFLEX_KEY: 'a key', REFLEX_SITE_KEY: 'a site' })
+    await Reflex.hostedIn(folder)
     const reflex = await start(data, folder)
-    const site = { authorization: 'Bearer a site' }
+    const { sites: site } = await reflex.openAccount()
 
     // The minute may end halfway, and then it takes as many again.
     const statuses = { stranger: new Set<number>(), site: new Set<number>() }
     for (let nth = 0; nth < 150; nth++) {
-      const [ofStranger] = await reflex.ask('POST', '/nowhere', { body: visit })
-      const [ofSite] = await reflex.ask('POST', '/nowhere', { body: visit, headers: site })
+      const [ofStranger] = await reflex.ask('POST', '/mona/nowhere', { body: visit })
+      const [ofSite] = await reflex.ask('POST', '/mona/nowhere', { body: visit, headers: site })
       statuses.stranger.add(ofStranger)
       statuses.site.add(ofSite)
     }

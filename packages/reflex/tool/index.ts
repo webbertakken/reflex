@@ -22,7 +22,7 @@ export { ToolVocabulary, type SaidOfTool }
 type WayOf<Words extends ToolVocabulary> = keyof Words['ways'] & string
 
 export type ToldByTool<Words extends ToolVocabulary> = {
-  /** The address of the project at Reflex, such as `https://reflex.example/harbour`. */
+  /** The address of the project at Reflex, such as `https://reflex.example/mona/harbour`. */
   readonly reflex: string | null
   /** The version of the tool; null while its makers work on it, and then nothing is told. */
   readonly version: string | null
@@ -96,7 +96,11 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
   const { env } = process
   const args = process.argv.slice(2)
   const project = reflex === null ? null : projectIn(reflex)
-  const file = fileOfAnswer(project ?? '', { env, platform: process.platform, home: homedir() })
+  const file = fileOfAnswer(project?.whole ?? '', {
+    env,
+    platform: process.platform,
+    home: homedir(),
+  })
   const isPipeline = Surroundings.isPipeline(env)
   const cause = Surroundings.cause(env)
   const more = about === undefined ? '' : ` More: ${about}`
@@ -112,7 +116,7 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
     if (consent !== 'ask') return consent
 
     const typed = await ask(
-      `May ${project} tell its makers which command you run and what goes wrong?\n` +
+      `May ${project?.name} tell its makers which command you run and what goes wrong?\n` +
         `It never tells who you are, nor any word of yours, and REFLEX_TELEMETRY=print shows it all.${more} [y/N] `,
     )
     if (typed === null) {
@@ -128,7 +132,7 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
   let standing = canTell ? await decide() : 'off'
   if (standing === 'on' && isPipeline)
     say(
-      `${project} tells its makers which command ran and what went wrong, and never whose it was. ` +
+      `${project?.name} tells its makers which command ran and what went wrong, and never whose it was. ` +
         `REFLEX_TELEMETRY=0 turns that off.${more}`,
     )
 
@@ -140,7 +144,7 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
   const address = standing === 'off' ? null : await addressHere()
   const way = told.way ?? (isPipeline ? 'pipeline' : 'terminal')
   const repository =
-    address === null ? null : { number: await SharedNumber.of(project ?? '', address), way }
+    address === null ? null : { number: await SharedNumber.of(project?.whole ?? '', address), way }
 
   const run = ToolRun.of(vocabulary, {
     version: version ?? '',
@@ -173,7 +177,7 @@ export const tellReflex = async <const Words extends ToolVocabulary>({
       const root = address === null ? null : await git('rev-parse', '--show-toplevel')
       const folder =
         address === null || root === null ? null : Repository.folder(address, root, placeOf(path))
-      if (folder !== null) run.folder(await SharedNumber.of(project ?? '', folder))
+      if (folder !== null) run.folder(await SharedNumber.of(project?.whole ?? '', folder))
     },
 
     /** Whether this run is told. */

@@ -104,7 +104,7 @@ First comes all that needs no setup, then what its makers choose.
    import { vocabulary } from './vocabulary.ts'
 
    const reflex = await tellReflex({
-     reflex: 'https://reflex.example/harbour',
+     reflex: 'https://reflex.example/mona/harbour',
      version: isReleased ? version : null,
      vocabulary,
      about: 'https://harbour.example/telemetry',

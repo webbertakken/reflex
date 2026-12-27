@@ -25,7 +25,7 @@ import { tellReflex, ToolVocabulary } from '@webbertakken/reflex/tool'
 
 const vocabulary = ToolVocabulary.of({ commands: ['build', 'remote add'] })
 
-await tellReflex({ reflex: 'https://reflex.example/harbour', version: '1.4.0', vocabulary })
+await tellReflex({ reflex: 'https://reflex.example/mona/harbour', version: '1.4.0', vocabulary })
 ```
 
 - That counts its runs and the repositories that use it, and tells which known error ended a run.

@@ -1,0 +1,43 @@
+import type { Decided } from '@reflex/handover'
+import type {
+  Counted,
+  Done,
+  FactAt,
+  FactNow,
+  FoundHere,
+  LogPage,
+  LogQuestion,
+  News,
+  ProblemWhole,
+  ProjectWhole,
+  Queue,
+  Refused,
+} from '@reflex/ledger'
+import type { Block } from '@reflex/spots'
+import type { ActOfAgent, Task } from '@reflex/tasks'
+
+/** What a task is about: a problem by its number, or the fact at which somebody asked why. */
+export type AboutTask = number | FactAt
+
+/** What the door asks of a project. The answer is null for as long as that has no vocabulary. */
+export type ProjectInside = {
+  readonly publish: (text: string) => Promise<{ readonly published: true } | Refused>
+  readonly take: (text: string) => Promise<Counted | Refused | null>
+  readonly keepMap: (
+    version: string,
+    file: string,
+    blocks: readonly Block[],
+  ) => Promise<{ readonly kept: true } | null>
+  readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
+  readonly news: (since: number) => Promise<News | null>
+  readonly fact: (fact: FactAt) => Promise<FactNow | null>
+  readonly find: (words: readonly string[]) => Promise<FoundHere | null>
+  readonly whole: () => Promise<ProjectWhole | null>
+  readonly problem: (number: number) => Promise<ProblemWhole | null>
+  readonly decide: (decided: Decided) => Promise<Done | Refused | null>
+  readonly queue: () => Promise<Queue | null>
+  readonly act: (
+    about: AboutTask,
+    act: ActOfAgent,
+  ) => Promise<{ readonly task: Task } | Refused | null>
+}

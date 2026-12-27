@@ -1,0 +1,37 @@
+import { Name, type AccountSeen } from '@reflex/accounts'
+
+/** What an address names. At home there is no account in it, so that is empty there. */
+export type Address = {
+  readonly account: string
+  readonly project: string | null
+  /** What is asked for of the project. */
+  readonly within: string | null
+}
+
+/** A project that somebody may reach: what every page and text calls it by, and the object that keeps it. */
+export type Reached = { readonly name: string; readonly object: string }
+
+const PROJECT = '(?<project>[a-z][\\da-z-]{0,39})(?:/(?<within>.+))?'
+const AT_HOME = new RegExp(`^/${PROJECT}$`)
+const HOSTED = new RegExp(`^/(?<account>[^/]+)(?:/${PROJECT})?$`)
+
+/** Where everything is: docs/specs/014-accounts/accounts.md, "Where it is". */
+export const Address = {
+  read: (path: string, atHome: boolean): Address | null => {
+    const found = (atHome ? AT_HOME : HOSTED).exec(path)?.groups
+    if (found === undefined) return null
+
+    const { account = '', project = null, within = null } = found
+    return atHome || Name.isOne(account) ? { account, project, within } : null
+  },
+
+  /** What a project is called wherever its account is not known already, such as `mona/harbour`. */
+  nameOf: (account: string, project: string): string =>
+    account === '' ? project : `${account}/${project}`,
+
+  /** All projects in these accounts. */
+  reached: (accounts: readonly AccountSeen[]): readonly Reached[] =>
+    accounts.flatMap(({ name: account, projects }) =>
+      projects.map(({ name, object }) => ({ name: Address.nameOf(account, name), object })),
+    ),
+} as const
