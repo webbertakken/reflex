@@ -626,6 +626,14 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@reflex/accounts@workspace:packages/accounts":
+  version: 0.0.0-use.local
+  resolution: "@reflex/accounts@workspace:packages/accounts"
+  dependencies:
+    "@reflex/ledger": "workspace:*"
+  languageName: unknown
+  linkType: soft
+
 "@reflex/counting@workspace:*, @reflex/counting@workspace:packages/counting":
   version: 0.0.0-use.local
   resolution: "@reflex/counting@workspace:packages/counting"
