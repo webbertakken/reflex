@@ -20,13 +20,27 @@ describe('a page for whoever is not signed in', () => {
     expect(headers.get('cache-control')).toBe('no-store')
   })
 
-  it('is no page for a program, nor where nobody can sign in', async () => {
+  it('says what is missing where nobody can sign in', async () => {
+    const { door, logged } = open()
+    const answer = await door(new Request(`${host}/mona/harbour`, { headers: { accept } }))
+    const page = await answer.text()
+
+    expect(answer.status).toBe(401)
+    expect(page).toContain('<h1>Nobody can sign in here yet.</h1>')
+    expect(page).toContain('docs/specs/013-signing-in/signing-in.md')
+    expect(page).not.toMatch(/Sign in with GitHub|<script/)
+    expect(answer.headers.get('content-type')).toBe('text/html; charset=utf-8')
+    expect(answer.headers.get('content-security-policy')).toContain("default-src 'none'")
+    expect(logged).toEqual([])
+  })
+
+  it('is no page for a program', async () => {
     const refused = [401, 'This takes the key of its makers.']
     const { ask, logged } = await withMona()
 
     expect(await ask('/')).toEqual(refused)
     expect(logged).toEqual([{ level: 'warn', what: 'the key was wrong, or there was none' }])
-    expect(await open().ask('/', { headers: { accept } })).toEqual(refused)
+    expect(await open().ask('/')).toEqual(refused)
   })
 })
 

@@ -158,7 +158,9 @@ export const WayIn = {
 
     /** What whoever is not let in reads. */
     const refuse = async (request: Request, { pathname, search }: URL): Promise<Response> => {
-      if (signIn !== null && request.method === 'GET' && wantsHtml(request)) {
+      if (request.method === 'GET' && wantsHtml(request)) {
+        if (signIn === null) return page(401, WayInHtml.ofNobody(files))
+
         const says = 'Sign in to read this.'
         const below = 'It is there for the people of its account.'
         const isFramed = request.headers.get('sec-fetch-dest') === 'iframe'
