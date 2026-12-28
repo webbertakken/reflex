@@ -50,6 +50,9 @@ const SERVER = `
     await later()
     if (url === '/orders/crash') { await later(); throw new Error('Unexpected end of JSON input') }
     if (url === '/orders/caught') reflex.error(new Error('crane is not a function'))
+    if (url === '/off') console.log(reflex.isOn(), reflex.turn('off'), reflex.isOn())
+    if (url === '/on') console.log(reflex.turn('on'), reflex.isOn())
+    if (url === '/of-another') reflex.error('Unexpected end of JSON input', '/orders', { version: '4.7.0' })
     response.statusCode = url === '/' ? 200 : 500
     response.end()
   }).listen(0, '127.0.0.1', function () { console.log(this.address().port) })
@@ -117,6 +120,17 @@ const atTerminal = async (folder: string, typed: string, env: object): Promise<s
   })
   await once(child, 'close')
   return said.join('')
+}
+
+/** Starts the server, once it listens. */
+const serves = async (folder: string, env: object) => {
+  const child = spawn(NODE, ['harbour.js'], { cwd: folder, env: { ...CLEAN, ...env } })
+  onTestFinished(() => void child.kill())
+  const port = await new Promise((then) => child.stdout.setEncoding('utf8').once('data', then))
+  return {
+    child,
+    ask: (path: string) => fetch(`http://127.0.0.1:${String(port).trim()}${path}`),
+  }
 }
 
 const PATIENCE = { timeout: 10_000, interval: 20 }
@@ -232,13 +246,8 @@ describe('a server with the package', () => {
   it('tells what it answers and what breaks, down to the crash that ends it', async () => {
     const folder = await repository(SERVER)
     const { to, came } = await reflexFor(folder)
-    const child = spawn(NODE, ['harbour.js'], {
-      cwd: folder,
-      env: { ...CLEAN, TO: to },
-    })
+    const { ask, child } = await serves(folder, { TO: to })
     const ended = once(child, 'close')
-    const port = await new Promise((then) => child.stdout.setEncoding('utf8').once('data', then))
-    const ask = (path: string) => fetch(`http://127.0.0.1:${String(port).trim()}${path}`)
 
     await Promise.all(['/', '/orders?who=me', '/orders/caught'].map(ask))
     await vi.waitFor(() => expect(came).toHaveLength(1), PATIENCE)
@@ -261,5 +270,38 @@ describe('a server with the package', () => {
       '{"step":"/orders"}',
       '{"step":"/orders/[order]","words":"[name] is not a function"}',
     ])
+  })
+
+  it('tells of another version apart, and nothing while it is off', async () => {
+    const folder = await repository(SERVER)
+    const { to, came } = await reflexFor(folder)
+    const said: string[] = []
+    const { ask, child } = await serves(folder, { TO: to })
+    child.stdout.on('data', (text: string) => said.push(text))
+    await ask('/off')
+    await ask('/orders/caught')
+    await ask('/on')
+    await ask('/of-another')
+    await vi.waitFor(() => expect(came).toHaveLength(2), PATIENCE)
+    child.kill()
+
+    expect(said.join('')).toBe('true true false\ntrue true\n')
+    expect(came.map(({ status }) => status)).toEqual([204, 204])
+    const messages = came.map(({ message }) => message)
+    expect(messages).toContainEqual(expect.objectContaining({ version: '4.7.0', runs: 0 }))
+    // The answer of 500 to the request that told of the other one is an error of this server.
+    expect(messages).toContainEqual(expect.objectContaining({ version: '4.8.1', runs: 2 }))
+    expect(JSON.stringify(came)).not.toContain('is not a function')
+  })
+
+  it.each([['0'], ['off']])('is turned on by nothing when it runs with %s', async (word) => {
+    const folder = await repository(SERVER)
+    const { to } = await reflexFor(folder)
+    const { ask, child } = await serves(folder, { TO: to, REFLEX_TELEMETRY: word })
+    const answer = new Promise((then) => child.stdout.once('data', then))
+    await ask('/on')
+    child.kill()
+
+    expect(await answer).toBe('false false\n')
   })
 })

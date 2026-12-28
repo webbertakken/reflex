@@ -31,9 +31,17 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 ## What the makers call
 
 - `tellReflex` is called once, at the start, with the address of the project at Reflex, its version and its vocabulary.
-- It gives back `event`, `error` and `answered`.
+- It gives back `event`, `error` and `answered`, and `isOn` and `turn` for the switch.
+- One server may tell the errors of other processes as well, such as those that it reads from their logs.
+  `error(thrown, path, { version })` says which version that process runs, and no request here has to do with it.
+  A message has one version, so each version goes in messages of its own.
+  How often such a process ran is not told, so [a repair](../007-problems/problems.md#proven) is proven by the requests
+  of this server alone.
 - A server without a version tells nothing, and neither does one that a test started.
 - [The switch](sending.md#the-switch) turns it off as well, and `REFLEX_TELEMETRY=print` writes what it would send.
+- `turn('off')` and `turn('on')` are the switch of a server that runs, until it ends: its makers remember it themselves.
+  What waits as it turns off is forgotten, and so is what happens until it is on again.
+  It turns on nothing that the environment turned off, and says so.
 - Nobody is asked, for it is the makers' own.
 
 ## When it is sent
