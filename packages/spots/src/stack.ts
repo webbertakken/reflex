@@ -1,4 +1,4 @@
-import { PackedSpot } from './packed-spot.ts'
+import { PACKED_SPOT } from './packed-spot.ts'
 
 /** Those that were called last explain the most. */
 const MOST = 10
@@ -26,7 +26,7 @@ export const Stack = {
         const after = line.slice(line.lastIndexOf(folder) + folder.length)
         const { path, at } = AFTER_FOLDER.exec(after)?.groups ?? {}
         const spot = `${path}${at}`
-        return PackedSpot.read(spot) === null ? [] : [spot]
+        return PACKED_SPOT.test(spot) ? [spot] : []
       })
       .slice(0, MOST),
 } as const

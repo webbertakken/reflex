@@ -1,6 +1,6 @@
 import type { EventOf, ProjectEvent } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
-import { KnownSentence } from '@reflex/problems'
+import { RecognisedSentence } from '@reflex/problems'
 import { PageOfSite } from '../site/page-of-site.ts'
 import { Gathered } from './gathered.ts'
 import type { ServerVocabulary } from './server-vocabulary.ts'
@@ -38,6 +38,8 @@ type Told = {
   readonly words: string | undefined
   readonly at: readonly string[] | undefined
 }
+
+export type Answers<Vocabulary extends ServerVocabulary> = ReturnType<typeof Answers.of<Vocabulary>>
 
 /** What a server tells of what it answers: docs/specs/009-sending/server.md. */
 export const Answers = {
@@ -121,7 +123,7 @@ export const Answers = {
 
       /** An error, and the path of the request that it belongs to. */
       error: (thrown: unknown, path = '/'): void =>
-        went(path, KnownSentence.in(wordsOf(thrown), sentences)?.words, spotsOf(thrown)),
+        went(path, RecognisedSentence.in(wordsOf(thrown), sentences)?.words, spotsOf(thrown)),
 
       /** One request that was answered. Of an error that was told already only the request counts. */
       answered: (path: string, status: number, isTold = false): void => {

@@ -46,6 +46,16 @@ const pack = async (users: 'visitors' | 'visits'): Promise<Script> => {
   return { script: output[0].code, map: JSON.stringify(output[0].map) }
 }
 
+/** One of the pages here that say all for themselves, packed. */
+const packedPage = async (file: string): Promise<string> => {
+  const packed = await rolldown({ input: join(import.meta.dirname, file) })
+  const { output } = await packed.generate({ format: 'esm', minify: true })
+  return output[0].code
+}
+
+/** Makes the browser an older one, which does not say that its address changed. */
+const WITHOUT_NAVIGATION = 'Reflect.deleteProperty(window, "navigation");'
+
 const ferry = SiteVocabulary.of({ pages: ['/', '/news', '/orders/[order]'] })
 
 let scripts: Record<'visitors' | 'visits', Script>
@@ -153,6 +163,21 @@ describe('what runs in the page of a site', { timeout: 20_000 }, () => {
         ['/timetable', 'tram-page.ts', 1],
         ['/timetable', 'tram-map.ts', 1],
       ],
+    })
+  })
+
+  it('begins another visit when somebody comes back to a tab on another day', async () => {
+    const { counted, page, told } = await open()
+    await page.evaluate(() => window.tram.event('ticket', 'buy'))
+    await told()
+    await page.clock.fastForward('24:00:00')
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await page.evaluate(() => window.tram.event('ticket', 'buy'))
+    await told()
+
+    expect(await counted()).toMatchObject({
+      visits: { person: 2 },
+      events: [['ticket', 'buy', '', 2]],
     })
   })
 
@@ -355,11 +380,10 @@ describe('a site that names its pages alone', { timeout: 20_000 }, () => {
   ])(
     'has them counted with its parts and its errors as it moves in a %s browser',
     async (_, isOld) => {
-      const packed = await rolldown({ input: join(import.meta.dirname, 'ferry-page.ts') })
-      const { output } = await packed.generate({ format: 'esm', minify: true })
-      const old = isOld ? 'Reflect.deleteProperty(window, "navigation");' : ''
-      const { visitedBy, counted, logged } = await Tram.start(ferry, old + output[0].code)
-      expect(gzipSync(output[0].code).length).toBeLessThan(3700)
+      const script = await packedPage('ferry-page.ts')
+      expect(gzipSync(script).length).toBeLessThan(3700)
+      const old = isOld ? WITHOUT_NAVIGATION : ''
+      const { visitedBy, counted, logged } = await Tram.start(ferry, old + script)
       const { page } = await visitedBy(browser)
       expect(await page.evaluate(() => 'navigation' in window)).toBe(!isOld)
       await page.evaluate(() => {
@@ -396,6 +420,30 @@ describe('a site that names its pages alone', { timeout: 20_000 }, () => {
       })
     },
   )
+
+  it('has them counted behind a `#` as well, once it says where it is', async () => {
+    const script = WITHOUT_NAVIGATION + (await packedPage('pier-page.ts'))
+    const { visitedBy, counted, site } = await Tram.start(ferry, script)
+    const { page } = await visitedBy(browser, `${site.address}/app#/orders/of-ada`)
+    await page.evaluate(async () => {
+      const moved = new Promise((then) => addEventListener('hashchange', then))
+      location.hash = '#/news'
+      await moved
+    })
+    const answer = page.waitForResponse((one) => one.url().endsWith('/reflex'))
+    await page.clock.runFor(1000)
+    await answer
+
+    expect(await counted()).toMatchObject({
+      visits: { person: 1 },
+      events: [
+        ['visit', 'page', '/news', 1],
+        ['visit', 'page', '/orders/[order]', 1],
+        ['visit', 'part', '/news', 1],
+        ['visit', 'part', '/orders', 1],
+      ],
+    })
+  })
 })
 
 describe('a page that a browser prepares', { timeout: 20_000 }, () => {
