@@ -98,8 +98,10 @@ First comes all that needs no setup, then what its makers choose.
 ## Lines of the source code
 
 1. Let the release make source maps, without naming them in the scripts.
+   When a map is not called after its script, as with Turbopack, the script has to name it until step 2 is done.
 2. Before it goes live, run `reflex maps <project> <version> <folder>`, with the version that the pages tell.
 3. Take the maps out of what is served.
+   A line that still names one harms nobody.
 4. Check: cause an error, and see a line of the source on the page of its problem.
 
 ## A tool

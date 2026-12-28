@@ -84,6 +84,9 @@ describe('a source map', () => {
     ['webpack://tram/./../../kit/./src/bell.ts', '../../kit/src/bell.ts'],
     ['webpack://tram/src/../board.ts', 'src/board.ts'],
     ['/src//board.ts', 'src/board.ts'],
+    ['turbopack:///[project]/apps/tram/src/board.ts', 'apps/tram/src/board.ts'],
+    ['turbopack:///[project]/app/[line]/page.tsx', 'app/[line]/page.tsx'],
+    ['turbopack:///[turbopack]/shared/runtime.ts', '[turbopack]/shared/runtime.ts'],
     [null, 'unknown'],
   ])('names the source %s as %s', (source, file) => {
     expect(find(map('AAAA', [source]), 1, 1)).toEqual({ file, line: 1 })
@@ -97,7 +100,8 @@ describe('a source map', () => {
     ['no JSON', 'it has to be JSON'],
     ['[]', 'version has to be that of a source map'],
     ['{"version":2}', 'version has to be 3'],
-    ['{"version":3,"sections":[]}', 'sources has to be that of a source map'],
+    ['{"version":3}', 'sources has to be that of a source map'],
+    ['{"version":3,"sections":{}}', 'sections has to be a list'],
     ['{"version":3,"sources":[]}', 'mappings has to be that of a source map'],
     [map('A!'), 'mappings has to be that of a source map'],
     [map('AA'), 'mappings has to be that of a source map'],
@@ -111,6 +115,79 @@ describe('a source map', () => {
   })
 })
 
+// Turbopack writes each module of a packed file as a map of its own.
+describe('a source map in sections', () => {
+  type Section = readonly [line: number, column: number, mappings: string, ...sources: string[]]
+
+  const inSections = (...sections: readonly Section[]) =>
+    JSON.stringify({
+      version: 3,
+      sources: [],
+      sections: sections.map(([line, column, mappings, ...sources]) => ({
+        offset: { line, column },
+        map: { version: 3, sources, names: [], mappings, sourcesContent: ['a secret'] },
+      })),
+    })
+
+  const packed = inSections(
+    [0, 10, 'AAAA,IACA;EAEA', 'src/board.ts'],
+    [1, 20, 'AAAA,ICCA', 'b.ts', 'c.ts'],
+    [1, 40, ''],
+    [3, 0, 'EAAA', 'd.ts'],
+  )
+
+  it.each([
+    [1, 11, 'src/board.ts', 1],
+    [1, 15, 'src/board.ts', 2],
+    [2, 3, 'src/board.ts', 4],
+    [2, 21, 'b.ts', 1],
+    [2, 25, 'c.ts', 2],
+    [4, 3, 'd.ts', 1],
+  ])('says where line %i, column %i came from', (line, column, file, itsLine) => {
+    expect(find(packed, line, column)).toEqual({ file, line: itsLine })
+  })
+
+  it.each([
+    ['before the first of them', 1, 10],
+    ['in one that maps nothing', 2, 41],
+    ['in one before its first part', 4, 2],
+    ['in a line of none', 3, 1],
+  ])('knows nothing %s', (_, line, column) => {
+    expect(find(packed, line, column)).toBeNull()
+  })
+
+  it('names a source that a section does not have as unknown, and never by that of the next', () => {
+    const text = inSections([0, 0, 'ACAA', 'src/board.ts'], [0, 9, 'AAAA', 'b.ts'])
+
+    expect(find(text, 1, 1)).toEqual({ file: 'unknown', line: 1 })
+  })
+
+  it('keeps nothing of one without a section, and none of the code', () => {
+    expect(blocksOf(inSections())).toEqual([])
+    expect(JSON.stringify(blocksOf(packed))).not.toContain('secret')
+  })
+
+  it.each([
+    [
+      'one stands before the last',
+      inSections([1, 0, ''], [0, 5, '']),
+      'sections has to be in order',
+    ],
+    ['two are in one line and in no order', inSections([1, 6, ''], [1, 5, '']), 'in order'],
+    ['one is broken', inSections([0, 0, 'A!']), 'mappings has to be that of a source map'],
+    ['one begins before the file', inSections([-1, 0, '']), 'sections.0.offset.line'],
+    ['one begins within a line', inSections([0, 0.5, '']), 'sections.0.offset.column'],
+    [
+      'one is somewhere else',
+      '{"version":3,"sections":[{"offset":{"line":0,"column":0},"url":"b.map"}]}',
+      'sections.0.map',
+    ],
+  ])('is refused when %s', (_, text, why) => {
+    const reading = SourceMap.blocks(text)
+    expect('refused' in reading && reading.refused).toContain(why)
+  })
+})
+
 describe('a spot', () => {
   it.each([
     ['src/board.ts', true],
@@ -119,6 +196,8 @@ describe('a spot', () => {
     ['node_modules/react/index.js', false],
     ['.yarn/x/node_modules/react/index.js', false],
     ['webpack/bootstrap', false],
+    ['[turbopack]/shared/runtime.ts', false],
+    ['app/[line]/page.tsx', true],
     ['../src/theme.ts', false],
     ['..src/theme.ts', true],
   ])('in %s is of the makers themselves: %s', (file, isOwn) => {

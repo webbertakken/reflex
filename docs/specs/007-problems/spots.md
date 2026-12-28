@@ -17,6 +17,9 @@ A source map tells which line of the makers that was.
 - The source maps of a version, each with the packed file that it belongs to: `PUT`, at
   `/harbour/maps/<version>/<file>`, with the key of the makers.
 - `reflex maps harbour 4.8.1 dist` hands over all that are in a folder.
+  A map belongs to the script that names it in its last line, for some packers call it otherwise.
+  One that no script names belongs to the script that it is called after.
+- A map may be in sections, as Turbopack writes one for each module.
 - They reach Reflex before the version comes out, as its vocabulary does.
   One that comes later explains what is told from then on.
 - A source map holds the source code itself as well.
@@ -29,7 +32,7 @@ A source map tells which line of the makers that was.
 
 - It looks up the spots of an error when the error comes.
   It keeps one of them: the first that is in the makers' own code.
-  Code out of `node_modules` is not (default).
+  Code out of `node_modules` is not, and neither is what a packer adds (default).
   Neither is a file outside of the folder that was packed, as `../src/theme.ts`, for a package brings such paths (default).
   When none is in their own code, the first spot of all is kept.
 - What it keeps is a file, a line and a version, such as `src/board.ts:42` in 4.8.1, and how many errors arose there.

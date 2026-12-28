@@ -3,7 +3,13 @@ import { HELP } from './command.ts'
 import { run, type Around } from './run.ts'
 
 const map = { version: 3, sources: ['src/a.ts'], mappings: 'AAAA' }
-const whole = JSON.stringify({ ...map, names: [], sourcesContent: ['a secret'] })
+const withCode = { ...map, names: [], sourcesContent: ['a secret'] }
+const whole = JSON.stringify(withCode)
+const sections = [{ offset: { line: 0, column: 9 }, map }]
+const inSections = JSON.stringify({
+  version: 3,
+  sections: sections.map((one) => ({ ...one, map: withCode })),
+})
 
 /** What is in each folder on this machine. */
 const maps: Readonly<Record<string, readonly { file: string; text: string }[]>> = {
@@ -12,6 +18,7 @@ const maps: Readonly<Record<string, readonly { file: string; text: string }[]>> 
     { file: 'assets/ticket.js', text: whole },
   ],
   one: [{ file: 'main.js', text: whole }],
+  sections: [{ file: 'main.js', text: inSections }],
   wrong: [{ file: 'main.js', text: 'no map' }],
 }
 
@@ -79,6 +86,13 @@ describe('the source maps of a version', () => {
     expect(tool.asked[1]?.headers.get('authorization')).toBe('Bearer secret')
     expect(await tool.asked[0]?.json()).toEqual(map)
     expect(tool.said).toEqual(['Reflex has 2 source maps more.'])
+  })
+
+  it('go without the code from a map in sections as well', async () => {
+    const tool = using([done])
+    await tool.reflex('maps', 'harbour', '1.0.4', 'sections')
+
+    expect(await tool.asked[0]?.json()).toEqual({ version: 3, sections })
   })
 
   it('may be a single one', async () => {
