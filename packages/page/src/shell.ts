@@ -1,5 +1,6 @@
 import { Fact } from '@reflex/handover'
 import { html, type Html } from './html.ts'
+import { Logo } from './logo.ts'
 import { howOf } from './sentence.ts'
 import { styleOfAccount, styleOfProblem, styleWith, type Faces } from './style.ts'
 
@@ -27,17 +28,10 @@ export type Setting = {
   readonly mayOpen?: boolean
 }
 
-const LOGO = html`<svg viewBox="0 0 34 16" aria-hidden="true">
-  <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2.4" />
-  <circle cx="25" cy="8" r="7.2" fill="currentColor" />
-</svg>`
-
 const GLASS = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
   <circle cx="7" cy="7" r="5" />
   <path d="M11 11l4 4" />
 </svg>`
-
-const ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><rect width="34" height="34" rx="8" fill="#0f1a1f"/><circle cx="10" cy="17" r="5" fill="none" stroke="#eef4f3" stroke-width="2.4"/><circle cx="24" cy="17" r="6.2" fill="#eef4f3"/></svg>')}`
 
 const STYLES = { problem: styleOfProblem, account: styleOfAccount }
 
@@ -61,17 +55,17 @@ const headOf = (title: string, files: Faces): Html =>
   html`<meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>${title}</title>
-    <link rel="icon" href="${ICON}" />
+    <link rel="icon" href="${Logo.icon}" />
     <link rel="preload" href="${files.sentences}" as="font" type="font/woff2" crossorigin />
     <style>${{ html: styleWith(files) }}</style>`
 
-const HOME = html`<a class="logo" href="/">${LOGO}Reflex</a>`
+const HOME = html`<a class="logo" href="/">${Logo.mark}Reflex</a>`
 
 const homeOf = (whose: Html | undefined): Html =>
   whose === undefined
     ? HOME
     : html`<div class="whose">
-        <a class="logo" href="/" aria-label="Reflex">${LOGO}</a>${whose}
+        <a class="logo" href="/" aria-label="Reflex">${Logo.mark}</a>${whose}
       </div>`
 
 /** Around a page that tells nothing yet, for whoever is not let in. */

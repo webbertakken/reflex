@@ -49,7 +49,8 @@ h3 code { font-size: .94em; letter-spacing: -.075em }
 [data-one] .its { display: none }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px }
 .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.01em; color: inherit; text-decoration: none }
-.logo svg { width: 34px; height: 16px }
+.logo svg { width: 30px; height: 30px; flex: none }
+.logo .r { stroke: light-dark(#dc4434, #ff7466) } .logo .g { stroke: light-dark(#178a53, #4fd08f) } .logo .y { fill: light-dark(#c96f00, #ffb357) }
 .top nav { display: flex; align-items: center; gap: 8px }
 .bar { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 9px; color: var(--quiet); font-size: 15px; white-space: nowrap; text-decoration: none }
 .bar:hover, .box { background: var(--raised) }

@@ -12,6 +12,7 @@ body:has(.well) { --ground: var(--good); --on: var(--on-good) }
 .whose { display: flex; align-items: center; gap: 10px; min-width: 0 } .whose a { color: inherit; font-weight: 700; text-decoration: none; padding: 8px 0 }
 .whose a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px }
 body:has(.problem) .top { position: absolute; z-index: 1; inset: 0 0 auto; padding: 0 24px; height: 56px; color: var(--on) }
+body:has(.problem) .logo :is(.r, .g) { stroke: currentColor } body:has(.problem) .logo .y { fill: currentColor }
 body:has(.problem) .top .bar { color: inherit; background: none; padding: 0 8px }
 body:has(.problem) .top .bar:hover, body:has(.problem) .top .box { text-decoration: underline 1.5px; text-underline-offset: 4px }
 body:has(.problem) .top kbd { display: none }
