@@ -165,6 +165,12 @@ describe('a visit', () => {
     expect(answer.headers.get('set-cookie')).toContain('; Path=/counts; HttpOnly; Secure')
   })
 
+  it('within the frame of another site leaves one that goes along there', async () => {
+    const answer = await tram({ site: { isFramed: true } }).ask({ told: visit })
+
+    expect(answer.headers.get('set-cookie')).toMatch(/; SameSite=None; Partitioned$/)
+  })
+
   it.each(['pipeline', 'agent', 'test'])(
     'of a %s is no visitor, and sets no cookie',
     async (by) => {

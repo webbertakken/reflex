@@ -73,7 +73,9 @@ const open = async (users: 'visitors' | 'visits' = 'visitors', by = browser) => 
   const { script, map } = scripts[users]
   const tram = await Tram.start({ ...vocabulary, users }, script, async (env) => {
     const folder = await Reflex.newFolder()
-    await writeFile(join(folder, 'main.js.map'), map)
+    // Some packers give a map a name of its own, which its script tells.
+    await writeFile(join(folder, '9f2c.js.map'), map)
+    await writeFile(join(folder, 'main.js'), `${script}\n//# sourceMappingURL=9f2c.js.map\n`)
     const words = [made.command, 'maps', 'mona/tram', '4.8.1', folder]
     await promisify(execFile)(process.execPath, words, { env })
   })
@@ -162,6 +164,29 @@ describe('what runs in the page of a site', { timeout: 20_000 }, () => {
     )
 
     expect(await counted()).toMatchObject({ visits: { person: 7 }, visitors: { 'Day.New': 2 } })
+  })
+
+  it('knows a visitor again within the frame of another site', async () => {
+    const tram = await Tram.start(vocabulary, scripts.visitors.script, undefined, true)
+    const frame = `<!doctype html><title>Desk</title><iframe src="${tram.site.address}"></iframe>`
+    const desk = await Site.start(async () => {
+      return new Response(frame, { headers: { 'content-type': 'text/html' } })
+    })
+    onTestFinished(desk.stop)
+    const elsewhere = desk.address.replace('127.0.0.1', 'localhost')
+
+    const today = tram.clock.now
+    tram.clock.now -= 86_400_000
+    const { context, page } = await tram.visitedBy(browser, elsewhere)
+    await page.clock.runFor(1000)
+    await expect.poll(() => tram.answered).toEqual([204])
+    tram.clock.now = today
+    const tab = await context.newPage()
+    await tab.goto(elsewhere)
+    await tab.clock.runFor(1000)
+    await expect.poll(() => tram.answered).toEqual([204, 204])
+
+    expect((await tram.counted()).visitors).toMatchObject({ 'Day.New': 1, 'Day.Returning': 1 })
   })
 
   it('tells what waits when the page is left at once', async () => {

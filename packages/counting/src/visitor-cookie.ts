@@ -45,9 +45,11 @@ const isOff = (cookies: string | null): boolean =>
  */
 export const VisitorCookie = {
   /** For the one address of the site that the cookies are sent to, such as `/reflex`. */
-  at: (address: string) => {
+  at: (address: string, { isFramed = false }: { readonly isFramed?: boolean } = {}) => {
+    // In the frame of another site a browser sends no strict one, and keeps this one for that site alone.
+    const goesTo = isFramed ? 'SameSite=None; Partitioned' : 'SameSite=Strict'
     const setCookie = (name: string, value: string, lasts = LASTS): string =>
-      `${name}=${value}; Max-Age=${lasts}; Path=${address}; HttpOnly; Secure; SameSite=Strict`
+      `${name}=${value}; Max-Age=${lasts}; Path=${address}; HttpOnly; Secure; ${goesTo}`
 
     // A server that passes on one cookie of an answer alone keeps the last, so the switch stands there.
     const noDates = setCookie('reflex', '', 0)
