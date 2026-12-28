@@ -22,10 +22,12 @@ How a website comes to tell Reflex something: see what breaks today, choose the 
      Believe that one only when `x-real-ip` is in [Cloudflare's ranges](https://www.cloudflare.com/ips/).
 9. Give the small address one function, at the path that the host gives it, so nothing has to be sent on.
    When another site shows this one in a frame, say `isFramed: true` there.
-   Where the browser reaches it at another path than the server does, give it the path that the browser uses.
+   Where a proxy changes its path, say as `seenAt` the one that the browser asks for.
+   Where a proxy hides who asks, measure how many share one address, and say `mostAMinute`.
    It takes [the key for sites](set-up-telemetry.md#its-keys) from the secrets of its host.
    Without that key a site with many visitors is taken for one stranger, and most of what they tell is refused.
 10. Start `tellReflex` before the first page is drawn, in the browser alone, and only with the version of a release.
+    Say as `scripts` where the packed files lie when that is not its root, and as `by` whom the site knows as its own.
     A preview and a build at home have none, so nobody counts them.
 11. Hand over what step 2 found, and what the site itself catches.
 12. Say on its privacy page what is counted, with the switch.

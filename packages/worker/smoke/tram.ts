@@ -6,7 +6,10 @@ import { Reflex } from './reflex.ts'
 import { Site } from './site.ts'
 
 const HTML = { 'content-type': 'text/html; charset=utf-8' }
-const SCRIPT = { 'content-type': 'text/javascript; charset=utf-8' }
+const SCRIPT = {
+  'content-type': 'text/javascript; charset=utf-8',
+  'access-control-allow-origin': '*',
+}
 
 declare global {
   interface Window {
@@ -17,10 +20,22 @@ declare global {
 /** What the makers do before the site comes out, with this in the environment of the tool. */
 type HandOver = (env: Readonly<Record<string, string>>) => Promise<unknown>
 
+export type Differs = {
+  readonly handOver?: HandOver
+  /** Whether other sites show it in a frame. */
+  readonly isFramed?: boolean
+  /** Whether its script comes from another host. */
+  readonly isScriptElsewhere?: boolean
+}
+
 /** The site of a made-up tram company. */
 export const Tram = {
   /** Starts it beside a hosted Reflex that it passes on to. Each of its pages runs this script. */
-  start: async (vocabulary: SiteVocabulary, script = '', handOver?: HandOver, isFramed = false) => {
+  start: async (
+    vocabulary: SiteVocabulary,
+    script = '',
+    { handOver, isFramed = false, isScriptElsewhere = false }: Differs = {},
+  ) => {
     const folder = await Reflex.newFolder()
     await Reflex.hostedIn(folder)
     const data = await Reflex.newFolder()
@@ -45,6 +60,10 @@ export const Tram = {
         patience: 5000,
       },
     )
+    const files = await Site.start(async () => new Response(script, { headers: SCRIPT }))
+    onTestFinished(files.stop)
+    const main = isScriptElsewhere ? `${files.address}/tram/main.js` : '/main.js'
+
     const site = await Site.start(async (request, from) => {
       const { pathname } = new URL(request.url)
       if (pathname === '/reflex') {
@@ -53,8 +72,7 @@ export const Tram = {
         return answer
       }
       if (pathname === '/main.js') return new Response(script, { headers: SCRIPT })
-      const words =
-        '<!doctype html><title>Tram</title><script type="module" src="/main.js"></script>'
+      const words = `<!doctype html><title>Tram</title><script type="module" crossorigin src="${main}"></script>`
       return new Response(words, { headers: HTML })
     })
     onTestFinished(site.stop)

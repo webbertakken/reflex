@@ -11,7 +11,7 @@ import { Package, type Packed } from './package.ts'
 import { Reflex } from './reflex.ts'
 import { Site } from './site.ts'
 import { vocabulary } from './tram-page.ts'
-import { Tram } from './tram.ts'
+import { Tram, type Differs } from './tram.ts'
 
 type Script = { readonly script: string; readonly map: string }
 
@@ -69,16 +69,21 @@ beforeAll(async () => {
 })
 afterAll(() => browser.close())
 
-const open = async (users: 'visitors' | 'visits' = 'visitors', by = browser) => {
+const open = async (
+  users: 'visitors' | 'visits' = 'visitors',
+  by = browser,
+  differs: Differs = {},
+) => {
   const { script, map } = scripts[users]
-  const tram = await Tram.start({ ...vocabulary, users }, script, async (env) => {
+  const handOver = async (env: Readonly<Record<string, string>>) => {
     const folder = await Reflex.newFolder()
     // Some packers give a map a name of its own, which its script tells.
     await writeFile(join(folder, '9f2c.js.map'), map)
     await writeFile(join(folder, 'main.js'), `${script}\n//# sourceMappingURL=9f2c.js.map\n`)
     const words = [made.command, 'maps', 'mona/tram', '4.8.1', folder]
     await promisify(execFile)(process.execPath, words, { env })
-  })
+  }
+  const tram = await Tram.start({ ...vocabulary, users }, script, { handOver, ...differs })
   const { context, page } = await tram.visitedBy(by)
   const faults: string[] = []
   page.on('pageerror', ({ message }) => faults.push(message))
@@ -93,7 +98,7 @@ const open = async (users: 'visitors' | 'visits' = 'visitors', by = browser) => 
 
 describe('what runs in the page of a site', { timeout: 20_000 }, () => {
   it('is small', () => {
-    expect(gzipSync(scripts.visitors.script).length).toBeLessThan(3100)
+    expect(gzipSync(scripts.visitors.script).length).toBeLessThan(3150)
   })
 
   it('tells of a visit once, with its events and its errors', async () => {
@@ -166,8 +171,19 @@ describe('what runs in the page of a site', { timeout: 20_000 }, () => {
     expect(await counted()).toMatchObject({ visits: { person: 7 }, visitors: { 'Day.New': 2 } })
   })
 
+  it('tells an error of a script that comes from another host, and where in the code it broke', async () => {
+    const { counted, page, told } = await open('visitors', browser, { isScriptElsewhere: true })
+    await page.evaluate(() => window.breakWith("can't load holiday.png"))
+    await told()
+
+    expect(await counted()).toMatchObject({
+      spots: [['tram-page.ts', await lineOf('throw new Error(words)'), '4.8.1', 1]],
+      problems: [['/', "can't load [file]"]],
+    })
+  })
+
   it('knows a visitor again within the frame of another site', async () => {
-    const tram = await Tram.start(vocabulary, scripts.visitors.script, undefined, true)
+    const tram = await Tram.start(vocabulary, scripts.visitors.script, { isFramed: true })
     const frame = `<!doctype html><title>Desk</title><iframe src="${tram.site.address}"></iframe>`
     const desk = await Site.start(async () => {
       return new Response(frame, { headers: { 'content-type': 'text/html' } })

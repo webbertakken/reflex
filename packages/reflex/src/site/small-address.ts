@@ -19,6 +19,10 @@ export type Site = {
   readonly path?: string
   /** Whether another site shows this one in a frame, where a browser sends no ordinary cookie. */
   readonly isFramed?: boolean
+  /** The path at which a browser asks for this, when a proxy between them asks for `path`. */
+  readonly seenAt?: string
+  /** How many requests one IP address may send in a minute, when not 60: for one that many share. */
+  readonly mostAMinute?: number
 }
 
 /** All that is outside of this function. */
@@ -76,10 +80,10 @@ const isRobot = ({ headers }: Request): boolean => ROBOT.test(headers.get('user-
  */
 export const SmallAddress = {
   of: (
-    { reflex, key, path = '/reflex', isFramed = false }: Site,
+    { reflex, key, path = '/reflex', seenAt = path, isFramed = false, mostAMinute }: Site,
     { fetch, now, strangers, note: writeDown, patience }: Around = around,
   ) => {
-    const cookie = VisitorCookie.at(path, { isFramed })
+    const cookie = VisitorCookie.at(seenAt, { isFramed })
 
     const refused = (status: number, what: string, words: string, headers = {}): Response => {
       writeDown({ level: 'warn', what, ...(status === 400 && { why: words }) })
@@ -147,15 +151,17 @@ export const SmallAddress = {
       return keep(isOff ? cookie.on : [])
     }
 
+    const most = mostAMinute ?? strangers.mostAMinute
+
     const answer = (request: Request, from: string): Response | Promise<Response> => {
       if (new URL(request.url).pathname !== path) return say(404, 'There is nothing here.')
 
-      const wait = strangers.waitOf(from)
+      const wait = strangers.waitOf(from, most)
       if (wait > 0)
         return refused(
           429,
           'one address sent more than there may be in a minute',
-          `This takes ${strangers.mostAMinute} requests a minute.`,
+          `This takes ${most} requests a minute.`,
           { 'retry-after': `${wait}` },
         )
       if (isFromElsewhere(request))

@@ -1,6 +1,6 @@
 import type { EventOf } from '@reflex/counting'
 import { SiteVocabulary, type SaidOfSite } from '../src/site/site-vocabulary.ts'
-import { Teller, type Tab } from '../src/site/teller.ts'
+import { Teller, type By, type Tab } from '../src/site/teller.ts'
 
 export { SiteVocabulary, type SaidOfSite }
 
@@ -58,6 +58,13 @@ export type ToldBySite<Words extends SiteVocabulary> = {
   readonly version: string
   /** Where the site calls its small address. */
   readonly path?: string
+  /**
+   * The address below which the packed scripts lie, when that is not the root of the site, such as
+   * `https://files.example/`. On another host they need `crossorigin`, or a browser hides their errors.
+   */
+  readonly scripts?: string
+  /** Who does what happens now, for a site that knows its own people. A steered browser is a test. */
+  readonly by?: () => By
 }
 
 /**
@@ -68,6 +75,8 @@ export const tellReflex = <const Words extends SiteVocabulary>({
   vocabulary,
   version,
   path = '/reflex',
+  scripts = location.origin,
+  by = () => 'person',
 }: ToldBySite<Words>) => {
   /** Visits are told one after the other, so an answer that never comes would hold all the others. */
   const ask = (init: RequestInit = {}): Promise<Response> => {
@@ -85,9 +94,9 @@ export const tellReflex = <const Words extends SiteVocabulary>({
     Teller.of(vocabulary, version, {
       tab: tabHere(),
       isFromOutside: isFromOutside(),
-      isSteered: navigator.webdriver,
+      by: () => (navigator.webdriver ? 'test' : by()),
       userAgent: navigator.userAgent,
-      origin: location.origin,
+      folders: [scripts, location.origin].map((one) => one.replace(/\/?$/, '/')),
       path: () => location.pathname,
       after: (milliseconds, then) => setTimeout(then, milliseconds),
       send,

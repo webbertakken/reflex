@@ -58,6 +58,9 @@ How the pages of a site tell Reflex something, without ever talking to it.
 
 ## What it does with it
 
+- A site that others show in a frame says `isFramed`, and one behind a proxy the path at which it is `seenAt`:
+  the browser goes by that path when it sends a cookie, and the site by its own.
+- Where many people share one address, as behind a proxy that hides theirs, it says how many it takes: `mostAMinute`.
 - It refuses a page of another site, more than 64 KB, and more than Reflex takes from one address.
 - The dates in the cookie move once Reflex has taken their words, and not before (default).
   So a visitor who came while Reflex was away is counted at the next visit that day.
@@ -92,6 +95,7 @@ How the pages of a site tell Reflex something, without ever talking to it.
 - It says whether visitors are counted, or visits alone, so that stands in one place.
 - Nothing is told while a browser only prepares a page that nobody has opened yet.
 - A page that a program steers, as in a test of the site, tells that a test caused it.
+  A site that knows its own people says the same of them by `by`, which is asked as each message is sent.
 
 ### A visit
 
@@ -116,6 +120,8 @@ How the pages of a site tell Reflex something, without ever talking to it.
   It is the first page of the step on which the visit met that error.
 - It ran `on` the browser, when that is among the platforms: `chrome`, `edge`, `firefox` or `safari`.
 - An error in the script of another host, such as an extension of the browser, is not told (default).
+  The host that a site has its packed files on is none of those, once `scripts` says below which address they lie.
+  Such a script is loaded with `crossorigin`, or the browser hides what went wrong in it.
   Neither is the one about `ResizeObserver`, which browsers raise when nothing is wrong (default).
 
 ### When it is sent

@@ -171,6 +171,16 @@ describe('a visit', () => {
     expect(answer.headers.get('set-cookie')).toMatch(/; SameSite=None; Partitioned$/)
   })
 
+  it('leaves a cookie for the path that the browser asks, when a proxy asks another', async () => {
+    const { ask } = tram({ site: { path: '/counts', seenAt: '/x/counts' } })
+    const answer = await ask({ told: visit, path: '/counts' })
+
+    expect([answer.status, answer.headers.get('set-cookie')]).toEqual([
+      204,
+      expect.stringContaining('; Path=/x/counts; '),
+    ])
+  })
+
   it.each(['pipeline', 'agent', 'test'])(
     'of a %s is no visitor, and sets no cookie',
     async (by) => {
@@ -385,6 +395,18 @@ const askAnew = async () => {
 }
 
 describe('the count of one address', () => {
+  it('goes as far as the site says, where many people share one', async () => {
+    const { ask } = tram({ site: { mostAMinute: 2 } })
+    const answers = [
+      await ask({ told: visit }),
+      await ask({ told: visit }),
+      await ask({ told: visit }),
+    ]
+
+    expect(answers.map(({ status }) => status)).toEqual([204, 204, 429])
+    expect(await answers[2]?.text()).toBe('This takes 2 requests a minute.')
+  })
+
   it('goes on when a site makes the function anew for each request', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.stubGlobal('fetch', async () => new Response(null, { status: 204 }))
