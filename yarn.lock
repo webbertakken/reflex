@@ -315,17 +315,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource-variable/atkinson-hyperlegible-mono@npm:^5.3.1":
-  version: 5.3.1
-  resolution: "@fontsource-variable/atkinson-hyperlegible-mono@npm:5.3.1"
-  checksum: 10c0/3d766aaeec6405a3add9e9ee0eeabecd6501a4b63dea86564438b804ab81c215fa0071bc2bb0ae8ebde9765c812d7b56bec6b7dc74513c52ca54d258205fd5d1
+"@fontsource-variable/atkinson-hyperlegible-mono@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "@fontsource-variable/atkinson-hyperlegible-mono@npm:6.0.0"
+  checksum: 10c0/1f645b22ef14ea58f305d9818b6830c99b1cb4c236e6809892b7908a8078ed888496ee22c9bd33385232aa25926cda03fb692271637d1e7ecbe2e7e5698f9499
   languageName: node
   linkType: hard
 
-"@fontsource-variable/figtree@npm:^5.3.1":
-  version: 5.3.1
-  resolution: "@fontsource-variable/figtree@npm:5.3.1"
-  checksum: 10c0/1c7ed5fdba5a519aea2fed373e21ad04c19cf140dc325e07e58b1d9ddc5fdc9488779ddd954f79e4d132908a6808069b92fda2ac7acb8da3df7ec3f786d2cd54
+"@fontsource-variable/figtree@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "@fontsource-variable/figtree@npm:6.0.0"
+  checksum: 10c0/dd0ebc60fc71d2e92cdf891b019206490f77f908c7a7d382bc58cdccfb066e2a292f4c329bf3e68ad613bc4f9aaba3550b2619dcade97c069b6d312e3ceed97c
   languageName: node
   linkType: hard
 
@@ -737,8 +737,8 @@ __metadata:
   resolution: "@reflex/worker@workspace:packages/worker"
   dependencies:
     "@axe-core/playwright": "npm:^4.14.1"
-    "@fontsource-variable/atkinson-hyperlegible-mono": "npm:^5.3.1"
-    "@fontsource-variable/figtree": "npm:^5.3.1"
+    "@fontsource-variable/atkinson-hyperlegible-mono": "npm:^6.0.0"
+    "@fontsource-variable/figtree": "npm:^6.0.0"
     "@reflex/accounts": "workspace:*"
     "@reflex/counting": "workspace:*"
     "@reflex/handover": "workspace:*"
