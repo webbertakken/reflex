@@ -15,6 +15,7 @@ It needs no other package, and has a door for each part of a project:
 | `@webbertakken/reflex/site`   | the one address that those pages talk to | any server with `Request` and `Response` |
 | `@webbertakken/reflex/tool`   | a command-line tool                      | Node and Bun                             |
 | `@webbertakken/reflex/server` | a server                                 | Node and Bun                             |
+| `@webbertakken/reflex/worker` | a Worker and its Durable Objects         | Cloudflare Workers                       |
 
 The command `reflex` hands over what a project may tell, and lets an agent take a repair from the queue.
 

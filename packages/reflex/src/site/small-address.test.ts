@@ -328,6 +328,16 @@ describe('who may ask', () => {
 })
 
 describe('when Reflex does not take it', () => {
+  it('says so where the site wants it', async () => {
+    const noted: Noted[] = []
+    const { ask, reflex, logged } = tram({ site: { note: (one) => noted.push(one) } })
+    reflex.answers = () => new Response(null, { status: 503 })
+    await ask({ told: visit })
+
+    expect(noted).toMatchObject([{ level: 'error', what: 'Reflex did not take what a page told' }])
+    expect(logged).toEqual([])
+  })
+
   it('says what Reflex refused, for that is for the makers to mend', async () => {
     const { said, reflex, logged } = tram()
     reflex.answers = () => new Response('events.0 has to be an event', { status: 400 })

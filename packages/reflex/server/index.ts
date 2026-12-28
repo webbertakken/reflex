@@ -3,8 +3,9 @@ import { subscribe } from 'node:diagnostics_channel'
 import { IncomingMessage, ServerResponse } from 'node:http'
 import process from 'node:process'
 import type { EventOf } from '@reflex/counting'
-import { note } from '@reflex/strangers'
+import { note as inLog, type Noted } from '@reflex/strangers'
 import { handOver } from '../outside/hand-over.ts'
+import { post } from '../outside/post.ts'
 import { print } from '../outside/print.ts'
 import { runtime } from '../outside/runtime.ts'
 import { Answers } from '../src/program/answers.ts'
@@ -15,8 +16,6 @@ import { Surroundings } from '../src/program/surroundings.ts'
 
 export { ServerVocabulary, type SaidOfServer }
 
-const PATIENCE = 5000
-
 export type ToldByServer<Words extends ServerVocabulary> = {
   /** The address of the project at Reflex, such as `https://reflex.example/mona/harbour`. */
   readonly reflex: string | null
@@ -26,13 +25,12 @@ export type ToldByServer<Words extends ServerVocabulary> = {
   readonly version: string | null
   /** The same as what the makers hand to Reflex. */
   readonly vocabulary: Words
+  /** Where it writes down that Reflex did not take something, when not in the log of the server. */
+  readonly note?: (noted: Noted) => void
 }
 
 /** The request that is being answered. */
 type Answering = { readonly path: string; isTold: boolean }
-
-const lost = (why: string): void =>
-  note({ level: 'warn', what: 'Reflex did not take what this server told', why })
 
 const has = <Key extends string>(told: unknown, key: Key): told is Record<Key, unknown> =>
   typeof told === 'object' && told !== null && key in told
@@ -48,6 +46,7 @@ export const tellReflex = <const Words extends ServerVocabulary>({
   key = null,
   version,
   vocabulary,
+  note = inLog,
 }: ToldByServer<Words>) => {
   const said = Surroundings.said(process.env)
   const by = Surroundings.cause(process.env)
@@ -60,28 +59,14 @@ export const tellReflex = <const Words extends ServerVocabulary>({
       print(to, message)
       return
     }
-    try {
-      const answer = await fetch(to, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          ...(key !== null && { authorization: `Bearer ${key}` }),
-        },
-        body: message,
-        redirect: 'manual',
-        signal: AbortSignal.timeout(PATIENCE),
-      })
-      const words = await answer.text()
-      if (!answer.ok) lost(answer.status === 400 ? words : `it answered ${answer.status}`)
-    } catch (error) {
-      lost(String(error))
-    }
+    await post({ to, key, note }, message)
   }
 
   const answers = Answers.of(vocabulary, {
     version: version ?? '',
     by,
     on: RunsOn.of(runtime(), vocabulary.platforms),
+    now: Date.now,
     after: (milliseconds, then) => setTimeout(then, milliseconds).unref(),
     send: (message) => void send(message),
   })

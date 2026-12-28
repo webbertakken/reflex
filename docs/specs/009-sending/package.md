@@ -18,10 +18,11 @@ What the makers of a project install, whatever that project is: `@webbertakken/r
 | `/site`   | the small address of a site | any server that knows `Request` and `Response` |
 | `/tool`   | a command-line tool         | Node and Bun                                   |
 | `/server` | a server                    | Node and Bun                                   |
+| `/worker` | a Worker at Cloudflare      | a request, a cron and a Durable Object         |
 
 - Nothing can be imported from the package itself, only from one of its doors.
   esbuild refuses a page that comes in by the same door as a tool, for that door needs Node.
-- What `/page` and `/site` bring has no word of Node in it, so every bundler takes them.
+- What `/page`, `/site` and `/worker` bring has no word of Node in it, so every bundler takes them.
 - Each door is one file, with its types in one file beside it.
   A tool so reads no more than it needs as it starts.
 - The package says that it has no side effects, so a bundler leaves out what a project does not use.

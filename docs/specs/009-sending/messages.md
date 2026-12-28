@@ -41,7 +41,7 @@ A visit to a site that ran into an error:
   and for an event as `{ "event": ["round", "end"], "times": 40 }`.
   It costs as one thing, for it is one.
   Nobody else may say so, for a stranger could then count as thousands.
-- An unknown one of a browser tells `earlier` the spots of each unknown error that the same visit told in that step before.
+- An unknown one of a browser tells `earlier` the spots of each that the same visit told in that step before.
 - A message of a tool tells a whole run, once it ended; a site tells its visit as it goes (default).
 
 ## The vocabulary

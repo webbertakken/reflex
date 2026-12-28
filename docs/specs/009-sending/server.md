@@ -3,6 +3,7 @@
 How a server of the makers tells Reflex what it answers and what goes wrong there, with one call.
 
 - It comes in by `/server` of [the package](package.md), in Node and in Bun.
+  [A Worker](#a-worker) comes in by `/worker`.
 
 ## What needs no words
 
@@ -37,16 +38,25 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 
 ## When it is sent
 
-- Requests alone are told once a minute, and an event or an error within a second, with all that waits (default).
-- A second has room for 100 events and 100 errors, and what is more is lost (default).
-  So a server never sends more than Reflex takes from [one address](messages.md#how-much-is-taken).
+- Requests and events are told once a minute, and an error within a second, with all that waits (default).
+- What is the same is told once, with how many times it came, so a flood of one error is a single thing.
+- When 100 events or 50 errors wait that all differ, they are told at once (default).
 - As the process ends, what waits is sent in the same way as [that of a tool](tool.md#how-it-is-sent).
   A signal that the server does not hear itself takes the last minute of requests along.
 - It holds no answer up, never throws, and does not keep a process alive.
 - When Reflex does not take a message, a line in the server's own log says so, and that message is lost.
   What happens often takes ever fewer lines.
+  A server whose log wakes somebody gives a function of its own as `note`, which is handed what happened.
 
-## What it is not for yet
+## A Worker
 
-- A function that lives for one request, such as a Worker, has no minute to add up.
-  It would send a message for each request (default).
+- `tellReflex` of `/worker` is called once, at the top of the module, where it does nothing yet.
+  It needs `waitUntil` of `cloudflare:workers`, which goes for a request, a cron and a Durable Object alike.
+- It gives back `event`, `error` and `answered`, and knows of nothing by itself: the makers call each of them.
+- What comes within five seconds in one isolate goes together, for a Worker may only go on for so long (default).
+  There are many isolates at once, so a Worker sends more messages than a server does.
+  One that is stopped in between loses what waited, and tells what comes after it as before.
+- An error says [where in the packed code](../007-problems/spots.md) it arose, so `reflex maps` goes for its folder too.
+- A repair is proven by the requests that ran without the error, so a Worker that never calls `answered` proves none.
+- A Durable Object stays awake for those five seconds, which is paid for.
+- There is no switch and nothing to print, for a Worker has no environment that somebody sets for one run.
