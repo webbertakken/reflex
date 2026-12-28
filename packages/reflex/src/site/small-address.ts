@@ -17,6 +17,8 @@ export type Site = {
   readonly key: string | null
   /** The path at which the site calls this. */
   readonly path?: string
+  /** Whether another site shows this one in a frame, where a browser sends no ordinary cookie. */
+  readonly isFramed?: boolean
 }
 
 /** All that is outside of this function. */
@@ -74,10 +76,10 @@ const isRobot = ({ headers }: Request): boolean => ROBOT.test(headers.get('user-
  */
 export const SmallAddress = {
   of: (
-    { reflex, key, path = '/reflex' }: Site,
+    { reflex, key, path = '/reflex', isFramed = false }: Site,
     { fetch, now, strangers, note: writeDown, patience }: Around = around,
   ) => {
-    const cookie = VisitorCookie.at(path)
+    const cookie = VisitorCookie.at(path, { isFramed })
 
     const refused = (status: number, what: string, words: string, headers = {}): Response => {
       writeDown({ level: 'warn', what, ...(status === 400 && { why: words }) })

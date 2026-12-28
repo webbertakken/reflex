@@ -18,6 +18,9 @@ Repositories are counted in another way: [counting](counting.md).
 - It goes by its own clock, so a wrong clock in a browser changes nothing.
 - Its address is on the site's own host, never a name that leads to Reflex: there Safari forgets after 7 days as well.
 - No script can read the cookie, and it goes to that address alone (default).
+- A site that others show in a frame says so by `isFramed`.
+  Its cookies then go along in that frame too, and a browser keeps them apart for each site that shows it.
+  So somebody who comes both ways is two visitors, as with two browsers.
 - It lasts 400 days from the last visit, the longest that Chrome allows (default).
 - One that cannot be read counts as none (default).
 - The switch takes the dates away, and leaves "off" in a cookie of its own, `reflex-off` (default).

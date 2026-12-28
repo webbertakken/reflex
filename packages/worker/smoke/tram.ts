@@ -20,7 +20,7 @@ type HandOver = (env: Readonly<Record<string, string>>) => Promise<unknown>
 /** The site of a made-up tram company. */
 export const Tram = {
   /** Starts it beside a hosted Reflex that it passes on to. Each of its pages runs this script. */
-  start: async (vocabulary: SiteVocabulary, script = '', handOver?: HandOver) => {
+  start: async (vocabulary: SiteVocabulary, script = '', handOver?: HandOver, isFramed = false) => {
     const folder = await Reflex.newFolder()
     await Reflex.hostedIn(folder)
     const data = await Reflex.newFolder()
@@ -36,7 +36,7 @@ export const Tram = {
     const logged: Noted[] = []
     const answered: number[] = []
     const small = SmallAddress.of(
-      { reflex: `${reflex.address}/mona/tram`, key: keys.sites },
+      { reflex: `${reflex.address}/mona/tram`, key: keys.sites, isFramed },
       {
         fetch: (address, init) => fetch(address, init),
         now: () => clock.now,
@@ -68,8 +68,8 @@ export const Tram = {
       /** How the small address answered, each time that it did. */
       answered,
 
-      /** Opens the site in a browser that was never there before. */
-      visitedBy: async (browser: Browser) => {
+      /** Opens the site, or one that shows it, in a browser that was never there before. */
+      visitedBy: async (browser: Browser, address = site.address) => {
         const context = await browser.newContext({ colorScheme: 'dark' })
         onTestFinished(() => context.close())
         // The clock of Playwright takes away how a page was opened, so that is put back.
@@ -82,7 +82,7 @@ export const Tram = {
           performance.getEntriesByType = () => window.opened()
         })
         const page = await context.newPage()
-        await page.goto(site.address)
+        await page.goto(address)
         return { context, page }
       },
 

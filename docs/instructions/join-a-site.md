@@ -21,6 +21,8 @@ How a website comes to tell Reflex something: see what breaks today, choose the 
      Behind Cloudflare that is an address of Cloudflare, and `cf-connecting-ip` is the visitor's.
      Believe that one only when `x-real-ip` is in [Cloudflare's ranges](https://www.cloudflare.com/ips/).
 9. Give the small address one function, at the path that the host gives it, so nothing has to be sent on.
+   When another site shows this one in a frame, say `isFramed: true` there.
+   Where the browser reaches it at another path than the server does, give it the path that the browser uses.
    It takes [the key for sites](set-up-telemetry.md#its-keys) from the secrets of its host.
    Without that key a site with many visitors is taken for one stranger, and most of what they tell is refused.
 10. Start `tellReflex` before the first page is drawn, in the browser alone, and only with the version of a release.

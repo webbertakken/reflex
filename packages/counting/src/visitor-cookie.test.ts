@@ -91,6 +91,24 @@ describe('a visit', () => {
   })
 })
 
+// visitors.md, "What a browser carries"
+describe('the cookies of a site that others show in a frame', () => {
+  const framed = VisitorCookie.at('/reflex', { isFramed: true })
+
+  it('go along there too, and are kept apart for each site that shows it', () => {
+    const { setCookies } = framed.visit(null, at('2026-10-07'))
+
+    for (const one of [...setCookies, ...framed.off, ...framed.on])
+      expect(attributes(one).slice(1)).toEqual([
+        'Path=/reflex',
+        'HttpOnly',
+        'Secure',
+        'SameSite=None',
+        'Partitioned',
+      ])
+  })
+})
+
 describe('the switch', () => {
   it('takes the dates away and leaves "off"', () => {
     expect(sent(cookie.off)).toBe('reflex-off=yes')
