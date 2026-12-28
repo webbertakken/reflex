@@ -24,7 +24,8 @@ At home nobody signs in, for that Reflex answers its own machine alone.
 2. GitHub asks them once whether Reflex may know who they are, and after that no more.
 3. They are back at the page that they opened first.
 
-- Without `REFLEX_GITHUB_ID` and `REFLEX_GITHUB_SECRET` there is no such button, and only keys open anything.
+- Without `REFLEX_GITHUB_ID` and `REFLEX_GITHUB_SECRET` only keys open anything.
+  A browser then reads that nobody can sign in yet, and what whoever runs this Reflex has to do.
 - A program that shows no key hears that it takes one, and no page.
 - An attempt lasts ten minutes, and ends in the browser in which it began.
   A random word that GitHub gives back proves the second (`state`), and a secret that GitHub never sees before the
@@ -40,6 +41,7 @@ At home nobody signs in, for that Reflex answers its own machine alone.
   Reflex asks for no permission, so it can read or write nothing else there.
 - What GitHub gives for that is used once and kept nowhere.
 - It is asked by a GitHub App of whoever runs this Reflex, with `https://<its host>/_/signed-in` as its callback.
+  Its id and a secret of it go into `REFLEX_GITHUB_ID` and `REFLEX_GITHUB_SECRET`.
   To let in somebody else than its owner that app has to be public, which lets nobody in by itself.
 
 ## A session

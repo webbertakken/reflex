@@ -8,6 +8,10 @@ const GITHUB = html`<svg viewBox="0 0 16 16" aria-hidden="true">
   />
 </svg>`
 
+/** What whoever runs a Reflex reads to have people sign in. */
+const HOW =
+  'https://github.com/webbertakken/reflex/blob/main/docs/specs/013-signing-in/signing-in.md#what-github-is-asked'
+
 /** Why somebody is not let in, and the way to try. */
 type SignIn = {
   readonly says: string
@@ -46,6 +50,16 @@ export const WayInHtml = {
     const link = html`<a class="choice first" href="${to}" ${inAWindow}>${GITHUB}${button}</a>`
     const script = isFramed ? files.wayIn : undefined
     return bareShell(`${says} Reflex`, mainOf(says, below, link), files, { script })
+  },
+
+  /** For a browser at a Reflex that knows no app at GitHub, so that only keys open anything. */
+  ofNobody: (files: Files): string => {
+    const says = 'Nobody can sign in here yet.'
+    const below = 'Whoever runs this Reflex has to give it an app at GitHub first.'
+    const how = html`<a class="choice" href="${HOW}" target="_blank" rel="noreferrer"
+      >How that is done</a
+    >`
+    return bareShell(`${says} Reflex`, mainOf(says, below, how), files)
   },
 
   /** What a window shows that signed in for a frame, until its script hands this pass over. */
