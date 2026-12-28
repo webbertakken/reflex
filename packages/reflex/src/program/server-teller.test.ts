@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import type { AroundServer } from './answers.ts'
+import { ServerTeller } from './server-teller.ts'
+import { ServerVocabulary } from './server-vocabulary.ts'
+
+const words = ServerVocabulary.of({
+  routes: ['/orders'],
+  events: { ticket: { sell: ['day'] } },
+  sentences: [{ words: "can't print [ticket]", owner: 'project' }],
+})
+
+/** A server whose timers all go off when somebody waits, and all that it sent. */
+const server = (more: Partial<AroundServer> = {}) => {
+  const timers: (() => void)[] = []
+  const sent: unknown[] = []
+  const teller = ServerTeller.of(words, {
+    version: '4.8.1',
+    by: 'person',
+    on: {},
+    now: () => 0,
+    after: (_, then) => timers.push(then),
+    send: (message) => sent.push(JSON.parse(message)),
+    ...more,
+  })
+  const wait = (): void => {
+    for (const then of timers.splice(0)) then()
+  }
+  return { ...teller, wait, sent }
+}
+
+const BROKE = "can't print a7"
+const errors = [{ step: '/orders', words: "can't print [ticket]" }]
+
+// docs/specs/009-sending/server.md, "What the makers call"
+describe('a server that tells for others', () => {
+  it('tells an error with the version that it is of, apart from its own', () => {
+    const { answered, event, error, wait, sent } = server()
+    answered('/orders', 200)
+    event('ticket', 'sell', 'day')
+    error(BROKE, '/orders')
+    error(BROKE, '/orders', { version: '4.7.0' })
+    error(BROKE, '/orders', { version: '4.7.0' })
+    wait()
+
+    const its = { version: '4.8.1', runs: 1, events: [['ticket', 'sell', 'day']], errors }
+    const other = { version: '4.7.0', runs: 0, events: [], errors: [{ ...errors[0], times: 2 }] }
+    expect(sent).toMatchObject([its, other])
+  })
+
+  it('tells nothing of one that has no version', () => {
+    const { error, wait, sent, rest } = server()
+    error(BROKE, '/orders', { version: null })
+    wait()
+
+    expect([sent, rest()]).toEqual([[], []])
+  })
+
+  it('hands over what waits of each as it ends', () => {
+    const { error, rest } = server()
+    error(BROKE, '/orders')
+    error(BROKE, '/orders', { version: '4.7.0' })
+
+    const [its, other] = rest()
+    expect(JSON.parse(its ?? '')).toMatchObject({ version: '4.8.1', errors })
+    expect(JSON.parse(other ?? '')).toMatchObject({ version: '4.7.0', errors })
+    expect(rest()).toEqual([])
+  })
+})
+
+describe('the switch of a server', () => {
+  it('is on until somebody turns it', () => {
+    const { isOn, turn } = server()
+    expect(isOn()).toBe(true)
+
+    turn('off')
+    expect(isOn()).toBe(false)
+
+    turn('on')
+    expect(isOn()).toBe(true)
+  })
+
+  it('tells nothing while it is off, nor what waited or happened then once it is on again', () => {
+    const { answered, event, error, turn, wait, rest, sent } = server()
+    const all = (): void => {
+      answered('/orders', 500)
+      event('ticket', 'sell', 'day')
+      error(BROKE, '/orders')
+      error(BROKE, '/orders', { version: '4.7.0' })
+    }
+    all()
+    turn('off')
+    all()
+    turn('on')
+    wait()
+    expect([sent, rest()]).toEqual([[], []])
+
+    error(BROKE, '/orders')
+    wait()
+    expect(sent).toMatchObject([{ version: '4.8.1', runs: 0, events: [], errors }])
+  })
+})

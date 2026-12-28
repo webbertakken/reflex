@@ -76,6 +76,8 @@ First comes all that needs no setup, then what its makers choose.
    A word that a visitor typed or that names somebody is a blank, always.
 
 3. Add a test that fails when a page exists and is not listed.
+   An app that writes its pages behind a `#` gives `at` as well, such as `() => location.hash.slice(1)`.
+   It calls `seen` for each page that it shows, for an older browser does not tell of one.
 4. Give the site its small address and call `tellReflex`, by the steps of [join a site](join-a-site.md).
 5. Check: open two pages of it, and see `visit page` with both in the request to the small address.
 
@@ -155,11 +157,14 @@ First comes all that needs no setup, then what its makers choose.
 2. Call `tellReflex` once from `@webbertakken/reflex/server`, before the server listens, with that and its version.
 3. Call `reflex.error(thrown)` in the one place where its framework hands over an error.
    Without that call, an answer of 500 is told as an unknown error in its route.
+   For an error of another process, say its own version: `reflex.error(thrown, '/', { version })`.
 4. In Bun, or with HTTP/2, call `reflex.answered(path, status)` after each answer.
 5. Check: cause an error in a route with a word of your own in the path, and run it with `REFLEX_TELEMETRY=print`.
    The route has to be there within a second, and your word nowhere.
    Events and requests come once a minute.
-6. Check: stop Reflex, and see that the server answers as before, with a line in its log.
+6. Give it a setting that is the switch, where it has settings, and call `reflex.turn('off')` as somebody turns it.
+   It counts until the process ends, so call it at the start as well.
+7. Check: stop Reflex, and see that the server answers as before, with a line in its log.
 
 ## A Worker
 

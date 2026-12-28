@@ -8,9 +8,9 @@ import { handOver } from '../outside/hand-over.ts'
 import { post } from '../outside/post.ts'
 import { print } from '../outside/print.ts'
 import { runtime } from '../outside/runtime.ts'
-import { Answers } from '../src/program/answers.ts'
 import { projectIn } from '../src/program/project.ts'
 import { RunsOn } from '../src/program/runs-on.ts'
+import { ServerTeller, type Of } from '../src/program/server-teller.ts'
 import { ServerVocabulary, type SaidOfServer } from '../src/program/server-vocabulary.ts'
 import { Surroundings } from '../src/program/surroundings.ts'
 
@@ -62,7 +62,7 @@ export const tellReflex = <const Words extends ServerVocabulary>({
     await post({ to, key, note }, message)
   }
 
-  const answers = Answers.of(vocabulary, {
+  const teller = ServerTeller.of(vocabulary, {
     version: version ?? '',
     by,
     on: RunsOn.of(runtime(), vocabulary.platforms),
@@ -72,11 +72,12 @@ export const tellReflex = <const Words extends ServerVocabulary>({
   })
 
   const answering = new AsyncLocalStorage<Answering>()
-  const error = (thrown: unknown, path?: string): void => {
+  const error = (thrown: unknown, path?: string, of?: Of): void => {
     if (to === null) return
-    const request = answering.getStore()
+    // The request that is answered now has nothing to do with an error of another process.
+    const request = of === undefined ? answering.getStore() : undefined
     if (request !== undefined) request.isTold = true
-    answers.error(thrown, path ?? request?.path)
+    teller.error(thrown, path ?? request?.path, of)
   }
 
   if (to !== null) {
@@ -93,29 +94,43 @@ export const tellReflex = <const Words extends ServerVocabulary>({
       if (!has(told, 'response') || !(told.response instanceof ServerResponse)) return
       const { request, response } = told
       const { path, isTold } = requests.get(request) ?? { path: pathOf(request), isTold: false }
-      answers.answered(path, response.statusCode, isTold)
+      teller.answered(path, response.statusCode, isTold)
     })
     process.on('uncaughtExceptionMonitor', (thrown) => error(thrown))
     process.on('exit', () => {
-      const rest = answers.rest()
-      if (rest === null) return
-      if (said === 'print') print(to, rest)
-      else handOver(to, key, rest)
+      for (const rest of teller.rest())
+        if (said === 'print') print(to, rest)
+        else handOver(to, key, rest)
     })
   }
 
   return {
     /** Something that happened, in the words of the vocabulary. */
     event: (...event: EventOf<Words['events']>): void => {
-      if (to !== null) answers.event(...event)
+      if (to !== null) teller.event(...event)
     },
 
-    /** An error that the server caught itself. Bun does not say to which path it belongs. */
+    /**
+     * An error that the server caught itself. Bun does not say to which path it belongs. For an
+     * error of another process it says the `version` that this one runs.
+     */
     error,
 
     /** A request that was answered, for a server that Node does not tell of. */
     answered: (path: string, status: number): void => {
-      if (to !== null) answers.answered(path, status)
+      if (to !== null) teller.answered(path, status)
+    },
+
+    /** Whether this server tells anything now. */
+    isOn: (): boolean => to !== null && teller.isOn(),
+
+    /**
+     * The switch, for as long as this process runs. It says whether that was done, for it turns on
+     * nothing that the environment turned off.
+     */
+    turn: (turned: 'on' | 'off'): boolean => {
+      teller.turn(turned)
+      return turned === 'off' || to !== null
     },
   }
 }
