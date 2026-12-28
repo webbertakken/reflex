@@ -1,6 +1,6 @@
 import type { EventOf, ProjectEvent, SharedNumber } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
-import { KnownSentence } from '@reflex/problems'
+import { RecognisedSentence } from '@reflex/problems'
 import { wordsOf } from './thrown.ts'
 import { RUN, type ToolVocabulary } from './tool-vocabulary.ts'
 
@@ -55,7 +55,7 @@ export const ToolRun = {
 
       /** The same error in one step is told once. */
       error: (thrown: unknown): void => {
-        const words = KnownSentence.in(wordsOf(thrown), sentences)?.words
+        const words = RecognisedSentence.in(wordsOf(thrown), sentences)?.words
         if (errors.size < MOST) errors.set(JSON.stringify([step, words]), { step, words })
       },
 

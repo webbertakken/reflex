@@ -1,4 +1,4 @@
-import { PackedSpot } from './packed-spot.ts'
+import { PACKED_SPOT } from './packed-spot.ts'
 
 /** Those that were called last explain the most. */
 const MOST = 10
@@ -13,6 +13,6 @@ export const StackOfWorker = {
     (stack.startsWith(words) ? stack.slice(words.length) : stack)
       .split('\n')
       .flatMap((line) => OF_WORKER.exec(line)?.[1] ?? [])
-      .filter((spot) => PackedSpot.read(spot) !== null)
+      .filter((spot) => PACKED_SPOT.test(spot))
       .slice(0, MOST),
 } as const

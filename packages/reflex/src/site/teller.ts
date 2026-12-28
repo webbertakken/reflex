@@ -1,5 +1,5 @@
 import type { EventOf, ProjectEvent } from '@reflex/counting'
-import { KnownSentence } from '@reflex/problems'
+import { RecognisedSentence } from '@reflex/problems'
 import { Stack } from '@reflex/spots/stack'
 import { BrowserName } from './browser-name.ts'
 import { PageOfSite } from './page-of-site.ts'
@@ -13,20 +13,22 @@ const MOST_UNKNOWN_IN_A_STEP = 5
 
 const A_SECOND = 1000
 
+const A_DAY = 86_400_000
+
 /** Browsers raise it when an element is measured a moment later than it changed, which is no fault. */
 const NO_FAULT = 'ResizeObserver loop'
 
 const OF_AN_EXTENSION = /-extension:\/\//
 
-/** What a tab remembers until it closes. */
-export type Tab = { readonly read: () => string | null; readonly write: (text: string) => void }
+/** What a tab remembers until it closes: what the pages before this one wrote there. */
+export type Tab = { readonly before: string; readonly write: (text: string) => void }
 
 export type By = 'person' | 'test'
 
 /** All that is outside of the teller. */
 export type InPage = {
-  /** Null when the browser may not remember anything. */
-  readonly tab: Tab | null
+  /** Asked for only where visitors are counted. Null when the browser may not remember anything. */
+  readonly tab: () => Tab | null
   /** Whether somebody came to this page from elsewhere, and did not only load it again. */
   readonly isFromOutside: boolean
   /** Who does what happens now. */
@@ -35,6 +37,8 @@ export type InPage = {
   /** The addresses below which the scripts of the site lie. Each ends in a `/`. */
   readonly folders: readonly string[]
   readonly path: () => string
+  /** The moment, in milliseconds since 1970. */
+  readonly now: () => number
   readonly after: (milliseconds: number, then: () => void) => void
   /** Sends it, and is done once it was answered or lost. */
   readonly send: (message: string) => Promise<void>
@@ -76,10 +80,21 @@ export const Teller = {
   of: <const Words extends SiteVocabulary>(
     { users, events: list, steps, platforms = [], sentences = [] }: Words,
     version: string,
-    { isFromOutside, by, userAgent, folders, path, after, send, inTurn, ...page }: InPage,
+    {
+      isFromOutside,
+      by,
+      userAgent,
+      folders,
+      path,
+      now: clock,
+      after,
+      send,
+      inTurn,
+      ...page
+    }: InPage,
   ) => {
-    const tab = users === 'visitors' ? page.tab : null
-    const told = new Set(tab?.read()?.split('\n'))
+    const tab = users === 'visitors' ? page.tab() : null
+    const told = new Set(tab?.before.split('\n'))
 
     const browser = BrowserName.of(userAgent)
     const isNamed = browser !== null && platforms.includes(browser.name)
@@ -121,6 +136,17 @@ export const Teller = {
 
     const { part: parts = [], page: pages = [] } = list['visit'] ?? {}
 
+    /** Another day in UTC is another visit, and so is another version: a tab can stay for weeks. */
+    const visit = (): string => `${Math.floor(clock() / A_DAY)} ${version}`
+
+    /** Begins a visit, unless this one goes on. What the one before it told is told anew. */
+    const begin = (): void => {
+      if (told.has(visit())) return
+      told.clear()
+      once(visit(), tab === null ? { runs: 1 } : { runs: 1, visitor: true })
+      seen()
+    }
+
     /** The spots of each unknown error that this visit told in a step. */
     const unknownIn = (step: string): readonly unknown[] => {
       const begins = JSON.stringify([step, null, 0]).slice(0, -2)
@@ -130,10 +156,11 @@ export const Teller = {
     }
 
     const error = (thrown: unknown): void => {
+      begin()
       const step = PageOfSite.part(path(), steps)
       const itself = PageOfSite.page(path(), pages) ?? undefined
       const said = wordsOf(thrown)
-      const words = KnownSentence.in(said, sentences)?.words
+      const words = RecognisedSentence.in(said, sentences)?.words
       const at = Stack.spotsIn(stackOf(thrown), said, folders)
       // Only Reflex can say whether two of them arose in one file of the makers, so it hears of both.
       const earlier = words === undefined ? unknownIn(step) : undefined
@@ -145,19 +172,20 @@ export const Teller = {
     }
 
     const happened = (event: ProjectEvent): void => {
+      begin()
       once(JSON.stringify(event), { events: [event] })
     }
 
     /** Tells which page this is, and in which part of the site, as far as the vocabulary has them. */
-    const seen = (): void => {
+    function seen(): void {
+      begin()
       const part = PageOfSite.part(path(), parts)
       if (parts.includes(part)) happened(['visit', 'part', part])
       const itself = PageOfSite.page(path(), pages)
       if (itself !== null) happened(['visit', 'page', itself])
     }
 
-    if (tab !== null) once('visit', { runs: 1, visitor: true })
-    else if (isFromOutside) add({ runs: 1 })
+    if (tab === null && !isFromOutside) told.add(visit())
     seen()
 
     return {

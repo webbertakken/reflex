@@ -1,5 +1,5 @@
 import { Vocabulary } from '@reflex/messages'
-import { KnownSentence } from '@reflex/problems'
+import { RecognisedSentence } from '@reflex/problems'
 import { describe, expect, it } from 'vitest'
 import { SiteVocabulary } from './site-vocabulary.ts'
 
@@ -8,7 +8,7 @@ const ferry = SiteVocabulary.of({
 })
 
 /** The words of the known sentence in an error of a site that named none of its own. */
-const knownIn = (error: string) => KnownSentence.in(error, ferry.sentences)?.words
+const knownIn = (error: string) => RecognisedSentence.in(error, ferry.sentences)?.words
 
 // docs/specs/009-sending/site.md, "What needs no words"
 describe('the vocabulary of a site', () => {

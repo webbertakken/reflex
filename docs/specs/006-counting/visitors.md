@@ -58,6 +58,7 @@ Repositories are counted in another way: [counting](counting.md).
 ## What a visit tells
 
 - A visit is a tab of a browser, from opening until closing.
+  In a tab that stays open, [another day or another version](../009-sending/site.md#a-visit) begins another one.
 - It tells each stage that it reaches once, from the project's own list.
 - No number links the stages of a visit.
   What must be known of the way between them, the browser works out itself and tells in words from the list (default).

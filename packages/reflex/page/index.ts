@@ -15,12 +15,11 @@ const tabHere = (): Tab | null => {
     const { sessionStorage, navigator } = window
     if (!navigator.cookieEnabled) return null
 
-    sessionStorage.setItem(`${KEY}-try`, '')
-    sessionStorage.removeItem(`${KEY}-try`)
-    return {
-      read: () => sessionStorage.getItem(KEY),
-      write: (text) => sessionStorage.setItem(KEY, text),
-    }
+    const before = sessionStorage.getItem(KEY) ?? ''
+    const write = (text: string): void => sessionStorage.setItem(KEY, text)
+    // A browser may let a page read there, and refuse what it writes.
+    write(before)
+    return { before, write }
   } catch {
     return null
   }
@@ -59,6 +58,11 @@ export type ToldBySite<Words extends SiteVocabulary> = {
   /** Where the site calls its small address. */
   readonly path?: string
   /**
+   * The path of the page that is shown now, such as `/orders`, for a site that writes it behind a
+   * `#`. Otherwise it is that of the address.
+   */
+  readonly at?: () => string
+  /**
    * The address below which the packed scripts lie, when that is not the root of the site, such as
    * `https://files.example/`. On another host they need `crossorigin`, or a browser hides their errors.
    */
@@ -75,6 +79,7 @@ export const tellReflex = <const Words extends SiteVocabulary>({
   vocabulary,
   version,
   path = '/reflex',
+  at = () => location.pathname,
   scripts = location.origin,
   by = () => 'person',
 }: ToldBySite<Words>) => {
@@ -92,12 +97,13 @@ export const tellReflex = <const Words extends SiteVocabulary>({
 
   const start = () =>
     Teller.of(vocabulary, version, {
-      tab: tabHere(),
+      tab: tabHere,
       isFromOutside: isFromOutside(),
       by: () => (navigator.webdriver ? 'test' : by()),
       userAgent: navigator.userAgent,
       folders: [scripts, location.origin].map((one) => one.replace(/\/?$/, '/')),
-      path: () => location.pathname,
+      path: at,
+      now: Date.now,
       after: (milliseconds, then) => setTimeout(then, milliseconds),
       send,
       inTurn: (what) => void inTurn(what),
@@ -122,7 +128,8 @@ export const tellReflex = <const Words extends SiteVocabulary>({
     document.addEventListener('prerenderingchange', begin, { once: true })
   else begin()
 
-  whenItMoves(() => tell((one) => one.seen()))
+  const seen = (): void => tell((one) => one.seen())
+  whenItMoves(seen)
   addEventListener('error', ({ error, message, filename }) => {
     tell(({ uncaught }) => uncaught(error ?? message, filename))
   })
@@ -132,6 +139,7 @@ export const tellReflex = <const Words extends SiteVocabulary>({
   addEventListener('pagehide', () => teller?.leave())
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') teller?.leave()
+    else seen()
   })
 
   const isOn = async (): Promise<boolean> => {
@@ -152,6 +160,9 @@ export const tellReflex = <const Words extends SiteVocabulary>({
   return {
     /** Something that happened, in the words of the vocabulary. */
     event: (...event: EventOf<Words['events']>): void => tell((one) => one.event(...event)),
+
+    /** Another page is shown, which is known by itself wherever the address changes. */
+    seen,
 
     /** An error that the site caught itself. */
     error: (thrown: unknown): void => tell((one) => one.error(thrown)),

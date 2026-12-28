@@ -45,7 +45,9 @@ How the pages of a site tell Reflex something, without ever talking to it.
   The page is told with its blank, so the word of a visitor stays in the browser.
 - A page that is not listed is told as its part alone (default).
 - A site that leaves out `pages` has no page and no part counted, and one that says `users: 'visits'` has no visitor.
-- A page that is shown without loading another one is told as well.
+- A page that is shown without loading another one is told as well, by the path of its address.
+  A site that writes its pages elsewhere, such as behind a `#`, gives a function that says which one it is: `at`.
+  Where the address of the browser stays the same, it calls `seen` for each page that it shows.
 
 ## What a page tells it
 
@@ -86,7 +88,7 @@ How the pages of a site tell Reflex something, without ever talking to it.
 ## What runs in the page
 
 - The site's own code calls one function once, `tellReflex`, with its vocabulary and its version.
-  It gives back `event`, `error`, and `isOn` and `turn` for the switch.
+  It gives back `event`, `error`, `seen`, and `isOn` and `turn` for the switch.
 - The switch waits for no visit that is under way, for the answer to that
   [cannot count the browser again](../006-counting/visitors.md#who-turns-the-dates-into-words).
   It asks how it stands afterwards, and says that it did not turn where the browser keeps no cookie.
@@ -105,6 +107,10 @@ How the pages of a site tell Reflex something, without ever talking to it.
 - A browser that may not remember tells of a visit, and of no visitor.
 - Where visits alone are counted nothing is remembered.
   A visit begins when a page is opened from outside the site, and not when it is loaded again.
+- A tab can stay open for weeks, so another day begins another visit, and so does another version of the site.
+  It begins with the first thing that happens then, or as somebody comes back to the tab, and tells everything anew.
+  Otherwise nobody could see that an error is gone from the version that mended it.
+  It is the day in UTC, as [visitors](../006-counting/visitors.md) are counted by it.
 - An event is told once in a visit, and so is an error with the same words in the same step.
   An unknown error is told again when it arose elsewhere, up to five in a step, and says where those before it did.
   Where nothing is remembered that goes for each page that loads.

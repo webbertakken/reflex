@@ -21,26 +21,32 @@ const SAFARI =
 /** A page of a tram company in a tab, and all that it sent. */
 const open = <const Words extends SiteVocabulary>(
   words: Words,
-  { remembers = null, ...page }: Partial<InPage> & { readonly remembers?: string | null } = {},
+  {
+    remembers = null,
+    version = '4.8.1',
+    ...page
+  }: Partial<InPage> & { readonly remembers?: string | null; readonly version?: string } = {},
 ) => {
   const tab = { text: remembers }
+  const clock = { hour: 0 }
   const at = { path: '/timetable' }
   const sent: unknown[] = []
   const turns: (() => Promise<void>)[] = []
   const timers: (() => void)[] = []
 
-  const teller = Teller.of(words, '4.8.1', {
-    tab: {
-      read: () => tab.text,
+  const teller = Teller.of(words, version, {
+    tab: () => ({
+      before: remembers ?? '',
       write: (text) => {
         tab.text = text
       },
-    },
+    }),
     isFromOutside: true,
     by: () => 'person',
     userAgent: SAFARI,
     folders: ['https://files.example/', 'https://tram.example/'],
     path: () => at.path,
+    now: () => clock.hour * 3_600_000,
     after: (milliseconds, then) => {
       expect(milliseconds).toBe(1000)
       timers.push(then)
@@ -55,6 +61,7 @@ const open = <const Words extends SiteVocabulary>(
   return {
     ...teller,
     at,
+    clock,
     tab,
     sent,
     turns,
@@ -147,7 +154,7 @@ describe('a visit', () => {
   })
 
   it('of a browser that may not remember is of no visitor', () => {
-    const { wait, sent } = open(vocabulary, { tab: null })
+    const { wait, sent } = open(vocabulary, { tab: () => null })
     wait()
 
     expect(sent).toEqual([{ ...nothing, runs: 1 }])
@@ -161,7 +168,86 @@ describe('a visit', () => {
   })
 })
 
+describe('a tab that stays open', () => {
+  const site = {
+    ...vocabulary,
+    events: { ...vocabulary.events, visit: { page: ['/timetable'] } },
+  } as const
+  const page = ['visit', 'page', '/timetable']
+  const events = [page, ['ticket', 'buy']]
+
+  it('begins another visit on another day, with the first thing that happens in it', () => {
+    const { event, error, wait, sent, clock, tab } = open(site)
+    clock.hour = 23
+    event('ticket', 'buy')
+    error('no seat is left')
+    wait()
+    clock.hour = 24
+    wait()
+    expect(sent).toMatchObject([{ ...visitor, events, errors: [{}] }])
+
+    event('ticket', 'buy')
+    error('no seat is left')
+    wait()
+    expect(sent.slice(1)).toMatchObject([{ ...visitor, events, errors: [{}] }])
+
+    const next = open(site, { remembers: tab.text, now: () => 47 * 3_600_000 })
+    next.event('ticket', 'buy')
+    next.wait()
+    expect(next.sent).toEqual([])
+  })
+
+  it('begins one on another day with an unknown error, which knows of none before it', () => {
+    const { error, wait, sent, clock } = open(site)
+    error(thrownAt(1))
+    wait()
+    clock.hour = 24
+    error(thrownAt(1))
+    wait()
+
+    expect(sent[1]).toMatchObject({ runs: 1, errors: [{ at: spot(1), earlier: [] }] })
+  })
+
+  it('begins one on another day when somebody comes back to it', () => {
+    const { seen, wait, sent, clock } = open(site)
+    wait()
+    seen()
+    wait()
+    expect(sent).toHaveLength(1)
+
+    clock.hour = 24
+    seen()
+    wait()
+    expect(sent[1]).toEqual({ ...visitor, events: [page] })
+  })
+
+  it('begins one with another version, of which nothing was told yet', () => {
+    const { error, wait, tab } = open(site)
+    error('no seat is left')
+    wait()
+    const next = open(site, { remembers: tab.text, version: '4.8.2' })
+    next.error('no seat is left')
+    next.wait()
+
+    expect(next.sent).toMatchObject([
+      { ...visitor, version: '4.8.2', events: [page], errors: [{ words: 'no seat is left' }] },
+    ])
+  })
+})
+
 describe('where visits alone are counted', () => {
+  it('begins another one on another day in a page that stays', () => {
+    const { event, wait, sent, clock } = open(onlyVisits, { isFromOutside: false })
+    event('ticket', 'buy')
+    wait()
+    clock.hour = 24
+    event('ticket', 'buy')
+    wait()
+
+    const told = { ...nothing, events: [['ticket', 'buy']] }
+    expect(sent).toEqual([told, { ...told, runs: 1 }])
+  })
+
   it('begins at a page that is opened from outside, and nothing is remembered', () => {
     const { event, wait, sent, tab, turns } = open(onlyVisits)
     event('ticket', 'buy')

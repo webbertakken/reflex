@@ -1,10 +1,10 @@
-import { KnownSentence } from '@reflex/problems'
+import { RecognisedSentence } from '@reflex/problems'
 import { describe, expect, it } from 'vitest'
 import { programSentences } from './program-sentences.ts'
 import { wordsOf } from './thrown.ts'
 
 const knownIn = (thrown: unknown) =>
-  KnownSentence.in(wordsOf(thrown), programSentences('user'))?.words
+  RecognisedSentence.in(wordsOf(thrown), programSentences('user'))?.words
 
 const withCode = (error: Error, code: unknown) => Object.assign(error, { code })
 
