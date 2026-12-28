@@ -21,6 +21,12 @@ const TABLES = [
     began INTEGER NOT NULL
   )`,
 
+  `CREATE TABLE former_words (
+    key TEXT PRIMARY KEY, -- what tells it from every other one
+    word TEXT NOT NULL, -- in JSON
+    gone INTEGER NOT NULL -- when it left the vocabulary
+  ) WITHOUT ROWID`,
+
   `CREATE TABLE versions (
     place TEXT NOT NULL,
     name TEXT NOT NULL,
@@ -125,14 +131,23 @@ const TABLES = [
     PRIMARY KEY (problem, version, file, line)
   ) WITHOUT ROWID`,
 
+  // A packed file is the same in many versions, so its source map is kept once.
   `CREATE TABLE maps (
-    version TEXT NOT NULL,
-    file TEXT NOT NULL, -- that is packed
-    line INTEGER NOT NULL, -- of it, where this block begins
+    version TEXT PRIMARY KEY,
+    files TEXT NOT NULL, -- in JSON: the number of the map of each packed file
+    put INTEGER NOT NULL -- when the makers handed over the last of it
+  ) WITHOUT ROWID`,
+  `CREATE TABLE mapped (
+    number INTEGER PRIMARY KEY,
+    digest TEXT NOT NULL UNIQUE, -- of the map as it was handed over
+    blocks INTEGER NOT NULL -- how many
+  )`,
+  `CREATE TABLE blocks (
+    mapped INTEGER NOT NULL,
+    line INTEGER NOT NULL, -- of the packed file, where this block begins
     column INTEGER NOT NULL,
     block TEXT NOT NULL, -- in JSON
-    put INTEGER NOT NULL, -- when the makers handed it over
-    PRIMARY KEY (version, file, line, column)
+    PRIMARY KEY (mapped, line, column)
   )`,
 
   `CREATE TABLE tasks (

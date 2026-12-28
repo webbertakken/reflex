@@ -23,6 +23,8 @@ const blocksOf = (text: object) => {
   return reading.read
 }
 
+const mapped = (text: object) => ({ digest: JSON.stringify(text), blocks: blocksOf(text) })
+
 const open = () => {
   const { publish, kept } = Ledger.open(memory(), { atHome: false })
   publish(JSON.stringify(vocabulary), now)
@@ -32,7 +34,7 @@ const open = () => {
   return {
     ...ledger,
     handOver: (version: string, file = 'main.js', at = now) =>
-      ledger.keepMap(version, file, blocksOf(map), at),
+      ledger.keepMap(version, file, mapped(map), at),
     breaks: (version: string, at?: readonly string[], when = now) =>
       ledger.take(
         JSON.stringify({
@@ -77,12 +79,7 @@ describe('where an error arose', () => {
 
   it('is told of ten spots at most', () => {
     const { keepMap, breaks, spots } = open()
-    keepMap(
-      '1.0.0',
-      'main.js',
-      blocksOf({ ...map, mappings: Array(12).fill('AACA').join(';') }),
-      now,
-    )
+    keepMap('1.0.0', 'main.js', mapped({ ...map, mappings: Array(12).fill('AACA').join(';') }), now)
     for (let line = 1; line <= 12; line++) breaks('1.0.0', [`main.js:${line}:1`])
 
     expect(spots()).toHaveLength(10)
@@ -91,7 +88,7 @@ describe('where an error arose', () => {
   it('is found in the right one of many blocks', () => {
     const { keepMap, breaks, spots } = open()
     const mappings = `${'AAAA,IACA,'.repeat(2500)};AAAA`.replace(',;', ';')
-    keepMap('1.0.0', 'main.js', blocksOf({ ...map, mappings }), now)
+    keepMap('1.0.0', 'main.js', mapped({ ...map, mappings }), now)
     for (const spot of ['main.js:1:7997', 'main.js:1:8001', 'main.js:2:1']) breaks('1.0.0', [spot])
 
     expect(spots()?.map(({ line }) => line)).toEqual([2000, 2001, 2501])
@@ -124,7 +121,7 @@ describe('a source map', () => {
     const { handOver, keepMap, breaks, spots } = open()
     handOver('1.0.0')
     handOver('1.0.0', 'other.js')
-    keepMap('1.0.0', 'main.js', [], now)
+    keepMap('1.0.0', 'main.js', { digest: 'of nothing', blocks: [] }, now)
 
     expect(breaks('1.0.0', ['main.js:1:1'])).toMatchObject({ unmapped: '1.0.0' })
     expect(breaks('1.0.0', ['other.js:1:1'])).toMatchObject({ unmapped: null })
@@ -144,6 +141,23 @@ describe('a source map', () => {
     expect(sweep(now + 69 * DAY)).toBeNull()
     expect(spots()).toEqual([])
     expect(breaks('1.0.0', ['main.js:1:1'], now + 69 * DAY)).toMatchObject({ unmapped: '1.0.0' })
+  })
+
+  it('is kept once for every version that has the same packed file', () => {
+    const { handOver, announceMaps, breaks, sweep, spots } = open()
+    const files = { 'main.js': JSON.stringify(map), 'other.js': 'another' }
+    expect(announceMaps('1.0.0', files, now)).toEqual({ wanted: ['main.js', 'other.js'] })
+    handOver('1.0.0')
+
+    expect(announceMaps('1.0.1', files, now + 20 * DAY)).toEqual({ wanted: ['other.js'] })
+    expect(breaks('1.0.1', ['main.js:1:10'])).toMatchObject({ unmapped: null })
+    expect(spots()).toMatchObject([{ file: 'src/board.ts', line: 3, version: '1.0.1' }])
+    sweep(now + 30 * DAY)
+    expect(announceMaps('1.0.2', files, now + 30 * DAY)).toEqual({ wanted: ['other.js'] })
+    sweep(now + 60 * DAY)
+    expect(announceMaps('1.0.3', files, now + 60 * DAY)).toEqual({
+      wanted: ['main.js', 'other.js'],
+    })
   })
 
   it('goes 30 days after it was handed over, when its version never told anything', () => {

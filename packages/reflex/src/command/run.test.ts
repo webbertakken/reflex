@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { HELP } from './command.ts'
 import { run, type Around } from './run.ts'
@@ -22,7 +23,7 @@ const maps: Readonly<Record<string, readonly { file: string; text: string }[]>> 
   wrong: [{ file: 'main.js', text: 'no map' }],
 }
 
-type Answered = readonly [status: number, words: string] | null
+type Answered = readonly [status: number, words: string, again?: number] | null
 
 /** The tool, with a Reflex that answers this in turn, and null when it is away. */
 const using = (answers: readonly Answered[] = [[200, 'It is so.\n']], env: Around['env'] = {}) => {
@@ -36,9 +37,12 @@ const using = (answers: readonly Answered[] = [[200, 'It is so.\n']], env: Aroun
     env,
     zone: 'Asia/Tokyo',
     ask: async (request) => {
-      const [status, words] = answers[asked.push(request) - 1] ?? [0, '']
+      const [status, words, again] = answers[asked.push(request) - 1] ?? [0, '']
       if (status === 0) throw new Error('nobody is there')
-      return new Response(words || null, { status })
+      return new Response(words || null, {
+        status,
+        headers: again === undefined ? {} : { 'retry-after': `${again}` },
+      })
     },
     piped: async () => '- One of two.\n- The other.\n',
     mapsIn: async function* (folder) {
@@ -75,46 +79,82 @@ const me = { REFLEX_AGENT: 'mender-1' }
 describe('the source maps of a version', () => {
   const done: Answered = [204, '']
 
-  it('go to Reflex one by one, without the code', async () => {
-    const tool = using([done, done], { REFLEX_KEY: 'secret' })
+  it('are named first, and those that Reflex does not have go there without the code', async () => {
+    const wanted = JSON.stringify(['main.js', 'assets/ticket.js'])
+    const tool = using([[200, wanted], done, done], { REFLEX_KEY: 'secret' })
 
     expect(await tool.reflex('maps', 'harbour', '1.0.4', 'dist')).toBe(0)
     expect(tool.asked.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      `PUT ${at}/harbour/maps/1.0.4`,
       `PUT ${at}/harbour/maps/1.0.4/main.js`,
       `PUT ${at}/harbour/maps/1.0.4/assets/ticket.js`,
     ])
+    const digest = createHash('sha256').update(JSON.stringify(map)).digest('hex')
+    expect(await tool.asked[0]?.json()).toEqual({ 'main.js': digest, 'assets/ticket.js': digest })
     expect(tool.asked[1]?.headers.get('authorization')).toBe('Bearer secret')
-    expect(await tool.asked[0]?.json()).toEqual(map)
+    expect(await tool.asked[1]?.json()).toEqual(map)
     expect(tool.said).toEqual(['Reflex has 2 source maps more.'])
   })
 
+  it('stay here when another version had them already', async () => {
+    const tool = using([[200, '["main.js"]'], done])
+    await tool.reflex('maps', 'harbour', '1.0.4', 'dist')
+
+    expect(tool.asked).toHaveLength(2)
+    expect(tool.said).toEqual(['Reflex has one source map more. It had the other 1 already.'])
+  })
+
+  it('wait for the next minute when they were too many for this one', async () => {
+    const tool = using([[200, '["main.js"]'], [429, 'Ask again.', 48], done])
+
+    expect(await tool.reflex('maps', 'harbour', '1.0.4', 'one')).toBe(0)
+    expect(tool.waited).toEqual([48_000])
+    expect(await tool.asked[2]?.json()).toEqual(map)
+  })
+
+  it.each(['{}', '<!doctype html>'])('stay here when %s is all that is answered', async (words) => {
+    const tool = using([[200, words]])
+
+    expect(await tool.reflex('maps', 'harbour', '1.0.4', 'dist')).toBe(1)
+    expect(tool.complained).toEqual([`${at} did not say which source maps it lacks.`])
+  })
+
   it('go without the code from a map in sections as well', async () => {
-    const tool = using([done])
+    const tool = using([[200, '["main.js"]'], done])
     await tool.reflex('maps', 'harbour', '1.0.4', 'sections')
 
-    expect(await tool.asked[0]?.json()).toEqual({ version: 3, sections })
+    expect(await tool.asked[1]?.json()).toEqual({ version: 3, sections })
   })
 
-  it('may be a single one', async () => {
-    const tool = using([done])
-    await tool.reflex('maps', 'harbour', '1.0.4', 'one')
+  it.each([
+    [[[400, 'version has to be 3']], 1],
+    [
+      [
+        [200, '["main.js"]'],
+        [400, 'version has to be 3'],
+      ],
+      2,
+    ],
+    [[[429, 'version has to be 3', 86_400]], 1],
+  ] satisfies [Answered[], number][])(
+    'stop at the first answer of %j that is a refusal, and it says why',
+    async (answers, asked) => {
+      const tool = using(answers)
 
-    expect(tool.said).toEqual(['Reflex has one source map more.'])
-  })
+      expect(await tool.reflex('maps', 'harbour', '1.0.4', 'dist')).toBe(1)
+      expect([tool.asked.length, tool.complained]).toEqual([asked, ['version has to be 3']])
+    },
+  )
 
-  it('stop at the first that Reflex refuses, and it says why', async () => {
-    const tool = using([[400, 'version has to be 3'], done])
+  it.each([[[null]], [[[200, '["main.js"]'], null]]] satisfies [Answered[]][])(
+    'stop when Reflex is away, as after %j',
+    async (answers) => {
+      const tool = using(answers)
 
-    expect(await tool.reflex('maps', 'harbour', '1.0.4', 'dist')).toBe(1)
-    expect([tool.asked.length, tool.complained]).toEqual([1, ['version has to be 3']])
-  })
-
-  it('stop when Reflex is away', async () => {
-    const tool = using([null])
-
-    expect(await tool.reflex('maps', 'harbour', '1.0.4', 'dist')).toBe(1)
-    expect(tool.complained[0]).toContain('No Reflex answers')
-  })
+      expect(await tool.reflex('maps', 'harbour', '1.0.4', 'dist')).toBe(1)
+      expect(tool.complained[0]).toContain('No Reflex answers')
+    },
+  )
 
   it.each([
     ['empty', 'There is no source map in empty: nothing that ends in .js.map.'],

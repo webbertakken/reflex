@@ -3,8 +3,9 @@ import { Column, type Row, type Sql } from './sql.ts'
 /** So few that a project of any size fits in the memory that all projects share. */
 const ROWS_AT_ONCE = 500
 
-/** All tables but that of the source maps, for the makers handed those over themselves. */
-const TABLES = `SELECT name FROM sqlite_master WHERE type = 'table' AND name <> 'maps'
+/** All tables but those of the source maps, for the makers handed those over themselves. */
+const TABLES = `SELECT name FROM sqlite_master WHERE type = 'table'
+  AND name NOT IN ('maps', 'mapped', 'blocks')
   AND name NOT GLOB '_cf_*' AND name NOT GLOB 'sqlite_*' ORDER BY name`
 
 const keyIn = (row: Row, column: string): string | number =>

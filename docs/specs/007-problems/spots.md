@@ -17,7 +17,10 @@ A source map tells which line of the makers that was.
 
 - The source maps of a version, each with the packed file that it belongs to: `PUT`, at
   `/harbour/maps/<version>/<file>`, with the key of the makers.
-- `reflex maps harbour 4.8.1 dist` hands over all that are in a folder.
+- `reflex maps harbour 4.8.1 dist` hands over all that are in a folder and that Reflex does not have yet.
+  Most packed files are the same as in the version before, and a source map is kept once for all versions that have it.
+  So the command first names every packed file with the SHA-256 of its map: `PUT`, at `/harbour/maps/<version>`.
+  Reflex answers with those whose map it lacks.
   A map belongs to the script that names it in its last line, for some packers call it otherwise.
   One that no script names belongs to the script that it is called after.
 - A map may be in sections, as Turbopack writes one for each module.
@@ -51,4 +54,5 @@ A source map tells which line of the makers that was.
 ## How long it is kept
 
 - The maps of a version go 30 days after its last message, as its errors do (default).
+  One that a later version has as well stays with that.
 - A spot of a problem goes 30 days after the last error there, as what it ran on does.

@@ -1,11 +1,14 @@
 import { SourceMap, type Block, type PackedSpot, type Spot } from '@reflex/spots'
-import { Column, type Sql } from './sql.ts'
+import { Column, onlyRow, type Sql } from './sql.ts'
 
 /** How many spots of a problem are told. */
 const MOST = 10
 
 /** Where errors of a problem arose in a version, and how many. */
 export type SpotOfErrors = Spot & { readonly version: string; readonly errors: number }
+
+/** The source map of a packed file, with the digest of what the makers handed over. */
+export type MapOfFile = { readonly digest: string; readonly blocks: readonly Block[] }
 
 type Met = { readonly problem: number; readonly times: number }
 
@@ -16,7 +19,9 @@ export const Spots = {
   in: (sql: Sql) => {
     const lookUp = (version: string, { file, line, column }: PackedSpot): Spot | null => {
       const [row] = sql.run(
-        `SELECT block FROM maps WHERE version = ? AND file = ? AND (line, column) <= (?, ?)
+        `SELECT block FROM blocks
+        WHERE mapped = (SELECT files ->> ('$."' || ?2 || '"') FROM maps WHERE version = ?1)
+          AND (line, column) <= (?3, ?4)
         ORDER BY line DESC, column DESC LIMIT 1`,
         version,
         file,
@@ -37,47 +42,115 @@ export const Spots = {
       return first
     }
 
+    /** Adds these files to those of a version, or puts them in the place of what it had. */
+    const belongTo = (
+      version: string,
+      files: Readonly<Record<string, number>>,
+      now: number,
+    ): void => {
+      sql.run(
+        `INSERT INTO maps (version, files, put) VALUES (?, ?, ?)
+        ON CONFLICT DO UPDATE SET files = json_patch(files, excluded.files), put = excluded.put`,
+        version,
+        JSON.stringify(files),
+        now,
+      )
+    }
+
+    const add = ({ digest, blocks }: MapOfFile): number => {
+      const row = onlyRow(
+        sql.run(
+          `INSERT INTO mapped (digest, blocks) VALUES (?, ?) RETURNING number`,
+          digest,
+          blocks.length,
+        ),
+      )
+      const number = Column.number(row, 'number')
+      for (const block of blocks) {
+        sql.run(
+          `INSERT INTO blocks (mapped, line, column, block) VALUES (?, ?, ?, ?)`,
+          number,
+          block.line,
+          block.column,
+          JSON.stringify(block),
+        )
+      }
+      return number
+    }
+
+    /** Lets go of every source map that no version has any more. */
+    const dropUnused = (): void => {
+      const unused = sql.run(
+        `DELETE FROM mapped WHERE number NOT IN (SELECT value FROM maps, json_each(maps.files))
+        RETURNING number`,
+      )
+      for (const row of unused) {
+        sql.run(`DELETE FROM blocks WHERE mapped = ?`, Column.number(row, 'number'))
+      }
+    }
+
     return {
       /** The first in the makers' own code, or else the first of all, or null when no map tells it. */
       find,
 
       /** The versions of which something is kept. */
       versions: (): readonly string[] =>
-        sql.run(`SELECT DISTINCT version FROM maps`).map((row) => Column.text(row, 'version')),
+        sql.run(`SELECT version FROM maps`).map((row) => Column.text(row, 'version')),
 
       /** Whether something of a version came from this file. */
       isIn: (version: string, file: string): boolean =>
         sql.run(
-          `SELECT 1 FROM maps, json_each(block, '$.files') WHERE version = ? AND value = ? LIMIT 1`,
+          `SELECT 1 FROM maps, json_each(maps.files) AS its
+            JOIN blocks ON mapped = its.value, json_each(block, '$.files') AS source
+          WHERE version = ? AND source.value = ? LIMIT 1`,
           version,
           file,
         ).length > 0,
 
-      hasMapsOf: (version: string): boolean =>
-        sql.run(`SELECT 1 FROM maps WHERE version = ? LIMIT 1`, version).length > 0,
-
-      /** Keeps those of so many versions, and lets go of the ones that were handed over before them. */
-      keepVersions: (most: number): void => {
-        sql.run(
-          `DELETE FROM maps WHERE version IN
-            (SELECT version FROM maps GROUP BY version ORDER BY max(put) DESC LIMIT -1 OFFSET ?)`,
-          most,
+      /**
+       * Notes which packed files a version has, each with the digest of its source map, and gives
+       * those whose map is not kept yet.
+       */
+      announce: (
+        version: string,
+        files: Readonly<Record<string, string>>,
+        now: number,
+      ): readonly string[] => {
+        const known = new Map(
+          sql
+            .run(
+              `SELECT digest, number FROM mapped WHERE digest IN (SELECT value FROM json_each(?))`,
+              JSON.stringify(Object.values(files)),
+            )
+            .map((row) => [Column.text(row, 'digest'), Column.number(row, 'number')]),
         )
+        const its = Object.entries(files).flatMap(([file, digest]) => {
+          const number = known.get(digest)
+          return number === undefined ? [] : [[file, number] as const]
+        })
+        belongTo(version, Object.fromEntries(its), now)
+        return Object.keys(files).filter((file) => !known.has(`${files[file]}`))
       },
 
-      /** Keeps what the makers hand over of a packed file, in the place of what was there. */
-      keep: (version: string, file: string, blocks: readonly Block[], now: number): void => {
-        sql.run(`DELETE FROM maps WHERE version = ? AND file = ?`, version, file)
-        for (const block of blocks) {
-          sql.run(
-            `INSERT INTO maps (version, file, line, column, block, put) VALUES (?, ?, ?, ?, ?, ?)`,
-            version,
-            file,
-            block.line,
-            block.column,
-            JSON.stringify(block),
-            now,
+      /** Keeps the source map of a packed file, in the place of what this version had for it. */
+      keep: (version: string, file: string, { digest, blocks }: MapOfFile, now: number): void => {
+        const [kept] = sql.run(`SELECT number FROM mapped WHERE digest = ?`, digest)
+        const number = kept === undefined ? add({ digest, blocks }) : Column.number(kept, 'number')
+        belongTo(version, { [file]: number }, now)
+      },
+
+      /** Keeps so many blocks, and lets go of the versions that were handed over before all others. */
+      keepBlocks: (most: number): void => {
+        for (;;) {
+          const total = onlyRow(
+            sql.run(`SELECT coalesce(sum(blocks), 0) AS all_of_them FROM mapped`),
           )
+          const [oldest, next] = sql.run(`SELECT version FROM maps ORDER BY put LIMIT 2`)
+          const isAlone = oldest === undefined || next === undefined
+          if (isAlone || Column.number(total, 'all_of_them') <= most) return
+
+          sql.run(`DELETE FROM maps WHERE version = ?`, Column.text(oldest, 'version'))
+          dropUnused()
         }
       },
 
@@ -122,6 +195,7 @@ export const Spots = {
             SELECT 1 FROM versions WHERE name = version AND heard > ?1)`,
           until,
         )
+        dropUnused()
       },
 
       /** The moment of the oldest thing that is to be forgotten one day, or null without any. */

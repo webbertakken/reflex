@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { mona, open, vocabulary } from './try-door.ts'
 
@@ -33,6 +34,41 @@ describe('a source map', () => {
     })
     const [, page] = await ask('/mona/harbour/1', { headers: { authorization } })
     expect(page).toContain('## Where in the code\n\n- src/board.ts:2 in 1.0.4: 1\n')
+  })
+
+  it('is asked for only when no version before had the same', async () => {
+    const digest = createHash('sha256').update(map).digest('hex')
+    const files = JSON.stringify({ 'assets/main.js': digest, 'assets/new.js': 'a'.repeat(64) })
+    const { ask, logged } = await handOver('/mona/harbour/maps/1.0.4/assets/main.js')
+    const put = { method: 'PUT', body: files, headers: { authorization } }
+
+    expect(await ask('/mona/harbour/maps/1.0.5', put)).toEqual([200, '["assets/new.js"]'])
+    expect(logged.at(-1)).toMatchObject({
+      what: 'the source maps of a version were announced',
+      project: 'mona/harbour',
+    })
+  })
+
+  it.each([
+    ['7', 400, 'it has to be an object'],
+    ['{"a word.js":"a"}', 400, 'it has to be a script with the SHA-256 of its source map'],
+    ['{"main.js":"a"}', 400, 'it has to be a script with the SHA-256 of its source map'],
+    ['{}'.padEnd(1024 * 1024 + 1), 413, 'This takes at most 1024 KB.'],
+  ])('is not asked for by what is no list of scripts', async (body, status, why) => {
+    const { answer } = await handOver('/mona/harbour/maps/1.0.4', body)
+
+    expect(answer).toEqual([status, why])
+  })
+
+  it('is asked for in a project that is here, up to what may come in a month', async () => {
+    expect((await handOver('/mona/tram/maps/1.0.4', '{}')).answer).toEqual([
+      404,
+      'There is no such project here.',
+    ])
+    const { ask, accounts } = await handOver('/mona/harbour/maps/1.0.4', '{}')
+    accounts.allow('mona', { messages: 1 })
+    const put = { method: 'PUT', body: '{}', headers: { authorization } }
+    expect((await ask('/mona/harbour/maps/1.0.5', put))[0]).toBe(429)
   })
 
   it('is missed in the log when an error of another version arose', async () => {

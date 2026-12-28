@@ -133,7 +133,7 @@ At home there are no accounts, and nothing on this page counts there.
 | projects in an account | 20                |
 | messages of a project  | 1,000,000 a month |
 | those without a key    | 50,000 a day      |
-| source maps            | of 20 versions    |
+| source maps            | 50,000 blocks     |
 | their blocks           | 1,000,000 a month |
 | a project with them    | 1 GB              |
 | requests with a key    | 600 a minute      |
@@ -149,7 +149,8 @@ At home there are no accounts, and nothing on this page counts there.
   So a million is right to about one in a hundred, and counting costs next to nothing.
 - Whoever comes to four fifths of the messages reads so on the first page, days before the limit is met.
 - Past it a message is refused with 429 and counted as refused, and nothing that is there goes away.
-- The maps of a 21st version take the place of the oldest ones.
+- A source map is cut into blocks of 2,000 places, and most are one or two.
+  When there are too many, the versions that were handed over first lose theirs.
 - A source map that finds no room is refused, and that is said to whoever hands it over.
 - What a key or a session asks is counted by each isolate, for all of them ask one list of accounts.
   Messages are not among it, but for those of which the isolate does not know yet where they go.

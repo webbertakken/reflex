@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { Command, HELP } from './command.ts'
 import { withoutCode } from './source-map.ts'
 
@@ -31,7 +32,29 @@ const BETWEEN_TWO_LOOKS = 15_000
 /** The status while there is no choice yet, or nothing to take. */
 const NOT_YET = 202
 
-type Answer = { readonly status: number; readonly words: string }
+const TOO_MUCH = 429
+
+/** Whoever has to wait for longer has used up a day or a month, and not a minute. */
+const A_MINUTE = 60
+
+class NoMap extends Error {}
+
+/** The names in a list as JSON, or null when it is none. */
+const namesIn = (words: string): ReadonlySet<string> | null => {
+  try {
+    const names: unknown = JSON.parse(words)
+    return Array.isArray(names) ? new Set(names.map(String)) : null
+  } catch {
+    return null
+  }
+}
+
+type Answer = {
+  readonly status: number
+  readonly words: string
+  /** After how many seconds it may be asked again, when it was too much. */
+  readonly again: number | null
+}
 
 /** Runs a command, and gives what the tool ends with: docs/specs/012-command-line/commands.md. */
 export const run = async (args: readonly string[], around: Around): Promise<End> => {
@@ -67,7 +90,11 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     }
     try {
       const answer = await around.ask(new Request(new URL(path, reflex), { ...init, headers }))
-      return { status: answer.status, words: (await answer.text()).trimEnd() }
+      return {
+        status: answer.status,
+        words: (await answer.text()).trimEnd(),
+        again: answer.status === TOO_MUCH ? Number(answer.headers.get('retry-after')) : null,
+      }
     } catch {
       return null
     }
@@ -94,29 +121,59 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     }
   }
 
+  /** Puts something there, and waits for the next minute when this one is used up. */
+  const put = async (path: string, body: string): Promise<Answer | null> => {
+    const answer = await ask(path, { method: 'PUT', body })
+    if (answer === null || answer.again === null || answer.again > A_MINUTE) return answer
+
+    await wait(answer.again * 1000)
+    return put(path, body)
+  }
+
+  /** The source maps in a folder without the code. One that is none is an error. */
+  async function* slimMapsIn(folder: string) {
+    for await (const { file, text } of around.mapsIn(folder)) {
+      const slim = withoutCode(text)
+      if (slim === null) throw new NoMap(`${file}.map in ${folder} is no source map.`)
+      yield { file, slim }
+    }
+  }
+
+  /** Says which packed files there are, and hands over the maps of those that no version had before. */
   const handOver = async ({ below, folder }: { below: string; folder: string }): Promise<End> => {
-    let count = 0
+    const digests: Record<string, string> = {}
     try {
-      for await (const { file, text } of around.mapsIn(folder)) {
-        const body = withoutCode(text)
-        if (body === null) {
-          complain(`${file}.map in ${folder} is no source map.`)
-          return 1
-        }
-        const answer = await ask(`${below}${file}`, { method: 'PUT', body })
-        if (answer === null || answer.status >= 300) return endWith(answer)
-        count += 1
+      for await (const { file, slim } of slimMapsIn(folder))
+        digests[file] = createHash('sha256').update(slim).digest('hex')
+      const all = Object.keys(digests).length
+      if (all === 0) {
+        complain(`There is no source map in ${folder}: nothing that ends in .js.map.`)
+        return 1
       }
+
+      const said = await put(below, JSON.stringify(digests))
+      if (said === null || said.status >= 300) return endWith(said)
+      const wanted = namesIn(said.words)
+      if (wanted === null) {
+        complain(`${reflex.origin} did not say which source maps it lacks.`)
+        return 1
+      }
+
+      for await (const { file, slim } of slimMapsIn(folder)) {
+        if (!wanted.has(file)) continue
+        const answer = await put(`${below}/${file}`, slim)
+        if (answer === null || answer.status >= 300) return endWith(answer)
+      }
+      const more = wanted.size === 1 ? 'one source map' : `${wanted.size} source maps`
+      const others = all - wanted.size
+      say(`Reflex has ${more} more.${others === 0 ? '' : ` It had the other ${others} already.`}`)
+      return 0
     } catch (error) {
-      complain(`${folder} cannot be read: ${String(error)}`)
+      complain(
+        error instanceof NoMap ? error.message : `${folder} cannot be read: ${String(error)}`,
+      )
       return 1
     }
-    if (count === 0) {
-      complain(`There is no source map in ${folder}: nothing that ends in .js.map.`)
-      return 1
-    }
-    say(`Reflex has ${count === 1 ? 'one source map' : `${count} source maps`} more.`)
-    return 0
   }
 
   const teach = async ({ to, file }: { to: string; file: string }): Promise<End> => {

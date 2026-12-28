@@ -34,6 +34,9 @@ const words = (moment: string, tells: string[], by = 'person') => ({
   visitor: { day: moment.slice(0, 10), tells },
 })
 
+const vocabularyWith = (more: object) =>
+  JSON.stringify({ users: 'repositories', events: { page: { open: ['a'] } }, ...more })
+
 /** The ledger of a project, once it published its vocabulary. */
 const keptIn = (sql: Sql, all: object = vocabulary, began = at('2026-01-01T00:00')) => {
   const ledger = Ledger.open(sql, { atHome: false })
@@ -73,14 +76,65 @@ describe('a ledger', () => {
     expect(ledger.kept()?.vocabulary).toEqual(vocabulary)
   })
 
-  it('takes the words of its newest vocabulary only, and loses no count by it', () => {
+  it('goes on taking a word for 30 days after it left the vocabulary, for a version that has it', () => {
+    const sql = memory()
+    const ledger = Ledger.open(sql, { atHome: false })
+    const took = (day: string) => {
+      const { kept } = Ledger.open(sql, { atHome: false })
+      const taken = kept()?.take(JSON.stringify(older), at(`${day}T12:00`))
+      kept()?.sweep(at(`${day}T12:00`))
+      return taken !== undefined && 'counted' in taken
+    }
+    const [event, step, platform, said, way] = [
+      ['ferry', 'sail'],
+      '/deck',
+      'bosun',
+      'it sank',
+      'pier',
+    ]
+    const older = {
+      place: 'machine',
+      version: '1.0.0',
+      by: 'person',
+      events: [event, ['page', 'open', 'b']],
+      errors: [{ step, words: said, on: { [platform]: null } }],
+      repository: { number: 7, way },
+    }
+    const all = {
+      events: { ferry: { sail: [] }, page: { open: ['a', 'b'] } },
+      steps: [step],
+      platforms: [platform],
+      sentences: [{ words: said, owner: 'user' }],
+      ways: { [way]: 10 },
+    }
+    ledger.publish(vocabularyWith(all), at('2026-11-01T00:00'))
+    ledger.publish(vocabularyWith({}), at('2026-11-02T00:00'))
+
+    expect(took('2026-11-30')).toBe(true)
+    expect(Ledger.open(sql, { atHome: false }).kept()?.problem(1)?.sentence).toEqual({
+      words: said,
+      owner: 'user',
+    })
+    expect(took('2026-12-02')).toBe(true)
+    expect(took('2026-12-03')).toBe(false)
+
+    ledger.publish(vocabularyWith(all), at('2026-12-04T00:00'))
+    ledger.publish(vocabularyWith({}), at('2026-12-05T00:00'))
+    ledger.publish(vocabularyWith(all), at('2026-12-06T00:00'))
+    expect(sql.run('SELECT * FROM former_words')).toEqual([])
+    expect(took('2027-03-01')).toBe(true)
+  })
+
+  it('takes no word that left longer ago, and loses no count by it', () => {
     const sql = memory()
     const message = { ...visit, runs: 1, events: [['page', 'close']] }
     keptIn(sql).tell(message, '2026-12-26T10:00')
     const ledger = Ledger.open(sql, { atHome: false })
     ledger.publish(JSON.stringify({ users: 'visitors' }), at('2026-12-26T11:00'))
+    ledger.kept()?.sweep(at('2027-01-25T11:00'))
+    const [reopened, then] = [Ledger.open(sql, { atHome: false }), at('2027-01-25T12:00')]
 
-    expect(ledger.kept()?.take(JSON.stringify(message), at('2026-12-26T12:00'))).toEqual({
+    expect(reopened.kept()?.take(JSON.stringify(message), then)).toEqual({
       refused: 'events.0 has to be an event of the vocabulary',
     })
     expect(ledger.kept()?.runs('browser', always).person).toBe(1)

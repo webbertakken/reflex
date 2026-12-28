@@ -43,8 +43,10 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
       const pieces = ledger.kept()?.asJson()
       return pieces === undefined ? null : streamOf(pieces, note)
     },
-    keepMap: async (version, file, blocks, most) =>
-      ledger.kept()?.keepMap(version, file, blocks, now, most) ?? null,
+    announceMaps: async (version, packed, most) =>
+      ledger.kept()?.announceMaps(version, packed, now, most) ?? null,
+    keepMap: async (version, file, map, most) =>
+      ledger.kept()?.keepMap(version, file, map, now, most) ?? null,
     logs: async (asked) => ledger.kept()?.logs(asked) ?? null,
     news: async (since) => ledger.kept()?.news(since, now, 4) ?? null,
     fact: async (fact) => ledger.kept()?.fact(fact, now) ?? null,
