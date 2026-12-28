@@ -4,6 +4,7 @@ export {
   type LogLine,
   type Place,
   type ReadMessage,
+  type TimedEvent,
   type ToldError,
   type ToldRepository,
   type ToldVisit,

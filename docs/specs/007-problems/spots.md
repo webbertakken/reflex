@@ -1,7 +1,7 @@
 # Spots
 
-Where in the makers' own code an error of a browser arose.
-A page runs packed code, so it can only name a line of the packed file.
+Where in the makers' own code an error of a browser arose, or of a server that is packed as a page is.
+Packed code can only name a line of the packed file.
 A source map tells which line of the makers that was.
 
 ## What a page tells
@@ -41,7 +41,7 @@ A source map tells which line of the makers that was.
   So no text of a stranger is kept or shown, and a map that is missing loses no error.
 - The log of Reflex says of which version a map was missing, never of which file.
 - An error is known by its step and its words, and where it arose stands beside that (default).
-  Only [an unknown one](problems.md#unknown-errors-of-a-browser) is told apart by the file.
+  Only [an unknown one](problems.md#unknown-errors-in-packed-code) is told apart by the file.
 
 ## Where it is read
 

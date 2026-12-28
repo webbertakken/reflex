@@ -89,6 +89,19 @@ describe('one problem', () => {
     expect(ledger.problem(1)?.errors).toBe(3)
   })
 
+  it('has as many errors as a server says that came', () => {
+    const ledger = open()
+    const on = { ubuntu: '26.04' }
+    ledger.tell(
+      { place: 'server', runs: 300, errors: [{ ...gone, on, times: 40 }] },
+      '2026-12-26T10:00',
+    )
+    ledger.tell({ place: 'server', errors: [{ ...gone, on }] }, '2026-12-26T10:01')
+
+    expect(ledger.problem(1)?.errors).toBe(41)
+    expect(ledger.problem(1)?.ranOn).toEqual([{ platform: 'ubuntu', version: '26.04', errors: 41 }])
+  })
+
   it('is never made by a test, which breaks things on purpose', () => {
     const ledger = open()
     ledger.tell({ by: 'test', runs: 1, errors: [gone] }, '2026-12-26T10:00')

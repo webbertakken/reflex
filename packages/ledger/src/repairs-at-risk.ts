@@ -1,11 +1,17 @@
+import type { Place } from '@reflex/messages'
 import { Version } from '@reflex/problems'
 import { SourceMap } from '@reflex/spots'
 import { Spots } from './spots.ts'
 import { Column, type Sql } from './sql.ts'
 import { Versions } from './versions.ts'
 
-/** An unknown error of a browser in a file that has no problem yet. */
-type NewHere = { readonly step: string; readonly file: string; readonly version: string }
+/** An unknown error in a file that has no problem yet. */
+type NewHere = {
+  readonly place: Place
+  readonly step: string
+  readonly file: string
+  readonly version: string
+}
 
 type Repaired = { readonly number: number; readonly file: string; readonly repairedIn: string }
 
@@ -20,15 +26,16 @@ export const RepairsAtRisk = {
     const [spots, versions] = [Spots.in(sql), Versions.in(sql)]
 
     /** The unknown errors of a step whose repair holds until now, the one repaired last first. */
-    const holding = (step: string): readonly Repaired[] =>
+    const holding = (place: Place, step: string): readonly Repaired[] =>
       sql
         .run(
           `SELECT number, file, task ->> 'version' AS repaired_in
           FROM problems JOIN tasks ON tasks.id = (SELECT max(id) FROM tasks
             WHERE tasks.problem = number AND task ->> 'state' <> 'taken back')
-          WHERE place = 'browser' AND step = ? AND words = '' AND only_counted IS NULL
+          WHERE place = ? AND step = ? AND words = '' AND only_counted IS NULL
             AND failed IS NULL AND task ->> 'state' = 'repaired'
           ORDER BY tasks.id DESC`,
+          place,
           step,
         )
         .map((row) => ({
@@ -49,24 +56,24 @@ export const RepairsAtRisk = {
     return {
       /** The problem whose repair this error speaks against, or null when there is none. */
       by: (
-        { step, file, version }: NewHere,
+        { place, step, file, version }: NewHere,
         except: ReadonlySet<number>,
         now: number,
       ): number | null => {
-        const spoke = versions.heard('browser', version) ?? { name: version, cameOut: now }
+        const spoke = versions.heard(place, version) ?? { name: version, cameOut: now }
 
         /** Whether the file may be the old one under a new name, as far as source maps can tell. */
         const isNewNameOf = (old: string, repair: Version): boolean => {
           if (spots.isIn(version, old)) return false
           const before = spots.versions().filter((name) => {
-            const other = versions.heard('browser', name)
+            const other = versions.heard(place, name)
             return other !== null && !Version.holds(other, repair)
           })
           return before.length > 0 && !before.some((name) => spots.isIn(name, file))
         }
 
-        const against = holding(step).filter(({ number, file: old, repairedIn }) => {
-          const repair = versions.find('browser', repairedIn)
+        const against = holding(place, step).filter(({ number, file: old, repairedIn }) => {
+          const repair = versions.find(place, repairedIn)
           if (except.has(number) || !Version.holds(spoke, repair)) return false
           return old === '' ? isOfAnyFile(number) : isNewNameOf(old, repair)
         })
