@@ -31,13 +31,15 @@
 ## One problem
 
 - Errors of a project that say the same in the same step, in the same place, are one problem (default).
-- An unknown error of a browser says nothing, so there the file of the makers in which it arose tells it apart:
-  [unknown errors](#unknown-errors-of-a-browser).
+- An unknown error says nothing, so where the code is packed the file of the makers in which it arose tells it apart:
+  [unknown errors](#unknown-errors-in-packed-code).
 - The pages of a site on which they came stand beside that, and split no problem (default).
   One page points at that page, and many point at what they share.
 - A page goes 30 days after the last error there, as what an error ran on does.
 
-## Unknown errors of a browser
+## Unknown errors in packed code
+
+This goes for a browser, and for a server that tells where in its code an error arose.
 
 - Those that arose in the same file of the makers, in the same step, are one problem.
 - The file is that of the [spot](spots.md) that Reflex keeps, when that is in the makers' own code.

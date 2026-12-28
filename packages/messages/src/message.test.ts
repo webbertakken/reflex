@@ -1,4 +1,4 @@
-import { Day } from '@reflex/counting'
+import { Day, ProjectEvent } from '@reflex/counting'
 import { describe, expect, it } from 'vitest'
 import { Message } from './message.ts'
 import type { Vocabulary } from './vocabulary.ts'
@@ -75,7 +75,7 @@ describe('a message', () => {
       refused: 'errors.0.at has to be at most 10',
     })
     expect(read({ ...run, errors: [{ step: '/timetable', at }] })).toEqual({
-      refused: 'errors.0.at is told by a browser only',
+      refused: 'errors.0.at is told by a browser or a server only',
     })
   })
 
@@ -115,6 +115,46 @@ describe('a message', () => {
     })
     expect(from({ place: 'server', ...on('/') })).toEqual({
       refused: 'errors.0.page is told by a browser only',
+    })
+  })
+
+  it('of a server tells how often the same thing happened, and where in its code', () => {
+    const [event] = ProjectEvent.all(vocabulary.events)
+    const error = { step: '/timetable', at: ['index.js:48213:17'], times: 1000 }
+    const reading = read({ ...server, events: [event, { event, times: 12 }], errors: [error] })
+
+    expect(reading).toMatchObject({
+      read: {
+        events: [event, { event, times: 12 }],
+        errors: [{ at: [{ file: 'index.js', line: 48_213, column: 17 }], times: 1000 }],
+      },
+    })
+  })
+
+  it.each([
+    [{ ...server, errors: [{ step: '/timetable', times: 0 }] }, 'errors.0.times'],
+    [{ ...server, errors: [{ step: '/timetable', times: 10_001 }] }, 'errors.0.times'],
+    [
+      { ...server, events: [{ event: ['page', 'open', 'timetable'], times: 1.5 }] },
+      'events.0.times',
+    ],
+  ])('is refused when it says %j', (sent, field) => {
+    expect(read(sent)).toEqual({ refused: `${field} has to be a whole number from 1 to 10,000` })
+  })
+
+  it('of anybody else tells each thing by itself', () => {
+    const event = ['page', 'open', 'timetable']
+    const told = { errors: [{ step: '/timetable', times: 2 }] }
+    for (const one of [run, visit]) {
+      expect(read({ ...one, ...told })).toEqual({
+        refused: 'errors.0.times is told by a server only',
+      })
+      expect(read({ ...one, events: [{ event, times: 2 }] })).toEqual({
+        refused: 'events.0 has to be an event of the vocabulary',
+      })
+    }
+    expect(read({ ...server, events: [{ event: ['page', 'shut'], times: 2 }] })).toEqual({
+      refused: 'events.0.event has to be an event of the vocabulary',
     })
   })
 

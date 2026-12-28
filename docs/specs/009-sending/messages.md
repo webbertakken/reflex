@@ -13,7 +13,7 @@ What a project tells Reflex, what Reflex refuses, and what is left of a message 
 | `version`    | which version of it speaks               | a number like 1.0.4, or a commit                                        |
 | `by`         | who caused it                            | `person`, `pipeline`, `agent` or `test`                                 |
 | `runs`       | how many runs began with it              | 0 or 1; a server tells how many requests it answered, up to 10,000      |
-| `events`     | what happened                            | events, each in its two or three words                                  |
+| `events`     | what happened                            | events, each in its two or three words; a server's may have `times`     |
 | `errors`     | what went wrong                          | for each its `step`, its known `words`, and what it ran `on`            |
 | `visitor`    | whether this visitor came before         | the `day` it is about, and the words that it `tells`; from a browser    |
 | `repository` | which shared number a repository has     | its `number`, its `way` in, and numbers of `folders`; from a machine    |
@@ -36,8 +36,12 @@ A visit to a site that ran into an error:
 - An error without `words` is unknown.
 - What an error ran `on` is a system, a browser or a tool, each with its version, or `null` where that is not known.
 - An error of a browser tells on which `page` of the vocabulary it happened, when that is listed.
-- An error of a browser tells `at` which [spots](../007-problems/spots.md) in the site's packed code it arose.
-- An unknown one tells `earlier` the spots of each unknown error that the same visit told in that step before.
+- An error of a browser or a server tells `at` which [spots](../007-problems/spots.md) in its packed code it arose.
+- A server gathers what is the same and says how many `times` it came, up to 10,000: beside an error,
+  and for an event as `{ "event": ["round", "end"], "times": 40 }`.
+  It costs as one thing, for it is one.
+  Nobody else may say so, for a stranger could then count as thousands.
+- An unknown one of a browser tells `earlier` the spots of each unknown error that the same visit told in that step before.
 - A message of a tool tells a whole run, once it ended; a site tells its visit as it goes (default).
 
 ## The vocabulary

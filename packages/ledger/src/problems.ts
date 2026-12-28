@@ -133,11 +133,16 @@ export const Problems = {
           'first',
         ),
 
-      /** Adds an error to the total of its problem in a version, to what that ran on and to its page. */
-      add: ({ problem, on, page }: MetError, version: string, began: number, now: number): void => {
+      /** Adds an error, as often as it came, to the total of its problem in a version, to what that ran on and to its page. */
+      add: (
+        { problem, on, times, page }: MetError,
+        version: string,
+        began: number,
+        now: number,
+      ): void => {
         sql.run(
           `INSERT INTO errors (problem, version, began, came)
-          SELECT ?1, ?2, max(?3, coalesce(max(began), 0)), coalesce(max(came), 0) + 1
+          SELECT ?1, ?2, max(?3, coalesce(max(began), 0)), coalesce(max(came), 0) + ?4
           FROM (SELECT * FROM errors WHERE problem = ?1 AND version = ?2
             ORDER BY began DESC LIMIT 1)
           WHERE true
@@ -145,14 +150,16 @@ export const Problems = {
           problem,
           version,
           began,
+          times,
         )
         for (const [platform, itsVersion] of Object.entries(on)) {
           sql.run(
-            `INSERT INTO ran_on (problem, platform, version, came, last) VALUES (?, ?, ?, 1, ?)
-            ON CONFLICT DO UPDATE SET came = came + 1, last = excluded.last`,
+            `INSERT INTO ran_on (problem, platform, version, came, last) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT DO UPDATE SET came = came + excluded.came, last = excluded.last`,
             problem,
             platform,
             itsVersion ?? NOTHING,
+            times,
             now,
           )
         }

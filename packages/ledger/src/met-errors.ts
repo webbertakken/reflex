@@ -14,6 +14,7 @@ export type MetError = {
   readonly isNew: boolean
   readonly sentence: KnownSentence | null
   readonly on: ToldError['on']
+  readonly times: number
   readonly page: string | null
   /** Where it arose, or null when it does not say so or no source map tells it. */
   readonly spot: Spot | null
@@ -106,7 +107,7 @@ export const MetErrors = {
         /** The problem of another file, or of none, whose repair this error speaks against. */
         const spokenAgainst = ({ step, file }: Known): number | null => {
           if (file === NOTHING) return null
-          const number = atRisk.by({ step, file, version }, cameBack, now)
+          const number = atRisk.by({ place, step, file, version }, cameBack, now)
           if (number !== null) cameBack.add(number)
           return number
         }
@@ -118,6 +119,7 @@ export const MetErrors = {
             isNew: known === null,
             sentence: sentenceOf(one.words),
             on: one.error.on,
+            times: one.error.times ?? 1,
             page: one.error.page ?? null,
             spot: one.spot,
             isUnmapped: one.spot === null && (one.error.at ?? []).length > 0,

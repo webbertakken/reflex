@@ -8,7 +8,7 @@ import type { Vocabulary } from './vocabulary.ts'
 const MOST = 100
 const MOST_SPOTS = 10
 const MOST_EARLIER = 4
-const MOST_RUNS_OF_A_SERVER = 10_000
+const MOST_OF_A_SERVER = 10_000
 const MOST_LINES = 1000
 const LONGEST_LINE = 16_000
 
@@ -33,11 +33,16 @@ export type ToldError = {
   readonly on: { readonly [platform: string]: string | null }
   /** The page of a site that it happened on, as the vocabulary has it. */
   readonly page?: string
-  /** Where in the packed code of a site it arose, the last call first. */
+  /** How often it came, when a server says so; else once. */
+  readonly times?: number
+  /** Where in the packed code of a site or a server it arose, the last call first. */
   readonly at?: readonly PackedSpot[]
   /** The same of each unknown error that this visit told in this step before. */
   readonly earlier?: readonly (readonly PackedSpot[])[]
 }
+
+/** An event of a server that came so many times. */
+export type TimedEvent = { readonly event: ProjectEvent; readonly times: number }
 
 export type ToldRepository = {
   readonly number: SharedNumber
@@ -60,7 +65,7 @@ export type Message = {
   readonly by: Cause
   /** How many runs began with it. */
   readonly runs: number
-  readonly events: readonly ProjectEvent[]
+  readonly events: readonly (ProjectEvent | TimedEvent)[]
   readonly errors: readonly ToldError[]
   readonly logs: readonly LogLine[]
 } & (
@@ -118,6 +123,8 @@ const spots = listOf(
   MOST_SPOTS,
 )
 
+const times = wholeNumber(1, MOST_OF_A_SERVER, 'has to be a whole number from 1 to 10,000')
+
 /** What an error tells only when a browser met it. */
 const ofBrowser = ({ events }: Vocabulary) => ({
   page: v.exactOptional(
@@ -125,9 +132,23 @@ const ofBrowser = ({ events }: Vocabulary) => ({
   ),
   at: v.exactOptional(spots),
   earlier: v.exactOptional(listOf(spots, MOST_EARLIER)),
+  times: onlyFrom('server'),
 })
 
-const notHere = v.exactOptional(v.never('is told by a browser only'))
+/** The same for one that a server met. */
+const ofServer = {
+  page: onlyFrom('browser'),
+  at: v.exactOptional(spots),
+  earlier: onlyFrom('browser'),
+  times: v.exactOptional(times),
+}
+
+const ofMachine = {
+  page: onlyFrom('browser'),
+  at: v.exactOptional(v.never('is told by a browser or a server only')),
+  earlier: onlyFrom('browser'),
+  times: onlyFrom('server'),
+}
 
 const errorIn = <More extends v.ObjectEntries>(
   { steps, platforms, sentences }: Vocabulary,
@@ -150,21 +171,19 @@ const errorIn = <More extends v.ObjectEntries>(
 }
 
 const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
-  const isEvent = ProjectEvent.among(vocabulary.events)
+  const event = v.custom<ProjectEvent>(
+    ProjectEvent.among(vocabulary.events),
+    'has to be an event of the vocabulary',
+  )
+  const timedEvent = v.lazy((sent) => (Array.isArray(sent) ? event : fields({ event, times })))
   const fromAnywhere = {
     version: versionName('has to be a number like 1.0.4, or a commit'),
     by: v.picklist(
       ['person', 'pipeline', 'agent', 'test'],
       'has to be person, pipeline, agent or test',
     ),
-    events: v.optional(
-      listOf(v.custom<ProjectEvent>(isEvent, 'has to be an event of the vocabulary'), MOST),
-      [],
-    ),
-    errors: v.optional(
-      listOf(errorIn(vocabulary, { page: notHere, at: notHere, earlier: notHere }), MOST),
-      [],
-    ),
+    events: v.optional(listOf(event, MOST), []),
+    errors: v.optional(listOf(errorIn(vocabulary, ofMachine), MOST), []),
     logs: v.optional(atHome ? listOf(logLine, MOST_LINES) : noLines, []),
   }
   const repository = fields({
@@ -194,8 +213,10 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
       fields({
         place: v.literal('server'),
         ...fromAnywhere,
+        events: v.optional(listOf(timedEvent, MOST), []),
+        errors: v.optional(listOf(errorIn(vocabulary, ofServer), MOST), []),
         runs: v.optional(
-          wholeNumber(0, MOST_RUNS_OF_A_SERVER, 'has to be a whole number from 0 to 10,000'),
+          wholeNumber(0, MOST_OF_A_SERVER, 'has to be a whole number from 0 to 10,000'),
           0,
         ),
         repository: onlyFrom('machine'),
@@ -222,7 +243,7 @@ const wrongMoment = (message: Message, now: Date): string | null => {
 
 /** The fields of a message, which are all that a refusal names: any other name is a stranger's. */
 const OURS: ReadonlySet<unknown> = new Set(
-  `place version by runs events errors step words on page at earlier repository number way folders
+  `place version by runs events errors event times step words on page at earlier repository number way folders
   visitor day tells logs at level from line`.split(/\s+/),
 )
 

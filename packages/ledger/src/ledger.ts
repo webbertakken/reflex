@@ -96,7 +96,8 @@ const keptOf = (
     runs.add(told, stretch, now)
     const isOnQueue = errors.map((error) => {
       problems.add(error, told.version, stretch, now)
-      if (error.spot !== null) spots.add(error.problem, told.version, error.spot, now)
+      const { spot } = error
+      if (spot !== null) spots.add({ ...error, spot }, told.version, now)
       const wentByItself = repairs.letGo(error, now)
       repairs.notice(error, told, now)
       return wentByItself

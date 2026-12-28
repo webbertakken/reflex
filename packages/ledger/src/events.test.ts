@@ -108,6 +108,15 @@ describe('what happened in a project', () => {
     })
   })
 
+  it('came as often as a server says', () => {
+    const ledger = open('2026-11-01T00:00')
+    const place = { place: 'server', by: 'person' }
+    ledger.tell('2026-11-10T10:00', { ...place, events: [words, { event: words, times: 500 }] })
+    ledger.tell('2026-11-11T10:00', { ...place, events: [{ event: words, times: 20 }] })
+
+    expect(ledger.fact('2026-11/happened/build/end/badly', '2026-12-01T00:00')?.value).toBe(521)
+  })
+
   it('is no fact before its time is over, nor when it is on no list', () => {
     const ledger = open('2026-11-01T00:00')
     ledger.tell('2026-11-10T10:00', { events: [['a / b', 'c.d']] })

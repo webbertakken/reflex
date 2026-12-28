@@ -41,8 +41,13 @@ const open = (sql = memory()) => {
     `main.js:${(packed.get(version) ?? []).indexOf(file) + 1 || 900}:7`,
   ]
 
-  const visit = (version: string, errors: readonly object[] = [], runs = 1): void => {
-    const message = { place: 'browser', version, by: 'person', runs, errors }
+  const visit = (
+    version: string,
+    errors: readonly object[] = [],
+    runs = 1,
+    place = 'browser',
+  ): void => {
+    const message = { place, version, by: 'person', runs, errors }
     const outcome = kept.take(JSON.stringify(message), later())
     if ('refused' in outcome) throw new Error(outcome.refused)
   }
@@ -166,6 +171,24 @@ describe('an unknown error of a browser', () => {
     visit('1.0.0', [{ step: '/', at: ['main.js:3:7'], earlier: [[], ['main.js:2:7']] }], 0)
 
     expect(problems()).toEqual([['/', null, 1, 'new']])
+  })
+
+  it('is told apart in the packed code of a server as well, each as often as it came', () => {
+    const { packs, visit, at, problems, repairs } = open()
+    const breaks = (version: string, file: string, times?: number) =>
+      visit(version, [{ step: '/', at: at(version, file), times }], 1, 'server')
+    packs('1.0.0', 'src/room.ts', 'src/lobby.ts')
+    breaks('1.0.0', 'src/room.ts', 40)
+    breaks('1.0.0', 'src/lobby.ts')
+    expect(problems()).toEqual([
+      ['/', 'src/room.ts', 40, 'new'],
+      ['/', 'src/lobby.ts', 1, 'new'],
+    ])
+
+    repairs(1, '1.0.1')
+    packs('1.0.1', 'src/hall.ts', 'src/lobby.ts')
+    breaks('1.0.1', 'src/hall.ts')
+    expect(problems()[0]).toEqual(['/', 'src/hall.ts', 41, 'back'])
   })
 
   it('can be found by its file', () => {

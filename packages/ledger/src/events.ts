@@ -1,5 +1,5 @@
 import { Period, ProjectEvent, type Day, type EventList, type OfVisit } from '@reflex/counting'
-import type { Cause } from '@reflex/messages'
+import type { Cause, Message } from '@reflex/messages'
 import { byCause, countsIn, type ByCause } from './runs.ts'
 import type { Sql } from './sql.ts'
 import { hasAll } from './words.ts'
@@ -114,20 +114,21 @@ export const Events = {
       },
 
       /** Adds events to the counts of a day: one row for each that differs, however many came. */
-      add: (events: readonly ProjectEvent[], cause: Cause, day: Day): void => {
+      add: (events: Message['events'], cause: Cause, day: Day): void => {
         if (events.length === 0) return
 
         sql.run(
           `INSERT INTO events (day, category, action, type, person, pipeline, agent, test)
-          SELECT ?1, value ->> 0, value ->> 1, coalesce(value ->> 2, ''),
-            count(*) * ?3, count(*) * ?4, count(*) * ?5, count(*) * ?6
+          SELECT ?1, value ->> '$.event[0]', value ->> '$.event[1]', coalesce(value ->> '$.event[2]', ''),
+            sum(value ->> 'times') * ?3, sum(value ->> 'times') * ?4,
+            sum(value ->> 'times') * ?5, sum(value ->> 'times') * ?6
           FROM json_each(?2)
           GROUP BY 2, 3, 4
           ON CONFLICT DO UPDATE SET person = person + excluded.person,
             pipeline = pipeline + excluded.pipeline, agent = agent + excluded.agent,
             test = test + excluded.test`,
           day,
-          JSON.stringify(events),
+          JSON.stringify(events.map((one) => ('times' in one ? one : { event: one, times: 1 }))),
           ...byCause(cause, 1),
         )
       },
