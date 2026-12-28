@@ -21,6 +21,8 @@ How a new version of [`@webbertakken/reflex`](../specs/009-sending/package.md) c
 ## Gotchas
 
 - A version is for good: npm takes no other content for the same number, and no number a second time.
+- npm looks for malware before it hands a new version out, which took five minutes for 0.1.0 and can take longer.
+  Until then the version answers with 404, though `npm dist-tag ls` names it already.
 - npm trusts one file of one repository, by its name.
   Another name for `publish.yml` needs another trust first, and that has to publish within two days or it lapses.
 - A repository that refuses young versions, as `npmMinimalAgeGate` of Yarn does, sees it days later.
