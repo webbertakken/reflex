@@ -9,7 +9,8 @@ A source map tells which line of the makers that was.
 - Each error has up to ten spots, those that were called last first (default).
   A spot is a packed file with a line and a column, such as `assets/main-BX3k.js:1:20480`.
 - They are read from the stack that the browser itself writes, of which nothing else is sent.
-- Only a script of the site's own host is named, by its path alone: without the host, and without what follows a `?`.
+- Only a script of the site itself is named, by its path alone: without the host, and without what follows a `?`.
+  Where its scripts lie on another host, or in a folder of their own, that path begins after there.
   The page itself is never named, for its address may hold a word of a user.
 
 ## What the makers hand over

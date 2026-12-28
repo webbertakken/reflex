@@ -37,9 +37,9 @@ const open = <const Words extends SiteVocabulary>(
       },
     },
     isFromOutside: true,
-    isSteered: false,
+    by: () => 'person',
     userAgent: SAFARI,
-    origin: 'https://tram.example',
+    folders: ['https://files.example/', 'https://tram.example/'],
     path: () => at.path,
     after: (milliseconds, then) => {
       expect(milliseconds).toBe(1000)
@@ -93,6 +93,19 @@ const thrownAt = (line: number) =>
 
 const spot = (line: number) => [`main.js:${line}:1`]
 
+describe('who did it', () => {
+  it('is asked as each message is sent, for that may turn out in the middle of a visit', () => {
+    const who: { by: 'person' | 'test' } = { by: 'person' }
+    const { event, wait, sent } = open(onlyVisits, { by: () => who.by })
+    wait()
+    event('ticket', 'buy')
+    who.by = 'test'
+    wait()
+
+    expect(sent).toMatchObject([{ by: 'person' }, { by: 'test' }])
+  })
+})
+
 describe('a visit', () => {
   it('is told a second after the page opened, with what happened in it', () => {
     const { event, wait, sent } = open(vocabulary)
@@ -141,7 +154,7 @@ describe('a visit', () => {
   })
 
   it('that a program makes is told as a test', () => {
-    const { wait, sent } = open(vocabulary, { isSteered: true })
+    const { wait, sent } = open(vocabulary, { by: () => 'test' })
     wait()
 
     expect(sent).toEqual([{ ...visitor, by: 'test' }])

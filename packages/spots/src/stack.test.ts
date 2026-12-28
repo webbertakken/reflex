@@ -5,7 +5,7 @@ import { Stack } from './stack.ts'
 const tram = 'https://tram.example'
 
 const spotsIn = (stack: string, words = "Error: can't load holiday.png") =>
-  Stack.spotsIn(stack, words, tram)
+  Stack.spotsIn(stack, words, [`${tram}/`])
 
 describe('the spots in a stack', () => {
   it('are read as Chrome writes them', () => {
@@ -35,6 +35,21 @@ async*n@${tram}/assets/ticket.js:12:7
       'assets/main-BX3k.js:1:20480',
       'assets/ticket.js:12:7',
       'main.js:2:9',
+    ])
+  })
+
+  it('begin after the address below which the scripts lie, wherever that is', () => {
+    const folders = ['https://files.example/tram/', `${tram}/x/files/`, `${tram}/`]
+    const stack = `Error
+    at t (https://files.example/tram/assets/main.js:1:20480)
+    at t (https://files.example/ferry/main.js:1:2)
+    at t (${tram}/x/files/assets/main.js:3:4)
+    at t (${tram}/assets/own.js:5:6)`
+
+    expect(Stack.spotsIn(stack, 'Error', folders)).toEqual([
+      'assets/main.js:1:20480',
+      'assets/main.js:3:4',
+      'assets/own.js:5:6',
     ])
   })
 

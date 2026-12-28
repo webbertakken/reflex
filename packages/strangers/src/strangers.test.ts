@@ -21,6 +21,14 @@ describe('a stranger', () => {
     expect(waitOf('192.0.2.1')).toBe(0)
   })
 
+  it('may send more where that is said, and is counted all the same', () => {
+    const { waitOf } = afterAllOf('192.0.2.1')
+
+    expect(waitOf('192.0.2.1', 62)).toBe(0)
+    expect(waitOf('192.0.2.1', 62)).toBe(0)
+    expect(waitOf('192.0.2.1', 62)).toBe(60)
+  })
+
   it.each([
     ['192.0.2.1', '::ffff:192.0.2.1'],
     ['2001:db8:1:2:3:4:5:6', '2001:db8:1:2::7'],

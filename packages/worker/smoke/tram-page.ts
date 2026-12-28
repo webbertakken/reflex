@@ -27,6 +27,7 @@ const breakWith = (words: string): void => {
 
 /** What each page of it runs. */
 export const start = (users: SiteVocabulary['users']): void => {
-  const tram = tellReflex({ vocabulary: { ...vocabulary, users }, version: '4.8.1' })
+  const scripts = new URL('.', import.meta.url).href
+  const tram = tellReflex({ vocabulary: { ...vocabulary, users }, version: '4.8.1', scripts })
   Object.assign(window, { tram, breakWith, breakOnTheMap })
 }

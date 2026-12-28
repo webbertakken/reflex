@@ -21,16 +21,19 @@ const OF_AN_EXTENSION = /-extension:\/\//
 /** What a tab remembers until it closes. */
 export type Tab = { readonly read: () => string | null; readonly write: (text: string) => void }
 
+export type By = 'person' | 'test'
+
 /** All that is outside of the teller. */
 export type InPage = {
   /** Null when the browser may not remember anything. */
   readonly tab: Tab | null
   /** Whether somebody came to this page from elsewhere, and did not only load it again. */
   readonly isFromOutside: boolean
-  /** Whether a program steers the browser. */
-  readonly isSteered: boolean
+  /** Who does what happens now. */
+  readonly by: () => By
   readonly userAgent: string
-  readonly origin: string
+  /** The addresses below which the scripts of the site lie. Each ends in a `/`. */
+  readonly folders: readonly string[]
   readonly path: () => string
   readonly after: (milliseconds: number, then: () => void) => void
   /** Sends it, and is done once it was answered or lost. */
@@ -73,11 +76,10 @@ export const Teller = {
   of: <const Words extends SiteVocabulary>(
     { users, events: list, steps, platforms = [], sentences = [] }: Words,
     version: string,
-    { isFromOutside, isSteered, userAgent, origin, path, after, send, inTurn, ...page }: InPage,
+    { isFromOutside, by, userAgent, folders, path, after, send, inTurn, ...page }: InPage,
   ) => {
     const tab = users === 'visitors' ? page.tab : null
     const told = new Set(tab?.read()?.split('\n'))
-    const by = isSteered ? 'test' : 'person'
 
     const browser = BrowserName.of(userAgent)
     const isNamed = browser !== null && platforms.includes(browser.name)
@@ -88,7 +90,7 @@ export const Teller = {
     /** Sends all that waits. */
     const tell = (inOrder: typeof inTurn): void => {
       if (waiting === null) return
-      const message = JSON.stringify({ version, by, ...waiting })
+      const message = JSON.stringify({ version, by: by(), ...waiting })
       const isOfVisitor = waiting.visitor === true
       waiting = null
 
@@ -132,7 +134,7 @@ export const Teller = {
       const itself = PageOfSite.page(path(), pages) ?? undefined
       const said = wordsOf(thrown)
       const words = KnownSentence.in(said, sentences)?.words
-      const at = Stack.spotsIn(stackOf(thrown), said, origin)
+      const at = Stack.spotsIn(stackOf(thrown), said, folders)
       // Only Reflex can say whether two of them arose in one file of the makers, so it hears of both.
       const earlier = words === undefined ? unknownIn(step) : undefined
       if (earlier?.length === MOST_UNKNOWN_IN_A_STEP) return
@@ -169,7 +171,7 @@ export const Teller = {
 
       /** For one that nothing caught, with the file that raised it when the browser names one. */
       uncaught: (thrown: unknown, file: string | null): void => {
-        if (file !== null && !file.startsWith(`${origin}/`)) return
+        if (file !== null && !folders.some((folder) => file.startsWith(folder))) return
         if (OF_AN_EXTENSION.test(stackOf(thrown)) || wordsOf(thrown).includes(NO_FAULT)) return
         error(thrown)
       },
