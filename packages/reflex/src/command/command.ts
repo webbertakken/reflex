@@ -7,7 +7,7 @@ export type Command =
   | { readonly at: string; readonly about: string; readonly act: Act; readonly waits: boolean }
   /** What a person asks at a fact. */
   | { readonly at: string; readonly why: true }
-  /** What the makers hand over: the source maps in a folder, each to be put below this path. */
+  /** What the makers hand over: the source maps in a folder, of a version at this path. */
   | { readonly below: string; readonly folder: string }
   /** And all that a project may tell, out of a file, to be put at this path. */
   | { readonly to: string; readonly file: string }
@@ -154,7 +154,7 @@ const mapsOf = (words: readonly string[], reflex: URL): Command | Wrong => {
     return wrong('Say of what: reflex maps harbour 1.0.4 dist.')
   }
   const link = linkTo(project, reflex)
-  return 'wrong' in link ? link : { below: `${link.pathname}/maps/${version}/`, folder }
+  return 'wrong' in link ? link : { below: `${link.pathname}/maps/${version}`, folder }
 }
 
 const vocabularyOf = (words: readonly string[], reflex: URL): Command | Wrong => {

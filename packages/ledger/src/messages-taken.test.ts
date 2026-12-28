@@ -125,33 +125,51 @@ describe('the messages of a month', () => {
   })
 })
 
-/** The versions that are left of 23, of which the third was handed over twice. */
-const keep = (atHome: boolean) => {
+/** The versions that are left of 23 with two blocks each, of which the third was handed over twice. */
+const keep = (atHome: boolean, mostBlocks?: number) => {
   const sql = memory()
-  const ledger = Ledger.open(sql, { atHome })
+  const ledger = Ledger.open(sql, { atHome, ...(mostBlocks !== undefined && { mostBlocks }) })
   ledger.publish(vocabulary, now)
   const kept = ledger.kept()
   const block = { line: 0, column: 0, files: ['src/board.ts'], runs: [] }
+  const put = (version: string, file: string, at: number) =>
+    kept?.keepMap(version, file, { digest: `${version} ${file}`, blocks: [block] }, at)
   for (let nth = 0; nth < 22; nth += 1) {
-    for (const file of ['main.js', 'map.js']) kept?.keepMap(`1.0.${nth}`, file, [block], now + nth)
+    for (const file of ['main.js', 'map.js']) put(`1.0.${nth}`, file, now + nth)
   }
-  // The first one that is still there is handed over anew, and so it is the newest.
-  kept?.keepMap('1.0.2', 'main.js', [block], now + 30)
-  kept?.keepMap('1.0.22', 'main.js', [block], now + 31)
-  return sql.run(`SELECT DISTINCT version FROM maps ORDER BY put`).map((row) => row['version'])
+  // It is handed over anew, and so it is the newest.
+  put('1.0.2', 'main.js', now + 30)
+  put('1.0.22', 'main.js', now + 31)
+  const [left] = sql.run(`SELECT count(*) AS n FROM blocks`)
+  return {
+    blocks: left?.['n'],
+    versions: sql.run(`SELECT version FROM maps ORDER BY put`).map((row) => row['version']),
+  }
 }
 
 describe('the source maps of a project', () => {
-  it('are those of the last 20 versions that were handed over', () => {
-    const versions = keep(false)
+  it('are so many blocks, and those of the versions handed over last', () => {
+    const { versions, blocks } = keep(false, 44)
 
-    expect(versions).toHaveLength(20)
-    expect(versions).toContain('1.0.2')
-    expect(versions).toContain('1.0.22')
-    expect(versions).not.toContain('1.0.3')
+    expect(blocks).toBe(43)
+    expect(versions).toHaveLength(22)
+    expect(versions).not.toContain('1.0.0')
+    expect(versions.slice(-2)).toEqual(['1.0.2', '1.0.22'])
+  })
+
+  it('stay for one version at least', () => {
+    expect(keep(false, 0).versions).toEqual(['1.0.22'])
   })
 
   it('all stay at home', () => {
-    expect(keep(true)).toHaveLength(23)
+    expect(keep(true).versions).toHaveLength(23)
+  })
+
+  it('count as a message when a version names them, and are refused after the last', () => {
+    const { announceMaps, uses } = open()
+
+    expect(announceMaps('1.0.0', { 'main.js': 'a' }, now, 1)).toEqual({ wanted: ['main.js'] })
+    expect(announceMaps('1.0.1', {}, now, 1)).toEqual({ tooMany: 'this month' })
+    expect(uses(now).messages.came).toBe(0)
   })
 })

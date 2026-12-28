@@ -109,14 +109,17 @@ describe('one problem', () => {
     expect(ledger.problem(1)).toBeNull()
   })
 
-  it('keeps its words when the vocabulary no longer has them', () => {
+  it('keeps its words long after they left the vocabulary', () => {
     const sql = memory()
     const ledger = Ledger.open(sql, { atHome: false })
     ledger.publish(JSON.stringify(vocabulary), 0)
     ledger.kept()?.take(JSON.stringify({ ...visit, errors: [gone] }), at('2026-12-26T10:00'))
     ledger.publish(JSON.stringify({ users: 'visitors' }), at('2026-12-26T11:00'))
+    expect(ledger.kept()?.problem(1)?.sentence).toEqual(lost)
+    ledger.kept()?.sweep(at('2027-01-25T11:00'))
 
-    expect(ledger.kept()?.problem(1)?.sentence).toEqual({
+    const again = Ledger.open(sql, { atHome: false }).kept()
+    expect(again?.problem(1)?.sentence).toEqual({
       words: "can't load [file]",
       owner: 'project',
     })

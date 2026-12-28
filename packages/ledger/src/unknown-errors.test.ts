@@ -61,7 +61,7 @@ const open = (sql = memory()) => {
     /** Hands over the source map of a version whose code comes from these files. */
     packs: (version: string, ...files: readonly string[]): void => {
       packed.set(version, files)
-      kept.keepMap(version, 'main.js', [packedOf(files)], later())
+      kept.keepMap(version, 'main.js', { digest: files.join(), blocks: [packedOf(files)] }, later())
     },
 
     /** A visit that meets an unknown error in a file. */

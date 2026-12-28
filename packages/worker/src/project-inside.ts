@@ -12,10 +12,10 @@ import type {
   ProjectWhole,
   Queue,
   Refused,
+  MapOfFile,
   TooMany,
   Uses,
 } from '@reflex/ledger'
-import type { Block } from '@reflex/spots'
 import type { ActOfAgent, Task } from '@reflex/tasks'
 
 /** What a task is about: a problem by its number, or the fact at which somebody asked why. */
@@ -33,10 +33,15 @@ export type ProjectInside = {
   readonly uses: () => Promise<Uses | null>
   /** All that is kept of it but the source maps, as JSON. */
   readonly asJson: () => Promise<ReadableStream<Uint8Array<ArrayBuffer>> | null>
+  readonly announceMaps: (
+    version: string,
+    files: Readonly<Record<string, string>>,
+    most: number,
+  ) => Promise<{ readonly wanted: readonly string[] } | TooMany | null>
   readonly keepMap: (
     version: string,
     file: string,
-    blocks: readonly Block[],
+    map: MapOfFile,
     most: number,
   ) => Promise<{ readonly kept: true } | Refused | TooMany | null>
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>

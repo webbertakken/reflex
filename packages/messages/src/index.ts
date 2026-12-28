@@ -10,3 +10,4 @@ export {
   type ToldVisit,
 } from './message.ts'
 export { Vocabulary } from './vocabulary.ts'
+export { Words, type Word } from './words.ts'

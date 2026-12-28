@@ -32,6 +32,7 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 
 - `take`, `alive`, `ask`, `done`, `answer` and `back` need the name of the agent: `--as mender-7f3a`, or `REFLEX_AGENT`.
   Without one it does nothing and makes one up to go on with, for two sessions of one name would have the same task.
+- `maps` waits for the next minute when Reflex says that it asked too much, and goes on.
 - `vocabulary` and `maps` are what the makers do before a version comes out, so they need no name.
   The folder is what the site shows at its root, so each file has the path that a browser knows it by.
 - `why` is what a person asks, so no agent does it by itself.

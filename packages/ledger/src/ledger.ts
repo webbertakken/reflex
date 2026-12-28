@@ -1,11 +1,11 @@
 import { Day, type Period } from '@reflex/counting'
-import { Message, Vocabulary, type Message as Told, type Place } from '@reflex/messages'
-import type { Block } from '@reflex/spots'
+import { Message, Vocabulary, Words, type Message as Told, type Place } from '@reflex/messages'
 import type { Act, Task } from '@reflex/tasks'
 import { AsJson } from './as-json.ts'
 import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
+import { FormerWords } from './former-words.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
 import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
@@ -15,8 +15,8 @@ import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
 import { Repositories } from './repositories.ts'
 import { Runs, type ByCause, type Span } from './runs.ts'
 import { Schema, type Updated } from './schema.ts'
-import { Spots } from './spots.ts'
-import { Column, type Sql } from './sql.ts'
+import { Spots, type MapOfFile } from './spots.ts'
+import { Column, onlyRow, type Sql } from './sql.ts'
 import { Untold } from './untold.ts'
 import { Users, type Used } from './users.ts'
 import { Versions } from './versions.ts'
@@ -27,11 +27,12 @@ const HOUR = 3_600_000
 /** For how long an error is kept, and a log line: docs/specs/002-project-scope/scope.md. */
 const KEPT_FOR = 30 * 24 * HOUR
 
-/** For how many versions a hosted Reflex keeps the source maps: docs/specs/014-accounts/accounts.md. */
-const MOST_VERSIONS_WITH_MAPS = 20
+/** How many blocks of source maps a hosted Reflex keeps: docs/specs/014-accounts/accounts.md. */
+const MOST_BLOCKS = 50_000
 
 type Setting = {
   readonly atHome: boolean
+  readonly mostBlocks?: number
   /** What picks the messages that are counted for many: a number of at least 0 and less than 1. */
   readonly chance?: () => number
 }
@@ -64,7 +65,7 @@ export type Counted = {
 /** What is kept of a project with this vocabulary, since the moment at which that began. */
 const keptOf = (
   sql: Sql,
-  { atHome, chance = Math.random }: Setting,
+  { atHome, chance = Math.random, mostBlocks = atHome ? Infinity : MOST_BLOCKS }: Setting,
   vocabulary: Vocabulary,
   began: number,
 ) => {
@@ -84,6 +85,7 @@ const keptOf = (
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
+  const formerWords = FormerWords.in(sql)
   const read = Message.reader(vocabulary, { atHome })
 
   const count = (told: Told, now: number): Pick<Counted, 'toTell' | 'unmapped'> => {
@@ -148,11 +150,32 @@ const keptOf = (
       return { counted: true, toForget, ...counted }
     },
 
+    /**
+     * Notes which packed files a version has, each with the digest of its source map, and gives those
+     * whose map has to be handed over.
+     */
+    announceMaps: (
+      version: string,
+      files: Readonly<Record<string, string>>,
+      now: number,
+      most = Infinity,
+    ): { readonly wanted: readonly string[] } | TooMany => {
+      const full = messages.isFull('source maps', most, now)
+      if (full !== null) return full
+
+      return sql.whole(() => {
+        messages.add('came', 'source maps', now)
+        const wanted = spots.announce(version, files, now)
+        spots.keepBlocks(mostBlocks)
+        return { wanted }
+      })
+    },
+
     /** Keeps what tells where the packed code of a site came from. It has to be forgotten one day. */
     keepMap: (
       version: string,
       file: string,
-      blocks: readonly Block[],
+      map: MapOfFile,
       now: number,
       most = Infinity,
     ): { readonly kept: true } | TooMany => {
@@ -160,10 +183,9 @@ const keptOf = (
       if (full !== null) return full
 
       return sql.whole(() => {
-        const isNew = !spots.hasMapsOf(version)
-        spots.keep(version, file, blocks, now)
-        messages.add('came', 'source maps', now, blocks.length)
-        if (isNew && !atHome) spots.keepVersions(MOST_VERSIONS_WITH_MAPS)
+        spots.keep(version, file, map, now)
+        messages.add('came', 'source maps', now, map.blocks.length)
+        spots.keepBlocks(mostBlocks)
         return { kept: true }
       })
     },
@@ -179,8 +201,9 @@ const keptOf = (
         problems.forget(now - KEPT_FOR)
         logs.forget(now - KEPT_FOR)
         spots.forget(now - KEPT_FOR)
+        formerWords.forget(now - KEPT_FOR)
       })
-      const kept = [problems.oldest(), logs.oldest(), spots.oldest()].filter(
+      const kept = [problems.oldest(), logs.oldest(), spots.oldest(), formerWords.oldest()].filter(
         (moment) => moment !== null,
       )
       return kept.length === 0 ? null : Math.min(...kept) + KEPT_FOR
@@ -259,14 +282,20 @@ export const Ledger = {
   open: (sql: Sql, setting: Setting) => {
     const updated = Schema.isThere(sql) ? Schema.update(sql) : null
 
+    const vocabularyNow = (): Vocabulary => {
+      const about = onlyRow(sql.run(`SELECT vocabulary FROM about`))
+      const reading = Vocabulary.read(Column.text(about, 'vocabulary'))
+      if ('refused' in reading) throw new Error(`the vocabulary that is kept: ${reading.refused}`)
+      return reading.read
+    }
+
     const load = (): Kept | null => {
       const [about] = Schema.isThere(sql) ? sql.run(`SELECT * FROM about`) : []
       if (about === undefined) return null
 
-      const reading = Vocabulary.read(Column.text(about, 'vocabulary'))
-      if ('refused' in reading) throw new Error(`the vocabulary that is kept: ${reading.refused}`)
-
-      return keptOf(sql, setting, reading.read, Column.number(about, 'began'))
+      // An older version goes on telling what it always told, and that is known by the same words.
+      const all = Words.addedTo(vocabularyNow(), FormerWords.in(sql).all())
+      return keptOf(sql, setting, all, Column.number(about, 'began'))
     }
 
     let kept = load()
@@ -285,6 +314,7 @@ export const Ledger = {
 
         sql.whole(() => {
           if (kept === null) Schema.create(sql)
+          else FormerWords.in(sql).change(vocabularyNow(), reading.read, now)
           sql.run(
             `INSERT INTO about (only, vocabulary, began) VALUES (1, ?1, ?2)
             ON CONFLICT DO UPDATE SET vocabulary = excluded.vocabulary`,

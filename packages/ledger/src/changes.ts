@@ -104,6 +104,42 @@ export const CHANGES: readonly (readonly string[])[] = [
       PRIMARY KEY (kind, day)
     ) WITHOUT ROWID`,
   ],
+  [
+    // A source map is kept once, however many versions have it. Nobody knows the digest of an old one.
+    `ALTER TABLE maps RENAME TO older_maps`,
+    `CREATE TABLE maps (
+      version TEXT PRIMARY KEY,
+      files TEXT NOT NULL,
+      put INTEGER NOT NULL
+    ) WITHOUT ROWID`,
+    `CREATE TABLE mapped (
+      number INTEGER PRIMARY KEY,
+      digest TEXT NOT NULL UNIQUE,
+      blocks INTEGER NOT NULL
+    )`,
+    `CREATE TABLE blocks (
+      mapped INTEGER NOT NULL,
+      line INTEGER NOT NULL,
+      column INTEGER NOT NULL,
+      block TEXT NOT NULL,
+      PRIMARY KEY (mapped, line, column)
+    )`,
+    `INSERT INTO mapped (digest, blocks)
+      SELECT version || ' ' || file, count(*) FROM older_maps GROUP BY version, file`,
+    `INSERT INTO blocks (mapped, line, column, block)
+      SELECT number, line, column, block FROM older_maps
+      JOIN mapped ON digest = version || ' ' || file`,
+    `INSERT INTO maps (version, files, put)
+      SELECT version, json_group_object(file, number), max(put)
+      FROM (SELECT version, file, max(put) AS put FROM older_maps GROUP BY version, file)
+      JOIN mapped ON digest = version || ' ' || file GROUP BY version`,
+    `DROP TABLE older_maps`,
+    `CREATE TABLE former_words (
+      key TEXT PRIMARY KEY,
+      word TEXT NOT NULL,
+      gone INTEGER NOT NULL
+    ) WITHOUT ROWID`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

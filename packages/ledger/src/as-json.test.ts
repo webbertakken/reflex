@@ -29,7 +29,7 @@ describe('all that is kept of a project, as JSON', () => {
     const run = { place: 'machine', version: '1.0.0', by: 'person', runs: 1, repository }
     kept.take(JSON.stringify({ ...run, errors: [{ step: 'pull' }] }), now)
     const block = { line: 0, column: 0, files: ['src/board.ts'], runs: [] }
-    kept.keepMap('1.0.0', 'main.js', [block], now)
+    kept.keepMap('1.0.0', 'main.js', { digest: 'a', blocks: [block] }, now)
 
     const all = read(kept.asJson())
 
@@ -44,7 +44,7 @@ describe('all that is kept of a project, as JSON', () => {
         'tasks',
       ]),
     )
-    expect(all).not.toHaveProperty('maps')
+    for (const table of ['maps', 'mapped', 'blocks']) expect(all).not.toHaveProperty(table)
     expect(all['about']).toEqual([{ only: 1, vocabulary, began: now }])
     expect(all['trusts']).toEqual([])
     expect(all['problems']).toMatchObject([{ number: 1, step: 'pull', first: now }])

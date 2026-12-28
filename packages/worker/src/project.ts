@@ -1,6 +1,5 @@
 import { FindPage, type Decided } from '@reflex/handover'
-import { Ledger, type FactAt, type LogQuestion, type NewTask } from '@reflex/ledger'
-import type { Block } from '@reflex/spots'
+import { Ledger, type FactAt, type LogQuestion, type MapOfFile, type NewTask } from '@reflex/ledger'
 import { note } from '@reflex/strangers'
 import type { ActOfAgent } from '@reflex/tasks'
 import { DurableObject } from 'cloudflare:workers'
@@ -44,8 +43,10 @@ export class Project extends DurableObject<Env> {
     note({ level: 'info', what })
   }
 
-  publish(text: string) {
-    return this.#ledger.publish(text, Date.now())
+  async publish(text: string) {
+    const outcome = this.#ledger.publish(text, Date.now())
+    await this.#wakeToForget()
+    return outcome
   }
 
   async take(text: string, most: number, hasKey: boolean) {
@@ -60,15 +61,22 @@ export class Project extends DurableObject<Env> {
     return outcome
   }
 
+  /** Notes which packed files a version has, and gives those whose source map it lacks. */
+  async announceMaps(version: string, files: Readonly<Record<string, string>>, most: number) {
+    const outcome = this.#ledger.kept()?.announceMaps(version, files, Date.now(), most) ?? null
+    if (outcome !== null) await this.#wakeToForget()
+    return outcome
+  }
+
   /** Keeps what tells where a packed file of a version came from. */
-  async keepMap(version: string, file: string, blocks: readonly Block[], most: number) {
+  async keepMap(version: string, file: string, map: MapOfFile, most: number) {
     const kept = this.#ledger.kept()
     if (kept === null) return null
 
     if (this.ctx.storage.sql.databaseSize > MOST_WITH_MAPS) {
       return { refused: 'this project keeps 1 GB already, so it takes no more source maps' }
     }
-    const outcome = kept.keepMap(version, file, blocks, Date.now(), most)
+    const outcome = kept.keepMap(version, file, map, Date.now(), most)
     await this.#wakeToForget()
     return outcome
   }
