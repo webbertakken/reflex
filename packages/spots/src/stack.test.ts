@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PackedSpot } from './packed-spot.ts'
+import { StackOfWorker } from './stack-of-worker.ts'
 import { Stack } from './stack.ts'
 
 const tram = 'https://tram.example'
@@ -75,6 +76,40 @@ async*n@${tram}/assets/ticket.js:12:7
 
     expect(spotsIn(`${words}\n    at ${tram}/main.js:2:9`, words)).toEqual(['main.js:2:9'])
     expect(spotsIn(`Error: see ${tram}/anna.js:1:2`)).toEqual([])
+  })
+})
+
+describe('the spots in a stack of a Worker', () => {
+  it('are files without a host, and never those of the runtime', () => {
+    const stack = `Error: no seat for anna
+    at Room.fetch (index.js:48213:17)
+    at async Object.fetch (chunks/room-BX3k.mjs:12:7)
+    at index.js:2:9
+    at Object.fetch (file:///bundle/index.js:3:4)
+    at read (file:///home/anna/index.js:5:6)
+    at new Promise (<anonymous>)
+    at fetch (node:internal/deps/undici:1:2)
+    at get (cloudflare-internal:d1-api:60:11)
+    at t (https://elsewhere.example/main.js:1:2)`
+
+    expect(StackOfWorker.spotsIn(stack, 'Error: no seat for anna')).toEqual([
+      'index.js:48213:17',
+      'chunks/room-BX3k.mjs:12:7',
+      'index.js:2:9',
+      'index.js:3:4',
+    ])
+  })
+
+  it('are never read from the words of the error', () => {
+    const words = 'Error: no\n    at anna.js:1:2'
+
+    expect(StackOfWorker.spotsIn(`${words}\n    at main.js:2:9`, words)).toEqual(['main.js:2:9'])
+  })
+
+  it('are read as well when the words changed after it was thrown', () => {
+    expect(StackOfWorker.spotsIn('Error: a\n    at main.js:2:9', 'Error: b')).toEqual([
+      'main.js:2:9',
+    ])
   })
 })
 

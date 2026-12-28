@@ -7,7 +7,7 @@ import own from './package.json' with { type: 'json' }
 const cwd = import.meta.dirname
 
 /** The doors of the package, each by the part of a project that comes in there. */
-const DOORS = ['page', 'site', 'tool', 'server'] as const
+const DOORS = ['page', 'site', 'tool', 'server', 'worker'] as const
 
 const REPOSITORY = 'https://github.com/webbertakken/reflex'
 

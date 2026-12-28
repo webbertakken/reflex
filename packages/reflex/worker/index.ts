@@ -1,0 +1,86 @@
+import type { EventOf } from '@reflex/counting'
+import { StackOfWorker } from '@reflex/spots/stack-of-worker'
+import { note as inLog, type Noted } from '@reflex/strangers'
+import { post } from '../outside/post.ts'
+import { Answers } from '../src/program/answers.ts'
+import { projectIn } from '../src/program/project.ts'
+import { ServerVocabulary, type SaidOfServer } from '../src/program/server-vocabulary.ts'
+
+export { ServerVocabulary, type SaidOfServer }
+
+/** Somewhat less than the 30 seconds for which a Worker may go on after its answer. */
+const WAITS = { error: 5000, rest: 5000 }
+
+const spotsOf = (thrown: unknown): readonly string[] =>
+  thrown instanceof Error ? StackOfWorker.spotsIn(thrown.stack ?? '', String(thrown)) : []
+
+export type ToldByWorker<Words extends ServerVocabulary> = {
+  /** The address of the project at Reflex, such as `https://reflex.example/mona/harbour`. */
+  readonly reflex: string | null
+  /** The key of its account for sites, for a Worker sends from the addresses of many others. */
+  readonly key?: string | null
+  /** The version of the Worker; null while its makers work on it, and then nothing is told. */
+  readonly version: string | null
+  /** The same as what the makers hand to Reflex. */
+  readonly vocabulary: Words
+  /** That of `cloudflare:workers`, which goes for a request, a cron and a Durable Object alike. */
+  readonly waitUntil: (promise: Promise<unknown>) => void
+  /** Where it writes down that Reflex did not take something, when not in the log of the server. */
+  readonly note?: (noted: Noted) => void
+}
+
+/**
+ * Tells Reflex what a Worker counts and what goes wrong there: docs/specs/009-sending/server.md. It
+ * does nothing by itself, so a module may call it at its top.
+ */
+export const tellReflex = <const Words extends ServerVocabulary>({
+  reflex,
+  key = null,
+  version,
+  vocabulary,
+  waitUntil,
+  note = inLog,
+}: ToldByWorker<Words>) => {
+  const to = version === null || reflex === null || projectIn(reflex) === null ? null : reflex
+
+  const answers = Answers.of(vocabulary, {
+    version: version ?? '',
+    by: 'person',
+    on: {},
+    now: Date.now,
+    waits: WAITS,
+    spotsOf,
+    after: (milliseconds, then) =>
+      waitUntil(
+        new Promise<void>((resolve) => {
+          setTimeout(() => {
+            then()
+            resolve()
+          }, milliseconds)
+        }),
+      ),
+    send: (message) => {
+      if (to !== null) waitUntil(post({ to, key, note }, message))
+    },
+  })
+
+  return {
+    /** Something that happened, in the words of the vocabulary. */
+    event: (...event: EventOf<Words['events']>): void => {
+      if (to !== null) answers.event(...event)
+    },
+
+    /** An error that the Worker caught, and the path of the request that it belongs to. */
+    error: (thrown: unknown, path?: string): void => {
+      if (to !== null) answers.error(thrown, path)
+    },
+
+    /**
+     * A request that was answered. From 500 on it is an unknown error in its route, unless `isTold`
+     * says that the error itself was handed over.
+     */
+    answered: (path: string, status: number, isTold = false): void => {
+      if (to !== null) answers.answered(path, status, isTold)
+    },
+  }
+}

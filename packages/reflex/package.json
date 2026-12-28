@@ -1,6 +1,6 @@
 {
   "name": "@webbertakken/reflex",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Tells Reflex what is used of a site, a tool or a server and what goes wrong there, and never who uses it.",
   "license": "MIT",
@@ -9,7 +9,8 @@
     "./page": "./page/index.ts",
     "./site": "./site/index.ts",
     "./tool": "./tool/index.ts",
-    "./server": "./server/index.ts"
+    "./server": "./server/index.ts",
+    "./worker": "./worker/index.ts"
   },
   "scripts": {
     "build": "node pack.ts"

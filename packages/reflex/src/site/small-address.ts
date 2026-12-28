@@ -23,6 +23,8 @@ export type Site = {
   readonly seenAt?: string
   /** How many requests one IP address may send in a minute, when not 60: for one that many share. */
   readonly mostAMinute?: number
+  /** Where it writes down what was refused or lost, when not in the log of the server. */
+  readonly note?: (noted: Noted) => void
 }
 
 /** All that is outside of this function. */
@@ -80,9 +82,18 @@ const isRobot = ({ headers }: Request): boolean => ROBOT.test(headers.get('user-
  */
 export const SmallAddress = {
   of: (
-    { reflex, key, path = '/reflex', seenAt = path, isFramed = false, mostAMinute }: Site,
-    { fetch, now, strangers, note: writeDown, patience }: Around = around,
+    {
+      reflex,
+      key,
+      path = '/reflex',
+      seenAt = path,
+      isFramed = false,
+      mostAMinute,
+      note: writeDownThere,
+    }: Site,
+    { fetch, now, strangers, note: writeDownHere, patience }: Around = around,
   ) => {
+    const writeDown = writeDownThere ?? writeDownHere
     const cookie = VisitorCookie.at(seenAt, { isFramed })
 
     const refused = (status: number, what: string, words: string, headers = {}): Response => {

@@ -6,7 +6,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./stack": "./src/stack.ts"
+    "./stack": "./src/stack.ts",
+    "./stack-of-worker": "./src/stack-of-worker.ts"
   },
   "dependencies": {
     "@reflex/reading": "workspace:*",

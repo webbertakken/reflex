@@ -54,7 +54,7 @@ describe('the package', () => {
 
     expect(files.toSorted().join(' ')).toBe(
       'LICENSE LICENSE-valibot.md README.md package.json page.d.ts page.js reflex.js ' +
-        'server.d.ts server.js site.d.ts site.js tool.d.ts tool.js',
+        'server.d.ts server.js site.d.ts site.js tool.d.ts tool.js worker.d.ts worker.js',
     )
     expect(told).toMatchObject({ name: NAME, sideEffects: false, engines: { node: '>=22.1' } })
     expect(told).not.toHaveProperty('dependencies')
@@ -71,31 +71,37 @@ describe('the package', () => {
     )
   })
 
-  it.each(['page', 'site', 'tool', 'server'])('opens /%s with nothing beside it', async (door) => {
-    const cwd = await made.installed({
-      'main.js': `import * as door from '${NAME}/${door}'; console.log(Object.keys(door).length)`,
-    })
+  it.each(['page', 'site', 'tool', 'server', 'worker'])(
+    'opens /%s with nothing beside it',
+    async (door) => {
+      const cwd = await made.installed({
+        'main.js': `import * as door from '${NAME}/${door}'; console.log(Object.keys(door).length)`,
+      })
 
-    expect((await run(NODE, ['main.js'], { cwd })).stdout).toBe('2\n')
-  })
+      expect((await run(NODE, ['main.js'], { cwd })).stdout).toBe('2\n')
+    },
+  )
 
-  it.each(['page', 'site'])('gives a bundler a /%s without a word of Node', async (door) => {
-    const cwd = await made.installed({ 'main.js': `export * from '${NAME}/${door}'` })
-    const warnings: string[] = []
-    const packed = await rolldown({
-      cwd,
-      input: 'main.js',
-      platform: 'browser',
-      onLog: (_, { message }) => warnings.push(message),
-    })
-    const { output } = await packed.generate({ format: 'esm' })
+  it.each(['page', 'site', 'worker'])(
+    'gives a bundler a /%s without a word of Node',
+    async (door) => {
+      const cwd = await made.installed({ 'main.js': `export * from '${NAME}/${door}'` })
+      const warnings: string[] = []
+      const packed = await rolldown({
+        cwd,
+        input: 'main.js',
+        platform: 'browser',
+        onLog: (_, { message }) => warnings.push(message),
+      })
+      const { output } = await packed.generate({ format: 'esm' })
 
-    expect(warnings).toEqual([])
-    expect(output).toHaveLength(1)
-    expect(output[0].imports).toEqual([])
-    expect(output[0].code).toContain('SiteVocabulary')
-    expect(output[0].code).not.toMatch(/node:|\bprocess\b|\brequire\b/)
-  })
+      expect(warnings).toEqual([])
+      expect(output).toHaveLength(1)
+      expect(output[0].imports).toEqual([])
+      expect(output[0].code).toMatch(/SiteVocabulary|ServerVocabulary/)
+      expect(output[0].code).not.toMatch(/node:|\bprocess\b|\brequire\b/)
+    },
+  )
 
   it('leaves out what a page does not use', async () => {
     const cwd = await made.installed({ 'main.js': `import '${NAME}/page'; console.log('tram')` })

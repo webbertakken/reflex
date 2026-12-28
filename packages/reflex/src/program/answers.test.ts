@@ -1,7 +1,7 @@
 import { Message, Vocabulary } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
 import { SiteVocabulary } from '../site/site-vocabulary.ts'
-import { Answers } from './answers.ts'
+import { Answers, type AroundServer } from './answers.ts'
 import { ServerVocabulary } from './server-vocabulary.ts'
 
 const words = ServerVocabulary.of({
@@ -20,7 +20,7 @@ const taken = (message: string) => {
 }
 
 /** A server on a clock of its own. */
-const server = () => {
+const server = (more: Partial<AroundServer> = {}) => {
   const due: { readonly at: number; readonly does: () => void }[] = []
   const sent: { readonly at: number; readonly message: Message }[] = []
   let now = 0
@@ -28,8 +28,10 @@ const server = () => {
     version: '4.8.1',
     by: 'person',
     on: { linux: '6.8.0', node: '26.15.1' },
+    now: () => now,
     after: (milliseconds, does) => due.push({ at: now + milliseconds, does }),
     send: (message) => sent.push({ at: now, message: taken(message) }),
+    ...more,
   })
   const pass = (seconds: number): void => {
     const until = now + seconds * 1000
@@ -42,7 +44,12 @@ const server = () => {
     }
     now = until
   }
-  return { ...answers, pass, sent }
+  /** Time goes by, and what was to be told in it is not: the program was stopped. */
+  const stop = (seconds: number): void => {
+    now += seconds * 1000
+    due.splice(0)
+  }
+  return { ...answers, pass, stop, sent }
 }
 
 // docs/specs/009-sending/server.md
@@ -75,6 +82,7 @@ describe('what a server answers', () => {
       version: '4.8.1',
       by: 'person',
       on: {},
+      now: () => 0,
       after: (milliseconds) => waits.push(milliseconds),
       send: () => {},
     })
@@ -83,17 +91,18 @@ describe('what a server answers', () => {
     expect(waits).toEqual([60_000])
   })
 
-  it('goes along with what is told within a second', () => {
-    const { answered, event, pass, sent } = server()
+  it('goes along with an error, which is told within a second', () => {
+    const { answered, event, error, pass, sent } = server()
     answered('/', 200)
-    pass(59.5)
     event('ticket', 'sell', 'day')
-    pass(0.6)
+    pass(30)
+    error('no')
+    pass(0.9)
     expect(sent).toEqual([])
     pass(60)
 
     expect(sent).toMatchObject([
-      { at: 60_500, message: { runs: 1, events: [['ticket', 'sell', 'day']] } },
+      { at: 31_000, message: { runs: 1, events: [['ticket', 'sell', 'day']], errors: [{}] } },
     ])
   })
 
@@ -107,7 +116,9 @@ describe('what a server answers', () => {
 
     expect(JSON.stringify(sent)).not.toContain('secret')
     const error = { step: '/orders/[order]', on: { linux: '6.8.0', node: '26.15.1' } }
-    expect(sent).toMatchObject([{ at: 1000, message: { runs: 4, errors: [error, error] } }])
+    expect(sent).toMatchObject([
+      { at: 1000, message: { runs: 4, errors: [{ ...error, times: 2 }] } },
+    ])
   })
 
   it.each([
@@ -124,30 +135,69 @@ describe('what a server answers', () => {
     expect(sent[0]?.message.errors).toMatchObject([{ step, words: "can't print [ticket]" }])
   })
 
-  it('keeps to what Reflex takes, and carries requests over', () => {
+  it('is one thing with a number, however often the same came', () => {
     const { answered, error, event, pass, sent } = server()
     for (let nth = 0; nth < 10_002; nth += 1) answered('/', nth < 150 ? 500 : 200)
     for (let nth = 0; nth < 150; nth += 1) event('ticket', 'sell', 'month')
-    pass(1)
-    error('no')
+    error('no', '/orders')
     pass(1)
     pass(60)
 
-    expect(
-      sent.map(({ message: { runs, events, errors } }) => [runs, events.length, errors.length]),
-    ).toEqual([
-      [10_000, 100, 100],
-      [2, 0, 1],
+    const event150 = { event: ['ticket', 'sell', 'month'], times: 150 }
+    const errors = [{ step: '/', times: 150 }, { step: '/orders' }]
+    expect(sent).toMatchObject([
+      { at: 1000, message: { runs: 10_000, events: [event150], errors } },
+      { at: 61_000, message: { runs: 2, events: [], errors: [] } },
     ])
   })
 
+  it('goes on in the next message when it came more often than one takes', () => {
+    const { event, pass, sent } = server()
+    for (let nth = 0; nth < 10_001; nth += 1) event('ticket', 'sell', 'month')
+    pass(120)
+
+    const once = ['ticket', 'sell', 'month']
+    expect(sent.map(({ message }) => message.events)).toEqual([
+      [{ event: once, times: 10_000 }],
+      [once],
+    ])
+  })
+
+  it('is told at once when so much differs that there is no room for more', () => {
+    let line = 0
+    const { error, sent } = server({ spotsOf: () => [`index.js:${(line += 1)}:1`] })
+    for (let nth = 0; nth < 120; nth += 1) error('no')
+
+    expect(sent.map(({ at, message }) => [at, message.errors.length])).toEqual([
+      [0, 50],
+      [0, 50],
+    ])
+    expect(sent[1]?.message.errors[0]?.at).toEqual([{ file: 'index.js', line: 51, column: 1 }])
+  })
+
+  it('waits as long as is said, and begins anew after the program was stopped', () => {
+    const { answered, error, pass, stop, sent } = server({ waits: { error: 5000, rest: 5000 } })
+    answered('/', 200)
+    stop(5.5)
+    answered('/', 200)
+    pass(1)
+    expect(sent).toEqual([])
+
+    stop(5)
+    error('no')
+    pass(5)
+    expect(sent).toMatchObject([{ message: { runs: 2, errors: [{ step: '/' }] } }])
+  })
+
   it('leaves what waits for the end', () => {
-    const { answered, rest } = server()
+    const { answered, rest, pass, sent } = server()
     expect(rest()).toBeNull()
     answered('/', 200)
 
     expect(taken(String(rest()))).toMatchObject({ runs: 1 })
     expect(rest()).toBeNull()
+    pass(60)
+    expect(sent).toEqual([])
   })
 })
 

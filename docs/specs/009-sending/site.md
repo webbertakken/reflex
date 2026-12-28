@@ -69,6 +69,7 @@ How the pages of a site tell Reflex something, without ever talking to it.
 - An answer to a browser that is switched off sets two cookies, so the site's server passes on each of them.
 - It never throws, for that may stop the server of the site: then the answer is 500.
 - It waits five seconds for Reflex, and tells it nothing twice (default).
+- What it refuses or loses stands in the log of the site's server, or goes to the function that it gets as `note`.
 
 | Answer | When                                                                                |
 | ------ | ----------------------------------------------------------------------------------- |

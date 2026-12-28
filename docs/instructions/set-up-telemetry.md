@@ -158,5 +158,30 @@ First comes all that needs no setup, then what its makers choose.
 4. In Bun, or with HTTP/2, call `reflex.answered(path, status)` after each answer.
 5. Check: cause an error in a route with a word of your own in the path, and run it with `REFLEX_TELEMETRY=print`.
    The route has to be there within a second, and your word nowhere.
+   Events and requests come once a minute.
 6. Check: stop Reflex, and see that the server answers as before, with a line in its log.
-7. Leave a function that lives for one request alone, such as a Worker: this package is not for it yet.
+
+## A Worker
+
+1. Write its vocabulary as that of [a server](#a-server), with `ServerVocabulary` from `@webbertakken/reflex/worker`.
+2. Call `tellReflex` once, at the top of a module of its own that everything else imports:
+
+   ```ts
+   import { tellReflex } from '@webbertakken/reflex/worker'
+   import { env, waitUntil } from 'cloudflare:workers'
+   import { vocabulary } from './vocabulary.ts'
+
+   export const reflex = tellReflex({
+     reflex: 'https://reflex.example/mona/harbour',
+     key: env.REFLEX_SITE_KEY,
+     version: env.VERSION ?? null,
+     vocabulary,
+     waitUntil,
+   })
+   ```
+
+3. Call `reflex.error(thrown, path)` where a request, a cron and a Durable Object catch what nobody else did.
+4. Call `reflex.answered(path, status, isTold)` after each answer, or no repair is ever proven.
+5. Run `reflex maps` for its packed folder as well, with the version that it tells.
+6. Check: cause an error with a word of your own, and wait five seconds.
+   The line of the source is on the page of its problem, and your word is nowhere.

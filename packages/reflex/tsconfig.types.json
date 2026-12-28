@@ -9,6 +9,7 @@
     "site",
     "tool",
     "server",
+    "worker",
     "src",
     "../counting/src",
     "../messages/src",
