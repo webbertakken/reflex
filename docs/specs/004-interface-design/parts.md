@@ -51,6 +51,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **You** and **good** are the ground of a [state](#the-state) as well, where that is what the colour means.
   What stands on them has one colour, which a test works out in the same way.
 - Whatever colour says, a shape and a word say too.
+- [The logo](../../assets/logo/README.md) alone has colours that say nothing of how things stand.
 
 ### Type
 

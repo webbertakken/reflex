@@ -20,6 +20,7 @@ One ring round a dot: rough and red where an error comes in, smooth and green wh
 ## Using it
 
 - Under 32 px the mark has three teeth, as in `favicon.svg`; from there on it has five.
-- On a page of Reflex the mark takes the colour of the text, for
-  [colour there](../../specs/004-interface-design/parts.md#colour) tells how things stand.
+- On a page of Reflex it has its own colours, beside its name and small.
+  At the top of a problem it takes the colour of the text, for the
+  [ground there](../../specs/004-interface-design/parts.md#the-state) is one of those colours itself.
 - The name is drawn as shapes, so it needs no typeface.
