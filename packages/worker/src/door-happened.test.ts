@@ -56,6 +56,18 @@ describe('what happens in a project', () => {
     expect(group).toContain('<h1>page: 30 times today.</h1>')
   })
 
+  it('is a field as well, which an agent reads as it reads the news', async () => {
+    const { ask } = await withEvents()
+    const at = (address: string, accept = '*/*') => ask(address, { headers: { ...mona, accept } })
+
+    expect(await at('/mona/harbour/field?days=1')).toEqual(
+      await at('/mona/harbour/happened?days=1'),
+    )
+    expect((await at('/mona/harbour/field', 'text/html'))[1]).toContain('>The field</a')
+    expect((await at('/mona/tram/field'))[0]).toBe(404)
+    expect((await ask('/mona/harbour/field', { method: 'POST', headers: mona }))[0]).toBe(404)
+  })
+
   it('has one event and one group of them at addresses of their own', async () => {
     const { ask } = await withEvents()
     const at = (address: string) => ask(`/mona/harbour/happened/${address}`, { headers: mona })

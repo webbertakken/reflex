@@ -1,5 +1,5 @@
 import { ACCOUNT_STYLE } from './account-style.ts'
-import { HAPPENED_STYLE } from './happened-style.ts'
+import { FIELD_STYLE, HAPPENED_STYLE } from './happened-style.ts'
 import { Palette } from './palette.ts'
 import { PROBLEM_STYLE } from './problem-style.ts'
 import { THINGS_STYLE } from './things-style.ts'
@@ -182,6 +182,9 @@ export const styleOfProblem = inOneLine(PROBLEM_STYLE)
 /** The same of what happens in a project. */
 export const styleOfHappened = inOneLine(HAPPENED_STYLE)
 
+/** The same with every event by how much it changed. */
+export const styleOfField = inOneLine(`${HAPPENED_STYLE}${FIELD_STYLE}`)
+
 /** The same of an account. */
 export const styleOfAccount = inOneLine(ACCOUNT_STYLE)
 
@@ -192,4 +195,5 @@ export const stylesWith = (faces: Faces): readonly string[] => [
   styleOfProblem,
   styleOfAccount,
   styleOfHappened,
+  styleOfField,
 ]

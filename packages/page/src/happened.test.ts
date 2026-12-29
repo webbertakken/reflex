@@ -33,6 +33,9 @@ const pageOf = (there: Partial<HappenedThere> = {}, span: SpanOfDays = 7) =>
 const htmlOf = (there: Partial<HappenedThere> = {}, span: SpanOfDays = 7) =>
   PageHtml.ofHappened(pageOf(there, span), setting)
 
+const fieldOf = (there: Partial<HappenedThere> = {}, span: SpanOfDays = 7) =>
+  PageHtml.ofField(pageOf(there, span), setting)
+
 const eventHtml = (words: readonly string[], there: Partial<HappenedThere> = {}) => {
   const page = HappenedEventPage.of('mona/ferry', thereWith(there), words, 7, now)
   if (page === null) throw new Error('there is no such event')
@@ -44,6 +47,9 @@ const groupHtml = (name: string, there: Partial<HappenedThere> = {}) => {
   if (page === null) throw new Error('there is no such group')
   return { html: PageHtml.ofHappenedGroup(page, setting), text: PageText.ofHappenedGroup(page) }
 }
+
+const steady = (type: string, before: number, last = before / 2) =>
+  event(['door', 'open', type], course(before, last))
 
 /** Events that all went the same way, each from so many a day to more. */
 const risen = (many: number) =>
@@ -120,6 +126,15 @@ describe('the news of what happens', () => {
     expect(htmlOf()).not.toContain('What is new')
   })
 
+  it('is one press away from the field, in the same days', () => {
+    const html = htmlOf({}, 30)
+
+    expect(html).toMatch(
+      /href="\/mona\/ferry\/happened\?days=30"\s+aria-current="page"\s*>The news</,
+    )
+    expect(html).toMatch(/href="\/mona\/ferry\/field\?days=30"\s*>The field</)
+  })
+
   it('is calm when nothing changed, and when nothing happened', () => {
     const calm = htmlOf({ daily: [sent] })
     expect(calm).toContain('<h1>Nothing changed more than usual.</h1>')
@@ -145,7 +160,7 @@ describe('the news of what happens', () => {
     expect(eventHtml(['send', 'start'], { since: today }).html).not.toContain('class="line')
   })
 
-  it('has room for a project with hundreds of events in 50 KB', () => {
+  it('has room for a project with hundreds of events in 50 KB, and so has the field', () => {
     const daily = Array.from({ length: 400 }, (_, nth) =>
       event(
         ['door', 'open', `a door with a rather long name, number ${nth}`],
@@ -170,9 +185,81 @@ describe('the news of what happens', () => {
     }))
     const html = htmlOf({ daily: [...daily, ...fresh], names: { names: its, groups } })
 
+    const field = fieldOf({ daily: [...daily, ...fresh], names: { names: its, groups } })
     expect(new TextEncoder().encode(html).length).toBeLessThan(50 * 1024)
+    expect(new TextEncoder().encode(field).length).toBeLessThan(50 * 1024)
     expect(html.match(/<svg class="line" [^>]*>/g)?.length).toBe(5 + 14)
     expect(readOf(html)).toContain('And 27 more: The doors of quay')
+  })
+})
+
+// docs/specs/004-interface-design/pages.md, "The field"
+describe('the field', () => {
+  it('has no number that its text does not have, and every group of the news', () => {
+    const html = fieldOf()
+
+    expect(missingIn(PageText.ofHappened(pageOf()), html)).toEqual([])
+    expect(html).toContain('href="/mona/ferry/field?days=7&amp;as=text"')
+    expect(html).toContain('<h1>One thing got <span class="bad">worse</span>')
+    expect(html).toContain('href="/mona/ferry/happened/In%20no%20group"')
+    expect(html).toMatch(/href="\/mona\/ferry\/field"\s+aria-current="page"\s*>The field</)
+  })
+
+  it('stands what changed at its place, with its name towards the middle', () => {
+    const html = fieldOf({
+      daily: [
+        sent,
+        event(asleep.event, course(4, 60, 62, 58, 60, 61, 30)),
+        event(opened.event, course(200, 10, 10, 10, 10, 10, 10, 5)),
+      ],
+    })
+
+    expect(html).toMatch(
+      /class="out bad more-often"\s+href="\/mona\/ferry\/happened\/send\/fail\/asleep"/,
+    )
+    expect(html).toMatch(/<svg width="4\.0%" height="1"><\/svg>\s*<\/a\s*>/)
+    expect(html).toMatch(/class="out bad less-often"/)
+    expect(readOf(html)).toContain('the receiver was asleep 335 , was 26')
+  })
+
+  it('names twelve changes, and counts the others in their group', () => {
+    const html = fieldOf({ daily: [sent, ...risen(20)], names: { names: [], groups: [] } })
+
+    expect(html.match(/class="out /g)).toHaveLength(12)
+    expect(html).toMatch(/href="\/mona\/ferry\/happened\/door"\s*>8 more changed</)
+  })
+
+  it('has a dot for what stayed as it was, larger when it comes more often', () => {
+    const daily = [steady('a', 2), steady('b', 20), steady('c', 200), steady('rare', 0.2)]
+    const html = fieldOf({ daily, names: { names: [], groups: [] } })
+
+    const dots = [...html.matchAll(/stroke-width="(\d+)"\s+d="([^"]*)"/g)].map(
+      ([, size, places]) => [size, places],
+    )
+    expect(dots).toEqual([
+      ['6', 'M500 50h0'],
+      ['10', 'M500 50h0'],
+      ['22', 'M500 50h0'],
+    ])
+    expect(html).toContain('class="whole" d="M500 12V88"')
+  })
+
+  it('leaves out of its places what only began', () => {
+    const html = fieldOf({ daily: [sent, event(['door', 'open'], course(0, 30))] })
+
+    expect(html.match(/class="whole"/g)).toHaveLength(1)
+    expect(readOf(html)).toContain('1 event only began in these 14 days.')
+  })
+
+  it('is a plain list until there is something to hold it against, and calm without any', () => {
+    const young = fieldOf({ since: today - 3 })
+    expect(readOf(young)).toContain('From then on every event stands here')
+    expect(young).not.toContain('class="field"')
+    expect(young).toContain('class="rows"')
+
+    const nothing = fieldOf({ daily: [], since: null })
+    expect(readOf(nothing)).toContain('Nothing happened yet.')
+    expect(nothing).not.toContain('class="views"')
   })
 })
 

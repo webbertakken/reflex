@@ -54,6 +54,9 @@ const isLook = ({ headers }: Request, { pathname, searchParams }: URL): boolean 
   headers.get('reflex-peeks') === null &&
   headers.get('sec-fetch-dest') !== 'iframe'
 
+/** What happens in a project, and behind it one group of its events by name, or an event by its words. */
+const HAPPENED = /^happened(?:\/(?<at>.+))?$/
+
 type Behind = {
   readonly files: Setting['files']
   /** What a page may do. */
@@ -297,6 +300,36 @@ export const Pages = {
         )
       })
 
-    return { first: firstPage, account, project: projectPage, happened, problem, fact, queue }
+    /** The same with every event by how much it changed, which an agent reads as it reads the news. */
+    const field = (name: string, asked: Asked): Promise<Response> =>
+      inBothWays(asked, async ({ days }, clock) => {
+        const found = await reach(name, asked)?.happenedThere()
+        if (!found) return null
+
+        const page = HappenedPage.of(name, found, days, clock.now)
+        return {
+          text: () => PageText.ofHappened(page),
+          html: (setting) => PageHtml.ofField(page, setting),
+        }
+      })
+
+    /** Which look at what happens is there, or null when it is none. */
+    const happenedAt = (
+      within: string,
+    ): ((name: string, asked: Asked) => Promise<Response>) | null => {
+      if (within === 'field') return field
+      const found = HAPPENED.exec(within)
+      return found && ((name, asked) => happened(name, asked, found.groups?.['at'] ?? null))
+    }
+
+    return {
+      first: firstPage,
+      account,
+      project: projectPage,
+      happenedAt,
+      problem,
+      fact,
+      queue,
+    }
   },
 } as const
