@@ -218,6 +218,15 @@ const TABLES = [
     PRIMARY KEY (at, source, level, fault)
   ) WITHOUT ROWID`,
   `CREATE INDEX line_minutes_by_fault ON line_minutes (fault, at) WHERE fault > 0`,
+  `CREATE TABLE line_quarters (
+    at INTEGER NOT NULL,
+    source INTEGER NOT NULL,
+    level INTEGER NOT NULL,
+    fault INTEGER NOT NULL,
+    came INTEGER NOT NULL,
+    PRIMARY KEY (at, source, level, fault)
+  ) WITHOUT ROWID`,
+  `CREATE INDEX line_quarters_by_fault ON line_quarters (fault, at) WHERE fault > 0`,
   `CREATE TABLE line_hours (
     at INTEGER NOT NULL,
     source INTEGER NOT NULL,

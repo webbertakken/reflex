@@ -227,6 +227,19 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
     linesWithoutFaults,
   ],
   [`ALTER TABLE code_folder ADD COLUMN editor TEXT NOT NULL DEFAULT 'vscode'`, linesWithoutCode],
+  [
+    `CREATE TABLE line_quarters (
+      at INTEGER NOT NULL,
+      source INTEGER NOT NULL,
+      level INTEGER NOT NULL,
+      fault INTEGER NOT NULL,
+      came INTEGER NOT NULL,
+      PRIMARY KEY (at, source, level, fault)
+    ) WITHOUT ROWID`,
+    `CREATE INDEX line_quarters_by_fault ON line_quarters (fault, at) WHERE fault > 0`,
+    `INSERT INTO line_quarters SELECT at - at % 900000 AS quarter, source, level, fault, sum(came)
+      FROM line_minutes GROUP BY quarter, source, level, fault`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

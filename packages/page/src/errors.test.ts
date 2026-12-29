@@ -109,7 +109,7 @@ describe('the page of errors', () => {
   it('shows the errors of a column over its warnings, and what they are', () => {
     const [column = ''] = /<svg\s+class="strip"[^]*?<\/a\s*>/.exec(htmlOf()) ?? []
 
-    expect(column).toContain('<title>10:01: 2 errors, 1 warning, 90 others</title>')
+    expect(column).toContain('<title>10:15: 2 errors, 1 warning, 90 others</title>')
     expect(column).toContain('class="warn" x="0.14" y="26.7" width=".72" height="13.3"')
     expect(column).toContain('class="error"')
   })

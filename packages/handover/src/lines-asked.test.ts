@@ -6,10 +6,10 @@ const [MINUTE, HOUR, DAY] = [60_000, 3_600_000, 86_400_000]
 const nothing = { within: null, since: null, until: null }
 
 describe('the time of a list', () => {
-  it('is the last 24 hours, with the minute that is running', () => {
+  it('is the last 24 hours, with the quarter that is running', () => {
     expect(LinesTime.of(nothing, now)).toEqual({
       within: '24h',
-      since: Date.parse('2026-12-25T10:21:00Z'),
+      since: Date.parse('2026-12-25T10:30:00Z'),
       stretch: 15 * MINUTE,
       many: 96,
     })

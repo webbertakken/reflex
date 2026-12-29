@@ -3,7 +3,9 @@ import { levelIn } from './level-in.ts'
 import { Column, type Row, type Sql, type Value } from './sql.ts'
 
 const MINUTE = 60_000
+const QUARTER = 15 * MINUTE
 const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
 
 /** From how long a time on whole hours are exact enough. */
 const LONG = 48 * HOUR
@@ -27,8 +29,19 @@ type LineCounted = {
   readonly faultNumber: number
 }
 
-const grainOf = ({ since, until }: CountsAsked): readonly [string, number] =>
-  until - since > LONG ? ['line_hours', HOUR] : ['line_minutes', MINUTE]
+/** The same counts, by a longer and a longer time, so that a long one is not read by the minute. */
+const TABLES = [
+  ['line_minutes', MINUTE],
+  ['line_quarters', QUARTER],
+  ['line_hours', HOUR],
+] as const
+
+const grainOf = ({ since, until }: CountsAsked): (typeof TABLES)[number] => {
+  const [byMinute, byQuarter, byHour] = TABLES
+  if (until - since > LONG) return byHour
+  const isWhole = since % QUARTER === 0 && until % QUARTER === 0
+  return isWhole && until - since >= DAY ? byQuarter : byMinute
+}
 
 const among = (
   column: string,
@@ -63,12 +76,14 @@ const levelsIn = (rows: readonly Row[]): ByLevel => {
 
 /** How many lines came, kept or not, so that no line has to be read to know it. */
 export const LineCounts = {
+  sum: (all: readonly ByLevel[]): ByLevel => {
+    const of = (level: Level): number => all.reduce((sum, counts) => sum + counts[level], 0)
+    return { debug: of('debug'), info: of('info'), warn: of('warn'), error: of('error') }
+  },
+
   in: (sql: Sql) => ({
     add: (lines: readonly LineCounted[]): void => {
-      for (const [table, grain] of [
-        ['line_minutes', MINUTE],
-        ['line_hours', HOUR],
-      ] as const) {
+      for (const [table, grain] of TABLES) {
         const counts = Map.groupBy(lines, ({ at, source, level, faultNumber }) =>
           [at - (at % grain), source, Level.rank(level), faultNumber].join(','),
         )
@@ -153,8 +168,7 @@ export const LineCounts = {
     },
 
     forget: (until: number): void => {
-      sql.run(`DELETE FROM line_minutes WHERE at < ?`, until)
-      sql.run(`DELETE FROM line_hours WHERE at < ?`, until)
+      for (const [table] of TABLES) sql.run(`DELETE FROM ${table} WHERE at < ?`, until)
     },
   }),
 } as const

@@ -52,7 +52,7 @@ export type LineLookedAt = AroundLookedAt & { readonly which: WhichLine }
 export type LinesTime = Stretches & { readonly within: Within | null }
 
 export const LinesTime = {
-  /** Without a word or a moment it is the last 24 hours. The running minute or hour belongs to it. */
+  /** Without a word or a moment it is the last 24 hours. The running minute, quarter or hour belongs to it. */
   of: (
     { within, since, until }: Pick<LinesAsked, 'within' | 'since' | 'until'>,
     now: number,
@@ -60,7 +60,7 @@ export const LinesTime = {
     if (since === null && until === null) {
       const word = within ?? '24h'
       const { long, columns } = WITHIN[word]
-      const grain = long > LONG ? HOUR : MINUTE
+      const grain = Math.min(HOUR, Math.max(MINUTE, long / columns))
       const end = now - (now % grain) + grain
       return { within: word, since: end - long, stretch: long / columns, many: columns }
     }

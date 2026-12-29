@@ -2,6 +2,7 @@ import { CodeAround, Level, type ReadLine } from '@reflex/lines'
 import { levelIn } from './level-in.ts'
 import { LineCode } from './line-code.ts'
 import { Column, type Row, type Sql, type Value } from './sql.ts'
+import { WordsIndex } from './words-index.ts'
 
 const SECOND = 1000
 const DAY = 86_400 * SECOND
@@ -112,16 +113,16 @@ const FIELD = `(CASE json_type(substr(l.line, l.fields_at + 1, l.fields_end - l.
   WHEN 'text' THEN substr(l.line, l.fields_at + 1, l.fields_end - l.fields_at) ->> ?1
   ELSE substr(l.line, l.fields_at + 1, l.fields_end - l.fields_at) -> ?1 END)`
 
+/** A quote ends a path in JSON, so no name can have one there. */
+const withoutQuotes = (name: string): string => name.replaceAll('"', '')
+
 const onField = ({ name, value, isLeftOut }: FieldAsked): Condition => {
   const is = isLeftOut ? 'IS NOT' : 'IS'
   if (name === PART) return [`l.part ${is} ?`, value]
 
-  const path = `$."${name.replaceAll('"', '')}"`
+  const path = `$."${withoutQuotes(name)}"`
   return [`${FIELD.replaceAll('?1', '?')} ${is} ?`, path, path, path, value]
 }
-
-/** Whether a value stands in the line letter for letter, so that the index of its words leads there. */
-const isPlain = (value: string): boolean => value.length > 2 && !/["\\/]|[^ -~]/.test(value)
 
 const conditionsOf = (asked: LinesAsked, number: string): readonly Condition[] => {
   const { since, until, levels, sources, notSources, words, fields } = asked
@@ -148,7 +149,7 @@ const conditionsOf = (asked: LinesAsked, number: string): readonly Condition[] =
       ? []
       : [['+l.source NOT IN (SELECT value FROM json_each(?))', listed(notSources)] as const]),
     ...fields.map(onField),
-    // The index takes _ and % for any letter, so each line it finds is looked at once more.
+    // The index knows only which letters stand together, so each line it finds is looked at once more.
     ...(words === null ? [] : [['instr(lower(l.line), lower(?)) > 0', words] as const]),
   ]
 }
@@ -171,11 +172,13 @@ const partsOf = (asked: LinesAsked): readonly LinesAsked[] => {
 }
 
 /** What the index of words can lead to, of all that is asked. */
-const wordsToFind = ({ words, fields }: LinesAsked): readonly string[] => [
-  ...(words === null ? [] : [words]),
+const wordsToFind = ({ words, fields }: LinesAsked): readonly (readonly string[])[] => [
+  ...(words === null ? [] : [[words]]),
   ...fields
-    .filter(({ name, value, isLeftOut }) => !isLeftOut && name !== PART && isPlain(value))
-    .map(({ value }) => value),
+    .filter(({ isLeftOut }) => !isLeftOut)
+    .flatMap(({ name, value }) =>
+      name === PART ? WordsIndex.ofPart(value) : WordsIndex.ofField(withoutQuotes(name), value),
+    ),
 ]
 
 const ofFault = (fault: number): readonly Condition[] => [['l.fault = ? AND l.fault > 0', fault]]
@@ -249,7 +252,9 @@ export const LineDays = {
           : [`words_${day} AS w JOIN lines_${day} AS l ON l.number = w.rowid`, 'w.rowid']
       const conditions: readonly Condition[] = [
         'before' in side ? [`${number} < ?`, side.before] : [`${number} > ?`, side.after],
-        ...found.map((words) => ['w.line LIKE ?', `%${words}%`] as const),
+        ...(found.length === 0
+          ? []
+          : [[`w.words_${day} MATCH ?`, WordsIndex.matchOf(found)] as const]),
         ...conditionsOf(asked, number),
         ...more,
       ]
