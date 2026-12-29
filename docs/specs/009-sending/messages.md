@@ -12,7 +12,7 @@ What a project tells Reflex, what Reflex refuses, and what is left of a message 
 | `place`      | where the project runs                                              | `machine`, `browser` or `server`                                        |
 | `version`    | which version of it speaks                                          | a number like 1.0.4, or a commit                                        |
 | `by`         | who caused it                                                       | `person`, `pipeline`, `agent` or `test`                                 |
-| `runs`       | how many runs began with it                                         | 0 or 1; a server tells how many requests it answered, up to 10,000      |
+| `runs`       | how many runs began with it                                         | 0 or 1; a server tells how many requests and jobs it did, up to 10,000  |
 | `events`     | what happened                                                       | events, each in its two or three words; a server's may have `times`     |
 | `errors`     | what went wrong                                                     | for each its `step`, its known `words`, and what it ran `on`            |
 | `visitor`    | whether this visitor came before                                    | the `day` it is about, and the words that it `tells`; from a browser    |

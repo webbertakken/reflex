@@ -11,6 +11,7 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 | ---------------------------- | ----------------------------------------------------------------- |
 | requests                     | how many it answered                                              |
 | errors that nothing caught   | their route, and the system and the runtime that it ran on        |
+| jobs                         | nothing, until the makers call [`ran`](#jobs)                     |
 | answers of 500 and above     | an unknown error in that route, unless the server handed one over |
 | the sentences of most errors | what JavaScript, Node and the system say, after the server's own  |
 
@@ -31,15 +32,15 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 ## What the makers call
 
 - `tellReflex` is called once, at the start, with the address of the project at Reflex, its version and its vocabulary.
-- It gives back `event`, `error` and `answered`, `isOn` and `turn` for the switch, and [`end`](#when-it-ends).
+- It gives back `event`, `error`, `answered` and [`ran`](#jobs), `isOn` and `turn` for the switch,
+  and [`end`](#when-it-ends).
 - All of it is of whoever started the server, unless the makers say otherwise.
-  `by('agent')` gives the same three for what an agent caused, and `by('pipeline')` for what nobody asked for at that moment.
+  `by('agent')` gives the same four for what an agent caused, and `by('pipeline')` for what nobody asked for at that moment.
   Each cause goes in messages of its own. What a test started stays a test's.
 - One server may tell the errors of other processes as well, such as those that it reads from their logs.
   `error(thrown, path, { version })` says which version that process runs, and no request here has to do with it.
   A message has one version, so each version goes in messages of its own.
-  How often such a process ran is not told, so [a repair](../007-problems/problems.md#proven) is proven by the requests
-  of this server alone.
+  How often such a process ran is told by [`ran`](#jobs) alone.
 - A process that may not send tells another one what broke, and never the error itself.
   `sentenceIn(thrown, vocabulary)` gives it the known sentence, or `null` for an unknown one.
   It is what Reflex would have been told, so the other one hands it to `error` as it is.
@@ -49,6 +50,16 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
   What waits as it turns off is forgotten, and so is what happens until it is on again.
   It turns on nothing that the environment turned off, and says so.
 - Nobody is asked, for it is the makers' own.
+
+## Jobs
+
+- A server may do much that nobody asked it for: a job at a set time, a queue that it works off, a part that is a plugin.
+- `ran()` tells that it did one. That counts as a run, as a request does, so
+  [a repair](../007-problems/problems.md#proven) there can be proven.
+- `by('pipeline').ran()` says that nobody asked for it at that moment.
+- `ran({ version })` says which version did it, for another process or a part that is read anew while the server runs.
+  Each such version is to tell its jobs, or no repair in it is ever proven.
+- It tells no name of the job. That is [an event](../006-counting/names.md).
 
 ## Where an error arose
 
@@ -84,13 +95,14 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 
 - `tellReflex` of `/worker` is called once, at the top of the module, where it does nothing yet.
   It needs `waitUntil` of `cloudflare:workers`, which goes for a request, a cron and a Durable Object alike.
-- It gives back `event`, `error` and `answered`, and knows of nothing by itself: the makers call each of them.
-- All of it is of a person, unless the makers say otherwise: `by('test')` gives the same three for a test, and so it
+- It gives back `event`, `error`, `answered` and `ran`, and knows of nothing by itself: the makers call each of them.
+- All of it is of a person, unless the makers say otherwise: `by('test')` gives the same four for a test, and so it
   does for a pipeline and for an agent.
 - What comes within five seconds in one isolate goes together, for a Worker may only go on for so long (default).
   There are many isolates at once, so a Worker sends more messages than a server does.
   One that is stopped in between loses what waited, and tells what comes after it as before.
 - An error says [where in the packed code](../007-problems/spots.md) it arose, so `reflex maps` goes for its folder too.
-- A repair is proven by the requests that ran without the error, so a Worker that never calls `answered` proves none.
+- A repair is proven by the requests and the jobs that ran without the error, so a Worker that calls neither `answered`
+  nor `ran` proves none.
 - A Durable Object stays awake for those five seconds, which is paid for.
 - There is no switch and nothing to print, for a Worker has no environment that somebody sets for one run.

@@ -89,7 +89,7 @@ export const tellReflex = <const Words extends ServerVocabulary>({
   })
 
   const answering = new AsyncLocalStorage<Answering>()
-  const toldBy = (its: Pick<typeof teller, 'event' | 'error' | 'answered'>) => ({
+  const toldBy = (its: Pick<typeof teller, 'event' | 'error' | 'answered' | 'ran'>) => ({
     /** Something that happened, in the words of the vocabulary. */
     event: (...event: EventOf<Words['events']>): void => {
       if (to !== null) its.event(...event)
@@ -110,6 +110,14 @@ export const tellReflex = <const Words extends ServerVocabulary>({
     /** A request that was answered, for a server that Node does not tell of. */
     answered: (path: string, status: number): void => {
       if (to !== null) its.answered(path, status)
+    },
+
+    /**
+     * A job that the server did by itself. It counts as a run, as a request does, so that a repair can
+     * be proven by it. Of another process, or a part that is read anew, it says the `version`.
+     */
+    ran: (of?: Of): void => {
+      if (to !== null) its.ran(of)
     },
   })
   const usual = toldBy(teller)
@@ -141,7 +149,7 @@ export const tellReflex = <const Words extends ServerVocabulary>({
   return {
     ...usual,
 
-    /** The same three, for what an agent or a pipeline caused. All else is of whoever started the server. */
+    /** The same four, for what an agent or a pipeline caused. All else is of whoever started the server. */
     by: (cause: Cause) => toldBy(teller.by(cause)),
 
     /** Whether this server tells anything now. */

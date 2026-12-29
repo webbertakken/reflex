@@ -52,6 +52,12 @@ const DAY = 24 * HOUR
 
 const PLACES = ['machine', 'browser', 'server', MEASURED] as const
 
+/** From when until when a version told something. */
+const toldIn = (row: Row) => ({
+  from: Column.number(row, 'told_from'),
+  to: Column.number(row, 'told_to'),
+})
+
 export const Problems = {
   in: (sql: Sql, vocabulary: Pick<Vocabulary, 'sentences'>) => {
     const sentenceOfWords = sentenceIn(vocabulary)
@@ -73,7 +79,11 @@ export const Problems = {
               WHERE runs.place = ?2 AND version = name ORDER BY began DESC LIMIT 1), 0)
             - coalesce((SELECT person + pipeline + agent FROM runs
               WHERE runs.place = ?2 AND version = name AND began < ?3
-              ORDER BY began DESC LIMIT 1), 0) AS runs
+              ORDER BY began DESC LIMIT 1), 0) AS runs,
+            max(came_out, ?3, (SELECT min(began) FROM runs
+              WHERE runs.place = ?2 AND version = name)) AS told_from,
+            (SELECT last FROM runs
+              WHERE runs.place = ?2 AND version = name ORDER BY began DESC LIMIT 1) AS told_to
           FROM versions WHERE versions.place = ?2 AND heard >= ?3 ORDER BY came_out, name`,
           number,
           place,
@@ -83,6 +93,7 @@ export const Problems = {
           version: { name: Column.text(row, 'name'), cameOut: Column.number(row, 'came_out') },
           errors: Column.number(row, 'errors'),
           runs: Column.number(row, 'runs'),
+          ...(place === 'server' ? { told: toldIn(row) } : {}),
         }))
 
     const spots = Spots.in(sql)

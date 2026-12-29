@@ -47,6 +47,22 @@ describe('a server that tells for others', () => {
     expect(sent).toMatchObject([its, other])
   })
 
+  // server.md, "Jobs"
+  it('tells a job that it did as a run, of the version that did it', () => {
+    const { ran, by, wait, sent } = server()
+    ran()
+    by('pipeline').ran({ version: '4.7.0' })
+    by('pipeline').ran({ version: '4.7.0' })
+    by('pipeline').ran({ version: null })
+    wait()
+
+    expect(sent).toMatchObject([
+      { by: 'person', version: '4.8.1', runs: 1, errors: [] },
+      { by: 'pipeline', version: '4.7.0', runs: 2, errors: [] },
+    ])
+    expect(sent).toHaveLength(2)
+  })
+
   it('tells where its own error arose, and never where it read that of another process', () => {
     const { error, wait, sent } = server({
       spotsOf: (thrown) => (thrown instanceof Error ? ['src/orders.ts:12:3'] : []),

@@ -91,13 +91,18 @@ export const tellReflex = <const Words extends ServerVocabulary>({
       answered: (path: string, status: number, isTold = false): void => {
         if (to !== null) answers.answered(path, status, isTold)
       },
+
+      /** A job that the Worker did by itself, such as at a set time. It counts as a run, as a request does. */
+      ran: (): void => {
+        if (to !== null) answers.ran()
+      },
     }
   }
 
   return {
     ...toldBy('person'),
 
-    /** The same three, for what a pipeline, an agent or a test caused. All else is of a person. */
+    /** The same four, for what a pipeline, an agent or a test caused. All else is of a person. */
     by: toldBy,
   }
 }

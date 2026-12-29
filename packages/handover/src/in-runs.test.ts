@@ -28,6 +28,13 @@ describe('in how many runs an error comes', () => {
     })
   })
 
+  it('is not told of a server with more errors than runs, for those came in no run', () => {
+    const told = { from: 0, to: 9 }
+
+    expect(InRuns.of([{ ...version(481, 21), told }])).toBeNull()
+    expect(InRuns.of([{ ...version(21, 21), told }])?.says).toBe('In about every run')
+  })
+
   it('is not known where no run was counted', () => {
     expect(InRuns.of([version(3, 0)])).toBeNull()
     expect(InRuns.of([])).toBeNull()

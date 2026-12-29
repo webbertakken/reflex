@@ -92,7 +92,7 @@ This goes for a browser, and for a server that tells where in its code an error 
 - Reflex proves a repair, never the agent that made it:
   [errors that do not come](../../adr/0009-errors-that-do-not-come-prove-a-repair.md).
 - It counts runs and errors from the problem's first error on: in the versions without the repair, and in those with it.
-- A run is a run of a tool, a visit to a site, or a request that a server answered (default).
+- A run is a run of a tool, a visit to a site, or a request that a server answered or a job that it did (default).
   It tells the same problem once, and it counts for the problems of its own place.
 - What was to be expected is the errors in each run without the repair, times the runs with it.
   The first error only starts the clock, so it is not among them.
@@ -100,6 +100,20 @@ This goes for a browser, and for a server that tells where in its code an error 
   So a proof can be wrong, and an error that comes later still brings the problem back.
 - After many errors that is when three more were to be expected.
   After few it takes longer, and an error that came once is never proven: [the measurements](../../research/proof.md).
+
+### On a server the hours count as well
+
+- An error on a server may come in no run at all: from a job, from another process, or from a part that is read anew.
+  Such errors come by the clock, however many requests there are.
+- So the hours have to say the same as the runs before a repair there is proven (default).
+  What was to be expected is what the runs say or what the hours say, whichever is less.
+- The hours before are those from the first error until the repair came out,
+  or until the last message of a version without it, when that is later.
+  Those after it are from the first message of a version with it until the last one.
+- Where more errors came than runs were told, a page does not say in how many runs they come.
+
+### How fast it was
+
 - **Reaction time** is the time from the first error of a problem until the version came out that was proven.
 
 ## Solved in a version

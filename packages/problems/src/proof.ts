@@ -1,5 +1,11 @@
+/**
+ * How often versions ran, and for how long. How long goes for a server alone, where an error may
+ * come in no run at all: from a job, or from another process.
+ */
+export type Ran = { readonly runs: number; readonly during?: number }
+
 /** What was counted of a problem, from its first error on, in the versions without its repair. */
-export type Counted = { readonly errors: number; readonly runs: number }
+export type Counted = Ran & { readonly errors: number }
 
 /** A proof is wrong once in so many times. */
 const WRONG_ONCE_IN = 20
@@ -10,22 +16,43 @@ const afterTheFirst = ({ errors }: Counted): number => Math.max(errors - 1, 0)
 /** Every error came in a run, also in one that was never told. */
 const runsOf = ({ errors, runs }: Counted): number => Math.max(errors, runs, 1)
 
+/** How many times as much as before it ran since then: by the runs or by the hours, whichever says less. */
+const timesBefore = (before: Counted, since: Ran): number =>
+  Math.min(
+    since.runs / runsOf(before),
+    before.during === undefined || since.during === undefined
+      ? Infinity
+      : since.during / before.during,
+  )
+
+/** How many times as much as before proves it. The fewer errors came, the less is known of how often they come. */
+const timesNeeded = (before: Counted): number => WRONG_ONCE_IN ** (1 / afterTheFirst(before)) - 1
+
 /** Errors that do not come prove a repair: docs/research/proof.md has the working-out. */
 export const Proof = {
-  /** How many errors were to be expected in the runs since the repair, had it done nothing. */
-  expected: (before: Counted, runsSince: number): number =>
-    (afterTheFirst(before) * runsSince) / runsOf(before),
+  /** How many errors were to be expected since the repair, had it done nothing. */
+  expected: (before: Counted, since: Ran): number =>
+    afterTheFirst(before) * timesBefore(before, since),
 
-  /**
-   * How many runs without the error prove its repair. The fewer errors came before it, the less is
-   * known of how often they come, and the more runs it takes; after a single one, no number will do.
-   */
-  runsNeeded: (before: Counted): number =>
-    runsOf(before) * (WRONG_ONCE_IN ** (1 / afterTheFirst(before)) - 1),
+  /** How much of the proof is there, from 0 to 1 and beyond. */
+  share: (before: Counted, since: Ran): number => timesBefore(before, since) / timesNeeded(before),
+
+  /** How many runs without the error prove its repair; after a single one, no number will do. */
+  runsNeeded: (before: Counted): number => runsOf(before) * timesNeeded(before),
+
+  /** For how long it has to run without the error as well, and 0 where that is not known. */
+  lastsNeeded: (before: Counted): number =>
+    before.during === undefined ? 0 : before.during * timesNeeded(before),
 
   /** When a repair is proven, if it goes on running as it did since then; null when that is never. */
   provenAt: (
-    { runs, needed, since }: { runs: number; needed: number; since: number },
+    {
+      runs,
+      needed,
+      since,
+      lasts = 0,
+    }: { runs: number; needed: number; since: number; lasts?: number },
     now: number,
-  ): number | null => (Number.isFinite(needed) ? since + ((now - since) * needed) / runs : null),
+  ): number | null =>
+    Number.isFinite(needed) ? since + Math.max(((now - since) * needed) / runs, lasts) : null,
 } as const

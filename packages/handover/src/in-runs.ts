@@ -24,6 +24,10 @@ export const InRuns = {
       total(having.map((one) => one.errors)),
       total(having.map((one) => one.runs)),
     ]
-    return runs === 0 ? null : { says: saysOf(errors, runs), how: 'of the versions that have it' }
+    // More errors than runs came in no run at all, as from a job of a server.
+    const isApart = having.some(({ told }) => told !== undefined) && errors > runs
+    return runs === 0 || isApart
+      ? null
+      : { says: saysOf(errors, runs), how: 'of the versions that have it' }
   },
 } as const

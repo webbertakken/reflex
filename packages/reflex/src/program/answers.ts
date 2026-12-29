@@ -131,6 +131,12 @@ export const Answers = {
         if (status >= BROKEN && !isTold) went(path, undefined, [])
       },
 
+      /** A job that it did. */
+      ran: (): void => {
+        runs += 1
+        tellWithin(waits.rest)
+      },
+
       /** What still waits at the end. */
       rest: taken,
     }

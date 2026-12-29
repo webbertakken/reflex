@@ -63,7 +63,10 @@ const SERVER = `
     if (url === '/off') console.log(reflex.isOn(), reflex.turn('off'), reflex.isOn())
     if (url === '/on') console.log(reflex.turn('on'), reflex.isOn())
     if (url === '/by-agent') reflex.by('agent').error('Unexpected end of JSON input', '/orders')
-    if (url === '/of-another') reflex.error('Unexpected end of JSON input', '/orders', { version: '4.7.0' })
+    if (url === '/of-another') {
+      reflex.error('Unexpected end of JSON input', '/orders', { version: '4.7.0' })
+      reflex.ran({ version: '4.7.0' })
+    }
     response.statusCode = url === '/' ? 200 : 500
     response.end()
   }).listen(0, '127.0.0.1', function () { console.log(this.address().port) })
@@ -299,7 +302,7 @@ describe('a server with the package', { timeout: 20_000 }, () => {
     expect(said.join('')).toBe('true true false\ntrue true\n')
     expect(came.map(({ status }) => status)).toEqual([204, 204])
     const messages = came.map(({ message }) => message)
-    expect(messages).toContainEqual(expect.objectContaining({ version: '4.7.0', runs: 0 }))
+    expect(messages).toContainEqual(expect.objectContaining({ version: '4.7.0', runs: 1 }))
     // The answer of 500 to the request that told of the other one is an error of this server.
     expect(messages).toContainEqual(expect.objectContaining({ version: '4.8.1', runs: 2 }))
     expect(JSON.stringify(came)).not.toContain('is not a function')

@@ -25,6 +25,8 @@ At home there are no accounts, and nothing on this page counts there.
   Reflex says the new one from then on, in every address, link and task.
   The former one goes on opening the account for good, for a tool that is out there never learns a new one.
   So nobody else gets that name, and the account itself can take it back.
+  A tool that counts repositories keeps the former address, for its [shared numbers](../006-counting/counting.md) are
+  made from it, and with another one every repository would look new.
 - No account is called `queue`, for that address is taken.
 - Two accounts can each have a project of the same name.
 
