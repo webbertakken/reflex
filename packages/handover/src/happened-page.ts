@@ -13,6 +13,7 @@ import {
   type Release,
 } from './happenings.ts'
 import { howItWent, howTheyTurned } from './how-it-went.ts'
+import { MeasuredShort } from './measured-short.ts'
 import type { TimingTold } from './timings.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -47,6 +48,8 @@ export type HappenedPage = HappenedHead & {
   readonly wrong: readonly NamedCount[]
   readonly who: readonly Doer[]
   readonly releases: readonly Release[]
+  /** How what is measured there stands, or null where nothing is. */
+  readonly measured: Wording | null
 }
 
 const freshIn = (
@@ -133,6 +136,7 @@ export const HappenedPage = {
       wrong: most.filter(({ more }) => more === 'bad').slice(0, MOST),
       who: its.who(its.bySelf),
       releases,
+      measured: there.measured && MeasuredShort.says(there.measured, 'measurement'),
     }
   },
 } as const

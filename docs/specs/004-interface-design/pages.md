@@ -88,6 +88,8 @@ It is for who wonders whether people stay, and for who wants all of its problems
    - Its first sentence and the one under it, then up to six events with both counts: what changed, the first ones first.
      When nothing changed, or that cannot be known yet, they are what happens most.
    - It leads to all that happens, and so does a word in the bar of the page.
+9. **What is measured**: how many of [its measurements](../015-measurements/measurements.md) are over their budget,
+   where it has any, and the way to all of them.
 
 - A project that counts repositories has months alone, for their numbers are kept by the month.
 - One that counts visits says how many there were, and that nobody asks there who comes back.
@@ -137,6 +139,7 @@ What changed is its news, so it stands before what is large.
    Behind a press the eight most frequent stand by name.
 8. **What happens most** and **what goes wrong most**: eight events each, the second of those of which more is bad.
 9. **Who did it**: persons, pipelines and agents, each with their number.
+10. **What is measured**: the same sentence as on the page of the project.
 
 - An event is called what [its makers call it](../006-counting/names.md#a-name), and by its own words without that.
 - It takes over whether more is good from a name that it shares with others, as long as all such names agree.

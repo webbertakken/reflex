@@ -4,6 +4,7 @@ import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { Fact } from './fact.ts'
 import { capital, fact, Handover } from './handover.ts'
+import { MeasuredShort } from './measured-short.ts'
 import { Parts, type Part } from './parts.ts'
 import { ShortNews } from './short-news.ts'
 import { Times } from './times.ts'
@@ -55,6 +56,8 @@ export type ProjectPage = {
   readonly parts: readonly Part[]
   /** What happened lately, or null when nothing ever did. */
   readonly happened: (ShortNews & { readonly isHeadline: boolean }) | null
+  /** How what is measured there stands, or null where nothing is. */
+  readonly measured: Wording | null
   /** Those that have something in them. */
   readonly tables: readonly Table[]
   /** The oldest first. Empty while one month alone would have nothing to be compared with. */
@@ -216,6 +219,7 @@ export const ProjectPage = {
       below: say`${Handover.lastCame(lastMessage, clock)}${isEarly ? ' Who uses it is told once a whole month is over.' : ''}`,
       needs: needYou === 0 ? null : Handover.needs(needYou),
       parts: [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
+      measured: news.measured && MeasuredShort.says(news.measured, 'measurement'),
       happened: happened && { ...happened, isHeadline: isEarly },
       tables: [
         ...tableOf('By the month', months, users, clock.now),

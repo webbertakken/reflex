@@ -21,6 +21,7 @@ import { Facts, type FactNow } from './facts.ts'
 import { FormerWords } from './former-words.ts'
 import { KnownProblems } from './known-problems.ts'
 import { Logs, type FaultLookedAt, type FaultSeen } from './logs.ts'
+import { MeasuredCounts } from './measured-counts.ts'
 import { MeasuredNow } from './measured-now.ts'
 import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
@@ -86,6 +87,8 @@ export type HappenedThere = {
   readonly problems: readonly ProblemBegun[]
   /** How many errors came. */
   readonly errors: Lately
+  /** How what is measured stands, or null without any. */
+  readonly measured: MeasuredCounts | null
 }
 
 /** What a project uses of what it may. */
@@ -137,7 +140,7 @@ const keptOf = (
   ]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
   const [batches, rounds] = [Batches.in(sql), Rounds.in(sql)]
-  const measuredNow = MeasuredNow.in(sql, news.measured)
+  const [measuredNow, measuredCounts] = [MeasuredNow.in(sql, news.measured), MeasuredCounts.in(sql)]
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
   const formerWords = FormerWords.in(sql)
@@ -384,6 +387,7 @@ const keptOf = (
       versions: versions.since(now - Course.days * DAY),
       problems: problems.begunSince(now - Course.days * DAY),
       errors: problems.daily(now),
+      measured: measuredCounts.now(now),
     }),
 
     /** Keeps what the makers measured. It counts as a message, by how much that is. */
@@ -422,6 +426,7 @@ const keptOf = (
     find: (words: readonly string[], now: number, most: number): FoundHere => ({
       ...news.find(words, now, most),
       events: eventsFound(words, now, most),
+      measurements: measuredNow.find(words, now, most),
     }),
 
     /** Who used the project in this time, or null when that was not seen whole. */

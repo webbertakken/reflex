@@ -1,12 +1,13 @@
-import type { AllMeasured, MeasurementNow, ProblemInNews } from '@reflex/ledger'
+import type { AllMeasured, ProblemInNews } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Commits } from './commits.ts'
 import { Count } from './count.ts'
-import { capital, Handover } from './handover.ts'
+import { Handover } from './handover.ts'
 import { MeasuredNews } from './measured-news.ts'
+import { MeasuredShort } from './measured-short.ts'
 import { MeasurementTold, type MeasurementRow } from './measurement-told.ts'
 import { Thing } from './thing.ts'
-import { say, type Part, type Wording } from './wording.ts'
+import { say, type Wording } from './wording.ts'
 
 /** What is measured in a project: docs/specs/015-measurements/measurements.md, "What is measured". */
 export type MeasuredPage = {
@@ -17,26 +18,6 @@ export type MeasuredPage = {
   readonly problems: readonly Thing[]
   readonly news: readonly MeasuredNews[]
   readonly groups: readonly { readonly name: string; readonly rows: readonly MeasurementRow[] }[]
-}
-
-const worse = (text: string): Part => ({ is: 'verdict', text, verdict: 'worse' })
-
-const isIn = (state: MeasurementNow['state']) => (one: MeasurementNow) => one.state === state
-
-const headline = (all: readonly MeasurementNow[]): Wording => {
-  const [over, got] = [all.filter(isIn('over')).length, all.filter(isIn('worse'))]
-  const isWithin = got.every(({ standing: { budget } }) => budget !== null)
-  const more =
-    got.length === 0
-      ? say``
-      : say`, and ${Count.inWords(got.length)} got worse${isWithin ? ' within it' : ''}`
-  const having = all.filter(({ standing: { budget } }) => budget !== null).length
-  if (having === 0) {
-    return say`${capital(Count.ofInWords(all.length, 'measurement'))} without a budget${more}.`
-  }
-  if (over === 0) return say`None of ${Count.inWords(having)} is over budget${more}.`
-  const are = worse(`${over === 1 ? 'is' : 'are'} over budget`)
-  return say`${capital(Count.inWords(over))} of ${Count.inWords(having)} ${are}${more}.`
 }
 
 const BY = { workflow: ', by a workflow', hand: ', by hand' } as const
@@ -90,7 +71,7 @@ export const MeasuredPage = {
     const told = new Set(all.problems.map(({ step }) => step))
     return {
       project,
-      says: headline(measurements),
+      says: MeasuredShort.says(all.counts),
       below: say`${needs}${measuredLast(rounds, measurements.length, clock)}`,
       problems,
       // What a problem tells is not told again.

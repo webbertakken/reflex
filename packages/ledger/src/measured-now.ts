@@ -1,4 +1,5 @@
 import { Standing, type State } from '@reflex/measuring'
+import { MeasuredCounts } from './measured-counts.ts'
 import { MeasuredProblems } from './measured-problems.ts'
 import {
   Measurements,
@@ -8,6 +9,7 @@ import {
 } from './measurements.ts'
 import type { ProblemInNews } from './news.ts'
 import { Column, onlyRow, type Sql } from './sql.ts'
+import { hasAll } from './words.ts'
 
 /** A measurement as it stands now, with its last rounds that count, the first one first. */
 export type MeasurementNow = MeasurementKept & {
@@ -20,6 +22,11 @@ export type MeasurementNow = MeasurementKept & {
 /** One of which a round counts, and which somebody measured lately. */
 export type MeasurementListed = MeasurementNow & { readonly latest: InRoundKept }
 
+export type MeasurementsFound = {
+  readonly all: number
+  readonly first: readonly MeasurementNow[]
+}
+
 /** All that is measured of a project. */
 export type AllMeasured = {
   /** The rounds that count, or null before the first. */
@@ -31,6 +38,7 @@ export type AllMeasured = {
     readonly inLast: number
   } | null
   readonly measurements: readonly MeasurementListed[]
+  readonly counts: MeasuredCounts
   /** Each group that is over its budget. */
   readonly problems: readonly ProblemInNews[]
 }
@@ -47,11 +55,6 @@ export type OneMeasured = {
   /** The problem that it is part of, or null without one. */
   readonly problem: ProblemInNews | null
 }
-
-const DAY = 86_400_000
-
-/** What nobody measured for so long is in no list any more. */
-const LISTED_FOR = 90 * DAY
 
 /** So many rounds are drawn of what has something to say. */
 const DRAWN = 32
@@ -77,7 +80,7 @@ export const MeasuredNow = {
       most?: number,
     ): readonly MeasurementListed[] =>
       all
-        .filter(({ last }) => last > now - LISTED_FOR)
+        .filter((one) => MeasuredCounts.isLately(one, now))
         .map((one) => nowOf(one, now, most))
         .filter(isCounted)
 
@@ -106,10 +109,23 @@ export const MeasuredNow = {
         return {
           rounds: roundsOf(there),
           measurements: there,
+          counts: MeasuredCounts.of(there),
           problems: [...over].flatMap((group) => {
             const number = problems.numberOf(group)
             return number === null ? [] : [problemOf(number, now)]
           }),
+        }
+      },
+
+      /** Those that have all of these words in their group and name, also when nobody measures them any more. */
+      find: (words: readonly string[], now: number, most: number): MeasurementsFound => {
+        const found =
+          words.length === 0
+            ? []
+            : measurements.all().filter(({ group, name }) => hasAll(`${group} ${name}`, words))
+        return {
+          all: found.length,
+          first: found.slice(0, most).map((one) => nowOf(one, now, 1)),
         }
       },
 

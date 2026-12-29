@@ -233,6 +233,12 @@ const countOf = (by: Wording, whose: string): Html =>
       : Sentence.of([part], whose),
   )}`
 
+const isMeasured = (usage: readonly Usage[]): boolean =>
+  usage.some(({ measured }) => measured !== null)
+
+const measuredBy = ({ project, measured }: Usage): Html | string =>
+  measured === null ? '' : html`<a href="/${project}/measured">${measured}</a>`
+
 /** Every project with when it last told anything, for as long as nobody knows who used it. */
 const soFarIn = (early: Wording, usage: readonly Usage[]): Html =>
   section(
@@ -240,10 +246,10 @@ const soFarIn = (early: Wording, usage: readonly Usage[]): Html =>
     'Who uses it',
     html`<p class="quiet">${Wording.text(early)}</p>
       ${table(
-        ['Project', 'Last message'],
-        usage.map(({ project, last }) => ({
-          name: html`<a href="/${project}">${Sentence.name(project)}</a>`,
-          cells: [last ?? 'none yet'],
+        ['Project', 'Last message', ...(isMeasured(usage) ? ['Measured'] : [])],
+        usage.map((one) => ({
+          name: html`<a href="/${one.project}">${Sentence.name(one.project)}</a>`,
+          cells: [one.last ?? 'none yet', ...(isMeasured(usage) ? [measuredBy(one)] : [])],
         })),
       )}`,
   )
@@ -251,13 +257,15 @@ const soFarIn = (early: Wording, usage: readonly Usage[]): Html =>
 const usageIn = ({ month, monthAt, usage, early }: FirstPage): Html => {
   if (early !== null) return soFarIn(early, usage)
 
-  const usageOf = ({ project, by, cameBack, threeMonths }: Usage): Html => {
+  const usageOf = (one: Usage): Html => {
+    const { project, by, cameBack, threeMonths } = one
     const whose = `/${project}/${monthAt}`
     return html`<tr>
       <th scope="row"><a href="/${project}">${Sentence.name(project)}</a></th>
       <td>${countOf(by, whose)}</td>
       <td>${Sentence.of(cameBack, whose)}</td>
       <td>${Sentence.of(threeMonths, whose)}</td>
+      ${isMeasured(usage) && html`<td>${measuredBy(one)}</td>`}
     </tr>`
   }
 
@@ -270,6 +278,7 @@ const usageIn = ({ month, monthAt, usage, early }: FirstPage): Html => {
           <th scope="col">Used by</th>
           <th scope="col">Came back</th>
           <th scope="col">Three months in a row</th>
+          ${isMeasured(usage) && html`<th scope="col">Measured</th>`}
         </tr>
       </thead>
       <tbody>

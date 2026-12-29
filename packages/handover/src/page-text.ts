@@ -14,8 +14,9 @@ import type { ProblemPage } from './problem-page.ts'
 import type { Head, ProjectPage } from './project-page.ts'
 import type { QueuePage } from './queue-page.ts'
 import type { Done } from './story.ts'
-import { line, section } from './text-parts.ts'
+import { line, measuredIn, section } from './text-parts.ts'
 import type { Thing } from './thing.ts'
+import type { Usage } from './usage.ts'
 import { Wording } from './wording.ts'
 
 const { text } = Wording
@@ -71,6 +72,25 @@ const storyIn = (done: readonly Done[]): readonly string[] =>
     ]),
   )
 
+/** Each project as a row, with what it measured where any of them does. */
+const rowsOf = (
+  heads: readonly string[],
+  usage: readonly Usage[],
+  cellsOf: (one: Usage) => readonly string[],
+): readonly string[] => {
+  const isMeasured = usage.some(({ measured }) => measured !== null)
+  const rowOf = (cells: readonly string[], last: string): string =>
+    `| ${[...cells, ...(isMeasured ? [last] : [])].join(' | ')} |`
+  return [
+    rowOf(heads, 'Measured'),
+    rowOf(
+      heads.map(() => '---'),
+      '---',
+    ),
+    ...usage.map((one) => rowOf(cellsOf(one), one.measured ?? 'nothing')),
+  ]
+}
+
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
   of: ({
@@ -96,11 +116,13 @@ export const PageText = {
         ? [
             `## Who used it in ${month}`,
             '',
-            '| Project | Used by | Came back | Three months in a row |',
-            '| --- | --- | --- | --- |',
-            ...usage.map(
-              ({ project, by, cameBack, threeMonths }) =>
-                `| ${[project, ...[by, cameBack, threeMonths].map(text)].join(' | ')} |`,
+            ...rowsOf(
+              ['Project', 'Used by', 'Came back', 'Three months in a row'],
+              usage,
+              ({ project, by, cameBack, threeMonths }) => [
+                project,
+                ...[by, cameBack, threeMonths].map(text),
+              ],
             ),
           ]
         : [
@@ -108,9 +130,10 @@ export const PageText = {
             '',
             text(early),
             '',
-            '| Project | Last message |',
-            '| --- | --- |',
-            ...usage.map(({ project, last }) => `| ${project} | ${last ?? 'none yet'} |`),
+            ...rowsOf(['Project', 'Last message'], usage, ({ project, last }) => [
+              project,
+              last ?? 'none yet',
+            ]),
           ]),
       '',
     ].join('\n'),
@@ -166,7 +189,7 @@ export const PageText = {
   ofEnded: ({ says, below }: EndedAccount): string => `# ${text(says)}\n\n${text(below)}\n`,
 
   /** What was found, each by the address that tells more of it. */
-  ofFound: ({ says, projects, problems, events, more, silent }: FindPage): string =>
+  ofFound: ({ says, projects, problems, events, measurements, more, silent }: FindPage): string =>
     [
       `# ${text(says)}`,
       '',
@@ -174,7 +197,9 @@ export const PageText = {
       ...problems.flatMap(({ project, number, mark, says: its, stands }) =>
         thingIn({ project, number: Number(number), mark, says: its, ...(stands && { stands }) }),
       ),
-      ...events.map(({ at, name, says: its }) => `- ${at}: ${name}. ${text(its)}`),
+      ...[...events, ...measurements].map(
+        ({ at, name, says: its }) => `- ${at}: ${name}. ${text(its)}`,
+      ),
       ...(more === null ? [] : [`- ${text(more)}`]),
       ...silent.map((says_) => `- ${text(says_)}`),
       '',
@@ -198,7 +223,16 @@ export const PageText = {
     ].join('\n'),
 
   /** Who used a project, as an agent reads it. */
-  ofProject: ({ project, says, below, needs, parts, happened, tables }: ProjectPage): string =>
+  ofProject: ({
+    project,
+    says,
+    below,
+    needs,
+    parts,
+    happened,
+    measured,
+    tables,
+  }: ProjectPage): string =>
     [
       `# ${text(says)}`,
       '',
@@ -208,6 +242,7 @@ export const PageText = {
       '',
       ...parts.flatMap(partIn),
       ...HappenedText.inShort(project, happened),
+      ...measuredIn(project, measured),
       ...tables.flatMap(({ name, heads, rows, more }) =>
         section(name, [
           `| ${['', ...heads.map(headIn)].join(' | ')} |`,

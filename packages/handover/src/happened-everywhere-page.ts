@@ -141,6 +141,7 @@ export const HappenedEverywherePage = {
         errors: Course.sum(
           answers.flatMap(({ there }) => (there ? [{ ...there.errors, year: [] }] : [])),
         ),
+        measured: null,
       },
       span,
       now,

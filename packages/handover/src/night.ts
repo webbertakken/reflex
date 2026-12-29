@@ -33,6 +33,7 @@ export const quiet: News = {
   users: 'visits',
   lastMessage: now - 2000,
   messages: { month: 2026 * 12 + 11, came: 402, refused: 0, nearest: 402 },
+  measured: null,
   came: 0,
   proven: 0,
   failed: 0,
@@ -132,6 +133,7 @@ export const nothingThere: HappenedThere = {
   versions: [],
   problems: [],
   errors: Course.sum([]),
+  measured: null,
 }
 
 export const inHand = (question?: Question): Task => {

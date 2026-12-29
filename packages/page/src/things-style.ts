@@ -1,5 +1,6 @@
 /** How things to decide, what was done and the months look: docs/specs/004-interface-design/parts.md. */
 export const THINGS_STYLE = `
+td a:not(.fact) { color: inherit; text-underline-offset: 5px }
 .thing summary, .thing .body { display: grid; grid-template-columns: 176px minmax(0, 1fr) 420px; column-gap: 32px }
 .thing { border-top: 1px solid var(--line) }
 .thing summary { padding: 12px 0; align-items: start; min-height: 66px }
