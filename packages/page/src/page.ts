@@ -6,6 +6,10 @@ import {
   type FactPage,
   type FindPage,
   type FirstPage,
+  type HappenedEventPage,
+  type HappenedGroupPage,
+  type HappenedHead,
+  type HappenedPage,
   type Part,
   type ProblemPage,
   type ProjectPage,
@@ -17,6 +21,8 @@ import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { factOf } from './fact.ts'
 import { foundOf } from './found.ts'
+import { behind, groupAt } from './happened-parts.ts'
+import { eventPageOf, groupPageOf, newsPageOf } from './happened.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
 import { problemOf } from './problem.ts'
@@ -243,6 +249,32 @@ const usageIn = ({ month, monthAt, usage }: FirstPage): Html => {
   </section>`
 }
 
+/** What happens in a project, and what of it, around what such a page tells. */
+const aroundHappened = (
+  page: HappenedHead,
+  { at, name, main }: { readonly at: string; readonly name?: string; readonly main: Html },
+  setting: Setting,
+): string => {
+  const { project, says } = page
+  const itself = `/${project}/happened`
+  const asText = new URLSearchParams({ ...setting.asked, as: 'text' })
+  return shell(
+    {
+      title: `${Wording.text(says)} ${project}. Reflex`,
+      asText: `${at.replace(/\?.*/, '')}?${asText}`,
+      look: 'happened',
+      whose: html`<a href="/${project}">${Sentence.name(project)}</a
+        ><span aria-hidden="true">/</span>${
+          name === undefined
+            ? html`<b>What happened</b>`
+            : html`<a href="${itself}">What happened</a>`
+        }`,
+      main,
+    },
+    setting,
+  )
+}
+
 /** The first page as a person reads it, whole: docs/specs/004-interface-design/pages.md. */
 export const PageHtml = {
   of: (page: FirstPage, setting: Setting): string => {
@@ -286,6 +318,22 @@ export const PageHtml = {
       },
       setting,
     ),
+
+  /** What happens in a project, with what changed as its news. */
+  ofHappened: (page: HappenedPage, setting: Setting): string =>
+    aroundHappened(page, { at: `/${page.project}/happened`, main: newsPageOf(page) }, setting),
+
+  /** All that is known of one event. */
+  ofHappenedEvent: (page: HappenedEventPage, setting: Setting): string => {
+    const { at, name } = page
+    return aroundHappened(page, { at: behind(page, at), name, main: eventPageOf(page) }, setting)
+  },
+
+  /** What happened in one group of events. */
+  ofHappenedGroup: (page: HappenedGroupPage, setting: Setting): string => {
+    const { name } = page.group
+    return aroundHappened(page, { at: groupAt(page, name), name, main: groupPageOf(page) }, setting)
+  },
 
   /** All that is known of one problem. */
   ofProblem: (page: ProblemPage, setting: Setting): string => {

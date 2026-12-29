@@ -22,6 +22,18 @@ export type { Usage } from './usage.ts'
 export { Fact, type FactName } from './fact.ts'
 export { FactPage } from './fact-page.ts'
 export { HappenedPage } from './happened-page.ts'
+export { HappenedEventPage } from './happened-event-page.ts'
+export { HappenedGroupPage } from './happened-group-page.ts'
+export type {
+  Changed,
+  HappenedGroup,
+  HappenedHead,
+  HeldAgainst,
+  NamedCount,
+  Release,
+  Verdict,
+} from './happenings.ts'
+export type { Turn } from './how-much.ts'
 export { ProblemPage } from './problem-page.ts'
 export { State } from './state.ts'
 export type { Trend } from './trend.ts'

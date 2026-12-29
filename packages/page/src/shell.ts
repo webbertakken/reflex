@@ -2,7 +2,14 @@ import { Fact } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { Logo } from './logo.ts'
 import { howOf } from './sentence.ts'
-import { styleOfAccount, styleOfProblem, styleWith, type Faces } from './style.ts'
+import {
+  styleOfAccount,
+  styleOfHappened,
+  styleOfProblem,
+  styleOfThings,
+  styleWith,
+  type Faces,
+} from './style.ts'
 
 /** What a page asks for by itself. */
 export type Files = Faces & {
@@ -33,7 +40,7 @@ const GLASS = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M11 11l4 4" />
 </svg>`
 
-const STYLES = { problem: styleOfProblem, account: styleOfAccount }
+const STYLES = { problem: styleOfProblem, account: styleOfAccount, happened: styleOfHappened }
 
 type Page = {
   readonly title: string
@@ -42,7 +49,7 @@ type Page = {
   readonly bar?: Html
   /** Which page has a look of its own besides. */
   readonly look?: keyof typeof STYLES
-  /** Which problem it is about, beside the way home. */
+  /** What it is about, beside the way home. */
   readonly whose?: Html
   readonly main: Html
 }
@@ -98,7 +105,10 @@ export const shell = (
   html`<!doctype html>
     <html lang="en-GB" data-zone="${zone}" ${accounts.length === 1 && html`data-one`}>
       <head>
-        ${headOf(title, files)}${look && html`<style>${{ html: STYLES[look] }}</style>`}
+        ${headOf(title, files)}${
+          // What happens has no thing on it, and is the page with the least room.
+          look !== 'happened' && html`<style>${{ html: styleOfThings }}</style>`
+        }${look && html`<style>${{ html: STYLES[look] }}</style>`}
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
         <script type="module" src="${look === 'account' ? files.account : files.script}"></script>
       </head>

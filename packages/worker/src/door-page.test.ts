@@ -56,8 +56,9 @@ describe('the first page for a person', () => {
   })
 
   it.each([
-    ['/', 1],
-    ['/mona/harbour/1', 2],
+    ['/', 2],
+    ['/mona/harbour/1', 3],
+    ['/mona/harbour/happened', 2],
   ])('runs no script and shows no style but its own, whatever stands in %s', async (path, many) => {
     const { door } = await withProblem()
     const answer = await door(new Request(host + path, { headers: person }))
@@ -72,7 +73,7 @@ describe('the first page for a person', () => {
     expect(page).not.toMatch(/ style="| on\w+="/)
     expect(digests).toHaveLength(many)
     for (const digest of digests) expect(bounds).toMatch(`'sha256-${digest}'`)
-    expect(bounds).toMatch(/default-src 'none'; style-src( 'sha256-[^']+'){3}; script-src 'self'/)
+    expect(bounds).toMatch(/default-src 'none'; style-src( 'sha256-[^']+'){5}; script-src 'self'/)
     expect(bounds).toContain("frame-ancestors 'none'")
   })
 

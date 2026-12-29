@@ -1,6 +1,8 @@
 import { ACCOUNT_STYLE } from './account-style.ts'
+import { HAPPENED_STYLE } from './happened-style.ts'
 import { Palette } from './palette.ts'
 import { PROBLEM_STYLE } from './problem-style.ts'
+import { THINGS_STYLE } from './things-style.ts'
 
 type Motif = (typeof Palette)[keyof typeof Palette]
 
@@ -20,7 +22,7 @@ const inOneLine = (style: string): string =>
     .replaceAll(';}', '}')
     .trim()
 
-/** All that every page looks like: docs/specs/004-interface-design/parts.md. */
+/** What every page looks like: docs/specs/004-interface-design/parts.md. */
 export const styleWith = ({ sentences, mono }: Faces): string =>
   inOneLine(`
 @font-face { font-family: Figtree; font-weight: 300 900; font-display: optional; src: url(${sentences}) format("woff2") }
@@ -88,24 +90,6 @@ article:not(.problem) summary:hover { text-decoration: underline }
 main > article:not(.problem) { margin-top: 24px }
 .row.why { align-items: start } .why > div { grid-column: 2 / -1; max-width: 620px } .why > .mark { margin-top: 3px } .why q { color: var(--ink) }
 
-.thing summary, .thing .body { display: grid; grid-template-columns: 176px minmax(0, 1fr) 420px; column-gap: 32px }
-.thing { border-top: 1px solid var(--line) }
-.thing summary { padding: 12px 0; align-items: start; min-height: 66px }
-.thing summary:hover h3 { text-decoration: underline 1.5px; text-underline-offset: 5px; text-decoration-color: var(--faint) }
-.thing summary:focus-visible { outline: none }
-.thing summary:focus-visible h3 { width: fit-content; outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 3px }
-.thing h3 .mark { margin-right: 10px; vertical-align: -1px }
-.who { font-weight: 600; padding-top: 3px; overflow-wrap: anywhere }
-.who .id { display: block; font-weight: 400; font-size: 14px; color: var(--faint) }
-.says { display: grid; gap: 8px }
-.evidence { min-height: 42px; display: flex; align-items: center }
-.thing [open] > summary .evidence { display: none }
-.thing details { position: relative }
-.thing [open] > summary { min-height: 0; padding-bottom: 0 }
-.thing [open] .id { position: absolute }
-.body { min-height: 136px; padding: 8px 0 14px; align-content: start }
-.body > * { grid-column: 2; margin-bottom: 8px }
-.body > .chart { position: absolute; top: 12px; right: 0; width: 420px }
 .words { color: var(--quiet); overflow-wrap: anywhere }
 .blank { font: 400 .86em var(--mono); color: var(--key); border: 1px dashed; border-radius: 5px; padding: 1px 7px }
 .said { display: flex; gap: 12px; align-items: baseline; color: var(--ink) }
@@ -115,7 +99,6 @@ q { quotes: "\\201C" "\\201D"; overflow-wrap: anywhere }
 
 .mark { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2 }
 .mark .full, .mark path[d$="Z"] { fill: currentColor }
-.held { display: flex; gap: 10px } .held .mark { width: 20px; height: 20px }
 
 .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 6px }
 .choice { min-height: 44px; padding: 8px 17px; border-radius: 9px; border: 1.5px solid var(--edge); font-weight: 600; font-size: 15.5px }
@@ -126,7 +109,6 @@ a.choice { display: inline-flex; align-items: center; gap: 9px; text-decoration:
 .choice.first { background: var(--you); border-color: var(--you); color: var(--on-you) }
 .choice.first:hover { filter: brightness(1.08) }
 .later { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: var(--quiet); text-underline-offset: 5px }
-.pick { margin-left: 10px; color: var(--faint); font-size: 14px }
 
 .side { display: grid; grid-template-columns: minmax(0, 1fr) 580px; gap: 0 64px }
 .side > :only-child { grid-column: 1 / -1 }
@@ -135,13 +117,7 @@ a.choice { display: inline-flex; align-items: center; gap: 9px; text-decoration:
 .row p { line-height: 1.36; color: var(--quiet) }
 .row .choices { padding-top: 2px }
 .row .choice { min-height: 32px; padding: 3px 12px; font-size: 14px }
-.done { display: grid; grid-template-columns: 176px minmax(0, 1fr) auto; column-gap: 32px; align-items: center; min-height: 66px; padding: 12px 0 }
-.done h3, .done p { grid-column: 2 } .done h3 { font-size: 16px; color: var(--quiet) } .done .choice { grid-column: 3; grid-row: 1 / span 2 }
-.refused { width: 100% } .done .refused { grid-column: 2 / span 2 }
 [data-waiting] .choice { opacity: .6 }
-.hour { position: absolute; top: 0; right: 0; font-size: 13px; line-height: 19px; color: var(--ink); background: var(--page) }
-.at { position: absolute; top: 22px; width: calc(100% / 36); height: 120px; border: 1px solid var(--key); border-radius: 4px; display: none; pointer-events: none }
-[data-hour] .at { display: block }
 .chart { touch-action: pan-y }
 
 .more { border-top: 1px solid var(--line); padding: 13px 0; color: var(--quiet) }
@@ -156,15 +132,6 @@ tbody th a { color: inherit; display: inline-block; padding: 3px 0; text-decorat
 tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px; text-decoration-color: var(--faint) }
 .narrow { display: none }
 
-.months { margin-top: 26px; max-width: 1000px }
-.months > svg { display: block; width: 100%; overflow: visible }
-.months text { fill: var(--quiet); font-size: 13px } .months .top-of { fill: var(--ink) }
-.months rect { stroke: var(--page); stroke-width: 1.5px }
-.again { fill: var(--away) } .new { fill: var(--edge) } .before { fill: var(--faint) } .months .row { fill: var(--ink) }
-.months .all { fill: none; stroke: var(--edge) }
-.months figcaption { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; font-size: 14px; color: var(--quiet) }
-.months figcaption span { display: flex; align-items: center; gap: 8px }
-.months figcaption svg { width: 12px; height: 12px }
 
 .find { display: flex; gap: 10px; max-width: 640px; margin: 16px 0 12px }
 .find input { flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; font: inherit; color: inherit; background: var(--raised); border: 1.5px solid var(--edge); border-radius: 9px }
@@ -175,8 +142,6 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 .plain > div { grid-column: 2 }
 
 .dots { display: block; width: 100%; --row: 10px; --dot: 7.4px; --hole: 4.6px }
-.large { height: 166px }
-.small { height: 41px }
 .tiny { height: 31px; --row: 5px; --dot: 3.8px; --hole: 1.8px }
 .dots svg path { fill: none; vector-effect: non-scaling-stroke; stroke-width: 1px }
 .dots svg .came, .dots svg .missed, .dots svg .ahead { stroke-width: var(--dot); stroke-linecap: round; stroke-dasharray: 0 var(--row) }
@@ -189,9 +154,6 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 
 @media (max-width: 1180px) {
   .side { grid-template-columns: minmax(0, 1fr); row-gap: 12px }
-  .thing summary, .thing .body { grid-template-columns: 120px minmax(0, 1fr) 300px; column-gap: 24px }
-  .body > .chart { width: 300px }
-  .large { --dot: 6.4px; --hole: 3.8px } .small { --dot: 6.4px; --hole: 3.8px }
 }
 @media (max-width: 820px) {
   body { padding: 0 24px 40px }
@@ -199,17 +161,8 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
   .below { font-size: 17px }
   h2 { margin-top: 30px }
   h3 { font-size: 21px }
-  .thing summary, .thing .body { grid-template-columns: minmax(0, 1fr); row-gap: 12px }
-  .thing summary { padding: 18px 0 }
-  .thing .body { row-gap: 0 }
   .story li { grid-template-columns: minmax(0, 1fr); gap: 0 }
-  .done { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px } .done h3, .done p { grid-column: 1 } .done .choice { grid-column: 2 } .done .refused { grid-column: 1 / span 2 }
   .bar { padding: 0 11px }
-  .who { display: flex; gap: 12px } .who .id { display: inline }
-  .body { min-height: 0 }
-  .body > * { grid-column: 1; min-width: 0 }
-  .body > .chart { position: relative; top: 0; width: auto }
-  .thing [open] .id { position: static }
   .row { grid-template-columns: 16px minmax(0, 1fr) } .row > .dots { grid-column: 2 }
   .row .choice, .bar { min-height: 44px }
   td { height: 46px; white-space: normal; line-height: 1.3 } td, th { padding-left: 7px } table { font-size: 14.5px } th { font-size: 14px }
@@ -220,8 +173,23 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
   .sheet { transition: opacity .15s, translate .15s } @starting-style { .sheet:popover-open { opacity: 0; translate: 0 6px } }
 }`)
 
+/** What a thing to decide, a repair and the months look like, wherever there may be any. */
+export const styleOfThings = inOneLine(THINGS_STYLE)
+
 /** What the page of a problem looks like besides, which no other page has to bring. */
 export const styleOfProblem = inOneLine(PROBLEM_STYLE)
 
+/** The same of what happens in a project. */
+export const styleOfHappened = inOneLine(HAPPENED_STYLE)
+
 /** The same of an account. */
 export const styleOfAccount = inOneLine(ACCOUNT_STYLE)
+
+/** Every style that a page may have, for whoever says that it may have no other. */
+export const stylesWith = (faces: Faces): readonly string[] => [
+  styleWith(faces),
+  styleOfThings,
+  styleOfProblem,
+  styleOfAccount,
+  styleOfHappened,
+]

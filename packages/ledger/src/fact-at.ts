@@ -64,6 +64,8 @@ const ofEvent = (period: Period, words: readonly string[]): FactAt | null => {
 }
 
 export const FactAt = {
+  words: wordsIn,
+
   /** Null for what is the address of no fact: docs/specs/004-interface-design/parts.md, "A fact". */
   read: (address: string): FactAt | null => {
     const [within = '', said = '', ...more] = wordsIn(address) ?? []

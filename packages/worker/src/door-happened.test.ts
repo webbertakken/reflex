@@ -29,20 +29,43 @@ const withEvents = async () => {
 describe('what happens in a project', () => {
   it('is told at its own address, in the days that are asked for', async () => {
     const { ask } = await withEvents()
-    const accept = 'text/html'
 
-    const [status, text] = await ask('/mona/harbour/happened', { headers: { ...mona, accept } })
+    const [status, text] = await ask('/mona/harbour/happened', { headers: mona })
     expect(status).toBe(200)
-    expect(text).toContain('# It is too early to say what changed.\n')
-    expect(text).toContain('That takes more than 14 days')
+    expect(text).toContain('# 30 things happened today.\n')
+    expect(text).toContain('7 days can be compared from 9 January on.')
     expect(text).toContain('- page: 30.\n')
 
     const [, today] = await ask('/mona/harbour/happened?days=1', { headers: mona })
-    expect(today).toContain('That takes more than 2 days')
+    expect(today).toContain('today can be compared from 28 December on.')
     expect(await ask('/mona/harbour/happened?days=2', { headers: mona })).toEqual([
       400,
       'days has to be 1, 7 or 30',
     ])
+  })
+
+  it('is a page for whoever comes with a browser', async () => {
+    const { ask } = await withEvents()
+    const headers = { ...mona, accept: 'text/html' }
+
+    const [, page] = await ask('/mona/harbour/happened', { headers })
+    expect(page).toContain('<h1>30 things happened today.</h1>')
+    const [, event] = await ask('/mona/harbour/happened/page/open', { headers })
+    expect(event).toContain('<h1>Pages opened: 30 times today.</h1>')
+    const [, group] = await ask('/mona/harbour/happened/page', { headers })
+    expect(group).toContain('<h1>page: 30 times today.</h1>')
+  })
+
+  it('has one event and one group of them at addresses of their own', async () => {
+    const { ask } = await withEvents()
+    const at = (address: string) => ask(`/mona/harbour/happened/${address}`, { headers: mona })
+
+    expect((await at('page/open?days=30'))[1]).toContain('# Pages opened: 30 times today.\n')
+    expect((await at('p%61ge/open'))[0]).toBe(200)
+    expect((await at('page'))[1]).toContain('## What is in it\n')
+    expect((await at('page/close'))[0]).toBe(404)
+    expect((await at('Page'))[0]).toBe(404)
+    expect((await at('%E0%A4%A'))[0]).toBe(404)
   })
 
   it('is for its makers alone, and only read', async () => {
