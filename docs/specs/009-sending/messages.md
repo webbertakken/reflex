@@ -35,6 +35,7 @@ A visit to a site that ran into an error:
 }
 ```
 
+- A `pipeline` is whatever runs without anybody asking at that moment: a build, a routine at its hour, or a restart.
 - An error without `words` is unknown.
 - What an error ran `on` is a system, a browser or a tool, each with its version, or `null` where that is not known.
 - An error of a browser tells on which `page` of the vocabulary it happened, when that is listed.
