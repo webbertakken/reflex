@@ -55,6 +55,8 @@ Whoever starts agents hands them this page: [set up agents](set-up-agents.md).
 7. Wait until the version with the repair is out, and see there that the error is gone.
 8. Run `reflex done <address> <version>`, with the version as the project itself tells it to Reflex.
    Under another name no run of it is ever counted, and the repair is never proven.
+   When a later version runs by then, name that one.
+   The answer says so when Reflex never heard of yours, and you can name another version afterwards.
 
 ## A why
 

@@ -444,6 +444,7 @@ export const Door = {
         ForAgent.stands(`${name}/${within}`, outcome.task, {
           isOfFault: typeof about === 'object' && 'fault' in about,
           isMeasured: outcome.isMeasured,
+          newer: outcome.newer,
         }),
       )
       return say(ForAgent.isAsking(outcome.task) ? 202 : 200, stands)

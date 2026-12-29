@@ -37,6 +37,18 @@ describe('Version.isName', () => {
   })
 })
 
+const may = (name: string, repair: string) =>
+  Version.mayHold({ name, cameOut: 9 }, { name: repair, cameOut: 10 })
+
+// docs/specs/008-tasks/tasks.md, "How a task ends"
+describe('Version.mayHold', () => {
+  it('is said of a commit, and of any number that is not lower', () => {
+    expect(may('9045f60', 'c7a8f08')).toBe(true)
+    expect(may('1.0.5', '1.0.4')).toBe(true)
+    expect(may('1.0.3', '1.0.4')).toBe(false)
+  })
+})
+
 describe('Version.holds', () => {
   it('finds a repair in its own version, and in a later one', () => {
     expect(holds('1.0.4', 10)).toBe(true)

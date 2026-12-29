@@ -14,8 +14,14 @@ import { Versions } from './versions.ts'
 export type Refused = { readonly refused: string }
 export type Done = { readonly done: true }
 
-/** A task after somebody did something with it, and whether rounds tell how it ends, which know commits alone. */
-export type Acted = { readonly task: Task; readonly isMeasured?: boolean }
+/** A task after somebody did something with it. */
+export type Acted = {
+  readonly task: Task
+  /** Whether rounds tell how it ends, which know commits alone. */
+  readonly isMeasured?: boolean
+  /** What came out since the task was taken, when nobody ever heard of the version that holds the repair. */
+  readonly newer?: string
+}
 
 /** What a person decides about a problem: docs/specs/008-tasks/tasks.md, "Onto the queue". */
 export type Decision = 'repair' | 'only count' | 'undo'
@@ -105,6 +111,14 @@ export const Repairs = {
       return problem === null ? null : asItIs(problem)
     }
 
+    /** What came out since an agent took the task, when nobody heard of the version that it names. */
+    const insteadOf = (place: Place, task: Task, does: Act): string | null => {
+      if (does.does !== 'done' || task.state !== 'in hand') return null
+      const other = versions.insteadOf(place, does.version, task.since)
+      const named = { name: does.version, cameOut: Infinity }
+      return other !== null && Version.mayHold(other, named) ? other.name : null
+    }
+
     const act = (number: number, does: Act, now: number): Acted | Refused => {
       const [problem, kept] = [problems.find(number), tasks.current(number)]
       if (problem === null) return refuse(`there is no problem ${number}`)
@@ -118,13 +132,17 @@ export const Repairs = {
       if ('refused' in outcome) return outcome
 
       const { task } = outcome
+      const isJudged = kept.proven !== null || kept.failed !== null
+      if (isJudged && task !== kept.task) return refuse('it has ended')
+
+      const newer = place === MEASURED ? null : insteadOf(place, kept.task, does)
       tasks.done(kept, does, task, now)
       if (does.does === 'done') {
         if (place === MEASURED) rounds.judge(step)
         else versions.name(place, does.version, now)
         weigh({ ...kept, task }, now)
       }
-      return { task, isMeasured: place === MEASURED }
+      return { task, isMeasured: place === MEASURED, ...(newer === null ? {} : { newer }) }
     }
 
     /** Puts a new problem on the queue by itself, when its kind of repair earned that, and says so. */

@@ -276,6 +276,45 @@ describe('a repair', () => {
   })
 })
 
+// docs/specs/008-tasks/tasks.md, "How a task ends"
+describe('a repair in a version that nobody heard of', () => {
+  /** A task that an agent took, and versions that came out since. */
+  const inHand = (...out: string[]) => {
+    const ledger = open()
+    ledger.visit('1.0.0', start, [gone(1)])
+    ledger.decide(1, 'repair', start + HOUR)
+    ledger.act(1, take, start + HOUR)
+    for (const [nth, version] of out.entries()) ledger.visit(version, start + (nth + 2) * HOUR)
+    return ledger
+  }
+  const at = start + 9 * HOUR
+
+  it('is told which one came out since the task was taken, for that may have it', () => {
+    const ledger = inHand('1.0.2', '1.0.3')
+
+    expect(ledger.act(1, done('1.0.1'), at)).toMatchObject({ newer: '1.0.3' })
+    expect(inHand('1.0.2').act(1, done('1.0.2'), at)).not.toHaveProperty('newer')
+    expect(inHand('1.0.2').act(1, done('1.0.4'), at)).not.toHaveProperty('newer')
+    expect(inHand().act(1, done('1.0.1'), at)).not.toHaveProperty('newer')
+  })
+
+  it('goes by the other one as soon as its agent says so, and not once that is judged', () => {
+    const ledger = inHand('1.0.2')
+    ledger.act(1, done('1.0.1'), at)
+    expect(ledger.state(1)).toBe('repaired')
+
+    expect(ledger.act(1, done('1.0.2'), at + 1)).toMatchObject({ task: { version: '1.0.2' } })
+    expect(ledger.state(1)).toBe('being proven')
+    expect(ledger.whole(1, at + 1)?.history.map(({ did }) => did)).toContainEqual(done('1.0.2'))
+
+    ledger.visit('1.0.2', at + HOUR, [gone(1)])
+    expect(ledger.act(1, done('1.0.4'), at + 2 * HOUR)).toEqual({ refused: 'it has ended' })
+    expect(ledger.act(1, done('1.0.2'), at + 2 * HOUR)).toMatchObject({
+      task: { version: '1.0.2' },
+    })
+  })
+})
+
 describe('what happened since a moment', () => {
   it('counts the problems that came, but no error of a user', () => {
     const ledger = open()

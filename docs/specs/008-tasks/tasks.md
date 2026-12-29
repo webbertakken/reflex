@@ -86,6 +86,11 @@
 ## How a task ends
 
 - The agent resolves it, and names the version that holds the repair; Reflex then proves it.
+- That is best the version that runs, as the project itself tells it: Reflex knows the order of commits only by when it
+  heard of each.
+  When nobody told it of that version yet, and another one came out since the agent took the task,
+  the answer names that other one, for it may have the repair as well.
+- The same agent can name another version, until Reflex found the repair proven or saw that it does not hold (default).
 - Or it answers the why, and the answer stands at the fact where it was asked.
   An answer is said and not counted, so it is hollow wherever it stands.
 - Or it gives the task back and says why (default).

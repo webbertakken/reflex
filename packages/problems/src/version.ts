@@ -36,6 +36,9 @@ export const Version = {
   outBy: (dayBegan: number, versions: readonly Version[]): readonly Version[] =>
     versions.filter(({ cameOut }) => cameOut >= dayBegan - DAY / 2 && cameOut < dayBegan + DAY),
 
+  /** Whether a version can hold it as far as its number goes, whenever it came out. */
+  mayHold: (version: Version, repair: Version): boolean => !isLower(version, repair),
+
   /**
    * Whether a version holds the repair that another one came out with. Time alone would find it in
    * an old version that somebody runs for the first time, and the number alone in a higher one that
