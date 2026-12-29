@@ -46,6 +46,7 @@ describe('whether a problem grows', () => {
       says: 'It stopped',
       how: '11 since 03:00, none since 05:40',
     })
+    expect(silent(11, 3 * HOUR + 40).how).toBe('11 since 03:00, none since 05:40')
     expect(silent(11, HOUR).says).toBe('Getting worse')
     expect(silent(4, 5 * HOUR).says).toBe('Too few to compare')
   })
