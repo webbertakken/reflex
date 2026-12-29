@@ -3,7 +3,7 @@ import { accountsOf, reachedBy, reaching } from './asked.ts'
 
 const harbour = { name: 'harbour', object: 'object-1' }
 const most = { projects: 20, messages: 7 }
-const mona = { name: 'mona', projects: [harbour], most }
+const mona = { name: 'mona', formerly: [], projects: [harbour], most }
 const url = new URL('https://reflex.example/mona/harbour')
 const request = new Request(url)
 

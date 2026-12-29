@@ -20,6 +20,7 @@ export const SettingUp = {
         ),
       ),
       most: v.optional(fields({ projects: many, messages: many })),
+      name: v.optional(v.string('has to be a text')),
     }),
     () => true,
   ),

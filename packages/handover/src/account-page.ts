@@ -44,6 +44,8 @@ export type AccountPage = {
   }[]
   /** How much it may use. */
   readonly most: Wording
+  /** What it was called before, or null when it always had this name. */
+  readonly before: Wording | null
   /** What somebody hands to an agent, so that a project begins to tell something. */
   readonly begins: string
   readonly keys: readonly KeyShown[]
@@ -103,7 +105,7 @@ const saysOf = (project: string, uses: Uses | null, clock: Clock): Wording => {
 
 export const AccountPage = {
   of: (
-    { name: account, people, expected, keys, listener, most, projects }: AccountWhole,
+    { name: account, formerly, people, expected, keys, listener, most, projects }: AccountWhole,
     told: readonly UsesOf[],
     { origin, reader, clock }: Reader,
   ): AccountPage => {
@@ -124,6 +126,10 @@ export const AccountPage = {
         follows: uses && MessagesOfMonth.follows(uses.messages, most.messages),
       })),
       most: say`It may have ${Count.of(most.projects, 'project')}, and each may tell ${Count.of(most.messages, 'message')} a month.`,
+      before:
+        formerly.length === 0
+          ? null
+          : say`It was called ${formerly.join(', and before that ')}. What is sent there still comes in here.`,
       begins: Begins.project(origin, account),
       keys: [keyOf('makers', keys.makers, clock), keyOf('sites', keys.sites, clock)],
       people: people.map(({ number, name, since }) => ({

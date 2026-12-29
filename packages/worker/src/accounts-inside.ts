@@ -46,7 +46,11 @@ const DONE = { done: true } as const
 const orDone = (outcome: object | Refused): typeof DONE | Refused =>
   'refused' in outcome ? outcome : DONE
 
-type SetUp = { readonly opened: true } | { readonly allowed: true } | Refused
+type SetUp =
+  | { readonly opened: true }
+  | { readonly renamed: true }
+  | { readonly allowed: true }
+  | Refused
 
 /**
  * Who is signed in and who has which accounts, in one database. So a request asks once, and what
@@ -175,10 +179,15 @@ export const AccountsInside = {
       /** Opens an account with these two keys for whoever runs this Reflex, or sets what one may use. */
       setUp: (
         name: string,
-        { people, most }: SettingUp,
+        { people, most, name: another }: SettingUp,
         digests: Readonly<Record<KeyOf, string>>,
         now: number,
       ): SetUp => {
+        if (another !== undefined) {
+          return people === undefined && most === undefined
+            ? accounts.rename(name, another)
+            : { refused: 'another name is given by itself' }
+        }
         if (people === undefined && most !== undefined && accounts.allow(name, most)) {
           return { allowed: true }
         }

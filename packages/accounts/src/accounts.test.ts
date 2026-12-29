@@ -28,10 +28,10 @@ describe('an account', () => {
     const accounts = opened()
 
     expect(accounts.seenBy(mona.number)).toEqual([
-      { name: 'mona', projects: [harbourOf('object-1')], most },
+      { name: 'mona', formerly: [], projects: [harbourOf('object-1')], most },
     ])
     expect(accounts.seenBy(hubot.number)).toEqual([
-      { name: 'hubot', projects: [harbourOf('object-2')], most },
+      { name: 'hubot', formerly: [], projects: [harbourOf('object-2')], most },
     ])
     expect(accounts.seenBy(7)).toEqual([])
   })
@@ -86,6 +86,7 @@ describe('an account', () => {
 
     expect(accounts.whole('mona', now)).toEqual({
       name: 'mona',
+      formerly: [],
       gone: null,
       most: { projects: 20, messages: 1_000_000 },
       projects: [{ name: 'harbour', object: 'object-1', since: now, gone: null }],
@@ -188,7 +189,7 @@ describe('the keys of an account', () => {
     accounts.keepKey('mona', 'makers', 'm', now)
     accounts.keepKey('mona', 'sites', 's', now)
 
-    const account = { name: 'mona', projects: [harbourOf('object-1')], most }
+    const account = { name: 'mona', formerly: [], projects: [harbourOf('object-1')], most }
     expect(accounts.openedBy('m', now)).toEqual({ by: 'makers', account })
     expect(accounts.openedBy('s', now)).toEqual({ by: 'sites', account })
     expect(accounts.openedBy('x', now)).toBeNull()
@@ -321,7 +322,9 @@ describe('the end of a project', () => {
     const accounts = opened()
     accounts.end('mona', 'harbour', now)
 
-    expect(accounts.seenBy(mona.number)).toEqual([{ name: 'mona', projects: [], most }])
+    expect(accounts.seenBy(mona.number)).toEqual([
+      { name: 'mona', formerly: [], projects: [], most },
+    ])
     expect(accounts.takes('mona', 'harbour')).toBeNull()
     expect(accounts.heard('object-1')).toBeNull()
     expect(accounts.whole('mona', now).projects).toEqual([
@@ -382,7 +385,9 @@ describe('the end of an account', () => {
     accounts.end('mona', null, now)
     accounts.end('mona', null, now + DAY)
 
-    expect(accounts.seenBy(mona.number)).toEqual([{ name: 'mona', projects: [], most }])
+    expect(accounts.seenBy(mona.number)).toEqual([
+      { name: 'mona', formerly: [], projects: [], most },
+    ])
     expect(accounts.openedBy('m', now)).toBeNull()
     expect(accounts.takes('mona', 'harbour')).toBeNull()
     expect(accounts.heard('object-1')).toBeNull()
@@ -400,7 +405,7 @@ describe('the end of an account', () => {
     accounts.takeBack('mona', null, now + DAY)
 
     expect(accounts.seenBy(mona.number)).toEqual([
-      { name: 'mona', projects: [harbourOf('object-1')], most },
+      { name: 'mona', formerly: [], projects: [harbourOf('object-1')], most },
     ])
   })
 

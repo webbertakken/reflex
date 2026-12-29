@@ -30,6 +30,12 @@ export const Address = {
     return atHome || Name.isOne(account) ? { account, project, within } : null
   },
 
+  /** The same by what its account is called now, for whoever may see that it had another name. */
+  ofToday: (address: Address | null, accounts: readonly AccountSeen[] = []): Address | null => {
+    const its = accounts.find(({ formerly }) => address && formerly.includes(address.account))
+    return address && its ? { ...address, account: its.name } : address
+  },
+
   /** What a project is called wherever its account is not known already, such as `mona/harbour`. */
   nameOf: (account: string, project: string): string =>
     account === '' ? project : `${account}/${project}`,

@@ -34,6 +34,7 @@ const drawn = ({ told = [harbour], cameOf, setting, ...whole }: Told = {}): stri
   const page = AccountPage.of(
     {
       name: 'mona',
+      formerly: [],
       gone: null,
       most: { projects: 20, messages: 1_000_000 },
       projects: [],
@@ -69,6 +70,13 @@ describe('the page of an account', () => {
     expect(drawn({ told: [], keys: { makers: null, sites: null } }).match(first)).toHaveLength(1)
     expect(drawn({ told: [] })).not.toMatch(first)
     expect(drawn({ keys: { makers: null, sites: null } })).not.toMatch(first)
+  })
+
+  it('says what it was called before, where it had another name', () => {
+    expect(drawn({ formerly: ['port', 'quay'] })).toContain(
+      '<p class="more">It was called port, and before that quay. What is sent there still comes in here.</p>',
+    )
+    expect(drawn()).not.toContain('It was called')
   })
 
   it('hands somebody the words for an agent, whether there is a project or not', () => {

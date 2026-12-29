@@ -25,8 +25,8 @@ type Behind = {
   /** Null where nobody can sign in, and only keys open anything. */
   readonly signIn: SignIn | null
   readonly accounts: AccountsInside
-  /** Which account a key opens that came with a message. */
-  readonly keys: Remembered<string>
+  /** What the account is called and was, that a key opens which came with a message. */
+  readonly keys: Remembered<readonly string[]>
   readonly guessers: Strangers
   /** What a page may do. */
   readonly bounds: Promise<string>
@@ -162,9 +162,9 @@ export const WayIn = {
 
       const opens = await keys.recall(await Key.digestOf(key), async () => {
         const opened = await unlessGuessed(request, () => openedBy(key))
-        return opened && opened.account.name
+        return opened && [opened.account.name, ...opened.account.formerly]
       })
-      return opens === account
+      return opens?.includes(account) ?? false
     }
 
     /** What whoever is not let in reads. */
