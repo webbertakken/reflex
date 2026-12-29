@@ -89,6 +89,22 @@ _Avoid_: duration, latency, p75
 What happens more or less often than before, beyond its usual swing.
 _Avoid_: anomaly, spike, trend
 
+**Vital**:
+The one number that says how much of a project there is: its visitors, its repositories, or its first group of events.
+_Avoid_: KPI, key metric, total
+
+**Beat**:
+The last 24 hours of a project: how often it ran in each, and how many errors came.
+_Avoid_: sparkline, activity
+
+**Health**:
+How a project is, in one word: failing, no answer, had errors, silent, in repair, over budget or well.
+_Avoid_: status, severity, uptime
+
+**Lane**:
+A project on the first page: its health, its vital, its beat, and why it is so.
+_Avoid_: card, row, tile
+
 **Shared number**:
 The number from 1 to 16,384 by which a repository is counted.
 Its own machine works it out, it never changes, and thousands of repositories have the same one.
@@ -229,7 +245,7 @@ What a person or an agent stated and Reflex did not count.
 _Avoid_: claimed, reported
 
 **Handover**:
-The first page: what needs a person, and what went on while they were away.
+The first page: how each project is, what needs a person, and what went on while they were away.
 _Avoid_: dashboard, overview
 
 **Kind of repair**:

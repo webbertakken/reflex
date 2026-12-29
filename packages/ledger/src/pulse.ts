@@ -52,6 +52,7 @@ export const Pulse = {
     users: ReturnType<typeof Users.in>,
     names: ReturnType<typeof NamesOfEvents.in>,
   ) => {
+    // Of old versions there are many, so those that were heard lately lead to their hours.
     const ranSince = (from: number): readonly number[] =>
       byHour(
         from,
@@ -62,7 +63,7 @@ export const Pulse = {
               (SELECT person + pipeline + agent FROM runs AS older
                 WHERE older.place = runs.place AND older.version = runs.version AND older.began < ?1
                 ORDER BY older.began DESC LIMIT 1), 0) AS count
-            FROM versions JOIN runs ON runs.place = versions.place AND version = name AND began >= ?1
+            FROM versions CROSS JOIN runs ON runs.place = versions.place AND version = name AND began >= ?1
             WHERE heard >= ?1`,
             from,
           )
@@ -83,7 +84,7 @@ export const Pulse = {
                 WHERE older.problem = errors.problem AND older.version = errors.version
                   AND older.began < ?1
                 ORDER BY older.began DESC LIMIT 1), 0) AS count
-            FROM errors WHERE began >= ?1`,
+            FROM errors INDEXED BY errors_by_age WHERE began >= ?1`,
             from,
           )
           .filter((row) => isToRepair(Column.number(row, 'problem')))

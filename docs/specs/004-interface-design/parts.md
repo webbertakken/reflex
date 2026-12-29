@@ -168,10 +168,11 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## The first sentence
 
-- **Tells**: how many things need this person. It serves all five acts.
-- **Words**: "Four things need you. The rest went on without you.", or "Nothing needs you."
+- **Tells**: how the projects are, and how many things need this person. It serves all five acts.
+- **Words**: "Tram is failing. Four things need you.", or "All is well. Nothing needs you."
+  A project is called by its name there, so "tram" stays as its makers write it.
   Numbers up to twelve are words. The next line counts what came, what was proven and what did not hold.
-- **Looks**: 44 px at 600, at most two lines; only the number and its noun are orange.
+- **Looks**: 44 px at 600, at most two lines; only the number and its noun are orange, and they lead to those things.
 - **States**: while somebody decides, it counts down; at nought it says so and loses its orange.
 - **Small**: 31 px.
 - **Never**: a number that differs from the rows under it, a greeting, or an exclamation mark.
@@ -293,18 +294,28 @@ A part is designed when each of these is answered, or left out because it does n
   Given back, it waits again, with why.
 - **Never**: a list of agents, or a bar that pretends to know how far one is.
 
-## Who uses it
+## A lane
 
-- **Tells**: for each project who used it in the last whole month, who came back and who came three months in a row.
-  It serves wondering.
-- **Words**: each project in its own: repositories, visitors, players, visits.
-  Where something is not counted it says so: "not asked there".
-- **Looks**: one row for a project, always in the same order and the same place, so that the eye learns where to look.
-- **States**: a month that is not over is not in it.
-- **Hands**: the name of a project leads to its page, with its months, weeks and days.
-- **Small**: the units go, the columns stay.
-- **Text**: the same table.
-- **Never**: a sum over projects, for a visitor of two is counted twice.
+- **Tells**: how one project is, how much of it there is, and why. It serves wondering, and what to look at first.
+- **Words**: the [health](pages.md#the-lanes) in one or two words, the [vital](../006-counting/pulse.md#the-vital)
+  with what it counts and what yesterday was, and one or two sentences.
+- **Looks**: a face, the name with its health, the number at 34 px, and the hours over the reason, each in a column.
+  The face is a square with one or two letters of the name.
+  Every health has a shape of its own: a triangle, a diamond, an open ring, a hollow ring, a square, a disc.
+- **States**: a project that did not answer has neither a number nor hours, for nobody knows them.
+- **Hands**: the whole lane leads to the page of its project.
+- **Aloud**: the name, the health, the number and the reason; the hours are one sentence.
+- **Small**: the face, the name and the number stand beside each other, and the hours and the reason under them.
+- **Text**: a point for each lane with its health and the reason, and a line with its number and its hours.
+- **Never**: a sum over projects, for a visitor of two is counted twice; or a card, for cards do not compare.
+
+## The beat
+
+- **Tells**: when a project ran in the last 24 hours, and when something went wrong.
+- **Looks**: a column for each hour, red where an error came that somebody is to repair.
+  Its height is the root of its count, so that a quiet hour is still seen beside a busy one.
+- **Aloud**: "Errors came in 6 of 24 hours, and it ran in 24."
+- **Never**: an axis, or a number on a column: the page of the project has those.
 
 ## The months
 
