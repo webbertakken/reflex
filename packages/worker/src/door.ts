@@ -488,7 +488,7 @@ export const Door = {
       const named = byWord.get(within) ?? lines?.within(within)
       if (named !== undefined) return named(name, asked)
 
-      const lookAt = pages.happenedAt(within)
+      const lookAt = pages.happenedAt(within) ?? pages.measuredAt(within)
       if (lookAt !== null) return request.method === 'GET' ? lookAt(name, asked) : nothingHere()
       const ofMap = MAPS.exec(within)?.groups
       if (ofMap !== undefined) return sourceMap(name, ofMap, asked)

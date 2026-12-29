@@ -10,7 +10,7 @@ export default defineConfig({
         '**/index.ts',
         'packages/worker/src/{accounts,files,project,sql-of}.ts',
         // What only the tests use.
-        'packages/handover/src/night.ts',
+        'packages/handover/src/{night,rounds-story}.ts',
         'packages/worker/src/{try-door,try-sign-in}.ts',
         'packages/reflex/src/command/try-run.ts',
       ],

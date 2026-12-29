@@ -7,7 +7,6 @@ export type Stretch = {
   readonly middle: Measured
 }
 
-/** So many rounds stand on each side of a move at least. */
 const FEWEST = 3
 
 /** What moved by less than this is not worth a word. */
@@ -142,6 +141,9 @@ const stretchesOf = (all: readonly Measured[], times: Times, first: number): rea
 
 /** docs/specs/015-measurements/measurements.md, "When it moved". */
 export const Moves = {
+  /** So many rounds stand on each side of a move at least. */
+  fewest: FEWEST,
+
   /** How far it usually goes from one round to the next, in times, or null of a single one. */
   swing: (all: readonly Measured[]): number | null =>
     all.length < 2 ? null : middleOf(stepsOf(all, timesAmong(all))),

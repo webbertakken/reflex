@@ -117,6 +117,41 @@ const wouldHold = (rounds: readonly InRound[], budget: Budget): Budget => {
     : { atLeast: roundedTo(Number(bounds.at(outside)), Math.floor) }
 }
 
+/** Those that began before a round, of which a last one that is too short belongs to the one before it. */
+const before = (
+  stretches: readonly Stretch[],
+  from: number,
+): readonly Pick<Stretch, 'from' | 'to'>[] => {
+  const all = stretches.filter((one) => one.from < from)
+  const isShort = all.length > 1 && all.slice(-1).some((one) => from - one.from < Moves.fewest)
+  const kept = isShort ? all.slice(0, -1) : all
+  return kept.map((one, nth) => (nth === kept.length - 1 ? { ...one, to: from - 1 } : one))
+}
+
+/** While something is over its budget one stretch runs from the first round that was, so that it has one beginning. */
+const asOver = (
+  rounds: readonly InRound[],
+  stretches: readonly Stretch[],
+  from: number,
+): readonly Stretch[] =>
+  [...before(stretches, from), { from, to: rounds.length - 1 }].map((one) => ({
+    from: one.from,
+    to: one.to,
+    middle: Measured.middle(rounds.slice(one.from, one.to + 1).map(({ measured }) => measured)),
+  }))
+
+/** What it was between its moves, by the last rounds. */
+const stretchesOf = (rounds: readonly InRound[], spell: Spell | undefined): readonly Stretch[] => {
+  const first = Math.max(0, rounds.length - LOOKED_AT)
+  const lately = rounds.slice(first).map(({ measured }) => measured)
+  const moves = Moves.stretches(lately).map((one) => ({
+    ...one,
+    from: one.from + first,
+    to: one.to + first,
+  }))
+  return spell?.mended === null ? asOver(rounds, moves, spell.from) : moves
+}
+
 const moveOf = (
   rounds: readonly InRound[],
   stretches: readonly Stretch[],
@@ -159,13 +194,7 @@ export const Standing = {
     const calm = calmOf(judged, mended)
     const over = calm.filter((round) => round.isOver).length
 
-    const first = Math.max(0, rounds.length - LOOKED_AT)
-    const lately = rounds.slice(first).map(({ measured }) => measured)
-    const stretches = Moves.stretches(lately).map((one) => ({
-      ...one,
-      from: one.from + first,
-      to: one.to + first,
-    }))
+    const stretches = stretchesOf(rounds, spell)
 
     return {
       budget,
@@ -183,11 +212,18 @@ export const Standing = {
       stretches,
       moved: moveOf(rounds, stretches, isMoreGood),
       swing: Moves.swing(
-        lately.slice((stretches.at(-1)?.from ?? first) - first).slice(-LATELY - 1),
+        rounds
+          .slice(stretches.at(-1)?.from)
+          .slice(-LATELY - 1)
+          .map(({ measured }) => measured),
       ),
       machine: Machine.explains(judged.slice(isOpen({ spells }) ? spell?.from : -LATELY)),
     }
   },
+
+  /** What it moved lately, or null when that is long ago. */
+  movedLately: ({ moved }: Pick<Standing, 'moved'>, now: number): Move | null =>
+    moved !== null && now - moved.at < TOLD_FOR ? moved : null,
 
   state: (standing: Standing, now: number): State => {
     const { budget, isOverNow, over, moved, mendedAt } = standing

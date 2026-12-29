@@ -1,5 +1,6 @@
 import type { Decided } from '@reflex/handover'
 import type {
+  AllMeasured,
   Counted,
   Done,
   FactAt,
@@ -18,6 +19,7 @@ import type {
   Stretches,
   LogQuestion,
   News,
+  OneMeasured,
   ProblemWhole,
   ProjectWhole,
   RoundsTaken,
@@ -85,6 +87,9 @@ export type ProjectInside = {
   readonly whole: () => Promise<ProjectWhole | null>
   /** With `isByWeek` the year goes by its weeks. */
   readonly happenedThere: (isByWeek: boolean) => Promise<HappenedThere | null>
+  readonly measured: () => Promise<AllMeasured | null>
+  /** One measurement, by its address behind that of all of them. */
+  readonly measurement: (path: string) => Promise<OneMeasured | null>
   readonly problem: (number: number) => Promise<ProblemWhole | null>
   readonly decide: (decided: Decided) => Promise<Done | Refused | null>
   readonly queue: () => Promise<Queue | null>

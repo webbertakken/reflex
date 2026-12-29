@@ -180,7 +180,7 @@ describe('the page of a problem that was measured', () => {
       '- send a round: reflex measured tram round.json',
       '- repaired: reflex done tram/14 <commit>',
       '- City map, whole: 73 of 50 ms. Over in 6 of 7 rounds.',
-      '- Frames: 42 of 60. Over in 6 of 7 rounds.',
+      '- Frames: 42 of at least 60. Over in 6 of 7 rounds.',
       '- Weight: over its budget. Over in 6 of 7 rounds.',
       '- 10 December: It went over its budget.',
     ]) {

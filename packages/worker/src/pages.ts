@@ -24,6 +24,7 @@ import { Address, type Reached } from './address.ts'
 import { accountsOf, reachedBy, reaching, type Asked } from './asked.ts'
 import { LinesPages } from './lines-pages.ts'
 import { Looked } from './looked.ts'
+import { MeasuredPages } from './measured-pages.ts'
 import { PageQuestion, type Question } from './page-question.ts'
 import type { ProjectInside } from './project-inside.ts'
 import { ReaderZone } from './reader-zone.ts'
@@ -41,10 +42,10 @@ export type PageFiles = {
   ) => { readonly type: string; readonly bytes: Uint8Array<ArrayBuffer> } | null
 }
 
-/** What a page says, in each of the two ways to write it down. */
+/** What a page says, in each of the two ways to write it down, of which a page may have only the first yet. */
 export type Written = {
   readonly text: () => string
-  readonly html: (setting: Setting) => string
+  readonly html: ((setting: Setting) => string) | null
 }
 
 /** What each of some projects says, or null of one that does not answer: then the page is still there. */
@@ -167,7 +168,7 @@ export const Pages = {
 
       const written = await write(question.read, Clock.at(at, question.read.zone))
       if (written === null) return nothingHere()
-      if (question.read.asText || !wantsHtml(request))
+      if (written.html === null || question.read.asText || !wantsHtml(request))
         return say(status, written.text(), { 'content-type': MARKDOWN, vary: 'accept' })
 
       const setting = {
@@ -388,6 +389,7 @@ export const Pages = {
       account,
       project: projectPage,
       happenedAt,
+      measuredAt: MeasuredPages.of({ reach, inBothWays }),
       everywhere: new Map([
         ['/_/happened', everywhere(PageHtml.ofHappenedEverywhere)],
         ['/_/field', everywhere(PageHtml.ofFieldEverywhere)],

@@ -24,9 +24,6 @@ export type Taken = {
 
 const HOUR = 3_600_000
 
-/** So many rounds at the end tell where a measurement stands. */
-const LOOKED_AT = 400
-
 const roundOf = ({ round, commit, committed, nth, at }: InRoundKept): RoundOf => ({
   round,
   commit,
@@ -123,7 +120,9 @@ export const Rounds = {
     ): void => {
       sql.run(
         `UPDATE measurements SET standing = ? WHERE number = ?`,
-        JSON.stringify(standingOf(measurements.rounds(number, LOOKED_AT), isMoreGood, since)),
+        JSON.stringify(
+          standingOf(measurements.rounds(number, Measurements.lookedAt), isMoreGood, since),
+        ),
         number,
       )
     }

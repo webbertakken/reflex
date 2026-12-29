@@ -6,6 +6,9 @@ import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
 import { HappenedText } from './happened-text.ts'
 import { InHand, type Said } from './in-hand.ts'
+import type { MeasuredPage } from './measured-page.ts'
+import { MeasuredText } from './measured-text.ts'
+import type { MeasurementPage } from './measurement-page.ts'
 import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
 import type { Head, ProjectPage } from './project-page.ts'
@@ -225,6 +228,10 @@ export const PageText = {
   ofHappenedGroup: HappenedText.ofGroup,
 
   ofHappenedTiming: HappenedText.ofTiming,
+
+  ofMeasured: (page: MeasuredPage): string => MeasuredText.of(page, thingIn),
+
+  ofMeasurement: (page: MeasurementPage): string => MeasuredText.ofOne(page, thingIn),
 
   /** A problem as an agent reads it, which needs no other page to begin with its repair. */
   ofProblem: ({ thing, where, hours, done, whys, measured, ...page }: ProblemPage): string => {

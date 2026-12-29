@@ -68,7 +68,9 @@ export type {
   Verdict,
 } from './happenings.ts'
 export type { Turn } from './how-much.ts'
+export { MeasuredPage } from './measured-page.ts'
 export type { MeasuredThere } from './measured-words.ts'
+export { MeasurementPage } from './measurement-page.ts'
 export { ProblemPage } from './problem-page.ts'
 export { State } from './state.ts'
 export type { Trend } from './trend.ts'
