@@ -3,7 +3,8 @@ import { Silence } from '@reflex/problems'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 
-const HOUR = 3_600_000
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
 
 /** So many hours are compared with as many before them. */
 const SPAN = 6
@@ -37,6 +38,10 @@ const sum = (counts: readonly number[]): number => counts.reduce((all, count) =>
 
 const many = (count: number): string => (count === 0 ? 'none' : Count.inDigits(count))
 
+/** The hour after which none came. The ledger looked a moment later than the clock of the page. */
+const silentSince = (now: number, silentFor: number): number =>
+  Math.round((now - silentFor) / MINUTE) * MINUTE
+
 /** How these hours compare with those before, of which the first have only begun in part. */
 const compared = (lately: number, before: number, over: number): Goes => {
   const all = lately + before
@@ -61,7 +66,7 @@ export const Trend = {
         : compared(lately, before, (clock.now - since) / HOUR)
     const then =
       isSilent && lately > 0
-        ? `none since ${clock.moment(clock.now - rate.silentFor)}`
+        ? `none since ${clock.moment(silentSince(clock.now, rate.silentFor))}`
         : `${many(before)} in the ${SPAN} hours before`
 
     return {
