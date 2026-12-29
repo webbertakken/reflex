@@ -83,6 +83,9 @@ const begin = async (
   return say(303, '', { location, 'set-cookie': Attempt.kept(attempt) })
 }
 
+const WHAT_IT_IS =
+  'Reflex tells makers what went wrong in their software, and hands the repair to an agent. Only the people of an account can read what is here.'
+
 /** How somebody gets in: docs/specs/013-signing-in/signing-in.md. */
 export const WayIn = {
   of: ({ atHome, signIn, accounts, keys, guessers, bounds, files, now, note }: Behind) => {
@@ -97,6 +100,14 @@ export const WayIn = {
         vary: 'accept',
         ...headers,
       })
+
+    /** For whoever comes to the address itself, and may not know what this is. */
+    const greet = (): Promise<Response> => {
+      const button = 'Sign in with GitHub'
+      const why = { says: 'Sign in.', below: WHAT_IT_IS }
+      const at = { button, to: signInAt('/'), isFramed: false, isFrontDoor: true }
+      return page(401, WayInHtml.ofSignIn({ ...why, ...at }, files))
+    }
 
     /** Asks somebody to sign in, and says why. */
     const ask = (
@@ -164,6 +175,7 @@ export const WayIn = {
         const says = 'Sign in to read this.'
         const below = 'It is there for the people of its account.'
         const isFramed = request.headers.get('sec-fetch-dest') === 'iframe'
+        if (pathname === '/' && !isFramed) return greet()
         const to = isFramed ? LET_IN : `${pathname}${search}`
         return ask(401, { says, below }, signInAt(to), 'Sign in with GitHub', isFramed)
       }
