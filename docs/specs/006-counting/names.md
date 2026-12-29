@@ -73,6 +73,8 @@ The three words of an event tell it apart; a name says it to a person.
   Its page then says how many went on from each to the next.
   Each step is counted by itself, so more can come to one than to the step before it; then it says that alone.
   After a step to which fewer than 20 came nothing is said but how many came (default).
+- The first group is what the project is there for.
+  Its number stands for the project on the first page: [the vital](pulse.md#the-vital).
 - A project that hands over no groups has its categories in their place.
 
 ## A timing

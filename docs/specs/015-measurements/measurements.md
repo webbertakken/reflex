@@ -298,10 +298,8 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 
 ### What leads there
 
-- The line under the first sentence of the first page: "38 measurements came from tram, and five are over budget."
-  It stands there when a round came since this person last looked.
-  Two projects are named, and more of them are counted.
-- **Who uses it**, on the first page, has the count for each project that measures: "5 of 38 over", "24 within".
+- The first page says it in the [lane](../004-interface-design/pages.md#the-lanes) of a project whose health is
+  Over budget: "Five of 38 measurements are over budget."
 - The page of a project has the first sentence of its measurements under **What is measured**, and that leads there.
 - [What happened](../004-interface-design/pages.md#the-page-of-what-happens) ends with that sentence.
 - Find knows each measurement by its group and its name, and shows it after the events.

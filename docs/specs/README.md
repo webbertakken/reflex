@@ -14,6 +14,7 @@ A line tagged `(default)` fills a silence and stands until a person confirms or 
 - ./006-counting/counting.md - when working on how repositories are counted, or on what is kept of them
 - ./006-counting/changes.md - when working on which events happen more or less often than before
 - ./006-counting/names.md - when working on what events are called, on their groups, or on what more of them means
+- ./006-counting/pulse.md - when working on the one number of a project, or on what its last 24 hours held
 - ./006-counting/visitors.md - when working on visitors of a site: new, returning, month over month, three months
 - ./007-problems/problems.md - when working on what an error tells, whose it is, or when a problem is solved
 - ./007-problems/spots.md - when working on where in the code an error arose, or on the source maps of a version

@@ -18,8 +18,11 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 
 - A page is as long as what needs a person.
 - Everything on it is there to **decide**, to **check** or to **look** at, in that order.
+- How the projects are comes before that: "Is everything all right?" is what somebody asks first.
+  Until that is answered nobody can tell what may wait, and on most days it is the whole answer.
+  It takes one line for each project, so it never pushes away what needs somebody by more than that.
 - The order within them follows what waiting costs, never what the maker of a thing calls urgent.
-- It holds when the first sentence says how many things need a person, and that number is right.
+- It holds when the first sentence says how the projects are and how many things need a person, and both are right.
 
 ## 2. Saying is cheap, proof is not
 

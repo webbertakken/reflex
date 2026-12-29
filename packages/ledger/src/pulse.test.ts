@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Ledger } from './ledger.ts'
 import { memory } from './memory.ts'
+import { Column, type Sql, type Value } from './sql.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -12,9 +13,26 @@ const now = at('2026-12-26T10:20')
 const sold = ['ticket', 'buy', 'day']
 const givenBack = ['ticket', 'give back']
 
+/** How SQLite goes about all that is asked of it while something runs, but for what it only writes. */
+const plansOf = (does: (sql: Sql) => void): readonly string[] => {
+  const sql = memory()
+  const asked = new Map<string, readonly Value[]>()
+  does({
+    ...sql,
+    run: (query, ...values) => {
+      asked.set(query, values)
+      return sql.run(query, ...values)
+    },
+  })
+  return [...asked]
+    .filter(([query]) => /^\s*(?:SELECT|WITH)/.test(query))
+    .flatMap(([query, values]) => sql.run(`EXPLAIN QUERY PLAN ${query}`, ...values))
+    .map((row) => Column.text(row, 'detail'))
+}
+
 /** What a project tells of itself, which began long ago unless it is said otherwise. */
-const open = (users: string, began = '2026-01-01T00:00') => {
-  const ledger = Ledger.open(memory(), { atHome: false })
+const open = (users: string, began = '2026-01-01T00:00', sql = memory()) => {
+  const ledger = Ledger.open(sql, { atHome: false })
   const vocabulary = {
     users,
     ways: { action: 9 },
@@ -61,8 +79,8 @@ const NAMES = {
   ],
 }
 
-const counter = (began?: string) => {
-  const ledger = open('visits', began)
+const counter = (began?: string, sql?: Sql) => {
+  const ledger = open('visits', began, sql)
   expect(ledger.takeNames(JSON.stringify(NAMES))).toMatchObject({ events: 3 })
   return {
     ...ledger,
@@ -215,5 +233,18 @@ describe('the last 24 hours of a project', () => {
 
     decide(1, 'only count', now)
     expect(ago(pulse().errors)).toEqual({ 1: 1 })
+  })
+})
+
+// docs/specs/006-counting/pulse.md, "What it costs"
+describe('what it costs to ask for it', () => {
+  it('is the last days alone, however long a project is there', () => {
+    const plans = plansOf((sql) => {
+      counter(undefined, sql).pulse()
+    })
+
+    expect(plans).toContainEqual(expect.stringMatching(/^SEARCH runs USING PRIMARY KEY .*began>/))
+    expect(plans).toContain('SEARCH errors USING INDEX errors_by_age (began>?)')
+    expect(plans.filter((plan) => /^SCAN (?:runs|events|earlier)\b/.test(plan))).toEqual([])
   })
 })

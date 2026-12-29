@@ -10,21 +10,22 @@
 
 ## The first page is the handover
 
-1. **The first sentence**: how many things need this person; the line under it counts what went on without them.
-2. **Decide**: the first thing is open, and the others are one sentence each, with their evidence.
-3. **Check**: a repair that did not hold.
-4. **Look**: what was answered, what was proven, what is being proven, and what an agent has.
-5. **Who uses it**: every project, with who came back and who came three months in a row.
-   Until one of them has a whole month behind it, each stands there with when it last told anything.
+1. **The first sentence**: how the projects are, and how many things need this person.
+   The line under it counts what went on without them.
+2. **[The lanes](#the-lanes)**: every project with how it is, how much of it there is, its last 24 hours, and why.
+3. **Decide**: the first thing is open, and the others are one sentence each.
+4. **Check**: a repair that did not hold.
+5. **Look**: what was answered, what was proven, what is being proven, and what an agent has.
 
 - **What happened** stands in its bar, and leads to [that of all projects](#what-happens-in-all-projects),
   or to that of the only one.
 
 - They stand in this order from top to bottom, on one page without tabs.
-- Decide and Check have three columns: the project, the words and the evidence.
-- Look and Who uses it stand side by side under them.
+- From 1,180 px on Decide and Check stand beside the lanes, on ground of their own, and Look under both.
+  On less they come after the lanes, and the orange words of the first sentence lead there.
 - A part with nothing in it is not there, so the page gets shorter as things go well.
-  Who uses it stands from the first project on, in the same order.
+  The lanes stand from the first project on.
+- Who came back in a month is told by the page of the project: it changes once a month, and this page is read each day.
 - Within a part the first is what waiting costs most: the errors that come of it in an hour.
 - Decide holds four things, Check two and Look four (default).
   One row under them says how many more there are at which project, and leads to the same part of its page.
@@ -34,6 +35,41 @@
 - Whoever has no project yet finds [the page of their account](../014-accounts/accounts.md#its-page) in its place,
   which says how the first one begins.
   At home there is no account, so the first page itself says it: the steps, and the words to hand to an agent.
+
+### The lanes
+
+A lane answers "Is everything all right?" for one project, from its [pulse](../006-counting/pulse.md) and its problems.
+
+Its **health** is one word, the first of these that holds:
+
+| Health      | When                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| Failing     | errors of a problem go on, whoever has it                                                  |
+| No answer   | the project did not answer Reflex                                                          |
+| Had errors  | errors came in 24 hours of a problem that nobody mends: it waits for a go, or did not hold |
+| Silent      | nothing ran in 24 hours, unless it is a project that was only ever measured                |
+| In repair   | an agent has a problem of it, or is to take one                                            |
+| Over budget | something [measured](../015-measurements/measurements.md) is over its budget               |
+| Well        | none of these                                                                              |
+
+- Errors **go on** when three or more came in 24 hours, the next is due within six hours,
+  and chance still explains how long none has come (default).
+  One that came once and one that stopped by itself are no failure, however many came of it.
+- That an agent has a problem does not make it better for whoever uses the project, so it is still failing.
+  Its sentence says that an agent works on it.
+- They stand in the order of the table, and those that are alike in that of their names.
+- The first sentence names the projects that are worst off, up to three, and counts more of them.
+  With nothing worse than a budget it says "No project fails.", and "All is well." only where every one of them is.
+
+**Why** it is so stands beside it, in one or two sentences:
+
+- first the problem that hurts most, how often it came and how many more come;
+  what goes on is named before what came more often and stopped;
+- then how many other problems came as well;
+- then what agents do about it, and which repairs held or are watched;
+- of one that is well, how many errors came, for "all looked after" is said and not hidden.
+
+- A lane leads to the page of its project as a whole.
 
 ## The page of a problem
 
@@ -69,7 +105,7 @@ It is for who wants to judge it, and for the agent that repairs it.
 
 ## The page of a project
 
-A project has a page at its own address, such as `/harbour`, and its row under Who uses it leads there.
+A project has a page at its own address, such as `/harbour`, and its [lane](#the-lanes) leads there.
 It is for who wonders whether people stay, and for who wants all of its problems together.
 
 1. **The first sentence**: which share of a month's users came back in the next, for the last whole month.
@@ -353,10 +389,10 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 
 | State                      | What the page does                                                                        |
 | -------------------------- | ----------------------------------------------------------------------------------------- |
-| nothing to do              | says "Nothing needs you.", what went on, and when the last message came                   |
+| nothing to do              | says "All is well. Nothing needs you.", what went on, and when the last message came      |
 | loading                    | is there at once: the server sends it whole, so there is no skeleton and nothing jumps    |
 | new facts while it is open | counts them in the bar, "3 new", and changes nothing under the eyes until that is pressed |
-| a project does not answer  | says so, and counts nothing of it (default)                                               |
+| a project does not answer  | has a lane that says so, and counts nothing of it (default)                               |
 | no project answers         | says "No project answers.", for nobody can tell whether anything needs them (default)     |
 | no message for an hour     | says so in the first sentence, for silence may be a fault as well                         |
 | no project at home         | says "No project yet.", and how the first one begins                                      |
@@ -371,6 +407,6 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 
 ## How fast
 
-- The first page is one document of at most 50 KB, readable without any script (default).
+- The first page is one document of at most 64 KB before it is compressed, readable without any script (default).
 - Its typefaces and its script are files of their own, which a browser asks for once.
 - It answers within 100 ms at the server, and a press answers within 100 ms on the screen (default).
