@@ -352,6 +352,11 @@ describe('the errors of all projects', () => {
       { project: 'ferry', counted: null },
       { project: 'pier', counted: null },
     ]
+    const notKept = [{ day: now, from: 'api', lines: 9 }]
+    const over = [{ project: 'harbour', counted: { ...counted, notKept } }]
+    expect(LinesAmong.counted(over, 1).notKept).toEqual([
+      { project: 'harbour', day: now, from: 'api', lines: 9 },
+    ])
     expect(LinesAmong.counted(silent, 1)).toEqual({
       strip: [none],
       levels: none,
