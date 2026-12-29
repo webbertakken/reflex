@@ -4,6 +4,7 @@ import { Logo } from './logo.ts'
 import { howOf } from './sentence.ts'
 import {
   styleOfAccount,
+  styleOfField,
   styleOfHappened,
   styleOfProblem,
   styleOfThings,
@@ -40,7 +41,12 @@ const GLASS = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M11 11l4 4" />
 </svg>`
 
-const STYLES = { problem: styleOfProblem, account: styleOfAccount, happened: styleOfHappened }
+const STYLES = {
+  problem: styleOfProblem,
+  account: styleOfAccount,
+  happened: styleOfHappened,
+  field: styleOfField,
+}
 
 type Page = {
   readonly title: string
@@ -107,7 +113,7 @@ export const shell = (
       <head>
         ${headOf(title, files)}${
           // What happens has no thing on it, and is the page with the least room.
-          look !== 'happened' && html`<style>${{ html: styleOfThings }}</style>`
+          look !== 'happened' && look !== 'field' && html`<style>${{ html: styleOfThings }}</style>`
         }${look && html`<style>${{ html: STYLES[look] }}</style>`}
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
         <script type="module" src="${look === 'account' ? files.account : files.script}"></script>

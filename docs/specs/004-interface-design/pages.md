@@ -128,6 +128,23 @@ What changed is its news, so it stands before what is large.
 - What a test does is not in it.
 - In the text each group is one line, for with all of its names a busy project would fill several pages.
 
+## The field
+
+The page of what happens has a second look, at `/harbour/field`: every event by how much more or less often it came.
+It is of the same days, one press away from the news and back, and an agent reads the same text at both.
+It is for who wants to see everything at once, and how unusual a change is beside all that did not change.
+
+- Each group has a row, and each of its events a place between **less often** and **more often**.
+  As often as before is the middle, and an eighth and eight times as often are as far as it goes.
+- What changed has a line of its own, with its shape at its place, its name and both counts.
+  Twelve do, the first ones of the news (default), and a group says how many others it has.
+- What stayed within its usual swing is a dot without a name, larger when it comes more often.
+  An event that came fewer than 10 times in both together has none, for its place would say more than anybody knows.
+- A stroke says where the group as a whole is, and its number stands at the end of the row.
+- What only began has no place there. It is counted under it, as in the news, beside what happens most and who did it.
+- It has no time in it. When something began is on [the page of that event](#the-page-of-one-event).
+- Until there is something to hold these days against, the groups stand there with their numbers alone.
+
 ## The page of one event
 
 Every event has a page behind that, by its own words: `/harbour/happened/build/end/badly`.

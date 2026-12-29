@@ -1,5 +1,6 @@
 import {
   Wording,
+  type HappenedGroup,
   type HappenedHead,
   type HappenedPage,
   type NamedCount,
@@ -48,10 +49,20 @@ export const behind = (page: HappenedHead, at: string): string =>
 export const groupAt = (page: HappenedHead, name: string): string =>
   behind(page, encodeURIComponent(name))
 
+/** The two ways to look at what happens, of the same days. */
+export const viewsOf = (page: HappenedHead, shown: 'news' | 'field'): Html => {
+  const at = (within: string) => `/${page.project}/${within}${ofDays(page)}`
+  const current = html` aria-current="page"`
+  return html`<nav class="views" aria-label="How to look at it">
+    <a href="${at('happened')}" ${shown === 'news' && current}>The news</a>
+    <a href="${at('field')}" ${shown === 'field' && current}>The field</a>
+  </nav>`
+}
+
 /** The first sentence, and the times that the page can be about. */
 export const headOf = (
   { says, below, until, times, span }: HappenedHead,
-  { over, under }: { readonly over?: Html | null; readonly under?: Html } = {},
+  { over, under }: { readonly over?: Html | null; readonly under?: Html | false } = {},
 ): Html =>
   html`<div class="head">
     <div>
@@ -75,6 +86,27 @@ export const headOf = (
       </div>`
     }
   </div>`
+
+/** A few groups more than there are rows for have one as well, for a list of two is no help. */
+const FEW = 2
+
+/** The groups that have a row, and the others as links, which are such as nothing changed in. */
+export const mostFirst = (
+  page: HappenedPage,
+  rows: number,
+): { readonly shown: readonly HappenedGroup[]; readonly named: Html | null } => {
+  const { groups } = page
+  if (groups.length <= rows + FEW) return { shown: groups, named: null }
+  const inOrder = groups.toSorted((one, other) => other.changed.length - one.changed.length)
+  const others = inOrder.slice(rows)
+  return {
+    shown: inOrder.slice(0, rows),
+    named: html`<p class="rest">
+      And ${many(others.length)} more:
+      ${others.map(({ name }, nth) => html`${nth > 0 && ', '}<a href="${groupAt(page, name)}">${name}</a>`)}.
+    </p>`,
+  }
+}
 
 export const partOf = (name: string, within: Html): Html =>
   html`<section>

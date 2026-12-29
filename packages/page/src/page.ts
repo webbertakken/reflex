@@ -21,6 +21,7 @@ import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { factOf } from './fact.ts'
 import { foundOf } from './found.ts'
+import { fieldPageOf } from './happened-field.ts'
 import { behind, groupAt } from './happened-parts.ts'
 import { eventPageOf, groupPageOf, newsPageOf } from './happened.ts'
 import { html, type Html } from './html.ts'
@@ -252,7 +253,17 @@ const usageIn = ({ month, monthAt, usage }: FirstPage): Html => {
 /** What happens in a project, and what of it, around what such a page tells. */
 const aroundHappened = (
   page: HappenedHead,
-  { at, name, main }: { readonly at: string; readonly name?: string; readonly main: Html },
+  {
+    at,
+    name,
+    look = 'happened',
+    main,
+  }: {
+    readonly at: string
+    readonly name?: string
+    readonly look?: 'happened' | 'field'
+    readonly main: Html
+  },
   setting: Setting,
 ): string => {
   const { project, says } = page
@@ -262,7 +273,7 @@ const aroundHappened = (
     {
       title: `${Wording.text(says)} ${project}. Reflex`,
       asText: `${at.replace(/\?.*/, '')}?${asText}`,
-      look: 'happened',
+      look,
       whose: html`<a href="/${project}">${Sentence.name(project)}</a
         ><span aria-hidden="true">/</span>${
           name === undefined
@@ -322,6 +333,14 @@ export const PageHtml = {
   /** What happens in a project, with what changed as its news. */
   ofHappened: (page: HappenedPage, setting: Setting): string =>
     aroundHappened(page, { at: `/${page.project}/happened`, main: newsPageOf(page) }, setting),
+
+  /** The same, with every event by how much it changed. */
+  ofField: (page: HappenedPage, setting: Setting): string =>
+    aroundHappened(
+      page,
+      { at: `/${page.project}/field`, look: 'field', main: fieldPageOf(page) },
+      setting,
+    ),
 
   /** All that is known of one event. */
   ofHappenedEvent: (page: HappenedEventPage, setting: Setting): string => {

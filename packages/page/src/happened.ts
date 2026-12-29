@@ -14,11 +14,13 @@ import {
   many,
   markedBy,
   moreOf,
+  mostFirst,
   partOf,
   rankOf,
   rowOf,
   shapeOf,
   unbroken,
+  viewsOf,
   whoOf,
 } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
@@ -135,15 +137,8 @@ const freshOf = (page: HappenedPage): Html | null =>
     </details>`,
   )
 
-/** The groups that have a row, and those that are only named, which are such as nothing changed in. */
-const shownOf = ({ groups }: HappenedPage) => {
-  if (groups.length <= ROWS) return { shown: groups, named: [] }
-  const inOrder = groups.toSorted((one, other) => other.changed.length - one.changed.length)
-  return { shown: inOrder.slice(0, ROWS), named: inOrder.slice(ROWS) }
-}
-
-const groupsOf = (page: HappenedPage): Html => {
-  const { shown, named } = shownOf(page)
+export const groupsOf = (page: HappenedPage): Html => {
+  const { shown, named } = mostFirst(page, ROWS)
   return html`<ul class="rows">
       ${shown.map((group) =>
         rowOf(
@@ -151,36 +146,33 @@ const groupsOf = (page: HappenedPage): Html => {
             ...group,
             after: html`${group.changed.slice(0, SHAPES).map(shapeOf)}${
               group.changed.length > 0 && html`<span class="vh">, changed</span>`
-            }${group.means !== null && named.length === 0 && html`<small>${group.means}</small>`}`,
+            }${group.means !== null && named === null && html`<small>${group.means}</small>`}`,
           },
           page.span,
           groupAt(page, group.name),
         ),
       )}
     </ul>
-    ${
-      named.length > 0 &&
-      html`<p class="rest">
-        And ${many(named.length)} more:
-        ${named.map((group, nth) => html`${nth > 0 && ', '}<a href="${groupAt(page, group.name)}">${group.name}</a>`)}.
-      </p>`
-    }`
+    ${named}`
 }
 
+/** What stands beside the groups. */
+export const restOf = (page: HappenedPage): readonly (Html | null | false)[] => [
+  freshOf(page),
+  page.most.length > 0 && partOf('What happens most', rankOf(page, page.most)),
+  page.wrong.length > 0 && partOf('What goes wrong most', rankOf(page, page.wrong)),
+  page.who.length > 0 && partOf('Who did it', whoOf(page.who)),
+]
+
 /** The page of what happens, with what changed as its news. */
-export const newsPageOf = (page: HappenedPage): Html => {
-  const { groups, most, wrong, who } = page
-  if (groups.length === 0) return headOf(page)
-  return html`${headOf(page)}${newsOf(page)}
-    <div class="pair">
-      ${partOf('What happens here', groupsOf(page))}
-      <div>
-        ${freshOf(page)}${most.length > 0 && partOf('What happens most', rankOf(page, most))}
-        ${wrong.length > 0 && partOf('What goes wrong most', rankOf(page, wrong))}
-        ${who.length > 0 && partOf('Who did it', whoOf(who))}
-      </div>
-    </div>`
-}
+export const newsPageOf = (page: HappenedPage): Html =>
+  page.groups.length === 0
+    ? headOf(page)
+    : html`${headOf(page, { under: viewsOf(page, 'news') })}${newsOf(page)}
+        <div class="pair">
+          ${partOf('What happens here', groupsOf(page))}
+          <div>${restOf(page)}</div>
+        </div>`
 
 /** All that is known of one event. */
 export const eventPageOf = (page: HappenedEventPage): Html => {

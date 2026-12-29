@@ -109,9 +109,6 @@ const QUEUE = /^queue(?:\/(?<task>.+))?$/
 /** What lies behind this within a project are the source maps of a version, each of a packed file. */
 const MAPS = /^maps\/(?<version>[^/]+)(?:\/(?<file>.+))?$/
 
-/** What happens in a project, and behind it one group of its events by name, or an event by its words. */
-const HAPPENED = /^happened(?:\/(?<at>.+))?$/
-
 const isRead = (): Response => say(405, 'The queue is only read here.', { allow: 'GET' })
 
 /** Whether a browser sends this from the page of another site. Whoever is no browser tells no origin. */
@@ -466,11 +463,8 @@ export const Door = {
         return request.method === 'GET' ? written.of(name, asked) : nothingHere()
       }
       if (within === 'names') return names(name, asked)
-      const ofHappened = HAPPENED.exec(within)
-      if (ofHappened !== null) {
-        const at = ofHappened.groups?.['at'] ?? null
-        return request.method === 'GET' ? pages.happened(name, asked, at) : nothingHere()
-      }
+      const lookAt = pages.happenedAt(within)
+      if (lookAt !== null) return request.method === 'GET' ? lookAt(name, asked) : nothingHere()
       const ofMap = MAPS.exec(within)?.groups
       if (ofMap !== undefined) return sourceMap(name, ofMap, asked)
 
