@@ -67,7 +67,8 @@ They belong here because they [end in a problem](../../adr/0015-a-measurement-en
 ### Its commit
 
 - `nth` says which commit of the main branch it is, counted from the first one. The tool counts it in git.
-  So Reflex knows how many commits lie between any two rounds. Where git has only a part of its history nobody can count, and then no number is said (default).
+  So Reflex knows how many commits lie between any two rounds.
+  Where git has only a part of its history nobody can count, and then no number is said (default).
 - Rounds stand in the order in which their commits were made, and not in that in which they were measured.
   So history can be brought in at any time, and an agent can measure a commit in between.
 - Rounds of one commit stand in the order in which they were measured.
