@@ -1,4 +1,5 @@
-import { Wording, type ProjectPage, type Table } from '@reflex/handover'
+import { Wording, type ProjectPage, type ShortNews, type Table } from '@reflex/handover'
+import { many, markedBy } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 import { months } from './months.ts'
 import { idOf, Sentence } from './sentence.ts'
@@ -19,12 +20,34 @@ const tableOf = (project: string, { name, heads, rows, more }: Table): Html =>
     )}${more && html`<p class="more">${Wording.text(more)}</p>`}`,
   )
 
+/** What happened lately, as far as it has room here, and the way to all of it. */
+const newsOf = (project: string, { says, below, events }: ShortNews): Html => {
+  const isCompared = events.some(({ counts }) => counts.was !== null)
+  const all = `/${project}/happened`
+  return section(
+    'what-happened',
+    'What happened',
+    html`<p>${Sentence.plain(says)}</p>
+      <p class="quiet">${Wording.text(below)}</p>
+      ${table(
+        ['', '7 days', ...(isCompared ? ['Before'] : [])],
+        events.map(({ name, at, verdict, counts }) => ({
+          name: html`${markedBy(verdict)}<a href="${all}/${at}">${name}</a>`,
+          cells: [counts.now, ...(isCompared ? [Number(counts.was)] : [])].map(
+            (count) => html`<b>${many(count)}</b>`,
+          ),
+        })),
+      )}
+      <p class="more"><a href="${all}">All that happens here</a></p>`,
+  )
+}
+
 /** A project on a page of its own: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const projectOf = (
-  { project, says, below, needs, chart, parts, tables }: ProjectPage,
+  { project, says, below, needs, chart, parts, happened, tables }: ProjectPage,
   { toDo, goesOn }: { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] },
 ): Html => {
-  const half = tables.filter(({ name }) => name !== 'What happened' && name !== 'By the day').length
+  const half = tables.filter(({ name }) => name !== 'By the day').length
   const drawn = tables.map((one) => tableOf(project, one))
   return html`<h1>${Wording.text(says)}</h1>
     <p class="below">
@@ -35,6 +58,6 @@ export const projectOf = (
     ${goesOn.length > 0 && html`<div class="side">${goesOn}</div>`}
     <div class="side" id="usage">
       <div>${drawn.slice(0, half)}</div>
-      <div>${drawn.slice(half)}</div>
+      <div>${happened && newsOf(project, happened)}${drawn.slice(half)}</div>
     </div>`
 }

@@ -19,7 +19,7 @@ export const table = (heads: readonly string[], rows: readonly Row[]): Html =>
   html`<table>
     <thead>
       <tr>
-        ${heads.map((head) => html`<th scope="col">${head}</th>`)}
+        ${heads.map((head) => (head === '' ? html`<td></td>` : html`<th scope="col">${head}</th>`))}
       </tr>
     </thead>
     <tbody>

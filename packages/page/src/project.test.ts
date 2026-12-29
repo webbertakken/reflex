@@ -1,5 +1,6 @@
-import { FirstPage, PageText, ProjectPage } from '@reflex/handover'
-import { answer, clock, problem, since, tram, wholeOf } from '@reflex/handover/night'
+import { Clock, FirstPage, PageText, ProjectPage } from '@reflex/handover'
+import * as ferry from '@reflex/handover/ferry'
+import { answer, clock, nothingThere, problem, since, tram, wholeOf } from '@reflex/handover/night'
 import type { News, ProjectWhole } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
@@ -27,7 +28,7 @@ const pageWith = (
   used: Partial<ProjectWhole['usedOverTime']>,
   users: News['users'] = 'visitors',
   news: Partial<News> = {},
-) => ProjectPage.of('tram', wholeOf({ ...news, users }, used, [problem(5)]), clock)
+) => ProjectPage.of('tram', wholeOf({ ...news, users }, used, [problem(5)]), nothingThere, clock)
 
 const htmlOf = (page: ProjectPage) =>
   PageHtml.ofProject(page, { files, zone: 'UTC', asked: { zone: 'UTC' } })
@@ -43,6 +44,12 @@ const columnsOf = (html: string, kind: string) =>
   ].map(([, x, y, width, height]) => [x, y, width, height].join(' '))
 
 const namesIn = (side: string) => [...side.matchAll(/<h2 id="([^"]*)"/g)].map(([, id]) => id)
+
+/** Where the first page of these leads for what happened. */
+const wayOf = (...answers: Parameters<typeof FirstPage.of>[0][number][]) =>
+  /id="to-happened"\s+href="([^"]*)"/.exec(
+    PageHtml.of(FirstPage.of(answers, since, clock), { files, zone: 'UTC', asked: {} }),
+  )?.[1]
 
 // pages.md, "The page of a project"
 describe('the page of a project', () => {
@@ -144,13 +151,13 @@ describe('the page of a project', () => {
     const whole = {
       ...wholeOf({ users: 'repositories' }, { months }),
       ways: { ...month, ways: [{ way: 'by hand', repositories: 40, before: 30, folders: 20 }] },
-      events: {
+      parts: {
         periods: [month, { month: november - 1 }],
         all: 2,
-        first: [{ event: ['build', 'end', 'badly'] as const, counts: [1200, 9] }],
+        first: [{ event: ['visit', 'part', '/news'] as const, counts: [1200, 9] }],
       },
     }
-    const page = ProjectPage.of('harbour', whole, clock)
+    const page = ProjectPage.of('harbour', whole, ferry.thereWith(), Clock.at(ferry.now, 'UTC'))
     const html = htmlOf(page)
     const [, left = '', right = ''] =
       /id="usage">\s*<div>([^]*?<\/section>)\s*<\/div>\s*<div>([^]*?<\/section>)\s*<\/div>/.exec(
@@ -162,18 +169,34 @@ describe('the page of a project', () => {
       '2026-11/used/by%20hand',
       '2026-10/used/by%20hand',
       '2026-11/folders/by%20hand',
-      '2026-11/happened/build/end/badly',
-      '2026-10/happened/build/end/badly',
+      '2026-11/happened/visit/part/%2Fnews',
+      '2026-10/happened/visit/part/%2Fnews',
     ])
       expect(html).toContain(`<a class="fact" href="/harbour/${at}">`)
-    expect(html).toContain('<p class="more">1 other event happened less often.</p>')
-    expect(right).toMatch(
-      /<th scope="col"><\/th>\s*<th scope="col">November<\/th>\s*<th scope="col">October<\/th>/,
+    expect(html).toContain('<p class="more">1 other part had fewer visits.</p>')
+    expect(left).toMatch(
+      /<td><\/td>\s*<th scope="col">November<\/th>\s*<th scope="col">October<\/th>/,
     )
     expect([namesIn(left), namesIn(right)]).toEqual([
-      ['by-the-month', 'repositories-by-way-in'],
+      ['by-the-month', 'repositories-by-way-in', 'visits-by-part-of-the-site'],
       ['what-happened'],
     ])
+  })
+
+  it('leads to what happened, to each event of it and to all', () => {
+    const at = Clock.at(ferry.now, 'UTC')
+    const drawn = (began: number) =>
+      htmlOf(ProjectPage.of('mona/ferry', wholeOf({}), ferry.thereWith({ since: began }), at))
+    const html = drawn(ferry.today - 90)
+
+    expect(html).toContain(
+      '<a href="/mona/ferry/happened/send/fail/asleep">The receiver was asleep</a>',
+    )
+    expect(html).toContain('<i class="shape worse"></i><span class="vh">Got worse: </span>')
+    expect(html).toContain('<a href="/mona/ferry/happened">All that happens here</a>')
+    expect(html).toMatch(/id="to-happened"\s+href="\/mona\/ferry\/happened"/)
+    expect(html).toContain('<th scope="col">Before</th>')
+    expect(drawn(ferry.today - 2)).not.toContain('<th scope="col">Before</th>')
   })
 
   it('is where the first page leads for what that has no room for', () => {
@@ -189,5 +212,11 @@ describe('the page of a project', () => {
     const page = PageHtml.of(FirstPage.of([tram], since, clock), { files, zone: 'UTC', asked: {} })
 
     expect(page).toContain('<th scope="row"><a href="/tram">tram</a></th>')
+  })
+
+  it('has what happened one press away from the first page, of all where there are several', () => {
+    expect(wayOf(tram)).toBe('/tram/happened')
+    expect(wayOf(tram, { ...tram, project: 'ferry' })).toBe('/_/happened')
+    expect(wayOf()).toBeUndefined()
   })
 })

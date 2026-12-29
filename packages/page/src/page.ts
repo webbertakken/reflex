@@ -7,6 +7,7 @@ import {
   type FindPage,
   type FirstPage,
   type HappenedEventPage,
+  type HappenedEverywherePage,
   type HappenedGroupPage,
   type HappenedHead,
   type ErrorsPage,
@@ -25,7 +26,7 @@ import { factOf } from './fact.ts'
 import { foundOf } from './found.ts'
 import { fieldPageOf } from './happened-field.ts'
 import { behind, groupAt } from './happened-parts.ts'
-import { eventPageOf, groupPageOf, newsPageOf } from './happened.ts'
+import { eventPageOf, everywherePageOf, groupPageOf, newsPageOf } from './happened.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
 import { problemOf } from './problem.ts'
@@ -252,6 +253,31 @@ const usageIn = ({ month, monthAt, usage }: FirstPage): Html => {
   </section>`
 }
 
+/** Where that is told which happens in all of these projects. */
+const happenedIn = ({ usage }: FirstPage): string | undefined => {
+  const [first, ...others] = usage
+  if (first === undefined) return undefined
+  return others.length === 0 ? `/${first.project}/happened` : '/_/happened'
+}
+
+/** The same around what a page tells of all projects. */
+const aroundEverywhere = (
+  { says, silent }: HappenedEverywherePage,
+  { look, main }: { readonly look: 'happened' | 'field'; readonly main: Html },
+  setting: Setting,
+): string =>
+  shell(
+    {
+      title: `${Wording.text(says)} Reflex`,
+      asText: `/_/happened?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
+      look,
+      whose: html`<a href="/">Every project</a><span aria-hidden="true">/</span
+        ><b>What happened</b>`,
+      main: html`${main}${silent.map((one) => html`<p class="silent">${Wording.text(one)}</p>`)}`,
+    },
+    setting,
+  )
+
 /** What happens in a project, and what of it, around what such a page tells. */
 const aroundHappened = (
   page: HappenedHead,
@@ -303,6 +329,7 @@ export const PageHtml = {
         title: `${Wording.text(headline)} Reflex`,
         asText: address(setting.asked, { as: 'text' }),
         bar: sinceOf(page, setting.asked),
+        happened: happenedIn(page),
         main,
       },
       setting,
@@ -326,6 +353,7 @@ export const PageHtml = {
       {
         title: `${Wording.text(page.says)} ${page.project}. Reflex`,
         asText: `/${page.project}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
+        happened: `/${page.project}/happened`,
         // It tells of no time that somebody was away.
         main: projectOf(page, partsOf(page.parts, Infinity, 'all are closed')),
       },
@@ -356,6 +384,14 @@ export const PageHtml = {
       { at: `/${page.project}/field`, look: 'field', main: fieldPageOf(page) },
       setting,
     ),
+
+  /** What happens in all projects, with what changed as its news. */
+  ofHappenedEverywhere: (page: HappenedEverywherePage, setting: Setting): string =>
+    aroundEverywhere(page, { look: 'happened', main: everywherePageOf(page) }, setting),
+
+  /** The same, with every event by how much it changed. */
+  ofFieldEverywhere: (page: HappenedEverywherePage, setting: Setting): string =>
+    aroundEverywhere(page, { look: 'field', main: fieldPageOf(page) }, setting),
 
   /** All that is known of one event. */
   ofHappenedEvent: (page: HappenedEventPage, setting: Setting): string => {

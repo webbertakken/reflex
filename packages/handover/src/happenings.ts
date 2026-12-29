@@ -59,6 +59,7 @@ export type Doer = HeldAgainst & {
 
 /** What came under one name. */
 export type NamedCount = HeldAgainst & {
+  readonly project: string
   readonly name: string
   /** The address of an event behind that of the page, or null of several together. */
   readonly at: string | null
@@ -69,7 +70,10 @@ export type NamedCount = HeldAgainst & {
 }
 
 export type Changed = {
+  readonly project: string
   readonly verdict: Verdict
+  /** How many times its usual swing it went. */
+  readonly swings: number
   readonly at: string
   readonly name: string
   /** As in `The receiver was asleep, 4.5 times as often.` */
@@ -82,6 +86,8 @@ export type Changed = {
   /** The last days, of which the running one is the last, and when it began among those. */
   readonly days: readonly number[]
   readonly beganDaysAgo: number
+  /** What came out in its project on those days. */
+  readonly releases: readonly Release[]
   /** The fact of that day, behind the project: there somebody can ask why. */
   readonly ask: string | null
 }
@@ -155,6 +161,10 @@ const verdictOf = (more: CalledEvent['more'], { now, was }: Compared): Verdict =
 
 const byCount = (one: HeldAgainst, other: HeldAgainst): number => other.now - one.now
 
+/** What got worse, then what got better, then the rest, each as they stood. */
+const inOrder = (changed: readonly Changed[]): readonly Changed[] =>
+  ORDER.flatMap((verdict) => changed.filter((one) => one.verdict === verdict))
+
 /** The names that a number counts, or how many when nobody would read them all. */
 const sayCounts = (counts: readonly string[]): Wording =>
   counts.length > MOST_COUNTED
@@ -175,7 +185,12 @@ const alone = (course: Course, span: SpanOfDays): HeldAgainst => {
 
 /** All that is said of what happens in a project in these days, for whichever page tells it. */
 export const Happenings = {
-  of: ({ daily, names, versions, since }: HappenedThere, span: SpanOfDays, now: number) => {
+  of: (
+    project: string,
+    { daily, names, versions, since }: HappenedThere,
+    span: SpanOfDays,
+    now: number,
+  ) => {
     const called = Called.by(names)
     const today = Day.of(new Date(now))
     const began = since ?? today
@@ -219,6 +234,15 @@ export const Happenings = {
       }
     }
 
+    /** On which of the last days something came out, the first one first. */
+    const releases = Array.from(
+      Map.groupBy(versions, ({ cameOut }) => today - Day.of(new Date(cameOut))),
+      ([daysAgo, out]): Release => ({
+        daysAgo,
+        says: out.length === 1 ? String(out[0]?.name) : Count.of(out.length, 'version'),
+      }),
+    ).filter(({ daysAgo }) => daysAgo < line - 1)
+
     const askAt = (event: ProjectEvent, daysAgo: number): string =>
       FactAt.address({ day: today - daysAgo, name: 'happened', event })
 
@@ -227,7 +251,9 @@ export const Happenings = {
       const how = HowMuch.of(compared.now, compared.was)
       const beganDaysAgo = Change.beganDaysAgo(course, span)
       return {
+        project,
         verdict: verdictOf(is.more, compared),
+        swings: Change.swings(compared),
         at,
         name: is.name,
         says: say`${capital(is.name)}${how === null ? `: ${counts.says}` : `, ${how}`}.`,
@@ -236,13 +262,14 @@ export const Happenings = {
         ...beginning(beganDaysAgo),
         days: inLine(course),
         beganDaysAgo,
+        releases,
         ask: beganDaysAgo === 0 ? null : askAt(event, beganDaysAgo),
       }
     }
     const furthest = isEarly(span)
       ? []
       : Change.among(all, ({ compared }) => compared).map(changedOf)
-    const changed = ORDER.flatMap((verdict) => furthest.filter((one) => one.verdict === verdict))
+    const changed = inOrder(furthest)
     const verdicts = new Map(changed.map(({ at, verdict }) => [at, verdict]))
 
     const named = (name: string, events: readonly One[]): NamedCount => {
@@ -250,7 +277,7 @@ export const Happenings = {
       const at = others.length === 0 && first !== undefined ? first.at : null
       const course = Course.sum(events.map((one) => one.course))
       const verdict = (at !== null && verdicts.get(at)) || null
-      return { name, at, verdict, days: inLine(course), ...counted(course) }
+      return { project, name, at, verdict, days: inLine(course), ...counted(course) }
     }
 
     const byEvent = new Map(all.map((one) => [one.event, one]))
@@ -319,18 +346,12 @@ export const Happenings = {
           ...counted(Course.sum(events.map(({ by }) => by[doer]))),
         })).filter((one) => one.now > 0 || Number(one.was) > 0),
 
-      /** On which of the last days something came out, the first one first. */
-      releases: Array.from(
-        Map.groupBy(versions, ({ cameOut }) => today - Day.of(new Date(cameOut))),
-        ([daysAgo, out]): Release => ({
-          daysAgo,
-          says: out.length === 1 ? String(out[0]?.name) : Count.of(out.length, 'version'),
-        }),
-      ).filter(({ daysAgo }) => daysAgo < line - 1),
+      releases,
     }
   },
 
   byCount,
+  inOrder,
 } as const
 
 export type Happenings = ReturnType<typeof Happenings.of>

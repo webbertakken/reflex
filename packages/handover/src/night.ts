@@ -2,6 +2,7 @@ import type {
   AboutProblem,
   FactAt,
   FactNow,
+  HappenedThere,
   News,
   ProblemInNews,
   ProblemState,
@@ -117,10 +118,17 @@ export const wholeOf = (
   onlyCounted: { all: onlyCounted.length, first: onlyCounted },
   usedOverTime: { months: [], weeks: [], days: [], ...used },
   ways: null,
-  events: { periods: [], all: 0, first: [] },
   parts: { periods: [], all: 0, first: [] },
   pages: { periods: [], all: 0, first: [] },
 })
+
+/** What happened in a project of which nothing was ever told. */
+export const nothingThere: HappenedThere = {
+  daily: [],
+  names: { names: [], groups: [] },
+  since: null,
+  versions: [],
+}
 
 export const inHand = (question?: Question): Task => {
   const agent = 'mender-1'

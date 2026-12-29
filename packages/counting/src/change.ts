@@ -37,7 +37,6 @@ const distance = (one: number, other: number): number =>
 const middle = (distances: readonly number[]): number =>
   distances.toSorted((one, other) => one - other)[Math.floor(distances.length / 2)] ?? 0
 
-/** How many times its usual swing it went. */
 const swings = ({ now, was, steps }: Compared): number => {
   const usual = SPREAD_OF_MIDDLE * middle(steps)
   const known = steps.length < ENOUGH_STEPS ? Math.max(usual, SWING_OF_A_STRANGER) : usual
@@ -98,6 +97,9 @@ export const Change = {
       ),
     }
   },
+
+  /** How many times its usual swing it went. */
+  swings,
 
   /** How many days ago it began to come more often, or less: 0 is today. */
   beganDaysAgo: (course: Course, span: SpanOfDays): number => {

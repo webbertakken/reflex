@@ -2,6 +2,7 @@ import {
   Wording,
   type Changed,
   type HappenedEventPage,
+  type HappenedEverywherePage,
   type HappenedGroupPage,
   type HappenedPage,
   type Release,
@@ -13,15 +14,18 @@ import {
   headOf,
   many,
   markedBy,
+  nameOf,
   moreOf,
   mostFirst,
   partOf,
   rankOf,
+  rowAt,
   rowOf,
   shapeOf,
   unbroken,
   viewsOf,
   whoOf,
+  type HeadOfAny,
 } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 import { iconOf } from './icons.ts'
@@ -49,11 +53,20 @@ const beganOf = (one: Changed): Html =>
 const askOf = (project: string, ask: string | null): Html | false =>
   ask !== null && html`<a class="choice" href="/${project}/${ask}">Find out why</a>`
 
+/** What changed, in one project or in all of them. */
+type News = HeadOfAny & Pick<HappenedPage, 'changed'>
+
+/** At which project it is, where there is more than one. */
+const amongAll = ({ project }: News, one: Changed): string | null =>
+  project === null ? one.project : null
+
+const allAbout = ({ span }: News, { project, at }: Changed): string => behind({ project, span }, at)
+
 /** What changed most, as the story that the page opens with. */
-const leadOf = (page: HappenedPage, one: Changed): Html => {
-  const { verdict, counts, means, at, ask } = one
+const leadOf = (page: News, one: Changed): Html => {
+  const { verdict, counts, means, ask } = one
   return html`<article class="lead">
-    ${cameOf(verdict)}
+    ${cameOf(verdict, amongAll(page, one))}
     <h2>${says(one)}</h2>
     <div class="tale">
       <p class="huge ${toneOf(verdict)}">${many(counts.now)}</p>
@@ -63,38 +76,39 @@ const leadOf = (page: HappenedPage, one: Changed): Html => {
       </div>
     </div>
     ${largeLineOf(
-      { days: one.days, span: page.span, changed: one, releases: page.releases },
+      { days: one.days, span: page.span, changed: one, releases: one.releases },
       Wording.text(one.began),
     )}
     <ul class="known">
       ${beganOf(one)}
     </ul>
     <p class="choices">
-      ${askOf(page.project, ask)}<a class="later" href="${behind(page, at)}">All about it</a>
+      ${askOf(one.project, ask)}<a class="later" href="${allAbout(page, one)}">All about it</a>
     </p>
   </article>`
 }
 
 /** The version that a change began with, when it was one alone. */
-const releaseOf = ({ since }: Changed, releases: readonly Release[]): readonly Release[] =>
+const releaseOf = ({ since, releases }: Changed): readonly Release[] =>
   releases.filter(({ says: name }) =>
     since.some(({ is, text }) => is === 'version' && text === name),
   )
 
-const alsoOf = (page: HappenedPage, one: Changed): Html =>
+const alsoOf = (page: News, one: Changed): Html =>
   html`<li>
-    <a href="${behind(page, one.at)}"
-      >${cameOf(one.verdict)}<b class="nm">${says(one)}</b><span class="no">${countsOf(one)}</span
+    <a href="${allAbout(page, one)}"
+      >${cameOf(one.verdict, amongAll(page, one))}<b class="nm">${says(one)}</b
+      ><span class="no">${countsOf(one)}</span
       ><span class="when">${Sentence.plain(one.since)}</span>${lineOf({
         days: one.days,
         span: page.span,
         changed: one,
-        releases: releaseOf(one, page.releases),
+        releases: releaseOf(one),
       })}</a
     >
   </li>`
 
-const newsOf = (page: HappenedPage): Html | false => {
+export const newsOf = (page: News): Html | false => {
   const [first, ...others] = page.changed
   if (first === undefined) return false
   const [shown, folded] = [others.slice(0, BESIDE), others.slice(BESIDE)]
@@ -114,8 +128,8 @@ const newsOf = (page: HappenedPage): Html | false => {
               ${folded.slice(0, FOLDED).map(
                 (one) =>
                   html`<li>
-                    <a href="${behind(page, one.at)}">${markedBy(one.verdict)}${says(one)}</a>
-                    ${countsOf(one)}
+                    <a href="${allAbout(page, one)}">${markedBy(one.verdict)}${says(one)}</a>
+                    ${countsOf(one)}${page.project === null && html` at ${Sentence.name(one.project)}`}
                   </li>`,
               )}
             </ul>
@@ -137,19 +151,20 @@ const freshOf = (page: HappenedPage): Html | null =>
     </details>`,
   )
 
-export const groupsOf = (page: HappenedPage): Html => {
+export const groupsOf = (page: HeadOfAny & Pick<HappenedPage, 'groups'>): Html => {
   const { shown, named } = mostFirst(page, ROWS)
   return html`<ul class="rows">
       ${shown.map((group) =>
         rowOf(
           {
             ...group,
+            name: nameOf(page, group.name),
             after: html`${group.changed.slice(0, SHAPES).map(shapeOf)}${
               group.changed.length > 0 && html`<span class="vh">, changed</span>`
             }${group.means !== null && named === null && html`<small>${group.means}</small>`}`,
           },
           page.span,
-          groupAt(page, group.name),
+          rowAt(page, group.name),
         ),
       )}
     </ul>
@@ -163,6 +178,22 @@ export const restOf = (page: HappenedPage): readonly (Html | null | false)[] => 
   page.wrong.length > 0 && partOf('What goes wrong most', rankOf(page, page.wrong)),
   page.who.length > 0 && partOf('Who did it', whoOf(page.who)),
 ]
+
+/** What stands beside all projects. */
+export const restOfAll = (page: HappenedEverywherePage): readonly (Html | false)[] => [
+  page.wrong.length > 0 && partOf('What goes wrong most', rankOf(page, page.wrong)),
+  page.who.length > 0 && partOf('Who did it', whoOf(page.who)),
+]
+
+/** What happens in all projects, with what changed as its news. */
+export const everywherePageOf = (page: HappenedEverywherePage): Html =>
+  page.groups.length === 0
+    ? headOf(page)
+    : html`${headOf(page, { under: viewsOf(page, 'news') })}${newsOf(page)}
+        <div class="pair">
+          ${partOf('Every project', groupsOf(page))}
+          <div>${restOfAll(page)}</div>
+        </div>`
 
 /** The page of what happens, with what changed as its news. */
 export const newsPageOf = (page: HappenedPage): Html =>

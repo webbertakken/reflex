@@ -24,6 +24,8 @@ export { FactPage } from './fact-page.ts'
 export { ErrorsPage, type Column, type FaultRow, type LinesHead, type Tick } from './errors-page.ts'
 export { LinesTime, WITHIN, type LinesAsked, type Within } from './lines-asked.ts'
 export { HappenedPage } from './happened-page.ts'
+export { HappenedEverywherePage, type HappenedIn } from './happened-everywhere-page.ts'
+export type { ShortNews } from './short-news.ts'
 export { HappenedEventPage } from './happened-event-page.ts'
 export { HappenedGroupPage } from './happened-group-page.ts'
 export type {

@@ -4,8 +4,6 @@ export const HAPPENED_STYLE = `
 .whose > a:not(.logo) { color: inherit; text-decoration: none; padding: 8px 0; overflow: hidden; text-overflow: ellipsis } .whose .logo, .whose span { flex: none } .whose > :last-child { flex-shrink: 99 } .whose > a:not(.logo):hover { text-decoration: underline 1.5px; text-underline-offset: 4px }
 .whose b { color: var(--ink); overflow: hidden; text-overflow: ellipsis }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
-.shape { display: inline-block; flex: none; width: 13px; height: 13px; border: 2px solid var(--quiet); border-radius: 50%; margin-right: 9px; vertical-align: -1px; forced-color-adjust: none }
-.shape.better { background: var(--good); border-color: var(--good) } .shape.worse { background: var(--bad); border: 0; border-radius: 0; clip-path: polygon(50% 4%, 100% 94%, 0 94%) }
 
 .head { display: grid; grid-template-columns: minmax(0, 1fr) 560px; gap: 16px 56px; margin-bottom: 26px }
 .head h1 { margin-top: 6px } .below { text-wrap: balance }
@@ -48,6 +46,7 @@ a:hover > .nm, a:hover > .nm > b, .rank a:hover > span:first-child { text-decora
 .rows small { display: block; font-size: 14.5px; color: var(--quiet) } .rows .no { text-align: right; font-size: 19px } .rows .turn, .rank .turn { text-align: right }
 .rank { list-style: none }
 .rank li > * { display: grid; grid-template-columns: minmax(0, 1fr) 70px 86px; gap: 0 10px; align-items: baseline; padding: 6px 0; color: inherit; text-decoration: none } .rank span { overflow-wrap: anywhere }
+.rank small { font-size: 14px; color: var(--quiet) }
 .rank b { text-align: right } .rank svg { grid-column: 1 / -1; width: 100%; height: 4px; margin-top: 3px } .rank rect { fill: var(--faint) }
 .rest { font-size: 15px; color: var(--quiet); padding: 9px 0; overflow-wrap: anywhere } .rest a, .fold a { color: inherit; text-underline-offset: 4px }
 .fold summary { min-height: 44px; display: flex; align-items: center; gap: 8px } .fold summary::before { content: '+'; width: 1ch } .fold[open] summary::before { content: '−' } .fold summary:hover { text-decoration: underline }

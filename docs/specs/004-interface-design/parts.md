@@ -67,7 +67,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 - Focus is a ring of 2 px in ink, 3 px off the part, on every part that can be pressed.
 - `j` and `k` go to the next and the previous thing, and `Enter` opens it.
-- `/` finds, `1` to `3` choose, `L` is Later, and `T` shows the text.
+- `/` finds, `H` shows what happened, `1` to `3` choose, `L` is Later, and `T` shows the text.
 - A key first opens a thing that is closed, so nobody chooses what they did not read (default).
 - Whatever moves takes at most 200 ms, moves because something changed, and stands still for who asks for less motion.
 - Nothing above the finger or the pointer moves when something is pressed.
@@ -323,10 +323,11 @@ A part is designed when each of these is answered, or left out because it does n
 ## The bar
 
 - **Tells**: since when this page tells, and the way to anything else.
-- **Words**: "Since yesterday, 23:10", "Find", "As an agent reads it".
+- **Words**: "Since yesterday, 23:10", "What happened", "Find", "As an agent reads it".
+  What happened stands on the first page and on that of a project, and leads to [what changed](pages.md#the-page-of-what-happens) there.
 - **Hands**: pressing the moment sets it back: a day, a week, a month, or to when they last looked.
   `/` opens [find](#find).
-- **Small**: find is a button with a glass alone, and the text is behind the moment.
+- **Small**: what happened is a line that beats, find is a button with a glass alone, and the text is behind the moment.
 - **States**: what came since it opened is counted there, "3 new", and a press lets it in.
   It looks once a minute, and only while somebody can see it (default).
   That is no look of the person, but letting in what is new is one.

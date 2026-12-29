@@ -1,5 +1,11 @@
 import type { SpanOfDays } from '@reflex/counting'
-import { HappenedEventPage, HappenedGroupPage, HappenedPage, PageText } from '@reflex/handover'
+import {
+  HappenedEventPage,
+  HappenedEverywherePage,
+  HappenedGroupPage,
+  HappenedPage,
+  PageText,
+} from '@reflex/handover'
 import {
   asleep,
   at,
@@ -264,6 +270,74 @@ describe('the field', () => {
 })
 
 // docs/specs/004-interface-design/parts.md, "A line of days"
+const ofAll = (...answers: Parameters<typeof HappenedEverywherePage.of>[0][number][]) => {
+  const page = HappenedEverywherePage.of(answers, 7, now)
+  return {
+    page,
+    news: PageHtml.ofHappenedEverywhere(page, setting),
+    field: PageHtml.ofFieldEverywhere(page, setting),
+  }
+}
+
+// docs/specs/004-interface-design/pages.md, "What happens in all projects"
+describe('what happens in all projects', () => {
+  const ferry = { project: 'mona/ferry', there: thereWith() }
+  const tram = {
+    project: 'mona/tram',
+    there: thereWith({ daily: [sent, lost, ...risen(3)], names: { names: [], groups: [] } }),
+  }
+  it('has no number that its text does not have, in both looks', () => {
+    const { page, news, field } = ofAll(ferry, tram)
+    const text = PageText.ofHappenedEverywhere(page)
+
+    expect(missingIn(text, news)).toEqual([])
+    expect(missingIn(text, field)).toEqual([])
+    expect(news).toContain('<b>What happened</b>')
+    expect(news).toContain('href="/_/happened?days=7&amp;as=text"')
+    expect(news).toContain('href="/_/field"')
+  })
+
+  it('says of each change at which project it is, and leads there', () => {
+    const { news, field } = ofAll(ferry, tram)
+
+    expect(readOf(news)).toContain('Got worse at mona/ ferry')
+    expect(news).toContain('at <span class="its">mona/</span>ferry')
+    expect(news).toContain('href="/mona/ferry/happened/send/fail/asleep">All about it</a>')
+    expect(news).toContain('href="/mona/tram/happened/door/open/2"')
+    expect(news).toMatch(/<li>\s*<a href="\/mona\/tram\/happened"/)
+    expect(field).toMatch(/<a class="nm" href="\/mona\/tram\/happened"/)
+    expect(readOf(field)).toContain('the project as a whole')
+    expect(field.match(/<a\s+class="out /g)).toHaveLength(6)
+  })
+
+  it('says at which project each stands that is folded away', () => {
+    const { news } = ofAll(ferry, { ...tram, there: { ...tram.there, daily: risen(9) } })
+
+    expect(readOf(news)).toContain('6 more changed')
+    expect(readOf(news)).toMatch(/was \d+ at mona\/ tram/)
+  })
+
+  it('compares those that it can, and says so of a field where it can none', () => {
+    const young = { ...tram, there: { ...tram.there, since: today - 3 } }
+
+    expect(ofAll(ferry, young).field).toContain('class="field"')
+    const { field } = ofAll(young)
+    expect(field).not.toContain('class="field"')
+    expect(field).toContain('<h2>Every project</h2>')
+  })
+
+  it('names who did not answer, and is calm when nothing happened anywhere', () => {
+    const silent = 'mona/tram did not answer, so nothing of it is counted here.'
+    const { news, field } = ofAll({ project: 'mona/tram', there: null })
+
+    expect([readOf(news), readOf(field)]).toEqual([
+      expect.stringContaining(`Nothing happened yet. No event came in the last 60 days. ${silent}`),
+      expect.stringContaining(silent),
+    ])
+    expect(news).not.toContain('<h2>')
+  })
+})
+
 describe('a line of days', () => {
   it('begins to be in the colour of a change on the day before that began', () => {
     const html = htmlOf()
@@ -377,6 +451,6 @@ describe('what lies behind what happens', () => {
         groups: [{ name: 'Sending', means: 'Does it arrive?', holds: [wrong.name] }],
       },
     })
-    expect(its).toMatch(/<li>\s*<div>\s*<span>All that failed</)
+    expect(its).toMatch(/<li>\s*<div>\s*<span\s*>All that failed</)
   })
 })

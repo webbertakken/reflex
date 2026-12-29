@@ -98,6 +98,9 @@ main > article:not(.problem) { margin-top: 24px }
 .words .blank { font-size: 1em }
 q { quotes: "\\201C" "\\201D"; overflow-wrap: anywhere }
 
+.shape { display: inline-block; flex: none; width: 13px; height: 13px; border: 2px solid var(--quiet); border-radius: 50%; margin-right: 9px; vertical-align: -1px; forced-color-adjust: none }
+.shape.better { background: var(--good); border-color: var(--good) } .shape.worse { background: var(--bad); border: 0; border-radius: 0; clip-path: polygon(50% 4%, 100% 94%, 0 94%) }
+
 .mark { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2 }
 .mark .full, .mark path[d$="Z"] { fill: currentColor }
 
@@ -126,7 +129,7 @@ a.choice { display: inline-flex; align-items: center; gap: 9px; text-decoration:
 table { border-collapse: collapse; width: 100%; font-size: 16.5px } tbody th { overflow-wrap: anywhere }
 th { font-weight: 400; font-size: 15px; color: var(--quiet); text-align: right; height: 34px; padding-left: 18px }
 td { height: 36px; border-top: 1px solid var(--line); text-align: right; padding-left: 18px; color: var(--faint); white-space: nowrap }
-tbody th { font-size: inherit; color: var(--ink); border-top: 1px solid var(--line) }
+thead td { border: 0 } tbody th { font-size: inherit; color: var(--ink); border-top: 1px solid var(--line) }
 th:first-child { text-align: left; padding-left: 0 }
 td .fact { white-space: nowrap }
 tbody th a { color: inherit; display: inline-block; padding: 3px 0; text-decoration: none }
@@ -163,13 +166,14 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
   h2 { margin-top: 30px }
   h3 { font-size: 21px }
   .story li { grid-template-columns: minmax(0, 1fr); gap: 0 }
-  .bar { padding: 0 11px }
+  .bar { padding: 0 11px } .top nav { gap: 2px }
   .row { grid-template-columns: 16px minmax(0, 1fr) } .row > .dots { grid-column: 2 }
   .row .choice, .bar { min-height: 44px }
   td { height: 46px; white-space: normal; line-height: 1.3 } td, th { padding-left: 7px } table { font-size: 14.5px } th { font-size: 14px }
   .of, .wide, .bar .wide { display: none } .narrow { display: list-item }
   .sheet { inset: auto 0 0; position-area: none; width: 100%; max-width: none; margin: 0; border-radius: 14px 14px 0 0; padding: 22px 24px 30px; font-size: 16px }
 }
+@media (max-width: 380px) { .top { gap: 4px } .top > .logo { font-size: 0; gap: 0 } }
 @media (prefers-reduced-motion: no-preference) {
   .sheet { transition: opacity .15s, translate .15s } @starting-style { .sheet:popover-open { opacity: 0; translate: 0 6px } }
 }`)

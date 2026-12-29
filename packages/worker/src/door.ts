@@ -547,6 +547,8 @@ export const Door = {
       if (url.pathname === '/queue') return isGet ? pages.queue(asked, null) : isRead()
       const signing = await wayIn.answer(request, url, maker)
       if (signing !== null) return signing
+      const everywhere = pages.everywhere.get(url.pathname)
+      if (everywhere !== undefined && isGet) return everywhere(asked)
       if (url.pathname.startsWith('/_/') && isGet) return file(url.pathname)
 
       if (address === null) return nothingHere()
