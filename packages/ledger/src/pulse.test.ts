@@ -1,0 +1,219 @@
+import { describe, expect, it } from 'vitest'
+import { Ledger } from './ledger.ts'
+import { memory } from './memory.ts'
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+const at = (moment: string) => Date.parse(`${moment}Z`)
+const now = at('2026-12-26T10:20')
+
+const sold = ['ticket', 'buy', 'day']
+const givenBack = ['ticket', 'give back']
+
+/** What a project tells of itself, which began long ago unless it is said otherwise. */
+const open = (users: string, began = '2026-01-01T00:00') => {
+  const ledger = Ledger.open(memory(), { atHome: false })
+  const vocabulary = {
+    users,
+    ways: { action: 9 },
+    steps: ['/', '/timetable'],
+    events: { ticket: { buy: ['day', 'month'], 'give back': [] } },
+    sentences: [
+      { words: "can't load [file]", owner: 'project' },
+      { words: 'not your file: [file]', owner: 'user' },
+    ],
+  }
+  ledger.publish(JSON.stringify(vocabulary), at(began))
+  const kept = ledger.kept()
+  if (kept === null) throw new Error('nothing is kept')
+
+  const tell = (moment: string, message: object) => {
+    const told = { place: 'browser', version: '1.0.0', by: 'person', ...message }
+    expect(kept.take(JSON.stringify(told), at(moment))).toMatchObject({ counted: true })
+  }
+  return {
+    ...kept,
+    tell,
+    visit: (moment: string, times = 1, whose: object = {}) => {
+      for (let nth = 0; nth < times; nth += 1) tell(moment, { runs: 1, ...whose })
+    },
+    fails: (moment: string, step = '/', words = "can't load [file]") =>
+      tell(moment, { errors: [{ step, words }] }),
+    pulse: (moment = now) => kept.news(moment - DAY, moment, 4).pulse,
+  }
+}
+
+const NAMES = {
+  names: [
+    { events: [sold], name: 'Day tickets', means: 'Somebody bought a ticket.' },
+    { events: [givenBack], name: 'Tickets given back', means: 'Somebody gave a ticket back.' },
+  ],
+  groups: [
+    {
+      name: 'Tickets',
+      means: 'What people buy.',
+      holds: ['Day tickets', 'Tickets given back'],
+      total: ['Day tickets'],
+    },
+    { name: 'Regrets', means: 'What people give back.', holds: ['Tickets given back'] },
+  ],
+}
+
+const counter = (began?: string) => {
+  const ledger = open('visits', began)
+  expect(ledger.takeNames(JSON.stringify(NAMES))).toMatchObject({ events: 3 })
+  return {
+    ...ledger,
+    sells: (moment: string, times: number) =>
+      ledger.tell(moment, { place: 'server', events: [{ event: sold, times }] }),
+  }
+}
+
+/** The days of a fortnight, of which these are the last. */
+const until = (...last: readonly number[]) => [
+  ...Array.from({ length: 14 - last.length }, () => 0),
+  ...last,
+]
+
+// docs/specs/006-counting/pulse.md, "The vital"
+describe('what a project is there for', () => {
+  it('is its visits, on each day of a fortnight', () => {
+    const { visit, pulse } = open('visits')
+    visit('2026-12-12T23:00', 9)
+    visit('2026-12-13T01:00', 5)
+    visit('2026-12-25T12:00', 3)
+    visit('2026-12-26T09:00', 2)
+
+    expect(pulse().vital).toEqual({
+      counts: 'visits',
+      each: [5, ...until(3, 2).slice(1)],
+      byNow: null,
+    })
+  })
+
+  it('is its visitors, who are told apart by the day', () => {
+    const { tell, pulse } = open('visitors')
+    const visits = (day: string, ...tells: string[]) =>
+      tell(`${day}T09:00`, { runs: 1, visitor: { day, tells } })
+    visits('2026-12-25', 'Day.New')
+    visits('2026-12-25', 'Day.New')
+    visits('2026-12-26', 'Day.Returning')
+
+    expect(pulse().vital).toEqual({ counts: 'visitors', each: until(2, 1), byNow: null })
+  })
+
+  it.each([
+    ['2026-11-01T00:00', [0, 0]],
+    ['2026-11-02T00:00', [0]],
+  ])('is its repositories, which are told by the month, since %s', (began, each) => {
+    expect(open('repositories', began).pulse().vital).toEqual({
+      counts: 'repositories',
+      each,
+      byNow: null,
+    })
+  })
+
+  it('is not known of a month that had more repositories than can be told apart', () => {
+    const { tell, pulse } = open('repositories', '2026-11-20T00:00')
+    for (let number = 1; number <= 512; number += 1)
+      tell('2026-12-26T09:00', {
+        place: 'machine',
+        by: 'pipeline',
+        runs: 1,
+        repository: { number, way: 'action' },
+      })
+
+    expect(pulse().vital.each).toEqual([null])
+  })
+
+  it('is what the first group of its makers counts, where nobody is counted by name', () => {
+    const { sells, tell, pulse } = counter()
+    sells('2026-12-24T12:00', 7)
+    sells('2026-12-25T09:00', 30)
+    sells('2026-12-25T18:00', 12)
+    sells('2026-12-26T09:00', 40)
+    tell('2026-12-26T09:00', { events: [givenBack] })
+
+    expect(pulse().vital).toEqual({
+      counts: { group: 'Tickets' },
+      each: until(7, 42, 40),
+      byNow: 30,
+    })
+  })
+
+  it('is told beside what yesterday had brought by this hour', () => {
+    const { sells, pulse } = counter()
+    sells('2026-12-25T09:59', 30)
+    sells('2026-12-25T10:00', 4)
+    sells('2026-12-25T23:59', 8)
+
+    const byNow = (moment: string) => pulse(at(moment)).vital.byNow
+    expect(byNow('2026-12-26T00:00')).toBe(0)
+    expect(byNow('2026-12-26T09:59')).toBe(0)
+    expect(byNow('2026-12-26T10:00')).toBe(30)
+    expect(byNow('2026-12-26T11:00')).toBe(34)
+    expect(byNow('2026-12-26T23:59')).toBe(34)
+  })
+
+  it('has nothing beside it on the first day, nor of a day that was not seen whole', () => {
+    const { sells, pulse } = counter('2026-12-25T08:00')
+    sells('2026-12-25T09:00', 30)
+    sells('2026-12-26T09:00', 4)
+
+    expect(pulse().vital).toMatchObject({ each: [4], byNow: null })
+    expect(pulse(at('2026-12-27T00:00')).vital).toMatchObject({ each: [4, 0], byNow: 0 })
+    expect(pulse(at('2026-12-28T10:00')).vital).toMatchObject({ each: [4, 0, 0], byNow: 0 })
+  })
+})
+
+/** The hours in which something is, by how long ago they were. */
+const ago = (counts: readonly number[]) =>
+  Object.fromEntries(
+    counts.flatMap((count, hour) => (count === 0 ? [] : [[counts.length - 1 - hour, count]])),
+  )
+
+// docs/specs/006-counting/pulse.md, "The beat"
+describe('the last 24 hours of a project', () => {
+  it('begin 23 hours before the running one, also as a day changes', () => {
+    const { visit, pulse } = open('visits')
+    visit('2026-12-25T00:59', 9)
+    visit('2026-12-25T01:00', 4)
+    visit('2026-12-25T23:59', 3)
+
+    const { from, ran } = pulse(at('2026-12-26T00:00'))
+    expect(from).toBe(at('2026-12-25T01:00'))
+    expect(ran).toHaveLength(24)
+    expect(ago(ran)).toEqual({ 23: 4, 1: 3 })
+    expect(ago(pulse(at('2026-12-26T00:59')).ran)).toEqual({ 23: 4, 1: 3 })
+    expect(ago(pulse(at('2026-12-26T01:00')).ran)).toEqual({ 2: 3 })
+  })
+
+  it('count every place, every version and everybody who is no test', () => {
+    const { visit, pulse } = open('visits')
+    visit('2026-12-26T09:10', 2)
+    visit('2026-12-26T09:50', 1)
+    visit('2026-12-26T09:20', 4, { version: '1.0.1', by: 'agent' })
+    visit('2026-12-26T09:20', 8, { place: 'server', by: 'pipeline' })
+    visit('2026-12-26T09:20', 9, { place: 'server', by: 'test' })
+
+    expect(ago(pulse().ran)).toEqual({ 1: 15 })
+  })
+
+  it('have the errors that somebody is to repair, and none that are only counted', () => {
+    const { fails, decide, visit, pulse } = open('visits')
+    visit('2026-12-20T09:00')
+    fails('2026-12-20T09:00')
+    fails('2026-12-25T15:00')
+    fails('2026-12-26T09:00')
+    fails('2026-12-26T09:30')
+    fails('2026-12-26T09:30', '/timetable')
+    fails('2026-12-26T09:30', '/', 'not your file: [file]')
+
+    expect(ago(pulse().errors)).toEqual({ 19: 1, 1: 3 })
+
+    decide(1, 'only count', now)
+    expect(ago(pulse().errors)).toEqual({ 1: 1 })
+  })
+})

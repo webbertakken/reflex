@@ -43,7 +43,9 @@ describe('whoever runs this Reflex', () => {
         headers: makers,
       }),
     ).toEqual([204, ''])
-    expect((await ask('/', { headers: makers }))[1]).toContain('| hubot/tram |')
+    expect((await ask('/', { headers: makers }))[1]).toContain(
+      '- hubot/tram, silent: No message came yet.',
+    )
     expect(await put(vocabulary, makers)).toEqual([404, 'There is nothing here.'])
     expect(logged).toEqual([
       { level: 'info', what: 'a vocabulary was published', project: 'hubot/tram' },

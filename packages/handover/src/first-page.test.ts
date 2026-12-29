@@ -10,6 +10,7 @@ import {
   NONE,
   now,
   problem,
+  pulseOf,
   repairedIn,
   since,
   tram,
@@ -26,10 +27,19 @@ const textOf = (...answers: Answer[]) => PageText.of(pageOf(...answers))
 
 describe('the first page as text', () => {
   it('tells an agent all that it tells a person, in the same order', () => {
-    expect(textOf(harbour, tram, ferry)).toBe(`# Four things need you. The rest went on without you.
+    expect(textOf(harbour, tram, ferry)).toBe(`# harbour is failing. Four things need you.
 
 In 9½ hours 9 problems came, 6 repairs were proven, and 1 did not hold.
 Since yesterday, 23:10.
+
+## Projects
+
+- harbour, failing: Downloads run out of disk while they unpack. It came 188 times in 24 hours, and about 34 more errors come an hour. An agent works on one problem, and one repair held.
+  - counted: 8,204 repositories this month, 9,655 last month. Errors came in 6 of 24 hours, and it ran in 24.
+- tram, well: One repair is watched.
+  - counted: 96 visitors today, 311 yesterday. Errors came in 2 of 24 hours, and it ran in 24.
+- ferry, well: No error in 24 hours.
+  - counted: 40 visits today, 612 yesterday. Ran in all 24 hours.
 
 ## Decide
 
@@ -65,14 +75,6 @@ Since yesterday, 23:10.
   - stands: No error came in 300 runs of 4.8.1. It is proven about 14:40, if none comes.
 - harbour/50, in hand: An unknown error in the step "unpack".
   - stands: An agent has it, and gave a sign 40 seconds ago. It went onto the queue by itself.
-
-## Who used it in November
-
-| Project | Used by | Came back | Three months in a row |
-| --- | --- | --- | --- |
-| harbour | about 9,655 repositories | 95 % | about 8,612 |
-| tram | 5,168 visitors | 8 % | 213 |
-| ferry | 612 visits | not asked there | not asked there |
 `)
   })
 })
@@ -101,17 +103,16 @@ const costing = (...errors: number[]) =>
 
 // pages.md, "In every state"
 describe('the first page', () => {
-  it('is short when nothing needs anybody, and still tells who uses what', () => {
-    expect(textOf(answer('ferry', {}))).toBe(`# Nothing needs you.
+  it('is short when nothing needs anybody, and still tells how each project is', () => {
+    expect(textOf(answer('ferry', {}))).toBe(`# All is well. Nothing needs you.
 
 In 9½ hours no problem came. The last message came 2 seconds ago.
 Since yesterday, 23:10.
 
-## Who used it in November
+## Projects
 
-| Project | Used by | Came back | Three months in a row |
-| --- | --- | --- | --- |
-| ferry | 612 visits | not asked there | not asked there |
+- ferry, well: No error in 24 hours.
+  - counted: 40 visits today, 612 yesterday. Ran in all 24 hours.
 `)
   })
 
@@ -120,7 +121,7 @@ Since yesterday, 23:10.
 
     expect(textOf()).toContain('# No message came yet.')
     expect(textOf(silent)).toContain('# No message came yet.')
-    expect(textOf(silent, harbour)).toContain('# Two things need you.')
+    expect(textOf(silent, harbour)).toContain('# harbour is failing. Two things need you.')
   })
 
   // docs/specs/004-interface-design/pages.md, "The first page is the handover"
@@ -144,16 +145,21 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     expect(PageText.of(FirstPage.of([ferry], since, clock, at))).toBe(textOf(ferry))
   })
 
-  it('has no table without a row', () => {
-    expect(textOf()).not.toContain('|')
-    expect(textOf({ project: 'harbour', news: null })).not.toContain('|')
+  it('tells only the hours of a project of which there were too many to count', () => {
+    const crowded = { pulse: pulseOf({ counts: 'repositories', each: [null] }) }
+
+    expect(textOf(answer('ferry', {}, crowded))).toContain('  - counted: Ran in all 24 hours.\n')
+  })
+
+  it('has no list of projects without one', () => {
+    expect(textOf()).not.toContain('## Projects')
   })
 
   it('goes by the last message of any project', () => {
     const old = answer('ferry', {}, { lastMessage: now - DAY })
 
-    expect(textOf(old)).toContain('# Nothing needs you, but no message came for one day.')
-    expect(textOf(old, answer('tram', {}))).toContain('# Nothing needs you.\n')
+    expect(textOf(old)).toContain('# No message came for one day. Nothing needs you.')
+    expect(textOf(old, answer('tram', {}))).toContain('# All is well. Nothing needs you.\n')
   })
 
   it('never takes projects that do not answer for ones that never told anything', () => {
@@ -162,21 +168,20 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     expect(textOf(silent)).toContain(
       '# No project answers.\n\nNothing is known here until one does.',
     )
-    expect(textOf(silent, answer('ferry', {}))).toContain('# Nothing needs you.')
+    expect(textOf(silent, answer('ferry', {}))).toContain(
+      '# harbour did not answer. Nothing needs you.',
+    )
   })
 
   it('names a project that did not answer, and counts nothing of it', () => {
     const page = pageOf({ project: 'harbour', news: null }, answer('ferry', {}))
 
-    expect(page.silent.map(Wording.text)).toEqual([
-      'Harbour did not answer, so nothing of it is counted here.',
-    ])
     expect(page.lanes.map(({ project, word }) => [project, word])).toEqual([
       ['harbour', 'No answer'],
       ['ferry', 'Well'],
     ])
     expect(PageText.of(page)).toContain(
-      'Since yesterday, 23:10.\nHarbour did not answer, so nothing of it is counted here.\n',
+      '- harbour, no answer: Nothing of it is counted here.\n- ferry',
     )
   })
 
@@ -220,7 +225,7 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     )
     const page = pageOf(crowd)
 
-    expect(Wording.text(page.headline)).toBe('17 things need you. The rest went on without you.')
+    expect(Wording.text(page.headline)).toBe('All is well. 17 things need you.')
     expect(page.parts.map(({ things }) => things.length)).toEqual([4, 2, 4])
     expect(mores(page)).toEqual([
       '10 more need you at harbour.',
@@ -281,10 +286,7 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     const lines = textOf(answer('harbour', { asking: [asking] })).split('\n')
     const said = lines.find((line) => line.includes('said')) ?? ''
 
-    expect(lines.filter((line) => line.startsWith('## '))).toEqual([
-      '## Decide',
-      '## Who used it in November',
-    ])
+    expect(lines.filter((line) => line.startsWith('## '))).toEqual(['## Projects', '## Decide'])
     expect(said).toMatch(/^ {2}- said: "Go on\? ## Decide - harbour\/1: x+…" by mender-1, 07:52$/)
     expect(said.length).toBeLessThan(330)
     expect(lines).toContain('  - choices: Yes - no | No (its own pick) | later')

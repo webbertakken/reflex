@@ -16,8 +16,11 @@ const DAYS = 14
 export type Vital = {
   /** Who came, or the first group of the makers by its name. */
   readonly counts: Vocabulary['users'] | { readonly group: string }
-  /** The count of each day, or of each month of repositories, that was seen whole, and of the running one. */
-  readonly each: readonly number[]
+  /**
+   * The count of each day, or of each month of repositories, that was seen whole, and of the running
+   * one. It is null where there were too many to tell.
+   */
+  readonly each: readonly (number | null)[]
   /** What the day before had brought by this hour, or null when nobody can tell. */
   readonly byNow: number | null
 }
@@ -36,12 +39,10 @@ const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) =>
 
 /** Totals of a stretch less those of the one before it, by the hour in which it began. */
 const byHour = (from: number, rows: readonly { began: number; count: number }[]) => {
-  const each = Array.from({ length: HOURS }, () => 0)
-  for (const { began, count } of rows) {
-    const hour = Math.floor((began - from) / HOUR)
-    each[hour] = (each[hour] ?? 0) + count
-  }
-  return each
+  const counts = Map.groupBy(rows, ({ began }) => Math.floor((began - from) / HOUR))
+  return Array.from({ length: HOURS }, (_, hour) =>
+    sumOf((counts.get(hour) ?? []).map(({ count }) => count)),
+  )
 }
 
 export const Pulse = {
@@ -111,7 +112,7 @@ export const Pulse = {
             `SELECT day, sum(person + pipeline + agent) AS count FROM events
             WHERE day >= ?2 AND ${isAmong} GROUP BY day`,
             those,
-            days[0] ?? today,
+            today - DAYS + 1,
           )
           .map((row) => [Column.number(row, 'day'), Column.number(row, 'count')]),
       )
@@ -137,7 +138,10 @@ export const Pulse = {
       }
     }
 
-    const soFar = (period: Period): number => Math.round(users.soFar(period, counted) ?? 0)
+    const soFar = (period: Period): number | null => {
+      const count = users.soFar(period, counted)
+      return count === null ? null : Math.round(count)
+    }
 
     const ofRepositories = (now: number): Vital => {
       const month = Day.month(Day.of(new Date(now)))

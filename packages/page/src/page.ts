@@ -291,10 +291,14 @@ const aroundHappened = (
   )
 }
 
+/** How many things need this person leads to them. */
+const inHeadline = (part: Wording[number]): Html =>
+  part.is === 'you' ? html`<a class="you" href="#yours">${part.text}</a>` : Sentence.plain([part])
+
 /** The first page as a person reads it, whole: docs/specs/004-interface-design/pages.md. */
 export const PageHtml = {
   of: (page: FirstPage, setting: Setting): string => {
-    const { headline, below, silent, nearing, begins } = page
+    const { headline, below, nearing, begins } = page
     const [title, asText] = [
       `${Wording.text(headline)} Reflex`,
       address(setting.asked, { as: 'text' }),
@@ -308,15 +312,9 @@ export const PageHtml = {
 
     const { toDo, goesOn } = partsOf(page.parts, page.away, 'the first is open')
 
-    const main = html`<h1>
-        ${headline.map((part) =>
-          part.is === 'you'
-            ? html`<a class="you" href="#yours">${part.text}</a>`
-            : Sentence.plain([part]),
-        )}
-      </h1>
+    const main = html`<h1>${headline.map(inHeadline)}</h1>
       <p class="below">${Sentence.of(below)}</p>
-      ${[...silent, ...nearing].map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}
+      ${nearing.map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}
       <div class="board">
         ${lanesOf(page)}${toDo.length > 0 && html`<div class="yours" id="yours">${toDo}</div>`}
       </div>

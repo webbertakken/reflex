@@ -56,11 +56,11 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
   it('can be read and decided on without a script', async () => {
     const { page } = await open({ javaScriptEnabled: false })
 
-    expect(await headline(page)).toBe('Three things need you.')
+    expect(await headline(page)).toBe('harbour is failing. Three things need you.')
     await page.getByRole('button', { name: 'Let an agent repair it' }).first().click()
-    expect(await headline(page)).toBe('Two things need you. The rest went on without you.')
+    expect(await headline(page)).toBe('harbour is failing. Two things need you.')
     await page.getByRole('button', { name: 'Take it back' }).click()
-    expect(await headline(page)).toBe('Three things need you.')
+    expect(await headline(page)).toBe('harbour is failing. Three things need you.')
   })
 
   // parts.md, "Focus, keys and motion"
@@ -70,7 +70,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
 
     await page.keyboard.press('1')
     await page.getByText('It is on the queue, for the next agent that is free.').waitFor()
-    await page.getByRole('heading', { name: 'Two things need you.' }).waitFor()
+    await page.getByRole('heading', { name: /Two things need you\.$/ }).waitFor()
     expect(await openThings(page)).toEqual(['harbour-2'])
 
     await page.keyboard.press('l')
@@ -79,7 +79,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     expect(await page.evaluate(() => document.activeElement?.closest('li')?.id)).toBe('harbour-2')
 
     await page.getByRole('button', { name: 'Undo' }).click()
-    await page.getByRole('heading', { name: 'Three things need you.' }).waitFor()
+    await page.getByRole('heading', { name: /Three things need you\.$/ }).waitFor()
     expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(0)
     expect(faults).toEqual([])
   })
@@ -97,7 +97,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await sheet.getByText('Asked just now. It waits for an agent.').waitFor()
     await sheet.getByRole('button', { name: 'Take it back' }).click()
     await sheet.getByRole('button', { name: 'Find out why' }).waitFor()
-    expect(await headline(page)).toBe('Three things need you.')
+    expect(await headline(page)).toBe('harbour is failing. Three things need you.')
 
     await page.keyboard.press('Escape')
     await sheet.waitFor({ state: 'hidden' })
@@ -124,7 +124,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
   it('lets somebody go through all that a project asks on its own page', async () => {
     const { page, faults } = await open()
     await page.getByRole('link', { name: 'harbour', exact: true }).click()
-    await page.getByRole('link', { name: 'Three things need you.' }).click()
+    await page.getByRole('link', { name: /Three things need you\.$/ }).click()
     await isAt(page, 'harbour#decide')
     expect(new URL(page.url()).hash).toBe('#decide')
     expect(await openThings(page)).toEqual([])
@@ -134,7 +134,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.keyboard.press('2')
     expect(await openThings(page)).toEqual(['harbour-1'])
     await page.keyboard.press('2')
-    await page.getByRole('link', { name: 'Two things need you.' }).waitFor()
+    await page.getByRole('link', { name: /Two things need you\.$/ }).waitFor()
     expect(await openThings(page)).toEqual(['harbour-2'])
 
     await page.reload()
@@ -171,7 +171,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     expect(await sheet.isVisible()).toBe(false)
     // Nor did the 2 choose anything on the page behind it.
     await page.reload()
-    expect(await headline(page)).toBe('Three things need you.')
+    expect(await headline(page)).toBe('harbour is failing. Three things need you.')
     expect(await openThings(page)).toEqual(['harbour-1'])
 
     await page.keyboard.press('/')
@@ -269,6 +269,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
 
   it('says what each hour held', async () => {
     const { page, faults } = await open()
+    await page.goto(new URL('/harbour/1', page.url()).href)
 
     await page.getByRole('group', { name: 'Errors by the hour.' }).focus()
     await page.keyboard.press('ArrowLeft')
@@ -300,9 +301,9 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
 
     const news = page.getByRole('button', { name: '1 new' })
     await news.waitFor()
-    expect(await headline(page)).toBe('Three things need you.')
+    expect(await headline(page)).toBe('harbour is failing. Three things need you.')
     await news.click()
-    await page.getByRole('heading', { name: 'Four things need you.' }).waitFor()
+    await page.getByRole('heading', { name: /Four things need you\.$/ }).waitFor()
   })
 
   it('counts it as new when a problem comes to stand elsewhere while its page is open', async () => {

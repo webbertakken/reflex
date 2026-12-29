@@ -84,7 +84,7 @@ describe('a view of Reflex in other software', { timeout: 20_000 }, () => {
     const [named, stranger] = await Promise.all([desk(true), desk(false)])
     const [{ frame }, refused] = await Promise.all([named.showing('/'), stranger.showing('/')])
 
-    expect(await headline(frame)).toBe('Two things need you.')
+    expect(await headline(frame)).toBe('harbour had errors. Two things need you.')
     await expect.poll(() => refused.frame.url()).toMatch(/^chrome-error:/)
   })
 
@@ -92,7 +92,7 @@ describe('a view of Reflex in other software', { timeout: 20_000 }, () => {
     const { showing } = await desk(true)
     const { frame, page } = await showing('/')
     await frame.getByRole('button', { name: 'Let an agent repair it' }).first().click()
-    await frame.getByRole('heading', { name: 'One thing needs you.' }).waitFor()
+    await frame.getByRole('heading', { name: /One thing needs you\.$/ }).waitFor()
 
     expect(new URL(page.url()).pathname).toBe('/')
   })

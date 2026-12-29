@@ -127,7 +127,7 @@ describe('a budget that is too close to tell', () => {
     const { kept } = open(close)
     const page = FirstPage.of([{ project: 'tram', news: kept.news(0, now, 4) }], now - 1, clock)
 
-    expect(Wording.text(page.headline)).toBe('One thing needs you.')
+    expect(Wording.text(page.headline)).toBe('All is well. One thing needs you.')
     expect(PageText.of(page)).toContain(`## Decide
 
 - tram/measured/${PATH}: Moving a stop, City map, whole is too close to its budget to tell.

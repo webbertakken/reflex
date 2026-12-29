@@ -65,19 +65,21 @@ const lanesIn = (lanes: readonly Lane[]): readonly string[] =>
         '',
         ...lanes.flatMap(({ project, word, says, vital, beat }) => [
           `- ${project}, ${word.toLowerCase()}: ${text(says)}`,
-          ...line('counted', vital === null ? undefined : vitalIn(vital)),
-          ...line('by the hour', words(beat?.says)),
+          ...line('counted', beat === null ? undefined : `${vitalIn(vital)}${text(beat.says)}`),
         ]),
         '',
       ]
 
-const vitalIn = ({ count, of, before }: VitalTold): string =>
-  [`${count} ${of}`, ...(before === null ? [] : [before])].join(', ')
+const vitalIn = (vital: VitalTold | null): string => {
+  if (vital === null) return ''
+  const { count, of, before } = vital
+  return `${count} ${of}${before === null ? '' : `, ${before}`}. `
+}
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
   of: (page: FirstPage): string => {
-    const { headline, below, since, silent, nearing, parts, begins } = page
+    const { headline, below, since, nearing, parts, begins } = page
     if (begins !== null) {
       return [`# ${text(headline)}`, text(below), '## To begin a project', `${begins}\n`].join(
         '\n\n',
@@ -89,7 +91,7 @@ export const PageText = {
       '',
       text(below),
       text(since),
-      ...[...silent, ...nearing].map(text),
+      ...nearing.map(text),
       '',
       ...lanesIn(page.lanes),
       ...parts.flatMap(partIn),

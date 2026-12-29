@@ -17,7 +17,7 @@ const SHAPES: Readonly<Record<Health, Html>> = {
 }
 
 const healthOf = ({ health, word }: Lane): Html =>
-  html`<span class="health ${health.replaceAll(' ', '-')}"
+  html`<span class="health is-${health.replaceAll(' ', '-')}"
     ><svg viewBox="0 0 16 16" aria-hidden="true">${SHAPES[health]}</svg>${word}</span
   >`
 
