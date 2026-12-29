@@ -44,12 +44,12 @@ describe('a round that is measured here', () => {
       CI: 'true',
       GITHUB_SERVER_URL: 'https://github.com',
       GITHUB_REPOSITORY: 'mona/tram',
-      GITHUB_RUN_ID: '52271195490',
+      GITHUB_RUN_ID: '48150162342',
     }
 
     expect((await here({}, env)).round).toMatchObject({
       by: 'workflow',
-      link: 'https://github.com/mona/tram/actions/runs/52271195490',
+      link: 'https://github.com/mona/tram/actions/runs/48150162342',
     })
   })
 

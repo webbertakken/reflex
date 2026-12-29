@@ -64,7 +64,7 @@ describe('a round', () => {
       nth: 4117,
       speed: 0.38,
       by: 'workflow',
-      link: 'https://github.com/mona/tram/actions/runs/52271195490',
+      link: 'https://github.com/mona/tram/actions/runs/48150162342',
     }
     expect(read(all)).toMatchObject({
       read: [

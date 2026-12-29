@@ -28,6 +28,8 @@ export const Commits = {
       return say`No commit did it: the round before was of the same.`
 
     const many = before.nth === null || began.nth === null ? null : began.nth - before.nth
+    if (many === 1)
+      return say`That began at ${Commits.part(began.commit)}, the only commit since the round before.`
     const those = many === null || many < 1 ? 'commits' : Count.of(many, 'commit')
     return say`That began within the ${those} from ${Commits.part(before.commit)} to ${Commits.part(began.commit)}.`
   },
