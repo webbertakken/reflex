@@ -72,7 +72,9 @@ export const Change = {
       now: sum(until(today).slice(0, -1)) + untilHour[0],
       was,
       isNew: isKnownBefore ? began > today - 2 * span : was === 0,
-      steps: whole.slice(1).map((before, nth) => distance(whole[nth] ?? 0, before)),
+      steps: whole.flatMap((one, nth) =>
+        whole.slice(nth + 1, nth + 2).map((before) => distance(one, before)),
+      ),
     }
   },
 

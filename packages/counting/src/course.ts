@@ -12,17 +12,19 @@ export type Course = {
   readonly untilHour: Readonly<Record<0 | 1 | 7 | 30, number>>
 }
 
+const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
+
 export const Course = {
   days: DAYS,
 
   /** What some of them come to together, such as those of persons and of agents. */
   sum: (all: readonly Course[]): Course => {
     const until = (ago: keyof Course['untilHour']): number =>
-      all.reduce((sum, { untilHour }) => sum + untilHour[ago], 0)
+      sumOf(all.map(({ untilHour }) => untilHour[ago]))
 
     return {
       days: Array.from({ length: DAYS }, (_, nth) =>
-        all.reduce((sum, { days }) => sum + (days[nth] ?? 0), 0),
+        sumOf(all.flatMap(({ days }) => days.slice(nth, nth + 1))),
       ),
       untilHour: { 0: until(0), 1: until(1), 7: until(7), 30: until(30) },
     }
