@@ -26,7 +26,7 @@ They belong here because they [end in a problem](../../adr/0015-a-measurement-en
   "nth": 4117,
   "speed": 0.38,
   "by": "workflow",
-  "link": "https://github.com/mona/tram/actions/runs/52271195490",
+  "link": "https://github.com/mona/tram/actions/runs/48150162342",
   "measurements": [
     {
       "group": "Moving a stop",
@@ -145,6 +145,7 @@ One value over the budget says little.
 - Reflex speaks of it from the round on that told it, and it began earlier:
   with the first round over in that row. Its range runs from the commit of the round before to that one.
 - Reflex says that it began within those commits, and never that one of them did it.
+- When only one commit lies between them it names that one, and says no more than that it is the only one.
 - When there are no commits in between, it says that no commit did it.
 - Its heading is made by a rule: "Moving a stop takes 1.5 times its budget."
   That is the middle of the rounds since it began, of the one that is furthest over.

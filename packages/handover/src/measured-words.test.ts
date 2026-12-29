@@ -109,6 +109,10 @@ describe('what is counted of a problem that was measured', () => {
   it.each<[string, Said]>([
     ['That began within the 53 commits from 7802615 to 499aaea.', {}],
     [
+      'That began at 499aaea, the only commit since the round before.',
+      { before: { commit: '7802615', nth: 116 } },
+    ],
+    [
       'That began within the commits from 7802615 to 499aaea.',
       { before: { commit: '7802615', nth: null } },
     ],
