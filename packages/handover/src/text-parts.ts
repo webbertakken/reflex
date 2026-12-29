@@ -1,8 +1,27 @@
+import type { Choice } from './choice.ts'
+import { InHand, type Said } from './in-hand.ts'
+import type { Done } from './story.ts'
 import { Wording } from './wording.ts'
 
 /** A fact of a thing, on a line under it. */
 export const line = (name: string, says: string | undefined): string[] =>
   says === undefined ? [] : [`  - ${name}: ${says}`]
+
+export const quote = (said: Said | undefined): string | undefined =>
+  said && `"${said.words}" by ${said.by}, ${said.at}`
+
+/** Nothing where nothing can be chosen. */
+export const choicesIn = (choices: readonly Choice[] | undefined): string | undefined =>
+  choices?.length ? choices.map(({ name }) => name).join(' | ') : undefined
+
+export const storyIn = (done: readonly Done[]): readonly string[] =>
+  section(
+    'What was done',
+    done.flatMap(({ at, says, said }) => [
+      `- ${at}: ${Wording.text(says)}`,
+      ...line('said', said && `"${InHand.onOneLine(said)}"`),
+    ]),
+  )
 
 /** What is measured in a project in one sentence, and where all of it is. */
 export const measuredIn = (project: string, measured: Wording | null): readonly string[] =>

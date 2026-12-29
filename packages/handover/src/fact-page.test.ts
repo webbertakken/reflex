@@ -1,4 +1,4 @@
-import type { FactAt } from '@reflex/ledger'
+import type { FactCounted } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { FactPage } from './fact-page.ts'
 import { clock, factNow, now, whys } from './night.ts'
@@ -9,7 +9,7 @@ const HOUR = 3_600_000
 const month = 2026 * 12 + 10
 const agent = 'finder-1'
 
-type More = Parameters<typeof factNow>[1] & { readonly fact?: FactAt }
+type More = Parameters<typeof factNow>[1] & { readonly fact?: FactCounted }
 
 const pageOf = ({ fact = whys.waiting.fact, ...more }: More = {}) =>
   FactPage.of('harbour', factNow(fact, more), clock)

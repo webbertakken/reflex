@@ -1,4 +1,4 @@
-import { FactAt, type News } from '@reflex/ledger'
+import { FactAt, type FactCounted, type News } from '@reflex/ledger'
 import { Count } from './count.ts'
 import { Often } from './often.ts'
 import type { Part } from './wording.ts'
@@ -35,7 +35,7 @@ const HOW = {
 export type FactName = keyof typeof HOW
 
 /** What can be asked after, for it has an address. */
-type Asked = FactAt['name']
+type Asked = FactCounted['name']
 
 type Who = News['users']
 
@@ -89,5 +89,6 @@ export const Fact = {
   }),
 
   /** What a fact says, alone. */
-  says: ({ name }: Pick<FactAt, 'name'>, value: number, who: Who): string => SAYS[name](value, who),
+  says: ({ name }: Pick<FactCounted, 'name'>, value: number, who: Who): string =>
+    SAYS[name](value, who),
 } as const

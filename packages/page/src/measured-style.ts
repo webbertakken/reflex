@@ -1,5 +1,6 @@
 /** What a line of rounds looks like, on whichever page it is: docs/specs/015-measurements/measurements.md. */
 export const ROUNDS_STYLE = `
+.body:has(.rounds-of) { min-height: 290px }
 .evidence .rounds { height: 40px } .row > .rounds { height: 31px }
 .rounds { display: block; width: 100%; overflow: visible } .rounds path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-width: 4 }
 .rounds .budget { stroke: var(--quiet); stroke-width: 1.2; stroke-dasharray: 5 4; stroke-linecap: butt } .rounds .began { stroke: var(--key); stroke-width: 1.4; stroke-linecap: butt }
@@ -11,11 +12,12 @@ export const ROUNDS_STYLE = `
 .its-budget { width: 78px } .its-budget text { fill: var(--quiet); font-size: 13px } .large text { fill: var(--key); font: 13px var(--mono) } .large > .rounds { border: 0 }
 .ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; border-top: 1px solid var(--line); padding-top: 7px; font-size: 14px; color: var(--faint) } .key { display: flex; flex-wrap: wrap; gap: 0 14px; color: var(--quiet) } .key > span { display: flex; align-items: center; gap: 7px }
 .key i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink) } .key .over { width: 11px; height: 11px; background: var(--bad) } .key .under { width: 6px; height: 6px; background: var(--faint) } .key .apart { background: none; border: 2px solid var(--quiet) } .key .middle { width: 14px; height: 2px; border-radius: 0; background: var(--quiet) }
-@media (max-width: 820px) { .ends .key { order: 3; width: 100% } .row > .rounds { grid-column: 2 } }`
+@media (max-width: 820px) { .body:has(.rounds-of) { min-height: 0 } .ends .key { order: 3; width: 100% } .row > .rounds { grid-column: 2 } }`
 
 /** What the pages of what is measured look like besides their news: docs/specs/015-measurements/measurements.md. */
 export const MEASURED_STYLE = `
 .sign { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round } .sign .full { fill: currentColor; stroke: none }
+.dot { width: 6px; height: 6px; margin: 4px; flex: none; align-self: center; border: 2px solid; border-radius: 50% } .dot.full { background: currentColor }
 .kick { gap: 9px } .kick .id { margin-left: auto; font-weight: 400; font-size: 14px; color: var(--faint) } main > .kick { margin-top: 14px; justify-content: flex-start } main > .kick .id { margin-left: 6px } main > .kick + h1 { margin-top: 4px }
 .below { text-wrap: pretty; overflow-wrap: anywhere } .kick.faint { color: var(--quiet) }
 
@@ -25,6 +27,7 @@ export const MEASURED_STYLE = `
 .was { font-size: 17px } .was a { color: inherit; text-underline-offset: 4px; display: inline-block; padding: 2px 0 }
 .decision > .quiet { margin-top: 12px } .decision b { color: var(--ink) } .decision .huge { color: var(--bad) }
 
+.also .decision { padding-bottom: 16px } .also .decision > a { padding-bottom: 10px } .also .decision > .choices { margin-top: 4px }
 .also .rounds { grid-column: 2; grid-row: 1 / 4; height: 62px; align-self: center }
 
 .groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; align-items: start } .group { border-top: 1px solid var(--line) }

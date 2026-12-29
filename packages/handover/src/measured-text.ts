@@ -1,10 +1,11 @@
 import { capital } from './handover.ts'
+import type { MeasuredAsk } from './measured-ask.ts'
 import type { MeasuredLead } from './measured-lead.ts'
 import type { MeasuredPage } from './measured-page.ts'
 import type { MeasurementPage } from './measurement-page.ts'
 import type { MeasurementRow } from './measurement-told.ts'
 import type { RoundTold } from './round-told.ts'
-import { line, section } from './text-parts.ts'
+import { choicesIn, line, quote, section, storyIn } from './text-parts.ts'
 import type { Thing } from './thing.ts'
 import { Wording } from './wording.ts'
 
@@ -39,6 +40,20 @@ const worstOf = ({ worst, known }: MeasuredLead): readonly string[] => {
   ]
 }
 
+/** What was asked of an agent about it, and what a person can decide. */
+const askIn = (ask: MeasuredAsk | null): readonly string[] =>
+  ask === null
+    ? []
+    : [
+        ...line('stands', ask.stands && text(ask.stands)),
+        ...line('said', quote(ask.said)),
+        ...line('choices', choicesIn(ask.choices)),
+      ]
+
+/** The same where it stands alone. */
+const askLines = (ask: MeasuredAsk | null): readonly string[] =>
+  askIn(ask).map((one) => one.trimStart())
+
 /** What is measured as an agent reads it: docs/specs/015-measurements/measurements.md, "For an agent". */
 export const MeasuredText = {
   round: roundOf,
@@ -58,9 +73,10 @@ export const MeasuredText = {
       ),
       ...section(
         'Look',
-        news.flatMap(({ mark, says: its, below: more, path }) => [
+        news.flatMap(({ mark, says: its, below: more, path, ask }) => [
           `- ${mark}: ${text(its)} ${text(more)}`,
           ...line('at', path),
+          ...askIn(ask),
         ]),
       ),
       ...groups.flatMap(({ name, count, rows }) => section(`${name}: ${count}`, rows.map(rowOf))),
@@ -70,7 +86,7 @@ export const MeasuredText = {
     ].join('\n'),
 
   ofOne: (page: MeasurementPage, thingIn: (thing: Thing) => readonly string[]): string => {
-    const { project, says, below, problem, known, range, how } = page
+    const { project, says, below, problem, known, range, how, ask, done } = page
     const { rounds, more, line: its, whole, stretches, group } = page
     return [
       `# ${text(says)}`,
@@ -82,6 +98,7 @@ export const MeasuredText = {
         ...(how === null ? [] : [`- measure again: ${how}`]),
         `- send a round: reflex measured ${project} round.json`,
       ]),
+      ...section('What to do', askLines(ask)),
       ...section('Its problem', problem === null ? [] : thingIn(problem)),
       ...section(
         'What it was',
@@ -93,6 +110,7 @@ export const MeasuredText = {
         ...(more === null ? [] : [`- ${text(more)}`]),
         ...(whole === null ? [] : [`- Since the first round: ${whole.says}.`]),
       ]),
+      ...storyIn(done),
       ...section(`Beside it, ${group.name}`, group.rows.map(rowOf)),
     ].join('\n')
   },

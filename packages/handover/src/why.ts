@@ -3,11 +3,14 @@ import {
   type FactOfProblem,
   type FactOfUse,
   type News,
+  type WhyInNews,
   type WhyNow,
+  type WhyOfCounted,
 } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Fact } from './fact.ts'
 import { Handover } from './handover.ts'
+import { MeasuredAsk } from './measured-ask.ts'
 import { Times } from './times.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
@@ -31,7 +34,10 @@ const ofUse = (its: Part, within: string): Readonly<Record<FactOfUse['name'], Wo
 /** What somebody asked at a fact, in words: docs/specs/004-interface-design/parts.md, "A why". */
 export const Why = {
   /** As in `Why 188 errors?`, with what the fact said when somebody asked. */
-  asks: ({ fact: at, value }: WhyNow, who: News['users'], clock: Clock): Wording => {
+  asks: (why: WhyNow, who: News['users'], clock: Clock): Wording => {
+    if (why.measured !== null) return MeasuredAsk.says(why.measured)
+
+    const { fact: at, value } = why
     const its = Fact.part(at, Fact.says(at, value, who))
     if ('fault' in at) return say`Why ${its}?`
     if ('problem' in at) return ofProblem(its, value)[at.name]
@@ -41,9 +47,15 @@ export const Why = {
     return ofUse(its, at.way === undefined ? within : `by ${at.way} ${within}`)[at.name]
   },
 
+  /** What it is about, where that is more than a number of the whole project. */
+  about: (why: WhyInNews, clock: Clock): Wording | null => {
+    if (why.measured !== null) return MeasuredAsk.about(why.measured, clock)
+    return why.about && Handover.about(why.about)
+  },
+
   /** Since when it is asked, and what the fact said then unless it says the same now. */
   asked: (
-    { fact: at, value: before, asked }: WhyNow,
+    { fact: at, value: before, asked }: WhyOfCounted,
     { value, isCounted, users }: Pick<FactNow, 'value' | 'isCounted' | 'users'>,
     clock: Clock,
   ): Wording => {
@@ -55,6 +67,10 @@ export const Why = {
   },
 
   /** What an agent makes of it. An answer says that for itself. */
-  stands: ({ task }: WhyNow, clock: Clock): Wording | null =>
-    task.state === 'answered' ? null : Handover.inHand(task, clock),
+  stands: ({ task }: WhyNow, clock: Clock): Wording | null => {
+    if (task.state === 'answered') return null
+    return task.state === 'repaired'
+      ? say`An agent said that ${{ is: 'version', text: task.version }} does it.`
+      : Handover.inHand(task, clock)
+  },
 } as const

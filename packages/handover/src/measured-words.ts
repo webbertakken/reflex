@@ -19,6 +19,8 @@ export type MeasuredTold = {
   readonly name: string
   /** The middle of the rounds since it began, beside what is allowed, as in `73 of 50 ms`. */
   readonly was: string
+  /** The middle of those before that, as in `under 50 ms`, or null once nobody knows. */
+  readonly before: string | null
   /** In how many rounds it was over, as in `20 of 22`. */
   readonly over: string
   /** The command that takes it again, or null. */
@@ -52,10 +54,12 @@ const during = ({ standing: { timesBudget, budget } }: Pick<MeasurementKept, 'st
 
 const rowOf = (one: OverKept): MeasuredTold => {
   const middle = during(one)
-  const { over, of } = one.standing.spell
+  const { over, of, ended } = one.standing.spell
+  const before = ended === null ? one.standing.stretches.at(-2) : undefined
   return {
     name: one.name,
     was: middle === null ? 'over its budget' : Amount.beside(middle, one.standing.budget, one.unit),
+    before: before === undefined ? null : Amount.of(before.middle, one.unit),
     over: `${Count.inDigits(over)} of ${Count.inDigits(of)}`,
     how: one.how,
     path: one.path,

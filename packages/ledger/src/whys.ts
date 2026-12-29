@@ -1,6 +1,7 @@
 import type { Vocabulary } from '@reflex/messages'
 import type { Task } from '@reflex/tasks'
-import { FactAt } from './fact-at.ts'
+import { FactAt, type FactCounted, type FactOfMeasurement } from './fact-at.ts'
+import type { MeasuredWhen } from './measured-when.ts'
 import { Problems, type ProblemKept } from './problems.ts'
 import { Column, type Row, type Sql } from './sql.ts'
 import { Tasks, taskOf } from './tasks.ts'
@@ -13,14 +14,23 @@ export type WhyState =
   | 'in hand'
   | 'waiting'
 
-/** What somebody asked at a fact, and what came of it. */
-export type WhyNow = {
-  readonly fact: FactAt
+type AskedAt = {
   /** What the fact said when somebody asked, for its count goes on. */
   readonly value: number
   readonly asked: number
   readonly task: Task
 }
+
+/** What somebody asked about what is measured, and what was measured then. */
+export type WhyOfMeasurement = AskedAt & {
+  readonly fact: FactOfMeasurement
+  readonly measured: MeasuredWhen
+}
+
+export type WhyOfCounted = AskedAt & { readonly fact: FactCounted; readonly measured: null }
+
+/** What somebody asked at a fact, and what came of it. */
+export type WhyNow = WhyOfCounted | WhyOfMeasurement
 
 /** What the errors of a problem say, or null for a fact that is about no problem. */
 export type About = AboutProblem | AboutFault | null
@@ -30,7 +40,10 @@ export type AboutProblem = Pick<ProblemKept, 'step' | 'file' | 'sentence'>
 /** The words of a fault that somebody asked an agent to look into. */
 export type AboutFault = { readonly words: string }
 
-export type WhyInNews = WhyNow & { readonly about: About }
+export type WhyInNews = WhyNow & {
+  /** A measurement says itself what it is. */
+  readonly about: About
+}
 
 export type WhyInState = {
   readonly all: number
@@ -45,22 +58,36 @@ const factIn = (row: Row): FactAt => {
   return fact
 }
 
-export const whyIn = (row: Row): WhyNow => ({
-  fact: factIn(row),
+const isMeasured = (value: object): value is MeasuredWhen => 'wants' in value
+
+const askedIn = (row: Row): AskedAt => ({
   value: Column.number(row, 'value'),
   asked: Column.number(row, 'put'),
   task: taskOf(row),
 })
 
-/** Null for what was answered before this moment, for that is told no more. */
+export const whyOfMeasurement = (fact: FactOfMeasurement, row: Row): WhyOfMeasurement => ({
+  fact,
+  measured: Column.json(row, 'measured', isMeasured),
+  ...askedIn(row),
+})
+
+export const whyIn = (row: Row): WhyNow => {
+  const fact = factIn(row)
+  return 'measurement' in fact
+    ? whyOfMeasurement(fact, row)
+    : { fact, measured: null, ...askedIn(row) }
+}
+
+/** Null for what was answered, or done, before this moment, for that is told no more. */
 const stateOf = ({ task }: WhyNow, since: number): WhyState | null => {
   if (task.state === 'in hand') return task.question?.chosen === null ? 'asking' : 'in hand'
   if (task.state === 'waiting') return 'waiting'
-  return task.state === 'answered' && task.at >= since ? 'answered' : null
+  return task.state !== 'taken back' && task.at >= since ? 'answered' : null
 }
 
 /** One that was taken back is as if it never was. */
-const LAST = `SELECT max(id) FROM whys JOIN tasks USING (id)
+export const LAST = `SELECT max(id) FROM whys JOIN tasks USING (id)
   WHERE task ->> 'state' <> 'taken back'`
 
 /** What people ask at the facts of a project, and what agents find out. */
@@ -78,6 +105,7 @@ export const Whys = {
       return row === undefined ? null : { words: Column.text(row, 'words') }
     }
     const about = (fact: FactAt): About => {
+      if ('measurement' in fact) return null
       if ('fault' in fact) return aboutFault(fact.fault)
       return 'problem' in fact ? aboutProblem(fact.problem) : null
     }
@@ -90,19 +118,21 @@ export const Whys = {
       about,
 
       /** The last that was asked at a fact, or null when nothing was. */
-      at: (fact: FactAt): (WhyNow & { readonly id: number }) | null => {
+      at: (fact: FactCounted): (WhyOfCounted & { readonly id: number }) | null => {
         const [row] = sql.run(
-          `SELECT id, value, put, fact, task FROM tasks JOIN whys USING (id)
+          `SELECT id, value, put, task FROM tasks JOIN whys USING (id)
           WHERE id = (${LAST} AND fact = ?)`,
           FactAt.address(fact),
         )
-        return row === undefined ? null : { id: Column.number(row, 'id'), ...whyIn(row) }
+        return row === undefined
+          ? null
+          : { id: Column.number(row, 'id'), fact, measured: null, ...askedIn(row) }
       },
 
-      ask: (fact: FactAt, value: number, now: number): void => {
+      ask: (fact: FactCounted, value: number, now: number): void => {
         sql.run(
           `INSERT INTO whys (id, fact, value) VALUES (?, ?, ?)`,
-          tasks.putWhy(now),
+          tasks.putAtFact('why', now),
           FactAt.address(fact),
           value,
         )
@@ -114,7 +144,7 @@ export const Whys = {
       ofProblem: (problem: number): readonly WhyInNews[] =>
         sql
           .run(
-            `SELECT value, put, fact, task FROM tasks JOIN whys USING (id)
+            `SELECT value, put, fact, measured, task FROM tasks JOIN whys USING (id)
             WHERE id IN (${LAST} AND fact GLOB ? GROUP BY fact) ORDER BY id DESC`,
             `${problem}/*`,
           )
@@ -124,7 +154,7 @@ export const Whys = {
       since: (since: number, most: number): { readonly [state in WhyState]: WhyInState } => {
         const last = sql
           .run(
-            `SELECT value, put, fact, task FROM tasks JOIN whys USING (id)
+            `SELECT value, put, fact, measured, task FROM tasks JOIN whys USING (id)
             WHERE id IN (${LAST} GROUP BY fact) ORDER BY id DESC`,
           )
           .map(whyIn)

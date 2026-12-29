@@ -46,6 +46,8 @@ export type MeasurementKept = Omit<MeasurementTold, 'measured' | 'budget'> & {
   readonly path: string
   readonly last: number
   readonly standing: StandingKept
+  /** How often it was over when somebody chose to be asked later, or null when nobody did. */
+  readonly later: number | null
 }
 
 /** A measurement that was over its budget for longer than chance explains. */
@@ -53,6 +55,13 @@ export type OverKept = MeasurementKept & { readonly standing: { readonly spell: 
 
 /** What a measurement was in one round. */
 export type InRoundKept = InRound & RoundSeen & { readonly isPushed: boolean }
+
+/** What the rounds of a measurement are known by. */
+export const COMMIT = /^[\da-f]{7,64}$/
+
+export const NO_COMMIT = {
+  refused: 'what was measured is repaired in a commit, such as 499aaea1c07d',
+} as const
 
 /** How a value is kept beside a bound. */
 export const SIDES = { under: -1, is: 0, over: 1 } as const
@@ -89,6 +98,7 @@ const measurementIn = (row: Row): MeasurementKept => ({
   how: textOrNull(row, 'how'),
   isMoreGood: isMoreGoodIn(row),
   last: Column.number(row, 'last'),
+  later: Column.orNull(row, 'later'),
   standing: Column.json(row, 'standing', isStanding),
 })
 

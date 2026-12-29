@@ -10,7 +10,7 @@ import {
   type Place,
 } from '@reflex/messages'
 import { Version } from '@reflex/problems'
-import type { Act, Task } from '@reflex/tasks'
+import type { Act } from '@reflex/tasks'
 import { AsJson } from './as-json.ts'
 import { Batches } from './batches.ts'
 import { DailyEvents, type EventByDay } from './daily-events.ts'
@@ -22,13 +22,13 @@ import { FormerWords } from './former-words.ts'
 import { KnownProblems } from './known-problems.ts'
 import { Logs, type FaultLookedAt, type FaultSeen } from './logs.ts'
 import { MeasuredCounts } from './measured-counts.ts'
-import { MeasuredNow } from './measured-now.ts'
+import { MeasuredTasks, type MeasuredDecision } from './measured-tasks.ts'
 import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
 import { NamesOfEvents, type Named } from './names-of-events.ts'
 import { News, type FoundHere, type ProblemWhole, type ProjectWhole } from './news.ts'
 import { Problems, type ProblemBegun } from './problems.ts'
-import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
+import { Repairs, type Acted, type Decision, type Done, type Refused } from './repairs.ts'
 import { Repositories } from './repositories.ts'
 import { Rounds, type Taken } from './rounds.ts'
 import { Runs, type ByCause, type Span } from './runs.ts'
@@ -134,13 +134,14 @@ const keptOf = (
     Users.in(sql, began),
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
+  const [batches, rounds] = [Batches.in(sql), Rounds.in(sql)]
+  const measuredTasks = MeasuredTasks.in(sql, rounds.judgeOne)
   const [logs, news] = [
     Logs.in(sql, linesFor, KnownProblems.in(sql, vocabulary, repairs.find)),
-    News.in(sql, vocabulary, users, messages),
+    News.in(sql, vocabulary, users, messages, measuredTasks),
   ]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
-  const [batches, rounds] = [Batches.in(sql), Rounds.in(sql)]
-  const [measuredNow, measuredCounts] = [MeasuredNow.in(sql, news.measured), MeasuredCounts.in(sql)]
+  const measuredCounts = MeasuredCounts.in(sql)
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
   const formerWords = FormerWords.in(sql)
@@ -313,11 +314,12 @@ const keptOf = (
       sql.whole(() => repairs.decide(number, decision, now)),
 
     /** What an agent or a person does with the task of a problem. */
-    act: (number: number, act: Act, now: number): { readonly task: Task } | Refused =>
+    act: (number: number, act: Act, now: number): Acted | Refused =>
       sql.whole(() => repairs.act(number, act, now)),
 
-    /** A fact by its address, or null when there is no such fact. */
-    fact: (fact: FactAt, now: number): FactNow | null => facts.at(fact, now),
+    /** A fact by its address, or null when there is no such fact. A measurement has a page of its own. */
+    fact: (fact: FactAt, now: number): FactNow | null =>
+      'measurement' in fact ? null : facts.at(fact, now),
 
     /** One fault, with all that its page tells. */
     fault: (number: number, looked: FaultLookedAt, now: number): FaultSeen | null => {
@@ -332,11 +334,21 @@ const keptOf = (
       ),
 
     /** Lets an agent find out why a fact is as it is. */
-    askWhy: (fact: FactAt, now: number): Done | Refused => sql.whole(() => facts.ask(fact, now)),
+    askWhy: (fact: FactAt, now: number): Done | Refused =>
+      sql.whole(() =>
+        'measurement' in fact
+          ? measuredTasks.decide(fact.measurement, 'why', now)
+          : facts.ask(fact, now),
+      ),
+
+    /** What a person decides about a measurement. */
+    decideMeasured: (path: string, decision: MeasuredDecision, now: number): Done | Refused =>
+      sql.whole(() => measuredTasks.decide(path, decision, now)),
 
     /** What an agent or a person does with what was asked at a fact. */
-    actOnWhy: (fact: FactAt, act: Act, now: number): { readonly task: Task } | Refused =>
+    actOnWhy: (fact: FactAt, act: Act, now: number): Acted | Refused =>
       sql.whole(() => {
+        if ('measurement' in fact) return measuredTasks.act(fact.measurement, act, now)
         if (!('fault' in fact) || act.does !== 'done') return facts.act(fact, act, now)
         if (!Version.isName(act.version)) return NO_VERSION
 
@@ -415,7 +427,7 @@ const keptOf = (
     rounds: { all: rounds.all, of: rounds.of },
 
     /** The same, as its pages tell it. */
-    measured: measuredNow,
+    measured: news.measured,
 
     /** Takes what the makers call the events, and says which of those have no name. */
     takeNames: (text: string): Named | Refused => namesOfEvents.take(text),
@@ -426,7 +438,7 @@ const keptOf = (
     find: (words: readonly string[], now: number, most: number): FoundHere => ({
       ...news.find(words, now, most),
       events: eventsFound(words, now, most),
-      measurements: measuredNow.find(words, now, most),
+      measurements: news.measured.find(words, now, most),
     }),
 
     /** Who used the project in this time, or null when that was not seen whole. */

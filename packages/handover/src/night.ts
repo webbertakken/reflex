@@ -1,7 +1,6 @@
 import { Course } from '@reflex/counting'
 import type {
   AboutProblem,
-  FactAt,
   FactNow,
   HappenedThere,
   News,
@@ -13,6 +12,8 @@ import type {
 import { Task, type Act, type Question } from '@reflex/tasks'
 import { Clock } from './clock.ts'
 import type { Answer } from './first-page.ts'
+
+type CountedInNews = Extract<WhyInNews, { readonly measured: null }>
 
 // A night of made-up projects, for the tests of whatever tells of one.
 
@@ -153,10 +154,10 @@ export const inHand = (question?: Question): Task => {
 
 /** What somebody asked at a fact of harbour 51, and what its agent made of it. */
 export const why = (
-  fact: WhyInNews['fact'],
+  fact: CountedInNews['fact'],
   value: number,
   acts: readonly Act[] = [],
-): WhyInNews => {
+): CountedInNews => {
   const asked = now - 9 * HOUR
   const task = acts.reduce(
     (before, act) => {
@@ -172,6 +173,7 @@ export const why = (
     value,
     asked,
     task,
+    measured: null,
     about: 'problem' in fact ? { step, file: null, sentence } : null,
   }
 }
@@ -206,7 +208,7 @@ type Told = Pick<FactNow, 'users' | 'value' | 'isCounted' | 'by' | 'why' | 'hist
 }
 
 /** A fact of harbour as its project tells of it. */
-export const factNow = (fact: FactAt, more: Partial<Told> = {}): FactNow => {
+export const factNow = (fact: CountedInNews['fact'], more: Partial<Told> = {}): FactNow => {
   const { step, sentence } = problem(51)
   const { about, ...told } = {
     about: { step, file: null, sentence },

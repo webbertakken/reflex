@@ -4,8 +4,9 @@ const places = (): HTMLElement[] => all('.thing:not([data-decided]) summary, .ro
 
 /** Where somebody is: at a fact that is open, or else what has the focus, or else what is open. */
 const here = (): HTMLElement | null =>
-  first('.sheet:popover-open article, main > article, .decision') ??
+  first('.sheet:popover-open article, main > article') ??
   thingOf(document.activeElement) ??
+  first('.decision') ??
   thingOf(first('.thing:not([data-decided]) [open]'))
 
 const go = (by: 1 | -1): void => {

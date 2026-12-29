@@ -1,11 +1,20 @@
-import { FactAt, type Asking, type News, type ProblemInNews, type WhyInNews } from '@reflex/ledger'
+import {
+  FactAt,
+  type Asking,
+  type MeasurementAsking,
+  type News,
+  type ProblemInNews,
+  type WhyInNews,
+} from '@reflex/ledger'
 import { Problem, Proof, type Standing } from '@reflex/problems'
 import { Chart } from './chart.ts'
 import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
 import { Handover, type RepairStanding } from './handover.ts'
 import { InHand, type Said } from './in-hand.ts'
+import { MeasuredAsk } from './measured-ask.ts'
 import { MeasuredWords } from './measured-words.ts'
+import { MeasurementTold } from './measurement-told.ts'
 import { RoundsLine } from './rounds-line.ts'
 import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
@@ -142,7 +151,7 @@ export const Thing = {
   /** Tells what somebody asked at a fact, and what came of it. */
   ofWhy: ({ project, users, why }: FoundWhy, clock: Clock): Thing => {
     const { fact, task } = why
-    const [about, stands] = [why.about && Handover.about(why.about), Why.stands(why, clock)]
+    const [about, stands] = [Why.about(why, clock), Why.stands(why, clock)]
     const thing = {
       project,
       ...('problem' in fact ? { number: fact.problem } : {}),
@@ -165,12 +174,29 @@ export const Thing = {
     const [said, back] = [InHand.said(task, clock), InHand.toTakeBack(task, clock.now)]
     return {
       ...thing,
-      mark: task.state === 'answered' ? 'said' : task.state === 'waiting' ? 'waiting' : 'in hand',
+      mark:
+        task.state === 'answered' || task.state === 'repaired'
+          ? 'said'
+          : task.state === 'waiting'
+            ? 'waiting'
+            : 'in hand',
       ...(stands === null ? {} : { stands }),
       ...(said === null ? {} : { said: InHand.short(said) }),
       ...(back === null ? {} : { choices: [back] }),
     }
   },
+
+  /** Asks what becomes of a budget that is too close to tell. */
+  tooClose: (project: string, one: MeasurementAsking, clock: Clock): Thing => ({
+    project,
+    fact: FactAt.address({ measurement: one.path, name: 'measured' }),
+    mark: 'needs a person',
+    says: say`${MeasurementTold.nameOf(one)} is too close to its budget to tell.`,
+    counted: MeasurementTold.tooClose(one.standing, one.unit),
+    line: RoundsLine.of(one, one.lately, clock),
+    withoutYou: say`Nobody can tell whether it got worse.`,
+    choices: MeasuredAsk.choices(one.standing.budget, one.unit),
+  }),
 
   /** Asks whether the next repair of a kind may go without a person. */
   ofTrust: (project: string, { kind, held }: Asking): Thing => ({

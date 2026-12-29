@@ -29,6 +29,16 @@ export const Amount = {
   /** As in `50 ms` and `at least 4,000 a second`. */
   allowed: (budget: Budget, unit: string | null): string => withUnit(allowed(budget), unit),
 
+  /** As in `84 ms, was under 50 ms, of 100 ms`. */
+  wasAndIs: (
+    { is, was }: { readonly is: Measured; readonly was: Measured },
+    budget: Budget | null,
+    unit: string | null,
+  ): string => {
+    const its = budget === null ? [] : [`of ${Amount.allowed(budget, unit)}`]
+    return [Amount.of(is, unit), `was ${Amount.of(was, unit)}`, ...its].join(', ')
+  },
+
   /** As in `54 of 50 ms`, or without what is allowed when nobody said that. */
   beside: (measured: Measured, budget: Budget | null, unit: string | null): string =>
     withUnit(

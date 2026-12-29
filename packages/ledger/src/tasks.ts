@@ -75,14 +75,14 @@ export const Tasks = {
         )
         .map(taskIn),
 
-    /** Puts the task on the queue that asks why, and gives its number. */
-    putWhy: (now: number): number =>
+    /** Puts a task on the queue that is about no problem, and gives its number. */
+    putAtFact: (asks: Task['asks'], now: number): number =>
       Column.number(
         onlyRow(
           sql.run(
             `INSERT INTO tasks (put, by_itself, task) VALUES (?, 0, ?) RETURNING id`,
             now,
-            JSON.stringify(Task.put('why', now)),
+            JSON.stringify(Task.put(asks, now)),
           ),
         ),
         'id',

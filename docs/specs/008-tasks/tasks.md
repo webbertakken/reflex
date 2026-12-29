@@ -4,6 +4,7 @@
 
 - The repair of a problem, or a **why**: what a person asked at a fact, for an agent to find out.
   Looking into a [fault](../011-logs/faults.md) is a why as well, which a repair can end.
+  [A measurement](../015-measurements/measurements.md#a-task-at-a-measurement) has a why, or a repair of its own.
 - A why keeps what the fact said when it was asked, for the count goes on (default).
 
 ## Onto the queue
@@ -62,7 +63,7 @@
   It is a 202 for as long as nothing can be taken.
   It names 20 of each, and counts the rest (default). What an agent has stands there with the name of that agent.
 - A task goes by the address of what it is about: `harbour/51` for a repair, `harbour/51/errors` for a why,
-  and `harbour/errors/12` for a fault.
+  `harbour/errors/12` for a fault, and `tram/measured/opening-city-map` for a measurement.
   A hosted Reflex has the account before that, as in `mona/harbour/51`.
   Its page has a text with all that an agent needs to begin.
 - An agent speaks to `/harbour/queue/51`, in JSON: its own name as `agent`, and what it `does`.

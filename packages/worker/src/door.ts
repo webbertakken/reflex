@@ -441,11 +441,10 @@ export const Door = {
       }
       note({ level: 'info', what, project: name })
       const stands = Wording.text(
-        ForAgent.stands(
-          `${name}/${within}`,
-          outcome.task,
-          typeof about === 'object' && 'fault' in about,
-        ),
+        ForAgent.stands(`${name}/${within}`, outcome.task, {
+          isOfFault: typeof about === 'object' && 'fault' in about,
+          isMeasured: outcome.isMeasured,
+        }),
       )
       return say(ForAgent.isAsking(outcome.task) ? 202 : 200, stands)
     }
@@ -489,7 +488,7 @@ export const Door = {
       if (named !== undefined) return named(name, asked)
 
       const lookAt = pages.happenedAt(within) ?? pages.measuredAt(within)
-      if (lookAt !== null) return request.method === 'GET' ? lookAt(name, asked) : nothingHere()
+      if (lookAt !== null && request.method === 'GET') return lookAt(name, asked)
       const ofMap = MAPS.exec(within)?.groups
       if (ofMap !== undefined) return sourceMap(name, ofMap, asked)
 

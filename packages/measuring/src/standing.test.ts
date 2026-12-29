@@ -49,6 +49,15 @@ describe('where a measurement stands', () => {
     expect(of(nights(swinging))).toMatchObject({ over: 3, of: 13, wouldHold: { atMost: 57 } })
   })
 
+  it('counts anew from what settled it on', () => {
+    const swinging = nights([40, 53, 40, 57, 40, 52, 40, 40, 55])
+    const since = (settledFrom: number) => Standing.of(swinging, { isMoreGood: null, settledFrom })
+
+    expect(since(0)).toMatchObject({ over: 4, of: 9, wouldHold: { atMost: 57 } })
+    expect(since(7)).toMatchObject({ over: 1, of: 2, wouldHold: null })
+    expect(since(9)).toMatchObject({ over: 0, of: 0, wouldHold: null })
+  })
+
   it('says how many times its budget it is, by the middle of the rounds since it began', () => {
     expect(of(nights([40, 40, 40, 60, 75, 90, 40]))).toMatchObject({ timesBudget: 1.5 })
     expect(of(nights([40, 35, 30, 70], { budget: { atLeast: 50 } }))).toMatchObject({

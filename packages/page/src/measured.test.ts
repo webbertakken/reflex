@@ -121,6 +121,24 @@ describe('the page of what is measured', () => {
     expect(readOf(pageIn(kept).html)).toContain('Which map?')
   })
 
+  it('lets somebody decide about a budget that is too close to tell, and ask why something moved', () => {
+    const values = Array.from({ length: 20 }, (_, nth) => (nth % 5 === 1 ? 60 : 40))
+    const close: Nightly = { group: 'Städte', values }
+    const slower: Nightly = { group: 'Opening', values: [...nights(9, 20), ...nights(9, 40)] }
+    const { html, text } = pageOf(close, slower)
+
+    expect(missingIn(text, html)).toEqual([])
+    const at = 'measured-städte-city-map-whole'
+    expect(html).toContain(`<li class="decision" id="${at}" data-state="needs a person">`)
+    expect(html).toContain('<span class="kick you">')
+    expect(html).toContain(
+      '<form method="post" action="/mona/tram/measured/städte-city-map-whole">',
+    )
+    expect(html).toContain('<button class="choice first">Let an agent widen the budget</button>')
+    expect(html).toContain('<input type="hidden" name="does" value="later" />')
+    expect(html).toContain('<button class="choice">Find out why</button>')
+  })
+
   it('has six with their line, and the others behind a press', () => {
     const groups = Array.from({ length: 9 }, (_, nth) => once(`Group ${nth}`))
 
@@ -253,6 +271,27 @@ describe('the page of one measurement', () => {
     const { html } = oneOf({ values: [...nights(before, 20), ...nights(32 - before, 90)] })
 
     expect(html).toMatch(new RegExp(`text-anchor="${anchor}"\\s*>0`))
+  })
+
+  it('has what can be decided about it under what is known, and what was done to that', () => {
+    const kept = measuring([
+      { values: Array.from({ length: 20 }, (_, nth) => (nth % 5 === 1 ? 60 : 40)) },
+    ])
+    const path = 'moving-a-stop-city-map-whole'
+    expect(oneIn(kept).html).toMatch(
+      /<div class="decision" data-state="needs a person">\s*<div class="choices">/,
+    )
+    expect(oneIn(kept).html).not.toContain('What was done')
+
+    kept.decideMeasured(path, 'budget', now)
+    const at = { measurement: path, name: 'measured' } as const
+    kept.actOnWhy(at, { does: 'take', agent: 'hubot' }, now)
+    kept.actOnWhy(at, { does: 'give back', agent: 'hubot', why: 'I may not.' }, now)
+    const { html, text } = oneIn(kept)
+    expect(missingIn(text, html)).toEqual([])
+    expect(readOf(html)).toContain('Asked to give it a budget of 60 ms')
+    expect(readOf(html)).toContain('I may not. said by hubot')
+    expect(html).toContain('<summary>What was done</summary>')
   })
 
   it('has what is known alone where nothing is asked, and neither where no round counts', () => {

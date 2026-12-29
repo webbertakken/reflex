@@ -1,5 +1,5 @@
 import type { MeasurementListed } from '@reflex/ledger'
-import { Budget, Measured, Standing, type Move } from '@reflex/measuring'
+import { Budget, Measured, type Move } from '@reflex/measuring'
 import { Amount } from './amount.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -24,20 +24,9 @@ const TOGETHER = 8 * DAY
 type MovedMark = Extract<MeasuredNews['mark'], 'worse' | 'moved' | 'better'>
 type Moved = { readonly one: MeasurementListed; readonly move: Move; readonly mark: MovedMark }
 
-/** As in `84 ms, was under 50 ms, of 100 ms`. */
-const wasAndIs = (
-  { is, was }: { readonly is: Measured; readonly was: Measured },
-  budget: Budget | null,
-  unit: string | null,
-): string => {
-  const allowed = budget === null ? [] : [`of ${Amount.allowed(budget, unit)}`]
-  return [Amount.of(is, unit), `was ${Amount.of(was, unit)}`, ...allowed].join(', ')
-}
-
 const movedIn = (one: MeasurementListed, now: number): readonly Moved[] => {
-  const move = Standing.movedLately(one.standing, now)
-  const isTold = one.state === 'worse' || one.state === 'within' || one.state === 'kept'
-  if (move === null || !isTold) return []
+  const move = MeasurementTold.movedLately(one, now)
+  if (move === null) return []
   return [{ one, move, mark: move.isWorse === null ? 'moved' : move.isWorse ? 'worse' : 'better' }]
 }
 
@@ -66,7 +55,7 @@ const newsOfMoves = (those: readonly [Moved, ...Moved[]], clock: Clock): Measure
     nearness(other) > nearness(nearest) ? other : nearest,
   )
   const since = clock.moment(those[0].move.at)
-  const values = wasAndIs(move, one.standing.budget, one.unit)
+  const values = Amount.wasAndIs(move, one.standing.budget, one.unit)
   const isAlone = those.length === 1
   const who = isAlone ? MeasurementTold.nameOf(one) : one.group
   const many = capital(Count.ofInWords(those.length, 'measurement'))
@@ -105,11 +94,10 @@ const saidOfBudget = (one: MeasurementListed, clock: Clock): Said | null => {
     }
   }
   if (state === 'too close' && wouldHold !== null) {
-    const often = `${Count.inDigits(over)} of the last ${Count.of(of, 'round')}`
     return {
       mark: 'too close',
       says: say`${name} is too close to its budget to tell.`,
-      below: say`It was over its budget of ${Amount.allowed(budget, unit)} in ${often}. ${capital(Amount.allowed(wouldHold, unit))} would hold 19 of 20 rounds.`,
+      below: MeasurementTold.tooClose({ budget, over, of, wouldHold }, unit),
     }
   }
   if (state === 'back' && spell !== null && spell.ended !== null) {
@@ -120,7 +108,7 @@ const saidOfBudget = (one: MeasurementListed, clock: Clock): Said | null => {
     return {
       mark: 'back',
       says: say`${name} is within its budget again.`,
-      below: say`${wasAndIs({ is: Measured.middle(since), was }, budget, unit)}. Proven ${clock.moment(ended.at)}.`,
+      below: say`${Amount.wasAndIs({ is: Measured.middle(since), was }, budget, unit)}. Proven ${clock.moment(ended.at)}.`,
     }
   }
   return null

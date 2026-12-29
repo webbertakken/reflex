@@ -1,6 +1,8 @@
-import { Standing, type State } from '@reflex/measuring'
+import { Standing, type Budget, type State } from '@reflex/measuring'
+import { History, type Happening } from './history.ts'
 import { MeasuredCounts } from './measured-counts.ts'
 import { MeasuredProblems } from './measured-problems.ts'
+import type { MeasuredTasks } from './measured-tasks.ts'
 import {
   Measurements,
   type InRoundKept,
@@ -9,6 +11,7 @@ import {
 } from './measurements.ts'
 import type { ProblemInNews } from './news.ts'
 import { Column, onlyRow, type Sql } from './sql.ts'
+import type { WhyOfMeasurement } from './whys.ts'
 import { hasAll } from './words.ts'
 
 /** A measurement as it stands now, with its last rounds that count, the first one first. */
@@ -17,6 +20,10 @@ export type MeasurementNow = MeasurementKept & {
   readonly lately: readonly InRoundKept[]
   /** The last of those, or null while none counts. */
   readonly latest: InRoundKept | null
+  /** The last that somebody asked of it, or null. */
+  readonly asked: WhyOfMeasurement | null
+  /** Its budget, where somebody has to say what becomes of that, or null. */
+  readonly asks: Budget | null
 }
 
 /** One of which a round counts, and which somebody measured lately. */
@@ -54,22 +61,47 @@ export type OneMeasured = {
   readonly beside: readonly MeasurementListed[]
   /** The problem that it is part of, or null without one. */
   readonly problem: ProblemInNews | null
+  /** What was done to what somebody asked of it. */
+  readonly history: readonly Happening[]
+}
+
+/** One of which somebody has to say what becomes of its budget. */
+export type MeasurementAsking = MeasurementListed & {
+  readonly standing: { readonly budget: Budget; readonly wouldHold: Budget }
+}
+
+export type MeasurementsAsking = {
+  readonly all: number
+  readonly first: readonly MeasurementAsking[]
 }
 
 /** So many rounds are drawn of each. */
 const DRAWN = 32
 
+const isAsking = (one: MeasurementListed): one is MeasurementAsking => one.asks !== null
+
 const isCounted = (one: MeasurementNow): one is MeasurementListed => one.latest !== null
 
 /** What is measured, as it stands whenever somebody looks: docs/specs/015-measurements/measurements.md, "On the pages". */
 export const MeasuredNow = {
-  in: (sql: Sql, problemOf: (number: number, now: number) => ProblemInNews) => {
+  in: (
+    sql: Sql,
+    tasks: ReturnType<typeof MeasuredTasks.in>,
+    problemOf: (number: number, now: number) => ProblemInNews,
+  ) => {
     const [measurements, problems] = [Measurements.in(sql), MeasuredProblems.in(sql)]
 
     const nowOf = (one: MeasurementKept, now: number, most: number): MeasurementNow => {
       const lately = measurements.rounds(one.number, most)
       const state = Standing.state(one.standing, now)
-      return { ...one, state, lately, latest: lately.at(-1) ?? null }
+      return {
+        ...one,
+        state,
+        lately,
+        latest: lately.at(-1) ?? null,
+        asked: tasks.at(one.path),
+        asks: tasks.asks(one, now),
+      }
     }
 
     const listed = (
@@ -115,6 +147,11 @@ export const MeasuredNow = {
         }
       },
 
+      asking: (now: number, most: number): MeasurementsAsking => {
+        const all = measurements.all().filter((one) => tasks.asks(one, now) !== null)
+        return { all: all.length, first: listed(all.slice(0, most), now, DRAWN).filter(isAsking) }
+      },
+
       /** Those that have all of these words in their group and name, also when nobody measures them any more. */
       find: (words: readonly string[], now: number, most: number): MeasurementsFound => {
         const found =
@@ -143,6 +180,7 @@ export const MeasuredNow = {
             (one) => one.number !== number,
           ),
           problem: problem === null || !isPart ? null : problemOf(problem, now),
+          history: History.ofFact(sql, { measurement: path, name: 'measured' }),
         }
       },
     }

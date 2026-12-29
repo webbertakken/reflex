@@ -207,6 +207,13 @@ describe('what an agent does', () => {
     ['4-ports/harbour/51/errors', '/4-ports/harbour/queue/51/errors', '/4-ports/harbour/51/errors'],
     ['mona/queue/51', '/mona/queue/queue/51', '/mona/queue/51'],
     ['harbour/2026-11/used', '/harbour/queue/2026-11/used', '/harbour/2026-11/used'],
+    ['harbour/errors/12', '/harbour/queue/errors/12', '/harbour/errors/12'],
+    ['tram/measured/opening', '/tram/queue/measured/opening', '/tram/measured/opening'],
+    [
+      'mona/tram/measured/opening-2',
+      '/mona/tram/queue/measured/opening-2',
+      '/mona/tram/measured/opening-2',
+    ],
   ])('finds the project in %s, with an account or without', async (address, queue, about) => {
     const answers: [number, string][] = [
       [200, 'It is yours.'],

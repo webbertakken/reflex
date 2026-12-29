@@ -284,6 +284,10 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
     ) WITHOUT ROWID`,
     `CREATE INDEX measured_by_round ON measured (round)`,
   ],
+  [
+    `ALTER TABLE whys ADD COLUMN measured TEXT`,
+    `ALTER TABLE measurements ADD COLUMN later INTEGER`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

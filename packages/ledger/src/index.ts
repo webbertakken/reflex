@@ -14,8 +14,12 @@ export type {
   AllMeasured,
   MeasurementListed,
   MeasurementNow,
+  MeasurementAsking,
+  MeasurementsAsking,
   OneMeasured,
 } from './measured-now.ts'
+export type { MeasuredWhen, MeasuredWish, MoveKept } from './measured-when.ts'
+export type { MeasuredDecision } from './measured-tasks.ts'
 export type { MeasuredProblem, MeasuredWhole } from './measured-problems.ts'
 export type { Named } from './names-of-events.ts'
 export {
@@ -58,7 +62,14 @@ export {
   type Stretches,
   type WhichLine,
 } from './logs.ts'
-export { FactAt, type FactOfEvent, type FactOfProblem, type FactOfUse } from './fact-at.ts'
+export {
+  FactAt,
+  type FactCounted,
+  type FactOfEvent,
+  type FactOfMeasurement,
+  type FactOfProblem,
+  type FactOfUse,
+} from './fact-at.ts'
 export type { FactNow } from './facts.ts'
 export type { Did, Happening } from './history.ts'
 export type {
@@ -80,11 +91,13 @@ export type {
   WhyInNews,
   WhyInState,
   WhyNow,
+  WhyOfCounted,
+  WhyOfMeasurement,
   WhyState,
 } from './whys.ts'
 export type { PageOfErrors, ProblemKept, RanOn } from './problems.ts'
 export type { CameBy, WaysLately } from './repositories.ts'
-export type { Decision, Done, Happened, ProblemNow, Refused } from './repairs.ts'
+export type { Acted, Decision, Done, Happened, ProblemNow, Refused } from './repairs.ts'
 export type { MessagesTaken, TooMany } from './messages-taken.ts'
 export type { NewTask } from './untold.ts'
 export type { MapOfFile, SpotOfErrors } from './spots.ts'

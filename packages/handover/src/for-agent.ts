@@ -2,18 +2,21 @@ import type { Task } from '@reflex/tasks'
 import { InHand } from './in-hand.ts'
 import { say, type Wording } from './wording.ts'
 
+/** A fault may end in a repair or an answer, and what is measured in a commit. */
+type About = { readonly isOfFault?: boolean; readonly isMeasured?: boolean | undefined }
+
 /** What an agent is told once it did something: docs/specs/008-tasks/tasks.md, "The way in for agents". */
 export const ForAgent = {
   /** Whether a question of the agent is still open. */
   isAsking: (task: Task): boolean => task.state === 'in hand' && task.question?.chosen === null,
 
   /** How its task stands now, by the address of that. */
-  stands: (called: string, task: Task, isOfFault = false): Wording => {
+  stands: (called: string, task: Task, { isOfFault, isMeasured }: About = {}): Wording => {
     switch (task.state) {
       case 'waiting':
         return say`${called} waits for the next agent.`
       case 'repaired':
-        return say`${called} is said to be repaired in ${{ is: 'version', text: task.version }}. Reflex counts from now on whether that holds.`
+        return say`${called} is said to be repaired in ${{ is: 'version', text: task.version }}. ${isMeasured ? 'Rounds of that commit and later ones tell' : 'Reflex counts from now on'} whether that holds.`
       case 'answered':
         return say`Your answer stands at ${called}.`
       case 'taken back':
@@ -21,7 +24,10 @@ export const ForAgent = {
       default: {
         const { question } = task
         if (question === null) {
-          const [done, answer] = [`done ${called} <version>`, `answer ${called} <words>`]
+          const [done, answer] = [
+            `done ${called} <${isMeasured ? 'commit' : 'version'}>`,
+            `answer ${called} <words>`,
+          ]
           const end = task.asks === 'repair' ? done : answer
           return say`${called} is yours. After an hour without a sign of life another agent may take it. End it with: reflex ${isOfFault ? `${done}, or, when there is nothing to repair: reflex ${answer}` : end}`
         }

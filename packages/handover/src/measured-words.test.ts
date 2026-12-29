@@ -46,6 +46,7 @@ const over = ({
     how,
     isMoreGood: null,
     last: now,
+    later: null,
     standing: {
       ...NONE,
       timesBudget: times,

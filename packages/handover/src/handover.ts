@@ -185,14 +185,15 @@ export const Handover = {
         below: say`Nothing is known here until one does.`,
       }
     }
-    if (lastMessage === null) {
+    // What is measured can need somebody before anybody tells anything else.
+    if (lastMessage === null && needYou === 0) {
       return {
         headline: say`No message came yet.`,
         below: say`The first one is counted here as soon as it comes.`,
       }
     }
 
-    const silence = clock.now - lastMessage
+    const silence = clock.now - (lastMessage ?? clock.now)
     const wentOn = say`In ${Clock.span(clock.now - since)} ${whatWentOn(meanwhile)}.`
     return {
       headline: headline(meanwhile, silence),

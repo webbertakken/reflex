@@ -39,10 +39,11 @@ const drawn = (page: FirstPage, asked: Record<string, string> = {}) =>
 const wondering = FirstPage.of([answer('harbour', {}, { whys: askedWhys })], since, clock)
 
 /** The page of a fact at which somebody asked this. */
-const factOf = (why: WhyInNews) =>
+const factOf = (why: Extract<WhyInNews, { readonly measured: null }>) =>
   FactPage.of('harbour', factNow(why.fact, { value: why.value, why }), clock)
 
-const drawnOf = (why: WhyInNews) => PageHtml.ofFact(factOf(why), { files, zone: 'UTC', asked: {} })
+const drawnOf = (why: Parameters<typeof factOf>[0]) =>
+  PageHtml.ofFact(factOf(why), { files, zone: 'UTC', asked: {} })
 
 describe('who uses it, on a phone', () => {
   it('has room for the numbers alone', () => {
@@ -392,7 +393,16 @@ describe('the page of a problem', () => {
   it('has the rounds of what was measured in the place of errors, versions and platforms', () => {
     const measured = { over: [], isOpen: true, furthest: null }
     const page = whole({ place: 'measured', measured, spots: [], pages: [] })
-    const rows = [{ name: 'City map', was: '73 of 50 ms', over: '20 of 22', how: null, path: 'a' }]
+    const rows = [
+      {
+        name: 'City map',
+        was: '73 of 50 ms',
+        before: null,
+        over: '20 of 22',
+        how: null,
+        path: 'a',
+      },
+    ]
     const rounds = { rows, range: '7802615..499aaea', known: [], of: null }
     const html = problemIn({ ...page, measured: rounds })
     const read = readOf(html)
