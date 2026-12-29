@@ -251,13 +251,15 @@ One thing got worse, and one got better. In the last 7 days, beside the 7 before
   })
 
   it('is what happens most where nothing changed, or where nobody can know yet', () => {
-    const steady = pageWith({ daily: [ferry.sent, ferry.lost] }).happened
+    const calm = pageWith({ daily: [ferry.sent, ferry.lost] })
+    const steady = calm.happened
     const young = pageWith({ since: ferry.today - 2 }).happened
 
     expect(steady?.events.map(({ name, verdict }) => [name, verdict])).toEqual([
       ['Files sent', null],
       ['Send fail lost', null],
     ])
+    expect(PageText.ofProject(calm)).toContain('- Send fail lost: 65, was 65')
     expect(
       young?.events.every(({ counts, verdict }) => counts.was === null && verdict === null),
     ).toBe(true)
