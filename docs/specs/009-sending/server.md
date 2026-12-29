@@ -32,6 +32,9 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 
 - `tellReflex` is called once, at the start, with the address of the project at Reflex, its version and its vocabulary.
 - It gives back `event`, `error` and `answered`, and `isOn` and `turn` for the switch.
+- All of it is of whoever started the server, unless the makers say otherwise.
+  `by('agent')` gives the same three for what an agent caused, and `by('pipeline')` for what nobody asked for at that moment.
+  Each cause goes in messages of its own. What a test started stays a test's.
 - One server may tell the errors of other processes as well, such as those that it reads from their logs.
   `error(thrown, path, { version })` says which version that process runs, and no request here has to do with it.
   A message has one version, so each version goes in messages of its own.

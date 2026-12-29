@@ -47,6 +47,44 @@ describe('a server that tells for others', () => {
     expect(sent).toMatchObject([its, other])
   })
 
+  it('tells what an agent did apart from what persons did', () => {
+    const { event, by, wait, sent, rest } = server()
+    event('ticket', 'sell', 'day')
+    by('agent').event('ticket', 'sell', 'day')
+    by('agent').answered('/orders', 200)
+    by('agent').error(BROKE, '/orders', { version: '4.7.0' })
+    wait()
+    by('pipeline').event('ticket', 'sell', 'day')
+
+    const events = [['ticket', 'sell', 'day']]
+    expect(sent).toMatchObject([
+      { by: 'person', runs: 0, events },
+      { by: 'agent', version: '4.8.1', runs: 1, events },
+      { by: 'agent', version: '4.7.0', errors },
+    ])
+    const [left] = rest()
+    expect(JSON.parse(left ?? '')).toMatchObject({ by: 'pipeline', events })
+  })
+
+  it('takes all of a test for a test', () => {
+    const { by, wait, sent } = server({ by: 'test' })
+    by('agent').event('ticket', 'sell', 'day')
+    wait()
+
+    expect(sent).toMatchObject([{ by: 'test' }])
+  })
+
+  it('forgets what waits of each cause as it is turned off', () => {
+    const { by, turn, wait, sent } = server()
+    const { event } = by('agent')
+    event('ticket', 'sell', 'day')
+    turn('off')
+    event('ticket', 'sell', 'day')
+    wait()
+
+    expect(sent).toEqual([])
+  })
+
   it('tells nothing of one that has no version', () => {
     const { error, wait, sent, rest } = server()
     error(BROKE, '/orders', { version: null })

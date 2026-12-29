@@ -52,6 +52,7 @@ const SERVER = `
     if (url === '/orders/caught') reflex.error(new Error('crane is not a function'))
     if (url === '/off') console.log(reflex.isOn(), reflex.turn('off'), reflex.isOn())
     if (url === '/on') console.log(reflex.turn('on'), reflex.isOn())
+    if (url === '/by-agent') reflex.by('agent').error('Unexpected end of JSON input', '/orders')
     if (url === '/of-another') reflex.error('Unexpected end of JSON input', '/orders', { version: '4.7.0' })
     response.statusCode = url === '/' ? 200 : 500
     response.end()
@@ -292,6 +293,19 @@ describe('a server with the package', { timeout: 20_000 }, () => {
     // The answer of 500 to the request that told of the other one is an error of this server.
     expect(messages).toContainEqual(expect.objectContaining({ version: '4.8.1', runs: 2 }))
     expect(JSON.stringify(came)).not.toContain('is not a function')
+  })
+
+  it('tells what an agent caused apart, and that error only once', async () => {
+    const folder = await repository(SERVER)
+    const { to, came } = await reflexFor(folder)
+    const { ask, child } = await serves(folder, { TO: to })
+    await ask('/by-agent')
+    await vi.waitFor(() => expect(came.length).toBeGreaterThan(0), PATIENCE)
+    child.kill('SIGTERM')
+
+    expect(came).toMatchObject([
+      { status: 204, message: { by: 'agent', runs: 0, errors: [{ step: '/orders' }] } },
+    ])
   })
 
   it.each([['0'], ['off']])('is turned on by nothing when it runs with %s', async (word) => {

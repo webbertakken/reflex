@@ -3,6 +3,7 @@ import { subscribe } from 'node:diagnostics_channel'
 import { IncomingMessage, ServerResponse } from 'node:http'
 import process from 'node:process'
 import type { EventOf } from '@reflex/counting'
+import type { Cause } from '@reflex/messages'
 import { note as inLog, type Noted } from '@reflex/strangers'
 import { handOver } from '../outside/hand-over.ts'
 import { post } from '../outside/post.ts'
@@ -72,13 +73,30 @@ export const tellReflex = <const Words extends ServerVocabulary>({
   })
 
   const answering = new AsyncLocalStorage<Answering>()
-  const error = (thrown: unknown, path?: string, of?: Of): void => {
-    if (to === null) return
-    // The request that is answered now has nothing to do with an error of another process.
-    const request = of === undefined ? answering.getStore() : undefined
-    if (request !== undefined) request.isTold = true
-    teller.error(thrown, path ?? request?.path, of)
-  }
+  const toldBy = (its: Pick<typeof teller, 'event' | 'error' | 'answered'>) => ({
+    /** Something that happened, in the words of the vocabulary. */
+    event: (...event: EventOf<Words['events']>): void => {
+      if (to !== null) its.event(...event)
+    },
+
+    /**
+     * An error that the server caught itself. Bun does not say to which path it belongs. For an
+     * error of another process it says the `version` that this one runs.
+     */
+    error: (thrown: unknown, path?: string, of?: Of): void => {
+      if (to === null) return
+      // The request that is answered now has nothing to do with an error of another process.
+      const request = of === undefined ? answering.getStore() : undefined
+      if (request !== undefined) request.isTold = true
+      its.error(thrown, path ?? request?.path, of)
+    },
+
+    /** A request that was answered, for a server that Node does not tell of. */
+    answered: (path: string, status: number): void => {
+      if (to !== null) its.answered(path, status)
+    },
+  })
+  const usual = toldBy(teller)
 
   if (to !== null) {
     const requests = new WeakMap<IncomingMessage, Answering>()
@@ -96,7 +114,7 @@ export const tellReflex = <const Words extends ServerVocabulary>({
       const { path, isTold } = requests.get(request) ?? { path: pathOf(request), isTold: false }
       teller.answered(path, response.statusCode, isTold)
     })
-    process.on('uncaughtExceptionMonitor', (thrown) => error(thrown))
+    process.on('uncaughtExceptionMonitor', (thrown) => usual.error(thrown))
     process.on('exit', () => {
       for (const rest of teller.rest())
         if (said === 'print') print(to, rest)
@@ -105,21 +123,10 @@ export const tellReflex = <const Words extends ServerVocabulary>({
   }
 
   return {
-    /** Something that happened, in the words of the vocabulary. */
-    event: (...event: EventOf<Words['events']>): void => {
-      if (to !== null) teller.event(...event)
-    },
+    ...usual,
 
-    /**
-     * An error that the server caught itself. Bun does not say to which path it belongs. For an
-     * error of another process it says the `version` that this one runs.
-     */
-    error,
-
-    /** A request that was answered, for a server that Node does not tell of. */
-    answered: (path: string, status: number): void => {
-      if (to !== null) teller.answered(path, status)
-    },
+    /** The same three, for what an agent or a pipeline caused. All else is of whoever started the server. */
+    by: (cause: Cause) => toldBy(teller.by(cause)),
 
     /** Whether this server tells anything now. */
     isOn: (): boolean => to !== null && teller.isOn(),
