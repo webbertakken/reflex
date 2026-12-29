@@ -38,6 +38,22 @@ describe('the time of a list', () => {
     })
   })
 
+  it.each([
+    [DAY, 15 * MINUTE, 96],
+    [15 * HOUR, 10 * MINUTE, 90],
+    [2 * DAY, 30 * MINUTE, 96],
+    [3 * DAY, HOUR, 72],
+    [90 * DAY, DAY, 90],
+    [365 * DAY, 4 * DAY, 92],
+  ])('has columns of a round length: %d', (long, stretch, many) => {
+    const until = now - (now % DAY)
+
+    expect(LinesTime.of({ ...nothing, since: until - long, until }, now)).toMatchObject({
+      stretch,
+      many,
+    })
+  })
+
   it('has a day or a minute at least where one end is missing or wrong', () => {
     expect(LinesTime.of({ ...nothing, until: now }, now).since).toBe(now - DAY - 30_000)
     expect(LinesTime.of({ ...nothing, since: now + DAY }, now)).toMatchObject({ many: 2 })

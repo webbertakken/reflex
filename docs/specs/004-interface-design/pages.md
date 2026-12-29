@@ -250,6 +250,7 @@ It needs nobody: whatever has to be decided stands on the first page.
 1. **The bar of the page**: what is read, over which time, what is looked for, and whether it is live.
    - What is read is one project, or all of them. The list has the number of open faults of each, the most first.
    - The time is 15 minutes, 1 hour, 24 hours (default), 7 days or 30 days, or from one moment to another.
+     Such a time stands beside the search with its days, and a press takes it away.
    - What is looked for is free text. Every other choice stands beside it as a word that a press takes away,
      such as `source: ferry-api` or `not part: poller`.
 2. **The strip**: that time in up to 96 columns, errors and warnings over the rest in a faint ink.
@@ -304,7 +305,8 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 
 - A line is one row: its time, its level, its source and its words, its part and its fields fainter.
 - The newest stands at the bottom, 200 on a page (default), and the way to older ones at the top.
-- Lines of one source in a row that say the same are one row, with how often it came: "× 42".
+- Lines of one source in a row that say the same beside their fields are one row, with how often it came: "× 42".
+  So are those of one fault.
   The last of them is told.
 - A line of several rows shows the first, and says how many more there are.
 - What was [not kept](../011-logs/logs.md#what-is-not-kept) of a day is one quiet row at the end of that day.

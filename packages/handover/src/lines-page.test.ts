@@ -20,7 +20,7 @@ const quietIn = (counted: Partial<LinesCounted>, asked: NonNullable<LinesOf['ask
   linesPageOf([], { counted, asked }).quiet
 
 const says = (number: number, words: string, from = 'api') =>
-  line(number, { line: words, from, fieldsAt: null, level: 'info' })
+  line(number, { line: words, from, fieldsAt: null, fault: null, level: 'info' })
 
 const at = (asked: NonNullable<LinesOf['asked']>, olderThan: number | null = null) => {
   const query = 'within=7d&olderThan=9'
@@ -50,13 +50,13 @@ describe('the page of lines', () => {
     ])
   })
 
-  it('folds lines of one source in a row that say the same', () => {
+  it('folds lines of one source in a row that say the same, and hides no other word', () => {
     const lines = [
       says(1, 'moored ship 1'),
-      says(2, 'moored ship 2'),
-      says(3, 'moored ship 3', 'web'),
-      says(4, 'moored ship 4'),
-      says(5, 'left'),
+      says(2, 'moored ship 1'),
+      says(3, 'moored ship 1', 'web'),
+      says(4, 'moored ship 1'),
+      says(5, 'moored ship 2'),
     ]
 
     expect(rowsOf(lines).map(({ number, times }) => [number, times])).toEqual([
@@ -67,8 +67,21 @@ describe('the page of lines', () => {
     ])
   })
 
+  it('folds lines of one fault in a row, whatever changes in them', () => {
+    const lines = [
+      line(1, { line: 'no room for 3', fieldsAt: null, fault: 12 }),
+      line(2, { line: 'no room for 4', fieldsAt: null, fault: 12 }),
+      line(3, { line: 'no room for 4', fieldsAt: null, fault: 13 }),
+    ]
+
+    expect(rowsOf(lines).map(({ number, times }) => [number, times])).toEqual([
+      [2, 2],
+      [3, 1],
+    ])
+  })
+
   it('names each day once there is more than one', () => {
-    const lines = [line(1, { at: now - DAY }), line(2, { line: 'left' })]
+    const lines = [line(1, { at: now - DAY }), line(2)]
     const said = (some: typeof lines) =>
       linesPageOf(some).rows.map((row) => (row.is === 'line' ? row.number : row.says))
 

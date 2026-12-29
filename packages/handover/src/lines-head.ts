@@ -117,6 +117,13 @@ const CALLED: Readonly<Record<string, string>> = {
   'not-from': 'not source',
 }
 
+/** From one moment to another, with the day of each unless that is clear. */
+const fromTo = (since: number, until: number, clock: Clock): string => {
+  const [from, to, today] = [since, until, clock.now].map(clock.day)
+  const isToday = from === to && to === today
+  return `${(isToday ? clock.time : clock.hour)(since)} to ${(from === to ? clock.time : clock.hour)(until)}`
+}
+
 /** Every choice beside the free words and the time, each with the question that is without it. */
 const chipsOf = (query: LinesQuery, list: string): LinesHead['chips'] =>
   query.flatMap(([name, value], at) => {
@@ -208,6 +215,10 @@ export const LinesHead = {
     })
     const listed = sources.slice(0, MOST_SOURCES)
     const others = sources.length - listed.length
+    const range =
+      time.within === null
+        ? fromTo(time.since, Math.min(asked.until ?? clock.now, clock.now), clock)
+        : null
     const at = (nth: number): number => time.since + nth * time.stretch
     const isShort = time.stretch * time.many <= 86_400_000
     const said = (moment: number): string => (isShort ? clock.time(moment) : clock.moment(moment))
@@ -220,10 +231,7 @@ export const LinesHead = {
         counted.silent.length === 0
           ? null
           : `No answer from ${counted.silent.join(', ')}, so nothing there is counted.`,
-      time:
-        time.within === null
-          ? `${said(time.since)} to ${said(Math.min(at(time.many), clock.now))}`
-          : `the last ${WITHIN[time.within].says}`,
+      time: time.within === null ? String(range) : `the last ${WITHIN[time.within].says}`,
       times: (['15m', '1h', '24h', '7d', '30d'] as const).map((name) => ({
         name,
         isOn: time.within === name,
@@ -237,7 +245,12 @@ export const LinesHead = {
           : listAt(project, 'logs') + written(without(query, 'order', 'all')),
       words: asked.words ?? '',
       rest: without(query, 'words'),
-      chips: chipsOf(query, list),
+      chips: [
+        ...(range === null
+          ? []
+          : [{ says: range, to: list + written(without(query, 'since', 'until')) }]),
+        ...chipsOf(query, list),
+      ],
       columns: counted.strip.map(({ error, warn, info, debug }, nth) => ({
         error,
         warn,

@@ -1,5 +1,5 @@
 import type { FieldAsked, LogQuestion } from '@reflex/ledger'
-import { FaultWords, Level, ReadLine } from '@reflex/lines'
+import { Level, ReadLine } from '@reflex/lines'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { LinesAmong, type CountedAmong, type LinesAt, type PageAt } from './lines-among.ts'
@@ -52,10 +52,10 @@ export type LinesPage = LinesHead & {
 
 type Line = ReturnType<typeof LinesAmong.page>['lines'][number]
 
-/** What makes lines the same: their source, their level, and their words without what changes. */
-const sameOf = ({ project, from, level, line, fieldsAt }: Line): string => {
+/** What makes lines the same: their source and level, and their fault or what they say beside their fields. */
+const sameOf = ({ project, from, level, fault, line, fieldsAt }: Line): string => {
   const { part, said } = ReadLine.pieces(line, fieldsAt)
-  return [project, from, level, FaultWords.of(part + said)].join('\0')
+  return [project, from, level, fault ?? part + said].join('\0')
 }
 
 const folded = (lines: readonly Line[]): readonly (Line & { readonly times: number })[] =>
@@ -125,13 +125,13 @@ export const LinesPage = {
           is: 'not kept',
           says: `${Count.of(many, 'line')} of ${head.project === null ? `${project} ` : ''}${from} on ${day} ${many === 1 ? 'was' : 'were'} not kept.`,
         }))
-    const days = [...Map.groupBy(folded(lines), ({ at }) => clock.day(at))]
+    const days = [...Map.groupBy(lines, ({ at }) => clock.day(at))]
 
     return {
       ...head,
       rows: days.flatMap(([day, some], nth) => [
         ...(days.length === 1 ? [] : [{ is: 'day', says: day } as const]),
-        ...some.map(rowOf),
+        ...folded(some).map(rowOf),
         ...(nth < days.length - 1 || isLatest ? lostOn(day) : []),
       ]),
       older:
