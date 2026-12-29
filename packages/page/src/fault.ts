@@ -1,5 +1,6 @@
-import type { Divided, FaultPage, LineOfFault } from '@reflex/handover'
+import type { Divided, FactPage, FaultPage, LineOfFault } from '@reflex/handover'
 import { courseOf } from './course.ts'
+import { askedOf } from './fact.ts'
 import { html, type Html } from './html.ts'
 import { lineReadOf } from './line-read.ts'
 import { linesAroundOf } from './lines-around.ts'
@@ -22,6 +23,9 @@ const lineOf = ({ says, steps, read, toAround, around }: LineOfFault): Html =>
       ${lineReadOf(read)}
     </section>
     ${around !== null && linesAroundOf(around)}`
+
+const investigationOf = (page: FactPage): Html =>
+  html`<section class="investigation" aria-label="Its investigation">${askedOf(page)}</section>`
 
 const dividedOf = ({ called, between }: Divided): Html =>
   html`<h2>${called}</h2>
@@ -65,6 +69,7 @@ export const faultPageOf = (page: FaultPage): Html =>
               </form>`,
           )}
         </div>
+        ${page.investigation !== null && investigationOf(page.investigation)}
         ${courseOf(page.course, 600, 40)}
         ${
           page.line === null

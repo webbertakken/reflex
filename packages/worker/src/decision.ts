@@ -33,12 +33,16 @@ const aboutFact = Reader.by(
 )
 
 const aboutFault = Reader.by(
-  fields({
-    does: v.picklist(
-      ['resolve', 'unresolve', 'ignore', 'unignore'],
-      'has to be resolve, unresolve, ignore or unignore',
-    ),
-  }),
+  v.variant(
+    'does',
+    [
+      fields({
+        does: v.picklist(['resolve', 'unresolve', 'ignore', 'unignore', 'investigate', 'undo']),
+      }),
+      choosing,
+    ],
+    'has to be resolve, unresolve, ignore, unignore, investigate, undo or choose',
+  ),
   () => true,
 )
 
@@ -76,14 +80,18 @@ export const Decision = {
 
   /** Does what was decided in the ledger of its project, or says why not. */
   carryOut: (
-    kept: Pick<Kept, 'decide' | 'act' | 'trust' | 'askWhy' | 'actOnWhy' | 'logs'>,
+    kept: Pick<Kept, 'decide' | 'act' | 'trust' | 'askWhy' | 'actOnWhy' | 'investigate' | 'logs'>,
     decided: Decided,
     now: number,
   ): Done | Refused => {
     if (decided.about === 'trust') return kept.trust(decided.kind, decided.does)
     if (Choice.isOfFault(decided)) {
-      const { about, does } = decided
-      return doneBy(kept.logs.choose(about.fault, does, now) ?? NO_FAULT)
+      const { fault } = decided.about
+      const task = { fault, name: 'lines' } as const
+      if (decided.does === 'investigate') return kept.investigate(fault, now)
+      if (decided.does === 'undo') return doneBy(kept.actOnWhy(task, TAKE_BACK, now))
+      if (decided.does === 'choose') return doneBy(kept.actOnWhy(task, chosenIn(decided), now))
+      return doneBy(kept.logs.choose(fault, decided.does, now) ?? NO_FAULT)
     }
     if (Choice.isAtFact(decided)) {
       const { about } = decided

@@ -8,7 +8,7 @@ import {
   type Message as Told,
   type Place,
 } from '@reflex/messages'
-import type { Version } from '@reflex/problems'
+import { Version } from '@reflex/problems'
 import type { Act, Task } from '@reflex/tasks'
 import { AsJson } from './as-json.ts'
 import { Batches } from './batches.ts'
@@ -19,7 +19,7 @@ import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { FormerWords } from './former-words.ts'
 import { KnownProblems } from './known-problems.ts'
-import { Logs } from './logs.ts'
+import { Logs, type FaultLookedAt, type FaultSeen } from './logs.ts'
 import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
 import { NamesOfEvents, type Named } from './names-of-events.ts'
@@ -44,6 +44,8 @@ const KEPT_FOR = 30 * 24 * HOUR
 
 /** How many blocks of source maps a hosted Reflex keeps: docs/specs/014-accounts/accounts.md. */
 const MOST_BLOCKS = 50_000
+
+const NO_VERSION: Refused = { refused: 'a version is a number like 1.0.4, or a commit' }
 
 type Setting = {
   readonly atHome: boolean
@@ -299,12 +301,33 @@ const keptOf = (
     /** A fact by its address, or null when there is no such fact. */
     fact: (fact: FactAt, now: number): FactNow | null => facts.at(fact, now),
 
+    /** One fault, with all that its page tells. */
+    fault: (number: number, looked: FaultLookedAt, now: number): FaultSeen | null => {
+      const seen = logs.faultSeen(number, looked, now)
+      return seen && { ...seen, lookedInto: facts.at({ fault: number, name: 'lines' }, now) }
+    },
+
+    /** Lets an agent look into a fault, unless that is a problem, which has a repair. */
+    investigate: (number: number, now: number): Done | Refused =>
+      sql.whole(
+        () => logs.refusalOf(number, now) ?? facts.ask({ fault: number, name: 'lines' }, now),
+      ),
+
     /** Lets an agent find out why a fact is as it is. */
     askWhy: (fact: FactAt, now: number): Done | Refused => sql.whole(() => facts.ask(fact, now)),
 
     /** What an agent or a person does with what was asked at a fact. */
     actOnWhy: (fact: FactAt, act: Act, now: number): { readonly task: Task } | Refused =>
-      sql.whole(() => facts.act(fact, act, now)),
+      sql.whole(() => {
+        if (!('fault' in fact) || act.does !== 'done') return facts.act(fact, act, now)
+        if (!Version.isName(act.version)) return NO_VERSION
+
+        // A fault has no runs that could prove a repair, so it is over because the agent says so.
+        const words = `Repaired in ${act.version}.`
+        const outcome = facts.act(fact, { does: 'answer', agent: act.agent, words }, now)
+        if ('task' in outcome) logs.choose(fact.fault, 'resolve', now)
+        return outcome
+      }),
 
     /** Notes which repairs are proven by now. The first message of an hour does so as well. */
     settle: (now: number): void => sql.whole(() => repairs.settle(now)),

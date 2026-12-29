@@ -59,6 +59,7 @@ export const faultSeen: FaultSeen = {
     lastLine: now,
   },
   around: null,
+  lookedInto: null,
   code: { folder: null, editor: 'vscode', around: [] },
 }
 

@@ -33,6 +33,7 @@ export const Why = {
   /** As in `Why 188 errors?`, with what the fact said when somebody asked. */
   asks: ({ fact: at, value }: WhyNow, who: News['users'], clock: Clock): Wording => {
     const its = Fact.part(at, Fact.says(at, value, who))
+    if ('fault' in at) return say`Why ${its}?`
     if ('problem' in at) return ofProblem(its, value)[at.name]
 
     const within = Times.within(at, clock.now)

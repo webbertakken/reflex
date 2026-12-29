@@ -1,19 +1,20 @@
 import type { Vocabulary } from '@reflex/messages'
 import { Task, type Act } from '@reflex/tasks'
 import { Events } from './events.ts'
-import type { FactAt, FactOfEvent, FactOfProblem, FactOfUse } from './fact-at.ts'
+import type { FactAt, FactOfEvent, FactOfFault, FactOfProblem, FactOfUse } from './fact-at.ts'
 import { History, type Happening } from './history.ts'
 import { Rates } from './rates.ts'
 import { Repairs, type Done, type Refused } from './repairs.ts'
 import { Repositories } from './repositories.ts'
 import type { ByCause } from './runs.ts'
-import type { Sql } from './sql.ts'
+import { Column, type Sql } from './sql.ts'
 import type { Users } from './users.ts'
-import { Whys, type AboutProblem, type WhyNow } from './whys.ts'
+import { Whys, type AboutFault, type AboutProblem, type WhyNow } from './whys.ts'
 
 /** A fact as it is now, and what somebody asked there last. */
 export type FactNow = (
   | { readonly fact: FactOfProblem; readonly about: AboutProblem }
+  | { readonly fact: FactOfFault; readonly about: AboutFault | null }
   | { readonly fact: FactOfUse | FactOfEvent; readonly about: null }
 ) & {
   /** Who did what happened. Null for every other fact, and once it is on no list any more. */
@@ -75,7 +76,13 @@ export const Facts = {
     const causesOf = (fact: FactOfEvent, now: number): ByCause | null =>
       events.isKnown(fact.event) && isWhole(fact, now) ? events.during(fact)(fact.event) : null
 
+    const ofFault = (number: number): number | null => {
+      const [row] = sql.run(`SELECT came FROM faults WHERE number = ?`, number)
+      return row === undefined ? null : Column.number(row, 'came')
+    }
+
     const valueOf = (fact: FactAt, now: number): number | null => {
+      if ('fault' in fact) return ofFault(fact.fault)
       if ('problem' in fact) return ofProblem(fact, now)
       if (!('event' in fact)) return ofUse(fact, now)
 
@@ -100,6 +107,7 @@ export const Facts = {
           why,
           history: History.ofFact(sql, fact),
         }
+        if ('fault' in fact) return { fact, about: whys.aboutFault(fact.fault), ...said }
         return 'problem' in fact
           ? { fact, about: whys.aboutProblem(fact.problem), ...said }
           : { fact, about: null, ...said }

@@ -8,7 +8,10 @@ type AtFact = { readonly about: FactAt } & ({ readonly does: 'why' | 'undo' } | 
 /** A fault by its number, for problems have numbers of their own. */
 export type AtFault = { readonly fault: number }
 
-type OfFault = { readonly about: AtFault; readonly does: FaultChoice }
+type OfFault = { readonly about: AtFault } & (
+  | { readonly does: FaultChoice | 'investigate' | 'undo' }
+  | Chosen
+)
 
 /** What a person decided: about a problem by its number, at a fact, of a fault, or about a kind of repair. */
 export type Decided =
@@ -22,6 +25,7 @@ const FOLLOWS = {
   repair: 'It is on the queue, for the next agent that is free.',
   'only count': 'It is only counted from now on.',
   why: 'It is on the queue, for the next agent that is free.',
+  investigate: 'It is on the queue, for the next agent that is free.',
   yes: 'The next of its kind go without you, at most 3 a day.',
   no: 'The next of its kind wait for you.',
   undo: 'It waits for you again.',
@@ -66,7 +70,7 @@ export const Choice = {
         ? 'The question is open again.'
         : 'The agent reads your choice at its next sign.'
     }
-    return decided.does === 'undo' && Choice.isAtFact(decided)
+    return decided.does === 'undo' && (Choice.isAtFact(decided) || Choice.isOfFault(decided))
       ? 'Nobody looks for it any more.'
       : FOLLOWS[decided.does]
   },
@@ -76,6 +80,8 @@ export const Choice = {
   later: choice('later', 'Later', null),
 
   why: choice('why', 'Find out why', { does: 'why' }),
+  investigate: choice('investigate', 'Investigate', { does: 'investigate' }),
+  investigateAgain: choice('investigate', 'Investigate again', { does: 'investigate' }),
   whyAgain: choice('why', 'Ask again', { does: 'why' }),
 
   /** Lets a problem that is only counted need a person again. */

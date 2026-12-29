@@ -438,7 +438,13 @@ export const Door = {
         return nothingChanged(outcome)
       }
       note({ level: 'info', what, project: name })
-      const stands = Wording.text(ForAgent.stands(`${name}/${within}`, outcome.task))
+      const stands = Wording.text(
+        ForAgent.stands(
+          `${name}/${within}`,
+          outcome.task,
+          typeof about === 'object' && 'fault' in about,
+        ),
+      )
       return say(ForAgent.isAsking(outcome.task) ? 202 : 200, stands)
     }
 

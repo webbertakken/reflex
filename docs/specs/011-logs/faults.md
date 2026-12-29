@@ -51,7 +51,9 @@ The same thing going wrong may make both.
   **Unignore** ends it sooner, and so does Resolve.
 - **Investigate** puts it on [the queue](../008-tasks/tasks.md), once at a time.
   The agent that takes it reads the page of the fault as a text.
-  When it says that it is over, the fault is resolved; that is said and not proven.
+  When it says in which version it is repaired, the fault is resolved; that is said and not proven.
+  When it finds nothing to repair, it answers why, and the fault stays as it is.
+  The page of the fault then says what came of it, and it can be asked again.
 - A choice that does not go with its state is refused, and changes nothing.
 - A fault of which no line is left is forgotten. When it comes again, it is new.
 

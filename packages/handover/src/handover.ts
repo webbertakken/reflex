@@ -1,3 +1,4 @@
+import type { AboutFault, AboutProblem } from '@reflex/ledger'
 import type { KnownSentence } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
 import { Clock } from './clock.ts'
@@ -203,6 +204,10 @@ export const Handover = {
   },
 
   /** What a problem is called: what its known sentence means, or where an error came that nobody knows yet. */
+  /** What a why is about: a problem by its heading, or a fault by its words. */
+  about: (about: AboutProblem | AboutFault): Wording =>
+    'words' in about ? [{ is: 'version', text: about.words }] : Handover.heading(about),
+
   heading: ({ sentence, file, step }: SaidByErrors): Wording => {
     if (sentence !== null) return say`${sentence.means ?? sentence.words}`
     const where = say`in the step "${step}"`

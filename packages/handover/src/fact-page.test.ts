@@ -32,6 +32,21 @@ describe('a fact at its own address', () => {
     expect(choices({})).toEqual(['Find out why'])
   })
 
+  it('is of a fault by its words, for as long as that is there', () => {
+    const fault = { fault: 4, name: 'lines' } as const
+    const found = factNow(fault, { value: 3 })
+    const page = FactPage.of('harbour', found, clock)
+
+    expect(page).toMatchObject({ address: 'harbour/errors/4' })
+    expect([Wording.text(page.says), Wording.text(page.about)]).toEqual([
+      '3 lines',
+      'no room for <num>',
+    ])
+    expect(page.choices.map((one) => one.says)).toEqual(['Investigate'])
+    const gone = FactPage.of('harbour', { ...found, fact: fault, about: null }, clock)
+    expect(Wording.text(gone.about)).toBe('Its last line was forgotten.')
+  })
+
   it('says of an unknown error in which step it came', () => {
     const { about } = pageOf({ about: { step: 'unpack', file: null, sentence: null } })
 

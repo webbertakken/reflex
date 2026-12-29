@@ -68,7 +68,7 @@ const whyOnQueue = (
     project,
     fact: FactAt.address(why.fact),
     says: Why.asks(why, users, clock),
-    ...(why.about && { about: Handover.heading(why.about) }),
+    ...(why.about && { about: Handover.about(why.about) }),
     ...howItStands(why.task, clock),
   },
 })

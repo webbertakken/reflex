@@ -28,9 +28,10 @@ export type FactPage = {
   readonly done: readonly Done[]
 }
 
-const choicesOf = ({ why }: FactNow, now: number): readonly Choice[] => {
-  if (why === null) return [Choice.why]
-  if (why.task.state === 'answered') return [Choice.whyAgain]
+const choicesOf = ({ fact, why }: FactNow, now: number): readonly Choice[] => {
+  const isOfFault = 'fault' in fact
+  if (why === null) return [isOfFault ? Choice.investigate : Choice.why]
+  if (why.task.state === 'answered') return [isOfFault ? Choice.investigateAgain : Choice.whyAgain]
 
   const back = InHand.toTakeBack(why.task, now)
   return back === null ? [] : [back]
@@ -47,9 +48,10 @@ const doneBy = (by: ByCause): Wording =>
   )
 
 const aboutOf = (now: FactNow, clock: Clock): Wording => {
-  if (now.about !== null) return Handover.heading(now.about)
+  if (now.about !== null) return Handover.about(now.about)
 
   const { fact, value } = now
+  if ('fault' in fact) return say`Its last line was forgotten.`
   const within = Times.within(fact, clock.now)
   if ('event' in fact) {
     const its = `"${fact.event.join(' ')}"`
