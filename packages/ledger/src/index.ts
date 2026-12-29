@@ -20,7 +20,6 @@ export {
   type Stretches,
   type WhichLine,
 } from './logs.ts'
-export type { SourcesTold } from './sources.ts'
 export { FactAt, type FactOfEvent, type FactOfProblem, type FactOfUse } from './fact-at.ts'
 export type { FactNow } from './facts.ts'
 export type { Did, Happening } from './history.ts'

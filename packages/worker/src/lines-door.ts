@@ -1,0 +1,54 @@
+import type { Noted } from '@reflex/strangers'
+import type { Asked, reaching, SentBy } from './asked.ts'
+import { LinesQuestion } from './lines-question.ts'
+import { LogText } from './log-text.ts'
+import { noProject, say, tooLong } from './say.ts'
+
+/** The names of a thousand sources, and more than that. */
+const MOST_OF_SOURCES = 256 * 1024
+
+type Behind = {
+  readonly reach: ReturnType<typeof reaching>
+  readonly keyless: (asked: Asked) => Promise<Response>
+  readonly sentBy: SentBy
+  readonly now: () => number
+  readonly note: (noted: Noted) => void
+}
+
+/** What is asked and told of the log lines of a project, where they are kept: docs/specs/011-logs/logs.md. */
+export const LinesDoor = {
+  of: ({ reach, keyless, sentBy, now, note }: Behind) => {
+    /** What the makers say of what writes the log lines of a project. */
+    const sources = async (name: string, asked: Asked): Promise<Response> => {
+      if (asked.request.method !== 'PUT') {
+        return say(405, 'This takes which sources are lasting.', { allow: 'PUT' })
+      }
+      if (asked.maker === null) return keyless(asked)
+
+      const sent = await sentBy(asked, MOST_OF_SOURCES)
+      if (sent.words === null) return tooLong(MOST_OF_SOURCES, note)
+
+      const outcome = await reach(name, sent)?.tellSources(sent.words)
+      if (!outcome) return noProject()
+      if ('refused' in outcome) {
+        note({ level: 'warn', what: 'what was told of sources was refused', project: name })
+        return say(400, outcome.refused)
+      }
+
+      note({ level: 'info', what: 'the sources of a project were told', project: name })
+      return say(204, '')
+    }
+
+    const logs = async (name: string, asked: Asked): Promise<Response> => {
+      if (asked.maker === null) return keyless(asked)
+      const { searchParams } = asked.url
+      const question = LinesQuestion.read(searchParams)
+      if ('refused' in question) return say(400, question.refused)
+
+      const page = await reach(name, asked)?.logs(LogText.question(question.read, now()))
+      return page ? say(200, LogText.of(page, searchParams)) : noProject()
+    }
+
+    return { logs, sources }
+  },
+} as const

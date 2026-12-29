@@ -15,8 +15,7 @@ import { reachedBy, reaching, type Asked, type SentBy } from './asked.ts'
 import { boundsOf } from './bounds.ts'
 import { Decision } from './decision.ts'
 import { digestOf } from './digest-of.ts'
-import { LinesQuestion } from './lines-question.ts'
-import { LogText } from './log-text.ts'
+import { LinesDoor } from './lines-door.ts'
 import { readMapList } from './map-list.ts'
 import { namesTaken } from './names-taken.ts'
 import { OWN_NAMES } from './own-names.ts'
@@ -54,7 +53,10 @@ export type Taken = { readonly object: string; readonly most: number }
 
 /** All that is behind the door. */
 export type Inside = {
+  /** Whether it listens to its own machine alone, and so asks nobody who they are. */
   readonly atHome: boolean
+  /** Whether it keeps whole log lines, as one at home does whoever it asks. */
+  readonly keepsLines: boolean
   /** What whoever runs this Reflex shows to open an account. It reads nothing of any. */
   readonly key: string | null
   /** How a person gets in, or null where only keys open anything. */
@@ -136,6 +138,7 @@ const cameFrom = (request: Request, url: URL, atHome: boolean): string => {
 export const Door = {
   of: ({
     atHome,
+    keepsLines,
     key,
     signIn,
     accounts,
@@ -185,6 +188,7 @@ export const Door = {
       const words = await sentText(asked.request, most)
       return { ...asked, words, maker: await wayIn.makerOf(asked.request, asked.url) }
     }
+    const { logs, sources } = LinesDoor.of({ reach, keyless, sentBy, now, note })
     const accountDoor = AccountDoor.of({
       accounts,
       pages,
@@ -221,7 +225,7 @@ export const Door = {
       request: Request,
       isKnown: boolean,
     ): Promise<Response> => {
-      const most = atHome ? MOST_WITH_LOGS : MOST
+      const most = keepsLines ? MOST_WITH_LOGS : MOST
       const words = await sentText(request, most)
       if (words === null) return tooLong(most, note)
 
@@ -232,7 +236,9 @@ export const Door = {
         return wait > 0 ? null : accounts.takes(account, its)
       })
       if (wait > 0) return tooOften(wait)
-      const outcome = goesTo && (await project(goesTo.object).take(words, goesTo.most, isKnown))
+      const outcome =
+        goesTo &&
+        (await project(goesTo.object).take(words, keepsLines ? Infinity : goesTo.most, isKnown))
       if (outcome === null) {
         note({ level: 'warn', what: 'a message came for a project that is not here' })
         return noProject()
@@ -435,19 +441,27 @@ export const Door = {
       return say(ForAgent.isAsking(outcome.task) ? 202 : 200, stands)
     }
 
-    const logs = async (name: string, asked: Asked): Promise<Response> => {
-      const { searchParams } = asked.url
-      const question = LinesQuestion.read(searchParams)
-      if ('refused' in question) return say(400, question.refused)
+    type OfProjectByName = (name: string, asked: Asked) => Promise<Response>
+    const onlyRead =
+      (read: OfProjectByName): OfProjectByName =>
+      async (name, asked) =>
+        asked.request.method === 'GET' ? read(name, asked) : nothingHere()
 
-      const page = await reach(name, asked)?.logs(LogText.question(question.read, now()))
-      return page ? say(200, LogText.of(page, searchParams)) : noProject()
-    }
-
-    /** All that is written down of a project: a page of lines at home, and a file elsewhere. */
-    const written = atHome
-      ? { at: 'logs', of: logs }
-      : { at: TakenAlong.at, of: TakenAlong.by({ exports, reach, keyless, now, note }) }
+    /**
+     * What lies within a project under one word. All that is written down of it is a page of lines at
+     * home, and a file elsewhere.
+     */
+    const byWord = new Map<string, OfProjectByName>([
+      ['names', names],
+      ...(keepsLines
+        ? ([
+            ['logs', onlyRead(logs)],
+            ['sources', sources],
+          ] as const)
+        : ([
+            [TakenAlong.at, onlyRead(TakenAlong.by({ exports, reach, keyless, now, note }))],
+          ] as const)),
+    ])
 
     const ofProject = async (its: OfProject, asked: Asked): Promise<Response> => {
       const { method } = asked.request
@@ -459,10 +473,9 @@ export const Door = {
     /** What lies behind the name of a project: its logs, its source maps, its queue, its problems, and trust. */
     const inProject = async (name: string, within: string, asked: Asked): Promise<Response> => {
       const { request } = asked
-      if (within === written.at) {
-        return request.method === 'GET' ? written.of(name, asked) : nothingHere()
-      }
-      if (within === 'names') return names(name, asked)
+      const named = byWord.get(within)
+      if (named !== undefined) return named(name, asked)
+
       const lookAt = pages.happenedAt(within)
       if (lookAt !== null) return request.method === 'GET' ? lookAt(name, asked) : nothingHere()
       const ofMap = MAPS.exec(within)?.groups

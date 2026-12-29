@@ -1,3 +1,4 @@
+import type { SourcesTold } from '@reflex/messages'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
 export type Source = {
@@ -5,12 +6,6 @@ export type Source = {
   readonly name: string
   /** Whether its makers said that it is there to stay, unlike a run of a test. */
   readonly isLasting: boolean
-}
-
-/** What the makers say of what writes their lines: docs/specs/011-logs/logs.md, "Sources". */
-export type SourcesTold = {
-  readonly lasting: readonly string[]
-  readonly folder: string | null
 }
 
 const sourceIn = (row: Row): Source => ({

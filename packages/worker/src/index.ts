@@ -4,6 +4,7 @@ import { Door, type Taken } from './door.ts'
 import type { Env } from './env.ts'
 import { pageFiles } from './files.ts'
 import { FramedBy } from './framed-by.ts'
+import { LinesSetting } from './lines-setting.ts'
 import { Remembered } from './remembered.ts'
 import type { SignIn } from './way-in.ts'
 
@@ -36,6 +37,16 @@ const framedBy = (env: Env): readonly string[] => {
   return origins
 }
 
+/** Whether it is at home, and so keeps whole log lines. What it is told of them and cannot be is written down. */
+const keepsLines = (env: Env): boolean => {
+  const { wrong } = LinesSetting.read(env)
+  if (wrong.length > 0) {
+    const what = 'REFLEX_LINES_DAYS takes 1 to 365, and REFLEX_LINES_GB 1 to 10000'
+    note({ level: 'warn', what, why: wrong.join(' ') })
+  }
+  return env.AT_HOME === 'yes' || env.AT_HOME === 'with keys'
+}
+
 /** How a person gets in. Without an app at GitHub nobody can, and only keys open anything. */
 const signIn = (env: Env): SignIn | null => {
   const { REFLEX_GITHUB_ID: id, REFLEX_GITHUB_SECRET: secret } = env
@@ -56,6 +67,7 @@ export default {
   fetch: (request: Request, env: Env): Promise<Response> => {
     const door = Door.of({
       atHome: env.AT_HOME === 'yes',
+      keepsLines: keepsLines(env),
       key: env.REFLEX_KEY || null,
       signIn: signIn(env),
       accounts: env.ACCOUNTS.getByName('all'),
