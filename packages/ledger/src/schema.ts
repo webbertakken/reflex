@@ -66,7 +66,9 @@ const TABLES = [
     action TEXT NOT NULL,
     type TEXT NOT NULL,
     hour INTEGER NOT NULL, -- of that day, in which it happened again
-    came INTEGER NOT NULL, -- how often it had happened on that day before this hour
+    person INTEGER NOT NULL, -- how often a person had done it on that day before this hour
+    pipeline INTEGER NOT NULL,
+    agent INTEGER NOT NULL,
     PRIMARY KEY (day, category, action, type, hour)
   ) WITHOUT ROWID`,
 

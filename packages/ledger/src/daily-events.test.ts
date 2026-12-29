@@ -14,20 +14,17 @@ const day = ['ticket', 'buy', 'day']
 const back = ['ticket', 'give back']
 
 /** A project that began long ago, and what it was told at each of these moments. */
-const told = (
-  moments: Readonly<Record<string, readonly unknown[]>>,
-  more: Readonly<Record<string, unknown>> = {},
-) => {
+const told = (moments: Readonly<Record<string, readonly unknown[]>>, whose?: string) => {
   const sql = memory()
   const ledger = Ledger.open(sql, { atHome: false })
   ledger.publish(vocabulary, at('2026-01-01T00:00'))
-  const tell = (moment: string, events: readonly unknown[]) => {
-    const message = { place: 'server', version: '1.0.0', by: 'person', events, ...more }
+  const tell = (moment: string, events: readonly unknown[], by = 'person') => {
+    const message = { place: 'server', version: '1.0.0', by, events }
     expect(ledger.kept()?.take(JSON.stringify(message), at(moment))).toMatchObject({
       counted: true,
     })
   }
-  for (const [moment, events] of Object.entries(moments)) tell(moment, events)
+  for (const [moment, events] of Object.entries(moments)) tell(moment, events, whose)
   return {
     tell,
     daily: (moment: string) => ledger.kept()?.daily(at(moment)) ?? [],
@@ -41,6 +38,12 @@ const until = (...last: readonly number[]) => [
   ...last,
 ]
 
+/** What was done yesterday alone, and how much of that until this hour. */
+const yesterday = (untilHour: number, whole: number) => ({
+  days: until(whole, 0),
+  untilHour: { 0: 0, 1: untilHour, 7: 0, 30: 0 },
+})
+
 // docs/specs/003-system-architecture/architecture.md, "What is kept"
 describe('what each day brought', () => {
   it('is told of each event of the last 60 days, in the order of the vocabulary', () => {
@@ -52,10 +55,12 @@ describe('what each day brought', () => {
     })
 
     expect(daily('2026-12-29T10:00')).toMatchObject([
-      { event: day, days: until(41, 1, 0) },
-      { event: back, days: until(1, 0, 0, 0) },
+      { event: day, by: { person: { days: until(41, 1, 0) } } },
+      { event: back, by: { person: { days: until(1, 0, 0, 0) } } },
     ])
-    expect(daily('2026-12-28T23:59')[1]).toMatchObject({ days: [1, ...until(1, 0, 0).slice(1)] })
+    expect(daily('2026-12-28T23:59')[1]).toMatchObject({
+      by: { person: { days: [1, ...until(1, 0, 0).slice(1)] } },
+    })
     expect(daily('2027-03-30T10:00')).toEqual([])
   })
 
@@ -71,7 +76,7 @@ describe('what each day brought', () => {
         ]),
       ),
     )
-    const untilHour = (moment: string) => daily(moment)[0]?.untilHour
+    const untilHour = (moment: string) => daily(moment)[0]?.by.person.untilHour
 
     expect(untilHour('2026-12-29T08:59')).toEqual({ 0: 0, 1: 0, 7: 0, 30: 0 })
     expect(untilHour('2026-12-29T12:59')).toEqual({ 0: 2, 1: 2, 7: 2, 30: 2 })
@@ -80,8 +85,22 @@ describe('what each day brought', () => {
     expect(untilHour('2026-12-30T13:00')).toEqual({ 0: 0, 1: 4, 7: 0, 30: 0 })
   })
 
+  it('tells persons, pipelines and agents apart', () => {
+    const { tell, daily } = told({ '2026-12-28T08:10': [day] })
+    tell('2026-12-28T09:10', [{ event: day, times: 20 }], 'pipeline')
+    tell('2026-12-28T10:10', [{ event: day, times: 300 }], 'agent')
+    tell('2026-12-28T11:10', [day])
+
+    expect(daily('2026-12-29T11:59')).toEqual([
+      {
+        event: day,
+        by: { person: yesterday(1, 2), pipeline: yesterday(20, 20), agent: yesterday(300, 300) },
+      },
+    ])
+  })
+
   it('has nothing that a test did', () => {
-    const { daily, earlier } = told({ '2026-12-29T08:10': [day] }, { by: 'test' })
+    const { daily, earlier } = told({ '2026-12-29T08:10': [day] }, 'test')
 
     expect(daily('2026-12-29T10:00')).toEqual([])
     expect(earlier()).toBe(0)
