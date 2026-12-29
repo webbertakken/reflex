@@ -658,6 +658,7 @@ __metadata:
   resolution: "@reflex/ledger@workspace:packages/ledger"
   dependencies:
     "@reflex/counting": "workspace:*"
+    "@reflex/lines": "workspace:*"
     "@reflex/messages": "workspace:*"
     "@reflex/problems": "workspace:*"
     "@reflex/spots": "workspace:*"
@@ -666,7 +667,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@reflex/lines@workspace:packages/lines":
+"@reflex/lines@workspace:*, @reflex/lines@workspace:packages/lines":
   version: 0.0.0-use.local
   resolution: "@reflex/lines@workspace:packages/lines"
   languageName: unknown
@@ -750,6 +751,7 @@ __metadata:
     "@reflex/counting": "workspace:*"
     "@reflex/handover": "workspace:*"
     "@reflex/ledger": "workspace:*"
+    "@reflex/lines": "workspace:*"
     "@reflex/messages": "workspace:*"
     "@reflex/page": "workspace:*"
     "@reflex/problems": "workspace:*"

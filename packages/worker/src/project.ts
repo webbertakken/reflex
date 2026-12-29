@@ -91,7 +91,7 @@ export class Project extends DurableObject<Env> {
   }
 
   logs(asked: LogQuestion) {
-    return this.#ledger.kept()?.logs(asked) ?? null
+    return this.#ledger.kept()?.logs.find(asked) ?? null
   }
 
   /** Does what a person decided. */

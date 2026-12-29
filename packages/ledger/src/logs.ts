@@ -1,194 +1,387 @@
+import { ReadLine, type Level } from '@reflex/lines'
 import type { LogLine } from '@reflex/messages'
-import { Column, type Row, type Sql, type Value } from './sql.ts'
+import { Faults, type Fault, type FaultsAsked } from './faults.ts'
+import { LineCounts, type ByLevel, type CountsAsked } from './line-counts.ts'
+import {
+  EVERY_LINE,
+  LineDays,
+  type FieldAsked,
+  type LineKept,
+  type LinesAsked,
+  type LineToKeep,
+} from './line-days.ts'
+import { NotKept } from './not-kept.ts'
+import { Sources, type Source } from './sources.ts'
+import type { Sql } from './sql.ts'
 
-const SECOND = 1000
-const DAY = 86_400 * SECOND
+const DAY = 86_400_000
 
-/** How many lines of one second can be told apart. */
-const IN_A_SECOND = 1_000_000
+/** How many points show the course of a fault. */
+export const COURSE = 24
 
-type Level = LogLine['level']
+/** From how many of its latest lines the parts of a fault are told. */
+const LATEST = 1000
 
-/** Each graver than the one before. */
-const LEVELS = ['debug', 'info', 'warn', 'error'] as const satisfies readonly Level[]
+/** What a reader chose, by names: docs/specs/004-interface-design/pages.md, "The page of errors". */
+export type Chosen = {
+  readonly levels: readonly Level[]
+  readonly from: readonly string[]
+  readonly notFrom: readonly string[]
+}
 
-const atLeast = (level: Level): string =>
-  `level IN ('${LEVELS.slice(LEVELS.indexOf(level)).join("', '")}')`
-
-/** Few lines are, so they have an index of their own. */
-const IS_GRAVE = atLeast('warn')
-
-/** Which lines to show. What is null does not matter. */
-export type LogQuestion = {
-  /** Written at this moment or later. */
+/** Which lines to show. What is null or empty does not matter. */
+export type LogQuestion = Chosen & {
   readonly since: number | null
-  /** Written before this moment. */
   readonly until: number | null
-  /** At least as grave as this. */
-  readonly level: Level
-  /** What wrote them. */
-  readonly from: string | null
-  /** What stands in them, whatever its capitals. */
   readonly words: string | null
+  readonly fields: readonly FieldAsked[]
   /** The end of the page before this one, as that page told it. */
   readonly olderThan: number | null
+  /** The start of the page after this one. It gives the oldest of these. */
+  readonly newerThan: number | null
   readonly most: number
 }
 
+export type LogLineShown = {
+  readonly number: number
+  readonly at: number
+  readonly level: Level
+  readonly from: string
+  readonly fault: number | null
+  readonly part: string | null
+  readonly fields: Readonly<Record<string, unknown>>
+  /** Where its fields begin in its first row, or null without any. */
+  readonly fieldsAt: number | null
+  readonly line: string
+}
+
+export type LinesNotKept = { readonly day: number; readonly from: string; readonly lines: number }
+
 export type LogPage = {
   /** In the order in which they were written. */
-  readonly lines: readonly LogLine[]
+  readonly lines: readonly LogLineShown[]
   /** What to ask for the page before this one, or null when this is the first. */
   readonly olderThan: number | null
 }
 
-/**
- * A line is numbered by its second, and by its place in it. So the numbers stand in the order of
- * time, and any stretch of time is a stretch of numbers.
- */
-const firstNumberOf = (at: number): number => Math.floor(at / SECOND) * IN_A_SECOND
+/** A time that is cut into as many stretches as a strip has columns. */
+export type Stretches = { readonly since: number; readonly stretch: number; readonly many: number }
 
-const dayOf = (number: number): number => Math.floor(number / ((DAY / SECOND) * IN_A_SECOND))
+export type SourceCounted = {
+  readonly name: string
+  readonly isLasting: boolean
+  readonly came: number
+}
 
-const lineIn = (row: Row): LogLine => ({
-  at: Column.number(row, 'at'),
-  level: Column.oneOf(row, 'level', LEVELS),
-  from: Column.text(row, 'source'),
-  line: Column.text(row, 'line'),
-})
+export type LinesCounted = {
+  readonly strip: readonly ByLevel[]
+  readonly levels: ByLevel
+  /** The lasting ones first, and then the busiest. */
+  readonly sources: readonly SourceCounted[]
+  readonly notKept: readonly LinesNotKept[]
+  /** How many faults are open that came in this time. */
+  readonly open: number
+  readonly lastLine: number | null
+}
 
-/** Every day has tables of its own, so that a day is forgotten whole: with its index, in one go. */
-const tablesOf = (day: number): readonly string[] => [
-  `CREATE TABLE lines_${day} (
-    number INTEGER PRIMARY KEY,
-    at INTEGER NOT NULL,
-    level TEXT NOT NULL,
-    source TEXT NOT NULL,
-    line TEXT NOT NULL
-  )`,
-  `CREATE INDEX sources_${day} ON lines_${day} (source)`,
-  `CREATE INDEX grave_${day} ON lines_${day} (number) WHERE ${IS_GRAVE}`,
-  `CREATE VIRTUAL TABLE words_${day} USING fts5(
-    line, content = 'lines_${day}', content_rowid = 'number', tokenize = 'trigram', detail = none
-  )`,
-  `CREATE TRIGGER index_${day} AFTER INSERT ON lines_${day} BEGIN
-    INSERT INTO words_${day} (rowid, line) VALUES (new.number, new.line);
-  END`,
-]
+export type FaultShown = Fault & {
+  /** How many lines of it came in the time that was asked for. */
+  readonly times: number
+  readonly course: readonly number[]
+  /** The most first. */
+  readonly sources: readonly { readonly name: string; readonly came: number }[]
+  readonly levels: ByLevel
+}
+
+export type FaultPage = { readonly faults: readonly FaultShown[]; readonly many: number }
+
+/** Which line of a fault to show. */
+export type WhichLine =
+  | { readonly is: 'latest' | 'first' }
+  | { readonly is: 'before' | 'after' | 'this'; readonly number: number }
+
+export type FaultWhole = {
+  readonly fault: FaultShown
+  readonly line: LogLineShown | null
+  /** Which of its lines that is, from 1 on, and how many are kept. */
+  readonly nth: number
+  readonly kept: number
+  readonly parts: readonly { readonly name: string | null; readonly came: number }[]
+  /** Of how many of its lines the parts are. */
+  readonly partsOf: number
+}
+
+export type LinesAround = { readonly lines: readonly LogLineShown[]; readonly number: number }
+
+export type { ByLevel, Fault, FieldAsked, Source }
+
+const NO_SOURCE = -1
+
+const end = ({ since, stretch, many }: Stretches): number => since + stretch * many
 
 /** Whole log lines, which only a Reflex at home keeps: docs/adr/0011-whole-logs-stay-at-home.md. */
 export const Logs = {
-  in: (sql: Sql) => {
-    /** The days that have lines, the newest first. */
-    const days = (): number[] =>
-      sql
-        .run(
-          `SELECT CAST(substr(name, 7) AS INTEGER) AS day FROM sqlite_master
-          WHERE type = 'table' AND name GLOB 'lines_[0-9]*' ORDER BY day DESC`,
-        )
-        .map((row) => Column.number(row, 'day'))
+  in: (sql: Sql, keptFor: number) => {
+    const [days, counts, faults] = [LineDays.in(sql), LineCounts.in(sql), Faults.in(sql)]
+    const [sources, notKept] = [Sources.in(sql), NotKept.in(sql)]
 
-    const addTo = (day: number, lines: readonly LogLine[]): void => {
-      if (!days().includes(day)) for (const table of tablesOf(day)) sql.run(table)
+    const showing = (): ((line: LineKept) => LogLineShown) => {
+      const names = new Map(sources.all().map(({ number, name }) => [number, name]))
+      return ({ number, at, level, source, fault, part, fieldsAt, fieldsEnd, line }) => ({
+        number,
+        at,
+        level,
+        from: String(names.get(source)),
+        fault: fault === 0 ? null : fault,
+        part,
+        fields: ReadLine.fields(line, fieldsAt, fieldsEnd),
+        fieldsAt,
+        line,
+      })
+    }
 
-      sql.run(
-        `INSERT INTO lines_${day} (number, at, level, source, line)
-        SELECT first + row_number() OVER (PARTITION BY first ORDER BY key) - 1
-          + coalesce((SELECT max(number) + 1 - first FROM lines_${day}
-              WHERE number >= first AND number < first + ${IN_A_SECOND}), 0),
-          at, level, source, line
-        FROM (SELECT key, value ->> 0 AS first, value ->> 1 AS at, value ->> 2 AS level,
-          value ->> 3 AS source, value ->> 4 AS line FROM json_each(?))`,
-        JSON.stringify(
-          lines.map(({ at, level, from, line }) => [firstNumberOf(at), at, level, from, line]),
-        ),
+    /** What nothing writes is a source without a line, or everything would be found in its place. */
+    const numbersOf = (names: readonly string[]): readonly number[] => {
+      const all = new Map(sources.all().map(({ name, number }) => [name, number]))
+      return names.map((name) => all.get(name) ?? NO_SOURCE)
+    }
+
+    const countsOf = (chosen: Chosen, time: Stretches): CountsAsked => ({
+      since: time.since,
+      until: end(time),
+      levels: chosen.levels,
+      sources: numbersOf(chosen.from),
+      notSources: numbersOf(chosen.notFrom),
+    })
+
+    const linesOf = ({ since, until, words, fields, ...chosen }: LogQuestion): LinesAsked => ({
+      since,
+      until,
+      words,
+      fields,
+      levels: chosen.levels,
+      sources: numbersOf(chosen.from),
+      notSources: numbersOf(chosen.notFrom),
+    })
+
+    /** Puts together what the counts tell of these faults. */
+    const withCourse = (
+      some: readonly number[],
+      asked: CountsAsked,
+      { since, stretch, many }: Stretches,
+    ): (<One extends Fault>(fault: One) => Omit<FaultShown, 'times'> & One) => {
+      const names = new Map(sources.all().map(({ number, name }) => [number, name]))
+      const inOne = (stretch * many) / COURSE
+      const all = Map.groupBy(
+        counts.ofFaults(some, { ...asked, since }, inOne),
+        ({ fault }) => fault,
+      )
+      return (fault) => {
+        const its = all.get(fault.number) ?? []
+        const sum = (which: (one: (typeof its)[number]) => boolean): number =>
+          its.filter(which).reduce((sumOf, { came }) => sumOf + came, 0)
+        return {
+          ...fault,
+          course: Array.from({ length: COURSE }, (_, nth) => sum((one) => one.nth === nth)),
+          sources: [...new Set(its.map(({ source }) => source))]
+            .map((source) => ({
+              name: String(names.get(source)),
+              came: sum((one) => one.source === source),
+            }))
+            .toSorted((one, other) => other.came - one.came),
+          levels: {
+            debug: 0,
+            info: 0,
+            warn: sum(({ level }) => level === 'warn'),
+            error: sum(({ level }) => level === 'error'),
+          },
+        }
+      }
+    }
+
+    const lineOf = (fault: number, which: WhichLine): LineKept | null => {
+      if (which.is === 'this') return days.one(which.number)
+      if (which.is === 'before') return days.ofFault(fault, { before: which.number })
+      if (which.is === 'after') return days.ofFault(fault, { after: which.number })
+      return days.ofFault(
+        fault,
+        which.is === 'first' ? { after: -1 } : { before: Number.MAX_SAFE_INTEGER },
       )
     }
-    /** The newest of a day's lines that are asked for, before a number. */
-    const newestOf = (
-      day: number,
-      asked: LogQuestion,
-      before: number,
-      most: number,
-    ): readonly Row[] => {
-      const { since, until, level, from, words } = asked
-      const [lines, number] =
-        words === null
-          ? [`lines_${day} AS l`, 'l.number']
-          : [`words_${day} AS w JOIN lines_${day} AS l ON l.number = w.rowid`, 'w.rowid']
-      const conditions: readonly (readonly [string, ...Value[]])[] = [
-        [`${number} < ?`, before],
-        ...(since === null
-          ? []
-          : [[`${number} >= ? AND at >= ?`, firstNumberOf(since), since] as const]),
-        ...(until === null ? [] : [['at < ?', until] as const]),
-        // An index is used only for what is asked in its own words.
-        ...(level === 'error' ? [[IS_GRAVE] as const] : []),
-        [atLeast(level)],
-        ...(from === null ? [] : [['source = ?', from] as const]),
-        // The index takes _ and % for any letter, so each line it finds is looked at once more.
-        ...(words === null
-          ? []
-          : [
-              [
-                'w.line LIKE ? AND instr(lower(l.line), lower(?)) > 0',
-                `%${words}%`,
-                words,
-              ] as const,
-            ]),
-      ]
 
-      return sql.run(
-        `SELECT l.* FROM ${lines} WHERE ${conditions.map(([condition]) => condition).join(' AND ')}
-        ORDER BY ${number} DESC LIMIT ?`,
-        ...conditions.flatMap(([, ...values]) => values),
-        most,
-      )
+    /** Forgets every day that began at this moment or before it, and all that is known of it alone. */
+    const forget = (until: number): void => {
+      const gone = days.days().filter((day) => day * DAY <= until)
+      if (gone.length === 0) return
+
+      for (const day of gone) days.drop(day)
+      const from = (Math.max(...gone) + 1) * DAY
+      counts.forget(from)
+      faults.forget(from)
+      notKept.forget(from / DAY)
+      sources.forget(from)
     }
 
     return {
-      add: (lines: readonly LogLine[]): void => {
-        for (const [day, ofDay] of Map.groupBy(lines, ({ at }) => dayOf(firstNumberOf(at)))) {
-          addTo(day, ofDay)
-        }
+      sources,
+      choose: faults.choose,
+
+      /** Takes lines as they were sent. None is later than now, and one that is too old is left out. */
+      add: (sent: readonly LogLine[], now: number): void => {
+        const young = sent.filter(({ at }) => LineDays.dayOf(at) * DAY > now - keptFor)
+        if (young.length === 0) return
+
+        const numbers = sources.numbersOf(
+          young.map(({ from }) => from),
+          now,
+        )
+        const folder = sources.folder()
+        const read = young.map((line) => ({
+          ...ReadLine.of(line, folder),
+          at: Math.min(line.at, now),
+          level: line.level,
+          source: Number(numbers.get(line.from)),
+        }))
+        const grave = read.flatMap(({ at, level, fault }) =>
+          fault === null ? [] : [{ at, level, fault }],
+        )
+        const faultNumbers = grave.length === 0 ? new Map<number, number>() : faults.add(grave)
+        const lines: readonly LineToKeep[] = read.map((line) => ({
+          ...line,
+          faultNumber: line.fault === null ? 0 : Number(faultNumbers.get(line.fault.key)),
+        }))
+        counts.add(lines)
+        days.add(notKept.leaveOut(lines))
       },
 
       /** One page of the lines that are asked for: the newest that there are. */
       find: (asked: LogQuestion): LogPage => {
-        const { until, olderThan, most } = asked
-        const end = until === null ? Number.MAX_SAFE_INTEGER : firstNumberOf(until) + IN_A_SECOND
-        const before = Math.min(end, olderThan ?? end)
-
-        const found = days().reduce<readonly Row[]>(
-          (rows, day) =>
-            rows.length > most
-              ? rows
-              : [...rows, ...newestOf(day, asked, before, most + 1 - rows.length)],
-          [],
-        )
+        const { olderThan, newerThan, most } = asked
+        const isAfter = newerThan !== null
+        const side = isAfter
+          ? { after: newerThan }
+          : { before: olderThan ?? Number.MAX_SAFE_INTEGER }
+        const found = days.nearest(linesOf(asked), side, most + 1)
         const page = found.slice(0, most)
         const oldest = page.at(-1)
+        const inOrder = isAfter ? page : page.toReversed()
         return {
-          lines: page
-            .toReversed()
-            .map(lineIn)
-            .toSorted((one, other) => one.at - other.at),
-          olderThan:
-            found.length > most && oldest !== undefined ? Column.number(oldest, 'number') : null,
+          lines: inOrder.map(showing()).toSorted((one, other) => one.at - other.at),
+          olderThan: oldest !== undefined && !isAfter && found.length > most ? oldest.number : null,
         }
       },
 
-      /** Forgets every day that began at this moment or before it. */
-      forget: (until: number): void => {
-        for (const day of days().filter((one) => one * DAY <= until)) {
-          sql.run(`DROP TABLE words_${day}`)
-          sql.run(`DROP TABLE lines_${day}`)
+      /** One line, or null when it is not there. */
+      one: (number: number): LogLineShown | null => {
+        const line = days.one(number)
+        return line && showing()(line)
+      },
+
+      /** The lines before and after one, of the same source or of all of them. */
+      around: (
+        number: number,
+        {
+          isWide,
+          before,
+          after,
+        }: { readonly isWide: boolean; readonly before: number; readonly after: number },
+      ): LinesAround | null => {
+        const line = days.one(number)
+        if (line === null) return null
+
+        const asked = { ...EVERY_LINE, sources: isWide ? [] : [line.source] }
+        const lines = [
+          ...days.nearest(asked, { before: number }, before).toReversed(),
+          line,
+          ...days.nearest(asked, { after: number }, after),
+        ]
+        return { lines: lines.map(showing()), number }
+      },
+
+      /** All that stands around the list, without reading a line. */
+      counted: (chosen: Chosen, time: Stretches, now: number): LinesCounted => {
+        const asked = countsOf(chosen, time)
+        const bySource = counts.bySource({ ...asked, sources: [], notSources: [] })
+        const all = sources.all()
+        const names = new Map(all.map(({ number, name }) => [number, name]))
+        return {
+          strip: counts.strip(asked, time.stretch, time.many),
+          levels: counts.byLevel({ ...asked, levels: [] }),
+          sources: all
+            .flatMap(({ number, name, isLasting }) => {
+              const came = bySource.get(number) ?? 0
+              return came === 0 ? [] : [{ name, isLasting, came }]
+            })
+            .toSorted(
+              (one, other) =>
+                Number(other.isLasting) - Number(one.isLasting) || other.came - one.came,
+            ),
+          notKept: notKept
+            .since(LineDays.dayOf(time.since), LineDays.dayOf(end(time)))
+            .map(({ day, source, lines }) => ({
+              day: day * DAY,
+              from: String(names.get(source)),
+              lines,
+            })),
+          open: faults.open(time.since, now),
+          lastLine: sources.last(),
         }
+      },
+
+      faults: (chosen: Chosen, time: Stretches, asked: FaultsAsked, now: number): FaultPage => {
+        const which = countsOf(chosen, time)
+        const { faults: some, many } = faults.among(counts.byFault(which), asked, now)
+        const shown = withCourse(
+          some.map(({ number }) => number),
+          which,
+          time,
+        )
+        return { faults: some.map(shown), many }
+      },
+
+      fault: (
+        number: number,
+        time: Stretches,
+        which: WhichLine,
+        now: number,
+      ): FaultWhole | null => {
+        const fault = faults.find(number, now)
+        if (fault === null) return null
+
+        const asked = countsOf({ levels: [], from: [], notFrom: [] }, time)
+        const shown = withCourse([number], asked, time)(fault)
+        const line = lineOf(number, which)
+        const its = line?.fault === number ? line : null
+        const latest = days.latestOfFault(
+          number,
+          { ...EVERY_LINE, since: asked.since, until: asked.until },
+          LATEST,
+        )
+        return {
+          fault: { ...shown, times: shown.levels.warn + shown.levels.error },
+          line: its && showing()(its),
+          nth: its === null ? 0 : days.countOfFault(number, its.number),
+          kept: days.countOfFault(number),
+          parts: [...Map.groupBy(latest, ({ part }) => part)]
+            .map(([name, lines]) => ({ name, came: lines.length }))
+            .toSorted((one, other) => other.came - one.came),
+          partsOf: latest.length,
+        }
+      },
+
+      forget,
+
+      /** Forgets the oldest day for want of room, and gives when it began, or null when only one is left. */
+      giveUpOldest: (): number | null => {
+        const oldest = days.days().at(-1)
+        if (oldest === undefined || days.days().length === 1) return null
+        forget(oldest * DAY)
+        return oldest * DAY
       },
 
       /** When the oldest day began that is still kept, or null without any. */
       oldest: (): number | null => {
-        const day = days().at(-1)
+        const day = days.days().at(-1)
         return day === undefined ? null : day * DAY
       },
     }

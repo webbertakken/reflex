@@ -10,12 +10,6 @@ const MOST_SPOTS = 10
 const MOST_EARLIER = 4
 const MOST_OF_A_SERVER = 10_000
 const MOST_LINES = 1000
-const LONGEST_LINE = 16_000
-
-const MINUTE = 60_000
-
-/** A day of lines is forgotten whole, so that none is ever kept for longer than 30. */
-const OLDEST_LINE = 29 * 24 * 60 * MINUTE
 
 /** A visit tells one word for a day, a week and a month, and two more for a month. */
 const MOST_WORDS_OF_A_VISIT = 5
@@ -59,6 +53,8 @@ export type LogLine = {
   readonly line: string
 }
 
+export type Batch = { readonly of: string; readonly number: number }
+
 /** What a project tells Reflex in one go: docs/specs/009-sending/messages.md. */
 export type Message = {
   readonly version: string
@@ -68,6 +64,8 @@ export type Message = {
   readonly events: readonly (ProjectEvent | TimedEvent)[]
   readonly errors: readonly ToldError[]
   readonly logs: readonly LogLine[]
+  /** Which of its sender's messages with lines it is, so that none is counted twice. */
+  readonly batch?: Batch
 } & (
   | { readonly place: 'machine'; readonly repository?: ToldRepository }
   | { readonly place: 'browser'; readonly visitor?: ToldVisit }
@@ -98,10 +96,12 @@ const logLine = fields({
   at: wholeNumber(0, Number.MAX_SAFE_INTEGER, 'has to be a moment in milliseconds'),
   level: v.picklist(['error', 'warn', 'info', 'debug'], 'has to be error, warn, info or debug'),
   from: shortText,
-  line: v.pipe(
-    v.string('has to be at most 16,000 characters'),
-    v.maxLength(LONGEST_LINE, 'has to be at most 16,000 characters'),
-  ),
+  line: v.string('has to be text'),
+})
+
+const batch = fields({
+  of: shortText,
+  number: wholeNumber(1, Number.MAX_SAFE_INTEGER, 'has to be a whole number of 1 or more'),
 })
 
 /** A field of another place, which counts its users in another way. */
@@ -185,6 +185,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
     events: v.optional(listOf(event, MOST), []),
     errors: v.optional(listOf(errorIn(vocabulary, ofMachine), MOST), []),
     logs: v.optional(atHome ? listOf(logLine, MOST_LINES) : noLines, []),
+    batch: v.exactOptional(atHome ? batch : v.never('has to go to a Reflex at home')),
   }
   const repository = fields({
     number: sharedNumber,
@@ -230,21 +231,15 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
 
 /** What a message tells of another time than it may, for that takes the clock of Reflex. */
 const wrongMoment = (message: Message, now: Date): string | null => {
-  const { place, logs } = message
+  const { place } = message
   const daysAgo = place === 'browser' && message.visitor ? Day.of(now) - message.visitor.day : 0
-  if (daysAgo < 0 || daysAgo > 1) return `visitor.day ${A_DAY}`
-
-  const line = logs.findIndex(({ at }) => {
-    const ago = now.getTime() - at
-    return ago > OLDEST_LINE || ago < -MINUTE
-  })
-  return line === -1 ? null : `logs.${line}.at has to be of the last 29 days`
+  return daysAgo < 0 || daysAgo > 1 ? `visitor.day ${A_DAY}` : null
 }
 
 /** The fields of a message, which are all that a refusal names: any other name is a stranger's. */
 const OURS: ReadonlySet<unknown> = new Set(
   `place version by runs events errors event times step words on page at earlier repository number way folders
-  visitor day tells logs at level from line`.split(/\s+/),
+  visitor day tells logs at level from line batch of`.split(/\s+/),
 )
 
 export const Message = {

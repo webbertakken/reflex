@@ -1,10 +1,11 @@
+import { linesWithoutFaults } from './lines-without-faults.ts'
 import type { Sql } from './sql.ts'
 
 /**
  * How the tables of an older ledger become those of `schema.ts`: the first is what makes number 2 of
  * number 1. None of them changes again once it is on `main`, for some ledgers have had it already.
  */
-export const CHANGES: readonly (readonly string[])[] = [
+export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = [
   [
     // Nobody wrote down when a person chose to have a problem only counted.
     `ALTER TABLE problems RENAME COLUMN only_counted TO was_only_counted`,
@@ -173,6 +174,57 @@ export const CHANGES: readonly (readonly string[])[] = [
     `DROP TABLE older_earlier`,
   ],
   [`CREATE TABLE names (only INTEGER PRIMARY KEY CHECK (only = 1), names TEXT NOT NULL)`],
+  [
+    `CREATE TABLE sources (
+      number INTEGER PRIMARY KEY,
+      name TEXT NOT NULL UNIQUE,
+      lasting INTEGER NOT NULL,
+      last INTEGER NOT NULL
+    )`,
+    `CREATE TABLE code_folder (only INTEGER PRIMARY KEY CHECK (only = 1), folder TEXT)`,
+    `CREATE TABLE line_minutes (
+      at INTEGER NOT NULL,
+      source INTEGER NOT NULL,
+      level INTEGER NOT NULL,
+      fault INTEGER NOT NULL,
+      came INTEGER NOT NULL,
+      PRIMARY KEY (at, source, level, fault)
+    ) WITHOUT ROWID`,
+    `CREATE INDEX line_minutes_by_fault ON line_minutes (fault, at) WHERE fault > 0`,
+    `CREATE TABLE line_hours (
+      at INTEGER NOT NULL,
+      source INTEGER NOT NULL,
+      level INTEGER NOT NULL,
+      fault INTEGER NOT NULL,
+      came INTEGER NOT NULL,
+      PRIMARY KEY (at, source, level, fault)
+    ) WITHOUT ROWID`,
+    `CREATE INDEX line_hours_by_fault ON line_hours (fault, at) WHERE fault > 0`,
+    `CREATE TABLE faults (
+      number INTEGER PRIMARY KEY AUTOINCREMENT,
+      key INTEGER NOT NULL UNIQUE,
+      words TEXT NOT NULL,
+      arose TEXT NOT NULL,
+      row TEXT NOT NULL,
+      level INTEGER NOT NULL,
+      first INTEGER NOT NULL,
+      last INTEGER NOT NULL,
+      came INTEGER NOT NULL,
+      resolved INTEGER,
+      back INTEGER,
+      ignored_until INTEGER,
+      ignored_came INTEGER
+    )`,
+    `CREATE TABLE not_kept (
+      day INTEGER NOT NULL,
+      source INTEGER NOT NULL,
+      kept INTEGER NOT NULL,
+      lines INTEGER NOT NULL,
+      PRIMARY KEY (day, source)
+    ) WITHOUT ROWID`,
+    `CREATE TABLE batches (sender TEXT PRIMARY KEY, number INTEGER NOT NULL) WITHOUT ROWID`,
+    linesWithoutFaults,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

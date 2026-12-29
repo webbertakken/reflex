@@ -1,61 +1,41 @@
+import type { LogLineShown } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
+import { LinesQuestion } from './lines-question.ts'
 import { LogText } from './log-text.ts'
 
-const asked = (query: string) => LogText.question(new URLSearchParams(query))
+const now = Date.parse('2026-12-26T10:00Z')
 
-// logs.md, "What can be asked"
-describe('a question about logs', () => {
-  it('asks for the last hundred lines when it says nothing else', () => {
-    expect(asked('')).toEqual({
-      read: {
-        since: null,
-        until: null,
-        level: 'debug',
-        from: null,
-        words: null,
-        olderThan: null,
-        most: 100,
-      },
-    })
-  })
+const since = (query: string) => {
+  const reading = LinesQuestion.read(new URLSearchParams(query))
+  return 'read' in reading && LogText.question(reading.read, now).since
+}
 
-  it('can ask for all of it together', () => {
-    const query =
-      'since=2026-12-26T10:00Z&until=2026-12-26&level=warn&from=api&words=refused&olderThan=7&most=5'
-
-    expect(asked(query)).toEqual({
-      read: {
-        since: Date.parse('2026-12-26T10:00Z'),
-        until: Date.parse('2026-12-26'),
-        level: 'warn',
-        from: 'api',
-        words: 'refused',
-        olderThan: 7,
-        most: 5,
-      },
-    })
-  })
-
-  it.each([
-    ['since=yesterday', 'since has to be a moment, such as 2026-12-26T10:00Z'],
-    ['until=', 'until has to be a moment, such as 2026-12-26T10:00Z'],
-    ['level=loud', 'level has to be debug, info, warn or error'],
-    ['words=ab', 'words has to be 3 characters or more'],
-    ['most=0', 'most has to be a whole number from 1 to 1,000'],
-    ['most=1001', 'most has to be a whole number from 1 to 1,000'],
-    ['most=many', 'most has to be a whole number from 1 to 1,000'],
-    ['olderThan=x', 'olderThan has to be the number that a page gave'],
-    ['colour=red', 'it has an unknown field: colour'],
-  ])('is refused for %s', (query, refused) => {
-    expect(asked(query)).toEqual({ refused })
+describe('the time of a question', () => {
+  it('is all that is kept, or what somebody names', () => {
+    expect(since('')).toBeNull()
+    expect(since('within=1h')).toBe(now - 3_600_000)
+    expect(since('within=1h&since=2026-12-26')).toBe(Date.parse('2026-12-26'))
   })
 })
 
 describe('the answer', () => {
-  const lines = [
-    { at: Date.parse('2026-12-26T10:00:00.123Z'), level: 'error', from: 'api', line: 'refused' },
-    { at: Date.parse('2026-12-26T10:00:01Z'), level: 'info', from: 'web', line: 'two\nlines' },
-  ] as const
+  const rest = { number: 1, fault: null, part: null, fields: {}, fieldsAt: null }
+  const lines: readonly LogLineShown[] = [
+    {
+      ...rest,
+      at: Date.parse('2026-12-26T10:00:00.123Z'),
+      level: 'error',
+      from: 'api',
+      line: 'refused',
+    },
+    {
+      ...rest,
+      at: Date.parse('2026-12-26T10:00:01Z'),
+      level: 'info',
+      from: 'web',
+      line: 'two\nlines',
+    },
+  ]
 
   it('is a line for each, with its moment in UTC', () => {
     expect(LogText.of({ lines, olderThan: null }, new URLSearchParams())).toBe(

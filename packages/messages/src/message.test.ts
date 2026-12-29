@@ -329,21 +329,28 @@ describe('log lines', () => {
     [{ at: -1 }, 'logs.0.at has to be a moment in milliseconds'],
     [{ level: 'loud' }, 'logs.0.level has to be error, warn, info or debug'],
     [{ from: '' }, 'logs.0.from has to be 1 to 200 characters'],
-    [{ line: 'x'.repeat(16_001) }, 'logs.0.line has to be at most 16,000 characters'],
-    [{ line: null }, 'logs.0.line has to be at most 16,000 characters'],
+    [{ line: null }, 'logs.0.line has to be text'],
   ])('with %j are refused at home as well', (changes, refused) => {
     expect(readAtHome({ ...server, logs: [{ ...line, ...changes }] })).toEqual({ refused })
   })
 
-  it('are of the last 29 days, for none is kept for longer than 30', () => {
-    const [day, minute] = [86_400_000, 60_000]
-    const written = [-29 * day, -29 * day - 1, minute, minute + 1].map((later) =>
-      readAtHome({ ...server, logs: [line, { ...line, at: now.getTime() + later }] }),
-    )
-    const refusal = { refused: 'logs.1.at has to be of the last 29 days' }
-    const taken = expect.objectContaining({ read: expect.anything() as unknown }) as unknown
+  it('are taken whenever they were written, for what is too old is left out later', () => {
+    const logs = [
+      { ...line, at: 0 },
+      { ...line, at: now.getTime() * 2 },
+    ]
 
-    expect(written).toEqual([taken, refusal, taken, refusal])
+    expect(readAtHome({ ...server, logs })).toHaveProperty('read.logs', logs)
+  })
+
+  it('may be numbered by who sends them, at home', () => {
+    const batch = { of: 'desk', number: 42 }
+
+    expect(readAtHome({ ...server, logs: [line], batch })).toHaveProperty('read.batch', batch)
+    expect(readAtHome({ ...server, batch: { of: 'desk', number: 0 } })).toEqual({
+      refused: 'batch.number has to be a whole number of 1 or more',
+    })
+    expect(read({ ...server, batch })).toEqual({ refused: 'batch has to go to a Reflex at home' })
   })
 
   it('come 1,000 at a time, at most', () => {

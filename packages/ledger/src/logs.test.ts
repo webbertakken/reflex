@@ -12,10 +12,13 @@ const now = Date.parse('2026-12-26T10:00:00Z')
 const everything: LogQuestion = {
   since: null,
   until: null,
-  level: 'debug',
-  from: null,
+  levels: [],
+  from: [],
+  notFrom: [],
   words: null,
+  fields: [],
   olderThan: null,
+  newerThan: null,
   most: 100,
 }
 
@@ -33,7 +36,7 @@ const open = (sql = memory()) => {
       expect(kept.take(JSON.stringify(message), Math.max(at, now))).toMatchObject({ counted: true })
     },
     found: (question: Partial<LogQuestion> = {}) =>
-      kept.logs({ ...everything, ...question }).lines.map(({ line }) => line),
+      kept.logs.find({ ...everything, ...question }).lines.map(({ line }) => line),
   }
 }
 
@@ -44,7 +47,18 @@ describe('log lines', () => {
     const message = { place: 'server', version: '1.0.4', by: 'person', logs: [line] }
     take(JSON.stringify(message), now)
 
-    expect(logs(everything)).toEqual({ lines: [line], olderThan: null })
+    expect(logs.find(everything)).toMatchObject({
+      lines: [
+        {
+          ...line,
+          fault: 1,
+          part: null,
+          fields: {},
+          fieldsAt: null,
+        },
+      ],
+      olderThan: null,
+    })
   })
 
   it('stand in the order in which they were written, however they came', () => {
@@ -75,18 +89,18 @@ describe('log lines', () => {
       ledger.write(now, `${level} of the web`, { level, from: 'web' })
     }
 
-    expect(ledger.found({ level: 'warn' })).toEqual([
+    expect(ledger.found({ levels: ['warn', 'error'] })).toEqual([
       'warn of the api',
       'warn of the web',
       'error of the api',
       'error of the web',
     ])
-    expect(ledger.found({ level: 'info', from: 'web' })).toEqual([
+    expect(ledger.found({ levels: ['info', 'warn', 'error'], from: ['web'] })).toEqual([
       'info of the web',
       'warn of the web',
       'error of the web',
     ])
-    expect(ledger.found({ from: 'nobody' })).toEqual([])
+    expect(ledger.found({ from: ['nobody'] })).toEqual([])
   })
 
   it('are found by any part of them, whatever its capitals, and letter for letter', () => {
@@ -98,7 +112,7 @@ describe('log lines', () => {
     expect(ledger.found({ words: 'connref' })).toEqual(['connect ECONNREFUSED ::1'])
     expect(ledger.found({ words: 'FILE_NAME' })).toEqual(['file_name is 100% wrong'])
     expect(ledger.found({ words: '100%' })).toEqual(['file_name is 100% wrong'])
-    expect(ledger.found({ words: 'wrong', from: 'web' })).toEqual(['file_name is 100% wrong'])
+    expect(ledger.found({ words: 'wrong', from: ['web'] })).toEqual(['file_name is 100% wrong'])
     expect(ledger.found({ words: '::1', since: now - 1 })).toEqual([])
   })
 
@@ -106,7 +120,7 @@ describe('log lines', () => {
     const ledger = open()
     for (let nth = 1; nth <= 7; nth++) ledger.write(now - DAY * (7 - nth), `line ${nth}`)
     const page = (olderThan: number | null, words: string | null = null) =>
-      ledger.logs({ ...everything, most: 3, olderThan, words })
+      ledger.logs.find({ ...everything, most: 3, olderThan, words })
 
     const first = page(null)
     const second = page(first.olderThan)
@@ -117,7 +131,7 @@ describe('log lines', () => {
     expect(third.lines.map(({ line }) => line)).toEqual(['line 1'])
     expect(third.olderThan).toBeNull()
     expect(page(page(null, 'line').olderThan, 'line').lines).toEqual(second.lines)
-    expect(ledger.logs({ ...everything, most: 7 }).olderThan).toBeNull()
+    expect(ledger.logs.find({ ...everything, most: 7 }).olderThan).toBeNull()
   })
 
   // scope.md, "How long it keeps things"
@@ -173,9 +187,19 @@ describe('log lines', () => {
   // An agent asks for a rare word or a quiet source, and a day can have a million lines.
   it.each([
     ['words', { words: 'refused' }, /^SCAN w VIRTUAL TABLE INDEX \d+:.*L/],
-    ['what wrote them', { from: 'api' }, /^SEARCH l USING INDEX sources_\d+ \(source=\?/],
-    ['how grave they are', { level: 'error' }, /^SEARCH l USING INDEX grave_\d+/],
-    ['being grave at all', { level: 'warn' }, /^SEARCH l USING INDEX grave_\d+/],
+    [
+      'being of the least',
+      { levels: ['debug'] },
+      /^SEARCH l USING INDEX debug_\d+|^SCAN l USING INDEX debug_\d+/,
+    ],
+    ['what wrote them', { from: ['api'] }, /^SEARCH l USING INDEX sources_\d+ \(source=\?/],
+    ['how grave they are', { levels: ['error'] }, /^SEARCH l USING INDEX grave_\d+/],
+    ['being grave at all', { levels: ['warn', 'error'] }, /^SEARCH l USING INDEX grave_\d+/],
+    [
+      'a field',
+      { fields: [{ name: 'ship', value: 'Ada', isLeftOut: false }] },
+      /^SCAN w VIRTUAL TABLE INDEX \d+:.*L/,
+    ],
     ['when', { since: now - 1 }, /^SEARCH l USING INTEGER PRIMARY KEY \(rowid>\? AND rowid<\?\)/],
   ] satisfies [string, Partial<LogQuestion>, RegExp][])(
     'are found by %s without reading the whole day',

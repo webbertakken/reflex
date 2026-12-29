@@ -493,7 +493,7 @@ describe('the logs of a project at home', () => {
 
     expect(await ask('/harbour/logs?level=loud')).toEqual([
       400,
-      'level has to be debug, info, warn or error',
+      'level.0 has to be debug, info, warn or error, with a comma between them',
     ])
     expect(await ask('/tram/logs')).toEqual([404, 'There is no such project here.'])
     expect(await ask('/harbour/logs', { method: 'POST' })).toEqual([404, 'There is nothing here.'])

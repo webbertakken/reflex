@@ -10,12 +10,13 @@ import {
 import type { Version } from '@reflex/problems'
 import type { Act, Task } from '@reflex/tasks'
 import { AsJson } from './as-json.ts'
+import { Batches } from './batches.ts'
 import { DailyEvents, type EventByDay } from './daily-events.ts'
 import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { FormerWords } from './former-words.ts'
-import { Logs, type LogPage, type LogQuestion } from './logs.ts'
+import { Logs } from './logs.ts'
 import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
 import { NamesOfEvents, type Named } from './names-of-events.ts'
@@ -35,7 +36,7 @@ import { Visitors } from './visitors.ts'
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
-/** For how long an error is kept, and a log line: docs/specs/002-project-scope/scope.md. */
+/** For how long an error is kept, and a log line unless a setting says more: docs/specs/002-project-scope/scope.md. */
 const KEPT_FOR = 30 * 24 * HOUR
 
 /** How many blocks of source maps a hosted Reflex keeps: docs/specs/014-accounts/accounts.md. */
@@ -44,6 +45,8 @@ const MOST_BLOCKS = 50_000
 type Setting = {
   readonly atHome: boolean
   readonly mostBlocks?: number
+  /** For how many milliseconds log lines are kept. */
+  readonly linesFor?: number
   /** What picks the messages that are counted for many: a number of at least 0 and less than 1. */
   readonly chance?: () => number
 }
@@ -84,7 +87,12 @@ export type Counted = {
 /** What is kept of a project with this vocabulary, since the moment at which that began. */
 const keptOf = (
   sql: Sql,
-  { atHome, chance = Math.random, mostBlocks = atHome ? Infinity : MOST_BLOCKS }: Setting,
+  {
+    atHome,
+    chance = Math.random,
+    mostBlocks = atHome ? Infinity : MOST_BLOCKS,
+    linesFor = KEPT_FOR,
+  }: Setting,
   vocabulary: Vocabulary,
   began: number,
 ) => {
@@ -102,8 +110,9 @@ const keptOf = (
     Users.in(sql, began),
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
-  const [logs, news] = [Logs.in(sql), News.in(sql, vocabulary, users, messages)]
+  const [logs, news] = [Logs.in(sql, linesFor), News.in(sql, vocabulary, users, messages)]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
+  const batches = Batches.in(sql)
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
   const formerWords = FormerWords.in(sql)
@@ -140,7 +149,7 @@ const keptOf = (
     if (told.place === 'machine' && told.repository && told.by !== 'test') {
       repositories.add(told.repository, Day.month(day))
     }
-    logs.add(told.logs)
+    logs.add(told.logs, now)
     return {
       toTell: isOnQueue.includes(true),
       unmapped: errors.some(({ isUnmapped }) => isUnmapped) ? told.version : null,
@@ -170,8 +179,12 @@ const keptOf = (
       if ('refused' in reading) return reading
 
       const told = reading.read
+      if (told.batch && batches.isTaken(told.batch)) {
+        return { counted: true, toForget: false, toTell: false, unmapped: null }
+      }
       const counted = sql.whole(() => {
         messages.add('came', kind, now, weightOf(told))
+        if (told.batch) batches.take(told.batch)
         return count(told, now)
       })
       const toForget = told.errors.length > 0 || told.logs.length > 0
@@ -227,18 +240,20 @@ const keptOf = (
     sweep: (now: number): number | null => {
       sql.whole(() => {
         problems.forget(now - KEPT_FOR)
-        logs.forget(now - KEPT_FOR)
+        logs.forget(now - linesFor)
         spots.forget(now - KEPT_FOR)
         formerWords.forget(now - KEPT_FOR)
       })
-      const kept = [problems.oldest(), logs.oldest(), spots.oldest(), formerWords.oldest()].filter(
-        (moment) => moment !== null,
-      )
-      return kept.length === 0 ? null : Math.min(...kept) + KEPT_FOR
+      const oldest = logs.oldest()
+      const ends = [problems.oldest(), spots.oldest(), formerWords.oldest()]
+        .map((moment) => moment && moment + KEPT_FOR)
+        .concat(oldest && oldest + linesFor)
+        .filter((moment) => moment !== null)
+      return ends.length === 0 ? null : Math.min(...ends)
     },
 
-    /** A page of the log lines that are asked for. A hosted Reflex has none. */
-    logs: (asked: LogQuestion): LogPage => logs.find(asked),
+    /** The log lines, and what they say. A hosted Reflex has none. */
+    logs,
 
     /** All that is known of the problem with this number, or null when there is none. */
     problem: repairs.find,
