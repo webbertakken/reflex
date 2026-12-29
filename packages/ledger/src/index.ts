@@ -47,7 +47,15 @@ export type {
   QueuedRepair,
 } from './news.ts'
 export type { Rate } from './rates.ts'
-export type { About, AboutProblem, WhyInNews, WhyInState, WhyNow, WhyState } from './whys.ts'
+export type {
+  About,
+  AboutFault,
+  AboutProblem,
+  WhyInNews,
+  WhyInState,
+  WhyNow,
+  WhyState,
+} from './whys.ts'
 export type { PageOfErrors, ProblemKept, RanOn } from './problems.ts'
 export type { CameBy, WaysLately } from './repositories.ts'
 export type { Decision, Done, Happened, ProblemNow, Refused } from './repairs.ts'

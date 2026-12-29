@@ -3,12 +3,14 @@ import { FaultWords, type Level } from '@reflex/lines'
 import { Choice } from './choice.ts'
 import { Count } from './count.ts'
 import { ErrorsPage } from './errors-page.ts'
+import { FactPage } from './fact-page.ts'
 import { FaultStanding, type ProblemOfFault } from './fault-standing.ts'
 import { LineRead } from './line-read.ts'
 import { LinesAmong } from './lines-among.ts'
 import { AroundOne } from './lines-around.ts'
 import type { LineLookedAt } from './lines-asked.ts'
 import { LinesHead, LinesQuery, listAt, shortSource, type LinesSetting } from './lines-head.ts'
+import { Wording } from './wording.ts'
 
 /** What the page of one fault is made from. */
 export type FaultSetting = LinesSetting & { readonly project: string }
@@ -35,6 +37,9 @@ export type LineOfFault = {
   readonly around: AroundOne | null
 }
 
+/** What somebody asked an agent to look into, and how that stands. */
+export type Investigation = FactPage & { readonly stands: Wording }
+
 /** One fault, within all that stands around the list of them. */
 export type FaultPage = LinesHead & {
   readonly project: string
@@ -51,6 +56,8 @@ export type FaultPage = LinesHead & {
   readonly first: string
   readonly last: string
   readonly choices: readonly Choice[]
+  /** What came of having it looked into, when somebody did. */
+  readonly investigation: Investigation | null
   readonly course: readonly number[]
   /** Null when the one that was asked for is not kept any more. */
   readonly line: LineOfFault | null
@@ -68,6 +75,16 @@ const CHOICES = {
   resolved: [Choice.unresolve],
   ignored: [Choice.resolve, Choice.unignore],
 } as const satisfies Record<FaultState, readonly Choice[]>
+
+/** What puts it on the queue stands beside the other choices, and what follows from that below them. */
+const isToBegin = ({ name }: Choice): boolean => name === Choice.investigate.name
+
+const investigationIn = ({ stands, said, choices }: Investigation): readonly string[] => [
+  `Somebody asked an agent to look into it. ${Wording.text(stands)}`,
+  ...(said === undefined ? [] : [`${said.by} said, ${said.at}: "${said.words}"`]),
+  ...choices.map(({ says, asks }) => `- ${says}: \`${new URLSearchParams({ ...asks })}\``),
+  '',
+]
 
 const dividedBetween = (
   called: string,
@@ -139,7 +156,8 @@ export const FaultPage = {
   of: (setting: FaultSetting, seen: FaultSeen, looked: LineLookedAt): FaultPage => {
     const { project, query, time, clock } = setting
     const list = listAt(project, 'errors')
-    const { fault, kept } = seen
+    const { fault, kept, lookedInto } = seen
+    const looking = lookedInto && FactPage.of(project, lookedInto, clock)
     const head = LinesHead.of(
       setting,
       ErrorsPage.usual,
@@ -157,7 +175,18 @@ export const FaultPage = {
       came: `${Count.of(fault.times, 'line')} in ${head.time}, ${Count.inDigits(kept)} kept`,
       first: clock.ago(fault.first),
       last: clock.ago(fault.last),
-      choices: fault.problem === null ? CHOICES[fault.state] : [],
+      choices:
+        fault.problem === null
+          ? [...CHOICES[fault.state], ...(looking?.choices ?? []).filter(isToBegin)]
+          : [],
+      investigation:
+        looking?.stands === undefined
+          ? null
+          : {
+              ...looking,
+              stands: looking.stands,
+              choices: looking.choices.filter((choice) => !isToBegin(choice)),
+            },
       course: fault.course,
       line: lineOf(setting, seen, looked),
       divided: dividedOf(project, seen),
@@ -180,6 +209,7 @@ export const FaultPage = {
       `${page.level}, ${page.state.toLowerCase()}. It arose at ${page.arose}.`,
       `${page.came}. It first came ${page.first}, and last ${page.last}.`,
       '',
+      ...(page.investigation === null ? [] : investigationIn(page.investigation)),
       `- its course in ${page.time}, in ${page.course.length} parts: ${page.course.join(' ')}`,
       ...page.divided.map(
         ({ called, between }) =>

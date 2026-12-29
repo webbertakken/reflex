@@ -1,11 +1,4 @@
-import {
-  FactAt,
-  type About,
-  type Asking,
-  type News,
-  type ProblemInNews,
-  type WhyInNews,
-} from '@reflex/ledger'
+import { FactAt, type Asking, type News, type ProblemInNews, type WhyInNews } from '@reflex/ledger'
 import { Problem, Proof, type Standing } from '@reflex/problems'
 import { Chart } from './chart.ts'
 import { Choice } from './choice.ts'
@@ -104,9 +97,6 @@ const standsOf = ({ standing, task }: ProblemInNews, clock: Clock): Wording =>
     ? Handover.repair(repairIn(task.version, standing, clock.now), clock)
     : Handover.inHand(task, clock)
 
-/** What the errors of a problem mean, or nothing for a fact that is about none. */
-const aboutIn = (about: About): Wording | null => about && Handover.heading(about)
-
 export const Thing = {
   /** Asks whether a problem is to be repaired, or what its agent wants to know. */
   toDecide: (found: Found, clock: Clock): Thing => {
@@ -136,7 +126,7 @@ export const Thing = {
   /** Tells what somebody asked at a fact, and what came of it. */
   ofWhy: ({ project, users, why }: FoundWhy, clock: Clock): Thing => {
     const { fact, task } = why
-    const [about, stands] = [aboutIn(why.about), Why.stands(why, clock)]
+    const [about, stands] = [why.about && Handover.about(why.about), Why.stands(why, clock)]
     const thing = {
       project,
       ...('problem' in fact ? { number: fact.problem } : {}),

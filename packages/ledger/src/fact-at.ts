@@ -11,6 +11,9 @@ export type FactOfProblem = {
   readonly name: (typeof NAMES)['problem'][number]
 }
 
+/** How many lines a fault has. Its address is that of the fault: docs/specs/011-logs/faults.md. */
+export type FactOfFault = { readonly fault: number; readonly name: 'lines' }
+
 type OfUse = {
   readonly name: (typeof NAMES)['period'][number]
   /** Of who used it, or of their folders, those of one way in alone. */
@@ -24,13 +27,16 @@ export type FactOfUse = Period & OfUse
 export type FactOfEvent = Period & OfEvent
 
 /** A fact of a project that can be asked after: docs/specs/004-interface-design/parts.md, "A fact". */
-export type FactAt = FactOfProblem | FactOfUse | FactOfEvent
+export type FactAt = FactOfProblem | FactOfFault | FactOfUse | FactOfEvent
 
 /** What is told of a month alone. */
 const MONTHLY: ReadonlySet<string> = new Set(['three-months', 'folders'])
 
 /** What is told of each way in as well. */
 const BY_WAY: ReadonlySet<string> = new Set(['used', 'folders'])
+
+/** Behind this lie the faults of a project. */
+const FAULTS = 'errors'
 
 const PROBLEM = /^[1-9]\d{0,14}$/
 
@@ -74,16 +80,23 @@ export const FactAt = {
       return name && { problem: Number(within), name }
     }
 
+    if (within === FAULTS) {
+      return PROBLEM.test(said) && more.length === 0 ? { fault: Number(said), name: 'lines' } : null
+    }
+
     const period = Period.fromText(within)
     if (period === null) return null
     return said === 'happened' ? ofEvent(period, more) : ofUse(period, said, more)
   },
 
-  address: (fact: FactAt): string =>
-    `${'problem' in fact ? fact.problem : Period.toText(fact)}/${FactAt.behind(fact)}`,
+  address: (fact: FactAt): string => {
+    const whose = 'problem' in fact ? fact.problem : 'fault' in fact ? FAULTS : Period.toText(fact)
+    return `${whose}/${FactAt.behind(fact)}`
+  },
 
-  /** What stands in its address behind the problem or the time, as in `used/terminal`. */
-  behind: (fact: OfUse | OfEvent | FactOfProblem): string => {
+  /** What stands in its address behind the problem, the faults or the time, as in `used/terminal`. */
+  behind: (fact: OfUse | OfEvent | FactOfProblem | FactOfFault): string => {
+    if ('fault' in fact) return `${fact.fault}`
     const more = 'event' in fact ? fact.event : 'way' in fact ? [fact.way] : []
     const words = [fact.name, ...more].filter((word) => word !== undefined)
     return words.map(encodeURIComponent).join('/')

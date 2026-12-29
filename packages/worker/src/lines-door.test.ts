@@ -266,7 +266,7 @@ describe('one thing that goes wrong in a project at home', () => {
 
     expect(await ask(at, does('repair'))).toEqual([
       400,
-      'does has to be resolve, unresolve, ignore or unignore',
+      'does has to be resolve, unresolve, ignore, unignore, investigate, undo or choose',
     ])
     expect(await ask('/harbour/errors/2', does('resolve'))).toEqual([
       409,

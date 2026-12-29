@@ -12,7 +12,7 @@ export type NewTask = {
 /** What whoever listens was not told yet: docs/specs/008-tasks/tasks.md, "Whoever listens". */
 export const Untold = {
   in: (sql: Sql, vocabulary: Vocabulary) => {
-    const { aboutProblem } = Whys.in(sql, vocabulary)
+    const { aboutProblem, about } = Whys.in(sql, vocabulary)
     const { users } = vocabulary
 
     return {
@@ -29,8 +29,7 @@ export const Untold = {
             if (problem !== null) return { id, put, users, problem, about: aboutProblem(problem) }
 
             const why = whyIn(row)
-            const about = 'problem' in why.fact ? aboutProblem(why.fact.problem) : null
-            return { id, put, users, why: { ...why, about } }
+            return { id, put, users, why: { ...why, about: about(why.fact) } }
           }),
 
       told: (id: number, now: number): void => {

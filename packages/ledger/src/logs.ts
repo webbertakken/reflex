@@ -1,5 +1,6 @@
 import { CodeAround, ReadLine, type Level } from '@reflex/lines'
 import type { CodeTold, LogLine } from '@reflex/messages'
+import type { FactNow } from './facts.ts'
 import { Faults, type Fault, type FaultChoice, type FaultsAsked } from './faults.ts'
 import type { KnownProblems } from './known-problems.ts'
 import { LineCounts, type ByLevel, type CountsAsked } from './line-counts.ts'
@@ -165,6 +166,8 @@ export type FaultSeen = FaultWhole & {
   readonly around: LinesAround | null
   /** Where the code lies on the machine of the makers. */
   readonly code: CodeSeen
+  /** What came of having it looked into. */
+  readonly lookedInto: FactNow | null
 }
 
 export type { ByLevel, Fault, FieldAsked, Source }
@@ -394,16 +397,22 @@ export const Logs = {
       }
     }
 
+    /** Why nobody can say anything of a fault, or null when they can. */
+    const refusalOf = (number: number, now: number): Refused | null => {
+      const fault = faults.find(number, now)
+      const problem = fault && known.numberOf(fault.row)
+      return problem === null
+        ? null
+        : { refused: `it is problem ${problem}, which has choices of its own` }
+    }
+
     return {
       sources,
       /** Takes what somebody says of a fault, unless that is a problem, which has choices of its own. */
-      choose: (number: number, choice: FaultChoice, now: number): Fault | Refused | null => {
-        const fault = faults.find(number, now)
-        const problem = fault && known.numberOf(fault.row)
-        return problem === null
-          ? faults.choose(number, choice, now)
-          : { refused: `it is problem ${problem}, which has choices of its own` }
-      },
+      choose: (number: number, choice: FaultChoice, now: number): Fault | Refused | null =>
+        refusalOf(number, now) ?? faults.choose(number, choice, now),
+
+      refusalOf,
 
       /** The faults that are this problem, the last seen first. */
       ofProblem: (problem: number): readonly FaultOfProblem[] =>
@@ -503,7 +512,7 @@ export const Logs = {
         number: number,
         { chosen, time, which, around }: FaultLookedAt,
         now: number,
-      ): FaultSeen | null => {
+      ): Omit<FaultSeen, 'lookedInto'> | null => {
         const whole = faultOf(number, time, which, now)
         return (
           whole && {

@@ -28,6 +28,7 @@ const HOW = {
     'The places in repositories that it was run on, such as one package of several. Worked out from the numbers that they share, so it is about right.',
   happened:
     'How often the project told it in this time, which is in UTC. What a test does is not counted.',
+  lines: 'The lines of this fault since it first came, whether they are kept or not.',
 } as const
 
 /** What can be pressed: each number of a sentence says what it counts. */
@@ -68,6 +69,7 @@ const SAYS: Readonly<Record<Asked, (value: number, who: Who) => string>> = {
   'three-months': users,
   folders: (value) => `about ${Count.of(Math.round(value), 'folder')}`,
   happened: (value) => Count.of(value, 'time'),
+  lines: (value) => Count.of(value, 'line'),
 }
 
 export const Fact = {

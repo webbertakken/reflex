@@ -215,6 +215,7 @@ export const factNow = (fact: FactAt, more: Partial<Told> = {}): FactNow => {
     history: [],
     ...more,
   } as const
+  if ('fault' in fact) return { fact, about: { words: 'no room for <num>' }, ...told }
   return 'problem' in fact ? { fact, about, ...told } : { fact, about: null, ...told }
 }
 

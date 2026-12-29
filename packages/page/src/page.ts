@@ -117,7 +117,8 @@ type Place = { readonly away: number; readonly isOpen: boolean; readonly next: s
 const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
   const { number, mark, says, about, stands, words, counted, chart, said, withoutYou } = thing
   const whose = factsOf(thing)
-  const more = number !== undefined && html`<a class="more-of" href="${whose}">More about it</a>`
+  const at = number === undefined ? thing.fact && `/${thing.project}/${thing.fact}` : whose
+  const more = at !== undefined && html`<a class="more-of" href="${at}">More about it</a>`
   return html`<li class="thing" id="${nameOf(thing)}">
     <details${isOpen && html` open`}>
       <summary>

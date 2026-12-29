@@ -23,9 +23,12 @@ export type WhyNow = {
 }
 
 /** What the errors of a problem say, or null for a fact that is about no problem. */
-export type About = AboutProblem | null
+export type About = AboutProblem | AboutFault | null
 
 export type AboutProblem = Pick<ProblemKept, 'step' | 'file' | 'sentence'>
+
+/** The words of a fault that somebody asked an agent to look into. */
+export type AboutFault = { readonly words: string }
 
 export type WhyInNews = WhyNow & { readonly about: About }
 
@@ -69,10 +72,22 @@ export const Whys = {
       const { step, file, sentence } = problems.get(number)
       return { step, file, sentence }
     }
-    const about = (fact: FactAt): About => ('problem' in fact ? aboutProblem(fact.problem) : null)
+    /** Null once its last line was forgotten. */
+    const aboutFault = (number: number): AboutFault | null => {
+      const [row] = sql.run(`SELECT words FROM faults WHERE number = ?`, number)
+      return row === undefined ? null : { words: Column.text(row, 'words') }
+    }
+    const about = (fact: FactAt): About => {
+      if ('fault' in fact) return aboutFault(fact.fault)
+      return 'problem' in fact ? aboutProblem(fact.problem) : null
+    }
 
     return {
       aboutProblem,
+
+      aboutFault,
+
+      about,
 
       /** The last that was asked at a fact, or null when nothing was. */
       at: (fact: FactAt): (WhyNow & { readonly id: number }) | null => {

@@ -121,7 +121,7 @@ export class Project extends DurableObject<Env> {
 
   /** One thing that goes wrong, with its lines. */
   fault(number: number, looked: FaultLookedAt) {
-    return this.#ledger.kept()?.logs.faultSeen(number, looked, Date.now()) ?? null
+    return this.#ledger.kept()?.fault(number, looked, Date.now()) ?? null
   }
 
   lines(chosen: Chosen, time: Stretches, asked: LogQuestion) {
