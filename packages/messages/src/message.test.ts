@@ -24,7 +24,7 @@ const visit = { place: 'browser', version: '4.8.1', by: 'person' }
 const run = { place: 'machine', version: '1.0.4', by: 'pipeline' }
 const server = { place: 'server', version: 'c0ffee1', by: 'agent' }
 
-const nothing = { runs: 0, events: [], errors: [], logs: [] }
+const nothing = { runs: 0, events: [], errors: [], logs: [], code: [] }
 
 const visitOn = (day: string) => read({ ...visit, visitor: { day, tells: ['Day.New'] } })
 
@@ -48,6 +48,7 @@ describe('a message', () => {
         ...sent,
         visitor: { day: Day.of(now), tells: ['Day.Returning'] },
         logs: [],
+        code: [],
       },
     })
   })
@@ -332,6 +333,30 @@ describe('log lines', () => {
     [{ line: null }, 'logs.0.line has to be text'],
   ])('with %j are refused at home as well', (changes, refused) => {
     expect(readAtHome({ ...server, logs: [{ ...line, ...changes }] })).toEqual({ refused })
+  })
+
+  it('bring the rows of code around a place, at home', () => {
+    const code = [
+      { file: 'src/berths.ts', line: 41, first: 40, rows: ['const moor = () => {', '  x()'] },
+    ]
+
+    expect(readAtHome({ ...server, logs: [line], code })).toHaveProperty('read.code', code)
+    expect(read({ ...server, code })).toEqual({ refused: 'code has to go to a Reflex at home' })
+  })
+
+  it.each([
+    [{ file: '' }, 'code.0.file has to be 1 to 200 characters'],
+    [{ line: 0 }, 'code.0.line has to be the number of a row'],
+    [{ first: 1.5 }, 'code.0.first has to be the number of a row'],
+    [{ rows: [] }, 'code.0.rows has to be there'],
+    [{ rows: ['x'.repeat(501)] }, 'code.0.rows.0 has to be 500 characters or less'],
+    [{ rows: Array(8).fill('') }, 'code.0.rows has to be at most 7'],
+    [{ line: 39 }, 'code.0 has to have its line among its rows'],
+    [{ line: 42 }, 'code.0 has to have its line among its rows'],
+  ])('with code that has %j are refused', (changes, refused) => {
+    const code = { file: 'src/berths.ts', line: 41, first: 40, rows: ['', ''] }
+
+    expect(readAtHome({ ...server, code: [{ ...code, ...changes }] })).toEqual({ refused })
   })
 
   it('are taken whenever they were written, for what is too old is left out later', () => {

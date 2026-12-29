@@ -39,6 +39,8 @@ A part is designed when each of these is answered, or left out because it does n
 | good                  | `#4fd08f` | `#0d6e42` | what went well: a repair that is proven               |
 | bad                   | `#ff7466` | `#bd2b1f` | what went wrong: an error, a repair that did not hold |
 | warning               | `#e2c65f` | `#705a00` | a warning in log lines, and nothing else              |
+| word in code          | `#c9b0ff` | `#5f35a8` | a word of the language, in rows of code               |
+| literal in code       | `#86dccb` | `#0a5c57` | a text or a number, in rows of code                   |
 | key                   | `#62b6ff` | `#0b62ab` | what to take in first: a count, and the way on        |
 | you                   | `#ffb357` | `#955000` | what needs this person, and nothing else              |
 | hollow, did not come  | `#c9d6d8` | `#3c5054` | the edge of a dot                                     |

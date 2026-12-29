@@ -45,6 +45,7 @@ describe('a run of a tool', () => {
       ],
       errors: [],
       logs: [],
+      code: [],
       repository: { number: 7, way: 'terminal', folders: [] },
     })
   })

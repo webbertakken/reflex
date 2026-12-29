@@ -1,4 +1,4 @@
-import type { SourcesTold } from '@reflex/messages'
+import { SourcesTold } from '@reflex/messages'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
 export type Source = {
@@ -7,6 +7,9 @@ export type Source = {
   /** Whether its makers said that it is there to stay, unlike a run of a test. */
   readonly isLasting: boolean
 }
+
+/** Where the code lies on the machine of its makers, and what opens it there. */
+export type CodeHome = Pick<SourcesTold, 'folder' | 'editor'>
 
 const sourceIn = (row: Row): Source => ({
   number: Column.number(row, 'number'),
@@ -32,7 +35,7 @@ export const Sources = {
     all: (): readonly Source[] => sql.run(`SELECT * FROM sources ORDER BY name`).map(sourceIn),
 
     /** Takes what is said in the place of what was said before. */
-    tell: ({ lasting, folder }: SourcesTold, now: number): void => {
+    tell: ({ lasting, folder, editor }: SourcesTold, now: number): void => {
       sql.run(`UPDATE sources SET lasting = 0`)
       sql.run(
         `INSERT INTO sources (name, lasting, last) SELECT DISTINCT value, 1, ? FROM json_each(?)
@@ -41,15 +44,21 @@ export const Sources = {
         JSON.stringify(lasting),
       )
       sql.run(
-        `INSERT INTO code_folder (only, folder) VALUES (1, ?)
-        ON CONFLICT DO UPDATE SET folder = excluded.folder`,
+        `INSERT INTO code_folder (only, folder, editor) VALUES (1, ?, ?)
+        ON CONFLICT DO UPDATE SET folder = excluded.folder, editor = excluded.editor`,
         folder,
+        editor,
       )
     },
 
-    folder: (): string | null => {
-      const [row] = sql.run(`SELECT folder FROM code_folder WHERE folder IS NOT NULL`)
-      return row === undefined ? null : Column.text(row, 'folder')
+    home: (): CodeHome => {
+      const [row] = sql.run(`SELECT folder, editor FROM code_folder WHERE folder IS NOT NULL`)
+      return row === undefined
+        ? { folder: null, editor: 'vscode' }
+        : {
+            folder: Column.text(row, 'folder'),
+            editor: SourcesTold.editorIn(Column.text(row, 'editor')),
+          }
     },
 
     /** When the last line came, or null before any did. */

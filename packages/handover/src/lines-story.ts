@@ -80,7 +80,7 @@ export const linePageOf = (
       query: [...new URLSearchParams(query)],
       clock,
     },
-    { counted, line: lineSeen, fault: null, around: null, folder: null, ...seen },
+    { counted, line: lineSeen, fault: null, around: null, code: faultSeen.code, ...seen },
     { around: null, earlier: 25, later: 25, query: [], ...looked },
   )
 }

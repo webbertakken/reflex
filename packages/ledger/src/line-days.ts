@@ -1,5 +1,6 @@
-import { Level, type ReadLine } from '@reflex/lines'
+import { CodeAround, Level, type ReadLine } from '@reflex/lines'
 import { levelIn } from './level-in.ts'
+import { LineCode } from './line-code.ts'
 import { Column, type Row, type Sql, type Value } from './sql.ts'
 
 const SECOND = 1000
@@ -45,6 +46,8 @@ export type LineToKeep = ReadLine & {
   readonly source: number
   /** The number of its fault, or 0 without one. */
   readonly faultNumber: number
+  /** That of its places in the code, if it came with the line. */
+  readonly code: readonly CodeAround[]
 }
 
 /** A line as it is kept. */
@@ -86,8 +89,10 @@ const tablesOf = (day: number): readonly string[] => [
     part TEXT,
     fields_at INTEGER,
     fields_end INTEGER,
-    line TEXT NOT NULL
+    line TEXT NOT NULL,
+    code TEXT
   )`,
+  LineCode.tableOf(day),
   `CREATE INDEX sources_${day} ON lines_${day} (source)`,
   `CREATE INDEX grave_${day} ON lines_${day} (number) WHERE ${IS_GRAVE}`,
   `CREATE INDEX debug_${day} ON lines_${day} (number) WHERE ${IS_DEBUG}`,
@@ -186,6 +191,8 @@ export const LineDays = {
   dayOf: (at: number): number => Math.floor(at / DAY),
 
   in: (sql: Sql) => {
+    const codes = LineCode.in(sql)
+
     /** The days that have lines, the newest first. */
     const days = (): readonly number[] =>
       sql
@@ -199,12 +206,12 @@ export const LineDays = {
       if (!days().includes(day)) for (const table of tablesOf(day)) sql.run(table)
 
       sql.run(
-        `INSERT INTO lines_${day} (number, at, level, source, fault, part, fields_at, fields_end, line)
+        `INSERT INTO lines_${day} (number, at, level, source, fault, part, fields_at, fields_end, line, code)
         SELECT first + row_number() OVER (PARTITION BY first ORDER BY key) - 1
           + coalesce((SELECT max(number) + 1 - first FROM lines_${day}
               WHERE number >= first AND number < first + ${IN_A_SECOND}), 0),
           value ->> 1, value ->> 2, value ->> 3, value ->> 4, value ->> 5, value ->> 6, value ->> 7,
-          value ->> 8
+          value ->> 8, value ->> 9
         FROM (SELECT key, value, value ->> 0 AS first FROM json_each(?))`,
         JSON.stringify(
           lines.map((one) => [
@@ -217,8 +224,13 @@ export const LineDays = {
             one.fieldsAt,
             one.fieldsEnd,
             one.line,
+            one.code.length === 0 ? null : JSON.stringify(one.code.map(CodeAround.key)),
           ]),
         ),
+      )
+      codes.add(
+        day,
+        lines.flatMap(({ code }) => code),
       )
     }
 
@@ -311,6 +323,10 @@ export const LineDays = {
         return row === undefined ? null : lineIn(row)
       },
 
+      /** The rows of code that came with a line that is there. */
+      codeOf: (number: number): readonly CodeAround[] =>
+        codes.of(Math.floor(number / IN_A_DAY), number),
+
       /** The nearest line of a fault at one side of a number, or null without any. */
       ofFault: (fault: number, side: Side): LineKept | null =>
         nearest(EVERY_LINE, side, 1, ofFault(fault))[0] ?? null,
@@ -335,6 +351,7 @@ export const LineDays = {
       drop: (day: number): void => {
         sql.run(`DROP TABLE words_${day}`)
         sql.run(`DROP TABLE lines_${day}`)
+        codes.drop(day)
       },
     }
   },

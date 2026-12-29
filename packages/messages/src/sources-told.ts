@@ -1,6 +1,12 @@
 import { fields, listOf, Reader, shortText, type Reading } from '@reflex/reading'
 import * as v from 'valibot'
 
+const EDITORS = ['vscode', 'zed', 'webstorm'] as const
+const USUAL = 'vscode'
+
+/** What opens a file from an address of its own. */
+export type Editor = (typeof EDITORS)[number]
+
 const MOST = 1000
 const A_FOLDER = 'has to be a whole path without a slash at its end, such as /home/ada/harbour'
 
@@ -10,7 +16,11 @@ export type SourcesTold = {
   readonly lasting: readonly string[]
   /** Where the code lies on their machine. */
   readonly folder: string | null
+  /** What opens it there. */
+  readonly editor: Editor
 }
+
+const OURS: ReadonlySet<unknown> = new Set(['lasting', 'folder', 'editor'])
 
 const read = Reader.ofJson(
   fields({
@@ -19,10 +29,13 @@ const read = Reader.ofJson(
       v.nullable(v.pipe(shortText, v.regex(/^(?:\/|[A-Z]:[\\/]).*[^\\/]$/i, A_FOLDER))),
       null,
     ),
+    editor: v.optional(v.picklist(EDITORS, 'has to be vscode, zed or webstorm'), USUAL),
   }),
-  (field) => typeof field === 'number' || field === 'lasting' || field === 'folder',
+  (field) => typeof field === 'number' || OURS.has(field),
 )
 
 export const SourcesTold = {
   read: (text: string): Reading<SourcesTold> => read(text),
+
+  editorIn: (text: string): Editor => EDITORS.find((one) => one === text) ?? USUAL,
 } as const

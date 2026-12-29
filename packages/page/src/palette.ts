@@ -41,3 +41,9 @@ export const Palette = {
     edge: '#6b838b',
   },
 } as const satisfies Record<string, Record<string, `#${string}`>>
+
+/** The colours of what code is made of, which only the pages of lines have. */
+export const CodePalette = {
+  dark: { word: '#c9b0ff', literal: '#86dccb' },
+  light: { word: '#5f35a8', literal: '#0a5c57' },
+} as const

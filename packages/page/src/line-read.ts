@@ -1,9 +1,10 @@
-import type { LineRead, LineValue } from '@reflex/handover'
-import type { CodeRow, Section, StackPlace, StackRun } from '@reflex/lines'
+import { editorLink, LineRead, type LineValue } from '@reflex/handover'
+import type { CodeRow, PlaceWithCode, Section, StackRun } from '@reflex/lines'
 import { html, type Html } from './html.ts'
+import { painted } from './painted.ts'
 
-const placeOf = ({ in: within, file, line }: StackPlace): Html =>
-  html`<li>${within !== null && html`<b>${within}</b> `}<span>${file}:${line}</span></li>`
+/** What the pieces of a line are drawn with: where its code lies, and which place shows that at once. */
+type Drawn = Pick<LineRead, 'tail' | 'home'> & { readonly open: PlaceWithCode | undefined }
 
 /** The rows as they were written, the fields at the end of the first one fainter, for they stand below as well. */
 const rowsOf = (rows: readonly string[], tail: string | null): Html => {
@@ -14,10 +15,39 @@ const rowsOf = (rows: readonly string[], tail: string | null): Html => {
     : html`<pre>${rows.join('\n')}</pre>`
 }
 
-const runOf = (run: StackRun): Html =>
+const codeOf = (rows: readonly CodeRow[], file = ''): Html =>
+  html`<ol class="code" tabindex="0" aria-label="Rows of code">
+    ${rows.map(
+      ({ number, text, isMarked }) =>
+        html`<li ${isMarked && html`class="marked"`}>
+          <i>${number}</i><code>${painted(file, text)}</code>
+        </li>`,
+    )}
+  </ol>`
+
+const placeOf = (place: PlaceWithCode, { home, open }: Drawn): Html => {
+  const { in: within, file, line, code } = place
+  const [at, to] = [`${file}:${line}`, editorLink(home, place)]
+  return html`<li>
+    <span class="names-place"
+      >${within !== null && html`<b>${within}</b> `}${to === null ? html`<span>${at}</span>` : html`<a href="${to}">${at}</a>`}</span
+    >
+    ${place === open && codeOf(code, file)}
+    ${
+      place !== open &&
+      code.length > 0 &&
+      html`<details>
+        <summary aria-label="The code at ${at}">Code</summary>
+        ${codeOf(code, file)}
+      </details>`
+    }
+  </li>`
+}
+
+const runOf = (run: StackRun, drawn: Drawn): Html =>
   run.isOwn
     ? html`<ul class="places">
-        ${run.places.map(placeOf)}
+        ${run.places.map((place) => placeOf(place, drawn))}
       </ul>`
     : html`<details>
         <summary>
@@ -26,17 +56,9 @@ const runOf = (run: StackRun): Html =>
         <pre>${run.rows.join('\n')}</pre>
       </details>`
 
-const codeOf = (rows: readonly CodeRow[]): Html =>
-  html`<ol class="code">
-    ${rows.map(
-      ({ number, text, isMarked }) =>
-        html`<li ${isMarked && html`class="marked"`}><i>${number}</i><code>${text}</code></li>`,
-    )}
-  </ol>`
-
-const sectionOf = (section: Section, tail: string | null): Html => {
-  if (section.is === 'said') return rowsOf(section.rows, tail)
-  if (section.is === 'stack') return html`${section.runs.map(runOf)}`
+const sectionOf = (section: Section, drawn: Drawn): Html => {
+  if (section.is === 'said') return rowsOf(section.rows, drawn.tail)
+  if (section.is === 'stack') return html`${section.runs.map((run) => runOf(run, drawn))}`
   if (section.is === 'code') return codeOf(section.rows)
   if (section.is === 'steps') {
     return html`<ol class="steps">
@@ -62,6 +84,8 @@ export const valueOf = ({ name, value, only, without }: LineValue): Html =>
   </div>`
 
 /** A line read as what it is: docs/specs/004-interface-design/pages.md, "A line". */
-export const lineReadOf = ({ from, part, fields, sections, tail }: LineRead): Html =>
-  html`<div class="said-there">${sections.map((section) => sectionOf(section, tail))}</div>
+export const lineReadOf = ({ from, part, fields, sections, tail, home }: LineRead): Html => {
+  const drawn = { tail, home, open: LineRead.placesWithCode(sections)[0] }
+  return html`<div class="said-there">${sections.map((section) => sectionOf(section, drawn))}</div>
     <dl class="values">${[from, ...(part === null ? [] : [part]), ...fields].map(valueOf)}</dl>`
+}

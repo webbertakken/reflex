@@ -162,7 +162,7 @@ const keptOf = (
     if (told.place === 'machine' && told.repository && told.by !== 'test') {
       repositories.add(told.repository, Day.month(day))
     }
-    logs.add(told.logs, now)
+    logs.add(told.logs, now, told.code)
     return {
       toTell: isOnQueue.includes(true),
       unmapped: errors.some(({ isUnmapped }) => isUnmapped) ? told.version : null,

@@ -28,7 +28,10 @@ describe('a line that is read as what it is', () => {
     expect(places).toEqual({
       is: 'stack',
       runs: [
-        { isOwn: true, places: [{ in: 'moor', file: 'src/berths.ts', line: 41, isOwn: true }] },
+        {
+          isOwn: true,
+          places: [{ in: 'moor', file: 'src/berths.ts', line: 41, isOwn: true, code: [] }],
+        },
         {
           isOwn: false,
           rows: [
@@ -40,8 +43,35 @@ describe('a line that is read as what it is', () => {
         {
           isOwn: true,
           places: [
-            { in: null, file: 'src/main.ts', line: 3, isOwn: true },
-            { in: null, file: 'src/main.ts', line: 9, isOwn: true },
+            { in: null, file: 'src/main.ts', line: 3, isOwn: true, code: [] },
+            { in: null, file: 'src/main.ts', line: 9, isOwn: true, code: [] },
+          ],
+        },
+      ],
+    })
+  })
+
+  it('shows the code of a place, when that came with it', () => {
+    const code = {
+      file: '/code/src/berths.ts',
+      line: 41,
+      first: 40,
+      rows: ['const moor = () => {', '  x()'],
+    }
+    const stack = 'Error: x\n    at moor (/code/src/berths.ts:41:7)\n    at src/main.ts:3:1'
+
+    expect(Sections.of(stack, '/code', [code])[1]).toMatchObject({
+      runs: [
+        {
+          places: [
+            {
+              file: 'src/berths.ts',
+              code: [
+                { number: 40, text: 'const moor = () => {', isMarked: false },
+                { number: 41, text: '  x()', isMarked: true },
+              ],
+            },
+            { file: 'src/main.ts', code: [] },
           ],
         },
       ],

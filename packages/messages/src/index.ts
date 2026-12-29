@@ -9,6 +9,7 @@ export {
   Message,
   type Batch,
   type Cause,
+  type CodeTold,
   type LogLine,
   type Place,
   type ReadMessage,
@@ -17,6 +18,6 @@ export {
   type ToldRepository,
   type ToldVisit,
 } from './message.ts'
-export { SourcesTold } from './sources-told.ts'
+export { SourcesTold, type Editor } from './sources-told.ts'
 export { Vocabulary } from './vocabulary.ts'
 export { Words, type Word } from './words.ts'

@@ -2,6 +2,7 @@ import { FaultWords } from './fault-words.ts'
 import { Level } from './level.ts'
 import { Secrets } from './secrets.ts'
 import { StackPlace } from './stack-place.ts'
+import { numberOfText } from './text-number.ts'
 
 const MOST_ROWS = 200
 const MOST_LETTERS = 64 * 1024
@@ -41,19 +42,6 @@ const cut = (line: string): string => {
   const kept = some.slice(0, MOST_LETTERS)
   const letters = line.length - kept.length
   return letters === 0 ? kept : `${kept}\n… (${letters} characters are left out)`
-}
-
-/** A number of 53 bits for a text. */
-const numberOf = (text: string): number => {
-  let [one, two] = [0xdeadbeef, 0x41c6ce57]
-  for (let at = 0; at < text.length; at += 1) {
-    const letter = text.charCodeAt(at)
-    one = Math.imul(one ^ letter, 2654435761)
-    two = Math.imul(two ^ letter, 1597334677)
-  }
-  one = Math.imul(one ^ (one >>> 16), 2246822507) ^ Math.imul(two ^ (two >>> 13), 3266489909)
-  two = Math.imul(two ^ (two >>> 16), 2246822507) ^ Math.imul(one ^ (one >>> 13), 3266489909)
-  return 4294967296 * (2097151 & two) + (one >>> 0)
 }
 
 /** What tells one fault from another in a project, and what is shown of it. */
@@ -119,7 +107,7 @@ export const ReadLine = {
     return {
       ...read,
       fault: {
-        key: numberOf(`${words}\0${place === null ? '' : `${place.file}#${place.in ?? ''}`}`),
+        key: numberOfText(`${words}\0${place === null ? '' : `${place.file}#${place.in ?? ''}`}`),
         words,
         arose: place === null ? (part ?? from) : StackPlace.short(place),
         row,

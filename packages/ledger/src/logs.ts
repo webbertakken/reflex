@@ -1,5 +1,5 @@
-import { ReadLine, type Level } from '@reflex/lines'
-import type { LogLine } from '@reflex/messages'
+import { CodeAround, ReadLine, type Level } from '@reflex/lines'
+import type { CodeTold, LogLine } from '@reflex/messages'
 import { Faults, type Fault, type FaultChoice, type FaultsAsked } from './faults.ts'
 import type { KnownProblems } from './known-problems.ts'
 import { LineCounts, type ByLevel, type CountsAsked } from './line-counts.ts'
@@ -13,7 +13,7 @@ import {
 } from './line-days.ts'
 import { NotKept } from './not-kept.ts'
 import type { ProblemNow, Refused } from './repairs.ts'
-import { Sources, type Source } from './sources.ts'
+import { Sources, type CodeHome, type Source } from './sources.ts'
 import type { Sql } from './sql.ts'
 
 const DAY = 86_400_000
@@ -136,13 +136,19 @@ export type LineAsked = {
   readonly around: AroundAsked | null
 }
 
+/** What is known of the code that a line names. */
+export type CodeSeen = CodeHome & {
+  /** The rows that came with it. */
+  readonly around: readonly CodeAround[]
+}
+
 /** One line, with its fault if it has one. */
 export type LineSeen = {
   readonly counted: LinesCounted
   readonly line: LogLineShown
   readonly fault: Pick<FaultShown, 'number' | 'words' | 'state' | 'problem'> | null
   readonly around: LinesAround | null
-  readonly folder: string | null
+  readonly code: CodeSeen
 }
 
 export type FaultLookedAt = {
@@ -158,7 +164,7 @@ export type FaultSeen = FaultWhole & {
   readonly counted: LinesCounted
   readonly around: LinesAround | null
   /** Where the code lies on the machine of the makers. */
-  readonly folder: string | null
+  readonly code: CodeSeen
 }
 
 export type { ByLevel, Fault, FieldAsked, Source }
@@ -317,6 +323,12 @@ export const Logs = {
       return { faults: some.map(shown), many }
     }
 
+    /** The code of a line, or only where code lies when there is no line. */
+    const codeOf = (number: number | null): CodeSeen => ({
+      ...sources.home(),
+      around: number === null ? [] : days.codeOf(number),
+    })
+
     const aroundOf = (
       number: number,
       { isWide, before, after }: AroundAsked,
@@ -397,7 +409,7 @@ export const Logs = {
           .map(({ number, all, last }) => ({ number, all, last })),
 
       /** Takes lines as they were sent. None is later than now, and one that is too old is left out. */
-      add: (sent: readonly LogLine[], now: number): void => {
+      add: (sent: readonly LogLine[], now: number, told: readonly CodeTold[] = []): void => {
         const young = sent.filter(({ at }) => LineDays.dayOf(at) * DAY > now - keptFor)
         if (young.length === 0) return
 
@@ -405,9 +417,11 @@ export const Logs = {
           young.map(({ from }) => from),
           now,
         )
-        const folder = sources.folder()
+        const { folder } = sources.home()
+        const code = told.map(CodeAround.withoutSecrets)
         const read = young.map((line) => ({
           ...ReadLine.of(line, folder),
+          code: CodeAround.ofLine(line.line, folder, code),
           at: Math.min(line.at, now),
           level: line.level,
           source: Number(numbers.get(line.from)),
@@ -452,7 +466,7 @@ export const Logs = {
             problem: known.of(fault.row),
           },
           around: around && aroundOf(number, around),
-          folder: sources.folder(),
+          code: codeOf(line.number),
         }
       },
 
@@ -492,7 +506,7 @@ export const Logs = {
             ...whole,
             counted: counted(chosen, time, now),
             around: around && whole.line && aroundOf(whole.line.number, around),
-            folder: sources.folder(),
+            code: codeOf(whole.line?.number ?? null),
           }
         )
       },

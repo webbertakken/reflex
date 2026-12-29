@@ -255,7 +255,7 @@ describe('one fault', () => {
   it('arose in the code of the folder that its makers named', () => {
     const ledger = open()
     const stack = '\n  at moor (/code/src/berths.ts:4:1)'
-    ledger.logs.sources.tell({ lasting: [], folder: '/code' }, now)
+    ledger.logs.sources.tell({ lasting: [], folder: '/code', editor: 'zed' }, now)
     ledger.send(`[berths] no room${stack}`)
 
     expect(ledger.fault()).toMatchObject({
@@ -268,7 +268,7 @@ describe('one fault', () => {
 describe('the page of one fault', () => {
   it('has all that stands around it, and the lines around the one it shows', () => {
     const ledger = open()
-    ledger.logs.sources.tell({ lasting: [], folder: '/srv/harbour' }, now)
+    ledger.logs.sources.tell({ lasting: [], folder: '/srv/harbour', editor: 'zed' }, now)
     ledger.send('up', { level: 'info', at: now - HOUR })
     ledger.send('no room')
     const seen = (isAround: boolean, number = 1) =>
@@ -287,7 +287,7 @@ describe('the page of one fault', () => {
       fault: { words: 'no room', times: 1 },
       counted: { levels: { info: 1, error: 1 }, open: 1 },
       around: { lines: [{ line: 'up' }, { line: 'no room' }] },
-      folder: '/srv/harbour',
+      code: { folder: '/srv/harbour', editor: 'zed', around: [] },
     })
     expect(seen(false)?.around).toBeNull()
     expect(seen(true, 2)).toBeNull()
@@ -311,7 +311,7 @@ describe('a page of lines', () => {
 
   it('leads to the page of one, which has its fault where it is of one', () => {
     const ledger = open()
-    ledger.logs.sources.tell({ lasting: [], folder: '/srv/harbour' }, now)
+    ledger.logs.sources.tell({ lasting: [], folder: '/srv/harbour', editor: 'zed' }, now)
     ledger.send('no room')
     ledger.send('up', { level: 'info' })
     const [grave, up] = ledger.logs.find(everyLine).lines
@@ -331,7 +331,7 @@ describe('a page of lines', () => {
       fault: { number: 1, words: 'no room', state: 'new', problem: null },
       counted: { open: 1 },
       around: { lines: [{ line: 'no room' }, { line: 'up' }] },
-      folder: '/srv/harbour',
+      code: { folder: '/srv/harbour', editor: 'zed', around: [] },
     })
     expect(seen(up?.number)).toMatchObject({ fault: null, around: null })
     expect(seen(7)).toBeNull()
@@ -359,7 +359,7 @@ describe('the lines around one', () => {
 describe('what stands around the list', () => {
   it('is counted without a line, each by all other choices', () => {
     const ledger = open()
-    ledger.logs.sources.tell({ lasting: ['web'], folder: null }, now)
+    ledger.logs.sources.tell({ lasting: ['web'], folder: null, editor: 'zed' }, now)
     ledger.send('no room', { at: now - 30 * MINUTE }, 2)
     ledger.send('up', { level: 'info', from: 'jobs' }, 5)
     ledger.send('low', { level: 'warn', from: 'web' })

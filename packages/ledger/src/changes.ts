@@ -1,3 +1,4 @@
+import { linesWithoutCode } from './lines-without-code.ts'
 import { linesWithoutFaults } from './lines-without-faults.ts'
 import type { Sql } from './sql.ts'
 
@@ -225,6 +226,7 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
     `CREATE TABLE batches (sender TEXT PRIMARY KEY, number INTEGER NOT NULL) WITHOUT ROWID`,
     linesWithoutFaults,
   ],
+  [`ALTER TABLE code_folder ADD COLUMN editor TEXT NOT NULL DEFAULT 'vscode'`, linesWithoutCode],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

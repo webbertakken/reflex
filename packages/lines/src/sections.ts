@@ -1,8 +1,12 @@
+import { CodeAround } from './code-around.ts'
 import { StackPlace } from './stack-place.ts'
+
+/** A place of the makers, with the rows around it when they came with the line. */
+export type PlaceWithCode = StackPlace & { readonly code: readonly CodeRow[] }
 
 /** Places in the code that stand together: those of the makers, or the rows of others. */
 export type StackRun =
-  | { readonly isOwn: true; readonly places: readonly StackPlace[] }
+  | { readonly isOwn: true; readonly places: readonly PlaceWithCode[] }
   | { readonly isOwn: false; readonly rows: readonly string[] }
 
 export type CodeRow = {
@@ -59,9 +63,26 @@ const withoutEmptyEnds = (rows: readonly string[]): readonly string[] => {
   return rows.slice(Math.max(0, rows.findIndex(isFilled)), rows.findLastIndex(isFilled) + 1)
 }
 
-const runsOf = (rows: readonly string[], folder: string | null): readonly StackRun[] =>
+const rowsAt = (
+  place: StackPlace,
+  folder: string | null,
+  code: readonly CodeAround[],
+): readonly CodeRow[] => {
+  const its = CodeAround.at(place, folder, code)
+  return (its?.rows ?? []).map((text, nth) => {
+    const number = Number(its?.first) + nth
+    return { number, text, isMarked: number === place.line }
+  })
+}
+
+const runsOf = (
+  rows: readonly string[],
+  folder: string | null,
+  code: readonly CodeAround[],
+): readonly StackRun[] =>
   rows.reduce<readonly StackRun[]>((runs, row) => {
-    const place = StackPlace.read(row, folder)
+    const read = StackPlace.read(row, folder)
+    const place = read && { ...read, code: rowsAt(read, folder, code) }
     const [before, last] = [runs.slice(0, -1), runs.at(-1)]
     if (place?.isOwn === true) {
       return last?.isOwn === true
@@ -83,8 +104,12 @@ const found = <Read>(
     return parts === null ? [] : [read(parts)]
   })
 
-const sectionOf = ({ is, rows }: Piece, folder: string | null): Section => {
-  if (is === 'stack') return { is, runs: runsOf(rows, folder) }
+const sectionOf = (
+  { is, rows }: Piece,
+  folder: string | null,
+  code: readonly CodeAround[],
+): Section => {
+  if (is === 'stack') return { is, runs: runsOf(rows, folder, code) }
   if (is === 'steps') return { is, steps: found(STEP, rows, ([, step]) => String(step)) }
   if (is === 'said') return { is, rows: withoutEmptyEnds(rows) }
   return {
@@ -118,12 +143,16 @@ const isThere = (section: Section): boolean =>
 
 /** A line in the pieces that a person reads: docs/specs/004-interface-design/pages.md, "A line". */
 export const Sections = {
-  of: (line: string, folder: string | null): readonly Section[] => {
+  of: (
+    line: string,
+    folder: string | null,
+    code: readonly CodeAround[] = [],
+  ): readonly Section[] => {
     const rows = line.split('\n')
     const crash = crashOf(rows)
     return crash === null
       ? piecesOf(rows)
-          .map((piece) => sectionOf(piece, folder))
+          .map((piece) => sectionOf(piece, folder, code))
           .filter(isThere)
       : [crash]
   },

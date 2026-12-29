@@ -17,6 +17,11 @@ describe('a secret in a line', () => {
     ['a key of Amazon', 'with AKIAABCDEFGHIJKLMNOP here', 'with <redacted> here'],
     ['a field', '{"apiKey":"short","ship":"Ada"}', '{"apiKey":"<redacted>","ship":"Ada"}'],
     ['a pair in quotes', 'password="a b c" next', 'password="<redacted>" next'],
+    [
+      'a pair in single quotes',
+      "{ password: 'a b, c', ship: 'Ada' }",
+      "{ password: '<redacted>', ship: 'Ada' }",
+    ],
     ['a pair', 'secret=short&ship=Ada', 'secret=<redacted>&ship=Ada'],
     [
       'a private key',
