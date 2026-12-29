@@ -22,10 +22,10 @@ const rowOf = (fault: FaultRow): Html =>
           >${fault.words.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</a
         >
       </p>
-      <p class="arose">${fault.arose}</p>
+      <p class="arose">${fault.project !== null && html`<b>${fault.project}</b> `}${fault.arose}</p>
     </div>
     <span class="source">${fault.source}</span>
-    <span class="came">${fault.times}<span class="vh"> times</span></span>
+    <span class="came">${DIGITS.format(fault.times)}<span class="vh"> times</span></span>
     ${courseOf(fault.course)}
     <p class="seen">
       <span class="vh">last </span>${fault.last}
@@ -38,7 +38,7 @@ export const errorsPageOf = (page: ErrorsPage): Html =>
   aroundLines(
     page,
     html`<section class="list">
-      <h1 class="vh">Errors in ${page.project}, ${page.time}</h1>
+      <h1 class="vh">Errors in ${page.whose}, ${page.time}</h1>
       <div class="tabs">
         <p class="tab"><b>Errors</b> ${DIGITS.format(page.open)}</p>
         <nav aria-label="In which order">

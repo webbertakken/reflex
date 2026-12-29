@@ -366,10 +366,12 @@ export const PageHtml = {
   ofErrors: (page: ErrorsPage, setting: Setting): string =>
     shell(
       {
-        title: `Errors in ${page.project} · Reflex`,
-        asText: `/${page.project}/errors${page.query}&as=text`,
+        title: `Errors in ${page.whose} · Reflex`,
+        asText: `${page.list}${page.query}&as=text`,
         look: 'lines',
-        whose: html`<a href="/${page.project}">${page.project}</a><b>Errors</b>`,
+        whose: html`${page.project !== null && html`<a href="/${page.project}">${page.project}</a>`}<b
+            >Errors</b
+          >`,
         main: errorsPageOf(page),
       },
       setting,

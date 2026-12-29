@@ -1,4 +1,4 @@
-import type { Column, LinesHead, Tick } from '@reflex/handover'
+import type { Column, LinesHead, SourceGroup, Tick } from '@reflex/handover'
 import type { Level } from '@reflex/lines'
 import { html, type Html } from './html.ts'
 
@@ -54,35 +54,52 @@ const tickOf = ({ name, says, came, isOn, to }: Tick, called = says, tone = ''):
     >
   </li>`
 
-const besideOf = ({ levels, sources, passing, quieter }: LinesHead): Html =>
+const groupOf = ({ called, folds, ticks }: SourceGroup): Html => {
+  const list = html`<ul>
+    ${ticks.map((source) => tickOf(source))}
+  </ul>`
+  return folds
+    ? html`<details ${ticks.some(({ isOn }) => isOn) && html`open`}>
+        <summary>${called}</summary>
+        ${list}
+      </details>`
+    : html`<h2>${called}</h2>
+        ${list}`
+}
+
+const besideOf = ({ levels, sources, quieter, silent }: LinesHead): Html =>
   html`<aside aria-label="Which lines">
     <h2>Level</h2>
     <ul>
       ${levels.map((level) => tickOf(level, CALLED[level.name], level.name))}
     </ul>
-    ${
-      sources.length > 0 &&
-      html`<h2>Sources</h2>
-        <ul>
-          ${sources.map((source) => tickOf(source))}
-        </ul>`
-    }
-    ${
-      passing.length > 0 &&
-      html`<details ${passing.some(({ isOn }) => isOn) && html`open`}>
-        <summary>${passing.length} passing</summary>
-        <ul>
-          ${passing.map((source) => tickOf(source))}
-        </ul>
-      </details>`
-    }
-    ${quieter !== null && html`<p class="note">${quieter}</p>`}
+    ${sources.map(groupOf)} ${quieter !== null && html`<p class="note">${quieter}</p>`}
+    ${silent !== null && html`<p class="note">${silent}</p>`}
   </aside>`
+
+/** Which project is read, with the way to the others. It opens without a script. */
+const scopeOf = ({ project, scopes }: LinesHead): Html | false =>
+  scopes.length > 0 &&
+  html`<details class="scopes">
+    <summary><span class="vh">What is read: </span>${project ?? 'All projects'}</summary>
+    <ul>
+      ${scopes.map(
+        ({ says, open, isOn, to }) =>
+          html`<li>
+            <a href="${to}" ${isOn && html`aria-current="true"`}
+              ><span class="name">${says}</span>
+              <b>${open === null ? 'no answer' : DIGITS.format(open)}</b></a
+            >
+          </li>`,
+      )}
+    </ul>
+  </details>`
 
 /** What stands above and beside a list, or what is shown in its place. */
 export const aroundLines = (head: LinesHead, within: Html): Html =>
   html`<div class="lines">
     <div class="tools">
+      ${scopeOf(head)}
       <nav class="times" aria-label="Which time">
         ${head.times.map(
           ({ name, isOn, to }) =>

@@ -199,7 +199,7 @@ It is for who has several, and wonders at which of them something changed.
 
 ## The page of errors
 
-At home a project has a page of its [faults](../011-logs/faults.md), at `/harbour/errors`; `/errors` has those of all.
+At home a project has a page of its [faults](../011-logs/faults.md), at `/harbour/errors`; `/_/errors` has those of all.
 It is for who wonders what is going wrong, where, and since when.
 It needs nobody: whatever has to be decided stands on the first page.
 
@@ -254,7 +254,7 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 
 ## The page of lines
 
-`/harbour/logs` has the lines themselves, and `/logs` those of all projects, with the same bar, strip and columns.
+`/harbour/logs` has the lines themselves, and `/_/logs` those of all projects, with the same bar, strip and columns.
 
 - A line is one row: its time, its level, its source and its words, its part and its fields fainter.
 - The newest stands at the bottom, 200 on a page (default), and the way to older ones at the top.

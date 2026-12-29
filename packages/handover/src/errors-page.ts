@@ -1,21 +1,24 @@
-import type { FaultsFound, FaultState, LinesCounted } from '@reflex/ledger'
+import type { FaultState } from '@reflex/ledger'
 import { FaultWords, type Level } from '@reflex/lines'
 import { Count } from './count.ts'
+import { LinesAmong, type FaultsAt, type LinesAt } from './lines-among.ts'
 import type { FaultsLookedFor } from './lines-asked.ts'
-import { LinesHead, LinesQuery, shortSource, type LinesSetting } from './lines-head.ts'
+import { LinesHead, LinesQuery, listAt, shortSource, type LinesSetting } from './lines-head.ts'
 
 /** Which are ticked while nobody chose any. */
 const GRAVE = ['error', 'warn'] as const satisfies readonly Level[]
 
 export type FaultRow = {
   readonly number: number
+  /** At which project it is, where there is more than one. */
+  readonly project: string | null
   readonly level: Level
   readonly state: FaultState
   readonly words: ReturnType<typeof FaultWords.parts>
   readonly arose: string
   /** The one that wrote it, or how many. */
   readonly source: string
-  readonly times: string
+  readonly times: number
   readonly course: readonly number[]
   readonly last: string
   readonly first: string
@@ -47,41 +50,43 @@ export const ErrorsPage = {
 
   of: (
     setting: LinesSetting & { readonly asked: FaultsLookedFor },
-    { counted, found }: { readonly counted: LinesCounted; readonly found: FaultsFound },
+    all: { readonly counted: readonly LinesAt[]; readonly found: readonly FaultsAt[] },
   ): ErrorsPage => {
-    const { project, asked, query, list, clock } = setting
+    const { asked, query, time, clock } = setting
     const { written, without, withOne } = LinesQuery
-    const head = LinesHead.of(setting, GRAVE, counted)
-    const more = found.many - found.faults.length
+    const head = LinesHead.of(setting, GRAVE, LinesAmong.counted(all.counted, time.many))
+    const { faults, many } = LinesAmong.faults(all.found, asked.order, ErrorsPage.most)
+    const more = many - faults.length
     const isNarrowed = head.words !== '' || head.chips.length > 0 || asked.levels.length > 0
     return {
       ...head,
-      faults: found.faults.map((fault) => {
+      faults: faults.map((fault) => {
         const [source, ...others] = fault.sources
         return {
           number: fault.number,
+          project: head.project === null ? fault.project : null,
           level: fault.level,
           state: fault.state,
           words: FaultWords.parts(fault.words),
           arose: fault.arose,
           source:
             others.length === 0
-              ? shortSource(project, source?.name ?? '')
+              ? shortSource(fault.project, source?.name ?? '')
               : Count.of(fault.sources.length, 'source'),
-          times: Count.inDigits(fault.times),
+          times: fault.times,
           course: fault.course,
           last: clock.ago(fault.last),
           first: clock.ago(fault.first),
-          to: `${list}/${fault.number}${written(query)}`,
+          to: `${listAt(fault.project, 'errors')}/${fault.number}${written(query)}`,
         }
       }),
       more: more === 0 ? null : `${Count.of(more, 'more fault')}. Look for fewer to see them.`,
       none:
-        found.faults.length > 0
+        faults.length > 0
           ? null
           : isNarrowed
             ? `Nothing in ${head.time} is like that.`
-            : `Nothing went wrong in ${project} in ${head.time}.`,
+            : `Nothing went wrong in ${head.whose} in ${head.time}.`,
       orders: ORDERS.map(([name, says]) => ({
         says,
         isOn: asked.order === name,
@@ -97,7 +102,7 @@ export const ErrorsPage = {
   /** The same for an agent. */
   text: (page: ErrorsPage): string =>
     [
-      `# Errors in ${page.project}, ${page.time}`,
+      `# Errors in ${page.whose}, ${page.time}`,
       '',
       `${Count.of(page.open, 'fault')} ${page.open === 1 ? 'is' : 'are'} open. A fault is what warnings and errors have in common that say the same.`,
       '',
@@ -105,12 +110,12 @@ export const ErrorsPage = {
       '',
       ...(page.none === null ? [] : [page.none]),
       ...page.faults.map(
-        ({ number, level, state, words, arose, source, times, last, first }) =>
-          `- ${number} ${level}, ${state}: \`${words.map(({ text }) => text).join('')}\` at ${arose}, from ${source}: ${times} times, last ${last}, first ${first}`,
+        ({ number, project, level, state, words, arose, source, times, last, first }) =>
+          `- ${project === null ? '' : `${project} `}${number} ${level}, ${state}: \`${words.map(({ text }) => text).join('')}\` at ${arose}, from ${source}: ${Count.of(times, 'time')}, last ${last}, first ${first}`,
       ),
       ...(page.more === null ? [] : [page.more]),
       '',
-      `Read one with its lines at \`${page.list}/\` and its number.`,
+      `Read one with its lines at \`/${page.project ?? 'project'}/errors/\` and its number.`,
       'Ask for others by `within` (15m, 1h, 24h, 7d, 30d) or `since` and `until`, `level`, `from`, `not-from`,',
       '`words`, `order` (last, most, newest) and `all=yes` for those that are resolved or ignored.',
       '',

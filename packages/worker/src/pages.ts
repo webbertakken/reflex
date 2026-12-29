@@ -46,6 +46,14 @@ export type Written = {
   readonly html: (setting: Setting) => string
 }
 
+/** What each of some projects says, or null of one that does not answer: then the page is still there. */
+export type AskAll = <Said>(
+  reached: readonly Reached[],
+  ask: (inside: ProjectInside, name: string) => Promise<Said>,
+) => Promise<
+  readonly { readonly name: string; readonly most: number; readonly said: Said | null }[]
+>
+
 /** Answers with a page for whoever asks for one, or with its text, once what was asked of it is understood. */
 export type InBothWays = (
   asked: Asked,
@@ -86,13 +94,7 @@ export const Pages = {
   of: ({ files, bounds, project, accounts, mayOpen, now, zone, keyless, note }: Behind) => {
     const reach = reaching(project)
 
-    /** What each of these projects says, or null of one that does not answer: then the page is still there. */
-    const askAll = <Said>(
-      reached: readonly Reached[],
-      ask: (inside: ProjectInside, name: string) => Promise<Said>,
-    ): Promise<
-      readonly { readonly name: string; readonly most: number; readonly said: Said | null }[]
-    > =>
+    const askAll: AskAll = (reached, ask) =>
       Promise.all(
         reached.map(async ({ name, object, most }) => {
           try {
@@ -345,7 +347,7 @@ export const Pages = {
     }
 
     return {
-      ...LinesPages.of({ reach, inBothWays }),
+      ofLines: LinesPages.of({ reach, askAll, inBothWays }),
       first: firstPage,
       account,
       project: projectPage,

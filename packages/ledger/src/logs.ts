@@ -399,6 +399,9 @@ export const Logs = {
 
       faults: faultsOf,
 
+      /** How many faults are open that came since. */
+      openSince: faults.open,
+
       /** What goes wrong in a time, with all that stands around the list. */
       errors: (chosen: Chosen, time: Stretches, asked: FaultsAsked, now: number) => ({
         counted: counted(chosen, time, now),

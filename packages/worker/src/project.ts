@@ -113,6 +113,11 @@ export class Project extends DurableObject<Env> {
     return this.#ledger.kept()?.logs.errors(chosen, time, asked, Date.now()) ?? null
   }
 
+  /** How many things go wrong that came since. */
+  openSince(since: number) {
+    return this.#ledger.kept()?.logs.openSince(since, Date.now()) ?? null
+  }
+
   /** One thing that goes wrong, with its lines. */
   fault(number: number, looked: FaultLookedAt) {
     return this.#ledger.kept()?.logs.faultSeen(number, looked, Date.now()) ?? null

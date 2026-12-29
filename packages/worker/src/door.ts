@@ -27,6 +27,7 @@ import {
   noProject,
   nothingChanged,
   nothingHere,
+  onlyRead,
   say,
   tooLong,
   wantsHtml,
@@ -108,9 +109,6 @@ const aboutIn = (within: string): AboutTask | 'trust' | null =>
 /** What lies behind this within a project is for agents: `queue` itself, and each task on it. */
 const QUEUE = /^queue(?:\/(?<task>.+))?$/
 
-/** What lies behind this within a project is one of the things that go wrong in its log lines. */
-const FAULT = /^errors\/(?<number>[1-9]\d{0,14})$/
-
 /** What lies behind this within a project are the source maps of a version, each of a packed file. */
 const MAPS = /^maps\/(?<version>[^/]+)(?:\/(?<file>.+))?$/
 
@@ -191,7 +189,6 @@ export const Door = {
       const words = await sentText(asked.request, most)
       return { ...asked, words, maker: await wayIn.makerOf(asked.request, asked.url) }
     }
-    const { logs, sources } = LinesDoor.of({ reach, keyless, sentBy, now, note })
     const accountDoor = AccountDoor.of({
       accounts,
       pages,
@@ -444,19 +441,10 @@ export const Door = {
       return say(ForAgent.isAsking(outcome.task) ? 202 : 200, stands)
     }
 
-    const fault = async (name: string, number: number, asked: Asked): Promise<Response> => {
-      const { method } = asked.request
-      if (method === 'GET') return pages.fault(name, number, asked)
-      return method === 'POST'
-        ? decision(name, { fault: number }, asked)
-        : say(405, 'This takes what becomes of a fault.', { allow: 'GET, POST' })
-    }
-
     type OfProjectByName = (name: string, asked: Asked) => Promise<Response>
-    const onlyRead =
-      (read: OfProjectByName): OfProjectByName =>
-      async (name, asked) =>
-        asked.request.method === 'GET' ? read(name, asked) : nothingHere()
+    const lines = keepsLines
+      ? LinesDoor.of({ pages: pages.ofLines, decision, reach, keyless, sentBy, now, note })
+      : null
 
     /**
      * What lies within a project under one word. All that is written down of it is a page of lines at
@@ -465,14 +453,16 @@ export const Door = {
     const byWord = new Map<string, OfProjectByName>([
       ['names', names],
       ...(keepsLines
-        ? ([
-            ['logs', onlyRead(logs)],
-            ['errors', onlyRead(pages.errors)],
-            ['sources', sources],
-          ] as const)
+        ? []
         : ([
             [TakenAlong.at, onlyRead(TakenAlong.by({ exports, reach, keyless, now, note }))],
           ] as const)),
+    ])
+
+    /** What has all projects on one page. */
+    const everywhere = new Map<string, (asked: Asked) => Promise<Response>>([
+      ...pages.everywhere,
+      ...(lines?.everywhere ?? []),
     ])
 
     const ofProject = async (its: OfProject, asked: Asked): Promise<Response> => {
@@ -485,11 +475,8 @@ export const Door = {
     /** What lies behind the name of a project: its logs, its source maps, its queue, its problems, and trust. */
     const inProject = async (name: string, within: string, asked: Asked): Promise<Response> => {
       const { request } = asked
-      const named = byWord.get(within)
+      const named = byWord.get(within) ?? lines?.within(within)
       if (named !== undefined) return named(name, asked)
-
-      const ofFault = keepsLines ? FAULT.exec(within)?.groups?.['number'] : undefined
-      if (ofFault !== undefined) return fault(name, Number(ofFault), asked)
 
       const lookAt = pages.happenedAt(within)
       if (lookAt !== null) return request.method === 'GET' ? lookAt(name, asked) : nothingHere()
@@ -561,8 +548,8 @@ export const Door = {
       if (url.pathname === '/queue') return isGet ? pages.queue(asked, null) : isRead()
       const signing = await wayIn.answer(request, url, maker)
       if (signing !== null) return signing
-      const everywhere = pages.everywhere.get(url.pathname)
-      if (everywhere !== undefined && isGet) return everywhere(asked)
+      const ofAll = everywhere.get(url.pathname)
+      if (ofAll !== undefined && isGet) return ofAll(asked)
       if (url.pathname.startsWith('/_/') && isGet) return file(url.pathname)
 
       if (address === null) return nothingHere()

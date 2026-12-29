@@ -78,7 +78,7 @@
   It is a 202 for as long as a question waits for a person, a 409 when nothing changed, and a 200 otherwise.
 - The name of an agent has 1 to 60 letters, digits, dots, dashes and underscores (default).
 - An agent has the same key as the makers, so only its own honesty keeps it from deciding as a person (default).
-- No project is called `queue`, `errors` or `logs` (default).
+- No project is called `queue` (default).
 
 ## How a task ends
 
