@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@reflex/counting": "workspace:*",
+    "@reflex/lines": "workspace:*",
     "@reflex/messages": "workspace:*",
     "@reflex/problems": "workspace:*",
     "@reflex/spots": "workspace:*",

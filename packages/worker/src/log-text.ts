@@ -1,33 +1,13 @@
-import type { LogPage } from '@reflex/ledger'
-import { fields, Reader, shortText, wholeNumber } from '@reflex/reading'
-import * as v from 'valibot'
-import { moment } from './moment.ts'
-
-const numberUpTo = (most: number, needs: string) =>
-  v.pipe(v.string(), v.transform(Number), wholeNumber(1, most, needs))
-
-const orNull = <const Schema extends v.GenericSchema>(schema: Schema) =>
-  v.optional(v.nullable(schema), null)
-
-/** Every field of a question comes as text, in an address. */
-const question = fields({
-  since: orNull(moment),
-  until: orNull(moment),
-  level: v.optional(
-    v.picklist(['debug', 'info', 'warn', 'error'], 'has to be debug, info, warn or error'),
-    'debug',
-  ),
-  from: orNull(shortText),
-  words: orNull(v.pipe(shortText, v.minLength(3, 'has to be 3 characters or more'))),
-  olderThan: orNull(numberUpTo(Number.MAX_SAFE_INTEGER, 'has to be the number that a page gave')),
-  most: v.optional(numberUpTo(1000, 'has to be a whole number from 1 to 1,000'), '100'),
-})
-
-const read = Reader.by(question, () => true)
+import type { LogPage, LogQuestion } from '@reflex/ledger'
+import { WITHIN, type LinesQuestion } from './lines-question.ts'
 
 /** Log lines as an agent asks for them and reads them: docs/specs/011-logs/logs.md. */
 export const LogText = {
-  question: (query: URLSearchParams) => read(Object.fromEntries(query)),
+  /** Without a time, all that is kept is meant. */
+  question: ({ within, since, ...asked }: LinesQuestion, now: number): LogQuestion => ({
+    ...asked,
+    since: since ?? (within === null ? null : now - WITHIN[within].long),
+  }),
 
   of: ({ lines, olderThan }: LogPage, query: URLSearchParams): string => {
     if (lines.length === 0) return 'No line is like that.\n'

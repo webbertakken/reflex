@@ -1,10 +1,9 @@
 import { Key } from '@reflex/accounts'
 import { Choice, ForAgent, Wording, type Decided } from '@reflex/handover'
-import { FactAt, type LogQuestion, type TooMany } from '@reflex/ledger'
+import { FactAt, type TooMany } from '@reflex/ledger'
 import { Vocabulary } from '@reflex/messages'
 import { stylesWith } from '@reflex/page'
 import { Version } from '@reflex/problems'
-import type { Reading } from '@reflex/reading'
 import { SessionCookie } from '@reflex/sign-in'
 import { PackedSpot, SourceMap } from '@reflex/spots'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
@@ -16,6 +15,7 @@ import { reachedBy, reaching, type Asked, type SentBy } from './asked.ts'
 import { boundsOf } from './bounds.ts'
 import { Decision } from './decision.ts'
 import { digestOf } from './digest-of.ts'
+import { LinesQuestion } from './lines-question.ts'
 import { LogText } from './log-text.ts'
 import { readMapList } from './map-list.ts'
 import { namesTaken } from './names-taken.ts'
@@ -440,10 +440,10 @@ export const Door = {
 
     const logs = async (name: string, asked: Asked): Promise<Response> => {
       const { searchParams } = asked.url
-      const question: Reading<LogQuestion> = LogText.question(searchParams)
+      const question = LinesQuestion.read(searchParams)
       if ('refused' in question) return say(400, question.refused)
 
-      const page = await reach(name, asked)?.logs(question.read)
+      const page = await reach(name, asked)?.logs(LogText.question(question.read, now()))
       return page ? say(200, LogText.of(page, searchParams)) : noProject()
     }
 

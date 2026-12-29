@@ -201,6 +201,55 @@ const TABLES = [
     kind TEXT PRIMARY KEY, -- of repair
     trust TEXT NOT NULL -- in JSON
   ) WITHOUT ROWID`,
+
+  `CREATE TABLE sources (
+    number INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    lasting INTEGER NOT NULL,
+    last INTEGER NOT NULL
+  )`,
+  `CREATE TABLE code_folder (only INTEGER PRIMARY KEY CHECK (only = 1), folder TEXT)`,
+  `CREATE TABLE line_minutes (
+    at INTEGER NOT NULL,
+    source INTEGER NOT NULL,
+    level INTEGER NOT NULL,
+    fault INTEGER NOT NULL,
+    came INTEGER NOT NULL,
+    PRIMARY KEY (at, source, level, fault)
+  ) WITHOUT ROWID`,
+  `CREATE INDEX line_minutes_by_fault ON line_minutes (fault, at) WHERE fault > 0`,
+  `CREATE TABLE line_hours (
+    at INTEGER NOT NULL,
+    source INTEGER NOT NULL,
+    level INTEGER NOT NULL,
+    fault INTEGER NOT NULL,
+    came INTEGER NOT NULL,
+    PRIMARY KEY (at, source, level, fault)
+  ) WITHOUT ROWID`,
+  `CREATE INDEX line_hours_by_fault ON line_hours (fault, at) WHERE fault > 0`,
+  `CREATE TABLE faults (
+    number INTEGER PRIMARY KEY AUTOINCREMENT,
+    key INTEGER NOT NULL UNIQUE,
+    words TEXT NOT NULL,
+    arose TEXT NOT NULL,
+    row TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    first INTEGER NOT NULL,
+    last INTEGER NOT NULL,
+    came INTEGER NOT NULL,
+    resolved INTEGER,
+    back INTEGER,
+    ignored_until INTEGER,
+    ignored_came INTEGER
+  )`,
+  `CREATE TABLE not_kept (
+    day INTEGER NOT NULL,
+    source INTEGER NOT NULL,
+    kept INTEGER NOT NULL,
+    lines INTEGER NOT NULL,
+    PRIMARY KEY (day, source)
+  ) WITHOUT ROWID`,
+  `CREATE TABLE batches (sender TEXT PRIMARY KEY, number INTEGER NOT NULL) WITHOUT ROWID`,
 ]
 
 const NEWEST = CHANGES.length + 1
@@ -242,7 +291,10 @@ export const Schema = {
     }
 
     sql.whole(() => {
-      for (const statement of CHANGES.slice(from - 1).flat()) sql.run(statement)
+      for (const change of CHANGES.slice(from - 1).flat()) {
+        if (typeof change === 'string') sql.run(change)
+        else change(sql)
+      }
       nowAtNewest(sql)
     })
     return { from, to: NEWEST }

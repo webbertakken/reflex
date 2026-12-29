@@ -2,6 +2,7 @@ export { Called, type CalledEvent, type CalledGroup, type CalledTogether } from 
 export { EventNames, type GroupOfNames, type NameOfEvents } from './event-names.ts'
 export {
   Message,
+  type Batch,
   type Cause,
   type LogLine,
   type Place,

@@ -48,7 +48,7 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
       ledger.kept()?.announceMaps(version, packed, now, most) ?? null,
     keepMap: async (version, file, map, most) =>
       ledger.kept()?.keepMap(version, file, map, now, most) ?? null,
-    logs: async (asked) => ledger.kept()?.logs(asked) ?? null,
+    logs: async (asked) => ledger.kept()?.logs.find(asked) ?? null,
     news: async (since) => ledger.kept()?.news(since, now, 4) ?? null,
     fact: async (fact) => ledger.kept()?.fact(fact, now) ?? null,
     find: async (words) => ledger.kept()?.find(words, now, 8) ?? null,

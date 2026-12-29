@@ -13,6 +13,7 @@
     "@reflex/accounts": "workspace:*",
     "@reflex/handover": "workspace:*",
     "@reflex/ledger": "workspace:*",
+    "@reflex/lines": "workspace:*",
     "@reflex/messages": "workspace:*",
     "@reflex/page": "workspace:*",
     "@reflex/problems": "workspace:*",
