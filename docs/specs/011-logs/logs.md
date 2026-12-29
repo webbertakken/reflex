@@ -58,7 +58,7 @@ Warnings and errors that say the same are one [fault](faults.md).
 
 - A source has at most 200,000 lines a day (default).
   The last tenth of them is for warnings and errors alone, so that chatter never hides these.
-- What is over that is counted and not kept, and a row where it would stand says how many lines that were.
+- What is over that is counted and not kept, and a row at the end of that day says how many lines that were.
 - When all lines of a project take more than `REFLEX_LINES_GB`, 50 at first, its oldest day goes (default).
   The page says since when there are lines.
 

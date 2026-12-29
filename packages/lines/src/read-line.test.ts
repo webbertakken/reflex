@@ -97,3 +97,16 @@ describe('the fault of a line', () => {
     expect(read(report).fault?.words).toBe('panic(main thread): out of <num> berths')
   })
 })
+
+describe('the first row of a line', () => {
+  it('has a part, what it says, and its fields', () => {
+    const line = '[berths] [quay 7] no room {"ship":"Ada"}\n  at moor'
+
+    expect(ReadLine.pieces(line, 26)).toEqual({
+      part: '[berths] [quay 7] ',
+      said: 'no room ',
+      fields: '{"ship":"Ada"}',
+    })
+    expect(ReadLine.pieces('no room', null)).toEqual({ part: '', said: 'no room', fields: '' })
+  })
+})

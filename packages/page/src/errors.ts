@@ -1,7 +1,7 @@
 import type { ErrorsPage, FaultRow } from '@reflex/handover'
 import { courseOf } from './course.ts'
 import { html, type Html } from './html.ts'
-import { aroundLines, DIGITS, SHORT } from './lines-head.ts'
+import { aroundLines, DIGITS, SHORT, tabsOf } from './lines-head.ts'
 
 const rowOf = (fault: FaultRow): Html =>
   html`<li class="fault ${fault.level}">
@@ -32,8 +32,8 @@ export const errorsPageOf = (page: ErrorsPage): Html =>
     html`<section class="list">
       <h1 class="vh">Errors in ${page.whose}, ${page.time}</h1>
       <div class="tabs">
-        <p class="tab"><b>Errors</b> ${DIGITS.format(page.open)}</p>
-        <nav aria-label="In which order">
+        ${tabsOf(page, 'Errors')}
+        <nav class="order" aria-label="In which order">
           ${page.orders.map(
             ({ says, isOn, to }) =>
               html`<a href="${to}" ${isOn && html`aria-current="true"`}>${says}</a>`,

@@ -294,6 +294,50 @@ describe('the page of one fault', () => {
   })
 })
 
+describe('a page of lines', () => {
+  it('has the lines, with all that stands around them', () => {
+    const ledger = open()
+    ledger.send('no room')
+    ledger.send('up', { level: 'info' })
+    const errors: Chosen = { ...all, levels: ['error'] }
+
+    expect(
+      ledger.logs.lines(errors, lastDay, { ...everyLine, levels: ['error'] }, now),
+    ).toMatchObject({
+      counted: { levels: { error: 1, info: 1 }, open: 1 },
+      page: { lines: [{ line: 'no room' }], olderThan: null },
+    })
+  })
+
+  it('leads to the page of one, which has its fault where it is of one', () => {
+    const ledger = open()
+    ledger.logs.sources.tell({ lasting: [], folder: '/srv/harbour' }, now)
+    ledger.send('no room')
+    ledger.send('up', { level: 'info' })
+    const [grave, up] = ledger.logs.find(everyLine).lines
+    const seen = (number = 0, isAround = false) =>
+      ledger.logs.lineSeen(
+        number,
+        {
+          chosen: all,
+          time: lastDay,
+          around: isAround ? { isWide: true, before: 1, after: 1 } : null,
+        },
+        now,
+      )
+
+    expect(seen(grave?.number, true)).toMatchObject({
+      line: { line: 'no room' },
+      fault: { number: 1, words: 'no room', state: 'new', problem: null },
+      counted: { open: 1 },
+      around: { lines: [{ line: 'no room' }, { line: 'up' }] },
+      folder: '/srv/harbour',
+    })
+    expect(seen(up?.number)).toMatchObject({ fault: null, around: null })
+    expect(seen(7)).toBeNull()
+  })
+})
+
 describe('the lines around one', () => {
   it('are of the same source, or of all', () => {
     const ledger = open()

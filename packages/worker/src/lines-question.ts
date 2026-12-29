@@ -2,21 +2,15 @@ import {
   AroundOne,
   type FaultsLookedFor,
   type LineLookedAt,
+  type AroundLookedAt,
   type LinesAsked,
+  type LinesLookedFor,
 } from '@reflex/handover'
 import type { FieldAsked, WhichLine } from '@reflex/ledger'
 import { Level } from '@reflex/lines'
 import { fields, Reader, shortText, wholeNumber, type Reading } from '@reflex/reading'
 import * as v from 'valibot'
 import { moment } from './moment.ts'
-
-/** All that can be asked of lines, as it stands in an address. */
-export type LinesQuestion = LinesAsked & {
-  readonly fields: readonly FieldAsked[]
-  readonly olderThan: number | null
-  readonly newerThan: number | null
-  readonly most: number
-}
 
 /** What may stand in an address more than once. */
 const MANY = new Set(['level', 'from', 'not-from', 'field', 'not-field'])
@@ -83,17 +77,25 @@ const OF_FAULTS = {
 
 const ofFaults = Reader.by(fields(OF_FAULTS), () => true)
 
+const OF_LINES = { ...OF_ALL, field: fieldsAsked, 'not-field': fieldsAsked }
+
 const ofLines = Reader.by(
   fields({
-    ...OF_ALL,
-    field: fieldsAsked,
-    'not-field': fieldsAsked,
+    ...OF_LINES,
     olderThan: aNumber(A_PAGE),
     newerThan: aNumber(A_PAGE),
     most: v.optional(numberUpTo(1000, 'has to be a whole number from 1 to 1,000'), '200'),
   }),
   () => true,
 )
+
+const AROUND = {
+  around: orNull(v.picklist(['same', 'every'], 'has to be same or every')),
+  earlier: howMany,
+  later: howMany,
+}
+
+const ofOneLine = Reader.by(fields({ ...OF_LINES, ...AROUND }), () => true)
 
 const ofOneFault = Reader.by(
   v.pipe(
@@ -107,9 +109,7 @@ const ofOneFault = Reader.by(
       ),
       before: aNumber(A_LINE),
       after: aNumber(A_LINE),
-      around: orNull(v.picklist(['same', 'every'], 'has to be same or every')),
-      earlier: howMany,
-      later: howMany,
+      ...AROUND,
     }),
     v.check(
       ({ line, before, after }) => [line, before, after].filter((one) => one !== null).length < 2,
@@ -163,6 +163,9 @@ const whichOf = ({
   return line === 'first' ? { is: line } : { is: 'this', number: line }
 }
 
+const ofLineIn = (query: URLSearchParams): LineLookedAt['query'] =>
+  [...query].filter(([name]) => OF_ONE_LINE.has(name))
+
 export const LinesQuestion = {
   /** What an address asks of the page of errors. */
   ofFaults: (query: URLSearchParams): Reading<FaultsLookedFor> => {
@@ -189,7 +192,7 @@ export const LinesQuestion = {
           around,
           earlier,
           later,
-          query: [...query].filter(([name]) => OF_ONE_LINE.has(name)),
+          query: ofLineIn(query),
         },
       },
     }
@@ -199,8 +202,21 @@ export const LinesQuestion = {
   ofItsList: (query: URLSearchParams): LineLookedAt['query'] =>
     [...query].filter(([name]) => !OF_ONE_LINE.has(name)),
 
+  /** What it asks of the page of one line. */
+  ofOneLine: (
+    query: URLSearchParams,
+  ): Reading<{ readonly asked: LinesAsked; readonly looked: AroundLookedAt }> => {
+    const reading = ofOneLine(toldIn(query))
+    if ('refused' in reading) return reading
+
+    const { around, earlier, later, ...rest } = inOurWords(reading.read)
+    return {
+      read: { asked: rest, looked: { around, earlier, later, query: ofLineIn(query) } },
+    }
+  },
+
   /** What it asks of the lines themselves. */
-  ofLines: (query: URLSearchParams): Reading<LinesQuestion> => {
+  ofLines: (query: URLSearchParams): Reading<LinesLookedFor> => {
     const reading = ofLines(toldIn(query))
     if ('refused' in reading) return reading
 

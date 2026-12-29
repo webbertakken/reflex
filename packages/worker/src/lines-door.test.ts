@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { now, open, visit, vocabulary } from './try-door.ts'
 
+const failing = () => Promise.reject(new Error('gone'))
+
 describe('the logs of a project at home', () => {
+  const html = { headers: { accept: 'text/html' } }
   const line = { at: now, level: 'error', from: 'api', line: 'connect ECONNREFUSED ::1' }
 
   it('are read as they were written', async () => {
@@ -11,12 +14,50 @@ describe('the logs of a project at home', () => {
 
     expect(await ask('/harbour/logs?words=refused')).toEqual([
       200,
-      '2026-12-26T10:00:00.000Z error api: connect ECONNREFUSED ::1\n',
+      expect.stringContaining('\n2026-12-26T10:00:00.000Z error api: connect ECONNREFUSED ::1\n'),
     ])
 
     const [status, page] = await ask('/harbour/logs?most=1')
     expect(status).toBe(200)
-    expect(page).toMatch(/^Older lines: \?most=1&olderThan=\d+\n.* info api: up again\n$/)
+    expect(page).toMatch(/\n- older lines: \?most=1&olderThan=\d+\n/)
+    expect(page).toContain(' info api: up again\n')
+    expect(page).not.toContain('REFUSED')
+    expect((await ask('/harbour/logs?most=1', html))[1]).toContain('>Older lines</a>')
+  })
+
+  it('stand together with those of all projects', async () => {
+    const { put, post, ask } = open({ atHome: true })
+    await put(vocabulary)
+    await put(vocabulary, {}, 'tram')
+    await post({ ...visit, logs: [line] })
+    await post({ ...visit, logs: [{ ...line, line: 'rails are wet' }] }, {}, 'tram')
+
+    const [status, text] = await ask('/_/logs')
+    expect(status).toBe(200)
+    expect(text).toContain('error harbour api: connect ECONNREFUSED ::1\n')
+    expect(text).toContain('error tram api: rails are wet\n')
+    const { ask: elsewhere } = open({ atHome: true, broken: { lines: failing } })
+    await elsewhere('/harbour', { method: 'PUT', body: JSON.stringify(vocabulary) })
+    expect((await elsewhere('/harbour/logs'))[1]).toContain('No answer from harbour')
+  })
+
+  it('have a page each, with the lines around it', async () => {
+    const { put, post, ask } = open({ atHome: true })
+    await put(vocabulary)
+    await post({ ...visit, logs: [line, { ...line, level: 'info', line: 'up again' }] })
+    const [, page] = await ask('/harbour/logs', html)
+    const [, first] = /href="(\/harbour\/logs\/\d+)\?/.exec(page) ?? []
+
+    const [status, text] = await ask(`${first}?around=same`)
+    expect(status).toBe(200)
+    expect(text).toContain(
+      'It is one of `connect ECONNREFUSED ::<num>`, new. Read that at `/harbour/errors/1',
+    )
+    expect(text).toContain('info api: up again')
+    expect((await ask(`${first}`, html))[1]).toContain('Lines around it')
+    expect(await ask(`${first}?line=7`)).toEqual([400, 'it has an unknown field: line'])
+    expect(await ask(`${first}`, { method: 'POST' })).toEqual([404, 'There is nothing here.'])
+    expect((await ask('/harbour/logs/7'))[0]).toBe(404)
   })
 
   it('are only read, and only by a question that can be answered', async () => {
@@ -27,7 +68,7 @@ describe('the logs of a project at home', () => {
       400,
       'level.0 has to be debug, info, warn or error, with a comma between them',
     ])
-    expect(await ask('/tram/logs')).toEqual([404, 'There is no such project here.'])
+    expect(await ask('/tram/logs')).toEqual([404, 'There is nothing here.'])
     expect(await ask('/harbour/logs', { method: 'POST' })).toEqual([404, 'There is nothing here.'])
   })
 })
@@ -44,7 +85,7 @@ describe('a Reflex at home with keys', () => {
     expect(await ask('/mona/harbour/logs')).toEqual([401, 'This takes the key of its makers.'])
     expect(await ask('/mona/harbour/logs', { headers })).toEqual([
       200,
-      '2026-12-26T10:00:00.000Z error api: connect ECONNREFUSED ::1\n',
+      expect.stringContaining('\n2026-12-26T10:00:00.000Z error api: connect ECONNREFUSED ::1\n'),
     ])
   })
 })
@@ -153,8 +194,6 @@ const does = (choice: string): RequestInit => ({
   body: new URLSearchParams({ does: choice }).toString(),
 })
 
-const errors = () => Promise.reject(new Error('gone'))
-
 describe('what goes wrong in all projects at home', () => {
   it('stands on one page, whichever of them answers', async () => {
     const { put, post, ask } = open({ atHome: true })
@@ -173,7 +212,7 @@ describe('what goes wrong in all projects at home', () => {
   })
 
   it('says so of one that does not answer', async () => {
-    const { put, ask } = open({ atHome: true, broken: { errors } })
+    const { put, ask } = open({ atHome: true, broken: { errors: failing } })
     await put(vocabulary)
 
     expect((await ask('/harbour/errors'))[1]).toContain('No answer from harbour')

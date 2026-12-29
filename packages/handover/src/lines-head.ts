@@ -74,6 +74,8 @@ export type LinesHead = {
   /** As in `the last 24 hours`. */
   readonly time: string
   readonly times: readonly { readonly name: Within; readonly isOn: boolean; readonly to: string }[]
+  /** Where the other list is, of lines or of errors, with all that it can be asked as well. */
+  readonly otherList: string
   /** The address of the list, which is where another choice leads. */
   readonly list: string
   readonly words: string
@@ -223,6 +225,11 @@ export const LinesHead = {
         to: written(withOne(without(query, 'since', 'until'), 'within', name)),
       })),
       list,
+      otherList:
+        setting.list === 'logs'
+          ? listAt(project, 'errors') +
+            written(without(query, 'field', 'not-field', 'most', 'level'))
+          : listAt(project, 'logs') + written(without(query, 'order', 'all')),
       words: asked.words ?? '',
       rest: without(query, 'words'),
       chips: chipsOf(query, list),

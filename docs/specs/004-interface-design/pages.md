@@ -260,9 +260,12 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 
 - A line is one row: its time, its level, its source and its words, its part and its fields fainter.
 - The newest stands at the bottom, 200 on a page (default), and the way to older ones at the top.
-- Lines of one source in a row that are of one fault are one row, with how often it came: "× 42".
+- Lines of one source in a row that say the same are one row, with how often it came: "× 42".
+  The last of them is told.
 - A line of several rows shows the first, and says how many more there are.
-- What was [not kept](../011-logs/logs.md#what-is-not-kept) is one quiet row in its place.
+- What was [not kept](../011-logs/logs.md#what-is-not-kept) of a day is one quiet row at the end of that day.
+- Each day has its name above its lines, once there is more than one.
+- Every level is ticked at first.
 - A row leads to the page of that line, `/harbour/logs/1798512290000000`, which has it as the page of a fault does.
 - When no line came for 10 minutes, it says so, for silence may be a fault as well (default).
 

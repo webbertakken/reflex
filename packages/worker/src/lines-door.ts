@@ -2,8 +2,6 @@ import type { AtFault } from '@reflex/handover'
 import type { Noted } from '@reflex/strangers'
 import type { Asked, reaching, SentBy } from './asked.ts'
 import type { LinesPages } from './lines-pages.ts'
-import { LinesQuestion } from './lines-question.ts'
-import { LogText } from './log-text.ts'
 import { noProject, onlyRead, say, tooLong } from './say.ts'
 
 /** The names of a thousand sources, and more than that. */
@@ -14,6 +12,9 @@ type OfProject = (name: string, asked: Asked) => Promise<Response>
 /** What lies behind this within a project is one of the things that go wrong in its log lines. */
 const FAULT = /^errors\/(?<number>[1-9]\d{0,14})$/
 
+/** And behind this is one of the lines. */
+const LINE = /^logs\/(?<number>[1-9]\d{0,15})$/
+
 type Behind = {
   readonly pages: ReturnType<typeof LinesPages.of>
   /** Does what a person decided of a fault. */
@@ -21,13 +22,12 @@ type Behind = {
   readonly reach: ReturnType<typeof reaching>
   readonly keyless: (asked: Asked) => Promise<Response>
   readonly sentBy: SentBy
-  readonly now: () => number
   readonly note: (noted: Noted) => void
 }
 
 /** What is asked and told of the log lines of a project, where they are kept: docs/specs/011-logs/logs.md. */
 export const LinesDoor = {
-  of: ({ pages, decision, reach, keyless, sentBy, now, note }: Behind) => {
+  of: ({ pages, decision, reach, keyless, sentBy, note }: Behind) => {
     /** What the makers say of what writes the log lines of a project. */
     const sources = async (name: string, asked: Asked): Promise<Response> => {
       if (asked.request.method !== 'PUT') {
@@ -49,16 +49,6 @@ export const LinesDoor = {
       return say(204, '')
     }
 
-    const logs = async (name: string, asked: Asked): Promise<Response> => {
-      if (asked.maker === null) return keyless(asked)
-      const { searchParams } = asked.url
-      const question = LinesQuestion.ofLines(searchParams)
-      if ('refused' in question) return say(400, question.refused)
-
-      const page = await reach(name, asked)?.logs(LogText.question(question.read, now()))
-      return page ? say(200, LogText.of(page, searchParams)) : noProject()
-    }
-
     const fault = (number: number): OfProject => {
       const about = { fault: number }
       return async (name, asked) => {
@@ -71,7 +61,7 @@ export const LinesDoor = {
     }
 
     const byWord: ReadonlyMap<string, OfProject> = new Map([
-      ['logs', onlyRead(logs)],
+      ['logs', onlyRead(pages.lines)],
       ['errors', onlyRead(pages.errors)],
       ['sources', sources],
     ])
@@ -80,11 +70,18 @@ export const LinesDoor = {
       /** What lies behind this within a project, or undefined when it is nothing of its lines. */
       within: (within: string): OfProject | undefined => {
         const number = FAULT.exec(within)?.groups?.['number']
-        return number === undefined ? byWord.get(within) : fault(Number(number))
+        if (number !== undefined) return fault(Number(number))
+        const line = LINE.exec(within)?.groups?.['number']
+        return line === undefined
+          ? byWord.get(within)
+          : onlyRead((name, asked) => pages.line(name, Number(line), asked))
       },
 
       /** What has the lines of all projects on one page. */
-      everywhere: [['/_/errors', (asked: Asked) => pages.errors(null, asked)]] as const,
+      everywhere: [
+        ['/_/errors', (asked: Asked) => pages.errors(null, asked)],
+        ['/_/logs', (asked: Asked) => pages.lines(null, asked)],
+      ] as const,
     }
   },
 } as const

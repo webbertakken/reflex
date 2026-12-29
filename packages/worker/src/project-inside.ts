@@ -6,7 +6,9 @@ import type {
   FactNow,
   FoundHere,
   HappenedThere,
-  LogPage,
+  LineAsked,
+  LineSeen,
+  LinesFound,
   Chosen,
   FaultLookedAt,
   FaultSeen,
@@ -64,7 +66,12 @@ export type ProjectInside = {
   /** How many things go wrong in it that came since. */
   readonly openSince: (since: number) => Promise<number | null>
   readonly fault: (number: number, looked: FaultLookedAt) => Promise<FaultSeen | null>
-  readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
+  readonly lines: (
+    chosen: Chosen,
+    time: Stretches,
+    asked: LogQuestion,
+  ) => Promise<LinesFound | null>
+  readonly line: (number: number, asked: LineAsked) => Promise<LineSeen | null>
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>
   readonly find: (words: readonly string[]) => Promise<FoundHere | null>

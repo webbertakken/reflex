@@ -12,6 +12,8 @@ import {
   type HappenedHead,
   type ErrorsPage,
   type FaultPage,
+  type LinePage,
+  type LinesPage,
   type HappenedPage,
   type Part,
   type ProblemPage,
@@ -30,6 +32,8 @@ import { fieldPageOf } from './happened-field.ts'
 import { behind, groupAt } from './happened-parts.ts'
 import { eventPageOf, everywherePageOf, groupPageOf, newsPageOf } from './happened.ts'
 import { html, type Html } from './html.ts'
+import { linePageOf } from './log-line.ts'
+import { linesPageOf } from './log-lines.ts'
 import { markOf } from './mark.ts'
 import { problemOf } from './problem.ts'
 import { projectOf } from './project.ts'
@@ -373,6 +377,34 @@ export const PageHtml = {
             >Errors</b
           >`,
         main: errorsPageOf(page),
+      },
+      setting,
+    ),
+
+  /** The log lines themselves. */
+  ofLines: (page: LinesPage, setting: Setting): string =>
+    shell(
+      {
+        title: `Lines of ${page.whose} · Reflex`,
+        asText: `${page.list}${page.query}&as=text`,
+        look: 'lines',
+        whose: html`${page.project !== null && html`<a href="/${page.project}">${page.project}</a>`}<b
+            >Lines</b
+          >`,
+        main: linesPageOf(page),
+      },
+      setting,
+    ),
+
+  /** One of those. */
+  ofLine: (page: LinePage, setting: Setting): string =>
+    shell(
+      {
+        title: `A line of ${page.project} · Reflex`,
+        asText: `${page.here}&as=text`,
+        look: 'lines',
+        whose: html`<a href="/${page.project}">${page.project}</a><a href="${page.back}">Lines</a>`,
+        main: linePageOf(page),
       },
       setting,
     ),

@@ -443,7 +443,7 @@ export const Door = {
 
     type OfProjectByName = (name: string, asked: Asked) => Promise<Response>
     const lines = keepsLines
-      ? LinesDoor.of({ pages: pages.ofLines, decision, reach, keyless, sentBy, now, note })
+      ? LinesDoor.of({ pages: pages.ofLines, decision, reach, keyless, sentBy, note })
       : null
 
     /**

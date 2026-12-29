@@ -38,13 +38,15 @@ describe('a Reflex at home', () => {
     await reflex.stop()
 
     const again = await start(data)
-    const lines = await again.ask('GET', '/harbour/logs?words=refused')
+    const lines = await again.ask('GET', '/harbour/logs?words=refused&since=2026-01-01')
     const [status, page] = await again.ask('GET', '/')
     await again.stop()
 
     expect(lines).toEqual([
       200,
-      `${new Date(line.at).toISOString()} error api: connect ECONNREFUSED\n`,
+      expect.stringContaining(
+        `\n${new Date(line.at).toISOString()} error api: connect ECONNREFUSED\n`,
+      ),
     ])
     expect(status).toBe(200)
     expect(page).toContain('# One thing needs you.\n')
@@ -137,7 +139,7 @@ describe('a Reflex at home with keys', () => {
       await reflex.ask('POST', '/mona/harbour', { body: { ...visit, logs: [line] }, headers }),
       await reflex.ask('PUT', '/mona/harbour/sources', { body: { lasting: ['api'] }, headers }),
       await reflex.ask('GET', '/mona/harbour/logs'),
-      await reflex.ask('GET', '/mona/harbour/logs', { headers }),
+      await reflex.ask('GET', '/mona/harbour/logs?since=2026-01-01', { headers }),
     ]
     await reflex.stop()
 

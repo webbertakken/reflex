@@ -2,11 +2,11 @@ import type { AroundOne, LineInRow } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { SHORT } from './lines-head.ts'
 
-const rowOf = ({ at, level, from, first, more, isThis }: LineInRow): Html =>
+const rowOf = ({ at, level, from, first, more, isThis, to }: LineInRow): Html =>
   html`<li class="row-of-line ${level}" ${isThis && html`aria-current="true"`}>
     <time>${at}</time><span class="level">${SHORT[level]}</span><span class="source">${from}</span
-    ><span class="text"
-      >${first}${more > 0 && html` <i>+${more} ${more === 1 ? 'row' : 'rows'}</i>`}</span
+    ><a class="text" href="${to}"
+      >${first}${more > 0 && html` <i>+${more} ${more === 1 ? 'row' : 'rows'}</i>`}</a
     >
   </li>`
 

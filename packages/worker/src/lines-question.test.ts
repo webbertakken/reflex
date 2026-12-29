@@ -133,3 +133,27 @@ describe('a question about one fault', () => {
     expect(ofOne(query)).toEqual({ refused })
   })
 })
+
+describe('a question about one line', () => {
+  it('has the lines around it, and what the list was asked', () => {
+    const query = 'field=ship:Ada&around=same&later=50'
+
+    expect(LinesQuestion.ofOneLine(new URLSearchParams(query))).toMatchObject({
+      read: {
+        asked: { levels: [], notFrom: [] },
+        looked: {
+          around: 'same',
+          earlier: 25,
+          later: 50,
+          query: [
+            ['around', 'same'],
+            ['later', '50'],
+          ],
+        },
+      },
+    })
+    expect(LinesQuestion.ofOneLine(new URLSearchParams('line=7'))).toEqual({
+      refused: 'it has an unknown field: line',
+    })
+  })
+})
