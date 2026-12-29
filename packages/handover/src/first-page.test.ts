@@ -315,6 +315,25 @@ describe('who used it', () => {
     },
   )
 
+  it('is when each project last told anything, until one of them has a whole month behind it', () => {
+    const [young, silent, old] = [
+      answer('tram', {}, { used: null }),
+      answer('quay', {}, { used: null, lastMessage: null }),
+      answer('ferry', {}),
+    ]
+
+    expect(textOf(young, silent)).toContain(`## Who uses it
+
+Who used them is told once a whole month is over.
+
+| Project | Last message |
+| --- | --- |
+| tram | `)
+    expect(textOf(young, silent)).toContain('| quay | none yet |\n')
+    expect(textOf(young, old)).toContain('| tram | no whole month yet | not known | not known |')
+    expect(pageOf().early).toBeNull()
+  })
+
   it('is of the last whole month, also in January', () => {
     const january = Clock.at(Date.parse('2027-01-01T00:00:00Z'), 'UTC')
 

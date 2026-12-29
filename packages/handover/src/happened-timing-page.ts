@@ -1,7 +1,7 @@
 import type { HappenedThere } from '@reflex/ledger'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
-import { Happenings, SPANS, type DaysOfPage, type HappenedHead, type InSpan } from './happenings.ts'
+import { Happenings, type DaysOfPage, type HappenedHead, type InSpan } from './happenings.ts'
 import type { InTime, RangeTold, TimingTold } from './timings.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -49,7 +49,7 @@ export const HappenedTimingPage = {
           : say`${capital(name)}: three of four took at most ${told.now}.`,
       below: say`${told.means}${rated}`,
       until: say`This timing alone. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
-      times: SPANS.map(([days, called]) => ({ span: days, name: called, ...inTime(days) })),
+      times: its.spans.map(([days, called]) => ({ span: days, name: called, ...inTime(days) })),
       known: [
         ...(half === null ? [] : [say`Half of them took at most ${half}.`]),
         ...(nearlyAll === null ? [] : [say`19 of 20 took at most ${nearlyAll}.`]),

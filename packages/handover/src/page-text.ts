@@ -70,7 +70,17 @@ const storyIn = (done: readonly Done[]): readonly string[] =>
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
-  of: ({ headline, below, since, silent, nearing, parts, month, usage }: FirstPage): string =>
+  of: ({
+    headline,
+    below,
+    since,
+    silent,
+    nearing,
+    parts,
+    month,
+    usage,
+    early,
+  }: FirstPage): string =>
     [
       `# ${text(headline)}`,
       '',
@@ -79,14 +89,26 @@ export const PageText = {
       ...[...silent, ...nearing].map(text),
       '',
       ...parts.flatMap(partIn),
-      `## Who used it in ${month}`,
-      '',
-      '| Project | Used by | Came back | Three months in a row |',
-      '| --- | --- | --- | --- |',
-      ...usage.map(
-        ({ project, by, cameBack, threeMonths }) =>
-          `| ${[project, ...[by, cameBack, threeMonths].map(text)].join(' | ')} |`,
-      ),
+      ...(early === null
+        ? [
+            `## Who used it in ${month}`,
+            '',
+            '| Project | Used by | Came back | Three months in a row |',
+            '| --- | --- | --- | --- |',
+            ...usage.map(
+              ({ project, by, cameBack, threeMonths }) =>
+                `| ${[project, ...[by, cameBack, threeMonths].map(text)].join(' | ')} |`,
+            ),
+          ]
+        : [
+            '## Who uses it',
+            '',
+            text(early),
+            '',
+            '| Project | Last message |',
+            '| --- | --- |',
+            ...usage.map(({ project, last }) => `| ${project} | ${last ?? 'none yet'} |`),
+          ]),
       '',
     ].join('\n'),
 

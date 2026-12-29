@@ -1,5 +1,6 @@
 import type { Release, Verdict } from '@reflex/handover'
 import { html, type Html } from './html.ts'
+import { shortOf } from './to-the-letter.ts'
 
 /** What a line shows of the last days, of which the running one is the last. */
 export type Line = {
@@ -22,11 +23,6 @@ const [HEAD, HEIGHT, FOOT] = [20, 128, 24]
 
 /** A page about more days than this goes by the week. */
 const MOST_DAYS = 30
-
-const DIGEST = /^[\da-f]{40}$/
-
-/** A digest of a commit is known by its first letters, as git has it. */
-const nameOf = ({ says }: Release): string => (DIGEST.test(says) ? says.slice(0, 7) : says)
 
 export const toneOf = (verdict: Verdict | null | undefined): 'bad' | 'good' | 'ink' => {
   if (verdict === 'worse') return 'bad'
@@ -136,7 +132,7 @@ const withRoom = ({ days, changed, releases = [] }: Line): readonly Release[] =>
     .toSorted((one, other) => isOfChange(other) - isOfChange(one) || one.daysAgo - other.daysAgo)
     .reduce<readonly Release[]>((kept, one) => {
       const isFree = kept.every((other) => {
-        const letters = (nameOf(one).length + nameOf(other).length) / 2
+        const letters = (shortOf(one.says).length + shortOf(other.says).length) / 2
         return Math.abs(one.daysAgo - other.daysAgo) * aDay >= letters * LETTER + FREE
       })
       return isFree ? [...kept, one] : kept
@@ -171,7 +167,7 @@ export const largeLineOf = (line: Line, says: string): Html | null => {
         const place = Math.round(1000 * (1 - one.daysAgo / (all - 1))) / 10
         const anchor = place < 8 ? 'start' : place > 92 ? 'end' : 'middle'
         return html`<text class="scale" x="${place}%" y="13" text-anchor="${anchor}"
-          >${nameOf(one)}</text
+          >${shortOf(one.says)}</text
         >`
       })}
     </g>

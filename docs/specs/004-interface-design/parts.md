@@ -59,6 +59,8 @@ A part is designed when each of these is answered, or left out because it does n
 - **Figtree** for sentences and counts: 600 for a fact of Reflex, 400 for what is said or explained.
 - Both come from this Reflex itself, so a page asks nobody else for anything.
 - **Atkinson Hyperlegible Mono** for what must be copied exactly: a version, the number of a problem, an error's words.
+  A version that is a digest of a commit is called by its first seven letters, as git does.
+  The text of a page has all of it, and so has a pointer that rests on it.
   Its 0 and O, and its 1, l and I, cannot be mistaken.
 - Counts stand in figures of equal width, with the unit in faint ink.
 - Nothing is smaller than 13 px, and nothing is set in capitals.
@@ -315,7 +317,6 @@ A part is designed when each of these is answered, or left out because it does n
   From the day on which it changed the line is thick, in the colour of what that means.
 - **Large**: the versions that came out stand over it by name, each with an upright line.
   Where they have no room the one that came out with the change goes first, and then the newest.
-  A version that is a digest of a commit is called by its first seven letters.
   A line of weeks has no versions, for in a year there are too many.
 - **Aloud**: the large one says what the sentence beside it says, and a small one is silent beside its numbers.
 - **Text**: what came out on which day, and the numbers.

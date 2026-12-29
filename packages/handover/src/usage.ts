@@ -1,4 +1,5 @@
 import type { News, Used } from '@reflex/ledger'
+import type { Clock } from './clock.ts'
 import { Fact } from './fact.ts'
 import { fact } from './handover.ts'
 import { say, type Wording } from './wording.ts'
@@ -12,7 +13,11 @@ export type UsageIn = {
 }
 
 /** The same of the last whole month, for the first page. */
-export type Usage = Omit<UsageIn, 'fresh'> & { readonly project: string }
+export type Usage = Omit<UsageIn, 'fresh'> & {
+  readonly project: string
+  /** When it last told anything, as in `40 seconds ago`, or null when it never did. */
+  readonly last: string | null
+}
 
 const NOT_ASKED = say`not asked there`
 const NOT_KNOWN = say`not known`
@@ -44,11 +49,13 @@ export const usageIn = (used: Used, who: News['users']): UsageIn => {
 }
 
 export const Usage = {
-  of: (project: string, { users, used }: News): Usage => {
+  of: (project: string, { users, used, lastMessage }: News, clock: Clock): Usage => {
+    const last = lastMessage === null ? null : clock.ago(lastMessage)
     if (used === null) {
-      return { project, by: say`no whole month yet`, cameBack: NOT_KNOWN, threeMonths: NOT_KNOWN }
+      const by = say`no whole month yet`
+      return { project, by, cameBack: NOT_KNOWN, threeMonths: NOT_KNOWN, last }
     }
     const { by, cameBack, threeMonths } = usageIn(used, users)
-    return { project, by, cameBack, threeMonths }
+    return { project, by, cameBack, threeMonths, last }
   },
 } as const

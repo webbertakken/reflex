@@ -27,6 +27,8 @@ const pageOf = (there: Partial<HappenedThere> = {}, span: DaysOfPage = 7) =>
   HappenedPage.of('ferry', thereWith(there), span, now)
 const saysOf = (page: HappenedPage) => [Wording.text(page.says), Wording.text(page.below)]
 
+const namesAt = (since: number) => pageOf({ since }).times.map(({ name }) => name)
+
 // docs/specs/004-interface-design/pages.md, "The page of what happens"
 describe('the page of what happens', () => {
   it('tells an agent what changed, what is new, what happens and who did it', () => {
@@ -230,7 +232,6 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
       '90, was 45, twice as often',
       '630',
       '1,080',
-      '1,080',
     ])
     expect(pageOf({ daily: [], since: null })).toMatchObject({ times: [], groups: [], who: [] })
     expect(pageOf({ daily: [asked] }).who.map(({ name }) => name)).toEqual(['Persons'])
@@ -249,6 +250,34 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
       'It is too early to say what changed: 30 days can be compared from 17 December on.',
     ])
     expect(month.changed).toEqual([])
+  })
+
+  it('offers no time that would only say the same as a shorter one', () => {
+    expect(namesAt(today)).toEqual(['Today'])
+    expect(namesAt(today - 1)).toEqual(['Today', '7 days'])
+    expect(namesAt(today - 6)).toEqual(['Today', '7 days'])
+    expect(namesAt(today - 7)).toEqual(['Today', '7 days', '30 days'])
+    expect(namesAt(today - 30)).toEqual(['Today', '7 days', '30 days', 'A year'])
+  })
+
+  it('says in one line of which groups nothing came, unless something did before', () => {
+    const groups = [
+      { name: 'Sending', means: 'Does it arrive?', holds: ['Files sent'] },
+      { name: 'Links', means: 'Who opens them?', holds: ['Links opened'] },
+      { name: 'Naps', means: 'Who sleeps?', holds: ['the receiver was asleep'] },
+    ]
+    const [stopped, longAgo] = [
+      event(opened.event, course(0, 40, ...Array.from({ length: 9 }, () => 0))),
+      event(asleep.event, course(5, ...Array.from({ length: 20 }, () => 0))),
+    ]
+    const page = pageOf({ daily: [sent, stopped, longAgo], names: { ...names, groups } })
+
+    expect(page.groups.map(({ name, isQuiet }) => [name, isQuiet])).toEqual([
+      ['Sending', false],
+      ['Links', false],
+      ['Naps', true],
+    ])
+    expect(PageText.ofHappened(page)).toMatch(/- Links: 0, was 40.*\n- Not in these days: Naps\.\n/)
   })
 
   it('says since when things happened in a project that is younger than these days', () => {

@@ -91,10 +91,12 @@ export const viewsOf = (page: HeadOfAny, shown: 'news' | 'field'): Html => {
 
 /** The first sentence, and the times that the page can be about. */
 export const headOf = (
-  { says, below, until, times, span }: HeadOfAny,
+  { says, below, until, times, span: asked }: HeadOfAny,
   { over, under }: { readonly over?: Html | null; readonly under?: Html | false } = {},
-): Html =>
-  html`<div class="head">
+): Html => {
+  // A project that is younger than what was asked for is told whole by the longest time that it has.
+  const span = times.some((one) => one.span === asked) ? asked : times.at(-1)?.span
+  return html`<div class="head">
     <div>
       ${over}
       <h1>${Sentence.plain(says.map((part) => ({ ...part, text: unbroken(part.text) })))}</h1>
@@ -104,37 +106,55 @@ export const headOf = (
     ${
       times.length > 0 &&
       html`<div>
-        <nav class="times" aria-label="In which days">
-          ${times.map(
-            (one) =>
-              html`<a href="?days=${one.span}" ${one.span === span && html` aria-current="true"`}
-                >${one.name}${inTime(one)}</a
-              >`,
-          )}
-        </nav>
+        ${
+          times.length > 1 &&
+          html`<nav class="times" aria-label="In which days">
+            ${times.map(
+              (one) =>
+                html`<a href="?days=${one.span}" ${one.span === span && html` aria-current="true"`}
+                  >${one.name}${inTime(one)}</a
+                >`,
+            )}
+          </nav>`
+        }
         <p class="until">${Wording.text(until)}</p>
       </div>`
     }
   </div>`
+}
 
 /** A few groups more than there are rows for have one as well, for a list of two is no help. */
 const FEW = 2
 
-/** The groups that have a row, and the others as links, which are such as nothing changed in. */
+/** The groups that have a row, and the others as links: such as nothing changed in, and such as did not come. */
 export const mostFirst = (
   page: HeadOfAny & Pick<HappenedPage, 'groups'>,
   rows: number,
-): { readonly shown: readonly HappenedGroup[]; readonly named: Html | null } => {
-  const { groups } = page
-  if (groups.length <= rows + FEW) return { shown: groups, named: null }
-  const inOrder = groups.toSorted((one, other) => other.changed.length - one.changed.length)
-  const others = inOrder.slice(rows)
+): {
+  readonly shown: readonly HappenedGroup[]
+  /** Whether each of which anything came has a row. */
+  readonly isAll: boolean
+  readonly named: Html
+} => {
+  const quiet = page.groups.filter(({ isQuiet }) => isQuiet)
+  const groups = page.groups.filter(({ isQuiet }) => !isQuiet)
+  const isAll = groups.length <= rows + FEW
+  const inOrder = isAll
+    ? groups
+    : groups.toSorted((one, other) => other.changed.length - one.changed.length)
+  const others = isAll ? [] : inOrder.slice(rows)
+  const linked = (its: readonly HappenedGroup[]) =>
+    its.map(
+      ({ name }, nth) =>
+        html`${nth > 0 && ', '}<a href="${rowAt(page, name)}">${nameOf(page, name)}</a>`,
+    )
   return {
-    shown: inOrder.slice(0, rows),
-    named: html`<p class="rest">
-      And ${many(others.length)} more:
-      ${others.map(({ name }, nth) => html`${nth > 0 && ', '}<a href="${rowAt(page, name)}">${nameOf(page, name)}</a>`)}.
-    </p>`,
+    shown: isAll ? groups : inOrder.slice(0, rows),
+    isAll,
+    named: html`${
+      others.length > 0 &&
+      html`<p class="rest">And ${many(others.length)} more: ${linked(others)}.</p>`
+    }${quiet.length > 0 && html`<p class="rest">Not in these days: ${linked(quiet)}.</p>`}`,
   }
 }
 
@@ -153,7 +173,11 @@ export const besideOf = (beside: ErrorsBeside | null, { span }: HeadOfAny): Html
   return partOf(
     'Errors beside what persons did',
     html`<ul class="beside">
-      ${rowOf(persons, 'things that persons did')}${rowOf(errors, 'errors', errors.verdict)}
+      ${rowOf(persons, `${persons.now === 1 ? 'thing' : 'things'} that persons did`)}${rowOf(
+        errors,
+        errors.now === 1 ? 'error' : 'errors',
+        errors.verdict,
+      )}
     </ul>`,
   )
 }

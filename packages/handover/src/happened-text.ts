@@ -4,7 +4,14 @@ import type { HappenedEverywherePage } from './happened-everywhere-page.ts'
 import type { HappenedGroupPage } from './happened-group-page.ts'
 import type { HappenedPage } from './happened-page.ts'
 import type { HappenedTimingPage } from './happened-timing-page.ts'
-import type { Changed, ErrorsBeside, HappenedHead, HeldAgainst, NamedCount } from './happenings.ts'
+import type {
+  Changed,
+  ErrorsBeside,
+  HappenedGroup,
+  HappenedHead,
+  HeldAgainst,
+  NamedCount,
+} from './happenings.ts'
 import type { ShortNews } from './short-news.ts'
 import { line, section } from './text-parts.ts'
 import type { TimingTold } from './timings.ts'
@@ -29,6 +36,18 @@ const headOf = (
 const andMore = (more: Wording | null): string[] => (more === null ? [] : [`- ${text(more)}`])
 
 const countOf = ({ name, says }: Counted): string => `- ${name}: ${says}`
+
+/** A line for each group, and one for all of which nothing came. */
+const withQuiet = (
+  groups: readonly HappenedGroup[],
+  rowOf: (group: HappenedGroup) => string,
+): string[] => {
+  const quiet = groups.filter(({ isQuiet }) => isQuiet).map(({ name }) => name)
+  return [
+    ...groups.filter(({ isQuiet }) => !isQuiet).map(rowOf),
+    ...(quiet.length === 0 ? [] : [`- Not in these days: ${quiet.join(', ')}.`]),
+  ]
+}
 
 const namedOf = (one: NamedCount): string[] => [
   `${countOf(one)}${one.verdict === null ? '' : `, ${one.verdict}`}`,
@@ -87,7 +106,7 @@ export const HappenedText = {
           ])),
       ...section(
         'What happens here',
-        groups.map((group) =>
+        withQuiet(groups, (group) =>
           [`${countOf(group)}.`, ...(group.counts === null ? [] : [text(group.counts)])].join(' '),
         ),
       ),
@@ -123,7 +142,7 @@ export const HappenedText = {
       ),
       ...section(
         'Every project',
-        groups.map((group) =>
+        withQuiet(groups, (group) =>
           [
             countOf(group),
             group.means,
@@ -140,11 +159,14 @@ export const HappenedText = {
     ].join('\n'),
 
   /** What the page of a project says of it. */
-  inShort: (project: string, news: ShortNews | null): readonly string[] =>
+  inShort: (
+    project: string,
+    news: (ShortNews & { readonly isHeadline: boolean }) | null,
+  ): readonly string[] =>
     news === null
       ? []
       : section('What happened', [
-          [text(news.says), text(news.below)].join(' '),
+          [...(news.isHeadline ? [] : [text(news.says)]), text(news.below)].join(' '),
           ...news.events.flatMap(({ name, at, verdict, counts }) => [
             `- ${verdict === null ? '' : `${verdict}: `}${name}: ${counts.says}`,
             ...line('event', at),

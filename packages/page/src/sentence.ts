@@ -1,6 +1,7 @@
 import { Fact, type FactName, type Wording, type WordingPart } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { toneOf } from './line.ts'
+import { versionOf } from './to-the-letter.ts'
 
 /** Where the page says how a fact is counted. */
 export const howOf = (fact: FactName): string => `how-${fact.replaceAll(' ', '-')}`
@@ -15,12 +16,6 @@ export const withBlanks = (words: string): Html =>
         : html`<span class="blank"><span class="vh">blank, </span>${part.slice(1, -1)}</span>`,
     )}`
 
-/** What must be copied to the letter. The path of a file goes on another line behind a slash first. */
-export const toTheLetter = (text: string): Html => {
-  const [first, ...rest] = text.split(/(?<=\/)/)
-  return html`<code>${first}${rest.map((part) => html`<wbr />${part}`)}</code>`
-}
-
 /** What a part of a page is called in an address, as in `only-counted`. */
 export const idOf = (name: string): string => name.replaceAll(' ', '-').toLowerCase()
 
@@ -31,7 +26,7 @@ const inHtml = (part: WordingPart, whose: Whose): Html | string => {
   if (part.is === 'you') return html`<span class="you">${part.text}</span>`
   if (part.is === 'name') return Sentence.name(part.text)
   if (part.is === 'verdict') return html`<span class="${toneOf(part.verdict)}">${part.text}</span>`
-  if (part.is === 'version') return toTheLetter(part.text)
+  if (part.is === 'version') return versionOf(part.text)
   if (part.is === 'words') return withBlanks(part.text)
   if (part.is === 'project')
     return html`<a href="/${part.text}#${idOf(part.part)}">${Sentence.name(part.text)}</a>`

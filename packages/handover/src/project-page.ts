@@ -54,7 +54,7 @@ export type ProjectPage = {
   /** What needs a person, what goes on without one, and what is only counted. */
   readonly parts: readonly Part[]
   /** What happened lately, or null when nothing ever did. */
-  readonly happened: ShortNews | null
+  readonly happened: (ShortNews & { readonly isHeadline: boolean }) | null
   /** Those that have something in them. */
   readonly tables: readonly Table[]
   /** The oldest first. Empty while one month alone would have nothing to be compared with. */
@@ -65,8 +65,14 @@ type Who = News['users']
 
 const ONE = { repositories: 'repository', visitors: 'visitor', visits: 'visit' } as const
 
-const headline = ([last, before]: readonly UsedIn[], who: Who, now: number): Wording => {
-  if (last === undefined) return say`No whole month yet.`
+/** Until a whole month is over, what happened lately is the most that anybody knows. */
+const headline = (
+  [last, before]: readonly UsedIn[],
+  who: Who,
+  now: number,
+  happened: ShortNews | null,
+): Wording => {
+  if (last === undefined) return happened?.says ?? say`No whole month yet.`
 
   const within = Times.within(last.period, now)
   if (last.by === 0) return say`No ${ONE[who]} came ${within}.`
@@ -201,14 +207,16 @@ export const ProjectPage = {
     const { users, lastMessage } = news
     const { months, weeks, days } = whole.usedOverTime
     const { parts, needYou } = Parts.of([{ project, news }], { most: MOST, isAlone: true }, clock)
+    const happened = ShortNews.of(project, there, clock.now)
+    const isEarly = months.length === 0 && happened !== null
     const inChart = months.slice(0, IN_THE_CHART)
     return {
       project,
-      says: headline(months, users, clock.now),
-      below: Handover.lastCame(lastMessage, clock),
+      says: headline(months, users, clock.now, happened),
+      below: say`${Handover.lastCame(lastMessage, clock)}${isEarly ? ' Who uses it is told once a whole month is over.' : ''}`,
       needs: needYou === 0 ? null : Handover.needs(needYou),
       parts: [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
-      happened: ShortNews.of(project, there, clock.now),
+      happened: happened && { ...happened, isHeadline: isEarly },
       tables: [
         ...tableOf('By the month', months, users, clock.now),
         ...tableOf('By the week', weeks, users, clock.now),
