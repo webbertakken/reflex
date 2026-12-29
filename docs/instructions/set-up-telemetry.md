@@ -160,13 +160,18 @@ First comes all that needs no setup, then what its makers choose.
 3. Call `reflex.error(thrown)` in the one place where its framework hands over an error.
    Without that call, an answer of 500 is told as an unknown error in its route.
    For an error of another process, say its own version: `reflex.error(thrown, '/', { version })`.
+   When that process may not send, it hands over `sentenceIn(thrown, vocabulary)` in the place of the error.
 4. In Bun, or with HTTP/2, call `reflex.answered(path, status)` after each answer.
 5. Check: cause an error in a route with a word of your own in the path, and run it with `REFLEX_TELEMETRY=print`.
    The route has to be there within a second, and your word nowhere.
    Events and requests come once a minute.
 6. Give it a setting that is the switch, where it has settings, and call `reflex.turn('off')` as somebody turns it.
    It counts until the process ends, so call it at the start as well.
-7. Check: stop Reflex, and see that the server answers as before, with a line in its log.
+7. Call `await reflex.end()` last where it hears the signal to stop, right before it ends.
+   Where it hears none, a container that stops takes the last minute along.
+8. When it runs from its TypeScript, say the folder of the repository as `folder`, and the key of the sites as `key`.
+   Then each error names its line.
+9. Check: stop Reflex, and see that the server answers as before, with a line in its log.
 
 ## A Worker
 

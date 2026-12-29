@@ -320,6 +320,22 @@ describe('a problem whose file got another name', () => {
     ])
   })
 
+  it('stays as it is when no source map ever had the old file, as of a server that runs from its source', () => {
+    const { visit, packs, repairs, problems } = open()
+    const breaksAt = (version: string, file: string): void =>
+      visit(version, [{ step: '/', at: [`${file}:12:3`] }], 1, 'server')
+    packs('1.0.0', 'src/map.ts')
+    for (let nth = 0; nth < 4; nth++) breaksAt('1.0.0', 'server/seats.ts')
+    repairs(1, '1.0.1')
+    packs('1.0.1', 'src/map.ts')
+    breaksAt('1.0.1', 'server/orders.ts')
+
+    expect(problems()).toEqual([
+      ['/', 'server/seats.ts', 4, 'being proven'],
+      ['/', 'server/orders.ts', 1, 'new'],
+    ])
+  })
+
   it('stays as it is when the other one was there in one of the versions before', () => {
     const { breaks, packs, problems } = repairedIn('src/plan.ts', 'src/map.ts')
     packs('0.9.0', 'src/board.ts')

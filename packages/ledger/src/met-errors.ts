@@ -1,6 +1,6 @@
 import type { Message, Place, ToldError, Vocabulary } from '@reflex/messages'
 import { KnownSentence } from '@reflex/problems'
-import { SourceMap, type PackedSpot, type Spot } from '@reflex/spots'
+import { SourceMap, SourceSpot, type PackedSpot, type Spot } from '@reflex/spots'
 import { RepairsAtRisk } from './repairs-at-risk.ts'
 import { Spots } from './spots.ts'
 import { Column, onlyRow, type Sql } from './sql.ts'
@@ -16,9 +16,9 @@ export type MetError = {
   readonly on: ToldError['on']
   readonly times: number
   readonly page: string | null
-  /** Where it arose, or null when it does not say so or no source map tells it. */
+  /** Where it arose, or null when it does not say so or nothing tells it. */
   readonly spot: Spot | null
-  /** Whether it says where it arose, and no source map tells more. */
+  /** Whether it says where it arose, and that is not known here. */
   readonly isUnmapped: boolean
 }
 
@@ -47,9 +47,10 @@ export const MetErrors = {
       sentenceIn(vocabulary),
     ]
 
-    const locate = (version: string, error: ToldError): Located => {
+    /** Anybody could write a name in the place of a file, so without a key only a source map tells one. */
+    const locate = (version: string, error: ToldError, hasKey: boolean): Located => {
       const { step, words = NOTHING, at = [] } = error
-      const spot = spots.find(version, at)
+      const spot = spots.find(version, hasKey ? at : at.filter((one) => !SourceSpot.isIn(one)))
       return { error, step, words, spot, file: words === NOTHING ? ownFile(spot) : NOTHING }
     }
 
@@ -60,8 +61,8 @@ export const MetErrors = {
       )
 
     /** The errors of a message as far as each is one of a run: a run tells the same problem once. */
-    const oncePerRun = ({ place, version, errors }: Told): readonly Located[] => {
-      const located = errors.map((error) => locate(version, error))
+    const oncePerRun = ({ place, version, errors }: Told, hasKey: boolean): readonly Located[] => {
+      const located = errors.map((error) => locate(version, error, hasKey))
       if (place === 'server') return located
       const first = located.filter((one) => !isToldBefore(version, one))
       return [
@@ -100,7 +101,7 @@ export const MetErrors = {
 
     return {
       /** The errors of a message, each as the number of its problem; a new one begins here. */
-      of: (told: Told, now: number): readonly MetError[] => {
+      of: (told: Told, now: number, hasKey: boolean): readonly MetError[] => {
         const { place, version } = told
         const cameBack = new Set<number>()
 
@@ -112,7 +113,7 @@ export const MetErrors = {
           return number
         }
 
-        return oncePerRun(told).map((one) => {
+        return oncePerRun(told, hasKey).map((one) => {
           const known = numberOf(place, one) ?? spokenAgainst(one)
           return {
             problem: known ?? begin(place, one, now),

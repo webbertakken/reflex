@@ -80,6 +80,26 @@ describe('a message', () => {
     })
   })
 
+  it('of a server tells a line of its source as well, and that of a browser does not', () => {
+    const errors = [{ step: '/timetable', at: ['src/map.ts:42:7', 'main.js:2:9'] }]
+
+    expect(read({ ...server, errors })).toMatchObject({
+      read: {
+        errors: [
+          {
+            at: [
+              { file: 'src/map.ts', line: 42, column: 7 },
+              { file: 'main.js', line: 2, column: 9 },
+            ],
+          },
+        ],
+      },
+    })
+    expect(read({ ...visit, errors })).toEqual({
+      refused: 'errors.0.at.0 has to be a spot such as assets/main.js:1:20480',
+    })
+  })
+
   it('of a browser tells where the unknown errors before one arose', () => {
     const step = '/timetable'
     const spot = { file: 'main.js', line: 1, column: 7 }

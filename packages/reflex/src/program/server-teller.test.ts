@@ -47,6 +47,25 @@ describe('a server that tells for others', () => {
     expect(sent).toMatchObject([its, other])
   })
 
+  it('tells where its own error arose, and never where it read that of another process', () => {
+    const { error, wait, sent } = server({
+      spotsOf: (thrown) => (thrown instanceof Error ? ['src/orders.ts:12:3'] : []),
+    })
+    const broke = new Error('no', { cause: BROKE })
+    error(broke, '/orders')
+    error(broke, '/orders', { version: '4.8.1' })
+    wait()
+
+    expect(sent).toEqual([
+      expect.objectContaining({
+        errors: [
+          { ...errors[0], on: {}, at: ['src/orders.ts:12:3'] },
+          { ...errors[0], on: {} },
+        ],
+      }),
+    ])
+  })
+
   it('tells what an agent did apart from what persons did', () => {
     const { event, by, wait, sent, rest } = server()
     event('ticket', 'sell', 'day')

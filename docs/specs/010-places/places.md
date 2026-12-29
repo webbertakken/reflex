@@ -29,6 +29,7 @@ A project that runs in several places follows the rules of each: a web app has a
 
 - In a browser the code is packed, so the makers hand Reflex the source maps of each version (default):
   [spots](../007-problems/spots.md).
+  A server that runs from its source names the line itself.
   The names in their own code are known words.
 - What a runtime writes around a user's word is known; the user's word in it is blanked.
 

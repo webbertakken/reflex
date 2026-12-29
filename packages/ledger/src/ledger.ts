@@ -93,7 +93,7 @@ export type Counted = {
   readonly toForget: boolean
   /** Whether a repair of it went onto the queue by itself, of which whoever listens has to hear. */
   readonly toTell: boolean
-  /** The version of an error that says where it arose, when no source map of it tells more. */
+  /** The version of an error that says where it arose, when no source map or no key tells more. */
   readonly unmapped: string | null
 }
 
@@ -135,10 +135,14 @@ const keptOf = (
   const formerWords = FormerWords.in(sql)
   const read = Message.reader(vocabulary, { atHome })
 
-  const count = (told: Told, now: number): Pick<Counted, 'toTell' | 'unmapped'> => {
+  const count = (
+    told: Told,
+    now: number,
+    hasKey: boolean,
+  ): Pick<Counted, 'toTell' | 'unmapped'> => {
     const day = Day.of(new Date(now))
     // A test breaks things on purpose.
-    const errors = told.by === 'test' ? [] : metErrors.of(told, now)
+    const errors = told.by === 'test' ? [] : metErrors.of(told, now, hasKey)
     const stretch = Math.max(now - (now % HOUR), problems.newest(told.place))
 
     const isFirstInStretch = versions.hear(told.place, told.version, stretch, now)
@@ -202,7 +206,7 @@ const keptOf = (
       const counted = sql.whole(() => {
         messages.add('came', kind, now, weightOf(told))
         if (told.batch) batches.take(told.batch)
-        return count(told, now)
+        return count(told, now, hasKey)
       })
       const toForget = told.errors.length > 0 || told.logs.length > 0
       return { counted: true, toForget, ...counted }

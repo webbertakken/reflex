@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { HandOver } from './hand-over.ts'
 
-const of = (execPath: string, isBun = false, pid = 4711) => HandOver.of({ execPath, isBun, pid })
+const of = (execPath: string, isBun = false, pid = 4711, ppid = 4700) =>
+  HandOver.of({ execPath, isBun, pid, ppid })
 
 describe('the last message of a program', () => {
   it.each([
@@ -22,7 +23,8 @@ describe('the last message of a program', () => {
     expect(of('/usr/local/bin/node-harbour')).toBeNull()
   })
 
-  it('is waited for by the first process of a container', () => {
-    expect(of('/usr/bin/node', false, 1)?.waits).toBe(2000)
+  it('is waited for by the first process of a container, and by one that this started', () => {
+    expect(of('/usr/bin/node', false, 1, 0)?.waits).toBe(2000)
+    expect(of('/usr/bin/node', false, 7, 1)?.waits).toBe(2000)
   })
 })

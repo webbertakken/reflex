@@ -80,8 +80,9 @@ The first of these that fits decides, by the rules of [sending](sending.md):
 - A small process of its own sends it, so the tool ends when it would have ended.
   It gives Reflex five seconds to answer.
 - All of it makes a run some 35 ms longer, and some 15 ms when nothing is told: measured with Node 26 on Linux.
-- A container ends with its first process, and takes every other one along.
-  There, and nowhere else, the tool waits until it is sent, for two seconds at most (default).
+- A container ends with its first process, and a service with its main one. Either takes every other process along.
+  So a tool that is the first process, or was started by it, waits until it is sent, for two seconds at most (default).
+  One that such a process started by way of another program is sent only if the container goes on a moment longer.
 - A run tells at most 100 events and 100 errors, and the same error in one step once.
 - It never throws, and shows nothing when Reflex is away.
 - `REFLEX_TELEMETRY=print` writes on the error output what would be sent, and sends nothing.

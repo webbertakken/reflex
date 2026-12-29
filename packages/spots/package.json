@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./source-spot": "./src/source-spot.ts",
     "./stack": "./src/stack.ts",
     "./stack-of-worker": "./src/stack-of-worker.ts"
   },

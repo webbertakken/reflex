@@ -35,6 +35,19 @@ const open = () => {
     ...ledger,
     handOver: (version: string, file = 'main.js', at = now) =>
       ledger.keepMap(version, file, mapped(map), at),
+    /** An error of a server that runs from its source. */
+    breaksInSource: (at: readonly string[], hasKey = true) =>
+      ledger.take(
+        JSON.stringify({
+          place: 'server',
+          version: '1.0.0',
+          by: 'person',
+          errors: [{ step: '/', at }],
+        }),
+        now,
+        Infinity,
+        hasKey,
+      ),
     breaks: (version: string, at?: readonly string[], when = now) =>
       ledger.take(
         JSON.stringify({
@@ -113,6 +126,31 @@ describe('where an error arose', () => {
     expect(breaks('1.0.0', ['main.js:1:1'])).toMatchObject({ unmapped: null })
     expect(breaks('1.0.1')).toMatchObject({ unmapped: null })
     expect(breaks('1.0.1', [])).toMatchObject({ unmapped: null })
+  })
+})
+
+// docs/specs/007-problems/spots.md, "Code that runs as it is"
+describe('an error of a server that runs from its source', () => {
+  it('tells its line without a source map, and its file tells it apart', () => {
+    const { breaksInSource, problem } = open()
+    const inPier = 'node_modules/pier/index.ts:1:2'
+    expect(breaksInSource([inPier, 'src/seats.ts:12:3'])).toMatchObject({ unmapped: null })
+    breaksInSource(['src/seats.ts:40:1'])
+    breaksInSource(['src/orders.ts:7:7'])
+    breaksInSource([inPier])
+
+    expect([1, 2, 3].map((number) => problem(number))).toMatchObject([
+      { file: 'src/seats.ts', errors: 2, spots: [{ line: 12 }, { line: 40 }] },
+      { file: 'src/orders.ts', errors: 1, spots: [{ line: 7, version: '1.0.0' }] },
+      { file: null, errors: 1, spots: [{ file: 'node_modules/pier/index.ts' }] },
+    ])
+  })
+
+  it('tells none without a key, for a stranger could write a name there', () => {
+    const { breaksInSource, problem } = open()
+
+    expect(breaksInSource(['buy/coal.ts:1:2'], false)).toMatchObject({ unmapped: '1.0.0' })
+    expect(problem(1)).toMatchObject({ file: null, errors: 1, spots: [] })
   })
 })
 

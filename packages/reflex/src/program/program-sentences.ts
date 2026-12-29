@@ -13,7 +13,12 @@ const ofModules = (): readonly KnownSentence[] =>
   }))
 
 const ofJson = (): readonly KnownSentence[] =>
-  ['is not valid JSON', 'Unexpected end of JSON input', 'JSON Parse error'].map((words) => ({
+  [
+    'is not valid JSON',
+    'in JSON at position [number]',
+    'Unexpected end of JSON input',
+    'JSON Parse error',
+  ].map((words) => ({
     words,
     owner: 'project',
     repair: NO_JSON,

@@ -69,7 +69,8 @@ export const RepairsAtRisk = {
             const other = versions.heard(place, name)
             return other !== null && !Version.holds(other, repair)
           })
-          return before.length > 0 && !before.some((name) => spots.isIn(name, file))
+          const wasIn = (one: string): boolean => before.some((name) => spots.isIn(name, one))
+          return wasIn(old) && !wasIn(file)
         }
 
         const against = holding(place, step).filter(({ number, file: old, repairedIn }) => {

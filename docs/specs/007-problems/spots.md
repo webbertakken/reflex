@@ -1,8 +1,8 @@
 # Spots
 
-Where in the makers' own code an error of a browser arose, or of a server that is packed as a page is.
-Packed code can only name a line of the packed file.
-A source map tells which line of the makers that was.
+Where in the makers' own code an error of a browser or a server arose.
+Packed code can only name a line of the packed file, and a source map tells which line of the makers that was.
+Code that [runs as it is](#code-that-runs-as-it-is) names that line itself.
 
 ## What a page tells
 
@@ -12,6 +12,17 @@ A source map tells which line of the makers that was.
 - Only a script of the site itself is named, by its path alone: without the host, and without what follows a `?`.
   Where its scripts lie on another host, or in a folder of their own, that path begins after there.
   The page itself is never named, for its address may hold a word of a user.
+
+## Code that runs as it is
+
+- A server that runs from its source names a line of the makers itself, such as `src/orders.ts:42:7`.
+  So nobody hands over anything, and it is kept as it was told.
+- It is one by its ending: `.ts`, `.mts`, `.cts`, `.tsx` or `.jsx`.
+  A file of JavaScript may be packed as well, so that needs a source map (default).
+- Only [the package](../009-sending/server.md#where-an-error-arose) reads the stack, and tells no path above the folder
+  of the project.
+- Only a server tells such a line, and with a key of its account, unless Reflex is at home.
+  Without a key it is dropped and the error counts, for anybody could write a name there.
 
 ## What the makers hand over
 
@@ -42,7 +53,7 @@ A source map tells which line of the makers that was.
 - What it keeps is a file, a line and a version, such as `src/board.ts:42` in 4.8.1, and how many errors arose there.
 - A spot of a file that nobody handed over is dropped, and the error counts without it.
   So no text of a stranger is kept or shown, and a map that is missing loses no error.
-- The log of Reflex says of which version a map was missing, never of which file.
+- The log of Reflex says of which version a map or a key was missing, never of which file.
 - An error is known by its step and its words, and where it arose stands beside that (default).
   Only [an unknown one](problems.md#unknown-errors-in-packed-code) is told apart by the file.
 

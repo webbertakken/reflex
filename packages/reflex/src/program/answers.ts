@@ -1,10 +1,9 @@
 import type { EventOf, ProjectEvent } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
-import { RecognisedSentence } from '@reflex/problems'
 import { PageOfSite } from '../site/page-of-site.ts'
 import { Gathered } from './gathered.ts'
 import type { ServerVocabulary } from './server-vocabulary.ts'
-import { wordsOf } from './thrown.ts'
+import { sentenceIn } from './thrown.ts'
 
 /**
  * What goes into one message of a server: docs/specs/009-sending/messages.md. There may be 100 errors
@@ -29,7 +28,7 @@ export type AroundServer = {
   readonly send: (message: string) => void
   /** How many milliseconds an error waits for others, and how many everything else does. */
   readonly waits?: { readonly error: number; readonly rest: number }
-  /** Where in the packed code an error arose, for a server that is packed as a page is. */
+  /** Where in the code an error arose: in the packed code of a Worker, or in the source of a server. */
   readonly spotsOf?: (thrown: unknown) => readonly string[]
 }
 
@@ -44,7 +43,7 @@ export type Answers<Vocabulary extends ServerVocabulary> = ReturnType<typeof Ans
 /** What a server tells of what it answers: docs/specs/009-sending/server.md. */
 export const Answers = {
   of: <Vocabulary extends ServerVocabulary>(
-    { steps, sentences }: Vocabulary,
+    vocabulary: Vocabulary,
     {
       version,
       by,
@@ -66,7 +65,7 @@ export const Answers = {
 
     /** The route that fits, and otherwise the longest with which the path begins. */
     const stepOf = (path: string): string =>
-      PageOfSite.page(path, steps) ?? PageOfSite.part(path, steps)
+      PageOfSite.page(path, vocabulary.steps) ?? PageOfSite.part(path, vocabulary.steps)
 
     /** All that waits as one message, or null when nothing does. */
     const taken = (): string | null => {
@@ -123,7 +122,7 @@ export const Answers = {
 
       /** An error, and the path of the request that it belongs to. */
       error: (thrown: unknown, path = '/'): void =>
-        went(path, RecognisedSentence.in(wordsOf(thrown), sentences)?.words, spotsOf(thrown)),
+        went(path, sentenceIn(thrown, vocabulary) ?? undefined, spotsOf(thrown)),
 
       /** One request that was answered. Of an error that was told already only the request counts. */
       answered: (path: string, status: number, isTold = false): void => {

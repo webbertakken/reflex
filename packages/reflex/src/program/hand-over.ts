@@ -6,7 +6,13 @@ const SEND = `fetch(process.env.REFLEX_TO,{method:'POST',body:process.env.REFLEX
 /** Node and Bun by themselves. Any other name is a program that one of them was packed into. */
 const RUNTIME = /[/\\](?:node|nodejs|bun)(?:\.exe)?$/i
 
-export type Program = { readonly execPath: string; readonly isBun: boolean; readonly pid: number }
+export type Program = {
+  readonly execPath: string
+  readonly isBun: boolean
+  readonly pid: number
+  /** The process that started it. */
+  readonly ppid: number
+}
 
 export type HowHanded = {
   readonly args: readonly string[]
@@ -20,7 +26,7 @@ export type HowHanded = {
  * can send: docs/specs/009-sending/tool.md, "How it is sent".
  */
 export const HandOver = {
-  of: ({ execPath, isBun, pid }: Program): HowHanded | null => {
+  of: ({ execPath, isBun, pid, ppid }: Program): HowHanded | null => {
     const isPacked = !RUNTIME.test(execPath)
     if (isPacked && !isBun) return null
 
@@ -28,8 +34,9 @@ export const HandOver = {
       args: ['-e', SEND],
       // A tool that Bun packed is Bun itself again when it is told so.
       env: isPacked ? { BUN_BE_BUN: '1' } : {},
-      // A container ends with its first process.
-      waits: pid === 1 ? 2000 : null,
+      // A container ends with its first process or with the one that this started, and a service of
+      // the system with its main one. Whatever else runs there ends with it.
+      waits: pid === 1 || ppid === 1 ? 2000 : null,
     }
   },
 } as const
