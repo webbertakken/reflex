@@ -12,5 +12,6 @@ export {
   type ToldRepository,
   type ToldVisit,
 } from './message.ts'
+export { SourcesTold } from './sources-told.ts'
 export { Vocabulary } from './vocabulary.ts'
 export { Words, type Word } from './words.ts'

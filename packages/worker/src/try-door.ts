@@ -48,6 +48,7 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
       ledger.kept()?.announceMaps(version, packed, now, most) ?? null,
     keepMap: async (version, file, map, most) =>
       ledger.kept()?.keepMap(version, file, map, now, most) ?? null,
+    tellSources: async (text) => ledger.kept()?.tellSources(text, now) ?? null,
     logs: async (asked) => ledger.kept()?.logs.find(asked) ?? null,
     news: async (since) => ledger.kept()?.news(since, now, 4) ?? null,
     fact: async (fact) => ledger.kept()?.fact(fact, now) ?? null,
@@ -67,7 +68,7 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
   }
 }
 
-type Setting = Partial<Pick<Inside, 'atHome' | 'key' | 'signIn' | 'framedBy'>> & {
+type Setting = Partial<Pick<Inside, 'atHome' | 'keepsLines' | 'key' | 'signIn' | 'framedBy'>> & {
   /** What asks the list of the accounts, in the place of the list itself. */
   readonly around?: (inside: AccountsInside) => AccountsInside
   readonly broken?: Partial<ProjectInside>
@@ -89,6 +90,7 @@ export const mona = { authorization: "Bearer mona's key" }
 /** A door with one account behind it that is called mona, or with none at home. */
 export const open = ({
   atHome = false,
+  keepsLines = atHome,
   key = 'a key',
   signIn = null,
   framedBy = [],
@@ -113,6 +115,7 @@ export const open = ({
 
   const door = Door.of({
     atHome,
+    keepsLines,
     key,
     signIn,
     accounts: around(AccountsInside.on(sql)),
@@ -124,7 +127,7 @@ export const open = ({
     callers: Strangers.count(() => clock.now, 600),
     exports: Strangers.count(() => clock.now, 3),
     project: (object) => {
-      const known = projects.get(object) ?? { ...projectOn(database(), atHome), ...broken }
+      const known = projects.get(object) ?? { ...projectOn(database(), keepsLines), ...broken }
       projects.set(object, known)
       return known
     },

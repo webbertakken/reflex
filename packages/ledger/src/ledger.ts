@@ -1,6 +1,7 @@
 import { Course, Day, type Period } from '@reflex/counting'
 import {
   Message,
+  SourcesTold,
   Vocabulary,
   Words,
   type EventNames,
@@ -252,6 +253,17 @@ const keptOf = (
         .concat(oldest && oldest + linesFor)
         .filter((moment) => moment !== null)
       return ends.length === 0 ? null : Math.min(...ends)
+    },
+
+    /** Takes what the makers say of what writes their lines. */
+    tellSources: (text: string, now: number): { readonly told: true } | Refused => {
+      const reading = SourcesTold.read(text)
+      if ('refused' in reading) return reading
+
+      sql.whole(() => {
+        logs.sources.tell(reading.read, now)
+      })
+      return { told: true }
     },
 
     /** The log lines, and what they say. A hosted Reflex has none. */

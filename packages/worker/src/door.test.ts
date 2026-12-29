@@ -525,3 +525,59 @@ describe('the door', () => {
     })
   })
 })
+
+describe('a Reflex at home with keys', () => {
+  const line = { at: now, level: 'error', from: 'api', line: 'connect ECONNREFUSED ::1' }
+  const headers = { authorization: "Bearer mona's key" }
+
+  it('keeps lines, and shows them to nobody without a key', async () => {
+    const { put, post, ask } = open({ keepsLines: true })
+    await put(vocabulary)
+    await post({ ...visit, logs: [line] })
+
+    expect(await ask('/mona/harbour/logs')).toEqual([401, 'This takes the key of its makers.'])
+    expect(await ask('/mona/harbour/logs', { headers })).toEqual([
+      200,
+      '2026-12-26T10:00:00.000Z error api: connect ECONNREFUSED ::1\n',
+    ])
+  })
+})
+
+const told = (body: unknown) => ({ method: 'PUT', body: JSON.stringify(body) })
+
+describe('what is told of the sources of a project', () => {
+  it('is taken at home', async () => {
+    const { put, ask } = open({ atHome: true })
+    await put(vocabulary)
+
+    expect(await ask('/harbour/sources', told({ lasting: ['api'], folder: '/code' }))).toEqual([
+      204,
+      '',
+    ])
+    expect(await ask('/harbour/sources', told({ lasting: 'api' }))).toEqual([
+      400,
+      expect.stringContaining('lasting has to be'),
+    ])
+    expect(await ask('/tram/sources', told({}))).toEqual([404, 'There is no such project here.'])
+    expect(await ask('/harbour/sources')).toEqual([405, 'This takes which sources are lasting.'])
+    const [status] = await ask('/harbour/sources', told({ lasting: 'x'.repeat(1024 * 1024) }))
+    expect(status).toBe(413)
+  })
+
+  it('needs a key where one is asked for, and is nothing where no lines are kept', async () => {
+    const [withKeys, hosted] = [open({ keepsLines: true }), open()]
+    await withKeys.put(vocabulary)
+    await hosted.put(vocabulary)
+    const headers = { authorization: "Bearer mona's key" }
+
+    expect(await withKeys.ask('/mona/harbour/sources', told({}))).toEqual([
+      401,
+      'This takes the key of its makers.',
+    ])
+    expect(await withKeys.ask('/mona/harbour/sources', { ...told({}), headers })).toEqual([204, ''])
+    expect(await hosted.ask('/mona/harbour/sources', { ...told({}), headers })).toEqual([
+      404,
+      'There is nothing here.',
+    ])
+  })
+})
