@@ -6,7 +6,7 @@ import { LogText } from './log-text.ts'
 const now = Date.parse('2026-12-26T10:00Z')
 
 const since = (query: string) => {
-  const reading = LinesQuestion.read(new URLSearchParams(query))
+  const reading = LinesQuestion.ofLines(new URLSearchParams(query))
   return 'read' in reading && LogText.question(reading.read, now).since
 }
 

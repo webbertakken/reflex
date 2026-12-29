@@ -1,14 +1,20 @@
-import type { FactAt } from '@reflex/ledger'
+import type { FactAt, FaultChoice } from '@reflex/ledger'
 
 /** Null takes the choice back. */
 type Chosen = { readonly does: 'choose'; readonly choice: number | null }
 
 type AtFact = { readonly about: FactAt } & ({ readonly does: 'why' | 'undo' } | Chosen)
 
-/** What a person decided: about a problem by its number, at a fact, or about a kind of repair. */
+/** A fault by its number, for problems have numbers of their own. */
+export type AtFault = { readonly fault: number }
+
+type OfFault = { readonly about: AtFault; readonly does: FaultChoice }
+
+/** What a person decided: about a problem by its number, at a fact, of a fault, or about a kind of repair. */
 export type Decided =
   | ({ readonly about: number } & ({ readonly does: 'repair' | 'only count' | 'undo' } | Chosen))
   | AtFact
+  | OfFault
   | { readonly about: 'trust'; readonly does: 'yes' | 'no' | 'undo'; readonly kind: string }
 
 /** What follows from what was decided, in the place where that was asked. */
@@ -19,6 +25,10 @@ const FOLLOWS = {
   yes: 'The next of its kind go without you, at most 3 a day.',
   no: 'The next of its kind wait for you.',
   undo: 'It waits for you again.',
+  resolve: 'It is over, until a line of it comes again.',
+  unresolve: 'It is open again.',
+  ignore: 'It is set aside for 24 hours, or until 100 more lines of it came.',
+  unignore: 'It is open again.',
 } as const
 
 /** What the door is asked when a person decides: the fields of a form. */
@@ -44,7 +54,11 @@ const choice = (name: string, says: string, asks: Asked | null): Choice => ({
 })
 
 export const Choice = {
-  isAtFact: (decided: Decided): decided is AtFact => typeof decided.about === 'object',
+  isOfFault: (decided: Decided): decided is OfFault =>
+    typeof decided.about === 'object' && 'fault' in decided.about,
+
+  isAtFact: (decided: Decided): decided is AtFact =>
+    typeof decided.about === 'object' && !('fault' in decided.about),
 
   follows: (decided: Decided): string => {
     if (decided.does === 'choose') {
@@ -79,6 +93,11 @@ export const Choice = {
     asks: { does: 'choose', choice: String(nth) },
     isPick,
   }),
+
+  resolve: choice('resolve', 'Resolve', { does: 'resolve' }),
+  unresolve: choice('unresolve', 'Unresolve', { does: 'unresolve' }),
+  ignore: choice('ignore', 'Ignore', { does: 'ignore' }),
+  unignore: choice('unignore', 'Unignore', { does: 'unignore' }),
 
   /** The answers to whether the next repair of a kind may go without a person. */
   trust: (kind: string): readonly Choice[] => [

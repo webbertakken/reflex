@@ -10,6 +10,7 @@ import {
   type HappenedGroupPage,
   type HappenedHead,
   type ErrorsPage,
+  type FaultPage,
   type HappenedPage,
   type Part,
   type ProblemPage,
@@ -22,6 +23,7 @@ import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { errorsPageOf } from './errors.ts'
 import { factOf } from './fact.ts'
+import { faultPageOf } from './fault.ts'
 import { foundOf } from './found.ts'
 import { fieldPageOf } from './happened-field.ts'
 import { behind, groupAt } from './happened-parts.ts'
@@ -341,6 +343,20 @@ export const PageHtml = {
         look: 'lines',
         whose: html`<a href="/${page.project}">${page.project}</a><b>Errors</b>`,
         main: errorsPageOf(page),
+      },
+      setting,
+    ),
+
+  /** One of them, with its lines. */
+  ofFault: (page: FaultPage, setting: Setting): string =>
+    shell(
+      {
+        title: `${page.said.map(({ text }) => text).join('')} · ${page.project} · Reflex`,
+        asText: `${page.here}&as=text`,
+        look: 'lines',
+        whose: html`<a href="/${page.project}">${page.project}</a><a href="${page.back}">Errors</a
+          ><b>${page.number}</b>`,
+        main: faultPageOf(page),
       },
       setting,
     ),

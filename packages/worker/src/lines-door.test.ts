@@ -136,3 +136,75 @@ describe('the errors of a project at home', () => {
     expect(await ask('/mona/harbour/errors', { headers })).toEqual([404, 'There is nothing here.'])
   })
 })
+
+const opened = async () => {
+  const door = open({ atHome: true })
+  await door.put(vocabulary)
+  const line = { at: now, level: 'error', from: 'api', line: 'no room for 3 ships' }
+  await door.post({
+    ...visit,
+    logs: [{ ...line, at: now - 5000, level: 'info', line: 'up' }, line],
+  })
+  return door
+}
+
+const does = (choice: string): RequestInit => ({
+  method: 'POST',
+  body: new URLSearchParams({ does: choice }).toString(),
+})
+
+describe('one thing that goes wrong in a project at home', () => {
+  const html = { headers: { accept: 'text/html' } }
+  const at = '/harbour/errors/1'
+  it('has a page and a text, with the lines around the one it shows', async () => {
+    const { ask } = await opened()
+
+    const [status, text] = await ask(`${at}?within=7d&around=same`)
+    expect(status).toBe(200)
+    expect(text).toContain('# Fault 1 in harbour: `no room for <num> ships`')
+    expect(text).toMatch(/ info api: up\n/)
+    expect((await ask(at, html))[1]).toContain('Lines around it')
+    expect((await ask(`${at}?line=first&around=every`))[1]).toContain('of every source')
+  })
+
+  it('takes what a person says of it, and goes back to where they were', async () => {
+    const { ask, door } = await opened()
+
+    expect(await ask(at, does('resolve'))).toEqual([
+      200,
+      'It is over, until a line of it comes again.',
+    ])
+    expect((await ask(at))[1]).toContain('error, resolved.')
+    expect(await ask(at, does('ignore'))).toEqual([
+      409,
+      'Nothing changed: it is resolved, so nobody can ignore it.',
+    ])
+
+    const referer = `http://localhost:8787${at}?within=7d`
+    const from = { accept: 'text/html', referer }
+    const there = await door(
+      new Request(new URL(at, referer), { ...does('unresolve'), headers: from }),
+    )
+    expect([there.status, there.headers.get('location')]).toEqual([303, `${at}?within=7d`])
+  })
+
+  it('takes nothing else, and is not there without a line', async () => {
+    const { ask } = await opened()
+
+    expect(await ask(at, does('repair'))).toEqual([
+      400,
+      'does has to be resolve, unresolve, ignore or unignore',
+    ])
+    expect(await ask('/harbour/errors/2', does('resolve'))).toEqual([
+      409,
+      'Nothing changed: there is no fault with this number.',
+    ])
+    expect(await ask(at, { method: 'PUT' })).toEqual([405, 'This takes what becomes of a fault.'])
+    expect(await ask(`${at}?line=last`)).toEqual([
+      400,
+      'line has to be the number of a line, or first',
+    ])
+    expect(await ask('/harbour/errors/2')).toEqual([404, 'There is nothing here.'])
+    expect(await ask('/tram/errors/1')).toEqual([404, 'There is nothing here.'])
+  })
+})
