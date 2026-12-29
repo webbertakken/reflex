@@ -58,6 +58,9 @@ type Setting = {
   readonly chance?: () => number
 }
 
+/** Whoever writes among the lines says what the makers read, and what later lines are left out as told before. */
+const NO_KEY: Refused = { refused: 'logs takes a key of the account' }
+
 /** So many things of a message are counted for the same as none, for that is what a common one holds. */
 const IN_ONE = 10
 
@@ -203,6 +206,7 @@ const keptOf = (
       if ('refused' in reading) return reading
 
       const told = reading.read
+      if (!hasKey && (told.logs.length > 0 || told.batch)) return NO_KEY
       if (told.batch && batches.isTaken(told.batch)) {
         return { counted: true, toForget: false, toTell: false, unmapped: null }
       }

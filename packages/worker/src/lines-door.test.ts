@@ -80,13 +80,33 @@ describe('a Reflex at home with keys', () => {
   it('keeps lines, and shows them to nobody without a key', async () => {
     const { put, post, ask } = open({ keepsLines: true })
     await put(vocabulary)
-    await post({ ...visit, logs: [line] })
+    await post({ ...visit, logs: [line] }, headers)
 
     expect(await ask('/mona/harbour/logs')).toEqual([401, 'This takes the key of its makers.'])
     expect(await ask('/mona/harbour/logs', { headers })).toEqual([
       200,
       expect.stringContaining('\n2026-12-26T10:00:00.000Z error api: connect ECONNREFUSED ::1\n'),
     ])
+  })
+})
+
+// docs/specs/009-sending/messages.md, "What is refused"
+describe('lines without a key', () => {
+  it.each([
+    ['none', {}],
+    ['a wrong one', { authorization: 'Bearer of anna' }],
+  ])('are refused with %s, and all else is taken', async (_, shown) => {
+    const { put, post, ask } = open({ keepsLines: true })
+    await put(vocabulary)
+    const line = { at: now, level: 'error', from: 'api', line: 'of a stranger' }
+    const refused = [400, 'logs takes a key of the account']
+
+    expect(await post({ ...visit, logs: [line] }, shown)).toEqual(refused)
+    expect(await post({ ...visit, batch: { of: 'api', number: 9 } }, shown)).toEqual(refused)
+    expect(await post(visit, shown)).toEqual([204, ''])
+    const headers = { authorization: "Bearer mona's key" }
+    const [, read] = await ask('/mona/harbour/logs', { headers })
+    expect(read).not.toContain('stranger')
   })
 })
 

@@ -69,7 +69,8 @@ A visit to a site that ran into an error:
 - Refused is one with a field that is not above, or with a word that is not in the project's vocabulary.
 - So is one of more than 64 KB, or with more than 100 events, errors or folders (default).
 - So is one with log lines, by a Reflex that is hosted.
-  At home there may be 1,000 of them in 1 MB, each of at most 16,000 characters and of the last 29 days (default).
+  At home there may be 1,000 of them in 1 MB, each as long as fits in that, and of the last 29 days (default).
+  One at home with keys takes them with a key of the account only, for they are kept as they are written.
 - So is a day that is neither today nor yesterday, by Reflex's own clock (default).
 - The answer names the field and says what it has to be, such as "errors.0.step has to be a step of the vocabulary".
   It never repeats what stood there, and neither does the log of Reflex.
@@ -89,7 +90,7 @@ A visit to a site that ran into an error:
   The site itself sees to it that no visitor sends too many.
 - A project takes [so many a month](../014-accounts/accounts.md#what-it-may-cost), and the rest gets 429 as well.
   Those that come without a key have a share of each day, so that a flood is over the day after.
-- A Reflex at home takes all that comes.
+- A Reflex at home takes all that comes. One with keys does so of whoever shows one.
 
 ## What is left of it
 
