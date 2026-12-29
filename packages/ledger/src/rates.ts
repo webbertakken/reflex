@@ -1,3 +1,4 @@
+import type { Came } from '@reflex/problems'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
 const HOUR = 3_600_000
@@ -7,14 +8,18 @@ const DAY = 24 * HOUR
 const MONTH = 30 * DAY
 
 /** How many errors came in how long, the first of all left out: it only starts the clock. */
-export type Rate = { readonly errors: number; readonly during: number }
+export type Rate = Came
 
 /** By the last day, or by the last 30 when nothing came in that; never by less than an hour. */
 const rateIn = (row: Row, first: number, now: number): Rate => {
   const age = now - first
+  // The stretch in which the last one came is over with its hour at the latest.
+  const last = Column.number(row, 'last_began')
+  const silentFor = Math.max(0, now - (last - (last % HOUR) + HOUR))
   const within = (span: number, came: string): Rate => ({
     errors: Column.number(row, came) - (age <= span ? 1 : 0),
     during: Math.min(Math.max(age, HOUR), span),
+    silentFor,
   })
 
   const lately = within(DAY, 'in_a_day')
@@ -28,9 +33,10 @@ export const Rates = {
    * that is given these two moments first.
    */
   COUNTED: `counted AS (
-    SELECT problem, sum(came - before_a_day) AS in_a_day, sum(came - before_a_month) AS in_a_month
+    SELECT problem, sum(came - before_a_day) AS in_a_day, sum(came - before_a_month) AS in_a_month,
+      max(last_began) AS last_began
     FROM (
-      SELECT problem, max(came) AS came,
+      SELECT problem, max(came) AS came, max(began) AS last_began,
         coalesce(max(came) FILTER (WHERE began < ?1), 0) AS before_a_day,
         coalesce(max(came) FILTER (WHERE began < ?2), 0) AS before_a_month
       FROM errors GROUP BY problem, version

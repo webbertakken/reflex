@@ -11,7 +11,7 @@ const waiting = Task.put('repair', now - HOUR)
 
 const repair = (number: number, errors: number, during = HOUR, task: Task = waiting) => {
   const { hours: _, ...its } = problem(number)
-  return { ...its, task, rate: { errors, during } } satisfies QueuedRepair
+  return { ...its, task, rate: { errors, during, silentFor: 0 } } satisfies QueuedRepair
 }
 const queueOf = (project: string, queue: Partial<Queue> = {}): QueueOf => ({
   project,

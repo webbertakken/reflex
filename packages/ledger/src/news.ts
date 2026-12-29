@@ -129,7 +129,7 @@ const stateOf = (kept: TaskKept | null, isAlive: boolean): ProblemState | null =
 const MONTH = 30 * 86_400_000
 
 /** A budget that is broken costs nobody a visit that fails. */
-const NOBODY_WAITS: Rate = { errors: 0, during: MONTH }
+const NOBODY_WAITS: Rate = { errors: 0, during: MONTH, silentFor: 0 }
 
 /** How many events the page of a project has room for. */
 const MOST_EVENTS = 60
@@ -172,7 +172,8 @@ export const News = {
         .run(
           `WITH ${Rates.COUNTED}
           SELECT number, place, step, words, file, first, only_counted,
-            coalesce(in_a_day, 0) AS in_a_day, coalesce(in_a_month, 0) AS in_a_month, tasks.*
+            coalesce(in_a_day, 0) AS in_a_day, coalesce(in_a_month, 0) AS in_a_month,
+            coalesce(last_began, 0) AS last_began, tasks.*
           FROM problems LEFT JOIN counted ON counted.problem = number
           LEFT JOIN tasks ON tasks.id = (SELECT max(id) FROM tasks
             WHERE tasks.problem = number AND task ->> 'state' <> 'taken back')

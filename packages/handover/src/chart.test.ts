@@ -31,7 +31,7 @@ const problem: ProblemInNews = {
   standing: { state: 'new' },
   task: null,
   wentByItself: false,
-  rate: { errors: 34, during: 2 * HOUR },
+  rate: { errors: 34, during: 2 * HOUR, silentFor: 0 },
   hours: { from, came: day({ 18: 12, 23: 8 }), missed: day() },
 }
 
@@ -63,6 +63,14 @@ const marksOf = (chart: Chart | null) =>
   chart?.marks.map(({ at, says }) => [at, Wording.text(says)])
 
 describe('the chart of a problem', () => {
+  // docs/specs/004-interface-design/parts.md, "A thing to decide"
+  it('has nothing to come once chance hardly explains that none came lately', () => {
+    const rate = { errors: 11, during: 6 * HOUR, silentFor: 3 * HOUR }
+
+    expect(chartOf({ rate })?.ahead).toEqual(ahead(() => 0))
+    expect(chartOf({ rate: { ...rate, silentFor: HOUR } })?.ahead).toEqual(ahead(() => 11 / 6))
+  })
+
   it('shows what came by the hour, and what is still to come if nobody does anything', () => {
     const chart = chartOf()
 

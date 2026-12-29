@@ -227,16 +227,32 @@ describe('the problems that a page tells of', () => {
 
   // The first error only starts the clock, as in a proof.
   it.each([
-    ['one that came once', [20 * DAY], { errors: 0, during: 20 * DAY }],
-    ['the last day, when there were some', [0, 39 * DAY + HOUR], { errors: 1, during: DAY }],
-    ['the last 30 days, when there were none', [0, 20 * DAY], { errors: 1, during: 30 * DAY }],
-    ['a last day that began with it', [39 * DAY, 39.5 * DAY], { errors: 1, during: DAY }],
-    ['all its time, when it is younger', [39.5 * DAY, 39.75 * DAY], { errors: 1, during: DAY / 2 }],
+    ['one that came once', [20 * DAY], { errors: 0, during: 20 * DAY, silentFor: 20 * DAY - HOUR }],
+    [
+      'the last day, when there were some',
+      [0, 39 * DAY + HOUR],
+      { errors: 1, during: DAY, silentFor: 22 * HOUR },
+    ],
+    [
+      'the last 30 days, when there were none',
+      [0, 20 * DAY],
+      { errors: 1, during: 30 * DAY, silentFor: 20 * DAY - HOUR },
+    ],
+    [
+      'a last day that began with it',
+      [39 * DAY, 39.5 * DAY],
+      { errors: 1, during: DAY, silentFor: 11 * HOUR },
+    ],
+    [
+      'all its time, when it is younger',
+      [39.5 * DAY, 39.75 * DAY],
+      { errors: 1, during: DAY / 2, silentFor: 5 * HOUR },
+    ],
     // Ten errors in a second say nothing of the hours to come.
     [
       'an hour, however young it is',
       [40 * DAY - 2, 40 * DAY - 1, 40 * DAY],
-      { errors: 2, during: HOUR },
+      { errors: 2, during: HOUR, silentFor: 0 },
     ],
   ])('are told with how often they come: %s', (_, moments, rate) => {
     const ledger = open()

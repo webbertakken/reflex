@@ -42,7 +42,7 @@ const choicesAfter = (...acts: [ago: number, act: Act][]) => {
     standing: { state: task.state === 'waiting' ? 'waiting' : 'in hand' },
     task,
     wentByItself: false,
-    rate: { errors: 8, during: HOUR },
+    rate: { errors: 8, during: HOUR, silentFor: 0 },
     hours: { from: now - 24 * HOUR, came: none, missed: none },
   }
   return Thing.toLookAt({ project: 'harbour', problem }, clock).choices

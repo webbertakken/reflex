@@ -1,5 +1,5 @@
 import type { AboutFault, AboutProblem } from '@reflex/ledger'
-import type { KnownSentence } from '@reflex/problems'
+import { Silence, type Came, type KnownSentence } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -61,11 +61,9 @@ export type CountedProblem = {
 }
 
 export type WaitsFor =
-  | {
+  | ({
       readonly waitsFor: 'a go' | 'nothing'
-      readonly errors: number
-      readonly during: number
-    }
+    } & Came)
   | { readonly waitsFor: 'an answer' }
   | { readonly waitsFor: 'trust' }
 
@@ -233,11 +231,14 @@ export const Handover = {
     if (thing.waitsFor === 'an answer') return say`The agent stands still.`
     if (thing.waitsFor === 'trust') return say`The next one waits for you.`
 
-    const { errors, during, waitsFor } = thing
+    const { errors, during, silentFor, waitsFor } = thing
     const [rate, itIs] = [
       errors / during,
       waitsFor === 'nothing' ? 'It is only counted' : 'It waits',
     ]
+    if (Silence.isBeyondChance(thing)) {
+      return say`${itIs}, and none came for ${Clock.span(silentFor)}.`
+    }
     if (Often.isHardlyEver(rate)) return say`${itIs}.`
 
     const { count, more, each } = Often.of(rate)

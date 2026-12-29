@@ -32,6 +32,24 @@ describe('whether a problem grows', () => {
     expect(trendOf(0, 0).how).toBe('none since yesterday, 21:00')
   })
 
+  it('has stopped once chance hardly explains the silence, also within the last six hours', () => {
+    const silent = (errors: number, silentFor: number) =>
+      Trend.of(
+        problem(51, {
+          hours: hoursOf({ 19: errors }),
+          rate: { errors: errors - 1, during: 6 * HOUR, silentFor },
+        }),
+        clock,
+      )
+
+    expect(silent(11, 3 * HOUR)).toMatchObject({
+      says: 'It stopped',
+      how: '11 since 03:00, none since 05:40',
+    })
+    expect(silent(11, HOUR).says).toBe('Getting worse')
+    expect(silent(4, 5 * HOUR).says).toBe('Too few to compare')
+  })
+
   it('counts the running hour for as much of it as is over', () => {
     const [begun, over] = [now - (now % HOUR), now - (now % HOUR) + HOUR - 1].map((at) =>
       Clock.at(at, 'UTC'),

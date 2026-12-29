@@ -1,4 +1,5 @@
 import type { ProblemInNews } from '@reflex/ledger'
+import { Silence } from '@reflex/problems'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 
@@ -50,13 +51,18 @@ const compared = (lately: number, before: number, over: number): Goes => {
 }
 
 export const Trend = {
-  of: ({ hours: { from, came }, standing }: ProblemInNews, clock: Clock): Trend => {
+  of: ({ hours: { from, came }, standing, rate }: ProblemInNews, clock: Clock): Trend => {
     const [lately, before] = [sum(came.slice(-SPAN)), sum(came.slice(-2 * SPAN, -SPAN))]
     const since = from + (came.length - SPAN) * HOUR
+    const isSilent = lately + before >= FEWEST && Silence.isBeyondChance(rate)
     const goes =
-      standing.state === 'proven' && lately === 0
+      isSilent || (standing.state === 'proven' && lately === 0)
         ? 'stopped'
         : compared(lately, before, (clock.now - since) / HOUR)
+    const then =
+      isSilent && lately > 0
+        ? `none since ${clock.moment(clock.now - rate.silentFor)}`
+        : `${many(before)} in the ${SPAN} hours before`
 
     return {
       goes,
@@ -64,7 +70,7 @@ export const Trend = {
       how:
         lately + before === 0
           ? `none since ${clock.moment(since - SPAN * HOUR)}`
-          : `${many(lately)} since ${clock.moment(since)}, ${many(before)} in the ${SPAN} hours before`,
+          : `${many(lately)} since ${clock.moment(since)}, ${then}`,
     }
   },
 } as const
