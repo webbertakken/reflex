@@ -4,6 +4,7 @@ import type { EndedAccount } from './ended-account.ts'
 import type { FactPage } from './fact-page.ts'
 import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
+import type { HappenedPage } from './happened-page.ts'
 import { InHand, type Said } from './in-hand.ts'
 import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
@@ -193,6 +194,40 @@ export const PageText = {
           ...rows.map((row) => `| ${[headIn(row), ...row.counts.map(text)].join(' | ')} |`),
           ...(more === null ? [] : ['', text(more)]),
         ]),
+      ),
+    ].join('\n'),
+
+  /** What happens in a project. Each group is one line, for with all of its names it would be too long. */
+  ofHappened: ({ says, below, until, times, changed, fresh, groups, who }: HappenedPage): string =>
+    [
+      `# ${text(says)}`,
+      '',
+      text(below),
+      text(until),
+      '',
+      ...section(
+        'All together',
+        times.map(({ name, says: counts }) => `- ${name}: ${counts}`),
+      ),
+      ...section(
+        'What changed',
+        changed.flatMap(({ verdict, at, says: its, counts, began }) => [
+          `- ${verdict}: ${text(its)}`,
+          ...line('event', at),
+          ...line('counted', counts.says),
+          `  - ${text(began)}`,
+        ]),
+      ),
+      ...(fresh === null ? [] : section('What is new', [`- ${text(fresh.says)}`])),
+      ...section(
+        'What happens here',
+        groups.map(({ name, says: counts, counts: which }) =>
+          [`- ${name}: ${counts}.`, ...(which === null ? [] : [text(which)])].join(' '),
+        ),
+      ),
+      ...section(
+        'Who did it',
+        who.map(({ name, says: counts }) => `- ${name}: ${counts}`),
       ),
     ].join('\n'),
 

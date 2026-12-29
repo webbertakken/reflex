@@ -1,0 +1,140 @@
+import type { ProjectEvent } from '@reflex/counting'
+import { BLANK, type EventNames, type NameOfEvents } from './event-names.ts'
+
+/** Whether more of something is good, or null when nobody says so. */
+type More = 'good' | 'bad' | null
+
+/** What an event is called by itself. */
+export type CalledEvent = {
+  readonly name: string
+  /** What happened, or null when nobody says more than its words do. */
+  readonly means: string | null
+  readonly more: More
+}
+
+/** Some events that are counted together under one name. */
+export type CalledTogether = {
+  readonly name: string
+  readonly more: More
+  readonly events: readonly ProjectEvent[]
+}
+
+export type CalledGroup = {
+  readonly name: string
+  readonly means: string | null
+  readonly holds: readonly CalledTogether[]
+  /** The events that its number counts, each of them once. */
+  readonly total: readonly ProjectEvent[]
+  /** The names that its number counts, or null when that is all of them. */
+  readonly counts: readonly string[] | null
+}
+
+/** An event itself, and what stands for all of its types: a name may have either. */
+const keysOf = (event: ProjectEvent): readonly string[] => [
+  ...new Set([JSON.stringify(event), JSON.stringify(event.slice(0, 2))]),
+]
+
+/** Finds these by any key that they have. */
+const byKey = <One>(
+  all: readonly One[],
+  keys: (one: One) => readonly string[],
+): ((key: string) => readonly One[]) => {
+  const found = Map.groupBy(
+    all.flatMap((one) => keys(one).map((key) => ({ key, one }))),
+    ({ key }) => key,
+  )
+  return (key) => (found.get(key) ?? []).map(({ one }) => one)
+}
+
+const isForEach = ({ name }: NameOfEvents): boolean => name.includes(BLANK)
+
+const filled = (text: string, [, , type = '']: ProjectEvent): string => text.replaceAll(BLANK, type)
+
+/** What all of them say, or null when they do not agree. */
+const agreed = (names: readonly NameOfEvents[]): More => {
+  const said = new Set(names.flatMap(({ more }) => more ?? []))
+  const [only] = said
+  return said.size === 1 && only !== undefined ? only : null
+}
+
+const inGroup = (
+  name: string,
+  means: string | null,
+  holds: readonly CalledTogether[],
+): CalledGroup => ({
+  name,
+  means,
+  holds,
+  total: [...new Set(holds.flatMap(({ events }) => events))],
+  counts: null,
+})
+
+/** What of these stands under a name, and one for each type under a name with a blank. */
+const together = (
+  its: NameOfEvents,
+  eventsOf: (key: string) => readonly ProjectEvent[],
+): CalledTogether[] => {
+  const events = [...new Set(its.events.flatMap((one) => eventsOf(JSON.stringify(one))))]
+  const more = its.more ?? null
+  if (isForEach(its)) {
+    return events.map((one) => ({ name: filled(its.name, one), more, events: [one] }))
+  }
+  return events.length === 0 ? [] : [{ name: its.name, more, events }]
+}
+
+/** What the events of a project are called: docs/specs/006-counting/names.md. */
+export const Called = {
+  by: ({ names, groups }: EventNames) => {
+    const namesOf = byKey(names, ({ events }) => events.map((one) => JSON.stringify(one)))
+    const nameCalled = byKey(names, ({ name }) => [name])
+
+    const event = (one: ProjectEvent): CalledEvent => {
+      const its = keysOf(one).flatMap((key) => namesOf(key))
+      const own =
+        namesOf(JSON.stringify(one)).find(({ events }) => events.length === 1) ??
+        its.find(isForEach)
+
+      return {
+        name: own ? filled(own.name, one) : one.join(' '),
+        means: own ? filled(own.means, one) : null,
+        more: own?.more ?? agreed(its),
+      }
+    }
+
+    const alone = (events: readonly ProjectEvent[]): CalledTogether[] =>
+      events.map((one) => {
+        const { name, more } = event(one)
+        return { name, more, events: [one] }
+      })
+
+    return {
+      event,
+
+      /** The groups in which these events are, and those that are in none. */
+      groups: (all: readonly ProjectEvent[]): readonly CalledGroup[] => {
+        if (groups.length === 0) {
+          return Array.from(
+            Map.groupBy(all, ([category]) => category),
+            ([category, events]) => inGroup(category, null, alone(events)),
+          )
+        }
+
+        const eventsOf = byKey(all, keysOf)
+        const heldBy = (called: readonly string[]) =>
+          called.flatMap((one) => nameCalled(one)).flatMap((one) => together(one, eventsOf))
+        const made = groups.map(({ name, means, holds, total }) => {
+          const group = inGroup(name, means, heldBy(holds))
+          return total === undefined
+            ? group
+            : { ...group, total: inGroup(name, means, heldBy(total)).total, counts: total }
+        })
+        const held = new Set(made.flatMap(({ holds }) => holds.flatMap(({ events }) => events)))
+        const left = all.filter((one) => !held.has(one))
+
+        return [...made, inGroup('In no group', null, alone(left))].filter(
+          ({ holds }) => holds.length > 0,
+        )
+      },
+    }
+  },
+} as const

@@ -32,7 +32,7 @@ has to look for it.
 - A day against the day before it says nothing of that, so there the change began today.
 - What came out on that day, or from noon of the day before, is named beside it.
   It came out when the change began, and nobody says that it is why.
-- With more than one version in that time each may be it, so all of them are counted.
+- With more than one version in that time each may be it, so their number is said in the place of a name.
 
 ## Why these numbers
 

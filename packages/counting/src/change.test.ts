@@ -20,7 +20,7 @@ const compared = (more: Partial<Compared>): Compared => ({
   ...more,
 })
 
-const changedOf = (all: readonly Compared[]) => Change.among(all, (one) => one).changed
+const changedOf = (all: readonly Compared[]) => Change.among(all, (one) => one)
 
 // docs/specs/006-counting/changes.md, "What is compared"
 describe('what is held against what', () => {
@@ -177,12 +177,7 @@ describe('a change', () => {
     expect(changedOf([one, ...Array.from({ length: 200 }, () => compared({}))])).toEqual([])
   })
 
-  it('is not what only began, which stands apart', () => {
-    const fresh = compared({ now: 400, was: 0, isNew: true })
-
-    expect(Change.among([fresh, compared({ now: 3, was: 0, isNew: true })], (one) => one)).toEqual({
-      began: [fresh],
-      changed: [],
-    })
+  it('is not what only began', () => {
+    expect(changedOf([compared({ now: 400, was: 0, isNew: true })])).toEqual([])
   })
 })
