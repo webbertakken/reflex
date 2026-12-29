@@ -85,23 +85,31 @@ const cameOfIn = (at: CameOf['at'], { cameOf }: Where): Html | false => {
       </div>`
 }
 
-const projectsOf = ({ projects, most, keys, begins }: AccountPage): Html =>
-  projects.length === 0
-    ? section(
-        'begin',
-        'How the first one begins',
-        html`<ol class="steps">
-            <li>
-              ${
-                keys[0]?.isThere
-                  ? 'Keep the key for agents and releases at hand, for the agent will ask for it.'
-                  : 'Make the key for agents and releases, for the agent will ask for it.'
-              }
-            </li>
-            <li>Hand these words to an agent that works in the repository of the project.</li>
-          </ol>
-          ${toCopy(begins, 'The words for an agent')}`,
-      )
+/** All that happens until a project tells something, and who does it: docs/instructions/set-up-telemetry.md. */
+const stepsOf = ({ keys, begins }: AccountPage): Html =>
+  html`<ol class="steps">
+      <li>
+        ${
+          keys[0]?.isThere
+            ? 'Keep the key for agents and releases at hand, for the agent will ask for it.'
+            : 'Make the key for agents and releases, for the agent will ask for it.'
+        }
+      </li>
+      <li>Hand the words below to an agent that works in the repository of the project.</li>
+      <li>It sets up what needs no choice, such as the errors that nothing caught.</li>
+      <li>It shows you what more can be counted, and you choose.</li>
+      <li>
+        It hands over all that the project may tell. From then on the project stands on this page.
+      </li>
+      <li>You bring out that version. This page says when its first message came.</li>
+      <li><a href="#listener">Set up agents</a> for its tasks, once for all projects.</li>
+    </ol>
+    ${toCopy(begins, 'The words for an agent')}`
+
+const projectsOf = (page: AccountPage): Html => {
+  const { projects, most } = page
+  return projects.length === 0
+    ? section('begin', 'How the first one begins', stepsOf(page))
     : section(
         'projects',
         'Projects',
@@ -119,10 +127,10 @@ const projectsOf = ({ projects, most, keys, begins }: AccountPage): Html =>
           <p class="more">${Wording.text(most)}</p>
           <details class="another">
             <summary>Begin another one</summary>
-            <p>Hand these words to an agent that works in the repository of the project.</p>
-            ${toCopy(begins, 'The words for an agent')}
+            ${stepsOf(page)}
           </details>`,
       )
+}
 
 const keysOf = ({ keys, projects }: AccountPage, where: Where): Html =>
   section(
@@ -207,7 +215,12 @@ const listenerOf = ({ listener, setsUpAgents }: AccountPage, where: Where): Html
       )}
       <details class="another">
         <summary>Set up agents for the tasks</summary>
-        <p>Hand these words to an agent on the machine where the work is to be done.</p>
+        <ol class="steps">
+          <li>Hand the words below to an agent on the machine where the work is to be done.</li>
+          <li>It asks you which agent does the work, how far that may go, and what starts it.</li>
+          <li>It does a first task with you, which changes nothing.</li>
+          <li>It lets the work start by itself, and tries what can go wrong.</li>
+        </ol>
         ${toCopy(setsUpAgents, 'The words that set up agents')}
       </details>`,
   )
