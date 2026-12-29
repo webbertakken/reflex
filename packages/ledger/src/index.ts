@@ -3,10 +3,12 @@ export type {
   MeasurementKept,
   OverKept,
   RoundOf,
+  RoundSeen,
   SpellKept,
   StandingKept,
 } from './measurements.ts'
 export type { Taken as MeasurementTaken } from './rounds.ts'
+export type { AllMeasured, MeasurementListed, MeasurementNow, OneMeasured } from './measured-now.ts'
 export type { MeasuredProblem } from './measured-problems.ts'
 export type { Named } from './names-of-events.ts'
 export {

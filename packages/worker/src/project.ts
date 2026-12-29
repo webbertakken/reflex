@@ -193,6 +193,21 @@ export class Project extends DurableObject<Env> {
     )
   }
 
+  /** All that is measured of it. Its repairs are judged first, as for the first page. */
+  measured() {
+    const now = Date.now()
+    const kept = this.#ledger.kept()
+    kept?.settle(now)
+    return kept?.measured.all(now) ?? null
+  }
+
+  measurement(path: string) {
+    const now = Date.now()
+    const kept = this.#ledger.kept()
+    kept?.settle(now)
+    return kept?.measured.one(path, now) ?? null
+  }
+
   /** All that is known of one of its problems. */
   problem(number: number) {
     const now = Date.now()

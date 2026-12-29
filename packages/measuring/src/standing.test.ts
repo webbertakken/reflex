@@ -168,6 +168,17 @@ describe('what else the rounds of a measurement tell', () => {
     expect(of(rounds).machine).toEqual({ slower: { over: 5, of: 5 }, faster: { over: 0, of: 6 } })
   })
 
+  it('is one stretch from the first round over, for as long as it is over', () => {
+    const nearly = nights([...many(8, 10), 45, 46, ...many(6, 70), 40, ...many(3, 120)])
+
+    expect(of(nearly).stretches).toEqual([
+      { from: 0, to: 9, middle: { is: 10 } },
+      { from: 10, to: 19, middle: { is: 70 } },
+    ])
+    expect(of(nearly).moved).toMatchObject({ at: 10 * DAY, was: { is: 10 }, is: { is: 70 } })
+    expect(of(nights(many(4, 70))).stretches).toEqual([{ from: 0, to: 3, middle: { is: 70 } }])
+  })
+
   it('looks for moves in the last sixty rounds alone', () => {
     const long = of(nights([...many(30, 20), ...many(65, 40)]))
 

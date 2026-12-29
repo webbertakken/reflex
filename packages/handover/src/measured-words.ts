@@ -1,13 +1,10 @@
 import type { MeasuredProblem, OverKept, ProblemInNews } from '@reflex/ledger'
 import { Budget } from '@reflex/measuring'
+import { Amount } from './amount.ts'
 import type { Clock } from './clock.ts'
+import { Commits } from './commits.ts'
 import { Count } from './count.ts'
 import { say, type Wording } from './wording.ts'
-
-/** A commit is known by its beginning. */
-const SHORT = 7
-
-const DIGITS = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 3 })
 
 /** A measurement of a problem, as a row. */
 export type MeasuredTold = {
@@ -33,33 +30,15 @@ const firstOf = ({ over }: MeasuredProblem): OverKept | undefined =>
     (one, other) => one.standing.spell.began.committed - other.standing.spell.began.committed,
   )[0]
 
-const short = (commit: string): string => commit.slice(0, SHORT)
-
-/** Between which commits it began. Reflex never says that one of them did it. */
-const beganWithin = ({ standing: { spell } }: OverKept): Wording => {
-  const { before, began } = spell
-  if (before === null) return say`It was over in its first round, so nobody knows since when.`
-  if (before.commit === began.commit)
-    return say`No commit did it: the round before was of the same.`
-
-  const many = before.nth === null || began.nth === null ? null : began.nth - before.nth
-  const those = many === null || many < 1 ? 'commits' : Count.of(many, 'commit')
-  return say`That began within the ${those} from ${{ is: 'version', text: short(before.commit) }} to ${{ is: 'version', text: short(began.commit) }}.`
-}
-
-const amount = (value: number, unit: string | null): string =>
-  unit === null ? DIGITS.format(value) : `${DIGITS.format(value)} ${unit}`
-
 const rowOf = (one: OverKept): MeasuredTold => {
   const { timesBudget, budget } = one.standing
-  const allowed = budget === null ? null : Budget.allowed(budget)
   const { over, of } = one.standing.spell
   return {
     name: one.name,
     was:
-      allowed === null || timesBudget === null
+      budget === null || timesBudget === null
         ? 'over its budget'
-        : `${amount(timesBudget * allowed, null)} of ${amount(allowed, one.unit)}`,
+        : Amount.beside({ is: timesBudget * Budget.allowed(budget) }, budget, one.unit),
     over: `${Count.inDigits(over)} of ${Count.inDigits(of)}`,
     how: one.how,
   }
@@ -82,12 +61,12 @@ export const MeasuredWords = {
       measured.over.length === 1
         ? say` It is back within its budget.`
         : say` All are back within it.`
-    return say`${many} ${beganWithin(first)}${measured.isOpen ? '' : back}`
+    return say`${many} ${Commits.within(first.standing.spell)}${measured.isOpen ? '' : back}`
   },
 
   /** Where its repair stands. */
   repair: (commit: string, { standing }: ProblemInNews): Wording => {
-    const its = { is: 'version', text: short(commit) } as const
+    const its = Commits.part(commit)
     if (standing.state === 'being proven') {
       return say`${Count.of(standing.runs, 'round')} of the ${Count.inDigits(standing.needed)} that prove ${its} came.`
     }
@@ -100,10 +79,10 @@ export const MeasuredWords = {
   },
 
   there: (measured: MeasuredProblem): MeasuredThere => {
-    const { before, began } = firstOf(measured)?.standing.spell ?? { before: null }
+    const spell = firstOf(measured)?.standing.spell
     return {
       rows: measured.over.map(rowOf),
-      range: before === null ? null : `${short(before.commit)}..${short(began.commit)}`,
+      range: spell === undefined ? null : Commits.range(spell),
     }
   },
 } as const

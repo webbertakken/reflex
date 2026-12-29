@@ -21,6 +21,7 @@ import { Facts, type FactNow } from './facts.ts'
 import { FormerWords } from './former-words.ts'
 import { KnownProblems } from './known-problems.ts'
 import { Logs, type FaultLookedAt, type FaultSeen } from './logs.ts'
+import { MeasuredNow } from './measured-now.ts'
 import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
 import { NamesOfEvents, type Named } from './names-of-events.ts'
@@ -136,6 +137,7 @@ const keptOf = (
   ]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
   const [batches, rounds] = [Batches.in(sql), Rounds.in(sql)]
+  const measuredNow = MeasuredNow.in(sql, news.measured)
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
   const formerWords = FormerWords.in(sql)
@@ -407,6 +409,9 @@ const keptOf = (
 
     /** What was measured. */
     rounds: { all: rounds.all, of: rounds.of },
+
+    /** The same, as its pages tell it. */
+    measured: measuredNow,
 
     /** Takes what the makers call the events, and says which of those have no name. */
     takeNames: (text: string): Named | Refused => namesOfEvents.take(text),

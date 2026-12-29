@@ -267,6 +267,10 @@ export const News = {
         }
       },
 
+      /** A problem of what was measured, which the ledger itself knows of. */
+      measured: (number: number, now: number): ProblemInNews =>
+        inNews(get(number), NOBODY_WAITS, now),
+
       queue: (now: number): Queue => {
         const { asking, waiting, 'in hand': inHand } = whys.since(now, Infinity)
         return {

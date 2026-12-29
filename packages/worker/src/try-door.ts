@@ -64,6 +64,8 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
     whole: async () => ledger.kept()?.project(now, 12) ?? null,
     happenedThere: async (isByWeek) =>
       ledger.kept()?.happenedThere(now, isByWeek ? 'by the week' : 'in one number') ?? null,
+    measured: async () => ledger.kept()?.measured.all(now) ?? null,
+    measurement: async (path) => ledger.kept()?.measured.one(path, now) ?? null,
     problem: async (number) => ledger.kept()?.whole(number, now) ?? null,
     queue: async () => ledger.kept()?.queue(now) ?? null,
     act: async (about, act) => {

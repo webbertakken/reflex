@@ -1,5 +1,5 @@
-import type { Budget, InRound, Measured, MeasurementTold, Standing } from '@reflex/measuring'
-import { Column, type Row, type Sql } from './sql.ts'
+import type { Budget, InRound, Measured, MeasurementTold, Round, Standing } from '@reflex/measuring'
+import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
 /** A round, and which commit it was of. */
 export type RoundOf = {
@@ -9,6 +9,14 @@ export type RoundOf = {
   /** Which commit of the main branch that is, or null where nobody could count. */
   readonly nth: number | null
   readonly at: number
+}
+
+/** A round with where it was measured. */
+export type RoundSeen = RoundOf & {
+  readonly by: Round['by']
+  /** Where more of it stands. */
+  readonly link: string | null
+  readonly speed: number | null
 }
 
 /** The last time that a measurement was over its budget. */
@@ -44,7 +52,7 @@ export type MeasurementKept = Omit<MeasurementTold, 'measured' | 'budget'> & {
 export type OverKept = MeasurementKept & { readonly standing: { readonly spell: SpellKept } }
 
 /** What a measurement was in one round. */
-export type InRoundKept = InRound & RoundOf & { readonly isPushed: boolean }
+export type InRoundKept = InRound & RoundSeen & { readonly isPushed: boolean }
 
 /** How a value is kept beside a bound. */
 export const SIDES = { under: -1, is: 0, over: 1 } as const
@@ -84,8 +92,25 @@ const measurementIn = (row: Row): MeasurementKept => ({
   standing: Column.json(row, 'standing', isStanding),
 })
 
+const BY = ['workflow', 'hand'] as const
+
+/** A row that has a round, with its number in this column. */
+const roundIn = (row: Row, number: string): RoundSeen => ({
+  round: Column.number(row, number),
+  commit: Column.text(row, 'name'),
+  committed: Column.number(row, 'committed'),
+  nth: Column.orNull(row, 'nth'),
+  at: Column.number(row, 'at'),
+  by: row['by'] === null ? null : Column.oneOf(row, 'by', BY),
+  link: textOrNull(row, 'link'),
+  speed: Column.orNull(row, 'speed'),
+})
+
 /** What is known of each measurement: docs/specs/015-measurements/measurements.md. */
 export const Measurements = {
+  /** So many rounds at the end tell where a measurement stands. */
+  lookedAt: 400,
+
   in: (sql: Sql) => ({
     /** Every one, in the order in which they first came. */
     all: (): readonly MeasurementKept[] =>
@@ -96,25 +121,47 @@ export const Measurements = {
         .run(`SELECT * FROM measurements WHERE family = ? ORDER BY number`, group)
         .map(measurementIn),
 
+    /** The one with this address, or null when there is none. */
+    at: (path: string): MeasurementKept | null => {
+      const [row] = sql.run(`SELECT * FROM measurements WHERE path = ?`, path)
+      return row === undefined ? null : measurementIn(row)
+    },
+
+    /** How many rounds it has, also those that count for nothing. */
+    count: (measurement: number): number =>
+      Column.number(
+        onlyRow(
+          sql.run(`SELECT count(*) AS many FROM measured WHERE measurement = ?`, measurement),
+        ),
+        'many',
+      ),
+
+    /** The round that counts and was measured last. */
+    lastRound: (): RoundSeen | null => {
+      const [row] = sql.run(`SELECT * FROM rounds WHERE pushed = 1 ORDER BY at DESC LIMIT 1`)
+      return row === undefined ? null : roundIn(row, 'id')
+    },
+
+    /** The numbers of what a round measured. */
+    inRound: (round: number): readonly number[] =>
+      sql
+        .run(`SELECT measurement FROM measured WHERE round = ?`, round)
+        .map((row) => Column.number(row, 'measurement')),
+
     /** Its rounds at the end, the first one first. */
     rounds: (measurement: number, most: number, among = 'pushed = 1'): readonly InRoundKept[] =>
       sql
         .run(
-          `SELECT measured.*, name, nth, pushed, speed FROM measured JOIN rounds ON rounds.id = round
+          `SELECT measured.*, name, nth, pushed, speed, by, link FROM measured JOIN rounds ON rounds.id = round
           WHERE measurement = ? AND ${among}
           ORDER BY measured.committed DESC, measured.at DESC LIMIT ?`,
           measurement,
           most,
         )
         .map((row) => ({
-          round: Column.number(row, 'round'),
-          commit: Column.text(row, 'name'),
-          committed: Column.number(row, 'committed'),
-          nth: Column.orNull(row, 'nth'),
-          at: Column.number(row, 'at'),
+          ...roundIn(row, 'round'),
           measured: measuredIn(row),
           budget: budgetIn(row),
-          speed: Column.orNull(row, 'speed'),
           isPushed: Column.number(row, 'pushed') === 1,
         }))
         .toReversed(),

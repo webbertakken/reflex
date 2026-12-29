@@ -87,7 +87,8 @@ They belong here because they [end in a problem](../../adr/0015-a-measurement-en
 ### Some and not all
 
 - A round may have any part of the measurements. What is not in it stays as it was, and says when it was last measured.
-- The first sentence counts what the last round had: "Two were measured last, both within budget."
+- The page says how many of them the last round had: "It had 8 of them."
+  What it did not have says when it was measured last.
 
 ## How it comes in
 
@@ -202,6 +203,8 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
   Nothing is left out for being small, and what the whole project grew is no question.
 - The last 60 rounds are looked at, and each side of a split again (default).
 - A split has at least three rounds on each side, and stands where each side is nearest to its own middle.
+- While something is over its budget, one stretch runs from the first round over until now.
+  So a problem and the line of its rounds have one beginning.
 - It is a move when the middles of both sides are further apart than the usual swing, and 1.1 times at least.
 - The usual swing is the middle of the steps from one round to the next.
 - Whether it is chance is asked of their order alone. So one wild night moves nothing, and "under 50" counts as well.
@@ -222,6 +225,12 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
   `/tram/measured/moving-a-stop-city-map-whole`.
 - **The first sentence**: how many are over budget, of how many, and how many got worse within it.
   The next one says how many need this person, and when, at which commit and on what machine was measured last.
+- **Over their budget**: the problem of each group, with what can be done about it.
+  Those that need a person stand first.
+- **Look**: what needs nobody, and is worth a word. A budget that was too close to tell or broken once comes first,
+  then what moved the wrong way, what moved, what got better, and what is back within its budget.
+- **All of them**, in their groups: what each was last, beside its budget, and how it stands.
+  One that was within its budget last, and not often enough yet to prove it, is "over its budget until lately".
 - What was never measured has the command that sends the first round, and nothing else.
 - With one round there is no swing, no move and no problem.
 
@@ -264,7 +273,10 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 
 ## For an agent
 
-- `reflex show tram/measured` is the page as text, and `reflex show tram/measured/<name>` that of one.
+- `reflex show tram/measured` is the page as text, and `reflex show tram/measured/<its address>` that of one.
+  Each measurement has its address before its name.
+- The text of one has the same 32 rounds as its line, of which the last eight have their link,
+  and what it was between its moves, with the range of commits of each.
 - `reflex take tram/14` tells, besides what every task has:
   - the range of commits, and `git log --oneline <a>..<b>` for it;
   - each measurement of the problem: what it was, what it is, its budget, and in how many rounds it was over;
