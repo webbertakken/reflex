@@ -6,6 +6,7 @@ const PATHS = {
   browser: 'M3 5h18v14H3zM3 9.5h18M6 7.2v.01M8.6 7.2v.01',
   server: 'M4 4h16v7H4zM4 13h16v7H4zM7.5 7.5v.01M7.5 16.5v.01',
   versions: 'M3 4v7l10 10 8-8L11 3H4a1 1 0 0 0-1 1zM7.5 7.5v.01',
+  problem: 'M12 4l9 16H3zM12 10v4.5M12 17.2v.01',
   words: 'M4 4h16v12h-9l-5 4v-4H4zM8 8.5h8M8 12h5',
   code: 'M8 6l-6 6 6 6M16 6l6 6-6 6',
   pages: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',

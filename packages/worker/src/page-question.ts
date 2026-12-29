@@ -1,5 +1,4 @@
-import type { SpanOfDays } from '@reflex/counting'
-import { Clock } from '@reflex/handover'
+import { Clock, type DaysOfPage } from '@reflex/handover'
 import { fields, Reader, shortText, type Reading } from '@reflex/reading'
 import * as v from 'valibot'
 import { moment } from './moment.ts'
@@ -9,14 +8,14 @@ const read = Reader.by(
     since: v.exactOptional(moment),
     zone: v.exactOptional(shortText),
     find: v.exactOptional(v.pipe(v.string(), v.maxLength(200, 'has to be at most 200 characters'))),
-    days: v.exactOptional(v.picklist(['1', '7', '30'], 'has to be 1, 7 or 30')),
+    days: v.exactOptional(v.picklist(['1', '7', '30', '365'], 'has to be 1, 7, 30 or 365')),
     as: v.exactOptional(v.picklist(['text'], 'has to be text')),
   }),
   () => true,
 )
 
 /** The days that a page can be about, and those that it is about at first. */
-const DAYS = { 1: 1, 7: 7, 30: 30 } as const satisfies Record<SpanOfDays, SpanOfDays>
+const DAYS = { 1: 1, 7: 7, 30: 30, 365: 365 } as const satisfies Record<DaysOfPage, DaysOfPage>
 const AT_FIRST = 7
 
 /** What a page is asked. */
@@ -26,7 +25,7 @@ export type Question = {
   readonly asText: boolean
   readonly find: string | null
   /** How many days it is about, where it tells of days. */
-  readonly days: SpanOfDays
+  readonly days: DaysOfPage
 }
 
 /** Since when a page tells, and in which time zone: docs/specs/004-interface-design/parts.md. */

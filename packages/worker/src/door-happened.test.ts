@@ -38,9 +38,11 @@ describe('what happens in a project', () => {
 
     const [, today] = await ask('/mona/harbour/happened?days=1', { headers: mona })
     expect(today).toContain('today can be compared from 28 December on.')
+    const [, year] = await ask('/mona/harbour/happened?days=365', { headers: mona })
+    expect(year).toContain('- A year: 30\n')
     expect(await ask('/mona/harbour/happened?days=2', { headers: mona })).toEqual([
       400,
-      'days has to be 1, 7 or 30',
+      'days has to be 1, 7, 30 or 365',
     ])
   })
 
@@ -74,7 +76,7 @@ describe('what happens in a project', () => {
 
     const [status, text] = await at('/_/happened?days=1')
     expect([status, text]).toEqual([200, expect.stringContaining('# 30 things happened today.\n')])
-    expect(text).toContain('- mona/harbour: 30, 1 event, 0 changed\n')
+    expect(text).toContain('- mona/harbour: 30, 1 event\n')
     expect(await at('/_/field?days=1')).toEqual([status, text])
     expect((await at('/_/field', 'text/html'))[1]).toContain('Every project')
     expect((await ask('/_/happened'))[0]).toBe(401)

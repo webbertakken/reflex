@@ -1,3 +1,4 @@
+import { Course } from '@reflex/counting'
 import type {
   AboutProblem,
   FactAt,
@@ -128,6 +129,8 @@ export const nothingThere: HappenedThere = {
   names: { names: [], groups: [] },
   since: null,
   versions: [],
+  problems: [],
+  errors: Course.sum([]),
 }
 
 export const inHand = (question?: Question): Task => {

@@ -28,7 +28,8 @@ const told = (moments: Readonly<Record<string, readonly unknown[]>>, whose?: str
   return {
     tell,
     since: () => ledger.kept()?.happenedThere(at('2026-12-29T10:00')).since,
-    daily: (moment: string) => ledger.kept()?.daily(at(moment)) ?? [],
+    daily: (moment: string) => ledger.kept()?.happenedThere(at(moment)).daily ?? [],
+    byWeek: (moment: string) => ledger.kept()?.happenedThere(at(moment), 'by the week').daily ?? [],
     earlier: () => Column.number(onlyRow(sql.run('SELECT count(*) AS rows FROM earlier')), 'rows'),
   }
 }
@@ -43,7 +44,10 @@ const until = (...last: readonly number[]) => [
 const yesterday = (untilHour: number, whole: number) => ({
   days: until(whole, 0),
   untilHour: { 0: 0, 1: untilHour, 7: 0, 30: 0 },
+  year: [whole],
 })
+
+const none = (many: number) => Array.from({ length: many }, () => 0)
 
 // docs/specs/003-system-architecture/architecture.md, "What is kept"
 describe('what each day brought', () => {
@@ -58,7 +62,7 @@ describe('what each day brought', () => {
     expect(since()).toBe(at('2026-02-05T00:00') / 86_400_000)
   })
 
-  it('is told of each event of the last 60 days, in the order of the vocabulary', () => {
+  it('is told of each event, on each of the last 60 days and in the order of the vocabulary', () => {
     const { daily } = told({
       '2026-10-30T12:00': [back],
       '2026-12-26T12:00': [back],
@@ -73,7 +77,25 @@ describe('what each day brought', () => {
     expect(daily('2026-12-28T23:59')[1]).toMatchObject({
       by: { person: { days: [1, ...until(1, 0, 0).slice(1)] } },
     })
-    expect(daily('2027-03-30T10:00')).toEqual([])
+    expect(daily('2027-12-29T10:00')).toEqual([])
+  })
+
+  it('is told of a year of 52 weeks as well, by the week for whoever asks', () => {
+    const { daily, byWeek } = told({
+      '2025-12-30T12:00': [back],
+      '2025-12-31T12:00': [back, back],
+      '2026-01-06T12:00': [back],
+      '2026-12-22T12:00': [day],
+      '2026-12-23T12:00': [day],
+      '2026-12-29T08:00': [day],
+    })
+    const year = (events: ReturnType<typeof daily>) => events.map(({ by }) => by.person.year)
+    expect(year(daily('2026-12-29T10:00'))).toEqual([[3], [3]])
+    expect(year(byWeek('2026-12-29T10:00'))).toEqual([
+      [...none(50), 1, 2],
+      [3, ...none(51)],
+    ])
+    expect(daily('2026-12-29T10:00')[1]?.by.person.days).toEqual(until())
   })
 
   it('says how much of that came until this hour, on each day that today is held against', () => {

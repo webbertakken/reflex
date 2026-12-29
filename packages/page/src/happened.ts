@@ -9,6 +9,7 @@ import {
 } from '@reflex/handover'
 import {
   behind,
+  besideOf,
   cameOf,
   groupAt,
   headOf,
@@ -50,6 +51,27 @@ const countsOf = ({ counts }: Changed): Html =>
 const beganOf = (one: Changed): Html =>
   html`<li>${iconOf('versions')}<span>${Sentence.plain(one.began)}</span></li>`
 
+/** So many problems are named that began on the day of a change. */
+const PROBLEMS = 3
+
+const problemsOf = ({ project, problems }: Changed): Html =>
+  html`${problems.slice(0, PROBLEMS).map(
+    ({ number, says: its }) =>
+      html`<li>
+        ${iconOf('problem')}<span
+          ><a href="/${project}/${number}">Problem ${number}</a> began that day:
+          ${Sentence.plain(its)}</span
+        >
+      </li>`,
+  )}${
+    problems.length > PROBLEMS &&
+    html`<li>
+      ${iconOf('problem')}<span
+        >${many(problems.length - PROBLEMS)} more problems began that day.</span
+      >
+    </li>`
+  }`
+
 const askOf = (project: string, ask: string | null): Html | false =>
   ask !== null && html`<a class="choice" href="/${project}/${ask}">Find out why</a>`
 
@@ -80,7 +102,7 @@ const leadOf = (page: News, one: Changed): Html => {
       Wording.text(one.began),
     )}
     <ul class="known">
-      ${beganOf(one)}
+      ${beganOf(one)}${problemsOf(one)}
     </ul>
     <p class="choices">
       ${askOf(one.project, ask)}<a class="later" href="${allAbout(page, one)}">All about it</a>
@@ -173,6 +195,7 @@ export const groupsOf = (page: HeadOfAny & Pick<HappenedPage, 'groups'>): Html =
 
 /** What stands beside the groups. */
 export const restOf = (page: HappenedPage): readonly (Html | null | false)[] => [
+  besideOf(page.beside, page),
   freshOf(page),
   page.most.length > 0 && partOf('What happens most', rankOf(page, page.most)),
   page.wrong.length > 0 && partOf('What goes wrong most', rankOf(page, page.wrong)),
@@ -180,7 +203,8 @@ export const restOf = (page: HappenedPage): readonly (Html | null | false)[] => 
 ]
 
 /** What stands beside all projects. */
-export const restOfAll = (page: HappenedEverywherePage): readonly (Html | false)[] => [
+export const restOfAll = (page: HappenedEverywherePage): readonly (Html | null | false)[] => [
+  besideOf(page.beside, page),
   page.wrong.length > 0 && partOf('What goes wrong most', rankOf(page, page.wrong)),
   page.who.length > 0 && partOf('Who did it', whoOf(page.who)),
 ]
@@ -209,7 +233,7 @@ export const newsPageOf = (page: HappenedPage): Html =>
 export const eventPageOf = (page: HappenedEventPage): Html => {
   const { project, changed, days, span, releases, swing, words, ask, who, beside } = page
   const heard = [
-    changed && beganOf(changed),
+    changed && html`${beganOf(changed)}${problemsOf(changed)}`,
     swing && html`<li>${iconOf('tally')}<span>${Wording.text(swing)}</span></li>`,
   ]
   return html`${headOf(page, {

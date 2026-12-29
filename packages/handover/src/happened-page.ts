@@ -1,8 +1,10 @@
-import { Course, type SpanOfDays } from '@reflex/counting'
+import { Course } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { Count } from './count.ts'
 import {
   Happenings,
+  type DaysOfPage,
+  type ErrorsBeside,
   type Changed,
   type Doer,
   type HappenedGroup,
@@ -18,6 +20,8 @@ const MOST = 8
 
 export type HappenedPage = HappenedHead & {
   readonly changed: readonly Changed[]
+  /** How much persons did and how many errors came, or null without an error lately. */
+  readonly beside: ErrorsBeside | null
   /** What only began, or null when nothing did. */
   readonly fresh: {
     readonly says: Wording
@@ -34,10 +38,10 @@ export type HappenedPage = HappenedHead & {
   readonly releases: readonly Release[]
 }
 
-const freshIn = ({ all, isEarly, named }: Happenings, span: SpanOfDays): HappenedPage['fresh'] => {
+const freshIn = ({ all, isEarly, named }: Happenings, span: DaysOfPage): HappenedPage['fresh'] => {
   const those = all.filter(({ compared }) => compared.isNew && compared.now > 0)
   if (isEarly || those.length === 0) return null
-  const days = span === 30 ? span : 2 * span
+  const days = span < 30 ? 2 * span : span
   const others = those.length - MOST
   return {
     says: say`${Count.of(those.length, 'event')} only began in these ${String(days)} days.`,
@@ -51,7 +55,7 @@ const freshIn = ({ all, isEarly, named }: Happenings, span: SpanOfDays): Happene
 
 /** What happens in a project: docs/specs/004-interface-design/pages.md, "The page of what happens". */
 export const HappenedPage = {
-  of: (project: string, there: HappenedThere, span: SpanOfDays, now: number): HappenedPage => {
+  of: (project: string, there: HappenedThere, span: DaysOfPage, now: number): HappenedPage => {
     const its = Happenings.of(project, there, span, now)
     const { all, changed, groups, releases, until } = its
     const total = Course.sum(all.map(({ course }) => course))
@@ -64,7 +68,7 @@ export const HappenedPage = {
       if (all.length === 0) {
         return {
           says: say`Nothing happened yet.`,
-          below: say`No event came in the last 60 days.`,
+          below: say`No event came in the last year.`,
           times: [],
         }
       }
@@ -73,7 +77,10 @@ export const HappenedPage = {
         const many = Count.of(its.counted(total).now, 'thing')
         return {
           says: say`${many} happened ${its.within}.`,
-          below: say`It is too early to say what changed: ${its.canBeCompared}`,
+          below:
+            span === 365
+              ? say`Its lines go by the week. What changed is told of fewer days.`
+              : say`It is too early to say what changed: ${its.canBeCompared}`,
           times,
         }
       }
@@ -87,6 +94,7 @@ export const HappenedPage = {
       ...head(),
       until: say`All events together. ${until}`,
       changed,
+      beside: its.besideErrors,
       fresh: freshIn(its, span),
       groups,
       most: most.slice(0, MOST),

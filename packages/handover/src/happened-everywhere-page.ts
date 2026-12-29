@@ -1,9 +1,11 @@
-import { Course, type SpanOfDays } from '@reflex/counting'
+import { Course } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { Count } from './count.ts'
 import { Handover } from './handover.ts'
 import {
   Happenings,
+  type DaysOfPage,
+  type ErrorsBeside,
   type Changed,
   type Doer,
   type HappenedGroup,
@@ -29,6 +31,7 @@ export type HappenedEverywherePage = Omit<HappenedHead, 'project'> & {
   readonly changed: readonly Changed[]
   /** Every project, as a group of one project is told. */
   readonly groups: readonly HappenedGroup[]
+  readonly beside: ErrorsBeside | null
   readonly wrong: readonly NamedCount[]
   readonly who: readonly Doer[]
 }
@@ -82,12 +85,13 @@ const belowOf = (opening: Wording, compared: readonly One[], early: readonly One
 const headOf = (
   all: readonly One[],
   changed: readonly Changed[],
+  span: DaysOfPage,
 ): Pick<HappenedEverywherePage, 'says' | 'below'> => {
   const [oldest] = all.toSorted((one, other) => one.since - other.since)
   if (oldest === undefined) {
     return {
       says: say`Nothing happened yet.`,
-      below: say`No event came in the last 60 days.`,
+      below: say`No event came in the last year.`,
     }
   }
   const early = all.filter(({ its }) => its.isEarly)
@@ -100,7 +104,10 @@ const headOf = (
     const name: Part = { is: 'name', text: oldest.project }
     return {
       says: say`${many} happened ${oldest.its.within}.`,
-      below: say`It is too early to say what changed. At ${name} ${oldest.its.canBeCompared}`,
+      below:
+        span === 365
+          ? say`Their lines go by the week. What changed is told of fewer days.`
+          : say`It is too early to say what changed. At ${name} ${oldest.its.canBeCompared}`,
     }
   }
   const { says, more } = howItWent(changed)
@@ -109,24 +116,28 @@ const headOf = (
 
 /** What happens in all projects: docs/specs/004-interface-design/pages.md, "What happens in all projects". */
 export const HappenedEverywherePage = {
-  of: (answers: readonly HappenedIn[], span: SpanOfDays, now: number): HappenedEverywherePage => {
+  of: (answers: readonly HappenedIn[], span: DaysOfPage, now: number): HappenedEverywherePage => {
     const all = answers.flatMap(({ project, there }): readonly One[] => {
       if (there === null || there.since === null || there.daily.length === 0) return []
       const its = Happenings.of(project, there, span, now)
       const total = Course.sum(its.all.map(({ course }) => course))
       return [{ project, its, total, since: there.since }]
     })
-    // The youngest says whether all of them can be held against the time before.
     const together = Happenings.of(
       '',
       {
         daily: answers.flatMap(({ there }) => there?.daily ?? []),
         names: { names: [], groups: [] },
-        since: all.length === 0 ? null : Math.max(...all.map(({ since }) => since)),
+        since: all.length === 0 ? null : Math.min(...all.map(({ since }) => since)),
         versions: [],
+        problems: [],
+        errors: Course.sum(
+          answers.flatMap(({ there }) => (there ? [{ ...there.errors, year: [] }] : [])),
+        ),
       },
       span,
       now,
+      all.length === 0 ? null : Math.max(...all.map(({ since }) => since)),
     )
     const changed = Happenings.inOrder(
       all.flatMap(({ its }) => its.changed).toSorted((one, other) => other.swings - one.swings),
@@ -135,7 +146,7 @@ export const HappenedEverywherePage = {
     return {
       project: null,
       span,
-      ...headOf(all, changed),
+      ...headOf(all, changed, span),
       until: say`All projects together. ${together.until}`,
       times: all.length === 0 ? [] : together.times(Course.sum(all.map(({ total }) => total))),
       silent: answers
@@ -143,6 +154,7 @@ export const HappenedEverywherePage = {
         .map(({ project }) => Handover.silent(project)),
       changed,
       groups: all.map(rowOf).toSorted(Happenings.byCount),
+      beside: together.besideErrors,
       wrong: all
         .flatMap(({ its }) =>
           its.all.filter(({ is }) => is.more === 'bad').map((one) => its.named(one.is.name, [one])),

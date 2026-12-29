@@ -1,15 +1,27 @@
-import type { SpanOfDays } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
-import { asleep, course, event, lost, now, opened, sent, thereWith, today } from './ferry.ts'
+import {
+  asleep,
+  course,
+  event,
+  inWeeks,
+  lost,
+  now,
+  opened,
+  problemsAt,
+  sent,
+  thereWith,
+  today,
+} from './ferry.ts'
 import { HappenedEventPage } from './happened-event-page.ts'
+import type { DaysOfPage } from './happenings.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
 const pageOf = (
   words: readonly string[],
   there: Partial<HappenedThere> = {},
-  span: SpanOfDays = 7,
+  span: DaysOfPage = 7,
 ) => HappenedEventPage.of('ferry', thereWith(there), words, span, now)
 
 // docs/specs/004-interface-design/pages.md, "The page of one event"
@@ -28,6 +40,7 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
 - Today: 21, was 22, 5 % less often
 - 7 days: 159, was 26, 6.1 times as often
 - 30 days: 251, was 118, 2.1 times as often
+- A year: 371
 
 ## What is known
 
@@ -96,5 +109,24 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
     expect(pageOf(['send', 'fail'])).toBeNull()
     expect(pageOf(opened.event.map(String))).not.toBeNull()
     expect(pageOf(asleep.event.map(String), { daily: [] })).toBeNull()
+  })
+
+  it('names the problems that began on the day on which it changed', () => {
+    const page = pageOf(['send', 'fail', 'asleep'], { problems: problemsAt('2026-11-23T10:00') })
+
+    expect(page && PageText.ofHappenedEvent(page)).toContain(
+      '- began that day: ferry/37, The other machine does not answer.\n',
+    )
+  })
+
+  it('goes by the week in a year, and still leads to the last day on which it came', () => {
+    const daily = [inWeeks(sent, 700, 900, 400)]
+    const page = pageOf(['send', 'start'], { daily, since: today - 800 }, 365)
+
+    expect(Wording.text(page?.says ?? [])).toBe('Files sent: 36,300 times in the last year.')
+    expect(Wording.text(page?.swing ?? [])).toBe(
+      'At most 900 in one week, from 13 November on, and 704 a week on average.',
+    )
+    expect(page?.ask).toBe('2026-11-25/happened/send/start')
   })
 })

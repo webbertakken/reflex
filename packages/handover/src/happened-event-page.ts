@@ -1,10 +1,11 @@
-import { Day, type SpanOfDays } from '@reflex/counting'
+import { Day } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import {
   Happenings,
   type Changed,
+  type DaysOfPage,
   type Doer,
   type HappenedGroup,
   type HappenedHead,
@@ -56,12 +57,16 @@ const averageOf = (whole: readonly number[]): string => {
   return Count.inDigits(average < 10 ? Math.round(average * 10) / 10 : Math.round(average))
 }
 
-const swingOf = (days: readonly number[], now: number): Wording | null => {
-  const whole = days.slice(0, -1)
+const swingOf = (line: readonly number[], isByWeek: boolean, now: number): Wording | null => {
+  const whole = line.slice(0, -1)
   if (whole.length < 2) return null
   const most = Math.max(...whole)
-  const day = Day.of(new Date(now)) - whole.length + whole.lastIndexOf(most)
-  return say`At most ${Count.inDigits(most)} on one day, ${Times.name({ day }, now)}, and ${averageOf(whole)} a day on average.`
+  const ago = whole.length - whole.lastIndexOf(most)
+  const today = Day.of(new Date(now))
+  const when = (day: Day): string => Times.name({ day }, now)
+  return isByWeek
+    ? say`At most ${Count.inDigits(most)} in one week, from ${when(today - 7 * ago - 6)} on, and ${averageOf(whole)} a week on average.`
+    : say`At most ${Count.inDigits(most)} on one day, ${when(today - ago)}, and ${averageOf(whole)} a day on average.`
 }
 
 /** How many days ago it came last on a whole one, or null when it did not. */
@@ -71,12 +76,12 @@ const lastCame = (days: readonly number[]): number | null => {
 }
 
 export const HappenedEventPage = {
-  /** Null for what did not happen in the last 60 days. */
+  /** Null for what did not happen in the last year. */
   of: (
     project: string,
     there: HappenedThere,
     words: readonly string[],
-    span: SpanOfDays,
+    span: DaysOfPage,
     now: number,
   ): HappenedEventPage | null => {
     const its = Happenings.of(project, there, span, now)
@@ -86,8 +91,8 @@ export const HappenedEventPage = {
     const { event, at, course, is } = one
     const changed = its.changed.find((other) => other.at === at) ?? null
     const counts = its.counted(course)
+    const ago = lastCame(course.days)
     const days = its.line(course)
-    const ago = lastCame(days)
     const said = [is.means, is.more && GOODNESS[is.more]].filter((part) => part !== null)
     return {
       project,
@@ -105,7 +110,7 @@ export const HappenedEventPage = {
       times: its.times(course),
       changed,
       days,
-      swing: swingOf(days, now),
+      swing: swingOf(days, span === 365, now),
       ask: changed?.ask ?? (ago === null ? null : its.askAt(event, ago)),
       who: its.who([one]),
       beside: its.groups.filter(({ events }) => events.includes(at)).map(besideIn),

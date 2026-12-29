@@ -1,12 +1,12 @@
-import type { SpanOfDays } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { asleep, course, event, now, sent, thereWith, today } from './ferry.ts'
 import { HappenedGroupPage } from './happened-group-page.ts'
+import type { DaysOfPage } from './happenings.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
-const pageOf = (name: string, there: Partial<HappenedThere> = {}, span: SpanOfDays = 7) =>
+const pageOf = (name: string, there: Partial<HappenedThere> = {}, span: DaysOfPage = 7) =>
   HappenedGroupPage.of('ferry', thereWith(there), name, span, now)
 
 const unnamed = { names: [], groups: [] }
@@ -37,6 +37,7 @@ This group alone. Days are in UTC. Today is counted until 14:00, and so is the d
 - Today: 61, was 61, as often as before
 - 7 days: 793, was 793, as often as before
 - 30 days: 3,599, was 3,599, as often as before
+- A year: 7,259
 
 ## What is in it
 

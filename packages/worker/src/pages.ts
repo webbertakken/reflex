@@ -263,7 +263,7 @@ export const Pages = {
     const projectPage = (name: string, asked: Asked): Promise<Response> =>
       inBothWays(asked, async (_, clock) => {
         const inside = reach(name, asked)
-        const [found, there] = await Promise.all([inside?.whole(), inside?.happenedThere()])
+        const [found, there] = await Promise.all([inside?.whole(), inside?.happenedThere(false)])
         if (!found || !there) return null
 
         const page = ProjectPage.of(name, found, there, clock)
@@ -278,7 +278,7 @@ export const Pages = {
       inBothWays(asked, async ({ days }, clock) => {
         const words = at === null ? [] : FactAt.words(at)
         if (words === null) return null
-        const found = await reach(name, asked)?.happenedThere()
+        const found = await reach(name, asked)?.happenedThere(days === 365)
         if (!found) return null
 
         const [first, ...others] = words
@@ -310,7 +310,7 @@ export const Pages = {
     /** The same with every event by how much it changed, which an agent reads as it reads the news. */
     const field = (name: string, asked: Asked): Promise<Response> =>
       inBothWays(asked, async ({ days }, clock) => {
-        const found = await reach(name, asked)?.happenedThere()
+        const found = await reach(name, asked)?.happenedThere(days === 365)
         if (!found) return null
 
         const page = HappenedPage.of(name, found, days, clock.now)
@@ -325,7 +325,7 @@ export const Pages = {
       (draw: typeof PageHtml.ofHappenedEverywhere) =>
       (asked: Asked): Promise<Response> =>
         inBothWays(asked, async ({ days }, clock) => {
-          const answers = await askAll(reachedBy(asked), (one) => one.happenedThere())
+          const answers = await askAll(reachedBy(asked), (one) => one.happenedThere(days === 365))
           const page = HappenedEverywherePage.of(
             answers.map(({ name, said }) => ({ project: name, there: said })),
             days,

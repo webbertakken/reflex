@@ -51,6 +51,8 @@ export { HappenedEventPage } from './happened-event-page.ts'
 export { HappenedGroupPage } from './happened-group-page.ts'
 export type {
   Changed,
+  DaysOfPage,
+  ErrorsBeside,
   HappenedGroup,
   HappenedHead,
   HeldAgainst,

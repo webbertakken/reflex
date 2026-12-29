@@ -106,20 +106,25 @@ What changed is its news, so it stands before what is large.
 1. **The first sentence**: how many events got worse, and how many got better.
    Whether more of one is good is said by [its makers](../006-counting/names.md), and by nobody else.
    The line under it says which days are held against which, and how many changed without being good or bad.
-2. **The times**: how often everything together happened today, in 7 days and in 30 days, each beside the time before it.
-   The page is about one of these, and that is 7 days at first (default). `?days=1` and `?days=30` ask for the others.
+2. **The times**: how often everything together happened today, in 7 days, in 30 days and in a year.
+   Each but the year stands beside the time before it.
+   The page is about one of these, and that is 7 days at first (default). `?days=` with 1, 30 or 365 asks for the others.
 3. **What changed**: what got worse, then what got better, then the rest, and in each the furthest first.
    Each says how much more or less often it came, both counts, on which day that began and what came out then.
    - The first one is the story: its count is the largest type on the page, over a [line of its days](parts.md#a-line-of-days).
+     It names the problems whose first error came on the day on which it began, three at most, and leads to them.
      From there somebody asks why, or goes on to [all about it](#the-page-of-one-event).
    - Five more stand beside it, each with a small line. Twelve others are behind a press, and the rest are counted.
 4. **What happens here**: each group with its line and its number, and a shape for each of its events that changed.
    It leads to [the page of that group](#the-page-of-a-group). What is in no group stands under **In no group**.
    Fourteen have a row (default). Of more groups those with a change come first, and the others are links.
-5. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
+5. **Errors beside what persons did**: two numbers, each with its line, over the same days.
+   Errors that rise while persons do as much as ever are of the makers' doing, and both together may only be more visitors.
+   Without an error in the last 30 days it is not there.
+6. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
    Behind a press the eight most frequent stand by name.
-6. **What happens most** and **what goes wrong most**: eight events each, the second of those of which more is bad.
-7. **Who did it**: persons, pipelines and agents, each with their number.
+7. **What happens most** and **what goes wrong most**: eight events each, the second of those of which more is bad.
+8. **Who did it**: persons, pipelines and agents, each with their number.
 
 - An event is called what [its makers call it](../006-counting/names.md#a-name), and by its own words without that.
 - It takes over whether more is good from a name that it shares with others, as long as all such names agree.
@@ -128,11 +133,14 @@ What changed is its news, so it stands before what is large.
 - Colour is for a change alone, so a calm page has no red and no green on it.
   Worse is a triangle, better a disc and neither a ring, for whoever does not see the colour.
 - A version is said to have come out when the change began, and never to be why.
+  Neither is a problem that began on that day: nobody knows which event it belongs to.
 - When nobody says what is good, the first sentence says only how many events changed.
   "Nothing got worse" would be a guess.
 - Until the project is old enough to hold these days against others, the first sentence says how much happened.
   The one under it says from which day on they can be compared, and nothing is said to have changed.
   The counts have the running hour in them then, so that whoever sends a first event finds it there at once.
+- **A year** is the last 52 weeks, and its lines go by the week.
+  It says how much there was and how that went, and not what changed: a year is held against nothing (default).
 - What a test does is not in it.
 - In the text each group is one line, for with all of its names a busy project would fill several pages.
 
@@ -162,13 +170,14 @@ It answers what somebody wonders who saw it change.
    Under it stand what its makers say of it, whether more of it is good, and its words.
 2. **The times**: as above, of this event alone.
 3. **The days**: the [line](parts.md#a-line-of-days) of the last 30, with the versions that came out.
-4. **What is known**: since when it changed and what came out then, the most on one whole day, and the average.
+4. **What is known**: since when it changed, what came out then and which problems began, the most on one whole day,
+   and the average.
 5. **Find out why**: leads to [the fact](parts.md#a-fact) of the day on which it changed, where an agent is asked.
    Without a change it is the last whole day on which it came.
 6. **Its group**: the seven that come most in each group that it is in, and the way to all of them.
 7. **Who did it**: as above.
 
-- What did not come in the last 60 days has no such page, whatever the vocabulary says.
+- What did not come in the last year has no such page, whatever the vocabulary says.
 
 ## The page of a group
 
@@ -178,7 +187,7 @@ A group has a page as well, by its name: `/harbour/happened/Why%20builds%20faile
 2. **The times** and **the days**: as above, of what the number of the group counts.
 3. **What is in it**: each name with its line and its number, what changed first and then what comes most.
    Forty have a row (default), and what the others came to is said in one sentence.
-4. **What did not come**: the names that came in the last 60 days, but not in these.
+4. **What did not come**: the names that came in the last year, but not in these.
 
 - A name of several events has no page of its own, so it leads nowhere.
 
@@ -193,7 +202,7 @@ It is for who has several, and wonders at which of them something changed.
 - What changed is judged [within each project](../006-counting/changes.md), so this page and theirs name the same.
   Together they stand by how far they went, and each says at which project it is.
 - **Every project** has a row with its shapes, its line and its number, which leads to its own page.
-- Beside it stand what goes wrong most, and who did it.
+- Beside it stand the errors of all of them beside what persons did, what goes wrong most, and who did it.
   What only began and what happens most are on the page of each project, for the busiest one would fill them here.
 - A project that is too young is said to be, and the others are compared without it.
   All events together have a number to stand beside only once every project can be compared.

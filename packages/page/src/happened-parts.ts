@@ -1,5 +1,6 @@
 import {
   Wording,
+  type ErrorsBeside,
   type HappenedGroup,
   type HappenedHead,
   type HappenedPage,
@@ -124,6 +125,26 @@ export const mostFirst = (
       ${others.map(({ name }, nth) => html`${nth > 0 && ', '}<a href="${rowAt(page, name)}">${nameOf(page, name)}</a>`)}.
     </p>`,
   }
+}
+
+/** How much persons did and how many errors came, one line under the other on the same days. */
+export const besideOf = (beside: ErrorsBeside | null, { span }: HeadOfAny): Html | null => {
+  if (beside === null) return null
+  const { persons, errors } = beside
+  const rowOf = (one: typeof persons, name: string, verdict: Verdict | null = null): Html =>
+    html`<li>
+      ${markedBy(verdict)}<b>${many(one.now)}</b> ${name}
+      ${turnOf(one.turn, verdict)}${lineOf({
+        days: one.days,
+        span,
+      })}
+    </li>`
+  return partOf(
+    'Errors beside what persons did',
+    html`<ul class="beside">
+      ${rowOf(persons, 'things that persons did')}${rowOf(errors, 'errors', errors.verdict)}
+    </ul>`,
+  )
 }
 
 export const partOf = (name: string, within: Html): Html =>

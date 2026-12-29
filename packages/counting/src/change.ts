@@ -1,4 +1,4 @@
-import { Course } from './course.ts'
+import { Course, type Lately } from './course.ts'
 
 /** So many days are held against as many just before them. */
 export type SpanOfDays = 1 | 7 | 30
@@ -67,7 +67,7 @@ const setsApart = (before: Stretch, after: Stretch): number => {
 }
 
 /** How much of a day had come by this hour, on the days that today is held against. */
-const shareOfToday = ({ days, untilHour }: Course): number => {
+const shareOfToday = ({ days, untilHour }: Lately): number => {
   const until = untilHour[1] + untilHour[7] + untilHour[30]
   const whole = sum([1, 7, 30].flatMap((ago) => days.slice(-1 - ago, -ago)))
   return (until + 0.5) / (whole + 1)
@@ -76,7 +76,7 @@ const shareOfToday = ({ days, untilHour }: Course): number => {
 /** Which events happen more or less often than before: docs/specs/006-counting/changes.md. */
 export const Change = {
   /** Holds the last days of a course against as many before them. */
-  of: ({ days, untilHour }: Course, span: SpanOfDays): Compared => {
+  of: ({ days, untilHour }: Lately, span: SpanOfDays): Compared => {
     const today = Course.days - 1
     /** The whole span that ends on this day. */
     const until = (last: number): readonly number[] => days.slice(last - span + 1, last + 1)
@@ -102,7 +102,7 @@ export const Change = {
   swings,
 
   /** How many days ago it began to come more often, or less: 0 is today. */
-  beganDaysAgo: (course: Course, span: SpanOfDays): number => {
+  beganDaysAgo: (course: Lately, span: SpanOfDays): number => {
     const { now, was } = Change.of(course, span)
     const whole = course.days.slice(-2 * span, -1)
     const today = { count: course.untilHour[0], days: shareOfToday(course) }
