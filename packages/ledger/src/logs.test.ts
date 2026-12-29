@@ -73,6 +73,37 @@ describe('log lines', () => {
     expect(ledger.found()).toEqual(['first', 'second', 'third', 'fourth', 'fifth', 'sixth'])
   })
 
+  it('keep that order within a second, whatever wrote them, in one message and in several', () => {
+    const { take, logs } = open()
+    const send = (lines: readonly (readonly [number, string])[]): void => {
+      const all = lines.map(([at, from]) => ({
+        at: now - SECOND + at,
+        level: 'info',
+        from,
+        line: `${at}`,
+      }))
+      const message = { place: 'server', version: '1.0.4', by: 'person', logs: all }
+      expect(take(JSON.stringify(message), now)).toMatchObject({ counted: true })
+    }
+    send([
+      [10, 'api'],
+      [20, 'web'],
+      [40, 'web'],
+      [30, 'api'],
+      [60, 'api'],
+    ])
+    const page = (olderThan: number | null): readonly string[] => {
+      const { lines, olderThan: next } = logs.find({ ...everything, olderThan, most: 2 })
+      return [...(next === null ? [] : page(next)), ...lines.map(({ line }) => line)]
+    }
+    expect(page(null)).toEqual(['10', '20', '30', '40', '60'])
+
+    send([[50, 'web']])
+    const last = logs.find({ ...everything, most: 1 }).lines[0]?.number ?? 0
+    const around = logs.around(last, { isWide: true, before: 5, after: 5 })
+    expect(around?.lines.map(({ line }) => line)).toEqual(['10', '20', '30', '40', '50', '60'])
+  })
+
   it('are found by when they were written, to the millisecond', () => {
     const ledger = open()
     for (const at of [now - DAY, now - 2, now - 1, now]) ledger.write(at, `${at - now}`)

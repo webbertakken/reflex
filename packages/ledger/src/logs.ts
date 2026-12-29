@@ -174,6 +174,10 @@ export type { ByLevel, Fault, FieldAsked, Source }
 
 const NO_SOURCE = -1
 
+/** The numbers of lines keep the order of time only from one second to the next. */
+const inTime = (lines: readonly LogLineShown[]): readonly LogLineShown[] =>
+  lines.toSorted((one, other) => one.at - other.at)
+
 const end = ({ since, stretch, many }: Stretches): number => since + stretch * many
 
 /** Whole log lines, which only a Reflex at home keeps: docs/adr/0011-whole-logs-stay-at-home.md. */
@@ -349,7 +353,7 @@ export const Logs = {
         line,
         ...days.nearest(asked, { after: number }, after),
       ]
-      return { lines: lines.map(showing()), number }
+      return { lines: inTime(lines.map(showing())), number }
     }
 
     /** One page of the lines that are asked for: the newest that there are. */
@@ -362,7 +366,7 @@ export const Logs = {
       const oldest = page.at(-1)
       const inOrder = isAfter ? page : page.toReversed()
       return {
-        lines: inOrder.map(showing()).toSorted((one, other) => one.at - other.at),
+        lines: inTime(inOrder.map(showing())),
         olderThan: oldest !== undefined && !isAfter && found.length > most ? oldest.number : null,
       }
     }

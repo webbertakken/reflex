@@ -18,28 +18,30 @@ export const NotKept = {
     }
 
     return {
-      /** Gives those that there is room for, and counts the others. */
-      leaveOut: <One extends Line>(lines: readonly One[]): readonly One[] =>
-        [...Map.groupBy(lines, ({ at, source }) => `${Math.floor(at / DAY)},${source}`)].flatMap(
-          ([key, ofSource]) => {
-            const [day = 0, source = 0] = key.split(',').map(Number)
-            const before = keptOf(day, source)
-            const kept: One[] = []
-            for (const line of ofSource) {
-              const most = Level.isGrave(line.level) ? MOST : MOST_OF_THE_REST
-              if (before + kept.length < most) kept.push(line)
-            }
-            sql.run(
-              `INSERT INTO not_kept (day, source, kept, lines) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE
-              SET kept = kept + excluded.kept, lines = lines + excluded.lines`,
-              day,
-              source,
-              kept.length,
-              ofSource.length - kept.length,
-            )
-            return kept
-          },
-        ),
+      /** Gives those that there is room for in the order in which they stand, and counts the others. */
+      leaveOut: <One extends Line>(lines: readonly One[]): readonly One[] => {
+        const kept = new Set<One>()
+        const bySource = Map.groupBy(lines, ({ at, source }) => `${Math.floor(at / DAY)},${source}`)
+        for (const [key, ofSource] of bySource) {
+          const [day = 0, source = 0] = key.split(',').map(Number)
+          const others = kept.size
+          const before = keptOf(day, source)
+          for (const line of ofSource) {
+            const most = Level.isGrave(line.level) ? MOST : MOST_OF_THE_REST
+            if (before + kept.size - others < most) kept.add(line)
+          }
+          const many = kept.size - others
+          sql.run(
+            `INSERT INTO not_kept (day, source, kept, lines) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE
+            SET kept = kept + excluded.kept, lines = lines + excluded.lines`,
+            day,
+            source,
+            many,
+            ofSource.length - many,
+          )
+        }
+        return lines.filter((line) => kept.has(line))
+      },
 
       /** How many lines were left out, from one day to another. */
       since: (from: number, to: number) =>
