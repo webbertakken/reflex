@@ -1,4 +1,6 @@
 import { execFile } from 'node:child_process'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { NODE, Package, type Packed } from './package.ts'
@@ -37,5 +39,28 @@ describe('an agent at a terminal', () => {
       code: 1,
       stderr: 'Nothing changed: it has ended.\n',
     })
+  })
+})
+
+// docs/specs/006-counting/names.md, "How it reaches Reflex"
+describe('the makers at a terminal', () => {
+  it('hand over what a project may tell, and what its events are called, from one module', async () => {
+    const reflex = await Reflex.start(await Reflex.newFolder())
+    onTestFinished(reflex.stop)
+    const file = join(await Reflex.newFolder(), 'words.ts')
+    await writeFile(
+      file,
+      `export const vocabulary = { users: 'visits', events: { ticket: { buy: ['day'], check: [] } } } as const
+      export const names = [{ events: [['ticket', 'buy']], name: 'Tickets', means: 'Somebody bought one.' }]
+      export const groups = [{ name: 'Counter', means: 'What is sold.', holds: ['Tickets'] }]`,
+    )
+    const env = { ...process.env, REFLEX_URL: reflex.address }
+    const run = async (...args: string[]) =>
+      (await promisify(execFile)(NODE, [made.command, ...args], { env })).stdout
+
+    expect(await run('vocabulary', 'harbour', file)).toBe('Reflex knows what harbour may tell.\n')
+    expect(await run('names', 'harbour', file)).toBe(
+      'Events without a name: 1 of 2, such as ticket, check.\n',
+    )
   })
 })

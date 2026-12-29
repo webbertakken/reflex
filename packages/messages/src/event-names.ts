@@ -1,0 +1,163 @@
+import { ProjectEvent, type EventList } from '@reflex/counting'
+import { fields, listOf, Reader, shortText, type Reading } from '@reflex/reading'
+import * as v from 'valibot'
+
+const MOST_NAMES = 5000
+const MOST_GROUPS = 500
+const A_SENTENCE = 'has to be 1 to 400 characters'
+
+/** Stands in a name that is one for each type of its events. */
+const BLANK = '[type]'
+
+/** What the makers of a project call its events: docs/specs/006-counting/names.md. */
+export type EventNames = {
+  readonly names: readonly NameOfEvents[]
+  readonly groups: readonly GroupOfNames[]
+}
+
+/** One name for some events, which are counted together under it. */
+export type NameOfEvents = {
+  /** An event that has types stands without one for all of them. */
+  readonly events: readonly ProjectEvent[]
+  readonly name: string
+  readonly means: string
+  /** What more of it is, or nothing when it is neither. */
+  readonly more?: 'good' | 'bad'
+}
+
+export type GroupOfNames = {
+  readonly name: string
+  readonly means: string
+  readonly holds: readonly string[]
+  /** Those that its number counts, or nothing when that is all of them. */
+  readonly total?: readonly string[]
+}
+
+const isWord = (sent: unknown): boolean =>
+  typeof sent === 'string' && sent.length > 0 && sent.length <= 200
+
+const isEvent = (sent: unknown): sent is ProjectEvent =>
+  Array.isArray(sent) && (sent.length === 2 || sent.length === 3) && sent.every(isWord)
+
+const sentence = v.pipe(
+  v.string(A_SENTENCE),
+  v.minLength(1, A_SENTENCE),
+  v.maxLength(400, A_SENTENCE),
+)
+
+const some = <const Item extends v.GenericSchema>(item: Item, most: number) =>
+  v.pipe(listOf(item, most), v.minLength(1, 'has to hold something'))
+
+const read = Reader.ofJson(
+  fields({
+    names: listOf(
+      fields({
+        events: some(v.custom<ProjectEvent>(isEvent, 'has to be two or three words'), MOST_NAMES),
+        name: shortText,
+        means: sentence,
+        more: v.exactOptional(v.picklist(['good', 'bad'], 'has to be good or bad')),
+      }),
+      MOST_NAMES,
+    ),
+    groups: v.optional(
+      listOf(
+        fields({
+          name: shortText,
+          means: sentence,
+          holds: some(shortText, MOST_NAMES),
+          total: v.exactOptional(some(shortText, MOST_NAMES)),
+        }),
+        MOST_GROUPS,
+      ),
+      [],
+    ),
+  }),
+  () => true,
+)
+
+/** The first that came before in the same list. */
+const twice = (words: readonly string[]): string | undefined => {
+  const before = new Set<string>()
+  return words.find((word) => {
+    const isThere = before.has(word)
+    before.add(word)
+    return isThere
+  })
+}
+
+const isAmong = (words: readonly string[]) => {
+  const all = new Set(words)
+  return (word: string): boolean => all.has(word)
+}
+
+const pairOf = ([category, action]: ProjectEvent): string => JSON.stringify([category, action])
+
+/** Why a name says nothing of the events on this list, or null when it does. */
+const wrongWith = (list: EventList) => {
+  const isKnown = ProjectEvent.among(list)
+  const withTypes = new Set(
+    ProjectEvent.all(list)
+      .filter(({ length }) => length === 3)
+      .map(pairOf),
+  )
+  const hasTypes = (event: ProjectEvent): boolean => withTypes.has(pairOf(event))
+
+  return ({ events, name, means }: NameOfEvents): string | null => {
+    const unknown = events.find((one) => !isKnown(one) && (one.length === 3 || !hasTypes(one)))
+    if (unknown) return `${unknown.join(', ')} is no event of the vocabulary`
+
+    const isForEach = name.includes(BLANK)
+    if (!isForEach) return means.includes(BLANK) ? `its name has no ${BLANK}, as means has` : null
+    const single = events.find((one) => !hasTypes(one))
+    return single ? `${single.join(', ')} has no type for ${BLANK}` : null
+  }
+}
+
+/** Why a group holds what it cannot, or null when it is right. */
+const wrongIn = (isName: (word: string) => boolean, { holds, total = [] }: GroupOfNames) => {
+  const gone = holds.find((name) => !isName(name))
+  if (gone !== undefined) return `there is no name ${gone}`
+
+  const isHeld = isAmong(holds)
+  const outside = total.find((name) => !isHeld(name))
+  return outside === undefined ? null : `its total has ${outside}, which it does not hold`
+}
+
+const firstWrong = <One>(
+  where: string,
+  all: readonly One[],
+  wrong: (one: One) => string | null,
+): string | null => {
+  for (const [nth, one] of all.entries()) {
+    const why = wrong(one)
+    if (why !== null) return `${where}.${nth}: ${why}`
+  }
+  return null
+}
+
+export const EventNames = {
+  /** Reads what the makers call the events on this list. They wrote it, so any part may be named. */
+  read: (text: string, list: EventList): Reading<EventNames> => {
+    const reading = read(text)
+    if ('refused' in reading) return reading
+
+    const { names, groups } = reading.read
+    const called = names.map(({ name }) => name)
+    const again = twice(called) ?? twice(groups.map(({ name }) => name))
+    if (again !== undefined) return { refused: `two are called ${again}` }
+
+    const isName = isAmong(called)
+    const refused =
+      firstWrong('names', names, wrongWith(list)) ??
+      firstWrong('groups', groups, (group) => wrongIn(isName, group))
+    return refused === null ? reading : { refused }
+  },
+
+  /** The events on a list for which no name stands, neither alone nor with others. */
+  without: ({ names }: EventNames, list: EventList): readonly ProjectEvent[] => {
+    const named = new Set(names.flatMap(({ events }) => events).map((one) => JSON.stringify(one)))
+    return ProjectEvent.all(list).filter(
+      (event) => !named.has(JSON.stringify(event)) && !named.has(pairOf(event)),
+    )
+  },
+} as const

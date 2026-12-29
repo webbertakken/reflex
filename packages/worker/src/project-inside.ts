@@ -10,6 +10,7 @@ import type {
   News,
   ProblemWhole,
   ProjectWhole,
+  Named,
   Queue,
   Refused,
   MapOfFile,
@@ -24,6 +25,8 @@ export type AboutTask = number | FactAt
 /** What the door asks of a project. The answer is null for as long as that has no vocabulary. */
 export type ProjectInside = {
   readonly publish: (text: string) => Promise<{ readonly published: true } | Refused>
+  /** Takes what the makers call the events, in the place of what they were called. */
+  readonly takeNames: (text: string) => Promise<Named | Refused | null>
   /** Counts a message, of which it takes at most so many a month: with a key, and as many without one. */
   readonly take: (
     text: string,

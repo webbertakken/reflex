@@ -49,6 +49,10 @@ export class Project extends DurableObject<Env> {
     return outcome
   }
 
+  takeNames(text: string) {
+    return this.#ledger.kept()?.takeNames(text) ?? null
+  }
+
   async take(text: string, most: number, hasKey: boolean) {
     const kept = this.#ledger.kept()
     if (kept === null) return null

@@ -88,6 +88,8 @@ First comes all that needs no setup, then what its makers choose.
 2. Add it: `SiteVocabulary.of({ pages, events: { ticket: { buy: ['day', 'month'] } } })`.
 3. Call `event('ticket', 'buy', 'day')` where it is done, and not where the button for it is pressed.
 4. Check: do it twice in one tab, and see it told once.
+5. Give it [a name and a sentence](../specs/006-counting/names.md), and say whether more of it is good.
+   Hand those over with `reflex names <project> <file>`, after the vocabulary, and see that none is without a name.
 
 ## An error that was caught
 

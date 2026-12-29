@@ -63,6 +63,14 @@ Something that happened in a project, told in three words from its vocabulary: a
 No word of a user is ever among them.
 _Avoid_: log, hit
 
+**Name**:
+What the makers call one or more events, with a sentence that says what happened and whether more of it is good or bad.
+_Avoid_: label, title, display name
+
+**Group**:
+Names that answer one question together, with one number for all of it.
+_Avoid_: stack, dashboard, section
+
 **Shared number**:
 The number from 1 to 16,384 by which a repository is counted.
 Its own machine works it out, it never changes, and thousands of repositories have the same one.

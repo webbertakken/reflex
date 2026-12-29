@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { Command, HELP } from './command.ts'
+import { Command, HELP, type Written } from './command.ts'
 import { withoutCode } from './source-map.ts'
 
 /** All that the tool has to do with the world. */
@@ -14,8 +14,8 @@ export type Around = {
   readonly mapsIn: (
     folder: string,
   ) => AsyncIterable<{ readonly file: string; readonly text: string }>
-  /** The vocabulary that a file holds, or undefined when it holds none. */
-  readonly vocabularyIn: (file: string) => Promise<unknown>
+  /** The vocabulary or the names that a file holds, or undefined when it holds none. */
+  readonly writtenIn: (file: string, what: Written) => Promise<unknown>
   readonly say: (words: string) => void
   readonly complain: (words: string) => void
   readonly wait: (time: number) => Promise<unknown>
@@ -176,15 +176,17 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     }
   }
 
-  const teach = async ({ to, file }: { to: string; file: string }): Promise<End> => {
+  const teach = async ({ to, file, what }: Extract<Command, { to: string }>): Promise<End> => {
     try {
-      const vocabulary = await around.vocabularyIn(file)
-      if (vocabulary === undefined) {
-        complain(`${file} has to export a vocabulary, or to be JSON.`)
+      const written = await around.writtenIn(file, what)
+      if (written === undefined) {
+        complain(
+          `${file} has to export ${what === 'names' ? 'names' : 'a vocabulary'}, or to be JSON.`,
+        )
         return 1
       }
-      const answer = await ask(to, { method: 'PUT', body: JSON.stringify(vocabulary) })
-      if (answer === null || answer.status >= 300) return endWith(answer)
+      const answer = await ask(to, { method: 'PUT', body: JSON.stringify(written) })
+      if (what === 'names' || answer === null || answer.status >= 300) return endWith(answer)
     } catch (error) {
       complain(`${file} cannot be read: ${String(error)}`)
       return 1

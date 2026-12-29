@@ -1,3 +1,4 @@
+export type { Named } from './names-of-events.ts'
 export { Ledger, type Counted, type Kept, type Uses } from './ledger.ts'
 export type { Course, EventByDay } from './daily-events.ts'
 export type { EventCounted, EventFound, EventsLately, HappenedLately } from './events.ts'
