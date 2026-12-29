@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>reflex</Name>
+  <Repository>ghcr.io/webbertakken/reflex:latest</Repository>
+  <Registry>https://github.com/webbertakken/reflex/pkgs/container/reflex</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/webbertakken/reflex/issues</Support>
+  <Project>https://github.com/webbertakken/reflex</Project>
+  <Overview>Reflex at home with keys. It keeps the log lines and the errors of your own software on this server, and answers over HTTPS to whoever has a key.</Overview>
+  <Category>Tools: Productivity:</Category>
+  <WebUI>https://[IP]:[PORT:8443]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/webbertakken/reflex/main/docs/assets/logo/icon-512.png</Icon>
+  <ExtraParams>--read-only --tmpfs=/tmp --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=256 --restart=unless-stopped --stop-timeout=30</ExtraParams>
+  <PostArgs/>
+  <Config Name="Port" Target="8443" Default="8443" Mode="tcp" Description="Where it answers, over HTTPS alone." Type="Port" Display="always" Required="true" Mask="false">8443</Config>
+  <Config Name="Data" Target="/reflex/data" Default="/mnt/user/appdata/reflex" Mode="rw" Description="All that it keeps: lines, counts, accounts and its certificate. Put it on an SSD. Whoever reads this folder reads every line." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/reflex</Config>
+  <Config Name="Address" Target="REFLEX_ADDRESS" Default="" Mode="" Description="Where you reach it, such as https://192.168.1.20:8443. Its certificate names this." Type="Variable" Display="always" Required="true" Mask="false"/>
+  <Config Name="Key" Target="REFLEX_KEY" Default="" Mode="" Description="Your key as the one who runs it, of 32 characters or more. It opens accounts." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="Days of lines" Target="REFLEX_LINES_DAYS" Default="30" Mode="" Description="For how many days a line is kept: 1 to 365." Type="Variable" Display="always" Required="false" Mask="false">30</Config>
+  <Config Name="Gigabytes of lines" Target="REFLEX_LINES_GB" Default="50" Mode="" Description="How much the lines of one project may take. After that the oldest day goes." Type="Variable" Display="always" Required="false" Mask="false">50</Config>
+  <Config Name="Framed by" Target="REFLEX_FRAMED_BY" Default="" Mode="" Description="Origins of software that may show a page in a frame, with a space between them." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="GitHub app" Target="REFLEX_GITHUB_ID" Default="" Mode="" Description="The app at GitHub by which people sign in. Without it only keys open anything." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Secret of that app" Target="REFLEX_GITHUB_SECRET" Default="" Mode="" Description="Its secret." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="People" Target="REFLEX_PEOPLE" Default="" Mode="" Description="The numbers at GitHub of the people who may open an account." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>

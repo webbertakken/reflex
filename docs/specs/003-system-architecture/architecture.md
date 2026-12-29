@@ -148,3 +148,19 @@
 - At Cloudflare the log holds what Reflex writes down, and no line of Cloudflare's own about each request.
   That would hold the IP address of who sent it.
   It adds to each of those lines which address of Reflex was asked for, and nothing of who asked.
+
+## The image
+
+- Reflex at home with keys is an image as well: `ghcr.io/webbertakken/reflex`, for Docker on x86-64.
+  [Run the image](../../instructions/run-the-image.md) says how.
+- It holds `workerd`, the Worker and what starts them, and runs as nobody (`99:100`, as Unraid numbers it).
+- All that it keeps is on one volume, and it writes nowhere else.
+  It can be stopped or killed at any moment, and loses nothing that it answered for.
+- `workerd` itself answers over HTTPS, so nothing stands before it that could open what it keeps closed.
+- It makes a certificate for the host in `REFLEX_ADDRESS` at its first start, for ten years (default).
+  One that somebody puts in its place is left alone.
+- It does not start without a key of 32 characters or more, or with an address that is not HTTPS (default).
+- Every change of `main` makes a new one, once it was tried as its Unraid template runs it.
+  It is called `latest`, and by its commit.
+- `packages/worker/image` is what it is made of.
+  The Worker and its objects have the same names there as in `wrangler.jsonc`, so each can read the data of the other.

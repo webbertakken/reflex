@@ -26,6 +26,52 @@ jobs:
       - run: yarn workspace @reflex/worker playwright-core install chromium --only-shell
       - run: yarn check
 
+  image:
+    name: The image, as Unraid runs it
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Node and Yarn (mise.toml)
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - run: yarn install --immutable
+      - run: yarn workspace @reflex/worker image
+      - run: packages/worker/image/try.sh reflex
+      - name: Keep the image that was tried
+        if: github.ref == 'refs/heads/main'
+        run: docker save reflex | zstd -o reflex.tar.zst
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: image
+          path: reflex.tar.zst
+          retention-days: 1
+
+  publish-image:
+    name: The image at GHCR
+    if: github.ref == 'refs/heads/main'
+    needs: [check, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+      - name: Put it there as the newest one, and by its commit
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ghcr.io/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          zstd -d --stdout reflex.tar.zst | docker load
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          for tag in "$GITHUB_SHA" latest; do
+            docker tag reflex "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+
   package:
     name: The package on ${{ matrix.os }}${{ matrix.node && format(', Node {0}', matrix.node) }}
     runs-on: ${{ matrix.os }}

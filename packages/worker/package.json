@@ -7,6 +7,7 @@
   "scripts": {
     "build": "rolldown --config",
     "start": "yarn build && workerd serve .",
+    "image": "yarn build && docker build --tag reflex --file image/Dockerfile --build-context workerd=../../node_modules/@cloudflare/workerd-linux-64/bin .",
     "measure": "node measure/run.ts"
   },
   "dependencies": {
