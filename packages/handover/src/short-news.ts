@@ -1,15 +1,15 @@
-import type { HappenedThere } from '@reflex/ledger'
+import { ProjectEvent } from '@reflex/counting'
 import { capital } from './handover.ts'
-import { HappenedPage } from './happened-page.ts'
-import type { HeldAgainst, Verdict } from './happenings.ts'
+import { Happenings, type HeldAgainst, type Verdict } from './happenings.ts'
+import { howItWent } from './how-it-went.ts'
 import type { Wording } from './wording.ts'
 
 const MOST = 6
 
-/** What happened in a project in the last 7 days, in short, for its own page. */
+/** What happened in a project lately besides visits, in short, for its own page. */
 export type ShortNews = {
-  readonly says: Wording
-  readonly below: Wording
+  /** What changed, or null while nothing can be compared: a sum of all sorts of things says nothing. */
+  readonly says: Wording | null
   readonly events: readonly {
     readonly name: string
     /** The address of the event, behind that of the page of what happens. */
@@ -21,16 +21,18 @@ export type ShortNews = {
 }
 
 export const ShortNews = {
-  /** Null of a project in which nothing happened. */
-  of: (project: string, there: HappenedThere, now: number): ShortNews | null => {
-    if (there.daily.length === 0) return null
-
-    const { says, below, changed, most } = HappenedPage.of(project, there, 7, now)
-    const events: ShortNews['events'] =
-      changed.length > 0 ? changed : most.map((one) => ({ ...one, counts: one }))
+  /** Null where nothing happened but visits, which are told as what people came for. */
+  of: ({ bySelf, changed, isEarly, named }: Happenings): ShortNews | null => {
+    const most = bySelf
+      .filter(({ event }) => ProjectEvent.visited(event) === null)
+      .map((one) => ({ ...named(one.is.name, [one]), at: one.at }))
+      .filter(({ now }) => now > 0)
+      .toSorted(Happenings.byCount)
+      .map((one) => ({ ...one, counts: one }))
+    const events = changed.length > 0 ? changed : most
+    if (events.length === 0) return null
     return {
-      says,
-      below,
+      says: isEarly ? null : howItWent(changed).says,
       events: events
         .slice(0, MOST)
         .map(({ name, at, verdict, counts }) => ({ name: capital(name), at, verdict, counts })),

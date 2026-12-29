@@ -1,0 +1,67 @@
+import type { News } from '@reflex/ledger'
+import { describe, expect, it } from 'vitest'
+import { Clock } from './clock.ts'
+import * as ferry from './ferry.ts'
+import { Happenings } from './happenings.ts'
+import { wholeOf } from './night.ts'
+import { ProjectTop } from './project-top.ts'
+import { Wording } from './wording.ts'
+
+const { pulse } = wholeOf({}).news
+
+// The day of ferry is a Thursday.
+const topOf = (vital: Partial<News['pulse']['vital']>, thisWeek: number | null = null) =>
+  ProjectTop.of(
+    'ferry',
+    { ...wholeOf({ pulse: { ...pulse, vital: { ...pulse.vital, ...vital } } }), thisWeek },
+    Happenings.of('ferry', ferry.thereWith(), 7, ferry.now),
+    Clock.at(ferry.now, 'UTC'),
+  )
+
+// docs/specs/004-interface-design/pages.md, "The page of a project"
+describe('the top of the page of a project', () => {
+  it('has this week beside today, once that is more than today', () => {
+    expect(topOf({ counts: 'visitors', each: [41, 49] }, 87).week).toBe('87 this week')
+    expect(topOf({ counts: 'visitors', each: [49] }, 49).week).toBeNull()
+    expect(topOf({ counts: 'visitors', each: [49] }).week).toBeNull()
+  })
+
+  it('adds up the week of a group from its Monday on', () => {
+    expect(topOf({ counts: { group: 'Sending' }, each: [122, 61] }).week).toBe('427 this week')
+    expect(topOf({ counts: { group: 'Unheard of' }, each: [61, 30] }).week).toBeNull()
+  })
+
+  it('has the days as columns from three on, and a usual day once three are over', () => {
+    const two = topOf({ counts: 'visitors', each: [41, 49] })
+    const three = topOf({ counts: 'visitors', each: [40, 41, 49] })
+    const four = topOf({ counts: 'visitors', each: [90, 40, 41, 0] })
+
+    expect([two.days, two.saysDays, two.usual]).toEqual([[], null, null])
+    expect(three.days).toEqual([
+      { name: 'Tue', count: 40 },
+      { name: 'Wed', count: 41 },
+      { name: 'Thu', count: 49 },
+    ])
+    expect([three.saysDays, three.usual]).toEqual(['Tue 40, Wed 41, Thu 49', null])
+    expect(four.usual).toBe('41 on a usual day')
+  })
+
+  it('has no day of what is counted by the month', () => {
+    const { week, usual, days } = topOf({ counts: 'repositories', each: [70, 80, 90, 95] }, 4000)
+
+    expect([week, usual, days]).toEqual([null, null, []])
+  })
+
+  it('says how the project is and how much of it there is', () => {
+    const top = topOf({ counts: 'visitors', each: [41, 49], byNow: null })
+    const says = (one: typeof top) => Wording.text(ProjectTop.says('ferry', one))
+
+    expect(says(top)).toBe('ferry is well. 49 visitors today, 41 yesterday.')
+    expect(says({ ...top, lane: { ...top.lane, health: 'failing', vital: null } })).toBe(
+      'ferry is failing.',
+    )
+    expect(says(topOf({ counts: 'visitors', each: [49], byNow: null }))).toBe(
+      'ferry is well. 49 visitors today.',
+    )
+  })
+})

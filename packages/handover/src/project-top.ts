@@ -1,0 +1,94 @@
+import { Course, Day, Period } from '@reflex/counting'
+import type { News } from '@reflex/ledger'
+import type { Clock } from './clock.ts'
+import { Count } from './count.ts'
+import type { Happenings } from './happenings.ts'
+import { Lane, type Health } from './lane.ts'
+import { say, type Wording } from './wording.ts'
+
+/** A chart of fewer days than these would say nothing. */
+const LEAST_DAYS = 3
+
+/** A day of the week needs so many days before it to be held against. */
+const LEAST_BEFORE = 3
+
+/** What a project is there for on one day. */
+export type DayColumn = { readonly name: string; readonly count: number }
+
+/** What stands over the page of a project: its lane of the first page, grown. */
+export type ProjectTop = {
+  readonly lane: Lane
+  /** As in `90 this week`, or null where nothing is known besides today. */
+  readonly week: string | null
+  /** What a day brings that is neither the best nor the worst, as in `44 on a usual day`. */
+  readonly usual: string | null
+  /** The last days, of which the running one is the last. Empty with too few for a chart. */
+  readonly days: readonly DayColumn[]
+  /** The days aloud. */
+  readonly saysDays: string | null
+}
+
+const IS: Readonly<Record<Health, string>> = {
+  'no answer': 'gives no answer',
+  failing: 'is failing',
+  'had errors': 'had errors',
+  silent: 'is silent',
+  'in repair': 'is in repair',
+  'over budget': 'is over budget',
+  well: 'is well',
+}
+
+const WEEKDAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' })
+
+const middleOf = (counts: readonly number[]): number =>
+  Number(counts.toSorted((one, other) => one - other)[Math.floor(counts.length / 2)])
+
+/** As in `Mon 41, Tue 49`. */
+const aloud = (days: readonly DayColumn[]): string =>
+  days.map(({ name, count }) => `${name} ${Count.inDigits(count)}`).join(', ')
+
+export const ProjectTop = {
+  of: (
+    project: string,
+    { news, thisWeek }: { readonly news: News; readonly thisWeek: number | null },
+    there: Happenings,
+    clock: Clock,
+  ): ProjectTop => {
+    const lane = Lane.of(project, news, clock)
+    const { counts, each } = news.pulse.vital
+    const today = Day.of(new Date(clock.now))
+    const sinceMonday = today - Period.days({ week: Day.week(today) }).from + 1
+    const inGroup = (name: string): number =>
+      (there.groupNamed(name)?.course ?? Course.sum([])).days
+        .slice(-sinceMonday)
+        .reduce((sum, count) => sum + count, 0)
+    const week = typeof counts === 'string' ? thisWeek : inGroup(counts.group)
+    const isByDay = counts !== 'repositories'
+    const [now = 0, ...before] = each.toReversed()
+    const days =
+      !isByDay || each.length < LEAST_DAYS
+        ? []
+        : each.map((count, nth) => ({
+            name: WEEKDAY.format(Day.begins(today - each.length + 1 + nth)),
+            count,
+          }))
+    return {
+      lane,
+      // On the first day of a week, or of a project, the week is that day.
+      week: isByDay && week !== null && week > now ? `${Count.inDigits(week)} this week` : null,
+      usual:
+        isByDay && before.length >= LEAST_BEFORE
+          ? `${Count.inDigits(middleOf(before))} on a usual day`
+          : null,
+      days,
+      saysDays: days.length === 0 ? null : aloud(days),
+    }
+  },
+
+  /** As in `harbour is failing. 49 visitors today, 41 yesterday.` */
+  says: (name: string, { lane: { health, vital } }: ProjectTop): Wording => {
+    const much = vital === null ? '' : ` ${vital.count} ${vital.of}`
+    const before = vital?.before ? `, ${vital.before}` : ''
+    return say`${{ is: 'name', text: name }} ${IS[health]}.${much}${before}${vital === null ? '' : '.'}`
+  },
+} as const

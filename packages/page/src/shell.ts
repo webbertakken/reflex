@@ -11,6 +11,7 @@ import {
   styleOfLines,
   styleOfMeasured,
   styleOfProblem,
+  styleOfProject,
   styleOfRounds,
   styleOfTimed,
   styleOfThings,
@@ -61,6 +62,7 @@ const PULSE = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
 
 const STYLES = {
   first: styleOfFirst,
+  project: styleOfProject,
   problem: styleOfProblem,
   account: styleOfAccount,
   happened: styleOfHappened,

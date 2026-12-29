@@ -1,0 +1,29 @@
+/** How the page of a project looks: docs/specs/004-interface-design/pages.md, "The page of a project". */
+export const PROJECT_STYLE = `
+.grown { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 14px 56px; align-items: end; padding: 14px 0 26px; border-bottom: 1px solid var(--line) }
+.grown .who { display: flex; gap: 18px; align-items: center; align-self: start; padding-top: 6px }
+.grown .health { font-size: 21px } .grown .health svg { width: 17px; height: 17px }
+.grown .face { width: 64px; height: 64px; border-radius: 17px; font-size: 28px }
+.grown h1 { font-size: 34px; margin: 0 0 4px; line-height: 1.1 }
+.grown .vital { font-size: 16px } .grown .vital b { font-size: 64px; line-height: .95; letter-spacing: -.035em; margin-bottom: 6px } .grown .vital small { color: var(--quiet) } .much p { font-size: 14px; color: var(--quiet) }
+.lately { display: flex; gap: 32px; align-items: end } .lately figure { flex: 1 1 0; min-width: 0 } .lately .days { flex: 0 1 240px }
+.lately .beat { height: 76px } .beat .today { stroke: var(--ink) }
+.lately figcaption { display: flex; justify-content: space-between; margin-top: 5px; font-size: 14px; color: var(--faint) }
+.reason { grid-column: 1 / -1; font-size: 21px; line-height: 1.35; max-width: 60ch; text-wrap: pretty } .reason .you { white-space: nowrap; text-underline-offset: 5px }
+.lively { grid-column: 1; grid-row: 1 / span 2 } .yours, .care { grid-column: 2 } .board:has(.yours):has(.care) { grid-template-rows: auto 1fr } .yours { margin-bottom: 28px }
+.lively > section + section, .care > * + * { margin-top: 34px } .care .row { grid-template-columns: 24px minmax(0, 1fr) } .care .row > svg:last-child:not(.mark) { display: none } .care h3, .yours .thing h3 { font-size: 16px } .yours .thing [open] h3 { font-size: 21px } .care .row p, .yours .who { font-size: 14px } .lively table { font-size: 16px }
+.board h2 { font-size: 21px } .board h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
+.seen { display: grid; grid-template-columns: minmax(0, 1fr) 38% 52px; gap: 14px; align-items: center; min-height: 34px }
+.seen .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .seen a { color: inherit; text-decoration: none } .seen a:hover { text-decoration: underline; text-underline-offset: 4px } .seen small { font-size: 14px; color: var(--faint); margin-left: 8px }
+.seen b { text-align: right } .share { width: 100%; height: 8px; border-radius: 2px } .share rect { fill: var(--ahead) }
+.came-for > ul > li { padding: 9px 0; border-top: 1px solid var(--line) } .came-for > ul > li > .seen { font-size: 21px; font-weight: 600 } .came-for > ul > li > .seen .share { height: 14px } .came-for > ul > li > .seen small { font-weight: 400 }
+.came-for ul ul { color: var(--quiet) } .came-for .others { font-size: 14px; color: var(--faint); padding: 4px 0 6px }
+.numbers { margin-top: 34px; border-top: 1px solid var(--line) } .numbers summary { padding: 14px 0; color: var(--quiet); width: fit-content } .numbers summary::before { content: '+'; display: inline-block; width: 1.4ch } .numbers[open] summary::before { content: '−' } .numbers summary:hover { text-decoration: underline }
+.numbers > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px }
+.foot { margin-top: 20px; font-size: 14px }
+@media (max-width: 1180px) { .lively, .yours, .care { grid-column: 1; grid-row: auto } .yours { margin: 0 } .grown { grid-template-columns: auto minmax(0, 1fr); gap: 14px 32px } .lately { grid-column: 1 / -1 } .much { justify-self: end } }
+@media (max-width: 820px) {
+  .grown { gap: 14px 12px; padding-top: 6px } .grown .face { width: 48px; height: 48px; font-size: 21px } .grown .who { gap: 12px; padding: 0 } .grown h1 { font-size: 21px } .grown .vital b { font-size: 44px }
+  .grown .vital { text-align: right } .much p { text-align: right } .lately .beat { height: 48px } .lately { gap: 16px } .lately .days { flex: 0 1 34% } .reason { font-size: 17px }
+  .seen { grid-template-columns: minmax(0, 1fr) 22% 40px; gap: 10px } .seen .what { white-space: normal; line-height: 1.3; padding: 5px 0 } .board h2 span { display: block; margin: 2px 0 0 } .seen small { display: none } .numbers > div { grid-template-columns: minmax(0, 1fr) }
+}`

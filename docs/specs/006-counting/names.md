@@ -63,6 +63,16 @@ The three words of an event tell it apart; a name says it to a person.
 - What an event is called by itself is the name that stands for it alone, or else the one with a blank for its type.
   An event with neither is called by its own words.
 
+## A page
+
+A page of a site has the name that its makers give to its visits: a name for that one event alone, best its own title.
+
+- Without one it is the best that its path says: `/tools/knots-to-metres/` is "Knots to metres" (default).
+- `/` is "Home", and the first page of a part is its "Overview".
+- A page that differs by a word of its visitors, such as `/room/[code]`, is "One of them".
+- A page that only a number tells apart is "Number b5413d9": its makers should name it.
+- A name for many pages at once is the name of none of them.
+
 ## A group
 
 - A group holds names that answer one question, in the order in which the makers wrote them.

@@ -3,7 +3,6 @@ import type { Vocabulary } from '@reflex/messages'
 import { Problem } from '@reflex/problems'
 import type { Task } from '@reflex/tasks'
 import type { EventFound } from './events-found.ts'
-import { Events, type VisitedLately } from './events.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import type { FaultOfProblem } from './logs.ts'
@@ -72,7 +71,9 @@ export type ProjectWhole = {
   readonly usedOverTime: UsedOverTime
   /** Null where repositories are not counted by their way in, or no month was seen whole. */
   readonly ways: WaysLately | null
-} & VisitedLately
+  /** How many came since Monday, or null where nobody knows. */
+  readonly thisWeek: number | null
+}
 
 export type QueuedRepair = ProblemNow & { readonly task: Task; readonly rate: Rate }
 
@@ -132,9 +133,6 @@ const MONTH = 30 * 86_400_000
 /** A budget that is broken costs nobody a visit that fails. */
 const NOBODY_WAITS: Rate = { errors: 0, during: MONTH, silentFor: 0 }
 
-/** How many events the page of a project has room for. */
-const MOST_EVENTS = 60
-
 const costOf = ({ rate: { errors, during } }: Candidate): number => errors / during
 
 export const News = {
@@ -151,10 +149,7 @@ export const News = {
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
     const [measured, counts] = [MeasuredProblems.in(sql), MeasuredCounts.in(sql)]
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
-    const [events, repositories] = [
-      Events.in(sql, vocabulary.events),
-      Repositories.in(sql, vocabulary.ways),
-    ]
+    const repositories = Repositories.in(sql, vocabulary.ways)
 
     /** The ways in of the last month, or null when nobody can tell. */
     const waysLately = (now: number): WaysLately | null => {
@@ -290,11 +285,7 @@ export const News = {
           onlyCounted: standing.inState('only counted'),
           usedOverTime: users.overTime(vocabulary.users, now),
           ways: waysLately(now),
-          ...events.visited(
-            (period) => users.isWhole(period, now),
-            Day.of(new Date(now)),
-            MOST_EVENTS,
-          ),
+          thisWeek: users.soFar({ week: Day.week(Day.of(new Date(now))) }, vocabulary.users),
         }
       },
 

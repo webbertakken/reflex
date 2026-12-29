@@ -347,7 +347,8 @@ export const PageHtml = {
   ofProject: (page: ProjectPage, setting: Setting): string =>
     shell(
       {
-        title: `${Wording.text(page.says)} ${page.project}. Reflex`,
+        title: `${Wording.text(page.says)} Reflex`,
+        look: 'project',
         asText: `/${page.project}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
         happened: `/${page.project}/happened`,
         // It tells of no time that somebody was away.

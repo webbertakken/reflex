@@ -1,0 +1,84 @@
+import { ProjectEvent } from '@reflex/counting'
+import type { EventNames } from '@reflex/messages'
+import { Count } from './count.ts'
+import type { Happenings } from './happenings.ts'
+import { PageName } from './page-name.ts'
+
+/** So many pages of a part have a row, and so many parts. */
+const MOST = { pages: 4, parts: 8 } as const
+
+/** A page of a site, by the name that people have for it. */
+export type PageSeen = {
+  readonly name: string
+  /** Where in its part it is, as in `home assistant, devices`, or null right below that. */
+  readonly within: string | null
+  /** Its address behind that of the page of what happens. */
+  readonly at: string
+  readonly visits: number
+}
+
+/** A part of a site, with its pages. A visit to one of those is the same visit, and stands within it. */
+export type PartSeen = PageSeen & {
+  /** The most visited first, or none where the part is a page by itself. */
+  readonly pages: readonly PageSeen[]
+  /** As in `6 other pages`, or null when these are all. */
+  readonly more: string | null
+}
+
+export type CameFor = {
+  /** As in `since 27 December`. */
+  readonly within: string
+  /** The most visited first. */
+  readonly parts: readonly PartSeen[]
+  readonly more: string | null
+}
+
+type Seen = PageSeen & { readonly path: string }
+
+const told = ({ name, within, at, visits }: Seen): PageSeen => ({ name, within, at, visits })
+
+const byVisits = (one: PageSeen, other: PageSeen): number => other.visits - one.visits
+
+const partOf = (path: string): string => path.split('/').find(Boolean) ?? ''
+
+const others = (count: number, what: string): string | null =>
+  count > 0 ? Count.of(count, `other ${what}`) : null
+
+/** What people came for: docs/specs/004-interface-design/pages.md, "The page of a project". */
+export const CameFor = {
+  /** Null where no page was visited in these days. */
+  of: (there: Happenings, names: EventNames): CameFor | null => {
+    const nameOf = PageName.by(names)
+    const seen = (kind: 'part' | 'page'): readonly Seen[] =>
+      there.bySelf
+        .filter(({ event }) => ProjectEvent.visited(event) === kind)
+        .map(({ event: [, , path = ''], at, course }) => ({
+          name: nameOf(kind, path),
+          path,
+          within: PageName.within(path),
+          at,
+          visits: there.counted(course).now,
+        }))
+        .filter(({ visits }) => visits > 0)
+        .toSorted(byVisits)
+
+    const pagesOf = Map.groupBy(seen('page'), ({ path }) => partOf(path))
+    const parts = seen('part').map((part): PartSeen => {
+      const its = pagesOf.get(partOf(part.path)) ?? []
+      // One page right at the part, or of which each has a word of its own, says no more than the part.
+      const isAlone = its.length < 2 && its.every(({ path }) => PageName.isItself(path))
+      const pages = isAlone ? [] : its.slice(0, MOST.pages).map(told)
+      return {
+        ...told(part),
+        pages,
+        more: isAlone ? null : others(its.length - pages.length, 'page'),
+      }
+    })
+    if (parts.length === 0) return null
+    return {
+      within: there.within,
+      parts: parts.slice(0, MOST.parts),
+      more: others(parts.length - MOST.parts, 'part'),
+    }
+  },
+} as const

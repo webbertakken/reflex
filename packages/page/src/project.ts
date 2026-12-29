@@ -1,16 +1,18 @@
-import { Wording, type ProjectPage, type Table } from '@reflex/handover'
+import type { ProjectPage, Table } from '@reflex/handover'
 import { many, markedBy } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 import { measuredOf } from './measured-short.ts'
 import { months } from './months.ts'
+import { topOf } from './project-top.ts'
+import { rankingOf } from './ranking.ts'
 import { idOf, Sentence } from './sentence.ts'
 import { section, table } from './table.ts'
 
-const tableOf = (project: string, { name, heads, rows, more }: Table): Html =>
+const tableOf = (project: string, { name, heads, rows }: Table): Html =>
   section(
     idOf(name),
     name,
-    html`${table(
+    table(
       ['', ...heads.map((head) => head.name)],
       rows.map((row) => ({
         name: row.name,
@@ -18,21 +20,17 @@ const tableOf = (project: string, { name, heads, rows, more }: Table): Html =>
           Sentence.of(count, `/${project}/${row.at ?? heads[nth]?.at}`),
         ),
       })),
-    )}${more && html`<p class="more">${Wording.text(more)}</p>`}`,
+    ),
   )
 
-/** What happened lately, as far as it has room here, and the way to all of it. */
-const newsOf = (
-  project: string,
-  { says, below, events, isHeadline }: NonNullable<ProjectPage['happened']>,
-): Html => {
+/** What else happened lately, as far as it has room here, and the way to all of it. */
+const newsOf = (project: string, { says, events }: NonNullable<ProjectPage['happened']>): Html => {
   const isCompared = events.some(({ counts }) => counts.was !== null)
   const all = `/${project}/happened`
   return section(
     'what-happened',
     'What happened',
-    html`${!isHeadline && html`<p>${Sentence.plain(says)}</p>`}
-      <p class="quiet">${Wording.text(below)}</p>
+    html`${says && html`<p>${Sentence.plain(says)}</p>`}
       ${table(
         ['', '7 days', ...(isCompared ? ['Before'] : [])],
         events.map(({ name, at, verdict, counts }) => ({
@@ -46,24 +44,38 @@ const newsOf = (
   )
 }
 
+/** Each number by itself, for whoever asks after one. */
+const numbersOf = ({ project, tables }: ProjectPage): Html | false =>
+  tables.length > 0 &&
+  html`<details class="numbers">
+    <summary>Every number by its day, week and month</summary>
+    <div>${tables.map((one) => tableOf(project, one))}</div>
+  </details>`
+
 /** A project on a page of its own: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const projectOf = (
-  { project, says, below, needs, chart, parts, happened, measured, tables }: ProjectPage,
+  page: ProjectPage,
   { toDo, goesOn }: { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] },
 ): Html => {
-  const half = tables.filter(({ name }) => name !== 'By the day').length
-  const drawn = tables.map((one) => tableOf(project, one))
-  return html`<h1>${Wording.text(says)}</h1>
-    <p class="below">
-      ${Sentence.name(project)}. ${Wording.text(below)}
-      ${needs && html`<a href="#${idOf(String(parts[0]?.name))}">${Sentence.plain(needs)}</a>`}
-    </p>
-    ${chart.length > 0 && months(chart)} ${toDo}
-    ${goesOn.length > 0 && html`<div class="side">${goesOn}</div>`}
-    <div class="side" id="usage">
-      ${half > 0 && html`<div>${drawn.slice(0, half)}</div>`}
-      <div>
-        ${happened && newsOf(project, happened)}${measuredOf(project, measured)}${drawn.slice(half)}
-      </div>
-    </div>`
+  const { project, cameFor, happened, measured, months: back, foot } = page
+  const main = [
+    cameFor && rankingOf(project, cameFor),
+    back &&
+      section(
+        'comes-back',
+        'Who comes back',
+        html`<p>${Sentence.of(back.says, `/${project}`)}</p>
+          ${back.chart.length > 0 && months(back.chart)}`,
+      ),
+    happened && newsOf(project, happened),
+    measuredOf(project, measured),
+  ].filter((part) => part !== null)
+  return html`${topOf(page)}
+    <div class="board">
+      ${toDo.length > 0 && html`<div class="yours" id="yours">${toDo}</div>`}
+      <div class="lively">${main}</div>
+      ${goesOn.length > 0 && html`<div class="care">${goesOn}</div>`}
+    </div>
+    <div id="usage">${numbersOf(page)}</div>
+    <footer class="foot">${foot.map((one) => html`<p>${Sentence.plain(one)}</p>`)}</footer>`
 }

@@ -328,6 +328,19 @@ A part is designed when each of these is answered, or left out because it does n
 - **Text**: that table.
 - **Never**: the running month beside whole ones.
 
+## The ranking
+
+What people came for, in order: each part of a site with its pages within it.
+
+- A visit to a page is a visit to its part as well, so it stands once: the part has the number, and the pages divide it.
+- The most visited stand first. A part has room for four pages, and the page for eight parts (default).
+  The others are counted under them, and what was never visited is not there.
+- All bars go by one scale, so a page can be held against another part.
+- A page has [the name](../006-counting/names.md#a-page) that people know, never its path.
+  Where it lies deeper, the words in between stand small beside it, as in "Hook" with "home port, cranes".
+- A part that is one page has no list, for it would say the same again.
+- It is of the last 7 days, or of all there is where that is less, and says so. Today counts as well.
+
 ## A line of days
 
 - **Tells**: how often something happened on each of the last 30 days, or in each of 52 weeks, or since the project began.

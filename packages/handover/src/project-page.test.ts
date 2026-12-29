@@ -20,7 +20,9 @@ const month = (nth: number, used: Partial<UsedIn> = {}): UsedIn => ({
 
 const pageOf = (used: Partial<ProjectWhole['usedOverTime']> = {}, news: Partial<News> = {}) =>
   ProjectPage.of('tram', wholeOf({ users: 'visitors', ...news }, used), nothingThere, clock)
-const saysOf = (page: ProjectPage) => Wording.text(page.says)
+const chartOf = (...args: Parameters<typeof pageOf>) => pageOf(...args).months?.chart ?? []
+const footOf = (page: ProjectPage) => page.foot.map(Wording.text)
+const comesBack = ({ months }: ProjectPage) => months && Wording.text(months.says)
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"
 describe('the page of a project', () => {
@@ -31,10 +33,16 @@ describe('the page of a project', () => {
       days: [{ period: { day: 20_787 }, by: 9, fresh: 3, cameBack: null, threeMonths: null }],
     })
 
-    expect(PageText.ofProject(page)).toBe(`# 50 % of the visitors of October came back in November.
+    expect(PageText.ofProject(page)).toBe(`# tram is well. 40 visits today, 612 yesterday.
 
 - project: tram
+- how it is: No error in 24 hours.
+- Errors came in 0 of the last 24 hours, and it ran in 24.
 - The last message came 2 seconds ago.
+
+## Who comes back
+
+50 % of the visitors of October came back in November.
 
 ## By the month
 
@@ -60,15 +68,15 @@ describe('the page of a project', () => {
   it('says what it can of the last whole month', () => {
     const [first, repositories] = [month(0, { cameBack: null }), { users: 'repositories' } as const]
 
-    expect(saysOf(pageOf())).toBe('No whole month yet.')
-    expect(saysOf(pageOf({ months: [first] }))).toBe('1,000 visitors came in November.')
-    expect(saysOf(pageOf({ months: [first] }, repositories))).toBe(
+    expect(comesBack(pageOf())).toBeNull()
+    expect(comesBack(pageOf({ months: [first] }))).toBe('1,000 visitors came in November.')
+    expect(comesBack(pageOf({ months: [first] }, repositories))).toBe(
       'About 1,000 repositories came in November.',
     )
-    expect(saysOf(pageOf({ months: [month(0, { by: 0 }), month(1)] }))).toBe(
+    expect(comesBack(pageOf({ months: [month(0, { by: 0 }), month(1)] }))).toBe(
       'No visitor came in November.',
     )
-    expect(saysOf(pageOf({ months: [month(0), month(1)] }, repositories))).toBe(
+    expect(comesBack(pageOf({ months: [month(0), month(1)] }, repositories))).toBe(
       '50 % of the repositories of October came back in November.',
     )
   })
@@ -77,7 +85,7 @@ describe('the page of a project', () => {
     const nothing = { fresh: null, cameBack: null, threeMonths: null }
     const page = pageOf({ months: [month(0, nothing), month(1, nothing)] }, { users: 'visits' })
 
-    expect(saysOf(page)).toBe('1,000 visits came in November.')
+    expect(comesBack(page)).toBe('1,000 visits came in November.')
     expect(page.tables).toMatchObject([
       { heads: [{ name: 'Visits' }], rows: [{ counts: [{}] }, {}] },
     ])
@@ -88,7 +96,14 @@ describe('the page of a project', () => {
     const page = pageOf({}, { lastMessage: null })
 
     expect(PageText.ofProject(page)).toBe(
-      '# No whole month yet.\n\n- project: tram\n- No message came yet.\n',
+      `# tram is well. 40 visits today, 612 yesterday.
+
+- project: tram
+- how it is: No error in 24 hours.
+- Errors came in 0 of the last 24 hours, and it ran in 24.
+- No message came yet.
+- Who comes back is told once a whole month is over.
+`,
     )
   })
 })
@@ -118,7 +133,9 @@ describe('the problems on the page of a project', () => {
   it('are in its text, with how many of them need a person', () => {
     const text = PageText.ofProject(page)
 
-    expect(text).toContain('- The last message came 2 seconds ago.\n- Two things need you.\n')
+    expect(text).toContain(
+      '- Who comes back is told once a whole month is over.\n- Two things need you.\n',
+    )
     expect(text).toContain('## Decide\n\n- tram/9: Downloads run out of disk while they unpack.\n')
     expect(text).toContain(`## Only counted
 
@@ -163,16 +180,6 @@ describe('the tables on the page of a project', () => {
         { way: 'terminal', repositories: 400, before: null, folders: 12 },
       ],
     },
-    parts: {
-      periods: [{ month: november }, { month: november - 1 }],
-      all: 1,
-      first: [{ event: ['visit', 'part', '/news'], counts: [70, 60] }],
-    },
-    pages: {
-      periods: [{ month: november }, { month: november - 1 }],
-      all: 2,
-      first: [{ event: ['visit', 'page', '/news/storm'], counts: [50, 0] }],
-    },
   } as const satisfies ProjectWhole
   const page = ProjectPage.of('harbour', whole, nothingThere, clock)
 
@@ -183,20 +190,6 @@ describe('the tables on the page of a project', () => {
 | --- | --- | --- | --- |
 | All together | about 1,204 | about 960 | about 2,020 |
 | terminal | about 400 | not known | about 12 |
-
-## Visits by part of the site
-
-|  | November, 2026-11 | October, 2026-10 |
-| --- | --- | --- |
-| /news | 70 | 60 |
-
-## Visits by page
-
-|  | November, 2026-11 | October, 2026-10 |
-| --- | --- | --- |
-| /news/storm | 50 | 0 |
-
-1 other page had fewer visits.
 `)
   })
 
@@ -213,21 +206,8 @@ describe('the tables on the page of a project', () => {
       [
         ['used', 'used', 'folders'],
         ['used/terminal', 'folders/terminal'],
-        ['happened/visit/part/%2Fnews', 'happened/visit/part/%2Fnews'],
-        ['happened/visit/page/%2Fnews%2Fstorm', 'happened/visit/page/%2Fnews%2Fstorm'],
       ].flat(),
     )
-  })
-
-  it('says of others how many there are, and nothing where nobody came', () => {
-    const moreOf = (parts: ProjectWhole['parts']) =>
-      ProjectPage.of('harbour', { ...whole, parts }, nothingThere, clock)
-        .tables.filter(({ name }) => name === 'Visits by part of the site')
-        .map(({ more }) => more && Wording.text(more))
-
-    expect(moreOf({ ...whole.parts, all: 3 })).toEqual(['2 other parts had fewer visits.'])
-    expect(moreOf(whole.parts)).toEqual([null])
-    expect(moreOf({ ...whole.parts, all: 0, first: [] })).toEqual([])
   })
 })
 
@@ -239,7 +219,7 @@ describe('what happened, on the page of a project', () => {
   it('is what changed in 7 days, the way to each event and the way to all of it', () => {
     expect(PageText.ofProject(pageWith())).toContain(`## What happened
 
-In the last 7 days, beside the 7 before. One other changed, neither good nor bad.
+One thing got worse, and one got better.
 - worse: The receiver was asleep: 159, was 26, 6.1 times as often
   - event: send/fail/asleep
 - better: Links opened: 351, was 130, 2.7 times as often
@@ -250,17 +230,16 @@ In the last 7 days, beside the 7 before. One other changed, neither good nor bad
 `)
   })
 
-  it('is the first sentence until a whole month is over, and is not said twice', () => {
-    const early = PageText.ofProject(pageWith())
+  it('says at the end what cannot be told yet', () => {
     const whole = wholeOf({ users: 'visitors' }, { months: [month(0)] })
-    const later = PageText.ofProject(ProjectPage.of('ferry', whole, ferry.thereWith(), at))
 
-    expect(early).toMatch(/^# One thing got worse, and one got better\.\n/)
-    expect(early).toContain('just now. Who uses it is told once a whole month is over.\n')
-    expect(early.match(/One thing got worse/g)).toHaveLength(1)
-    expect(later).toMatch(/^# 1,000 visitors came in November\.\n/)
-    expect(later).toContain('## What happened\n\nOne thing got worse, and one got better. In the')
-    expect(later).not.toContain('Who uses it is told')
+    expect(footOf(pageWith({ since: ferry.today - 2 })).slice(1)).toEqual([
+      'What changed is told once there is enough to compare: 7 days can be compared from 8 December on.',
+      'Who comes back is told once a whole month is over.',
+    ])
+    expect(footOf(ProjectPage.of('ferry', whole, ferry.thereWith(), at))).toEqual([
+      'The last message came just now.',
+    ])
   })
 
   it('is what happens most where nothing changed, or where nobody can know yet', () => {
@@ -276,7 +255,13 @@ In the last 7 days, beside the 7 before. One other changed, neither good nor bad
     expect(
       young?.events.every(({ counts, verdict }) => counts.was === null && verdict === null),
     ).toBe(true)
-    expect(Wording.text(young?.below ?? [])).toContain('It is too early to say what changed')
+    expect([young?.says, Wording.text(steady?.says ?? [])]).toEqual([
+      null,
+      'Nothing changed more than usual.',
+    ])
+    expect(
+      pageWith({ daily: [ferry.event(['visit', 'page', '/'], ferry.course(9))] }).happened,
+    ).toBeNull()
   })
 
   it('has room for six, and is not there when nothing happened', () => {
@@ -292,7 +277,7 @@ In the last 7 days, beside the 7 before. One other changed, neither good nor bad
 // docs/specs/004-interface-design/parts.md, "The months"
 describe('the months of a project', () => {
   it('stand beside each other, the last four of them and the oldest first', () => {
-    const { chart } = pageOf({ months: [0, 1, 2, 3, 4].map((nth) => month(nth)) })
+    const chart = chartOf({ months: [0, 1, 2, 3, 4].map((nth) => month(nth)) })
 
     expect(chart.map(({ name }) => name)).toEqual(['August', 'September', 'October', 'November'])
     expect(chart[3]).toMatchObject({
@@ -309,9 +294,9 @@ describe('the months of a project', () => {
 
   it('are no chart until there are two, and draw no way back that nobody knows', () => {
     const lengths = [1, 2].map(
-      (length) => pageOf({ months: [month(0), month(1)].slice(0, length) }).chart.length,
+      (length) => chartOf({ months: [month(0), month(1)].slice(0, length) }).length,
     )
-    const { chart } = pageOf({ months: [month(0, { cameBack: null }), month(1)] })
+    const chart = chartOf({ months: [month(0, { cameBack: null }), month(1)] })
 
     expect(lengths).toEqual([0, 2])
     expect(chart[1]?.again).toBeNull()
@@ -319,7 +304,7 @@ describe('the months of a project', () => {
 
   it('are read aloud in a sentence each', () => {
     const alone = { fresh: null, cameBack: null, threeMonths: null }
-    const { chart } = pageOf(
+    const chart = chartOf(
       { months: [month(0), month(1, { threeMonths: null }), month(2, alone)] },
       { users: 'repositories' },
     )
@@ -334,6 +319,6 @@ describe('the months of a project', () => {
   })
 
   it('are no chart while there is but one', () => {
-    expect(pageOf({ months: [month(0)] }).chart).toEqual([])
+    expect(chartOf({ months: [month(0)] })).toEqual([])
   })
 })

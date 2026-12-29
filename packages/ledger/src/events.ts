@@ -1,49 +1,18 @@
-import { Period, ProjectEvent, type Day, type EventList, type OfVisit } from '@reflex/counting'
+import { Period, ProjectEvent, type Day, type EventList } from '@reflex/counting'
 import type { Cause, Message } from '@reflex/messages'
 import { byCause, countsIn, type ByCause } from './runs.ts'
 import type { Sql } from './sql.ts'
-
-/** How often an event happened in each of some times, whoever did it, but for a test. */
-export type EventCounted = { readonly event: ProjectEvent; readonly counts: readonly number[] }
-
-/** What came of one kind of event in the last two times that are whole, the newest first. */
-export type EventsLately = {
-  readonly periods: readonly Period[]
-  /** How many different ones there were. */
-  readonly all: number
-  /** The most frequent of them. */
-  readonly first: readonly EventCounted[]
-}
-
-/** What came of the visits, whose parts and pages stand apart. */
-export type VisitedLately = {
-  /** In the order of the vocabulary. */
-  readonly parts: EventsLately
-  /** The most visited first. */
-  readonly pages: EventsLately
-}
 
 const NEVER: ByCause = { person: 0, pipeline: 0, agent: 0, test: 0 }
 
 const keyOf = (event: ProjectEvent): string => JSON.stringify(event)
 
-const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
-
 /** How often something was done, whoever did it. A test does things on purpose. */
 const many = ({ person, pipeline, agent }: ByCause): number => person + pipeline + agent
-
-/** The last two months that are whole, or weeks, or days: the longest of which there are two. */
-const lastTwo = (isWhole: (period: Period) => boolean, today: Day): readonly Period[] => {
-  const { month, week, day } = Period.overBefore(today)
-  const pairs = [month, week, day].map((last) => [last, Period.before(last)])
-  return pairs.find((pair) => pair.every(isWhole)) ?? [day].filter(isWhole)
-}
 
 /** The events of a project with this list of them. */
 export const Events = {
   in: (sql: Sql, list: EventList) => {
-    const all = ProjectEvent.all(list)
-
     /** Answers how often an event happened in a time, by who did it. */
     const during = (period: Period): ((event: ProjectEvent) => ByCause) => {
       const { from, to } = Period.days(period)
@@ -63,27 +32,6 @@ export const Events = {
       during,
 
       isKnown: ProjectEvent.among(list),
-
-      /** What was visited lately, with at most so many of each kind. */
-      visited: (isWhole: (period: Period) => boolean, today: Day, most: number): VisitedLately => {
-        const periods = lastTwo(isWhole, today)
-        const countsOf = periods.map(during)
-        const told = all
-          .map((event) => ({ event, counts: countsOf.map((counts) => many(counts(event))) }))
-          .filter(({ counts }) => sumOf(counts) > 0)
-
-        const frequent = (kind: OfVisit): EventsLately => {
-          const its = told.filter(({ event }) => ProjectEvent.visited(event) === kind)
-          const inOrder = its.toSorted((one, other) => sumOf(other.counts) - sumOf(one.counts))
-          return { periods, all: its.length, first: inOrder.slice(0, most) }
-        }
-        const parts = frequent('part')
-        const shown = new Set(parts.first)
-        return {
-          parts: { ...parts, first: told.filter((one) => shown.has(one)) },
-          pages: frequent('page'),
-        }
-      },
 
       /** Adds events to the counts of a day: one row for each that differs, however many came. */
       add: (events: Message['events'], cause: Cause, day: Day): void => {
