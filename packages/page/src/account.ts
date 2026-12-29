@@ -134,7 +134,7 @@ export const beginsAtHome = (begins: string): Html =>
   )
 
 const projectsOf = (page: AccountPage): Html => {
-  const { projects, most } = page
+  const { projects, most, before } = page
   return projects.length === 0
     ? section('begin', 'How the first one begins', stepsIn(page))
     : section(
@@ -152,6 +152,7 @@ const projectsOf = (page: AccountPage): Html => {
             )}
           </ul>
           <p class="more">${Wording.text(most)}</p>
+          ${before && html`<p class="more">${Wording.text(before)}</p>`}
           <details class="another">
             <summary>Begin another one</summary>
             ${stepsIn(page)}

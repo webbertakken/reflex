@@ -35,6 +35,8 @@ export type ProjectSeen = { readonly name: string; readonly object: string }
 /** All that somebody can reach of an account. Whatever is not in here is not there for them. */
 export type AccountSeen = {
   readonly name: string
+  /** What it was called before, which still opens it. */
+  readonly formerly: readonly string[]
   /** Those that nobody ended, and none once the account itself is. */
   readonly projects: readonly ProjectSeen[]
   readonly most: Most
@@ -48,6 +50,8 @@ export type Opened = { readonly by: KeyOf; readonly account: AccountSeen }
 /** All that the page of an account shows. */
 export type AccountWhole = {
   readonly name: string
+  /** What it was called before, the last one first. */
+  readonly formerly: readonly string[]
   /** When all of it is gone for good, once somebody ended it. */
   readonly gone: number | null
   readonly most: Most
@@ -69,6 +73,11 @@ export type Heard = {
   readonly account: string
   readonly project: string
   readonly listener: { readonly address: string; readonly secret: string } | null
+}
+
+const NO_NAME: Refused = {
+  refused:
+    'the name has to be 1 to 40 small letters, digits and dashes, and to begin with a letter or a digit',
 }
 
 const TABLES = [
@@ -114,12 +123,22 @@ const TABLES = [
   )`,
   // The names of accounts that are gone, for what is out there goes on sending to them.
   `CREATE TABLE IF NOT EXISTS gone (name TEXT PRIMARY KEY) WITHOUT ROWID`,
+  // What accounts were called before, for what is out there goes on sending to those names too.
+  `CREATE TABLE IF NOT EXISTS former (
+    nth INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    account INTEGER NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS listeners (
     account INTEGER PRIMARY KEY,
     address TEXT NOT NULL,
     secret TEXT NOT NULL
   )`,
 ]
+
+/** The account that is called so, or was. No name ever stands for two of them. */
+const CALLED = `(SELECT id FROM accounts WHERE name = ?1
+  UNION ALL SELECT account FROM former WHERE name = ?1)`
 
 /** How GitHub tells names apart: it does not mind capitals. */
 const plain = (name: string): string => name.toLowerCase()
@@ -143,7 +162,12 @@ export const Accounts = {
     for (const table of TABLES) sql.run(table)
 
     const rowOf = (name: string): Row | null =>
-      sql.run(`SELECT * FROM accounts WHERE name = ?`, name)[0] ?? null
+      sql.run(`SELECT * FROM accounts WHERE id = ${CALLED}`, name)[0] ?? null
+
+    const formerlyOf = (account: number): readonly string[] =>
+      sql
+        .run(`SELECT name FROM former WHERE account = ? ORDER BY nth DESC`, account)
+        .map((row) => Column.text(row, 'name'))
 
     /** The account that a page or a key has shown to be there. */
     const accountOf = (name: string): Row => {
@@ -164,6 +188,7 @@ export const Accounts = {
           : []
       return {
         name: Column.text(row, 'name'),
+        formerly: formerlyOf(Column.number(row, 'id')),
         projects: projects.map(projectIn),
         most: mostIn(row),
       }
@@ -233,7 +258,7 @@ export const Accounts = {
       ): { readonly object: string; readonly most: number } | null => {
         const [row] = sql.run(
           `SELECT object, most_messages FROM projects JOIN accounts ON accounts.id = projects.account
-          WHERE accounts.name = ? AND projects.name = ?
+          WHERE accounts.id = ${CALLED} AND projects.name = ?2
             AND projects.ended IS NULL AND accounts.ended IS NULL`,
           account,
           project,
@@ -283,7 +308,8 @@ export const Accounts = {
         }
         const [listener] = sql.run(`SELECT address FROM listeners WHERE account = ?`, id)
         return {
-          name,
+          name: Column.text(row, 'name'),
+          formerly: formerlyOf(id),
           gone: goneIn(row),
           most: mostIn(row),
           projects: sql
@@ -334,12 +360,7 @@ export const Accounts = {
         { people, by }: { readonly people: readonly Someone[]; readonly by: Someone | null },
         now: number,
       ): { readonly opened: true } | Refused => {
-        if (!Name.isOne(name)) {
-          return {
-            refused:
-              'the name has to be 1 to 40 small letters, digits and dashes, and to begin with a letter or a digit',
-          }
-        }
+        if (!Name.isOne(name)) return NO_NAME
         if (rowOf(name) !== null) return { refused: `somebody has the name ${name} already` }
         // Whoever runs this Reflex may give it to somebody again, and nobody takes it by themselves.
         const wasTaken = sql.run(`SELECT 1 FROM gone WHERE name = ?`, name).length > 0
@@ -361,17 +382,38 @@ export const Accounts = {
         return { opened: true }
       },
 
+      /** Calls an account otherwise from now on. What it was called goes on opening it. */
+      rename: (name: string, to: string): { readonly renamed: true } | Refused => {
+        const row = rowOf(name)
+        if (row === null) return { refused: `there is no account ${name}` }
+        if (!Name.isOne(to)) return NO_NAME
+        const [id, now] = [Column.number(row, 'id'), Column.text(row, 'name')]
+        if (now === to) return { refused: `it has the name ${to} already` }
+        const other = rowOf(to)
+        if (other !== null && Column.number(other, 'id') !== id) {
+          return { refused: `somebody has the name ${to} already` }
+        }
+
+        sql.whole(() => {
+          sql.run(`DELETE FROM former WHERE name = ?`, to)
+          sql.run(`DELETE FROM gone WHERE name = ?`, to)
+          sql.run(`INSERT INTO former (name, account) VALUES (?, ?)`, now, id)
+          sql.run(`UPDATE accounts SET name = ? WHERE id = ?`, to, id)
+        })
+        return { renamed: true }
+      },
+
       /** Sets how much an account may use, and says whether there is one of that name. */
       allow: (
         name: string,
         most: { readonly [Kind in keyof Most]?: number | undefined },
       ): boolean =>
         sql.run(
-          `UPDATE accounts SET most_projects = coalesce(?, most_projects),
-            most_messages = coalesce(?, most_messages) WHERE name = ? RETURNING id`,
+          `UPDATE accounts SET most_projects = coalesce(?2, most_projects),
+            most_messages = coalesce(?3, most_messages) WHERE id = ${CALLED} RETURNING id`,
+          name,
           most.projects ?? null,
           most.messages ?? null,
-          name,
         ).length > 0,
 
       /** Somebody signed in: whoever expected them has them in, and everybody sees their name of today. */

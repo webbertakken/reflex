@@ -116,6 +116,11 @@ export const Ending = {
             for (const table of ['people', 'expected', 'keys', 'listeners'])
               sql.run(`DELETE FROM ${table} WHERE account = ?`, Column.number(row, 'id'))
             sql.run(`INSERT INTO gone (name) VALUES (?)`, Column.text(row, 'name'))
+            sql.run(
+              `INSERT INTO gone (name) SELECT name FROM former WHERE account = ?`,
+              Column.number(row, 'id'),
+            )
+            sql.run(`DELETE FROM former WHERE account = ?`, Column.number(row, 'id'))
           }
           return gone.map((row) => Column.text(row, 'name'))
         }),

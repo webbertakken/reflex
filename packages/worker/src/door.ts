@@ -68,7 +68,7 @@ export type Inside = {
   readonly accounts: AccountsInside
   /** Where messages went lately, and by which keys they came. */
   readonly places: Remembered<Taken>
-  readonly keys: Remembered<string>
+  readonly keys: Remembered<readonly string[]>
   /** Counts what comes without a key. */
   readonly strangers: Strangers
   /** Counts the keys and the sessions that are shown and are none. */
@@ -585,7 +585,8 @@ export const Door = {
       if (refused !== null) return refused
 
       if (coming.is === 'message') return message(coming.of, request, coming.isKnown)
-      if (coming.is === 'question') return question(coming.asked, address)
+      if (coming.is === 'question')
+        return question(coming.asked, Address.ofToday(address, coming.asked.maker?.accounts))
       return coming.isKnown
         ? accountDoor.setUp(coming.account, request)
         : wayIn.refuse(request, url)

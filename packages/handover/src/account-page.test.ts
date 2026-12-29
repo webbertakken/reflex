@@ -11,6 +11,7 @@ const mona = { number: 583231, name: 'mona', since: now - 40 * DAY }
 
 const empty: AccountWhole = {
   name: 'mona',
+  formerly: [],
   gone: null,
   most: { projects: 20, messages: 1_000_000 },
   projects: [],

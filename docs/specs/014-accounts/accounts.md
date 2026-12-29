@@ -21,6 +21,10 @@ At home there are no accounts, and nothing on this page counts there.
 - An account has a name of its own: 1 to 40 small letters, digits and dashes, and it begins with a letter or a digit
   (default).
   It is proposed from the name at GitHub, and nobody else here has it.
+- An account can get another name.
+  Reflex says the new one from then on, in every address, link and task.
+  The former one goes on opening the account for good, for a tool that is out there never learns a new one.
+  So nobody else gets that name, and the account itself can take it back.
 - No account is called `queue`, for that address is taken.
 - Two accounts can each have a project of the same name.
 
@@ -99,7 +103,7 @@ At home there are no accounts, and nothing on this page counts there.
 
 1. **Its projects**, each with when it told something last and how many messages came in this month.
    Beside it is all that is kept of it, as JSON.
-   Below them stands how much the account may use.
+   Below them stands how much the account may use, and what it was called before.
    An agent sets up a new one: the page has the words to hand it, with the address and without a key.
    It shows the steps from there to the first message, and which of them are this person's.
 2. **Its keys**, and making a new one.
@@ -123,6 +127,7 @@ At home there are no accounts, and nothing on this page counts there.
 - `PUT /mona` with that key opens the account `mona`, and answers with its two keys.
   The body names `people` by their number and name at GitHub, or nobody.
 - The same with `most` says how many projects it may have, and how many messages a month.
+- The same with `name` gives the account another name (default).
 - So a Reflex without an app at GitHub works as well: its keys come from there, and nobody signs in.
 
 ## What it may cost

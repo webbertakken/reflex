@@ -22,7 +22,7 @@ const exports = Strangers.count(Date.now, 3)
 
 /** Where messages went within this minute, and by which keys they came. */
 const places = Remembered.of<Taken>(Date.now)
-const keys = Remembered.of<string>(Date.now)
+const keys = Remembered.of<readonly string[]>(Date.now)
 
 export { Accounts } from './accounts.ts'
 export { Project } from './project.ts'

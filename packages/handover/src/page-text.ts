@@ -118,7 +118,7 @@ export const PageText = {
   },
 
   /** An account, for an agent that has the key of its makers. */
-  ofAccount: ({ says, below, projects, most, begins, ...page }: AccountPage): string =>
+  ofAccount: ({ says, below, projects, most, before, begins, ...page }: AccountPage): string =>
     [
       `# ${text(says)}`,
       '',
@@ -132,6 +132,7 @@ export const PageText = {
         : [
             '',
             text(most),
+            ...(before === null ? [] : [text(before)]),
             `All that is kept of a project is at /${page.account}/<name>/kept.json.`,
             '',
           ]),

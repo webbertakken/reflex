@@ -139,8 +139,12 @@ export const AccountDoor = {
         if ('refused' in outcome) return nothingChanged(outcome)
 
         const isNew = 'opened' in outcome
-        const what = isNew ? 'an account was opened' : 'what an account may use was set'
-        note({ level: 'info', what, account })
+        if ('renamed' in outcome) {
+          note({ level: 'info', what: 'an account got another name', account })
+        } else {
+          const what = isNew ? 'an account was opened' : 'what an account may use was set'
+          note({ level: 'info', what, account })
+        }
         return isNew
           ? say(201, JSON.stringify(keys), { 'content-type': 'application/json' })
           : say(204, '')
