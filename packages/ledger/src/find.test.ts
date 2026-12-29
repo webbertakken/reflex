@@ -42,7 +42,10 @@ const open = () => {
     const { problems, events } = kept.find(words, now, most)
     return {
       problems: problems.first.map(({ number }) => number),
-      events: events.first.map(({ event, count }) => [event.join(' '), count]),
+      events: events.first.map((one) => [
+        one.is === 'event' ? one.event.join(' ') : `${one.is} ${one.name}`,
+        one.count,
+      ]),
       all: [problems.all, events.all],
     }
   }
@@ -129,6 +132,27 @@ describe('what is found in a project', () => {
     expect(ledger.find(['crash'], later).events).toEqual([['build end badly', 1]])
     expect(ledger.find(['hurts', 'end'], later).events).toEqual([['build end badly', 1]])
     expect(ledger.find(['build'], later).all).toEqual([0, 2])
+  })
+
+  it('is a group or a timing by its own name, which its events do not have', () => {
+    const ledger = open()
+    const badly = ['build', 'end', 'badly']
+    ledger.tell(start, { events: [badly, ['build', 'end', 'well']] })
+    ledger.takeNames(
+      JSON.stringify({
+        names: [{ events: [badly], name: 'Crashes', means: 'A build broke.' }],
+        groups: [{ name: 'What hurts', means: 'What went wrong?', holds: ['Crashes'] }],
+        timings: [
+          { name: 'Wait', means: 'How long?', ranges: [{ events: [['build', 'end', 'well']] }] },
+        ],
+      }),
+    )
+
+    expect(ledger.find(['hurts'], later).events).toEqual([
+      ['group What hurts', 1],
+      ['build end badly', 1],
+    ])
+    expect(ledger.find(['wait'], later).events).toEqual([['timing Wait', 1]])
   })
 
   it('has no more of each than there is room for, and says how many there are', () => {

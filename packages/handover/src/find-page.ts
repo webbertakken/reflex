@@ -12,7 +12,7 @@ const MOST = 8
 /** What a project has by the words that are left once its own name is taken out, or null when it did not answer. */
 export type FoundIn = { readonly project: string; readonly found: FoundHere | null }
 
-/** An event that was found, by what its makers call it, and where its page is. */
+/** An event, a group or a timing that was found, by what its makers call it, and where its page is. */
 export type FoundEvent = {
   readonly project: string
   readonly at: string
@@ -79,9 +79,19 @@ const eventsIn = (told: readonly Told[]): readonly FoundEvent[] =>
     .flatMap(({ project, found }) => found.events.first.map((one) => ({ project, ...one })))
     .toSorted((one, other) => other.count - one.count)
     .slice(0, MOST)
-    .map(({ project, event, name, count }) => {
-      const words = event.join(' ')
+    .map(({ project, ...one }) => {
+      const { name, count } = one
       const many = `${Count.of(count, 'time')} in the last ${EventsFound.days} days`
+      if (one.is !== 'event') {
+        return {
+          project,
+          at: `${project}/happened/${encodeURIComponent(name)}`,
+          name,
+          says: say`A ${one.is}: ${many}.`,
+        }
+      }
+      const { event } = one
+      const words = event.join(' ')
       return {
         project,
         at: `${project}/happened/${addressOf(event)}`,

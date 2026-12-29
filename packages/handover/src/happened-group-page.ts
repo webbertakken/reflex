@@ -8,11 +8,14 @@ import {
   type NamedCount,
   type Release,
 } from './happenings.ts'
-import { say, type Wording } from './wording.ts'
+import { say, Wording } from './wording.ts'
 
 /** So many names of a group have a row of their own, and so many are named that did not come. */
 const MOST = 40
 const MOST_SILENT = 12
+
+/** A group with no more names than this stands as its makers wrote it, for that can be seen at once. */
+const AS_WRITTEN = 12
 
 /** One of the steps of a group, and how many came so far. */
 export type StepTold = NamedCount & {
@@ -36,7 +39,7 @@ const stepsIn = (steps: readonly NamedCount[]): readonly StepTold[] =>
 /** What happened in one group: docs/specs/004-interface-design/pages.md, "The page of a group". */
 export type HappenedGroupPage = HappenedHead & {
   readonly group: HappenedGroup
-  /** Those of its names with a row, what changed first and then what came most. */
+  /** Those of its names with a row: a few as their makers wrote them, and of many what changed and then what came most. */
   readonly holds: HappenedGroup['holds']
   /** Its names as steps, each of which follows on the one before it, or null of any other group. */
   readonly steps: readonly StepTold[] | null
@@ -75,14 +78,18 @@ export const HappenedGroupPage = {
     const group = its.groups.find((one) => one.name === name)
     if (group === undefined) return null
 
-    const holds = group.holds.toSorted(
-      (one, other) =>
-        Number(other.verdict !== null) - Number(one.verdict !== null) ||
-        Happenings.byCount(one, other),
-    )
+    const isAsWritten = group.means !== null && group.holds.length <= AS_WRITTEN
+    const holds = isAsWritten
+      ? group.holds
+      : group.holds.toSorted(
+          (one, other) =>
+            Number(other.verdict !== null) - Number(one.verdict !== null) ||
+            Happenings.byCount(one, other),
+        )
     const rest = holds.slice(MOST)
     const left = rest.reduce((sum, one) => sum + one.now, 0)
-    const said = [group.means, group.counts && group.counts.map(({ text }) => text).join('')]
+    const counts = group.counts && Wording.text(Happenings.sayCounts(group.counts, AS_WRITTEN))
+    const said = [group.means, counts]
     const about = said.filter((part) => part !== null).join(' ')
     return {
       project,

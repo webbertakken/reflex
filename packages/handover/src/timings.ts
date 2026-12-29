@@ -1,6 +1,7 @@
 import { Change, Ranges, type AtMost, type Course, type InRange } from '@reflex/counting'
 import type { TimingOfEvents } from '@reflex/messages'
 import { Count } from './count.ts'
+import { capital } from './handover.ts'
 import type { DaysOfPage, Verdict } from './happenings.ts'
 
 /** What is told of something that takes its time: how long three of four took at most. */
@@ -29,7 +30,7 @@ export type TimingTold = InTime & {
   readonly days: readonly (number | null)[]
 }
 
-/** Each of the ranges by its bound, as in `up to 500 ms`, and how often it fell into that. */
+/** Each of the ranges by its bounds, as in `500 ms to 1 s`, and how often it fell into that. */
 export type RangeTold = { readonly name: string; readonly now: number }
 
 /** An estimate is told with two figures, for more would be made up. */
@@ -53,6 +54,24 @@ const ratingOf = (one: AtMost | null, { good, poor }: TimingOfEvents): Rating | 
   if (one === null || (good === undefined && poor === undefined)) return null
   if (poor !== undefined && (one.value > poor || (one.isOver && one.value >= poor))) return 'poor'
   return good !== undefined && one.value <= good && !one.isOver ? 'good' : 'could be better'
+}
+
+/** As in `up to 50 ms`, `50 to 100 ms` and `over 100 ms`. */
+const rangeOf = (from: number, upTo: number | null, unit: TimingOfEvents['unit']): string => {
+  const least = told(from, unit)
+  if (upTo === null) return `over ${least}`
+  const most = told(upTo, unit)
+  if (from === 0) return `up to ${most}`
+  const [, its] = most.split(' ')
+  return `${its === undefined ? least : least.replace(` ${its}`, '')} to ${most}`
+}
+
+const boundsOf = ({ good, poor, unit }: TimingOfEvents): string | null => {
+  const said = [
+    ...(good === undefined ? [] : [`up to ${told(good, unit)} is good`]),
+    ...(poor === undefined ? [] : [`over ${told(poor, unit)} is poor`]),
+  ]
+  return said.length === 0 ? null : capital(said.join(', and '))
 }
 
 /** How the page of these days counts, and what each of them brought. */
@@ -116,9 +135,12 @@ export const Timings = {
       half: saidOf(Ranges.atMost(now, 0.5), unit),
       nearlyAll: saidOf(Ranges.atMost(now, 0.95), unit),
       ranges: now.map(({ from, upTo, count }): RangeTold => ({
-        name: upTo === null ? `over ${told(from, unit)}` : `up to ${told(upTo, unit)}`,
+        name: rangeOf(from, upTo, unit),
         now: count,
       })),
+
+      /** As in `Up to 1 s is good, and over 4 s is poor`, or null when its makers say neither. */
+      bounds: boundsOf(timing),
     }
   },
 } as const

@@ -1,11 +1,22 @@
 import {
+  HappenedEventPage,
   HappenedGroupPage,
   HappenedPage,
   HappenedTimingPage,
   PageText,
   type DaysOfPage,
 } from '@reflex/handover'
-import { course, event, now, sent, slower, taken, thereWith, timing } from '@reflex/handover/ferry'
+import {
+  course,
+  event,
+  now,
+  sent,
+  slower,
+  taken,
+  thereWith,
+  timing,
+  today as day,
+} from '@reflex/handover/ferry'
 import type { HappenedThere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
@@ -57,7 +68,7 @@ describe('the page of how long something takes', () => {
   it('has a bar for each range, and none for one into which nothing fell', () => {
     const { html } = timingHtml()
 
-    expect(html.match(/<li>\s*<div>\s*<span>(up to|over) /g)).toHaveLength(4)
+    expect(html.match(/<li>\s*<div>\s*<span>(up to |over |[\d.]+ (ms )?to )/g)).toHaveLength(4)
     expect(html.match(/<rect width="\d+%"/g)).toHaveLength(3)
   })
 
@@ -89,8 +100,26 @@ describe('how long it takes, on the page of what happens', () => {
     const few = taken('Opening a file', [course(0, 1), NONE, NONE, NONE])
 
     expect(newsOf(thereOf(steady)).html).toMatch(/<span class="good">good<\/span>\s*<\/span/)
-    expect(newsOf(thereOf(few)).html).toContain('>too few</b')
+    expect(readOf(newsOf(thereOf(few)).html)).toMatch(/Too few to tell: Opening a file ?\./)
+    expect(newsOf(thereOf(few)).html).not.toContain('Three of four')
     expect(newsOf(thereOf(few)).html).not.toContain('gaps"')
+  })
+
+  it('has a row without a line on its first day', () => {
+    const today = taken('Opening a file', [course(0, 40), NONE, NONE, NONE])
+    const { html } = newsOf({ ...thereOf(today), since: day })
+
+    expect(html).toContain('<b class="no">380 ms</b')
+    expect(html).not.toContain('gaps"')
+  })
+
+  it('is one press away from the page of one of its ranges', () => {
+    const words = ['Opening a file', 'took', 'range 1']
+    const page = HappenedEventPage.of('mona/ferry', thereOf(slower), words, 7, now)
+
+    expect(page && readOf(PageHtml.ofHappenedEvent(page, setting))).toContain(
+      'It is a range of Opening a file',
+    )
   })
 
   it('names those that have no row', () => {

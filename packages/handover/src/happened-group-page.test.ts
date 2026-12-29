@@ -23,7 +23,7 @@ const saysOf = (daily: HappenedThere['daily'], there: Partial<HappenedThere> = {
 
 // docs/specs/004-interface-design/pages.md, "The page of a group"
 describe('the page of a group', () => {
-  it('tells an agent what is in it, what changed first and then what came most', () => {
+  it('tells an agent what is in it, as its makers wrote it', () => {
     const page = pageOf('Sending')
 
     expect(page && PageText.ofHappenedGroup(page)).toBe(
@@ -41,11 +41,11 @@ This group alone. Days are in UTC. Today is counted until 14:00, and so is the d
 
 ## What is in it
 
-- the receiver was asleep: 159, was 26, 6.1 times as often, worse
-  - event: send/fail/asleep
 - Files sent: 793, was 793, as often as before
   - event: send/start
 - Sends that failed: 224, was 91, 2.5 times as often
+- the receiver was asleep: 159, was 26, 6.1 times as often, worse
+  - event: send/fail/asleep
 `,
     )
   })
@@ -56,6 +56,49 @@ This group alone. Days are in UTC. Today is counted until 14:00, and so is the d
     expect(saysOf([more('a'), more('b')])).toBe('page: both changed.')
     expect(saysOf(['a', 'b', 'c'].map(more))).toBe('page: all three changed.')
     expect(saysOf(steady(3), { since: today })).toBe('page: 2,079 times today.')
+  })
+
+  it('has what changed first and then what came most where there are too many to see at once', () => {
+    const types = Array.from({ length: 13 }, (_, nth) => `${nth}`)
+    const many = {
+      names: [
+        {
+          events: [['page', 'open'] as const],
+          name: 'To [type]',
+          means: 'A page.',
+          more: 'bad' as const,
+        },
+      ],
+      groups: [{ name: 'Pages', means: 'Which?', holds: ['To [type]'] }],
+    }
+    const rising = [...steady(12, (nth) => String(types[11 - nth])), more('12')]
+    const first = (daily: HappenedThere['daily']) =>
+      pageOf('Pages', { daily, names: many })
+        ?.holds.slice(0, 3)
+        .map(({ name }) => name)
+
+    expect(first(rising)).toEqual(['To 12', 'To 11', 'To 10'])
+    expect(first(steady(3, (nth) => String(types[2 - nth])).toReversed())).toEqual([
+      'To 0',
+      'To 1',
+      'To 2',
+    ])
+  })
+
+  it('names all that its number counts', () => {
+    const types = ['a', 'b', 'c', 'd']
+    const names = types.map((type) => ({
+      events: [['page', 'open', type] as const],
+      name: `To ${type}`,
+      means: 'A page.',
+    }))
+    const total = names.map(({ name }) => name)
+    const page = pageOf('Pages', {
+      daily: types.map((type) => event(['page', 'open', type], course(3))),
+      names: { names, groups: [{ name: 'Pages', means: 'Which?', holds: total, total }] },
+    })
+
+    expect(page && Wording.text(page.below)).toBe('Which? It counts To a, To b, To c, To d only.')
   })
 
   it('has a row for forty, and counts what the others came to', () => {

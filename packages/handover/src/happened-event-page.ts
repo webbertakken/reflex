@@ -3,6 +3,7 @@ import type { HappenedThere } from '@reflex/ledger'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import {
+  addressOf,
   Happenings,
   type Changed,
   type DaysOfPage,
@@ -21,6 +22,8 @@ export type HappenedEventPage = HappenedHead & {
   readonly at: string
   readonly words: readonly string[]
   readonly name: string
+  /** The timing of which it is one range, or null. */
+  readonly timing: string | null
   /** What came of it, or null when it stayed within its usual swing. */
   readonly changed: Changed | null
   readonly days: readonly number[]
@@ -45,7 +48,7 @@ const besideIn = ({ name, holds }: HappenedGroup): HappenedEventPage['beside'][n
   const others = holds.length - MOST_BESIDE
   return {
     group: name,
-    holds: holds.slice(0, MOST_BESIDE),
+    holds: holds.toSorted(Happenings.byCount).slice(0, MOST_BESIDE),
     more: others > 0 ? say`${Count.of(others, 'other')} came as well.` : null,
   }
 }
@@ -100,6 +103,10 @@ export const HappenedEventPage = {
       at,
       words,
       name: is.name,
+      timing:
+        there.names.timings?.find(({ ranges }) =>
+          ranges.some(({ events }) => events.some((other) => addressOf(other) === at)),
+        )?.name ?? null,
       says:
         changed?.says ??
         (its.isEarly

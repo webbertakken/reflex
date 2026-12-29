@@ -6,14 +6,17 @@ import { hasAll } from './words.ts'
 /** So many days back an event is found, of which today is the last. */
 const DAYS = 30
 
-/** An event that was found, by what its makers call it, and how often it happened in those days. */
-export type EventFound = {
-  readonly event: ProjectEvent
-  readonly name: string
-  readonly count: number
-}
+/** What was found, by what its makers call it, and how often it happened in those days. */
+export type EventFound = { readonly name: string; readonly count: number } & (
+  | { readonly is: 'event'; readonly event: ProjectEvent }
+  /** Several events that have one page together. */
+  | { readonly is: 'group' | 'timing' }
+)
 
-/** Finds events by their words, by what their makers call them, and by the groups that they are in. */
+/**
+ * Finds events by their words, by what their makers call them, and by the groups that they are in,
+ * and groups and timings by their name.
+ */
 export const EventsFound = {
   days: DAYS,
 
@@ -41,24 +44,36 @@ export const EventsFound = {
         counts.get(JSON.stringify([category, action, type])) ?? 0
 
       const all = ProjectEvent.all(list).filter((event) => countOf(event) > 0)
-      const called = Called.by(names())
+      const its = names()
+      const called = Called.by(its)
+      const groups = called.groups(all)
+      const often = (events: readonly ProjectEvent[]): number =>
+        events.reduce((sum, event) => sum + countOf(event), 0)
+      const together = [
+        // What nobody grouped stands under the first words of its events, and those are found by themselves.
+        ...groups
+          .filter(({ means }) => means !== null)
+          .map(({ name, total }) => ({ is: 'group' as const, name, count: often(total) })),
+        ...(its.timings ?? []).map(({ name, ranges }) => ({
+          is: 'timing' as const,
+          name,
+          count: often(ranges.flatMap(({ events }) => events)),
+        })),
+      ].filter(({ name }) => hasAll(name, words))
       const inGroups = Map.groupBy(
-        called
-          .groups(all)
-          .flatMap(({ name, holds }) =>
-            holds.flatMap(({ events }) => events.map((event) => ({ event, group: name }))),
-          ),
+        groups.flatMap(({ name, holds }) =>
+          holds.flatMap(({ events }) => events.map((event) => ({ event, group: name }))),
+        ),
         ({ event }) => event,
       )
-      const found = Array.from(inGroups, ([event, its]) => ({
+      const events = Array.from(inGroups, ([event, within]) => ({
         event,
         name: called.event(event).name,
-        count: countOf(event),
-        groups: its.map(({ group }) => group),
+        within: within.map(({ group }) => group),
       }))
-        .filter(({ event, name, groups }) => hasAll([...event, name, ...groups].join(' '), words))
-        .map(({ event, name, count }) => ({ event, name, count }))
-        .toSorted((one, other) => other.count - one.count)
+        .filter(({ event, name, within }) => hasAll([...event, name, ...within].join(' '), words))
+        .map(({ event, name }) => ({ is: 'event' as const, event, name, count: countOf(event) }))
+      const found = [...together, ...events].toSorted((one, other) => other.count - one.count)
       return { all: found.length, first: found.slice(0, most) }
     },
 } as const

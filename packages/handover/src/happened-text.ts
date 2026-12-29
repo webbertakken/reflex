@@ -4,13 +4,14 @@ import type { HappenedEverywherePage } from './happened-everywhere-page.ts'
 import type { HappenedGroupPage } from './happened-group-page.ts'
 import type { HappenedPage } from './happened-page.ts'
 import type { HappenedTimingPage } from './happened-timing-page.ts'
-import type {
-  Changed,
-  ErrorsBeside,
-  HappenedGroup,
-  HappenedHead,
-  HeldAgainst,
-  NamedCount,
+import {
+  Happenings,
+  type Changed,
+  type ErrorsBeside,
+  type HappenedGroup,
+  type HappenedHead,
+  type HeldAgainst,
+  type NamedCount,
 } from './happenings.ts'
 import type { ShortNews } from './short-news.ts'
 import { line, section } from './text-parts.ts'
@@ -18,6 +19,9 @@ import type { TimingTold } from './timings.ts'
 import { Wording } from './wording.ts'
 
 const { text } = Wording
+
+/** So many names that a number counts are read in one line. */
+const MOST_COUNTED = 3
 
 type Counted = HeldAgainst & { readonly name: string }
 
@@ -38,6 +42,12 @@ const andMore = (more: Wording | null): string[] => (more === null ? [] : [`- ${
 const countOf = ({ name, says }: Counted): string => `- ${name}: ${says}`
 
 /** A line for each group, and one for all of which nothing came. */
+const groupOf = (group: HappenedGroup): string =>
+  [
+    `${countOf(group)}.`,
+    ...(group.counts === null ? [] : [text(Happenings.sayCounts(group.counts, MOST_COUNTED))]),
+  ].join(' ')
+
 const withQuiet = (
   groups: readonly HappenedGroup[],
   rowOf: (group: HappenedGroup) => string,
@@ -104,17 +114,20 @@ export const HappenedText = {
             ...fresh.events.flatMap(namedOf),
             ...andMore(fresh.more),
           ])),
-      ...section(
-        'What happens here',
-        withQuiet(groups, (group) =>
-          [`${countOf(group)}.`, ...(group.counts === null ? [] : [text(group.counts)])].join(' '),
-        ),
-      ),
+      ...section('What happens here', withQuiet(groups, groupOf)),
       ...(timings === null
         ? []
         : section('How long three of four took at most', [
             ...timings.first.map(timedOf),
-            ...(timings.others.length === 0 ? [] : [`- others: ${timings.others.join(', ')}`]),
+            ...(
+              [
+                ['others', timings.others],
+                ['too few to tell', timings.few],
+                ['not in these days', timings.silent],
+              ] as const
+            ).flatMap(([what, names]) =>
+              names.length === 0 ? [] : [`- ${what}: ${names.join(', ')}`],
+            ),
           ])),
       ...besideOf(beside),
       ...section('What happens most', most.map(countOf)),
@@ -175,7 +188,7 @@ export const HappenedText = {
         ]),
 
   ofEvent: (page: HappenedEventPage): string => {
-    const { project, at, changed, swing, ask, beside, who } = page
+    const { project, at, timing, changed, swing, ask, beside, who } = page
     return [
       ...headOf(page, 'In each time'),
       ...section('What is known', [
@@ -188,6 +201,7 @@ export const HappenedText = {
                 ({ number, says }) => `- began that day: ${project}/${number}, ${text(says)}`,
               ),
             ]),
+        ...(timing === null ? [] : [`- a range of: ${timing}`]),
         ...(swing === null ? [] : [`- ${text(swing)}`]),
         ...(ask === null ? [] : [`- why: ${project}/${ask}`]),
       ]),
