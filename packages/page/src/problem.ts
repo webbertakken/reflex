@@ -152,7 +152,7 @@ const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[
             short: 'Lines',
             name: 'What was written',
             within: html`<ul>
-              ${written.map(({ says, to }) => html`<li><a href="${to}">${says}</a></li>`)}
+              ${written.map(({ says, to }) => html`<li><a class="more-of" href="${to}">${says}</a></li>`)}
             </ul>`,
           } as const,
         ]),
