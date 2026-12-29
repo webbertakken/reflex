@@ -73,6 +73,7 @@ They belong here because they [end in a problem](../../adr/0015-a-measurement-en
   So history can be brought in at any time, and an agent can measure a commit in between.
 - Rounds of one commit stand in the order in which they were measured.
 - `pushed` is false when a commit is not on the main branch, or when files were changed after it.
+  A round that names its commit itself says so itself, for the files may have been changed since (default).
   Such a round has its place on the page of a measurement, as a hollow dot, and counts for nothing.
 - The titles of the commits are not sent. An agent has the repository, and gets the two ends of the range.
 

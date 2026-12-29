@@ -76,9 +76,12 @@ export const roundsHere = async (
   }
 
   const [told = {}] = all
-  const commit = isWord(told['commit']) ? told['commit'] : await git('rev-parse', 'HEAD')
+  const named = isWord(told['commit']) ? told['commit'] : null
+  const commit = named ?? (await git('rev-parse', 'HEAD'))
   const known = commit === null ? {} : { commit, ...(await knownOf(commit)) }
-  const isChanged = (await git('status', '--porcelain', '--untracked-files=no')) !== ''
+  // A commit that the file names may have been measured long ago: what changed here since says nothing of it.
+  const isChanged =
+    named === null && (await git('status', '--porcelain', '--untracked-files=no')) !== ''
   const round: Told = {
     ...known,
     ...(isChanged && { pushed: false }),

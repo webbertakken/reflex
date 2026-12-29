@@ -88,6 +88,17 @@ describe('a round that is measured here', () => {
     expect(round).toMatchObject(told)
   })
 
+  it('counts whatever changed here since, when its file says which commit was measured', async () => {
+    const { round, beware } = await here(
+      { 'status --porcelain --untracked-files=no': ' M a.ts' },
+      {},
+      { commit: HEAD, measurements: [] },
+    )
+
+    expect(round).toMatchObject({ commit: HEAD, pushed: true })
+    expect(beware).toEqual([])
+  })
+
   it('is no round without git, which Reflex then says', async () => {
     const found = await roundsHere({ measurements: [] }, { git: async () => null, env: {}, now: 0 })
 
