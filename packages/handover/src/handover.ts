@@ -35,8 +35,8 @@ export type Meanwhile = {
   readonly lastMessage: number | null
   /** How many things stand under Decide and Check. */
   readonly needYou: number
-  /** How many stand under Look. */
-  readonly goOn: number
+  /** How the projects are. */
+  readonly health: Wording
   readonly came: number
   readonly proven: number
   readonly failed: number
@@ -126,16 +126,12 @@ const lastCame = (lastMessage: number | null, clock: Clock): Wording =>
 const moreOf = (part: PartName, count: number): string =>
   `${Count.inDigits(count)} more ${count === 1 ? MORE[part].one : MORE[part].many}`
 
-const headline = ({ needYou, goOn }: Meanwhile, silence: number): Wording => {
+const headline = ({ needYou, health }: Meanwhile, silence: number): Wording => {
   const quiet = silence >= SILENCE ? Clock.whole(silence) : null
-  const silent = quiet && say`no message came for ${Count.ofInWords(quiet.count, quiet.unit)}`
-  if (needYou === 0) {
-    return silent ? say`Nothing needs you, but ${silent}.` : say`Nothing needs you.`
-  }
-
-  const need = needsOf(needYou)
-  if (silent) return say`${need}, and ${silent}.`
-  return goOn > 0 ? say`${need}. The rest went on without you.` : say`${need}.`
+  const stands = quiet
+    ? say`No message came for ${Count.ofInWords(quiet.count, quiet.unit)}.`
+    : health
+  return say`${stands} ${needYou === 0 ? say`Nothing needs you` : needsOf(needYou)}.`
 }
 
 const fromVersions = (versions: readonly string[], errors: number): Wording => {

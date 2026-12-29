@@ -3,29 +3,9 @@ import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
-/** What a project measured since somebody looked. */
-type Came = {
-  readonly project: string
-  readonly measured: MeasuredCounts & { readonly came: number }
-}
-
-/** So many projects are named, and more of them are counted. */
-const MOST_NAMED = 2
-
 const worse = (text: string): Part => ({ is: 'verdict', text, verdict: 'worse' })
 
 const isOrAre = (count: number): string => (count === 1 ? 'is' : 'are')
-
-const named = (project: string): Part => ({ is: 'measured', text: project })
-
-const from = ([first, ...others]: readonly Came[]): Wording => {
-  const [second] = others
-  if (first === undefined || others.length >= MOST_NAMED) {
-    return say`${Count.of(others.length + 1, 'project')}`
-  }
-  const its = named(first.project)
-  return second === undefined ? say`${its}` : say`${its} and ${named(second.project)}`
-}
 
 /** What is measured, in a sentence: docs/specs/015-measurements/measurements.md, "What leads there". */
 export const MeasuredShort = {
@@ -49,20 +29,5 @@ export const MeasuredShort = {
     return over === 0
       ? `${Count.inDigits(budgets)} within`
       : `${Count.inDigits(over)} of ${Count.inDigits(budgets)} over`
-  },
-
-  /** What came of all projects since somebody looked, or null when nothing did. */
-  came: (all: readonly Came[]): Wording | null => {
-    const those = all.filter(({ measured }) => measured.came > 0)
-    if (those.length === 0) return null
-
-    const sum = (count: (measured: Came['measured']) => number): number =>
-      those.reduce((total, { measured }) => total + count(measured), 0)
-    const [came, over] = [sum((one) => one.came), sum((one) => one.over)]
-    const stands =
-      sum(({ budgets }) => budgets) === 0
-        ? say``
-        : say`, and ${over === 0 ? 'none' : Count.inWords(over)} ${isOrAre(Math.max(1, over))} over budget`
-    return say`${Count.of(came, 'measurement')} came from ${from(those)}${stands}.`
   },
 } as const

@@ -18,16 +18,9 @@ const tram = measuring([{ values: [...nights(9, 40), 73, 75, 71] }])
 const setting = { files, zone: 'UTC', asked: {} }
 const { measured } = tram.news(since, now, 4)
 
-const firstPage = (used?: null) =>
+const firstPage = () =>
   PageHtml.of(
-    FirstPage.of(
-      [
-        answer('mona/tram', {}, { measured, ...(used === null && { used }) }),
-        answer('mona/ferry', {}, used === null ? { used } : {}),
-      ],
-      since,
-      clock,
-    ),
+    FirstPage.of([answer('mona/tram', {}, { measured }), answer('mona/ferry', {})], since, clock),
     setting,
   )
 
@@ -36,7 +29,7 @@ const WAY = 'href="/mona/tram/measured"'
 // docs/specs/015-measurements/measurements.md, "What leads there"
 describe('the way to what is measured', () => {
   it('is on the first page, in its sentence and beside who uses it', () => {
-    for (const html of [firstPage(), firstPage(null)]) {
+    for (const html of [firstPage()]) {
       expect(html).toContain('<th scope="col">Measured</th>')
       expect(html).toContain(`<a ${WAY}>1 of 1 over</a>`)
       expect(html.split(WAY)).toHaveLength(3)

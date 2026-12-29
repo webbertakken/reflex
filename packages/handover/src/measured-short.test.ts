@@ -17,13 +17,6 @@ const tram = measuring([
 
 const counts: MeasuredCounts = { all: 38, budgets: 38, over: 5, worse: 0, isWorseWithin: true }
 
-const cameOf = (...all: readonly (readonly [string, number, Partial<MeasuredCounts>?])[]) => {
-  const said = MeasuredShort.came(
-    all.map(([project, came, more = {}]) => ({ project, measured: { ...counts, ...more, came } })),
-  )
-  return said && Wording.text(said)
-}
-
 // docs/specs/015-measurements/measurements.md, "What leads there"
 describe('what is measured, in a sentence', () => {
   it.each<[string, Partial<MeasuredCounts>]>([
@@ -32,36 +25,6 @@ describe('what is measured, in a sentence', () => {
     ['38 without a budget', { over: 0, budgets: 0 }],
   ])('is as short as %j for a table', (says, more) => {
     expect(MeasuredShort.count({ ...counts, ...more })).toBe(says)
-  })
-
-  it.each<[string | null, readonly (readonly [string, number, Partial<MeasuredCounts>?])[]]>([
-    [null, [['tram', 0]]],
-    [
-      '38 measurements came from tram, and five are over budget.',
-      [
-        ['tram', 38],
-        ['ferry', 0],
-      ],
-    ],
-    ['1 measurement came from tram, and one is over budget.', [['tram', 1, { over: 1 }]]],
-    [
-      '40 measurements came from tram and ferry, and none is over budget.',
-      [
-        ['tram', 38, { over: 0 }],
-        ['ferry', 2, { over: 0 }],
-      ],
-    ],
-    [
-      '3 measurements came from 3 projects, and 15 are over budget.',
-      [
-        ['tram', 1],
-        ['ferry', 1],
-        ['harbour', 1],
-      ],
-    ],
-    ['6 measurements came from tram.', [['tram', 6, { budgets: 0, over: 0 }]]],
-  ])('tells who was away: %j', (says, all) => {
-    expect(cameOf(...all)).toBe(says)
   })
 })
 
@@ -79,9 +42,6 @@ describe('what leads to what is measured', () => {
       '| tram | 612 visits | not asked there | not asked there | 1 of 2 over |',
     )
     expect(text).toContain('| ferry | 612 visits | not asked there | not asked there | nothing |')
-
-    const early = FirstPage.of([answer('tram', {}, { measured, used: null })], since, clock)
-    expect(PageText.of(early)).toContain('| tram | 2 seconds ago | 1 of 2 over |')
   })
 
   it('counts there only what was measured since somebody looked', () => {

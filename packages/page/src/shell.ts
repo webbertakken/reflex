@@ -6,6 +6,7 @@ import { howOf } from './sentence.ts'
 import {
   styleOfAccount,
   styleOfField,
+  styleOfFirst,
   styleOfHappened,
   styleOfLines,
   styleOfMeasured,
@@ -59,6 +60,7 @@ const PULSE = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
 </svg>`
 
 const STYLES = {
+  first: styleOfFirst,
   problem: styleOfProblem,
   account: styleOfAccount,
   happened: styleOfHappened,

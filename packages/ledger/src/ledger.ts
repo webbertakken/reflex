@@ -138,7 +138,7 @@ const keptOf = (
   const measuredTasks = MeasuredTasks.in(sql, rounds.judgeOne)
   const [logs, news] = [
     Logs.in(sql, linesFor, KnownProblems.in(sql, vocabulary, repairs.find)),
-    News.in(sql, vocabulary, users, messages, measuredTasks),
+    News.in(sql, vocabulary, users, messages, measuredTasks, namesOfEvents),
   ]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
   const measuredCounts = MeasuredCounts.in(sql)

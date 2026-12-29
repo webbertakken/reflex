@@ -1,13 +1,10 @@
-import { Day } from '@reflex/counting'
 import type { News } from '@reflex/ledger'
 import { Begins } from './begins.ts'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
-import { MeasuredShort } from './measured-short.ts'
+import { Lane } from './lane.ts'
 import { MessagesOfMonth } from './messages-of-month.ts'
 import { Parts, type Part, type Told } from './parts.ts'
-import { Times } from './times.ts'
-import { Usage } from './usage.ts'
 import { say, type Wording } from './wording.ts'
 
 /** How many things each part shows: docs/specs/004-interface-design/pages.md. */
@@ -32,15 +29,10 @@ export type FirstPage = {
   readonly silent: readonly Wording[]
   /** One for each project that told nearly all messages that it may in this month. */
   readonly nearing: readonly Wording[]
+  /** How each project is, what needs a look first. */
+  readonly lanes: readonly Lane[]
   /** Only those that have something in them. */
   readonly parts: readonly Part[]
-  /** The last whole month, such as November. */
-  readonly month: string
-  /** The same as its facts are addressed by, such as 2026-11. */
-  readonly monthAt: string
-  readonly usage: readonly Usage[]
-  /** What stands in the place of who used them while no project has a whole month behind it, or null. */
-  readonly early: Wording | null
   /** What somebody at home hands to an agent for their first project, or null once there is one. */
   readonly begins: string | null
 }
@@ -66,10 +58,10 @@ export const FirstPage = {
     const total = (count: (news: News) => number) =>
       told.reduce((sum, { news }) => sum + count(news), 0)
 
-    const { parts, needYou, goOn } = Parts.of(told, { most: MOST, isAlone: false }, clock)
+    const { parts, needYou } = Parts.of(told, { most: MOST, isAlone: false }, clock)
     const messages = told.flatMap(({ news: { lastMessage } }) => lastMessage ?? [])
 
-    const lastMonth = Day.month(Day.of(new Date(clock.now))) - 1
+    const lanes = answers.map(({ project, news }) => Lane.of(project, news, clock))
     const begins = home !== null && answers.length === 0 ? Begins.project(home, null) : null
     const opening = Handover.opening(
       {
@@ -77,22 +69,17 @@ export const FirstPage = {
         isSilent: told.length === 0 && answers.length > 0,
         lastMessage: messages.length === 0 ? null : Math.max(...messages),
         needYou,
-        goOn,
+        health: Lane.together(lanes),
         came: total(({ came }) => came),
         proven: total(({ proven }) => proven),
         failed: total(({ failed }) => failed),
       },
       clock,
     )
-    const measured = MeasuredShort.came(
-      told.flatMap(({ project, news }) =>
-        news.measured === null ? [] : [{ project, measured: news.measured }],
-      ),
-    )
     const { headline, below } = begins === null ? opening : BEFORE_THE_FIRST
     return {
       headline,
-      below: measured === null ? below : say`${below} ${measured}`,
+      below,
       since: Handover.since(since, clock),
       away: since,
       now: clock.now,
@@ -104,14 +91,8 @@ export const FirstPage = {
           MessagesOfMonth.nearing(project, news.messages, most, clock),
         )
         .filter((one) => one !== null),
+      lanes: Lane.inOrder(lanes),
       parts,
-      month: Times.name({ month: lastMonth }, clock.now),
-      monthAt: Day.monthToText(lastMonth),
-      usage: told.map(({ project, news }) => Usage.of(project, news, clock)),
-      early:
-        told.length > 0 && told.every(({ news }) => news.used === null)
-          ? say`Who used them is told once a whole month is over.`
-          : null,
       begins,
     }
   },

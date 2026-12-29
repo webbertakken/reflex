@@ -5,6 +5,7 @@ import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
 import { HappenedText } from './happened-text.ts'
 import { InHand } from './in-hand.ts'
+import type { Lane, VitalTold } from './lane.ts'
 import type { MeasuredPage } from './measured-page.ts'
 import { MeasuredText } from './measured-text.ts'
 import type { MeasurementPage } from './measurement-page.ts'
@@ -14,7 +15,6 @@ import type { Head, ProjectPage } from './project-page.ts'
 import type { QueuePage } from './queue-page.ts'
 import { choicesIn, line, measuredIn, quote, section, storyIn } from './text-parts.ts'
 import type { Thing } from './thing.ts'
-import type { Usage } from './usage.ts'
 import { Wording } from './wording.ts'
 
 const { text } = Wording
@@ -56,43 +56,23 @@ const partIn = ({ name, things, more }: Part): string[] => [
 /** A time has its name behind it as an address has it, for whoever asks after a fact of it. */
 const headIn = ({ name, at }: Head): string => (at === undefined ? name : `${name}, ${at}`)
 
-/** Each project as a row, with what it measured where any of them does. */
-const rowsOf = (
-  heads: readonly string[],
-  usage: readonly Usage[],
-  cellsOf: (one: Usage) => readonly string[],
-): readonly string[] => {
-  const isMeasured = usage.some(({ measured }) => measured !== null)
-  const rowOf = (cells: readonly string[], last: string): string =>
-    `| ${[...cells, ...(isMeasured ? [last] : [])].join(' | ')} |`
-  return [
-    rowOf(heads, 'Measured'),
-    rowOf(
-      heads.map(() => '---'),
-      '---',
-    ),
-    ...usage.map((one) => rowOf(cellsOf(one), one.measured ?? 'nothing')),
-  ]
-}
+/** How each project is, with how much of it there is. */
+const lanesIn = (lanes: readonly Lane[]): readonly string[] =>
+  lanes.length === 0
+    ? []
+    : [
+        '## Projects',
+        '',
+        ...lanes.flatMap(({ project, word, says, vital, beat }) => [
+          `- ${project}, ${word.toLowerCase()}: ${text(says)}`,
+          ...line('counted', vital === null ? undefined : vitalIn(vital)),
+          ...line('by the hour', words(beat?.says)),
+        ]),
+        '',
+      ]
 
-/** Who used each project, or when it last told anything while nobody knows that. */
-const usageIn = ({ month, usage, early }: FirstPage): readonly string[] => {
-  if (usage.length === 0) return []
-  if (early !== null) {
-    const rows = rowsOf(['Project', 'Last message'], usage, ({ project, last }) => [
-      project,
-      last ?? 'none yet',
-    ])
-    return ['## Who uses it', '', text(early), '', ...rows]
-  }
-
-  const rows = rowsOf(
-    ['Project', 'Used by', 'Came back', 'Three months in a row'],
-    usage,
-    ({ project, by, cameBack, threeMonths }) => [project, ...[by, cameBack, threeMonths].map(text)],
-  )
-  return [`## Who used it in ${month}`, '', ...rows]
-}
+const vitalIn = ({ count, of, before }: VitalTold): string =>
+  [`${count} ${of}`, ...(before === null ? [] : [before])].join(', ')
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
@@ -111,9 +91,8 @@ export const PageText = {
       text(since),
       ...[...silent, ...nearing].map(text),
       '',
+      ...lanesIn(page.lanes),
       ...parts.flatMap(partIn),
-      ...usageIn(page),
-      '',
     ].join('\n')
   },
 

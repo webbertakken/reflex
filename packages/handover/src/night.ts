@@ -7,6 +7,7 @@ import type {
   ProblemInNews,
   ProblemState,
   ProjectWhole,
+  Pulse,
   WhyInNews,
 } from '@reflex/ledger'
 import { Task, type Act, type Question } from '@reflex/tasks'
@@ -30,6 +31,17 @@ export const NONE = { all: 0, first: [] }
 
 const NO_WHYS = { asking: NONE, answered: NONE, 'in hand': NONE, waiting: NONE }
 
+/** The 24 hours before, in which something ran in each but where it is said otherwise. */
+export const pulseOf = (
+  vital: Partial<Pulse['vital']> = {},
+  { ran, errors = {} }: { readonly ran?: number; readonly errors?: Record<number, number> } = {},
+): Pulse => ({
+  vital: { counts: 'visits', each: [612, 40], byNow: null, ...vital },
+  from: at('2026-12-25T09:00:00Z'),
+  ran: Array.from({ length: 24 }, () => ran ?? 25),
+  errors: Array.from({ length: 24 }, (_, hour) => errors[hour] ?? 0),
+})
+
 export const quiet: News = {
   users: 'visits',
   lastMessage: now - 2000,
@@ -49,7 +61,7 @@ export const quiet: News = {
   },
   whys: NO_WHYS,
   trusts: [],
-  used: { by: 612, fresh: null, cameBack: null, threeMonths: null },
+  pulse: pulseOf(),
 }
 
 /** The hours of a problem in which something came, or was missed. */
@@ -291,7 +303,10 @@ export const harbour = answer(
     came: 9,
     proven: 6,
     users: 'repositories',
-    used: { by: 9654.7, fresh: null, cameBack: 0.951, threeMonths: 8612.2 },
+    pulse: pulseOf(
+      { counts: 'repositories', each: [9655, 8204] },
+      { ran: 400, errors: { 18: 64, 19: 40, 20: 32, 21: 21, 22: 12, 23: 18 } },
+    ),
   },
 )
 
@@ -324,7 +339,7 @@ export const tram = answer(
     failed: 1,
     users: 'visitors',
     trusts: [{ kind: 'a picture that is gone', held: 5 }],
-    used: { by: 5168, fresh: null, cameBack: 0.08, threeMonths: 213 },
+    pulse: pulseOf({ counts: 'visitors', each: [204, 311, 96] }, { errors: { 14: 4, 15: 2 } }),
   },
 )
 
