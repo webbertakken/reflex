@@ -6,8 +6,7 @@ import { capital, Handover } from './handover.ts'
 import { MessagesOfMonth } from './messages-of-month.ts'
 import { say, type Wording } from './wording.ts'
 
-const STEPS =
-  'https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md'
+const STEPS = 'https://github.com/webbertakken/reflex/blob/main/docs/instructions'
 
 /** The parts of the page in which somebody can do something. */
 export type AccountPart = 'keys' | 'people' | 'listener' | 'ending'
@@ -58,6 +57,8 @@ export type AccountPage = {
   }[]
   readonly expected: readonly { readonly name: string; readonly says: Wording }[]
   readonly listener: { readonly address: string | null; readonly says: Wording }
+  /** What somebody hands to an agent, so that agents do the tasks. */
+  readonly setsUpAgents: string
   /** The projects that were ended, for as long as they can be taken back. */
   readonly ended: readonly { readonly project: string; readonly says: Wording }[]
 }
@@ -88,12 +89,20 @@ const keyOf = (of: KeyOf, kept: KeyKept | null, clock: Clock): KeyShown => ({
 /** The words for an agent. No key is in them, for they end up in a transcript. */
 const begin = (account: string, origin: string): string =>
   `Set up Reflex for the project in this repository, by these steps:
-${STEPS}
+${STEPS}/set-up-telemetry.md
 
 Its address at Reflex: ${origin}/${account}/<name>
 That name is short and plain, such as harbour.
 REFLEX_URL: ${origin}
 REFLEX_KEY: the key of ${account} for agents and releases. Ask me for it once you need it, and write it in no file here.`
+
+/** The same for whoever sets up what does the tasks. */
+const setUpAgents = (account: string, origin: string): string =>
+  `Set up agents that do the tasks of ${account} at Reflex, by these steps:
+${STEPS}/set-up-agents.md
+
+REFLEX_URL: ${origin}
+REFLEX_KEY: the key of ${account} for agents and releases. Ask me for it once you need it, and write it in no file of a repository.`
 
 const lastOf = (told: readonly UsesOf[]): number | null => {
   const moments = told.flatMap(({ uses }) => uses?.lastMessage ?? [])
@@ -153,6 +162,7 @@ export const AccountPage = {
             ? say`Nobody hears of a new task, so it waits until an agent looks.`
             : say`It hears of each new task at once.`,
       },
+      setsUpAgents: setUpAgents(account, origin),
       ended: projects.flatMap(({ name, gone }) =>
         gone === null
           ? []

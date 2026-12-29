@@ -78,6 +78,12 @@ describe('the page of an account', () => {
     }
   })
 
+  it('hands somebody the words that set up agents, where it says who listens', () => {
+    expect(drawn()).toMatch(
+      /id="listener"[^]*<summary>Set up agents for the tasks<\/summary>[^]*aria-label="The words that set up agents">Set up agents that do the tasks of mona at Reflex/,
+    )
+  })
+
   it('has a button for all that can be done now, and says of what', () => {
     const page = drawn({
       people: [mona, hubot],

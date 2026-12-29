@@ -104,7 +104,7 @@ At home there are no accounts, and nothing on this page counts there.
 2. **Its keys**, and making a new one.
    Without any project they come first, and the key for agents is the one thing that needs this person.
 3. **Who is in it**, and letting somebody in or out.
-4. **Who listens**.
+4. **Who listens**, with the words to hand an agent that [sets up agents](../../instructions/set-up-agents.md).
 5. **Ending** a project, or all of it, and taking that back.
 
 - It stands in the place of the first page until there is a project.

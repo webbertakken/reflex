@@ -181,7 +181,7 @@ const peopleOf = ({ people, expected }: AccountPage, where: Where): Html => {
   )
 }
 
-const listenerOf = ({ listener }: AccountPage, where: Where): Html =>
+const listenerOf = ({ listener, setsUpAgents }: AccountPage, where: Where): Html =>
   section(
     'listener',
     'Who listens',
@@ -204,7 +204,12 @@ const listenerOf = ({ listener }: AccountPage, where: Where): Html =>
           type: 'url',
           most: 500,
         },
-      )}`,
+      )}
+      <details class="another">
+        <summary>Set up agents for the tasks</summary>
+        <p>Hand these words to an agent on the machine where the work is to be done.</p>
+        ${toCopy(setsUpAgents, 'The words that set up agents')}
+      </details>`,
   )
 
 const endingOf = ({ account, projects, ended }: AccountPage, where: Where): Html =>

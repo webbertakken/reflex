@@ -41,6 +41,12 @@ That name is short and plain, such as harbour.
 REFLEX_URL: https://reflex.example
 REFLEX_KEY: the key of mona for agents and releases. Ask me for it once you need it, and write it in no file here.`
 
+const AGENTS = `Set up agents that do the tasks of mona at Reflex, by these steps:
+https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-agents.md
+
+REFLEX_URL: https://reflex.example
+REFLEX_KEY: the key of mona for agents and releases. Ask me for it once you need it, and write it in no file of a repository.`
+
 // docs/specs/014-accounts/accounts.md, "When it ends"
 describe('the page of an account that was ended', () => {
   it('says until when it can be taken back', () => {
@@ -74,6 +80,10 @@ ${BEGINS}
 ## Who listens
 
 Nobody: Nobody hears of a new task, so it waits until an agent looks.
+
+## To set up agents
+
+${AGENTS}
 `)
   })
 
@@ -130,6 +140,10 @@ ${BEGINS}
 ## Who listens
 
 https://relay.example/: It hears of each new task at once.
+
+## To set up agents
+
+${AGENTS}
 
 ## Ended
 
