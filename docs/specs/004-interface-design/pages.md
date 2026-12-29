@@ -155,6 +155,7 @@ What changed is its news, so it stands before what is large.
   It says how much there was and how that went, and not what changed: a year is held against nothing (default).
 - What a test does is not in it.
 - In the text each group is one line, for with all of its names a busy project would fill several pages.
+  It says which names its number counts, up to twelve of them (default).
 
 ## The field
 
@@ -186,7 +187,8 @@ It answers what somebody wonders who saw it change.
    and the average. A range of a [timing](../006-counting/names.md#a-timing) leads to that.
 5. **Find out why**: leads to [the fact](parts.md#a-fact) of the day on which it changed, where an agent is asked.
    Without a change it is the last whole day on which it came.
-6. **Its group**: the seven that come most in each group that it is in, and the way to all of them.
+6. **Its group**: each group that it is in, in the order of [its page](#the-page-of-a-group), and the way there.
+   A small one stands whole, and of a larger one the first seven (default).
 7. **Who did it**: as above.
 
 - What did not come in the last year has no such page, whatever the vocabulary says.

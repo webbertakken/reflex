@@ -199,12 +199,6 @@ const byCount = (one: HeldAgainst, other: HeldAgainst): number => other.now - on
 const inOrder = (changed: readonly Changed[]): readonly Changed[] =>
   ORDER.flatMap((verdict) => changed.filter((one) => one.verdict === verdict))
 
-/** The names that a number counts, or how many when nobody would read them all. */
-const sayCounts = (counts: readonly string[], most: number): Wording =>
-  counts.length > most
-    ? say`It counts ${Count.of(counts.length, 'name')} of these only.`
-    : say`It counts ${counts.join(', ')} only.`
-
 /** So many days are held against as many before them, for whatever is told of a page. */
 const held = (span: DaysOfPage): SpanOfDays => (span === YEAR ? LINE : span)
 
@@ -467,7 +461,6 @@ export const Happenings = {
   byCount,
   inOrder,
   isQuiet,
-  sayCounts,
 } as const
 
 export type Happenings = ReturnType<typeof Happenings.of>

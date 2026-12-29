@@ -13,6 +13,7 @@ import {
   type NamedCount,
   type Release,
 } from './happenings.ts'
+import { NamesShown } from './names-shown.ts'
 import { Times } from './times.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -32,7 +33,7 @@ export type HappenedEventPage = HappenedHead & {
   /** The fact of which somebody can ask why, behind the project. */
   readonly ask: string | null
   readonly who: readonly Doer[]
-  /** What comes most in each group that it is in. */
+  /** What stands in each group that it is in. */
   readonly beside: readonly {
     readonly group: string
     readonly holds: readonly NamedCount[]
@@ -41,14 +42,15 @@ export type HappenedEventPage = HappenedHead & {
   readonly releases: readonly Release[]
 }
 
-/** So many of a group stand beside one of it. */
+/** So many of a large group stand beside one of it. */
 const MOST_BESIDE = 7
 
-const besideIn = ({ name, holds }: HappenedGroup): HappenedEventPage['beside'][number] => {
-  const others = holds.length - MOST_BESIDE
+const besideIn = (group: HappenedGroup): HappenedEventPage['beside'][number] => {
+  const holds = NamesShown.of(group, MOST_BESIDE)
+  const others = group.holds.length - holds.length
   return {
-    group: name,
-    holds: holds.toSorted(Happenings.byCount).slice(0, MOST_BESIDE),
+    group: group.name,
+    holds,
     more: others > 0 ? say`${Count.of(others, 'other')} came as well.` : null,
   }
 }

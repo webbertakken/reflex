@@ -105,6 +105,29 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
     )
   })
 
+  it.each([
+    [12, null, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']],
+    [13, '6 others came as well.', ['13', '12', '11', '10', '9', '8', '7']],
+  ])(
+    'has the order of its makers in a group of %i, as the page of that has',
+    (many, more, shown) => {
+      const daily = Array.from({ length: many }, (_, nth) =>
+        event(['page', 'open', `${nth + 1}`], course(10 + nth)),
+      )
+      const names = daily.map(({ event: its }) => ({
+        events: [its],
+        name: String(its[2]),
+        means: 'It was opened.',
+      }))
+      const group = { name: 'Pages', means: 'Which page?', holds: names.map(({ name }) => name) }
+      const page = pageOf(['page', 'open', '1'], { daily, names: { names, groups: [group] } })
+
+      const [beside] = page?.beside ?? []
+      expect(beside?.holds.map(({ name }) => name)).toEqual(shown)
+      expect(beside?.more ? Wording.text(beside.more) : null).toBe(more)
+    },
+  )
+
   it('is not there for what did not come', () => {
     expect(pageOf(['send', 'fail'])).toBeNull()
     expect(pageOf(opened.event.map(String))).not.toBeNull()
