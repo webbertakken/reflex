@@ -73,9 +73,13 @@ Reflex itself still [runs no agent](../../adr/0001-the-platform-runs-no-agents.m
 - `REFLEX_URL` is where Reflex runs; without it that is `http://localhost:8787`, on the same machine.
 - A hosted Reflex asks for the key of the makers of an [account](../014-accounts/accounts.md#its-keys): `REFLEX_KEY`.
   It is never a word on the command line.
+- When nobody answers and `REFLEX_URL` is not set, it says how somebody
+  [opens a Reflex](../../instructions/open-a-reflex.md).
 - The link of another Reflex is refused, so that a key never goes where it does not belong.
 
 ## How it ends
 
 - What Reflex says goes to the output, and why something did not work to the errors.
+- `reflex --version` says which version of the command it is.
+  Beside anything else it is wrong, or `done harbour/51 --version 1.0.5` would end with 0 and have done nothing.
 - It ends with 0 when it was done, with 1 when Reflex refused it or did not answer, and with 2 when the command is wrong.

@@ -6,6 +6,7 @@ import { delimiter, join, resolve, sep } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { setTimeout as wait } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
+import own from '../package.json' with { type: 'json' }
 import type { Written } from '../src/command/command.ts'
 import { run } from '../src/command/run.ts'
 import { mapNamedIn, scriptsWithMaps } from '../src/command/source-map.ts'
@@ -89,6 +90,7 @@ const start = (
 
 process.exitCode = await run(process.argv.slice(2), {
   env: process.env,
+  version: own.version,
   zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   ask: fetch,
   piped: () => text(process.stdin),

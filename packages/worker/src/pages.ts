@@ -247,6 +247,7 @@ export const Pages = {
           answers.map(({ name, most, said }) => ({ project: name, most, news: said })),
           since,
           clock,
+          asked.maker?.by === 'home' ? asked.url.origin : null,
         )
         return { text: () => PageText.of(page), html: (setting) => PageHtml.of(page, setting) }
       })

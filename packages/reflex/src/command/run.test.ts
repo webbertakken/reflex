@@ -146,7 +146,7 @@ describe('what an agent reads', () => {
   })
 
   it('is what the tool can do, when it is asked for nothing', async () => {
-    for (const args of [[], ['help'], ['--help'], ['take', '-h']]) {
+    for (const args of [[], ['help'], ['--help'], ['take', '-h'], ['--help', '--version']]) {
       const tool = using()
 
       expect(await tool.reflex(...args)).toBe(0)
@@ -258,7 +258,7 @@ describe('work that starts by itself', () => {
     [['a', 'b', '--', 'c'], 'Say for what, and who does it: reflex work harbour -- claude -p.'],
     [['a', '--a-day', '0', '--', 'c'], '--a-day and --hours are whole numbers from 1.'],
     [['a', '--hours', 'two', '--', 'c'], '--a-day and --hours are whole numbers from 1.'],
-    [['a', '--often', '--', 'c'], expect.stringContaining("Unknown option '--often'")],
+    [['a', '--often', '--', 'c'], 'There is no option --often.'],
     [['https://reflex.example/a', '--', 'c'], expect.stringContaining('another Reflex')],
   ])('is not begun by %j', async (args, why) => {
     const tool = using()
@@ -339,6 +339,16 @@ describe('waiting for something to take', () => {
   })
 })
 
+describe('the version of the command', () => {
+  it.each(['--version', '-v'])('is told by %s, and Reflex is not asked', async (option) => {
+    const tool = using()
+
+    expect(await tool.reflex(option)).toBe(0)
+    expect(tool.said).toEqual(['1.4.2'])
+    expect(tool.asked).toHaveLength(0)
+  })
+})
+
 describe('what does not work', () => {
   it.each([
     [
@@ -346,7 +356,10 @@ describe('what does not work', () => {
       'This takes the key of its makers. Set REFLEX_KEY.',
     ],
     [[404, 'There is nothing here.'], 'There is nothing here.'],
-    [null, `No Reflex answers at ${at}. REFLEX_URL says where.`],
+    [
+      null,
+      `No Reflex answers at ${at}. Set REFLEX_URL when yours is elsewhere, or start one:\nhttps://github.com/webbertakken/reflex/blob/main/docs/instructions/open-a-reflex.md`,
+    ],
   ] as const)('is told when Reflex answers %j', async (answer, complaint) => {
     const tool = using([answer])
 
@@ -373,13 +386,27 @@ describe('what does not work', () => {
       ['take', 'https://reflex.example/harbour/51'],
       `https://reflex.example/harbour/51 is of another Reflex than ${at}. Set REFLEX_URL to ask that.`,
     ],
-    [['show', '--loud'], "Unknown option '--loud'"],
+    [
+      ['done', 'harbour/51', '--version', '1.0.5'],
+      '--version stands alone, and says which version of reflex this is.',
+    ],
+    [['show', '--as'], "Option '--as <value>' argument missing"],
+    [['show', '--loud'], 'There is no option --loud.'],
   ])('is a wrong command: %j', async (args, complaint) => {
     const tool = using(undefined, me)
 
     expect(await tool.reflex(...args)).toBe(2)
     expect(tool.complained).toEqual([expect.stringContaining(complaint)])
     expect(tool.asked).toHaveLength(0)
+  })
+
+  it('is told of the Reflex that somebody named, and not how to start one', async () => {
+    const tool = using([null], { REFLEX_URL: 'https://reflex.example' })
+
+    expect(await tool.reflex('show')).toBe(1)
+    expect(tool.complained).toEqual([
+      'No Reflex answers at https://reflex.example. REFLEX_URL says where.',
+    ])
   })
 
   it('is to take a task without a name, for two of one name would both have it', async () => {

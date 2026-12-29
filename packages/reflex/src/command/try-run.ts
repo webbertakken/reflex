@@ -55,6 +55,7 @@ export const using = (
   ]
   const around: Around = {
     env,
+    version: '1.4.2',
     zone: 'Asia/Tokyo',
     ask: async (request) => {
       const [status, words, again] = answers[asked.push(request) - 1] ?? [0, '']
