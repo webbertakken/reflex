@@ -29,7 +29,8 @@ const tabHere = (): Tab | null => {
 /** Whether somebody came here from elsewhere, and did not load the page again or go back to it. */
 const isFromOutside = (): boolean => {
   const [entry] = performance.getEntriesByType('navigation')
-  const isNew = !(entry instanceof PerformanceNavigationTiming) || entry.type === 'navigate'
+  // Some browsers have neither the entry nor its class.
+  const isNew = entry === undefined || !('type' in entry) || entry.type === 'navigate'
   return isNew && !document.referrer.startsWith(`${location.origin}/`)
 }
 
