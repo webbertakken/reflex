@@ -60,6 +60,16 @@ const TABLES = [
     PRIMARY KEY (day, category, action, type)
   ) WITHOUT ROWID`,
 
+  `CREATE TABLE earlier (
+    day INTEGER NOT NULL,
+    category TEXT NOT NULL,
+    action TEXT NOT NULL,
+    type TEXT NOT NULL,
+    hour INTEGER NOT NULL, -- of that day, in which it happened again
+    came INTEGER NOT NULL, -- how often it had happened on that day before this hour
+    PRIMARY KEY (day, category, action, type, hour)
+  ) WITHOUT ROWID`,
+
   `CREATE TABLE visitors (
     day INTEGER NOT NULL,
     word TEXT NOT NULL,

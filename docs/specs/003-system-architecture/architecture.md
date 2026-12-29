@@ -54,6 +54,7 @@
 | ------------------------ | -------------------------------------- | ------------------------------------- |
 | runs, by who caused them | version, place and hour                | for good                              |
 | events, by who did them  | event and day                          | for good                              |
+| the same until an hour   | event, day and hour in which it came   | 30 days                               |
 | visitors                 | word and day                           | for good                              |
 | tallies                  | way in and month                       | for good                              |
 | messages, how many       | month                                  | for good                              |
@@ -72,6 +73,8 @@
   [ended it](../014-accounts/accounts.md#when-it-ends).
 - Runs and errors are kept as totals: how many there had been by the end of an hour.
   So a count over any time is one subtraction, however long that time is.
+- How often an event had come by each hour is kept as well, so that a day that is running is held against as much of
+  another one, and never against all of it.
 - A new problem begins an hour of its own: so what ran before its first error can be told from what ran after it.
 
 ### When the tables change
