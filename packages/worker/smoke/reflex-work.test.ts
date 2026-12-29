@@ -60,6 +60,26 @@ describe.skipIf(process.platform === 'win32')('work that starts by itself', () =
     ])
   })
 
+  it('ends when it is stopped just as its agent ends', async () => {
+    const { child, ended, told } = await withWork(`
+      require('node:fs').writeFileSync('told.json', String(process.pid))`)
+    await expect.poll(() => told().catch(() => ''), { timeout: 5000 }).not.toBe('')
+
+    const agent = Number(await told())
+    const isGone = () => {
+      try {
+        return !process.kill(agent, 0)
+      } catch {
+        return true
+      }
+    }
+    // Without a pause, for a stop used to be lost within a millisecond of this.
+    while (!isGone());
+    child.kill()
+
+    expect(await ended).toEqual([143, null])
+  })
+
   it('stops its agent when it is stopped itself', async () => {
     const { child, ended, told } = await withWork(`
       require('node:fs').writeFileSync('told.json', String(process.pid))

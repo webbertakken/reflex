@@ -50,7 +50,8 @@ Reflex itself still [runs no agent](../../adr/0001-the-platform-runs-no-agents.m
   (default).
 - A task that was given back starts nothing, or it would start agents for ever.
 - At most ten agents are started in any 24 hours, `--a-day`, and each runs for two hours at most, `--hours` (default).
-- What it knows of its tasks goes with it.
+- It can be stopped at any moment, and its agent ends with it.
+  What it knows of its tasks is gone then.
   A task that was in hand as it was stopped is free again after an hour.
 - It asks the queue for `application/json`: a list of what can be taken, each with `task`, `asks` and `isGivenBack`.
 
