@@ -220,7 +220,7 @@ export const HappenedPage = {
         const each = holds.map((one) => named(one.name, those(one.events)))
         const came = each.filter((one) => one.now > 0)
         return {
-          name: capital(name),
+          name,
           means,
           ...inSpan(those(counted).map(({ course }) => course)),
           counts: counts && say`It counts ${counts.join(', ')} only.`,

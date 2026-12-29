@@ -231,6 +231,13 @@ Days are in UTC. Today is counted until 14:00, and so is the day that it stands 
     ])
   })
 
+  it('calls a category by its own word, for another may differ from it by a capital alone', () => {
+    const [one, other] = [event(['visit', 'page'], course(3)), event(['Visit', 'Began'], course(3))]
+    const page = pageOf({ daily: [one, other], names: { names: [], groups: [] } })
+
+    expect(page.groups.map(({ name }) => name)).toEqual(['visit', 'Visit'])
+  })
+
   it('compares nothing while the days before are missing', () => {
     const young = event(sent.event, course(0, ...Array.from({ length: 12 }, () => 90)))
     const page = pageOf({ daily: [young] })
