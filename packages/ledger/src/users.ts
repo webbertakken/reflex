@@ -118,6 +118,9 @@ export const Users = {
       isWhole,
       used,
 
+      /** How many came in a time that is not over, or that was not seen from its beginning. */
+      soFar: (period: Period, counted: Counted): number | null => count[counted](period).by,
+
       overTime: (counted: Counted, now: number): UsedOverTime => {
         const { month, week, day } = Period.overBefore(Day.of(new Date(now)))
         return {

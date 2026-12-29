@@ -1,7 +1,5 @@
-import type { News } from '@reflex/ledger'
 import { Task } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
-import { Clock } from './clock.ts'
 import { FirstPage, type Answer } from './first-page.ts'
 import {
   answer,
@@ -173,7 +171,10 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     expect(page.silent.map(Wording.text)).toEqual([
       'Harbour did not answer, so nothing of it is counted here.',
     ])
-    expect(page.usage.map(({ project }) => project)).toEqual(['ferry'])
+    expect(page.lanes.map(({ project, word }) => [project, word])).toEqual([
+      ['harbour', 'No answer'],
+      ['ferry', 'Well'],
+    ])
     expect(PageText.of(page)).toContain(
       'Since yesterday, 23:10.\nHarbour did not answer, so nothing of it is counted here.\n',
     )
@@ -304,67 +305,5 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     )
 
     expect(textOf(all, ...others).length).toBeLessThan(4000)
-  })
-})
-
-const usageOf = (news: Partial<News>) => pageOf(answer('harbour', {}, news)).usage[0]
-
-describe('who used it', () => {
-  it.each([
-    [{ used: null }, ['no whole month yet', 'not known', 'not known']],
-    [
-      { users: 'visitors', used: { by: 1, fresh: null, cameBack: null, threeMonths: null } },
-      ['1 visitor', 'not known', 'not known'],
-    ],
-    [
-      { users: 'repositories', used: { by: null, fresh: null, cameBack: null, threeMonths: null } },
-      ['not known', 'not known', 'not known'],
-    ],
-    [
-      { users: 'repositories', used: { by: 0.4, fresh: null, cameBack: 1.02, threeMonths: 12.4 } },
-      ['about 0 repositories', '100 %', 'about 12'],
-    ],
-    [
-      { users: 'repositories', used: { by: 7, fresh: null, cameBack: -0.02, threeMonths: 0 } },
-      ['about 7 repositories', '0 %', 'about 0'],
-    ],
-    [
-      { users: 'visits', used: { by: null, fresh: null, cameBack: null, threeMonths: null } },
-      ['not known', 'not asked there', 'not asked there'],
-    ],
-  ] satisfies [Partial<News>, string[]][])(
-    'is told in the words of its project: %j',
-    (news, told) => {
-      const usage = usageOf(news)
-
-      expect(
-        [usage?.by, usage?.cameBack, usage?.threeMonths].map((says) => says && Wording.text(says)),
-      ).toEqual(told)
-    },
-  )
-
-  it('is when each project last told anything, until one of them has a whole month behind it', () => {
-    const [young, silent, old] = [
-      answer('tram', {}, { used: null }),
-      answer('quay', {}, { used: null, lastMessage: null }),
-      answer('ferry', {}),
-    ]
-
-    expect(textOf(young, silent)).toContain(`## Who uses it
-
-Who used them is told once a whole month is over.
-
-| Project | Last message |
-| --- | --- |
-| tram | `)
-    expect(textOf(young, silent)).toContain('| quay | none yet |\n')
-    expect(textOf(young, old)).toContain('| tram | no whole month yet | not known | not known |')
-    expect(pageOf().early).toBeNull()
-  })
-
-  it('is of the last whole month, also in January', () => {
-    const january = Clock.at(Date.parse('2027-01-01T00:00:00Z'), 'UTC')
-
-    expect(FirstPage.of([], since, january).month).toBe('December')
   })
 })

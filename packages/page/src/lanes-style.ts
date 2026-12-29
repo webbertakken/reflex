@@ -1,0 +1,43 @@
+/** How the first page looks: docs/specs/004-interface-design/pages.md, "The lanes". */
+export const LANES_STYLE = `
+.board { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 0 56px; align-items: start; margin-top: 22px }
+.board > :only-child { grid-column: 1 / -1 }
+.board h2 { margin: 0 0 10px; font-size: 18px; color: var(--ink) }
+.lanes h2 { position: relative }
+.hours { position: absolute; right: 0; bottom: 0; width: calc(100% - 454px); display: flex; justify-content: space-between; font-size: 13px; font-weight: 400; color: var(--faint) }
+.lane { position: relative; display: grid; grid-template-columns: 48px 168px 184px minmax(0, 1fr); gap: 6px 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line) }
+.lane:hover { background: linear-gradient(90deg, transparent, var(--raised) 12%, var(--raised) 88%, transparent) }
+.face { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; background: var(--calm); font-size: 21px; font-weight: 750; grid-row: span 2 }
+.lane h3 { font-size: 21px } .lane h3 a { color: inherit; text-decoration: none }
+.lane h3 a::after { content: ''; position: absolute; inset: 0 }
+.lane h3 a:focus-visible { outline: none } .lane:has(a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px }
+h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you:hover { text-decoration-thickness: 4px }
+.named, .vital { grid-row: span 2 }
+.health { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 16px }
+.health svg { width: 14px; height: 14px; fill: currentColor; flex: none } .health .open { fill: none; stroke: currentColor; stroke-width: 2.4 }
+.failing { color: var(--bad) } .had-errors, .over-budget { color: var(--warning) } .in-repair { color: var(--key) } .well { color: var(--good) } .silent, .no-answer { color: var(--quiet) }
+.vital { line-height: 1.25; font-size: 15px; color: var(--quiet) }
+.vital b { display: block; font-size: 34px; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-weight: 650 }
+.vital small { display: block; font-size: 14px; color: var(--faint) } .vital svg { width: 11px; height: 11px; margin-right: 5px; fill: currentColor }
+.beat { display: block; width: 100%; height: 32px }
+.beat path { stroke: var(--ahead); stroke-width: 7; fill: none } .beat .floor { stroke: var(--line); stroke-width: 2 } .beat .wrong { stroke: var(--bad) }
+.why { font-size: 15.5px; line-height: 1.36; color: var(--quiet) }
+.yours { border-radius: 16px; background: var(--raised); padding: 18px 20px 6px }
+.yours section + section { margin-top: 18px }
+.yours .thing summary, .yours .body { display: block } .yours .thing summary { min-height: 0; padding: 13px 0 }
+.yours .thing h3 { font-size: 18px } .yours .thing [open] h3 { font-size: 23px }
+.yours .who { padding: 0; font-size: 14px; color: var(--quiet); display: flex; gap: 8px } .yours .who .id { display: inline; position: static }
+.yours .says { gap: 4px } .yours summary .evidence, .yours .body > .chart { display: none }
+.yours .body { min-height: 0; padding: 0 0 12px }
+.goes-on ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px } .goes-on > section { margin-top: 26px }
+.goes-on .more { grid-column: 1 / -1 }
+@media (max-width: 1180px) {
+  .board { grid-template-columns: minmax(0, 1fr); row-gap: 28px }
+}
+@media (max-width: 820px) {
+  .lane { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px 12px } .face { width: 44px; height: 44px; grid-row: auto }
+  .named, .vital { grid-row: auto } .vital { text-align: right; font-size: 14px } .vital b { font-size: 28px } .vital small { font-size: 13px }
+  .beat, .why { grid-column: 1 / -1 } .hours { display: none }
+  .yours { margin: 0 -12px; padding: 16px 12px 4px }
+  .goes-on ul { grid-template-columns: minmax(0, 1fr) }
+}`

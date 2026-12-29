@@ -210,18 +210,10 @@ describe('the page of a project', () => {
     )
   })
 
-  it('is one press away from who uses it', () => {
+  it('is one press away from the lane of the project', () => {
     const page = PageHtml.of(FirstPage.of([tram], since, clock), { files, zone: 'UTC', asked: {} })
-    const silent = answer('mona/tram', {}, { used: null, lastMessage: null })
-    const early = PageHtml.of(FirstPage.of([silent], since, clock), {
-      files,
-      zone: 'UTC',
-      asked: {},
-    })
-    expect(early).toContain('<th scope="col">Last message</th>')
-    expect(early).toMatch(/<a href="\/mona\/tram">.*tram<\/a>[^]*none yet/)
 
-    expect(page).toContain('<th scope="row"><a href="/tram">tram</a></th>')
+    expect(page).toContain('<a href="/tram">tram</a>')
   })
 
   it('has what happened one press away from the first page, of all where there are several', () => {

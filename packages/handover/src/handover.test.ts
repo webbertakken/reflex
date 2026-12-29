@@ -3,7 +3,7 @@ import { Task, type Act } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
 import { Handover, type Meanwhile } from './handover.ts'
-import { Wording } from './wording.ts'
+import { say, Wording } from './wording.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -19,7 +19,7 @@ const night: Meanwhile = {
   isSilent: false,
   lastMessage: now - 2000,
   needYou: 4,
-  goOn: 8,
+  health: say`All is well.`,
   came: 9,
   proven: 6,
   failed: 1,
@@ -42,10 +42,6 @@ describe('the first sentence', () => {
     [1200, '1,200 things need you.'],
   ])('says how many things need this person: %i', (needYou, told) => {
     expect(opening({ needYou })[0]).toBe(`${told} The rest went on without you.`)
-  })
-
-  it('says nothing of a rest that is not there', () => {
-    expect(opening({ goOn: 0 })[0]).toBe('Four things need you.')
   })
 
   it('colours the number and its noun, and nothing when nobody is needed', () => {

@@ -1,4 +1,4 @@
-import { Day, Period } from '@reflex/counting'
+import { Day } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Problem } from '@reflex/problems'
 import type { Task } from '@reflex/tasks'
@@ -12,7 +12,9 @@ import { MeasuredNow, type MeasurementsAsking, type MeasurementsFound } from './
 import { MEASURED, MeasuredProblems } from './measured-problems.ts'
 import type { MeasuredTasks } from './measured-tasks.ts'
 import type { MessagesTaken } from './messages-taken.ts'
+import type { NamesOfEvents } from './names-of-events.ts'
 import { Problems } from './problems.ts'
+import { Pulse } from './pulse.ts'
 import { Rates, type Rate } from './rates.ts'
 import { Repairs, type Happened, type ProblemNow } from './repairs.ts'
 import { Repositories, type WaysLately } from './repositories.ts'
@@ -20,7 +22,7 @@ import { Runs } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
 import { taskIn, type TaskKept } from './tasks.ts'
 import type { Asking } from './trusts.ts'
-import type { Users, Used, UsedOverTime } from './users.ts'
+import type { Users, UsedOverTime } from './users.ts'
 import { Whys, type WhyInNews, type WhyInState, type WhyState } from './whys.ts'
 import { hasAll } from './words.ts'
 
@@ -58,8 +60,7 @@ export type News = Happened & {
   readonly measured:
     | (MeasuredCounts & { readonly came: number; readonly asking: MeasurementsAsking })
     | null
-  /** Who used it in the last whole month, or null when that was not seen whole. */
-  readonly used: Used | null
+  readonly pulse: Pulse
 }
 
 /** What the page of a project tells. */
@@ -143,7 +144,9 @@ export const News = {
     users: ReturnType<typeof Users.in>,
     messages: ReturnType<typeof MessagesTaken.in>,
     measuredTasks: ReturnType<typeof MeasuredTasks.in>,
+    names: ReturnType<typeof NamesOfEvents.in>,
   ) => {
+    const pulse = Pulse.in(sql, vocabulary, users, names)
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
     const [measured, counts] = [MeasuredProblems.in(sql), MeasuredCounts.in(sql)]
@@ -224,7 +227,8 @@ export const News = {
     /** The problems by their state, each with the first of them. */
     const standings = (since: number, now: number, most: number) => {
       const byState = Map.groupBy(candidates(since, now), ({ state }) => state)
-      return (state: Candidate['state']): ProblemsInState => {
+      const counted = new Set(byState.get('only counted')?.map(({ number }) => number))
+      const inState = (state: Candidate['state']): ProblemsInState => {
         const all = byState.get(state) ?? []
         const inOrder = all.toSorted(
           (one, other) =>
@@ -237,6 +241,7 @@ export const News = {
           first: inOrder.slice(0, most).map(({ number, rate }) => inNews(get(number), rate, now)),
         }
       }
+      return { inState, isToRepair: (problem: number): boolean => !counted.has(problem) }
     }
 
     const measuredSince = (since: number, now: number, most: number): News['measured'] => {
@@ -251,7 +256,7 @@ export const News = {
     }
 
     const newsOf = (
-      standing: ReturnType<typeof standings>,
+      { inState: standing, isToRepair }: ReturnType<typeof standings>,
       since: number,
       now: number,
       most: number,
@@ -272,7 +277,7 @@ export const News = {
       },
       whys: whys.since(since, most),
       trusts: trusts(),
-      used: users.used(Period.overBefore(Day.of(new Date(now))).month, vocabulary.users, now),
+      pulse: pulse.of(now, isToRepair),
     })
 
     return {
@@ -282,7 +287,7 @@ export const News = {
         const standing = standings(since, now, most)
         return {
           news: newsOf(standing, since, now, most),
-          onlyCounted: standing('only counted'),
+          onlyCounted: standing.inState('only counted'),
           usedOverTime: users.overTime(vocabulary.users, now),
           ways: waysLately(now),
           ...events.visited(

@@ -83,6 +83,7 @@ export type {
   Queue,
   QueuedRepair,
 } from './news.ts'
+export type { Pulse, Vital } from './pulse.ts'
 export type { Rate } from './rates.ts'
 export type {
   About,

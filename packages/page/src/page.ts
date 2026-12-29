@@ -32,6 +32,7 @@ import { fieldPageOf } from './happened-field.ts'
 import { behind, groupAt } from './happened-parts.ts'
 import { eventPageOf, everywherePageOf, groupPageOf, newsPageOf, timingPageOf } from './happened.ts'
 import { html, type Html } from './html.ts'
+import { lanesOf } from './lanes.ts'
 import { linePageOf } from './log-line.ts'
 import { linesPageOf } from './log-lines.ts'
 import { markOf } from './mark.ts'
@@ -41,7 +42,6 @@ import { projectOf } from './project.ts'
 import { largeRoundsOf, roundsOf } from './rounds-line.ts'
 import { idOf, Sentence, withBlanks } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
-import { usageIn } from './usage.ts'
 
 const DAY = 86_400_000
 
@@ -229,8 +229,8 @@ const partsOf = (
 }
 
 /** Where that is told which happens in all of these projects. */
-const happenedIn = ({ usage }: FirstPage): string | undefined => {
-  const [first, ...others] = usage
+const happenedIn = ({ lanes }: FirstPage): string | undefined => {
+  const [first, ...others] = lanes
   if (first === undefined) return undefined
   return others.length === 0 ? `/${first.project}/happened` : '/_/happened'
 }
@@ -308,14 +308,24 @@ export const PageHtml = {
 
     const { toDo, goesOn } = partsOf(page.parts, page.away, 'the first is open')
 
-    const main = html`<h1>${Sentence.plain(headline)}</h1>
+    const main = html`<h1>
+        ${headline.map((part) =>
+          part.is === 'you'
+            ? html`<a class="you" href="#yours">${part.text}</a>`
+            : Sentence.plain([part]),
+        )}
+      </h1>
       <p class="below">${Sentence.of(below)}</p>
-      ${[...silent, ...nearing].map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}${toDo}
-      <div class="side">${goesOn}${usageIn(page)}</div>`
+      ${[...silent, ...nearing].map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}
+      <div class="board">
+        ${lanesOf(page)}${toDo.length > 0 && html`<div class="yours" id="yours">${toDo}</div>`}
+      </div>
+      <div class="goes-on" id="usage">${goesOn}</div>`
     return shell(
       {
         title,
         asText,
+        look: 'first',
         bar: sinceOf(page, setting.asked),
         happened: happenedIn(page),
         main,

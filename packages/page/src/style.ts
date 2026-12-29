@@ -1,5 +1,6 @@
 import { ACCOUNT_STYLE } from './account-style.ts'
 import { FIELD_STYLE, HAPPENED_STYLE, NEWS_STYLE, TIMED_STYLE } from './happened-style.ts'
+import { LANES_STYLE } from './lanes-style.ts'
 import { LINES_STYLE } from './lines-style.ts'
 import { MEASURED_STYLE, ROUNDS_STYLE } from './measured-style.ts'
 import { Palette } from './palette.ts'
@@ -182,6 +183,9 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 /** What a thing to decide, a repair and the months look like, wherever there may be any. */
 export const styleOfThings = inOneLine(THINGS_STYLE)
 
+/** What the first page looks like besides. */
+export const styleOfFirst = inOneLine(LANES_STYLE)
+
 /** What the page of a problem looks like besides, which no other page has to bring. */
 export const styleOfProblem = inOneLine(PROBLEM_STYLE)
 
@@ -210,6 +214,7 @@ export const styleOfAccount = inOneLine(ACCOUNT_STYLE)
 export const stylesWith = (faces: Faces): readonly string[] => [
   styleWith(faces),
   styleOfThings,
+  styleOfFirst,
   styleOfProblem,
   styleOfAccount,
   styleOfHappened,
