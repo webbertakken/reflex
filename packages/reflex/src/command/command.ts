@@ -17,7 +17,8 @@ export type Command =
   | { readonly measured: string; readonly file: string; readonly piped: string | null }
   /** What starts an agent for each task. */
   | { readonly works: Work }
-  | { readonly helps: true }
+  /** What it says of itself, for which nobody is asked. */
+  | { readonly says: string }
 
 /** What the makers write in a file. */
 export type Written = 'vocabulary' | 'names' | 'rounds'
@@ -30,6 +31,8 @@ export type Wrong = { readonly wrong: string }
 
 /** What there is besides the words on the command line. */
 export type Beside = {
+  /** Which version of the command this is. */
+  readonly version: string
   /** Where Reflex runs. */
   readonly reflex: URL
   /** What the agent is called when the command line does not say so. */
@@ -38,6 +41,10 @@ export type Beside = {
   /** What is piped in, for a command that has - in the place of its words. */
   readonly piped: string
 }
+
+/** Where it says how somebody starts a Reflex. */
+export const START_ONE =
+  'https://github.com/webbertakken/reflex/blob/main/docs/instructions/open-a-reflex.md'
 
 export const HELP = `Reflex: what goes wrong in a project, and the work that comes of it.
 
@@ -72,6 +79,10 @@ With - in the place of the words they are read from what is piped in.
   --as <name>, or REFLEX_AGENT      who you are; each session has a name of its own
   REFLEX_URL                        where Reflex runs, or http://localhost:8787
   REFLEX_KEY                        the key of your account, for a hosted one
+  --version                         which version of reflex this is
+
+How a Reflex of your own is started, on your machine or at Cloudflare:
+${START_ONE}
 
 How a project comes to tell Reflex something, step by step, for whoever sets it up:
 https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md
@@ -106,6 +117,7 @@ const OPTIONS = {
   choice: { type: 'string', multiple: true },
   wait: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
+  version: { type: 'boolean', short: 'v' },
 } as const
 
 const partsOf = <const Known extends NonNullable<ParseArgsConfig['options']>>(
@@ -115,14 +127,22 @@ const partsOf = <const Known extends NonNullable<ParseArgsConfig['options']>>(
   try {
     return parseArgs({ args: [...args], options, allowPositionals: true })
   } catch (error) {
-    return wrong(String(error).replace(/^[^:]*: /, ''))
+    const said = String(error).replace(/^[^:]*: /, '')
+    const unknown = /^Unknown option '(.*?)'/.exec(said)?.[1]
+    return wrong(unknown === undefined ? said : `There is no option ${unknown}.`)
   }
 }
 
-type Options = { readonly as?: string; readonly choice?: string[]; readonly wait?: boolean }
+type Options = {
+  readonly as?: string
+  readonly choice?: string[]
+  readonly wait?: boolean
+  readonly version?: boolean
+}
 
 /** Why a command has no such option, or null when all is well. */
-const misused = (name: string, { choice, wait }: Options): Wrong | null => {
+const misused = (name: string, { choice, wait, version }: Options): Wrong | null => {
+  if (version) return wrong('--version stands alone, and says which version of reflex this is.')
   if (choice && name !== 'ask') return wrong('Only ask has --choice.')
   return wait && name !== 'ask' && name !== 'list' ? wrong('Only ask and list have --wait.') : null
 }
@@ -214,7 +234,7 @@ const workOf = (args: readonly string[], reflex: URL): Command | Wrong => {
   if ('wrong' in parts) return parts
 
   const { positionals, values } = parts
-  if (values.help) return { helps: true }
+  if (values.help) return { says: HELP }
   const [project, ...more] = positionals
   if (project === undefined || more.length > 0 || agent.length === 0) {
     return wrong('Say for what, and who does it: reflex work harbour -- claude -p.')
@@ -263,7 +283,8 @@ export const Command = {
 
     const { positionals, values } = parts
     const [name, ...words] = positionals
-    if (name === undefined || name === 'help' || values.help) return { helps: true }
+    if (name === 'help' || values.help) return { says: HELP }
+    if (name === undefined) return { says: values.version ? beside.version : HELP }
     const misuse = misused(name, values)
     if (misuse !== null) return misuse
     if (name === 'maps') return mapsOf(words, beside.reflex)

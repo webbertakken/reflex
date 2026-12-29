@@ -361,6 +361,16 @@ describe('a Reflex at home', () => {
     for (let nth = 0; nth < 61; nth++) expect((await ask('/'))[0]).toBe(200)
   })
 
+  it('says where it is to whoever begins their first project', async () => {
+    const { ask, put } = open({ atHome: true })
+    const [, before] = await ask('/')
+    await put(vocabulary, {})
+    const [, after] = await ask('/')
+
+    expect(before).toContain('Its address at Reflex: http://localhost:8787/<name>')
+    expect(after).toContain('# No message came yet.')
+  })
+
   it('asks nobody who they are', async () => {
     const { put } = open({ atHome: true })
 

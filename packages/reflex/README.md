@@ -35,6 +35,8 @@ await tellReflex({ reflex: 'https://reflex.example/mona/harbour', version: '1.4.
 - No path, no name and no word of a user is ever sent.
 
 You need a Reflex to tell it to: it runs on your own machine or in your own Cloudflare account.
+[Open a Reflex](https://github.com/webbertakken/reflex/blob/main/docs/instructions/open-a-reflex.md) says how, in a few
+commands.
 
 ## Read on
 

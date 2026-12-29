@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { Command, HELP, type Written } from './command.ts'
+import { Command, START_ONE, type Written } from './command.ts'
 import { roundsHere, type Git } from './round-here.ts'
 import { withoutCode } from './source-map.ts'
 import { work, type AroundWork } from './work.ts'
@@ -7,6 +7,8 @@ import { work, type AroundWork } from './work.ts'
 /** All that the tool has to do with the world. */
 export type Around = {
   readonly env: Readonly<Record<string, string | undefined>>
+  /** Which version of the command this is. */
+  readonly version: string
   /** The time zone of whoever runs it. */
   readonly zone: string
   readonly ask: (request: Request) => Promise<Response>
@@ -61,6 +63,12 @@ type Answer = {
   readonly again: number | null
 }
 
+/** What somebody can do when nobody answers. */
+const whereElse = ({ REFLEX_URL: named }: Around['env']): string =>
+  named === undefined
+    ? `Set REFLEX_URL when yours is elsewhere, or start one:\n${START_ONE}`
+    : 'REFLEX_URL says where.'
+
 /** Runs a command, and gives what the tool ends with: docs/specs/012-command-line/commands.md. */
 export const run = async (args: readonly string[], around: Around): Promise<End> => {
   const { env, say, complain, wait } = around
@@ -72,6 +80,7 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
 
   const command = Command.of(args, {
     reflex,
+    version: around.version,
     piped: args.includes('-') ? (await around.piped()).trim() : '',
     agent: env['REFLEX_AGENT'],
     nameOfItsOwn: around.nameOfItsOwn,
@@ -80,8 +89,8 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     complain(command.wrong)
     return 2
   }
-  if ('helps' in command) {
-    say(HELP)
+  if ('says' in command) {
+    say(command.says)
     return 0
   }
 
@@ -114,7 +123,7 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
       say(answer.words)
       return 0
     }
-    if (answer === null) complain(`No Reflex answers at ${reflex.origin}. REFLEX_URL says where.`)
+    if (answer === null) complain(`No Reflex answers at ${reflex.origin}. ${whereElse(env)}`)
     else complain(answer.status === 401 ? `${answer.words} Set REFLEX_KEY.` : answer.words)
     return 1
   }

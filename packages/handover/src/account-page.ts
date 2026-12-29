@@ -1,12 +1,11 @@
 import type { AccountWhole, KeyKept, KeyOf } from '@reflex/accounts'
 import type { Uses } from '@reflex/ledger'
+import { Begins } from './begins.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
 import { MessagesOfMonth } from './messages-of-month.ts'
 import { say, type Wording } from './wording.ts'
-
-const STEPS = 'https://github.com/webbertakken/reflex/blob/main/docs/instructions'
 
 /** The parts of the page in which somebody can do something. */
 export type AccountPart = 'keys' | 'people' | 'listener' | 'ending'
@@ -86,24 +85,6 @@ const keyOf = (of: KeyOf, kept: KeyKept | null, clock: Clock): KeyShown => ({
       : say`An older one still opens too, until ${clock.toCome(kept.olderUntil)}.`,
 })
 
-/** The words for an agent. No key is in them, for they end up in a transcript. */
-const begin = (account: string, origin: string): string =>
-  `Set up Reflex for the project in this repository, by these steps:
-${STEPS}/set-up-telemetry.md
-
-Its address at Reflex: ${origin}/${account}/<name>
-That name is short and plain, such as harbour.
-REFLEX_URL: ${origin}
-REFLEX_KEY: the key of ${account} for agents and releases. Ask me for it once you need it, and write it in no file here.`
-
-/** The same for whoever sets up what does the tasks. */
-const setUpAgents = (account: string, origin: string): string =>
-  `Set up agents that do the tasks of ${account} at Reflex, by these steps:
-${STEPS}/set-up-agents.md
-
-REFLEX_URL: ${origin}
-REFLEX_KEY: the key of ${account} for agents and releases. Ask me for it once you need it, and write it in no file of a repository.`
-
 const lastOf = (told: readonly UsesOf[]): number | null => {
   const moments = told.flatMap(({ uses }) => uses?.lastMessage ?? [])
   return moments.length === 0 ? null : Math.max(...moments)
@@ -143,7 +124,7 @@ export const AccountPage = {
         follows: uses && MessagesOfMonth.follows(uses.messages, most.messages),
       })),
       most: say`It may have ${Count.of(most.projects, 'project')}, and each may tell ${Count.of(most.messages, 'message')} a month.`,
-      begins: begin(account, origin),
+      begins: Begins.project(origin, account),
       keys: [keyOf('makers', keys.makers, clock), keyOf('sites', keys.sites, clock)],
       people: people.map(({ number, name, since }) => ({
         number,
@@ -162,7 +143,7 @@ export const AccountPage = {
             ? say`Nobody hears of a new task, so it waits until an agent looks.`
             : say`It hears of each new task at once.`,
       },
-      setsUpAgents: setUpAgents(account, origin),
+      setsUpAgents: Begins.tasks(origin, account),
       ended: projects.flatMap(({ name, gone }) =>
         gone === null
           ? []

@@ -75,20 +75,36 @@ const rowsOf = (
   ]
 }
 
+/** Who used each project, or when it last told anything while nobody knows that. */
+const usageIn = ({ month, usage, early }: FirstPage): readonly string[] => {
+  if (usage.length === 0) return []
+  if (early !== null) {
+    const rows = rowsOf(['Project', 'Last message'], usage, ({ project, last }) => [
+      project,
+      last ?? 'none yet',
+    ])
+    return ['## Who uses it', '', text(early), '', ...rows]
+  }
+
+  const rows = rowsOf(
+    ['Project', 'Used by', 'Came back', 'Three months in a row'],
+    usage,
+    ({ project, by, cameBack, threeMonths }) => [project, ...[by, cameBack, threeMonths].map(text)],
+  )
+  return [`## Who used it in ${month}`, '', ...rows]
+}
+
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
-  of: ({
-    headline,
-    below,
-    since,
-    silent,
-    nearing,
-    parts,
-    month,
-    usage,
-    early,
-  }: FirstPage): string =>
-    [
+  of: (page: FirstPage): string => {
+    const { headline, below, since, silent, nearing, parts, begins } = page
+    if (begins !== null) {
+      return [`# ${text(headline)}`, text(below), '## To begin a project', `${begins}\n`].join(
+        '\n\n',
+      )
+    }
+
+    return [
       `# ${text(headline)}`,
       '',
       text(below),
@@ -96,31 +112,10 @@ export const PageText = {
       ...[...silent, ...nearing].map(text),
       '',
       ...parts.flatMap(partIn),
-      ...(early === null
-        ? [
-            `## Who used it in ${month}`,
-            '',
-            ...rowsOf(
-              ['Project', 'Used by', 'Came back', 'Three months in a row'],
-              usage,
-              ({ project, by, cameBack, threeMonths }) => [
-                project,
-                ...[by, cameBack, threeMonths].map(text),
-              ],
-            ),
-          ]
-        : [
-            '## Who uses it',
-            '',
-            text(early),
-            '',
-            ...rowsOf(['Project', 'Last message'], usage, ({ project, last }) => [
-              project,
-              last ?? 'none yet',
-            ]),
-          ]),
+      ...usageIn(page),
       '',
-    ].join('\n'),
+    ].join('\n')
+  },
 
   /** An account, for an agent that has the key of its makers. */
   ofAccount: ({ says, below, projects, most, begins, ...page }: AccountPage): string =>

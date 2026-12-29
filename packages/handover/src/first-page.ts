@@ -1,5 +1,6 @@
 import { Day } from '@reflex/counting'
 import type { News } from '@reflex/ledger'
+import { Begins } from './begins.ts'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
 import { MeasuredShort } from './measured-short.ts'
@@ -40,13 +41,27 @@ export type FirstPage = {
   readonly usage: readonly Usage[]
   /** What stands in the place of who used them while no project has a whole month behind it, or null. */
   readonly early: Wording | null
+  /** What somebody at home hands to an agent for their first project, or null once there is one. */
+  readonly begins: string | null
+}
+
+/** What it says at home while there is no project. */
+const BEFORE_THE_FIRST = {
+  headline: say`No project yet.`,
+  below: say`An agent sets up the first one, with a few words of yours.`,
 }
 
 const isTold = (answer: Answer): answer is Answer & Told => answer.news !== null
 
 /** The handover: what needs a person, and what went on while they were away. */
 export const FirstPage = {
-  of: (answers: readonly Answer[], since: number, clock: Clock): FirstPage => {
+  /** At home it is told where that is, for there the first project begins at this page. */
+  of: (
+    answers: readonly Answer[],
+    since: number,
+    clock: Clock,
+    home: string | null = null,
+  ): FirstPage => {
     const told = answers.filter(isTold)
     const total = (count: (news: News) => number) =>
       told.reduce((sum, { news }) => sum + count(news), 0)
@@ -55,7 +70,8 @@ export const FirstPage = {
     const messages = told.flatMap(({ news: { lastMessage } }) => lastMessage ?? [])
 
     const lastMonth = Day.month(Day.of(new Date(clock.now))) - 1
-    const { headline, below } = Handover.opening(
+    const begins = home !== null && answers.length === 0 ? Begins.project(home, null) : null
+    const opening = Handover.opening(
       {
         since,
         isSilent: told.length === 0 && answers.length > 0,
@@ -73,6 +89,7 @@ export const FirstPage = {
         news.measured === null ? [] : [{ project, measured: news.measured }],
       ),
     )
+    const { headline, below } = begins === null ? opening : BEFORE_THE_FIRST
     return {
       headline,
       below: measured === null ? below : say`${below} ${measured}`,
@@ -95,6 +112,7 @@ export const FirstPage = {
         told.length > 0 && told.every(({ news }) => news.used === null)
           ? say`Who used them is told once a whole month is over.`
           : null,
+      begins,
     }
   },
 } as const

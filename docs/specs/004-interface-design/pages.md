@@ -24,7 +24,7 @@
 - Decide and Check have three columns: the project, the words and the evidence.
 - Look and Who uses it stand side by side under them.
 - A part with nothing in it is not there, so the page gets shorter as things go well.
-  Who uses it always stands, in the same order.
+  Who uses it stands from the first project on, in the same order.
 - Within a part the first is what waiting costs most: the errors that come of it in an hour.
 - Decide holds four things, Check two and Look four (default).
   One row under them says how many more there are at which project, and leads to the same part of its page.
@@ -33,6 +33,7 @@
 - Deciding one thing opens the next, so all of them can be gone through by key (default).
 - Whoever has no project yet finds [the page of their account](../014-accounts/accounts.md#its-page) in its place,
   which says how the first one begins.
+  At home there is no account, so the first page itself says it: the steps, and the words to hand to an agent.
 
 ## The page of a problem
 
@@ -358,6 +359,7 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 | a project does not answer  | says so, and counts nothing of it (default)                                               |
 | no project answers         | says "No project answers.", for nobody can tell whether anything needs them (default)     |
 | no message for an hour     | says so in the first sentence, for silence may be a fault as well                         |
+| no project at home         | says "No project yet.", and how the first one begins                                      |
 | no message ever            | says "No message came yet." (default)                                                     |
 | more than it can hold      | shows what waiting costs most, and one row that says how many more                        |
 | printed, or without colour | reads the same: every colour also has a shape and a word                                  |

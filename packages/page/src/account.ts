@@ -1,4 +1,4 @@
-import { Wording, type AccountPage, type CameOf, type EndedAccount } from '@reflex/handover'
+import { Begins, Wording, type AccountPage, type CameOf, type EndedAccount } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { Sentence } from './sentence.ts'
 import { section } from './table.ts'
@@ -86,30 +86,57 @@ const cameOfIn = (at: CameOf['at'], { cameOf }: Where): Html | false => {
 }
 
 /** All that happens until a project tells something, and who does it: docs/instructions/set-up-telemetry.md. */
-const stepsOf = ({ keys, begins }: AccountPage): Html =>
+const stepsOf = (
+  begins: string,
+  {
+    first,
+    last,
+    agents,
+  }: { readonly first: Html | false; readonly last: string; readonly agents: string },
+): Html =>
   html`<ol class="steps">
-      <li>
-        ${
-          keys[0]?.isThere
-            ? 'Keep the key for agents and releases at hand, for the agent will ask for it.'
-            : 'Make the key for agents and releases, for the agent will ask for it.'
-        }
-      </li>
+      ${first}
       <li>Hand the words below to an agent that works in the repository of the project.</li>
       <li>It sets up what needs no choice, such as the errors that nothing caught.</li>
       <li>It shows you what more can be counted, and you choose.</li>
       <li>
         It hands over all that the project may tell. From then on the project stands on this page.
       </li>
-      <li>You bring out that version. This page says when its first message came.</li>
-      <li><a href="#listener">Set up agents</a> for its tasks, once for all projects.</li>
+      <li>${last} This page says when its first message came.</li>
+      <li><a href="${agents}">Set up agents</a> for its tasks, once for all projects.</li>
     </ol>
     ${toCopy(begins, 'The words for an agent')}`
+
+/** The same in an account, whose key the agent needs. */
+const stepsIn = ({ keys, begins }: AccountPage): Html =>
+  stepsOf(begins, {
+    first: html`<li>
+      ${
+        keys[0]?.isThere
+          ? 'Keep the key for agents and releases at hand, for the agent will ask for it.'
+          : 'Make the key for agents and releases, for the agent will ask for it.'
+      }
+    </li>`,
+    last: 'You bring out that version.',
+    agents: '#listener',
+  })
+
+/** How somebody at home begins, who needs neither an account nor a key. */
+export const beginsAtHome = (begins: string): Html =>
+  section(
+    'begin',
+    'How the first one begins',
+    stepsOf(begins, {
+      first: false,
+      last: 'You run that version on this machine.',
+      agents: Begins.agents,
+    }),
+  )
 
 const projectsOf = (page: AccountPage): Html => {
   const { projects, most } = page
   return projects.length === 0
-    ? section('begin', 'How the first one begins', stepsOf(page))
+    ? section('begin', 'How the first one begins', stepsIn(page))
     : section(
         'projects',
         'Projects',
@@ -127,7 +154,7 @@ const projectsOf = (page: AccountPage): Html => {
           <p class="more">${Wording.text(most)}</p>
           <details class="another">
             <summary>Begin another one</summary>
-            ${stepsOf(page)}
+            ${stepsIn(page)}
           </details>`,
       )
 }

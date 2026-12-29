@@ -123,6 +123,32 @@ Since yesterday, 23:10.
     expect(textOf(silent, harbour)).toContain('# Two things need you.')
   })
 
+  // docs/specs/004-interface-design/pages.md, "The first page is the handover"
+  it('says at home how the first project begins, for as long as there is none', () => {
+    const at = 'http://localhost:8787'
+
+    expect(PageText.of(FirstPage.of([], since, clock, at))).toBe(`# No project yet.
+
+An agent sets up the first one, with a few words of yours.
+
+## To begin a project
+
+Set up Reflex for the project in this repository, by these steps:
+https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md
+
+Its address at Reflex: http://localhost:8787/<name>
+That name is short and plain, such as harbour.
+REFLEX_URL: http://localhost:8787
+This Reflex runs on this machine, hears nothing else, and asks for no key.
+`)
+    expect(PageText.of(FirstPage.of([ferry], since, clock, at))).toBe(textOf(ferry))
+  })
+
+  it('has no table without a row', () => {
+    expect(textOf()).not.toContain('|')
+    expect(textOf({ project: 'harbour', news: null })).not.toContain('|')
+  })
+
   it('goes by the last message of any project', () => {
     const old = answer('ferry', {}, { lastMessage: now - DAY })
 

@@ -20,9 +20,8 @@ import {
   type ProblemPage,
   type ProjectPage,
   type Thing,
-  type Usage,
 } from '@reflex/handover'
-import { accountOf, endedOf } from './account.ts'
+import { accountOf, beginsAtHome, endedOf } from './account.ts'
 import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { errorsPageOf } from './errors.ts'
@@ -42,7 +41,7 @@ import { projectOf } from './project.ts'
 import { largeRoundsOf, roundsOf } from './rounds-line.ts'
 import { idOf, Sentence, withBlanks } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
-import { section, table } from './table.ts'
+import { usageIn } from './usage.ts'
 
 const DAY = 86_400_000
 
@@ -229,69 +228,6 @@ const partsOf = (
   }
 }
 
-/** A number and what it counts, of which a phone has room for the first alone. */
-const countOf = (by: Wording, whose: string): Html =>
-  html`${by.map((part) =>
-    part.is === 'words' && by.length > 1
-      ? html`<span class="of">${part.text}</span>`
-      : Sentence.of([part], whose),
-  )}`
-
-const isMeasured = (usage: readonly Usage[]): boolean =>
-  usage.some(({ measured }) => measured !== null)
-
-const measuredBy = ({ project, measured }: Usage): Html | string =>
-  measured === null ? '' : html`<a href="/${project}/measured">${measured}</a>`
-
-/** Every project with when it last told anything, for as long as nobody knows who used it. */
-const soFarIn = (early: Wording, usage: readonly Usage[]): Html =>
-  section(
-    'usage',
-    'Who uses it',
-    html`<p class="quiet">${Wording.text(early)}</p>
-      ${table(
-        ['Project', 'Last message', ...(isMeasured(usage) ? ['Measured'] : [])],
-        usage.map((one) => ({
-          name: html`<a href="/${one.project}">${Sentence.name(one.project)}</a>`,
-          cells: [one.last ?? 'none yet', ...(isMeasured(usage) ? [measuredBy(one)] : [])],
-        })),
-      )}`,
-  )
-
-const usageIn = ({ month, monthAt, usage, early }: FirstPage): Html => {
-  if (early !== null) return soFarIn(early, usage)
-
-  const usageOf = (one: Usage): Html => {
-    const { project, by, cameBack, threeMonths } = one
-    const whose = `/${project}/${monthAt}`
-    return html`<tr>
-      <th scope="row"><a href="/${project}">${Sentence.name(project)}</a></th>
-      <td>${countOf(by, whose)}</td>
-      <td>${Sentence.of(cameBack, whose)}</td>
-      <td>${Sentence.of(threeMonths, whose)}</td>
-      ${isMeasured(usage) && html`<td>${measuredBy(one)}</td>`}
-    </tr>`
-  }
-
-  return html`<section aria-labelledby="usage">
-    <h2 id="usage">Who uses it</h2>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">${month}</th>
-          <th scope="col">Used by</th>
-          <th scope="col">Came back</th>
-          <th scope="col">Three months in a row</th>
-          ${isMeasured(usage) && html`<th scope="col">Measured</th>`}
-        </tr>
-      </thead>
-      <tbody>
-        ${usage.map(usageOf)}
-      </tbody>
-    </table>
-  </section>`
-}
-
 /** Where that is told which happens in all of these projects. */
 const happenedIn = ({ usage }: FirstPage): string | undefined => {
   const [first, ...others] = usage
@@ -358,7 +294,18 @@ const aroundHappened = (
 /** The first page as a person reads it, whole: docs/specs/004-interface-design/pages.md. */
 export const PageHtml = {
   of: (page: FirstPage, setting: Setting): string => {
-    const { headline, below, silent, nearing } = page
+    const { headline, below, silent, nearing, begins } = page
+    const [title, asText] = [
+      `${Wording.text(headline)} Reflex`,
+      address(setting.asked, { as: 'text' }),
+    ]
+    if (begins !== null) {
+      const main = html`<h1>${Sentence.plain(headline)}</h1>
+        <p class="below">${Sentence.of(below)}</p>
+        ${beginsAtHome(begins)}`
+      return shell({ title, asText, look: 'account', main }, setting)
+    }
+
     const { toDo, goesOn } = partsOf(page.parts, page.away, 'the first is open')
 
     const main = html`<h1>${Sentence.plain(headline)}</h1>
@@ -367,8 +314,8 @@ export const PageHtml = {
       <div class="side">${goesOn}${usageIn(page)}</div>`
     return shell(
       {
-        title: `${Wording.text(headline)} Reflex`,
-        asText: address(setting.asked, { as: 'text' }),
+        title,
+        asText,
         bar: sinceOf(page, setting.asked),
         happened: happenedIn(page),
         main,
