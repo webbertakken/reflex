@@ -19,8 +19,17 @@ const MOST_SILENT = 12
 export type StepTold = NamedCount & {
   /** Which share of those of the first step came here, of 1. */
   readonly ofFirst: number
-  /** As in `82 of 100 went on`, or null of the first step, and where nobody could go on. */
+  /** As in `82 of 100 went on`, or null of the first step, and after one to which few came. */
   readonly wentOn: string | null
+}
+
+/** With fewer than these a share would say more than anybody knows. */
+const ENOUGH = 20
+
+/** Each step is counted by itself, so more can come to one than to the step before it. */
+const wentOnFrom = (before: number, now: number): string | null => {
+  if (now > before && before > 0) return 'more came here'
+  return before < ENOUGH ? null : `${Math.round((100 * now) / before)} of 100 went on`
 }
 
 const stepsIn = (steps: readonly NamedCount[]): readonly StepTold[] =>
@@ -30,7 +39,7 @@ const stepsIn = (steps: readonly NamedCount[]): readonly StepTold[] =>
     return {
       ...step,
       ofFirst: first.now === 0 ? 0 : Math.min(1, step.now / first.now),
-      wentOn: before === 0 ? null : `${Math.round((100 * step.now) / before)} of 100 went on`,
+      wentOn: wentOnFrom(before, step.now),
     }
   })
 
@@ -47,8 +56,9 @@ export type HappenedGroupPage = HappenedHead & {
   readonly releases: readonly Release[]
 }
 
-const silentIn = ({ silent }: HappenedGroup): Wording | null => {
-  if (silent.length === 0) return null
+/** Steps stand there one and all, so none of them is named again. */
+const silentIn = ({ silent, steps }: HappenedGroup): Wording | null => {
+  if (silent.length === 0 || steps !== null) return null
   const left = silent.length - MOST_SILENT
   const more = left > 0 ? `, and ${Count.of(left, 'other')}` : ''
   return say`Not in these days: ${silent.slice(0, MOST_SILENT).join(', ')}${more}.`
@@ -56,6 +66,7 @@ const silentIn = ({ silent }: HappenedGroup): Wording | null => {
 
 const headline = ({ name, changed, events }: HappenedGroup): Wording => {
   const [many, all] = [changed.length, events.length]
+  if (all === 0) return say`${name}: nothing came in the last year.`
   if (many === 0) return say`${name}: nothing changed more than usual.`
   const whole = { 1: 'it', 2: 'both' }[all] ?? `all ${Count.inWords(all)}`
   return all === many
@@ -73,7 +84,7 @@ export const HappenedGroupPage = {
     now: number,
   ): HappenedGroupPage | null => {
     const its = Happenings.of(project, there, span, now)
-    const group = its.groups.find((one) => one.name === name)
+    const group = its.groupNamed(name)
     if (group === undefined) return null
 
     const holds = NamesShown.of(group, MOST)

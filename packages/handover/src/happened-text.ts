@@ -114,7 +114,7 @@ export const HappenedText = {
       ...section('What happens here', withQuiet(groups, groupOf)),
       ...(timings === null
         ? []
-        : section('How long three of four took at most', [
+        : section('What three of four stayed within', [
             ...timings.first.map(timedOf),
             ...(
               [
@@ -238,7 +238,7 @@ export const HappenedText = {
       text(until),
       '',
       ...section(
-        'How long three of four took at most',
+        'What three of four stayed within',
         times.map((one) => timedOf({ ...one, rating: null, verdict: null })),
       ),
       ...section('What is known', [

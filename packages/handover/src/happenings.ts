@@ -359,9 +359,11 @@ export const Happenings = {
       }
     }
 
+    const groups = called.groups(all.map(({ event }) => event)).map(groupOf)
+
     const errorsBeside = (): ErrorsBeside | null => {
       if (span === YEAR || !errors.days.slice(-line).some((count) => count > 0)) return null
-      const persons = Course.sum(all.map(({ by }) => by.person))
+      const persons = Course.sum(bySelf.map(({ by }) => by.person))
       // On which day an error came is forgotten after 30.
       const counts =
         isEarly(span) || span === LINE ? alone(errors, span) : heldAgainst(errors, span)
@@ -396,7 +398,10 @@ export const Happenings = {
       counted,
       isEarly: isEarly(span),
 
-      groups: called.groups(all.map(({ event }) => event)).map(groupOf),
+      groups: groups.filter(({ events }) => events.length > 0),
+
+      /** Those that their makers named, also when nothing of them came in the last year. */
+      groupNamed: (name: string): GroupThere | undefined => groups.find((one) => one.name === name),
 
       line: inLine,
 

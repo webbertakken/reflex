@@ -21,7 +21,10 @@ const BEYOND_CHANCE = 3
 const manyIn = (ranges: readonly InRange[]): number =>
   ranges.reduce((sum, { count }) => sum + count, 0)
 
-/** What a share of these took at most. Within a range they are taken to lie evenly. */
+/**
+ * What a share of these took at most. Within a range they are taken to lie evenly, but for the first
+ * one: nothing takes no time at all, so of that only its end is known.
+ */
 const atMost = (ranges: readonly InRange[], share: number): AtMost | null => {
   const wanted = share * manyIn(ranges)
   const there = ranges.filter(({ count }) => count > 0)
@@ -31,9 +34,9 @@ const atMost = (ranges: readonly InRange[], share: number): AtMost | null => {
   if (its === undefined) return null
 
   const { from, upTo, count } = its
-  return upTo === null
-    ? { value: from, isOver: true }
-    : { value: from + ((wanted - before(nth)) / count) * (upTo - from), isOver: false }
+  if (upTo === null) return { value: from, isOver: true }
+  if (from === 0) return { value: upTo, isOver: false }
+  return { value: from + ((wanted - before(nth)) / count) * (upTo - from), isOver: false }
 }
 
 /** How long something takes, known by the ranges into which it fell: docs/specs/006-counting/names.md. */
@@ -45,10 +48,8 @@ export const Ranges = {
     manyIn(ranges) < ENOUGH ? null : atMost(ranges, share),
 
   /** The same of a single day, which needs fewer. */
-  onDay: (ranges: readonly InRange[], share: number): number | null => {
-    const its = manyIn(ranges) < ENOUGH_IN_A_DAY ? null : atMost(ranges, share)
-    return its && its.value
-  },
+  onDay: (ranges: readonly InRange[], share: number): AtMost | null =>
+    manyIn(ranges) < ENOUGH_IN_A_DAY ? null : atMost(ranges, share),
 
   /**
    * Whether more or fewer of them stay within a bound than before, beyond chance: the bound up to

@@ -123,7 +123,7 @@ export const Called = {
       /** Whether it says how long something took, and nothing by itself. */
       isOfTiming,
 
-      /** The groups in which these events are, and those that are in none. */
+      /** The groups that the makers named, whether or not an event came of them, and what is in none. */
       groups: (all: readonly ProjectEvent[]): readonly CalledGroup[] => {
         if (groups.length === 0) {
           return Array.from(
@@ -158,9 +158,7 @@ export const Called = {
         const held = new Set(made.flatMap(({ holds }) => holds.flatMap(({ events }) => events)))
         const left = all.filter((one) => !held.has(one) && !isOfTiming(one))
 
-        return [...made, inGroup('In no group', null, alone(left))].filter(({ holds }) =>
-          holds.some(({ events }) => events.length > 0),
-        )
+        return left.length === 0 ? made : [...made, inGroup('In no group', null, alone(left))]
       },
     }
   },

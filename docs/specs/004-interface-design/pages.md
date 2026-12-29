@@ -208,17 +208,20 @@ A group has a page as well, by its name: `/harbour/happened/Why%20builds%20faile
 - A name of several events has no page of its own, so it leads nowhere.
 - A group [in order](../006-counting/names.md#a-group) has its steps as its makers wrote them, all of them.
   Each has a bar as long as its share of the first one, and says how many of 100 went on from the step before.
+  Those that did not come stand there as well, so they are not named again.
+- A group of which nothing came in the last year has a page as well, once its makers named it.
 
 ## The page of a timing
 
 A timing has a page as well, by its name: `/harbour/happened/Opening%20the%20timetable`.
 
-1. **The first sentence**: how long three of four took at most, or that there are too few to tell.
-   Under it stand what its makers say of it and whether that is good.
+1. **The first sentence**: how long three of four took at most and whether that is good, or that there are too few to tell.
+   Under it stands what its makers say of it.
 2. **The times**: as above, each with how long three of four took.
 3. **The days**: the line of how long three of four took on each. A day with too few has no place on it.
-4. **What is known**: up to where it is good and from where on it is poor, half of them, 19 of 20, and how many there were.
-   It also says that these times are estimates.
+4. **What is known**: up to where it is good and from where on it is poor, half of them, 19 of 20,
+   the highest whole day, and how many there were.
+   It also says that these numbers are estimates.
 5. **In which range**: each range with its bar and its number, the shortest first.
 
 - A line of a timing begins at nought, and lower is better on it.

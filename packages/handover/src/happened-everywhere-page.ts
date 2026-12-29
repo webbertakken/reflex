@@ -61,12 +61,12 @@ const rowOf = ({ project, its, total }: One): HappenedGroup => {
   const often = its.counted(total)
   return {
     name: project,
-    means: Count.of(its.all.length, 'event'),
+    means: Count.of(its.bySelf.length, 'event'),
     events: [],
     ...often,
     isQuiet: Happenings.isQuiet(often),
     counts: null,
-    holds: its.all.map((one) => its.named(one.is.name, [one])),
+    holds: its.bySelf.map((one) => its.named(one.is.name, [one])),
     silent: [],
     changed: its.changed.map(({ verdict }) => verdict),
     days: its.line(total),
@@ -127,13 +127,13 @@ export const HappenedEverywherePage = {
     const all = answers.flatMap(({ project, there }): readonly One[] => {
       if (there === null || there.since === null || there.daily.length === 0) return []
       const its = Happenings.of(project, there, span, now)
-      const total = Course.sum(its.all.map(({ course }) => course))
+      const total = Course.sum(its.bySelf.map(({ course }) => course))
       return [{ project, its, total, since: there.since }]
     })
     const together = Happenings.of(
       '',
       {
-        daily: answers.flatMap(({ there }) => there?.daily ?? []),
+        daily: all.flatMap(({ its }) => its.bySelf),
         names: { names: [], groups: [] },
         since: all.length === 0 ? null : Math.min(...all.map(({ since }) => since)),
         versions: [],

@@ -224,7 +224,7 @@ const timingsOf = (page: HappenedPage): Html | null =>
     'How long it takes',
     html`${
       page.timings.first.length > 0 &&
-      html`<p class="rest">Three of four took at most so long.</p>
+      html`<p class="rest">Three of four stayed within this.</p>
         <ul class="rows timings">
           ${page.timings.first.map((one) => timingOf(page, one))}
         </ul>`

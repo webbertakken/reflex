@@ -121,12 +121,15 @@ describe('the day a change began', () => {
   })
 })
 
+const weeks = (...first: readonly number[]): readonly number[] =>
+  Array.from({ length: Course.weeks }, (_, nth) => first[nth] ?? 0)
+
 describe('some courses together', () => {
   it('are one course', () => {
     const both = Course.sum([course(1, [2], { 0: 1, 7: 3 }), course(4, [5], { 0: 2, 30: 6 })])
 
-    expect(both).toEqual({ ...course(5, [7], { 0: 3, 7: 3, 30: 6 }), year: [5, 2] })
-    expect(Course.sum([])).toEqual({ ...course(0, []), year: [] })
+    expect(both).toEqual({ ...course(5, [7], { 0: 3, 7: 3, 30: 6 }), year: weeks(5, 2) })
+    expect(Course.sum([])).toEqual({ ...course(0, []), year: weeks() })
     expect(Course.inYear(both)).toBe(7)
   })
 })

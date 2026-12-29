@@ -118,8 +118,10 @@ describe('a group', () => {
     ])
   })
 
-  it('is not there while nothing of it happened', () => {
-    expect(calledBy([sold, given], [group]).groups([])).toEqual([])
+  it('is there while nothing of it happened, for its makers named it', () => {
+    expect(calledBy([sold, given], [group]).groups([])).toMatchObject([
+      { name: 'Tickets', holds: [], total: [] },
+    ])
     expect(calledBy([sold, given], [group]).groups([back])[0]?.holds).toHaveLength(1)
   })
 })
@@ -150,8 +152,9 @@ describe('a group whose names are steps', () => {
     expect(other?.holds[0]).toEqual({ name: 'Tickets lost', more: null, events: [] })
   })
 
-  it('is not there when nobody came to any', () => {
+  it('has them when nobody came to any', () => {
     expect(calledBy([sold, given], [steps]).groups([['page', 'open']])).toMatchObject([
+      { name: 'A ticket', holds: [{ events: [] }, { events: [] }], total: [] },
       { name: 'In no group' },
     ])
   })

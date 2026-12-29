@@ -101,9 +101,9 @@ export const FIELD_STYLE = `
 export const TIMED_STYLE = `
 .gaps.tall { height: 128px } .gaps path { stroke-linecap: round }
 .ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--faint) }
-.timings .turn { display: grid; line-height: 1.3 } .timings .ink { color: var(--ink) } .timings li > * { grid-template-columns: minmax(0, 1fr) 150px 76px 100px }
+.timings .turn { display: grid; line-height: 1.3 } .timings .ink { color: var(--ink) } .timings li > *, .timings li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 150px 76px 100px } .timings .turn:empty { display: block }
 .steps, .ranges { max-width: 760px } .steps li > *, .steps li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 70px 130px } .steps .turn:empty { display: block }
 @media (max-width: 820px) {
   .steps li > *, .steps li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 52px 116px }
-  .timings li > * { grid-template-columns: minmax(0, 1fr) auto 100px }
+  .timings li > *, .timings li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) auto 100px }
 }`
