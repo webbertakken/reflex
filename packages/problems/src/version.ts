@@ -5,6 +5,8 @@ export type Version = {
   readonly cameOut: number
 }
 
+const DAY = 86_400_000
+
 const LONGEST_NAME = 64
 
 /** Numbers and the names of stages, as in 1.0.4, v2.1.0-rc.1 and 2026.12.26; or a commit. */
@@ -29,6 +31,10 @@ export const Version = {
    * name has no room for a sentence.
    */
   isName: (name: string): boolean => name.length <= LONGEST_NAME && NAME.test(name),
+
+  /** Those that came out on the day that began then, or from noon of the day before. */
+  outBy: (dayBegan: number, versions: readonly Version[]): readonly Version[] =>
+    versions.filter(({ cameOut }) => cameOut >= dayBegan - DAY / 2 && cameOut < dayBegan + DAY),
 
   /**
    * Whether a version holds the repair that another one came out with. Time alone would find it in

@@ -53,6 +53,27 @@ const chanceOf = (many: number): number => {
   return 2 * (Math.exp(-(many ** 2) / 2) / Math.sqrt(2 * Math.PI)) * inside
 }
 
+/** How often something came in some days, of which the running one is less than one. */
+type Stretch = { readonly count: number; readonly days: number }
+
+const rateOf = ({ count, days }: Stretch): number => count / days
+
+/** How much likelier these counts are when each stretch has a rate of its own than with one for both. */
+const setsApart = (before: Stretch, after: Stretch): number => {
+  const both = (before.count + after.count) / (before.days + after.days)
+  return [before, after].reduce(
+    (all, one) => all + (one.count === 0 ? 0 : one.count * Math.log(rateOf(one) / both)),
+    0,
+  )
+}
+
+/** How much of a day had come by this hour, on the days that today is held against. */
+const shareOfToday = ({ days, untilHour }: Course): number => {
+  const until = untilHour[1] + untilHour[7] + untilHour[30]
+  const whole = sum([1, 7, 30].flatMap((ago) => days.slice(-1 - ago, -ago)))
+  return (until + 0.5) / (whole + 1)
+}
+
 /** Which events happen more or less often than before: docs/specs/006-counting/changes.md. */
 export const Change = {
   /** Holds the last days of a course against as many before them. */
@@ -76,6 +97,28 @@ export const Change = {
         whole.slice(nth + 1, nth + 2).map((before) => distance(one, before)),
       ),
     }
+  },
+
+  /** How many days ago it began to come more often, or less: 0 is today. */
+  beganDaysAgo: (course: Course, span: SpanOfDays): number => {
+    const { now, was } = Change.of(course, span)
+    const whole = course.days.slice(-2 * span, -1)
+    const today = { count: course.untilHour[0], days: shareOfToday(course) }
+
+    const [first] = whole
+      .map((_, nth) => {
+        const [before, after] = [whole.slice(0, nth + 1), whole.slice(nth + 1)]
+        return {
+          daysAgo: after.length,
+          before: { count: sum(before), days: before.length },
+          after: { count: sum(after) + today.count, days: after.length + today.days },
+        }
+      })
+      .filter(({ before, after }) => (rateOf(after) - rateOf(before)) * (now - was) > 0)
+      .toSorted(
+        (one, other) => setsApart(other.before, other.after) - setsApart(one.before, one.after),
+      )
+    return first?.daysAgo ?? span - 1
   },
 
   /** Those of all that began, and those that changed beyond their usual swing, the furthest first. */

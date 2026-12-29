@@ -24,6 +24,16 @@ has to look for it.
 - What the whole project grew is not taken off.
   Whoever reads that something came 14 times and now 17 would not understand why that is less.
 
+## When it began
+
+- A change began on the day that splits both spans best into a time before and a time after.
+  Only a day after which it happened more often is asked for what grew, and the other way round.
+- The day that runs is weighed by how much of a day had come by this hour before.
+- A day against the day before it says nothing of that, so there the change began today.
+- What came out on that day, or from noon of the day before, is named beside it.
+  It came out when the change began, and nobody says that it is why.
+- With more than one version in that time each may be it, so all of them are counted.
+
 ## Why these numbers
 
 - They were tried on 30 days of two real projects, one with 251 events and one with 330.

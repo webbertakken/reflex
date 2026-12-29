@@ -82,6 +82,44 @@ describe('what is held against what', () => {
   })
 })
 
+// docs/specs/006-counting/changes.md, "When it began"
+describe('the day a change began', () => {
+  it.each<[string, SpanOfDays, readonly number[], number]>([
+    ['within the last week', 7, [9, 11, 10, 9, 10, 11, 10, 10, 9, 11, 30, 31, 29, 14], 3],
+    ['with the last week', 7, [9, 11, 10, 9, 10, 11, 10, 30, 29, 31, 30, 31, 29, 14], 6],
+    ['before the last week', 7, [9, 11, 10, 9, 30, 31, 30, 32, 29, 31, 30, 31, 29, 14], 9],
+    ['when it happens less often', 7, [30, 31, 29, 30, 31, 30, 29, 30, 31, 3, 2, 3, 4, 1], 4],
+    ['when it stopped', 7, [30, 31, 29, 30, 31, 30, 29, 30, 31, 30, 29, 0, 0, 0], 2],
+    ['today', 7, [10, 9, 11, 10, 9, 10, 11, 10, 9, 10, 11, 10, 9, 90], 0],
+    ['within the last 30 days', 30, [20, ...Array.from({ length: 12 }, () => 60), 31], 12],
+  ])('is found %s', (_, span, last, daysAgo) => {
+    const before = last[0] ?? 0
+    const today = last.at(-1) ?? 0
+    const its = course(before, last, { 0: today, 1: before / 2, 7: before / 2, 30: before / 2 })
+
+    expect(Change.beganDaysAgo(its, span)).toBe(daysAgo)
+  })
+
+  it('is today for a day against the day before', () => {
+    expect(Change.beganDaysAgo(course(3, [3, 40], { 0: 40, 1: 1 }), 1)).toBe(0)
+  })
+
+  it('is never one from which on it went the other way', () => {
+    const fell = course(10, [10, 10, 90, 90, 90, 90, 10, 10, 10, 10, 10, 10, 45, 5], {
+      0: 5,
+      1: 20,
+      7: 5,
+      30: 5,
+    })
+
+    expect(Change.beganDaysAgo(fell, 7)).toBe(7)
+  })
+
+  it('is the first day of the span when nothing sets another one apart', () => {
+    expect(Change.beganDaysAgo(course(5, []), 7)).toBe(6)
+  })
+})
+
 describe('some courses together', () => {
   it('are one course', () => {
     const both = Course.sum([course(1, [2], { 0: 1, 7: 3 }), course(4, [5], { 0: 2, 30: 6 })])

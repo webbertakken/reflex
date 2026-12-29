@@ -83,3 +83,21 @@ describe('Version.holds', () => {
     expect(holds('0.9.1', 12, '7c5882a')).toBe(true)
   })
 })
+
+const at = (moment: string) => Date.parse(`${moment}Z`)
+
+// docs/specs/006-counting/changes.md, "When it began"
+describe('what came out when something began', () => {
+  it('did so on that day, or from noon of the day before', () => {
+    const [early, noon, day, night, after] = [
+      { name: '1.0.0', cameOut: at('2026-12-27T11:59') },
+      { name: '1.0.1', cameOut: at('2026-12-27T12:00') },
+      { name: '1.0.2', cameOut: at('2026-12-28T00:00') },
+      { name: '1.0.3', cameOut: at('2026-12-28T23:59') },
+      { name: '1.0.4', cameOut: at('2026-12-29T00:00') },
+    ] as const
+
+    const all = [early, noon, day, night, after]
+    expect(Version.outBy(at('2026-12-28T00:00'), all)).toEqual([noon, day, night])
+  })
+})
