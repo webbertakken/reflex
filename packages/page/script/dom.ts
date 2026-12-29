@@ -1,6 +1,9 @@
 /** Whether other software shows this page in a frame. */
 export const isFramed = window.parent !== window
 
+/** The path under which other software hands this page on, or nothing where it stands at its own address. */
+export const under = document.documentElement.dataset['under'] ?? ''
+
 export const all = (selector: string, within: ParentNode = document): HTMLElement[] => [
   ...within.querySelectorAll<HTMLElement>(selector),
 ]

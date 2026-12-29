@@ -31,8 +31,19 @@ How other software shows a view of Reflex: in a frame, as it shows a video.
 
 - Other software may hand the pages of a Reflex on from an address of its own, and show the key itself.
   So a Reflex that only a home network reaches is there wherever that software is.
-- It says under which path they stand there, by `x-forwarded-prefix: /reflex`. Only whoever shows a key is believed.
+- It says where they stand there. Only whoever shows a key is believed.
+
+  | Header               | Says                                        | Such as        |
+  | -------------------- | ------------------------------------------- | -------------- |
+  | `x-forwarded-prefix` | under which path, which it takes off itself | `/reflex`      |
+  | `x-forwarded-host`   | at which host, with its port                | `desk.example` |
+  | `x-forwarded-proto`  | by which scheme: `https` without it         | `https`        |
+
+- It hands on the `origin` and the `referer` of a browser, so that Reflex still refuses a choice from another site.
+- Of its cookies it hands on those that begin with `reflex-`, and no other.
 - Every address on a page then begins with that path, and a page may load, ask and send under that path alone.
+  Its text keeps the addresses of Reflex itself.
+- The software that hands a page on may show it in a frame, without a name in `REFLEX_FRAMED_BY`.
 - A page that stands at the origin of other software could do there whatever that software lets its own pages do.
   - No script runs but the one that Reflex itself serves, for no other address is allowed.
   - All that was sent is words, and never a tag.

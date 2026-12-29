@@ -1,4 +1,4 @@
-import { isFramed } from './dom.ts'
+import { isFramed, under } from './dom.ts'
 import { showAgain } from './fresh.ts'
 
 /** 400 days: Chrome keeps no cookie for longer. */
@@ -21,7 +21,7 @@ export const tellZone = async (): Promise<void> => {
   const cookie = `reflex-zone=${timeZone}`
   if (isRemembered(cookie)) return
 
-  document.cookie = `${cookie}; Max-Age=${LASTS}; Path=/; ${boundsOfCookie()}`
+  document.cookie = `${cookie}; Max-Age=${LASTS}; Path=${under}/; ${boundsOfCookie()}`
 
   const address = new URL(location.href)
   const { zone } = document.documentElement.dataset

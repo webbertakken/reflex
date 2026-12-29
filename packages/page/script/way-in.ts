@@ -2,6 +2,8 @@
 // cookies of a frame apart. So a window signs in, and hands the frame a pass that works once:
 // docs/specs/013-signing-in/signing-in.md, "In a frame".
 
+import { under } from './dom.ts'
+
 /** What this Reflex gave the window, which nobody but a page of this Reflex may hear. */
 const { pass } = document.querySelector('main')?.dataset ?? {}
 
@@ -16,7 +18,7 @@ const say = (words: string): void => {
 /** Whether the frame is let in now, and why not. */
 const letIn = async (given: string): Promise<string | null> => {
   const body = new URLSearchParams({ pass: given })
-  const answer = await fetch('/_/let-in', { method: 'POST', body })
+  const answer = await fetch(`${under}/_/let-in`, { method: 'POST', body })
   if (!answer.ok) return 'That did not let this frame in. Try it again.'
 
   const page = await fetch(location.href, { headers: { accept: 'text/html' } })

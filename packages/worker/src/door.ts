@@ -15,6 +15,7 @@ import { reachedBy, reaching, type Asked, type SentBy } from './asked.ts'
 import { boundsOf } from './bounds.ts'
 import { Decision } from './decision.ts'
 import { digestOf } from './digest-of.ts'
+import { Front } from './front.ts'
 import { LinesDoor } from './lines-door.ts'
 import { readMapList } from './map-list.ts'
 import { namesTaken } from './names-taken.ts'
@@ -583,8 +584,10 @@ export const Door = {
     }
 
     return async (request: Request): Promise<Response> => {
+      const front = Front.of(request)
       try {
-        return await answer(request)
+        if (front === null) return await answer(request)
+        return await Front.leaving(await answer(Front.entering(request, front)), front, framedBy)
       } catch (error) {
         note({ level: 'error', what: 'something broke', why: whyOf(error) })
         return say(500, 'Something broke here. It is written down.')
