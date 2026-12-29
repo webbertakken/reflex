@@ -2,7 +2,6 @@ import { Period, ProjectEvent, type Day, type EventList, type OfVisit } from '@r
 import type { Cause, Message } from '@reflex/messages'
 import { byCause, countsIn, type ByCause } from './runs.ts'
 import type { Sql } from './sql.ts'
-import { hasAll } from './words.ts'
 
 /** How often an event happened in each of some times, whoever did it, but for a test. */
 export type EventCounted = { readonly event: ProjectEvent; readonly counts: readonly number[] }
@@ -22,12 +21,6 @@ export type VisitedLately = {
   readonly parts: EventsLately
   /** The most visited first. */
   readonly pages: EventsLately
-}
-
-export type EventFound = {
-  readonly event: ProjectEvent
-  readonly period: Period
-  readonly count: number
 }
 
 const NEVER: ByCause = { person: 0, pipeline: 0, agent: 0, test: 0 }
@@ -70,23 +63,6 @@ export const Events = {
       during,
 
       isKnown: ProjectEvent.among(list),
-
-      /** Those with all of these words that happened in the last time that is whole. */
-      find: (
-        words: readonly string[],
-        isWhole: (period: Period) => boolean,
-        today: Day,
-      ): readonly EventFound[] => {
-        const [period] = lastTwo(isWhole, today)
-        if (period === undefined) return []
-
-        const counts = during(period)
-        return all
-          .filter((event) => hasAll(event.join(' '), words))
-          .map((event) => ({ event, period, count: many(counts(event)) }))
-          .filter(({ count }) => count > 0)
-          .toSorted((one, other) => other.count - one.count)
-      },
 
       /** What was visited lately, with at most so many of each kind. */
       visited: (isWhole: (period: Period) => boolean, today: Day, most: number): VisitedLately => {

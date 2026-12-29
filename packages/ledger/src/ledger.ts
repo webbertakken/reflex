@@ -13,6 +13,7 @@ import type { Act, Task } from '@reflex/tasks'
 import { AsJson } from './as-json.ts'
 import { Batches } from './batches.ts'
 import { DailyEvents, type EventByDay } from './daily-events.ts'
+import { EventsFound } from './events-found.ts'
 import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
@@ -112,6 +113,7 @@ const keptOf = (
   ]
   const dailyEvents = DailyEvents.in(sql, vocabulary.events)
   const namesOfEvents = NamesOfEvents.in(sql, vocabulary.events)
+  const eventsFound = EventsFound.in(sql, vocabulary.events, namesOfEvents.all)
   const [visitors, repositories, users] = [
     Visitors.in(sql),
     Repositories.in(sql, vocabulary.ways),
@@ -352,8 +354,10 @@ const keptOf = (
     names: (): EventNames => namesOfEvents.all(),
 
     /** What has all of these words, with at most so many problems and events. */
-    find: (words: readonly string[], now: number, most: number): FoundHere =>
-      news.find(words, now, most),
+    find: (words: readonly string[], now: number, most: number): FoundHere => ({
+      ...news.find(words, now, most),
+      events: eventsFound(words, now, most),
+    }),
 
     /** Who used the project in this time, or null when that was not seen whole. */
     used: (period: Period, now: number): Used | null => users.used(period, vocabulary.users, now),

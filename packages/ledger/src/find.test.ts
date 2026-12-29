@@ -88,7 +88,7 @@ describe('what is found in a project', () => {
     expect(ledger.find([], start + 60 * DAY).problems).toEqual([3, 2, 1])
   })
 
-  it('is an event that happened in the last time that was seen whole, the most frequent first', () => {
+  it('is an event that happened in the last 30 days, today among them, the most frequent first', () => {
     const ledger = open()
     const [well, badly] = [
       ['build', 'end', 'well'],
@@ -103,11 +103,32 @@ describe('what is found in a project', () => {
     ])
     expect(ledger.find(['BADLY', 'end'], start + 14 * DAY).events).toEqual([['build end badly', 2]])
     expect(ledger.find(['endbadly'], start + 14 * DAY).events).toEqual([])
-    expect(ledger.find(['build'], start - 40 * DAY).events).toEqual([])
+    expect(ledger.find(['build'], start + 9 * DAY + 1).all).toEqual([0, 2])
+    expect(ledger.find(['build'], start + 38 * DAY).all).toEqual([0, 2])
+    expect(ledger.find(['build'], start + 39 * DAY).all).toEqual([0, 0])
     expect(ledger.find(['build'], start + 14 * DAY, 1)).toMatchObject({
       events: [['build end badly', 2]],
       all: [0, 2],
     })
+  })
+
+  it('is an event by what its makers call it, and by the groups that it is in', () => {
+    const ledger = open()
+    const [well, badly] = [
+      ['build', 'end', 'well'],
+      ['build', 'end', 'badly'],
+    ]
+    ledger.tell(start, { events: [badly, well] })
+    ledger.takeNames(
+      JSON.stringify({
+        names: [{ events: [badly], name: 'Crashes', means: 'A build broke.', more: 'bad' }],
+        groups: [{ name: 'What hurts', means: 'What went wrong?', holds: ['Crashes'] }],
+      }),
+    )
+
+    expect(ledger.find(['crash'], later).events).toEqual([['build end badly', 1]])
+    expect(ledger.find(['hurts', 'end'], later).events).toEqual([['build end badly', 1]])
+    expect(ledger.find(['build'], later).all).toEqual([0, 2])
   })
 
   it('has no more of each than there is room for, and says how many there are', () => {

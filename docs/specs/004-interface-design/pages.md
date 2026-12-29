@@ -114,6 +114,7 @@ What changed is its news, so it stands before what is large.
    - The first one is the story: its count is the largest type on the page, over a [line of its days](parts.md#a-line-of-days).
      It names the problems whose first error came on the day on which it began, three at most, and leads to them.
      From there somebody asks why, or goes on to [all about it](#the-page-of-one-event).
+   - Without a change the line of everything together stands in its place.
    - Five more stand beside it, each with a small line. Twelve others are behind a press, and the rest are counted.
 4. **What happens here**: each group with its line and its number, and a shape for each of its events that changed.
    It leads to [the page of that group](#the-page-of-a-group). What is in no group stands under **In no group**.

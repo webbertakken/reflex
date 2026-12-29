@@ -175,7 +175,8 @@ type One = {
 
 type GroupThere = HappenedGroup & { readonly course: Course }
 
-const addressOf = (event: ProjectEvent): string =>
+/** Where an event is, behind the page of what happens. */
+export const addressOf = (event: ProjectEvent): string =>
   event.map((word) => encodeURIComponent(String(word))).join('/')
 
 const verdictOf = (more: CalledEvent['more'], { now, was }: Compared): Verdict => {

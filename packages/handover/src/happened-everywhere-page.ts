@@ -28,6 +28,8 @@ export type HappenedEverywherePage = Omit<HappenedHead, 'project'> & {
   readonly project: null
   /** One for each project that did not answer. */
   readonly silent: readonly Wording[]
+  /** How often everything together came on each of the last days. */
+  readonly days: readonly number[]
   readonly changed: readonly Changed[]
   /** Every project, as a group of one project is told. */
   readonly groups: readonly HappenedGroup[]
@@ -143,15 +145,18 @@ export const HappenedEverywherePage = {
       all.flatMap(({ its }) => its.changed).toSorted((one, other) => other.swings - one.swings),
     )
 
+    const total = Course.sum(all.map((one) => one.total))
+
     return {
       project: null,
       span,
       ...headOf(all, changed, span),
       until: say`All projects together. ${together.until}`,
-      times: all.length === 0 ? [] : together.times(Course.sum(all.map(({ total }) => total))),
+      times: all.length === 0 ? [] : together.times(total),
       silent: answers
         .filter(({ there }) => there === null)
         .map(({ project }) => Handover.silent(project)),
+      days: together.line(total),
       changed,
       groups: all.map(rowOf).toSorted(Happenings.byCount),
       beside: together.besideErrors,
