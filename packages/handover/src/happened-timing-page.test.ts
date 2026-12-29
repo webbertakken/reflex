@@ -151,6 +151,14 @@ describe('the page of a timing', () => {
     expect(rated({ ...silent, poor: 900 }, 1)).toBe('could be better')
   })
 
+  it('is as good as the number that it tells', () => {
+    // Three of four took at most 875 ms, which is told as 880 ms.
+    expect(rated({ good: 878 }, 1)).toBe('could be better')
+    expect(rated({ good: 880 }, 1)).toBe('good')
+    expect(rated({ good: 500, poor: 880 }, 1)).toBe('could be better')
+    expect(rated({ good: 500, poor: 878 }, 1)).toBe('poor')
+  })
+
   it('says from where on it is good or poor, as far as its makers do', () => {
     expect(boundsOf({ poor: undefined })).toBe('Up to 1 s is good.')
     expect(boundsOf({ good: undefined })).toBe('Over 4 s is poor.')
