@@ -183,7 +183,7 @@ const freshOf = (page: HappenedPage): Html | null =>
   )
 
 export const groupsOf = (page: HeadOfAny & Pick<HappenedPage, 'groups'>): Html => {
-  const { shown, named } = mostFirst(page, ROWS)
+  const { shown, isAll, named } = mostFirst(page, ROWS)
   return html`<ul class="rows">
       ${shown.map((group) =>
         rowOf(
@@ -192,7 +192,7 @@ export const groupsOf = (page: HeadOfAny & Pick<HappenedPage, 'groups'>): Html =
             name: nameOf(page, group.name),
             after: html`${group.changed.slice(0, SHAPES).map(shapeOf)}${
               group.changed.length > 0 && html`<span class="vh">, changed</span>`
-            }${group.means !== null && named === null && html`<small>${group.means}</small>`}`,
+            }${group.means !== null && isAll && html`<small>${group.means}</small>`}`,
           },
           page.span,
           rowAt(page, group.name),

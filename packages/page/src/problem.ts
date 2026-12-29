@@ -3,10 +3,11 @@ import { dots } from './dots.ts'
 import { faceOf, hasFace } from './faces.ts'
 import { html, type Html } from './html.ts'
 import { iconOf, type Icon } from './icons.ts'
-import { Sentence, toTheLetter, withBlanks } from './sentence.ts'
+import { Sentence, withBlanks } from './sentence.ts'
 import { stateOf } from './state.ts'
 import { storyOf } from './story.ts'
 import { shareOf, table, type Row } from './table.ts'
+import { toTheLetter, versionOf } from './to-the-letter.ts'
 
 const DAY = 86_400_000
 
@@ -87,7 +88,7 @@ const ranOf = ({ place, where, platforms }: ProblemPage): Told => {
 
 const versionsOf = ({ versions, moreVersions }: ProblemPage): Told => {
   const rows = versions.map(({ name, cameOut, runs, errors, share }): Row => ({
-    name: html`<code>${name}</code>`,
+    name: versionOf(name),
     cells: [cameOut, runs, shareOf(errors, share)],
   }))
   return {
@@ -108,7 +109,7 @@ const codeOf = ({ spots }: ProblemPage): Told => ({
     ['Line', 'Version', 'Errors'],
     spots.map(({ name, version, errors }) => ({
       name: toTheLetter(name),
-      cells: [html`<code>${version}</code>`, errors],
+      cells: [versionOf(version), errors],
     })),
   ),
 })

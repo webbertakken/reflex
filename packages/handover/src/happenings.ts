@@ -116,6 +116,8 @@ export type HappenedGroup = HeldAgainst & {
   /** What came of each of its events that changed, the worst first. */
   readonly changed: readonly Verdict[]
   readonly days: readonly number[]
+  /** Whether nothing came of it, neither in this span nor in the one before it. */
+  readonly isQuiet: boolean
   /** All of its names in their order, where each follows on the one before it, or null. */
   readonly steps: readonly NamedCount[] | null
 }
@@ -190,6 +192,8 @@ const verdictOf = (more: CalledEvent['more'], { now, was }: Compared): Verdict =
 const TURNS = ['worse', 'better', null] as const
 
 const inTurn = ({ told }: TimingThere): number => TURNS.indexOf(told.verdict)
+
+const isQuiet = ({ now, was }: HeldAgainst): boolean => now === 0 && !was
 
 const byCount = (one: HeldAgainst, other: HeldAgainst): number => other.now - one.now
 
@@ -346,12 +350,14 @@ export const Happenings = {
       const each = holds.map((one) => named(one.name, those(one.events)))
       const events = [...new Set(holds.flatMap((one) => one.events).map(addressOf))]
       const course = Course.sum(those(total).map((one) => one.course))
+      const often = counted(course)
       return {
         name,
         means,
         course,
         events,
-        ...counted(course),
+        ...often,
+        isQuiet: isQuiet(often),
         counts: counts && sayCounts(counts),
         holds: each.filter((one) => one.now > 0).toSorted(byCount),
         silent: each.filter((one) => one.now === 0).map((one) => one.name),
@@ -386,6 +392,9 @@ export const Happenings = {
         : `since ${Times.name({ day: began }, now)}`
     }
 
+    /** A longer time than the first that holds all there ever was would only say the same again. */
+    const spans = SPANS.filter(([,], nth) => today - began >= (SPANS[nth - 1]?.[0] ?? 0))
+
     const hour = new Date(now - (now % HOUR)).toISOString().slice(11, 16)
     const [inThese, beside] = SAYS_SPAN[span]
     return {
@@ -398,6 +407,9 @@ export const Happenings = {
       groups: called.groups(all.map(({ event }) => event)).map(groupOf),
 
       line: inLine,
+
+      /** The times that a page can be about, of which none says the same as a shorter one. */
+      spans,
 
       /** Those of all that say something by themselves. */
       bySelf,
@@ -442,7 +454,7 @@ export const Happenings = {
         : say`Days are in UTC. Today is counted until ${hour}, and so is the day that it stands beside.`,
 
       times: (course: Course): readonly InSpan[] =>
-        SPANS.map(([days, name]) => ({ span: days, name, ...counted(course, days) })),
+        spans.map(([days, name]) => ({ span: days, name, ...counted(course, days) })),
 
       who: (events: readonly One[]): readonly Doer[] =>
         WHO.map(([doer, name]) => ({
@@ -457,6 +469,7 @@ export const Happenings = {
 
   byCount,
   inOrder,
+  isQuiet,
 } as const
 
 export type Happenings = ReturnType<typeof Happenings.of>

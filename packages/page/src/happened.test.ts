@@ -455,6 +455,38 @@ describe('a line of days', () => {
   })
 })
 
+describe('a project that is young', () => {
+  it('has no times to choose from on its first day, and the longest that it has is the page', () => {
+    const first = htmlOf({ since: today })
+    const later = htmlOf({ since: today - 3 }, 30)
+
+    expect(first).not.toContain('class="times"')
+    expect(readOf(first)).toContain('All events together. Days are in UTC.')
+    expect(later.match(/<a href="\?days=/g)).toHaveLength(2)
+    expect(later).toMatch(/href="\?days=7"\s+aria-current="true"/)
+  })
+
+  it('has a link in the place of a row for each group of which nothing came', () => {
+    const quiet = { name: 'Naps', means: 'Who sleeps?', holds: ['the receiver was asleep'] }
+    const html = htmlOf({
+      daily: [sent, event(asleep.event, course(5, ...Array.from({ length: 20 }, () => 0)))],
+      names: { ...names, groups: [...(names.groups ?? []), quiet] },
+    })
+
+    expect(html).toContain('Not in these days: <a href="/mona/ferry/happened/Naps">Naps</a>.')
+    expect(html).toContain('<small>Does it arrive?</small>')
+  })
+
+  it('has one error, and one thing that somebody did', () => {
+    const html = besideIn(
+      htmlOf({ daily: [event(sent.event, course(0, 1))], errors: course(0, 1), since: today - 1 }),
+    )
+
+    expect(readOf(html)).toContain('1 thing that persons did')
+    expect(readOf(html)).toMatch(/1 error(?!s)/)
+  })
+})
+
 // docs/specs/004-interface-design/pages.md, "The page of one event" and "The page of a group"
 describe('what lies behind what happens', () => {
   it('tells of one event, and leads to the others of its group', () => {

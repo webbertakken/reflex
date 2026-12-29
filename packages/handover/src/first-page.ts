@@ -6,7 +6,7 @@ import { MessagesOfMonth } from './messages-of-month.ts'
 import { Parts, type Part, type Told } from './parts.ts'
 import { Times } from './times.ts'
 import { Usage } from './usage.ts'
-import type { Wording } from './wording.ts'
+import { say, type Wording } from './wording.ts'
 
 /** How many things each part shows: docs/specs/004-interface-design/pages.md. */
 const MOST = { Decide: 4, Check: 2, Look: 4 } as const
@@ -37,6 +37,8 @@ export type FirstPage = {
   /** The same as its facts are addressed by, such as 2026-11. */
   readonly monthAt: string
   readonly usage: readonly Usage[]
+  /** What stands in the place of who used them while no project has a whole month behind it, or null. */
+  readonly early: Wording | null
 }
 
 const isTold = (answer: Answer): answer is Answer & Told => answer.news !== null
@@ -82,7 +84,11 @@ export const FirstPage = {
       parts,
       month: Times.name({ month: lastMonth }, clock.now),
       monthAt: Day.monthToText(lastMonth),
-      usage: told.map(({ project, news }) => Usage.of(project, news)),
+      usage: told.map(({ project, news }) => Usage.of(project, news, clock)),
+      early:
+        told.length > 0 && told.every(({ news }) => news.used === null)
+          ? say`Who used them is told once a whole month is over.`
+          : null,
     }
   },
 } as const

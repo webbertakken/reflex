@@ -1,4 +1,4 @@
-import { Wording, type ProjectPage, type ShortNews, type Table } from '@reflex/handover'
+import { Wording, type ProjectPage, type Table } from '@reflex/handover'
 import { many, markedBy } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 import { months } from './months.ts'
@@ -21,13 +21,16 @@ const tableOf = (project: string, { name, heads, rows, more }: Table): Html =>
   )
 
 /** What happened lately, as far as it has room here, and the way to all of it. */
-const newsOf = (project: string, { says, below, events }: ShortNews): Html => {
+const newsOf = (
+  project: string,
+  { says, below, events, isHeadline }: NonNullable<ProjectPage['happened']>,
+): Html => {
   const isCompared = events.some(({ counts }) => counts.was !== null)
   const all = `/${project}/happened`
   return section(
     'what-happened',
     'What happened',
-    html`<p>${Sentence.plain(says)}</p>
+    html`${!isHeadline && html`<p>${Sentence.plain(says)}</p>`}
       <p class="quiet">${Wording.text(below)}</p>
       ${table(
         ['', '7 days', ...(isCompared ? ['Before'] : [])],
@@ -57,7 +60,7 @@ export const projectOf = (
     ${chart.length > 0 && months(chart)} ${toDo}
     ${goesOn.length > 0 && html`<div class="side">${goesOn}</div>`}
     <div class="side" id="usage">
-      <div>${drawn.slice(0, half)}</div>
+      ${half > 0 && html`<div>${drawn.slice(0, half)}</div>`}
       <div>${happened && newsOf(project, happened)}${drawn.slice(half)}</div>
     </div>`
 }

@@ -15,6 +15,7 @@
 3. **Check**: a repair that did not hold.
 4. **Look**: what was answered, what was proven, what is being proven, and what an agent has.
 5. **Who uses it**: every project, with who came back and who came three months in a row.
+   Until one of them has a whole month behind it, each stands there with when it last told anything.
 
 - **What happened** stands in its bar, and leads to [that of all projects](#what-happens-in-all-projects),
   or to that of the only one.
@@ -71,6 +72,7 @@ A project has a page at its own address, such as `/harbour`, and its row under W
 It is for who wonders whether people stay, and for who wants all of its problems together.
 
 1. **The first sentence**: which share of a month's users came back in the next, for the last whole month.
+   Until a month was seen whole it is that of [what happened](#the-page-of-what-happens) in the last 7 days.
    The line under it says how many things of this project need this person, and leads to them.
 2. **The months**: the last four whole ones as [columns](parts.md#the-months), and up to twelve as a table.
 3. **Decide**, **Check** and **Look**: as on the first page, of this project alone and with more of each.
@@ -109,6 +111,8 @@ What changed is its news, so it stands before what is large.
 2. **The times**: how often everything together happened today, in 7 days, in 30 days and in a year.
    Each but the year stands beside the time before it.
    The page is about one of these, and that is 7 days at first (default). `?days=` with 1, 30 or 365 asks for the others.
+   A time that goes back further than the first which holds everything is not offered, for it would say the same again.
+   So a project has none to choose from on its first day, and all four after 30.
 3. **What changed**: what got worse, then what got better, then the rest, and in each the furthest first.
    Each says how much more or less often it came, both counts, on which day that began and what came out then.
    - The first one is the story: its count is the largest type on the page, over a [line of its days](parts.md#a-line-of-days).
@@ -119,6 +123,7 @@ What changed is its news, so it stands before what is large.
 4. **What happens here**: each group with its line and its number, and a shape for each of its events that changed.
    It leads to [the page of that group](#the-page-of-a-group). What is in no group stands under **In no group**.
    Fourteen have a row (default). Of more groups those with a change come first, and the others are links.
+   Of which nothing came, neither in these days nor in those before them, are links as well, under **Not in these days**.
 5. **How long it takes**: each [timing](../006-counting/names.md#a-timing) with how long three of four took at most,
    what that was before, its line of days, and whether that is good.
    What got slower stands first, then what got faster, then what is furthest from good. Eight have a row (default).

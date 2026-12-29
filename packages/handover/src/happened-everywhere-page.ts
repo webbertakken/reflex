@@ -57,18 +57,22 @@ const namesOf = (all: readonly One[]): Wording => {
   )
 }
 
-const rowOf = ({ project, its, total }: One): HappenedGroup => ({
-  name: project,
-  means: Count.of(its.all.length, 'event'),
-  events: [],
-  ...its.counted(total),
-  counts: null,
-  holds: its.all.map((one) => its.named(one.is.name, [one])),
-  silent: [],
-  changed: its.changed.map(({ verdict }) => verdict),
-  days: its.line(total),
-  steps: null,
-})
+const rowOf = ({ project, its, total }: One): HappenedGroup => {
+  const often = its.counted(total)
+  return {
+    name: project,
+    means: Count.of(its.all.length, 'event'),
+    events: [],
+    ...often,
+    isQuiet: Happenings.isQuiet(often),
+    counts: null,
+    holds: its.all.map((one) => its.named(one.is.name, [one])),
+    silent: [],
+    changed: its.changed.map(({ verdict }) => verdict),
+    days: its.line(total),
+    steps: null,
+  }
+}
 
 /** What stands under the first sentence of those that can be compared, and of the others. */
 const belowOf = (opening: Wording, compared: readonly One[], early: readonly One[]): Wording => {

@@ -40,6 +40,7 @@ import { problemOf } from './problem.ts'
 import { projectOf } from './project.ts'
 import { idOf, Sentence, withBlanks } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
+import { section, table } from './table.ts'
 
 const DAY = 86_400_000
 
@@ -231,7 +232,24 @@ const countOf = (by: Wording, whose: string): Html =>
       : Sentence.of([part], whose),
   )}`
 
-const usageIn = ({ month, monthAt, usage }: FirstPage): Html => {
+/** Every project with when it last told anything, for as long as nobody knows who used it. */
+const soFarIn = (early: Wording, usage: readonly Usage[]): Html =>
+  section(
+    'usage',
+    'Who uses it',
+    html`<p class="quiet">${Wording.text(early)}</p>
+      ${table(
+        ['Project', 'Last message'],
+        usage.map(({ project, last }) => ({
+          name: html`<a href="/${project}">${Sentence.name(project)}</a>`,
+          cells: [last ?? 'none yet'],
+        })),
+      )}`,
+  )
+
+const usageIn = ({ month, monthAt, usage, early }: FirstPage): Html => {
+  if (early !== null) return soFarIn(early, usage)
+
   const usageOf = ({ project, by, cameBack, threeMonths }: Usage): Html => {
     const whose = `/${project}/${monthAt}`
     return html`<tr>
@@ -278,8 +296,8 @@ const aroundEverywhere = (
       title: `${Wording.text(says)} Reflex`,
       asText: `/_/happened?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
       look,
-      whose: html`<a href="/">Every project</a><span aria-hidden="true">/</span
-        ><b>What happened</b>`,
+      whose: html`<a class="wide" href="/">Every project</a
+        ><span class="wide" aria-hidden="true">/</span><b>What happened</b>`,
       main: html`${main}${silent.map((one) => html`<p class="silent">${Wording.text(one)}</p>`)}`,
     },
     setting,
@@ -312,11 +330,10 @@ const aroundHappened = (
       asText: `${at.replace(/\?.*/, '')}?${asText}`,
       look,
       isTimed,
-      whose: html`<a href="/${project}">${Sentence.name(project)}</a
-        ><span aria-hidden="true">/</span>${
+      whose: html`<a href="/${project}">${Sentence.name(project)}</a>${
           name === undefined
-            ? html`<b>What happened</b>`
-            : html`<a href="${itself}">What happened</a>`
+            ? html`<span class="wide" aria-hidden="true">/</span><b class="wide">What happened</b>`
+            : html`<span aria-hidden="true">/</span><a href="${itself}">What happened</a>`
         }`,
       main,
     },

@@ -19,7 +19,7 @@ import type { WhyInNews } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { lettersOf, missingIn, numbersIn, readOf } from './read-page.ts'
-import { toTheLetter } from './sentence.ts'
+import { toTheLetter, versionOf } from './to-the-letter.ts'
 
 const HOUR = 3_600_000
 
@@ -350,6 +350,15 @@ describe('the path of a file', () => {
       '<code>src/<wbr />&lt;b&gt;/<wbr />board.ts</code>',
     )
     expect(toTheLetter('1.0.4').html).toBe('<code>1.0.4</code>')
+  })
+})
+
+describe('a version', () => {
+  it('is its name, and a digest of a commit is known by its first letters', () => {
+    const digest = '0123456789abcdef0123456789abcdef01234567'
+
+    expect(versionOf(digest).html).toBe(`<code title="${digest}">0123456</code>`)
+    expect(versionOf('1.0.4').html).toBe('<code>1.0.4</code>')
   })
 })
 
