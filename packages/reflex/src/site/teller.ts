@@ -15,10 +15,11 @@ const A_SECOND = 1000
 
 const A_DAY = 86_400_000
 
-/** Browsers raise it when an element is measured a moment later than it changed, which is no fault. */
-const NO_FAULT = 'ResizeObserver loop'
-
-const OF_AN_EXTENSION = /-extension:\/\//
+/**
+ * What is of an extension of the browser, and what browsers raise when an element is measured a
+ * moment later than it changed.
+ */
+const NO_FAULT = /-extension:\/\/|ResizeObserver loop/
 
 /** What a tab remembers until it closes: what the pages before this one wrote there. */
 export type Tab = { readonly before: string; readonly write: (text: string) => void }
@@ -36,6 +37,10 @@ export type InPage = {
   readonly userAgent: string
   /** The addresses below which the scripts of the site lie. Each ends in a `/`. */
   readonly folders: readonly string[]
+  /** Under which path the site hands over the source map of a script, where that is not its own. */
+  readonly fileOf?: ((address: string) => string | null) | undefined
+  /** Whether what nothing caught is a fault, for a site that knows its own noise. */
+  readonly isFault: (thrown: unknown) => boolean
   readonly path: () => string
   /** The moment, in milliseconds since 1970. */
   readonly now: () => number
@@ -85,6 +90,8 @@ export const Teller = {
       by,
       userAgent,
       folders,
+      fileOf,
+      isFault,
       path,
       now: clock,
       after,
@@ -161,7 +168,7 @@ export const Teller = {
       const itself = PageOfSite.page(path(), pages) ?? undefined
       const said = wordsOf(thrown)
       const words = RecognisedSentence.in(said, sentences)?.words
-      const at = Stack.spotsIn(stackOf(thrown), said, folders)
+      const at = Stack.spotsIn(stackOf(thrown), said, folders, fileOf)
       // Only Reflex can say whether two of them arose in one file of the makers, so it hears of both.
       const earlier = words === undefined ? unknownIn(step) : undefined
       if (earlier?.length === MOST_UNKNOWN_IN_A_STEP) return
@@ -200,8 +207,7 @@ export const Teller = {
       /** For one that nothing caught, with the file that raised it when the browser names one. */
       uncaught: (thrown: unknown, file: string | null): void => {
         if (file !== null && !folders.some((folder) => file.startsWith(folder))) return
-        if (OF_AN_EXTENSION.test(stackOf(thrown)) || wordsOf(thrown).includes(NO_FAULT)) return
-        error(thrown)
+        if (!NO_FAULT.test(stackOf(thrown) + wordsOf(thrown)) && isFault(thrown)) error(thrown)
       },
 
       /** Sends what waits at once, for a page that is left has no time to wait for its turn. */

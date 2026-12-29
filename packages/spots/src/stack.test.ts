@@ -54,6 +54,26 @@ async*n@${tram}/assets/ticket.js:12:7
     ])
   })
 
+  it('are in the file that the site itself says, where it says one', () => {
+    const stack = `Error
+    at t (${tram}/@part?of=map:12:7)
+    at t (${tram}/@part?of=../x:12:8)
+    at t (${tram}/main.js?v=2:1:9)
+    at t`
+    const asked: string[] = []
+    const fileOf = (address: string) => {
+      asked.push(address)
+      const part = /@part\?of=(.+)/.exec(address)?.[1]
+      return part === undefined ? null : `parts/${part}.js`
+    }
+
+    expect(Stack.spotsIn(stack, 'Error', [`${tram}/`], fileOf)).toEqual([
+      'parts/map.js:12:7',
+      'main.js:1:9',
+    ])
+    expect(asked[0]).toBe(`${tram}/@part?of=map`)
+  })
+
   it('are ten at most, and those that were called last', () => {
     const stack = Array.from({ length: 12 }, (_, nth) => `f@${tram}/main.js:${nth + 1}:1`)
 

@@ -67,6 +67,14 @@ export type ToldBySite<Words extends SiteVocabulary> = {
    * `https://files.example/`. On another host they need `crossorigin`, or a browser hides their errors.
    */
   readonly scripts?: string
+  /**
+   * Under which path the source map of a script is handed over, for one that has no path of its own
+   * as a packer sees it, such as `parts/map.js` of `https://tram.example/@part?of=map`. Otherwise it
+   * gives null.
+   */
+  readonly fileOf?: (address: string) => string | null
+  /** Whether an error that nothing caught is a fault, for a site that knows its own noise. */
+  readonly isFault?: (thrown: unknown) => boolean
   /** Who does what happens now, for a site that knows its own people. A steered browser is a test. */
   readonly by?: () => By
 }
@@ -81,6 +89,8 @@ export const tellReflex = <const Words extends SiteVocabulary>({
   path = '/reflex',
   at = () => location.pathname,
   scripts = location.origin,
+  fileOf,
+  isFault = () => true,
   by = () => 'person',
 }: ToldBySite<Words>) => {
   /** Visits are told one after the other, so an answer that never comes would hold all the others. */
@@ -102,6 +112,8 @@ export const tellReflex = <const Words extends SiteVocabulary>({
       by: () => (navigator.webdriver ? 'test' : by()),
       userAgent: navigator.userAgent,
       folders: [scripts, location.origin].map((one) => one.replace(/\/?$/, '/')),
+      fileOf,
+      isFault,
       path: at,
       now: Date.now,
       after: (milliseconds, then) => setTimeout(then, milliseconds),
