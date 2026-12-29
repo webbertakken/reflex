@@ -8,14 +8,12 @@ import {
   type NamedCount,
   type Release,
 } from './happenings.ts'
+import { NamesShown } from './names-shown.ts'
 import { say, Wording } from './wording.ts'
 
 /** So many names of a group have a row of their own, and so many are named that did not come. */
 const MOST = 40
 const MOST_SILENT = 12
-
-/** A group with no more names than this stands as its makers wrote it, for that can be seen at once. */
-const AS_WRITTEN = 12
 
 /** One of the steps of a group, and how many came so far. */
 export type StepTold = NamedCount & {
@@ -78,17 +76,10 @@ export const HappenedGroupPage = {
     const group = its.groups.find((one) => one.name === name)
     if (group === undefined) return null
 
-    const isAsWritten = group.means !== null && group.holds.length <= AS_WRITTEN
-    const holds = isAsWritten
-      ? group.holds
-      : group.holds.toSorted(
-          (one, other) =>
-            Number(other.verdict !== null) - Number(one.verdict !== null) ||
-            Happenings.byCount(one, other),
-        )
-    const rest = holds.slice(MOST)
+    const holds = NamesShown.of(group, MOST)
+    const rest = group.holds.filter((one) => !holds.includes(one))
     const left = rest.reduce((sum, one) => sum + one.now, 0)
-    const counts = group.counts && Wording.text(Happenings.sayCounts(group.counts, AS_WRITTEN))
+    const counts = group.counts && Wording.text(NamesShown.counted(group.counts))
     const said = [group.means, counts]
     const about = said.filter((part) => part !== null).join(' ')
     return {
@@ -101,7 +92,7 @@ export const HappenedGroupPage = {
       until: say`This group alone. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
       times: its.times(group.course),
       group,
-      holds: holds.slice(0, MOST),
+      holds,
       steps: group.steps && stepsIn(group.steps),
       more:
         rest.length === 0 || group.steps !== null

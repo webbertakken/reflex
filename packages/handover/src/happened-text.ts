@@ -5,7 +5,6 @@ import type { HappenedGroupPage } from './happened-group-page.ts'
 import type { HappenedPage } from './happened-page.ts'
 import type { HappenedTimingPage } from './happened-timing-page.ts'
 import {
-  Happenings,
   type Changed,
   type ErrorsBeside,
   type HappenedGroup,
@@ -13,15 +12,13 @@ import {
   type HeldAgainst,
   type NamedCount,
 } from './happenings.ts'
+import { NamesShown } from './names-shown.ts'
 import type { ShortNews } from './short-news.ts'
 import { line, section } from './text-parts.ts'
 import type { TimingTold } from './timings.ts'
 import { Wording } from './wording.ts'
 
 const { text } = Wording
-
-/** So many names that a number counts are read in one line. */
-const MOST_COUNTED = 3
 
 type Counted = HeldAgainst & { readonly name: string }
 
@@ -45,7 +42,7 @@ const countOf = ({ name, says }: Counted): string => `- ${name}: ${says}`
 const groupOf = (group: HappenedGroup): string =>
   [
     `${countOf(group)}.`,
-    ...(group.counts === null ? [] : [text(Happenings.sayCounts(group.counts, MOST_COUNTED))]),
+    ...(group.counts === null ? [] : [text(NamesShown.counted(group.counts))]),
   ].join(' ')
 
 const withQuiet = (

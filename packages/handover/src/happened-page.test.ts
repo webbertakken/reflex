@@ -301,8 +301,11 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
     expect(fresh?.more && Wording.text(fresh.more)).toBe('6 others came as well.')
   })
 
-  it('names what a number counts until those are too many to read', () => {
-    const types = ['a', 'b', 'c', 'd']
+  it.each([
+    [12, 'It counts 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 only.'],
+    [13, 'It counts 13 names of these only.'],
+  ])('says of %i names which of them a number counts', (many, says) => {
+    const types = Array.from({ length: many }, (_, nth) => `${nth + 1}`)
     const daily = types.map((type) => event(['line', 'follow', type], course(3)))
     const group = { name: 'Lines', means: 'Which line?', holds: types, total: types }
     const page = pageOf({
@@ -317,7 +320,7 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
       },
     })
 
-    expect(PageText.ofHappened(page)).toContain('It counts 4 names of these only.')
+    expect(PageText.ofHappened(page)).toContain(says)
   })
 
   it('asks why on the day that a change began, but for the running one', () => {
