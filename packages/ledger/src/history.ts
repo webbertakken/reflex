@@ -48,13 +48,19 @@ export const History = {
     const { actsOf } = Tasks.in(sql)
     return sql
       .run(
-        `SELECT id, put FROM tasks JOIN whys USING (id)
+        `SELECT id, put, task ->> 'asks' AS asks FROM tasks JOIN whys USING (id)
         WHERE fact = ? AND EXISTS (SELECT 1 FROM acts WHERE task = id AND act ->> 'does' = 'take')
         ORDER BY id`,
         FactAt.address(fact),
       )
       .flatMap((row) => [
-        { at: Column.number(row, 'put'), did: { does: 'ask why' } as const },
+        {
+          at: Column.number(row, 'put'),
+          did:
+            row['asks'] === 'why'
+              ? ({ does: 'ask why' } as const)
+              : ({ does: 'put', byItself: false } as const),
+        },
         ...actsOf(Column.number(row, 'id')),
       ])
   },

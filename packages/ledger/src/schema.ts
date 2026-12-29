@@ -185,7 +185,8 @@ const TABLES = [
   `CREATE TABLE whys (
     id INTEGER PRIMARY KEY, -- of its task
     fact TEXT NOT NULL, -- its address
-    value REAL NOT NULL -- of the fact, when somebody asked
+    value REAL NOT NULL, -- of the fact, when somebody asked
+    measured TEXT -- then, in JSON, where it is about a measurement
   )`,
   `CREATE INDEX whys_by_fact ON whys (fact)`,
 
@@ -284,6 +285,7 @@ const TABLES = [
     more INTEGER, -- 1 when more of it is good, 0 when it is bad
     last INTEGER NOT NULL, -- when it was measured last
     standing TEXT NOT NULL, -- in JSON, as its rounds tell it
+    later INTEGER, -- how often it was over when somebody chose to be asked later
     UNIQUE (family, name)
   )`,
   `CREATE TABLE measured (

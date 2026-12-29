@@ -4,6 +4,7 @@ import type { Clock } from './clock.ts'
 import { Commits } from './commits.ts'
 import { Count } from './count.ts'
 import { Handover } from './handover.ts'
+import { MeasuredAsk } from './measured-ask.ts'
 import { MeasuredLead } from './measured-lead.ts'
 import { MeasuredNews } from './measured-news.ts'
 import { MeasuredShort } from './measured-short.ts'
@@ -16,6 +17,8 @@ import { say, type Wording } from './wording.ts'
 export type MeasuredToLook = Omit<MeasuredNews, 'of'> & {
   readonly path: string
   readonly line: RoundsLine
+  /** What can be decided about it, or what came of that. */
+  readonly ask: MeasuredAsk | null
 }
 
 /** What answers one question together. */
@@ -125,7 +128,10 @@ export const MeasuredPage = {
     }
 
     const problems = inOrder(project, all, clock)
-    const needYou = problems.filter(needsSomebody).length
+    const asks = measurements.map((one) => MeasuredAsk.of(one, clock))
+    const needYou =
+      problems.filter(needsSomebody).length +
+      asks.filter((one) => one?.state === 'needs a person').length
     const needs = needYou === 0 ? say`` : say`${Handover.needs(needYou)} `
     const told = new Set(all.problems.map(({ step }) => step))
     return {
@@ -140,6 +146,7 @@ export const MeasuredPage = {
           ...news,
           path: of.path,
           line: RoundsLine.of(of, of.lately, clock),
+          ask: MeasuredAsk.of(of, clock),
         })),
       groups: [...Map.groupBy(measurements, ({ group }) => group)].flatMap(([name, those]) =>
         groupOf(name, those, rounds.last.round, clock),

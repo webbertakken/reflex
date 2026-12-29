@@ -20,7 +20,7 @@ export const Untold = {
       all: (): readonly NewTask[] =>
         sql
           .run(
-            `SELECT id, problem, put, task, fact, value FROM tasks LEFT JOIN whys USING (id)
+            `SELECT id, problem, put, task, fact, value, measured FROM tasks LEFT JOIN whys USING (id)
             WHERE told IS NULL AND task ->> 'state' = 'waiting' ORDER BY id`,
           )
           .map((row) => {

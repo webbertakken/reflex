@@ -32,6 +32,15 @@ const aboutFact = Reader.by(
   () => true,
 )
 
+const aboutMeasurement = Reader.by(
+  v.variant(
+    'does',
+    [fields({ does: v.picklist(['budget', 'repair', 'why', 'later', 'undo']) }), choosing],
+    'has to be budget, repair, why, later, undo or choose',
+  ),
+  () => true,
+)
+
 const aboutFault = Reader.by(
   v.variant(
     'does',
@@ -73,6 +82,9 @@ export const Decision = {
     const told = Object.fromEntries(new URLSearchParams(form))
     if (about === 'trust') return withAbout(about, aboutTrust(told))
     if (typeof about === 'object' && 'fault' in about) return withAbout(about, aboutFault(told))
+    if (typeof about === 'object' && 'measurement' in about) {
+      return withAbout(about, aboutMeasurement(told))
+    }
     return typeof about === 'number'
       ? withAbout(about, aboutProblem(told))
       : withAbout(about, aboutFact(told))
@@ -80,7 +92,10 @@ export const Decision = {
 
   /** Does what was decided in the ledger of its project, or says why not. */
   carryOut: (
-    kept: Pick<Kept, 'decide' | 'act' | 'trust' | 'askWhy' | 'actOnWhy' | 'investigate' | 'logs'>,
+    kept: Pick<
+      Kept,
+      'decide' | 'decideMeasured' | 'act' | 'trust' | 'askWhy' | 'actOnWhy' | 'investigate' | 'logs'
+    >,
     decided: Decided,
     now: number,
   ): Done | Refused => {
@@ -92,6 +107,12 @@ export const Decision = {
       if (decided.does === 'undo') return doneBy(kept.actOnWhy(task, TAKE_BACK, now))
       if (decided.does === 'choose') return doneBy(kept.actOnWhy(task, chosenIn(decided), now))
       return doneBy(kept.logs.choose(fault, decided.does, now) ?? NO_FAULT)
+    }
+    if (Choice.isOfMeasurement(decided)) {
+      const { about } = decided
+      return 'choice' in decided
+        ? doneBy(kept.actOnWhy(about, chosenIn(decided), now))
+        : kept.decideMeasured(about.measurement, decided.does, now)
     }
     if (Choice.isAtFact(decided)) {
       const { about } = decided

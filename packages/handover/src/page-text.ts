@@ -1,11 +1,10 @@
 import type { AccountPage } from './account-page.ts'
-import type { Choice } from './choice.ts'
 import type { EndedAccount } from './ended-account.ts'
 import type { FactPage } from './fact-page.ts'
 import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
 import { HappenedText } from './happened-text.ts'
-import { InHand, type Said } from './in-hand.ts'
+import { InHand } from './in-hand.ts'
 import type { MeasuredPage } from './measured-page.ts'
 import { MeasuredText } from './measured-text.ts'
 import type { MeasurementPage } from './measurement-page.ts'
@@ -13,8 +12,7 @@ import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
 import type { Head, ProjectPage } from './project-page.ts'
 import type { QueuePage } from './queue-page.ts'
-import type { Done } from './story.ts'
-import { line, measuredIn, section } from './text-parts.ts'
+import { choicesIn, line, measuredIn, quote, section, storyIn } from './text-parts.ts'
 import type { Thing } from './thing.ts'
 import type { Usage } from './usage.ts'
 import { Wording } from './wording.ts'
@@ -22,12 +20,6 @@ import { Wording } from './wording.ts'
 const { text } = Wording
 
 const words = (wording: Wording | undefined): string | undefined => wording && text(wording)
-
-const quote = (said: Said | undefined): string | undefined =>
-  said && `"${said.words}" by ${said.by}, ${said.at}`
-
-const choicesIn = (choices: readonly Choice[] | undefined): string | undefined =>
-  choices?.map(({ name }) => name).join(' | ')
 
 const thingIn = ({ project, number, fact, mark, says, ...thing }: Thing): string[] => {
   const within = fact ?? number
@@ -63,15 +55,6 @@ const partIn = ({ name, things, more }: Part): string[] => [
 
 /** A time has its name behind it as an address has it, for whoever asks after a fact of it. */
 const headIn = ({ name, at }: Head): string => (at === undefined ? name : `${name}, ${at}`)
-
-const storyIn = (done: readonly Done[]): readonly string[] =>
-  section(
-    'What was done',
-    done.flatMap(({ at, says, said }) => [
-      `- ${at}: ${text(says)}`,
-      ...line('said', said && `"${InHand.onOneLine(said)}"`),
-    ]),
-  )
 
 /** Each project as a row, with what it measured where any of them does. */
 const rowsOf = (
@@ -292,7 +275,8 @@ export const PageText = {
       ...section(
         'What was measured',
         (measured?.rows ?? []).map(
-          ({ name, was, over }) => `- ${name}: ${was}. Over in ${over} rounds.`,
+          ({ name, was, before, over }) =>
+            `- ${name}: ${was}${before === null ? '' : `, was ${before} before`}. Over in ${over} rounds.`,
         ),
       ),
       ...section(

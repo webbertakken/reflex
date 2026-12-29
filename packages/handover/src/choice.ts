@@ -1,9 +1,9 @@
-import type { FactAt, FaultChoice } from '@reflex/ledger'
+import type { FactCounted, FactOfMeasurement, FaultChoice, MeasuredDecision } from '@reflex/ledger'
 
 /** Null takes the choice back. */
 type Chosen = { readonly does: 'choose'; readonly choice: number | null }
 
-type AtFact = { readonly about: FactAt } & ({ readonly does: 'why' | 'undo' } | Chosen)
+type AtFact = { readonly about: FactCounted } & ({ readonly does: 'why' | 'undo' } | Chosen)
 
 /** A fault by its number, for problems have numbers of their own. */
 export type AtFault = { readonly fault: number }
@@ -13,11 +13,17 @@ type OfFault = { readonly about: AtFault } & (
   | Chosen
 )
 
-/** What a person decided: about a problem by its number, at a fact, of a fault, or about a kind of repair. */
+type OfMeasurement = { readonly about: FactOfMeasurement } & (
+  | { readonly does: MeasuredDecision }
+  | Chosen
+)
+
+/** What a person decided: about a problem by its number, at a fact, of a fault, of a measurement, or about a kind of repair. */
 export type Decided =
   | ({ readonly about: number } & ({ readonly does: 'repair' | 'only count' | 'undo' } | Chosen))
   | AtFact
   | OfFault
+  | OfMeasurement
   | { readonly about: 'trust'; readonly does: 'yes' | 'no' | 'undo'; readonly kind: string }
 
 /** What follows from what was decided, in the place where that was asked. */
@@ -25,6 +31,8 @@ const FOLLOWS = {
   repair: 'It is on the queue, for the next agent that is free.',
   'only count': 'It is only counted from now on.',
   why: 'It is on the queue, for the next agent that is free.',
+  budget: 'It is on the queue, for the next agent that is free.',
+  later: 'It asks again once it was over its budget more often.',
   investigate: 'It is on the queue, for the next agent that is free.',
   yes: 'The next of its kind go without you, at most 3 a day.',
   no: 'The next of its kind wait for you.',
@@ -62,7 +70,12 @@ export const Choice = {
     typeof decided.about === 'object' && 'fault' in decided.about,
 
   isAtFact: (decided: Decided): decided is AtFact =>
-    typeof decided.about === 'object' && !('fault' in decided.about),
+    typeof decided.about === 'object' &&
+    !('fault' in decided.about) &&
+    !('measurement' in decided.about),
+
+  isOfMeasurement: (decided: Decided): decided is OfMeasurement =>
+    typeof decided.about === 'object' && 'measurement' in decided.about,
 
   follows: (decided: Decided): string => {
     if (decided.does === 'choose') {
@@ -70,6 +83,7 @@ export const Choice = {
         ? 'The question is open again.'
         : 'The agent reads your choice at its next sign.'
     }
+    if (decided.does === 'undo' && Choice.isOfMeasurement(decided)) return 'It is as it was before.'
     return decided.does === 'undo' && (Choice.isAtFact(decided) || Choice.isOfFault(decided))
       ? 'Nobody looks for it any more.'
       : FOLLOWS[decided.does]
@@ -78,6 +92,13 @@ export const Choice = {
   repair: choice('repair', 'Let an agent repair it', { does: 'repair' }),
   onlyCount: choice('only count', 'Only count it', { does: 'only count' }),
   later: choice('later', 'Later', null),
+
+  widen: choice('wider budget', 'Let an agent widen the budget', { does: 'budget' }),
+  faster: choice('make it faster', 'Let an agent make it faster', { does: 'repair' }),
+  /** The same for what is no time. */
+  further: choice('improve it', 'Let an agent improve it', { does: 'repair' }),
+  /** Later is kept where something asks again by itself. */
+  laterHere: choice('later', 'Later', { does: 'later' }),
 
   why: choice('why', 'Find out why', { does: 'why' }),
   investigate: choice('investigate', 'Investigate', { does: 'investigate' }),

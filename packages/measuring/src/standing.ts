@@ -69,15 +69,16 @@ const TOO_OFTEN = 3
 const isOver = ({ budget, measured }: InRound): boolean =>
   budget !== null && Budget.isOver(budget, measured) === true
 
-/** The rounds since the last proof, or since the budget became what it is. */
+/** The rounds since the last proof, since something settled it, or since the budget became what it is. */
 const calmOf = <One extends InRound>(
   rounds: readonly One[],
   mended: Spell | undefined,
+  settled: number,
 ): readonly One[] => {
   const budget = rounds.at(-1)?.budget ?? null
   const changed = rounds.findLastIndex((round) => !Budget.isSame(round.budget, budget)) + 1
   const proven = mended === undefined ? 0 : mended.from + mended.of - mended.within
-  return rounds.slice(Math.max(changed, proven, rounds.length - LATELY))
+  return rounds.slice(Math.max(changed, proven, settled, rounds.length - LATELY))
 }
 
 /** Rounded to two figures, and never to what would not hold. */
@@ -177,11 +178,15 @@ export const Standing = {
   /**
    * What the rounds of a measurement tell, the first one first. The makers may have said whether more
    * of it is good, which a budget says by itself. A repair counts from the round of this number on,
-   * which may be the next one that comes.
+   * which may be the next one that comes, and so does what settled how near it is to its budget.
    */
   of: (
     rounds: readonly InRound[],
-    said: { readonly isMoreGood: boolean | null; readonly repairedFrom?: number | null },
+    said: {
+      readonly isMoreGood: boolean | null
+      readonly repairedFrom?: number | null
+      readonly settledFrom?: number
+    },
   ): Standing => {
     const budget = rounds.at(-1)?.budget ?? null
     const isMoreGood = budget === null ? said.isMoreGood : 'atLeast' in budget
@@ -191,7 +196,7 @@ export const Standing = {
     const spells = OverBudget.spells(judged, repairedFrom)
     const spell = spells.at(-1)
     const mended = spells.findLast((one) => one.mended !== null)
-    const calm = calmOf(judged, mended)
+    const calm = calmOf(judged, mended, said.settledFrom ?? 0)
     const over = calm.filter((round) => round.isOver).length
 
     const stretches = stretchesOf(rounds, spell)

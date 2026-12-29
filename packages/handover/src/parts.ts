@@ -52,6 +52,14 @@ const trustsIn = (told: readonly Told[]): Things => ({
   ),
 })
 
+/** The budgets that are too close to tell. */
+const tooCloseIn = (told: readonly Told[], clock: Clock): Things => ({
+  all: told.map(({ project, news }) => ({ project, count: news.measured?.asking.all ?? 0 })),
+  first: told.flatMap(({ project, news }) =>
+    (news.measured?.asking.first ?? []).map((one) => Thing.tooClose(project, one, clock)),
+  ),
+})
+
 const drawn = <One>({ all, first }: InState<One>, draw: (one: One) => Thing): Things => ({
   all,
   first: first.map(draw),
@@ -117,17 +125,18 @@ export const Parts = {
       whys('in hand'),
       whys('waiting'),
     ]
-    const [wondering, trusts] = [whys('asking'), trustsIn(told)]
+    const [wondering, trusts, close] = [whys('asking'), trustsIn(told), tooCloseIn(told, clock)]
 
     const problems = [...fresh.first, ...asking.first].toSorted(byCost)
     const toDecide = [
       ...problems.map((found) => Thing.toDecide(found, clock)),
       ...wondering.first,
       ...trusts.first,
+      ...close.first,
     ]
     const toCheck = back.first.toSorted(byCost).map((found) => Thing.toCheck(found, clock))
     const [decide, goOn] = [
-      [...fresh.all, ...asking.all, ...wondering.all, ...trusts.all],
+      [...fresh.all, ...asking.all, ...wondering.all, ...trusts.all, ...close.all],
       allOf(goesOn),
     ]
     return {

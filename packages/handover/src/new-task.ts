@@ -21,6 +21,6 @@ export const TaskTold = {
 
     const { why, users } = task
     const says = Wording.text(Why.asks(why, users, clock))
-    return { task: `${project}/${FactAt.address(why.fact)}`, asks: 'why', says }
+    return { task: `${project}/${FactAt.address(why.fact)}`, asks: why.task.asks, says }
   },
 } as const

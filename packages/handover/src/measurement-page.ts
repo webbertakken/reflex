@@ -5,10 +5,12 @@ import type { Clock } from './clock.ts'
 import { Commits } from './commits.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
+import { MeasuredAsk } from './measured-ask.ts'
 import { MeasuredKnown } from './measured-known.ts'
 import { MeasurementTold, type MeasurementRow } from './measurement-told.ts'
 import { RoundTold } from './round-told.ts'
 import { RoundsLine } from './rounds-line.ts'
+import { Story, type Done } from './story.ts'
 import { Thing, type WholeThing } from './thing.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
@@ -22,6 +24,10 @@ export type MeasurementPage = {
   readonly says: Wording
   readonly below: Wording
   readonly problem: WholeThing | null
+  /** What can be decided about its budget or its move, or what came of that. */
+  readonly ask: MeasuredAsk | null
+  /** What was done to that, the last first. */
+  readonly done: readonly Done[]
   readonly known: readonly Wording[]
   /** Between which commits it began, as git writes it, or null when nobody asks. */
   readonly range: string | null
@@ -146,6 +152,8 @@ export const MeasurementPage = {
       says: say`${MeasurementTold.nameOf(measurement)}: ${stateIn(measurement)}.`,
       below: meansIn(measurement),
       problem: problem && Thing.whole({ project, problem }, clock),
+      ask: MeasuredAsk.of(measurement, clock),
+      done: Story.of(one.history, clock),
       known: knownOf(one, clock),
       range: spell === null || spell.ended !== null ? null : Commits.range(spell),
       how,

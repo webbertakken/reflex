@@ -1,6 +1,6 @@
-import type { Kept, Refused } from '@reflex/ledger'
+import type { Acted, Kept, Refused } from '@reflex/ledger'
 import { fields, listOf, Reader, wholeNumber } from '@reflex/reading'
-import type { ActOfAgent, Task } from '@reflex/tasks'
+import type { ActOfAgent } from '@reflex/tasks'
 import * as v from 'valibot'
 import type { AboutTask } from './project-inside.ts'
 
@@ -47,6 +47,6 @@ export const AgentAct = {
     about: AboutTask,
     act: ActOfAgent,
     now: number,
-  ): { readonly task: Task } | Refused =>
+  ): Acted | Refused =>
     typeof about === 'number' ? kept.act(about, act, now) : kept.actOnWhy(about, act, now),
 } as const

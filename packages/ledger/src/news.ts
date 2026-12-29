@@ -8,8 +8,9 @@ import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import type { FaultOfProblem } from './logs.ts'
 import { MeasuredCounts } from './measured-counts.ts'
-import type { MeasurementsFound } from './measured-now.ts'
+import { MeasuredNow, type MeasurementsAsking, type MeasurementsFound } from './measured-now.ts'
 import { MEASURED, MeasuredProblems } from './measured-problems.ts'
+import type { MeasuredTasks } from './measured-tasks.ts'
 import type { MessagesTaken } from './messages-taken.ts'
 import { Problems } from './problems.ts'
 import { Rates, type Rate } from './rates.ts'
@@ -54,7 +55,9 @@ export type News = Happened & {
   /** How many messages came in this month. */
   readonly messages: MessagesTaken
   /** How what is measured stands, and how much of it was measured since then, or null without any. */
-  readonly measured: (MeasuredCounts & { readonly came: number }) | null
+  readonly measured:
+    | (MeasuredCounts & { readonly came: number; readonly asking: MeasurementsAsking })
+    | null
   /** Who used it in the last whole month, or null when that was not seen whole. */
   readonly used: Used | null
 }
@@ -139,6 +142,7 @@ export const News = {
     vocabulary: Vocabulary,
     users: ReturnType<typeof Users.in>,
     messages: ReturnType<typeof MessagesTaken.in>,
+    measuredTasks: ReturnType<typeof MeasuredTasks.in>,
   ) => {
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
@@ -212,6 +216,10 @@ export const News = {
       hours: hours.of(problem, problem.task, now),
     })
 
+    const measuredNow = MeasuredNow.in(sql, measuredTasks, (number, now) =>
+      inNews(get(number), NOBODY_WAITS, now),
+    )
+
     /** The problems by their state, each with the first of them. */
     const standings = (since: number, now: number, most: number) => {
       const byState = Map.groupBy(candidates(since, now), ({ state }) => state)
@@ -230,9 +238,15 @@ export const News = {
       }
     }
 
-    const measuredSince = (since: number, now: number): News['measured'] => {
+    const measuredSince = (since: number, now: number, most: number): News['measured'] => {
       const those = counts.now(now)
-      return those && { ...those, came: counts.cameSince(since) }
+      return (
+        those && {
+          ...those,
+          came: counts.cameSince(since),
+          asking: measuredNow.asking(now, most),
+        }
+      )
     }
 
     const newsOf = (
@@ -244,7 +258,7 @@ export const News = {
       users: vocabulary.users,
       lastMessage: Runs.in(sql).lastMessage(),
       messages: messages.of(now),
-      measured: measuredSince(since, now),
+      measured: measuredSince(since, now, most),
       ...happened(since),
       problems: {
         new: standing('new'),
@@ -278,9 +292,8 @@ export const News = {
         }
       },
 
-      /** A problem of what was measured, which the ledger itself knows of. */
-      measured: (number: number, now: number): ProblemInNews =>
-        inNews(get(number), NOBODY_WAITS, now),
+      /** What is measured, as its pages tell it. */
+      measured: measuredNow,
 
       queue: (now: number): Queue => {
         const { asking, waiting, 'in hand': inHand } = whys.since(now, Infinity)

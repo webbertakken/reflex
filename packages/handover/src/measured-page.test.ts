@@ -55,6 +55,7 @@ One thing needs you. Measured 5 hours ago, at 03e8aab, by a workflow, on a machi
 
 - worse: Choosing a stop, City map takes longer. 84 ms, was under 50 ms, of 100 ms, since 22 December.
   - at: choosing-a-stop-city-map
+  - choices: why
 
 ## Choosing a stop: 1 within
 

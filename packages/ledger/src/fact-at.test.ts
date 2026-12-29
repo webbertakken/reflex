@@ -7,6 +7,8 @@ describe('the address of a fact', () => {
   it.each([
     ['51/errors', { problem: 51, name: 'errors' }],
     ['7/after-repair', { problem: 7, name: 'after-repair' }],
+    ['errors/12', { fault: 12, name: 'lines' }],
+    ['measured/opening-st%C3%A4dte', { measurement: 'opening-städte', name: 'measured' }],
     ['2026-11/used', { month, name: 'used' }],
     ['2026-11/came-back', { month, name: 'came-back' }],
     ['2026-11/three-months', { month, name: 'three-months' }],
@@ -51,6 +53,9 @@ describe('the address of a fact', () => {
     '51/errors/more',
     '2026-11-30/three-months',
     'used',
+    'measured',
+    'measured/',
+    'measured/opening/more',
     '/errors',
     '51/toString',
   ])('is not %j', (address) => {

@@ -215,7 +215,7 @@ What a person asks at a fact, and an agent finds out.
 _Avoid_: question, which is what an agent asks a person
 
 **Task**:
-A piece of work on the queue: the repair of a problem, or a why.
+A piece of work on the queue: the repair of a problem or of what is measured, or a why.
 One agent takes it, does it elsewhere and says how it ended.
 _Avoid_: job, ticket
 

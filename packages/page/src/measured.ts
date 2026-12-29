@@ -1,5 +1,6 @@
 import {
   Wording,
+  type MeasuredAsk,
   type MeasuredGroup,
   type MeasuredLead,
   type MeasuredPage,
@@ -15,6 +16,7 @@ import { iconOf } from './icons.ts'
 import { largeRoundsOf, roundsOf } from './rounds-line.ts'
 import { Sentence } from './sentence.ts'
 import { signOf, toneOf, type Sign } from './sign.ts'
+import { storyOf } from './story.ts'
 import { section, table } from './table.ts'
 
 /** So many things to look at stand there with their line, and the others are behind a press. */
@@ -62,6 +64,21 @@ const decisionOf = (thing: Thing): Html => {
   }`
 }
 
+/** What can be decided about a measurement, or what came of that. */
+const askOf = (
+  project: string,
+  path: string,
+  { state, stands, said, choices }: MeasuredAsk,
+): Html =>
+  html`${stands && html`<p class="quiet">${Sentence.plain(stands)}</p>`}${said && markedOf(said)}${
+    choices.length > 0 &&
+    formsOf(choices, {
+      to: `/${project}/measured/${path}`,
+      first: state === 'needs a person' ? 'first' : '',
+      next: '',
+    })
+  }`
+
 const knownOf = (known: readonly Wording[]): Html =>
   html`<ul class="known">
     ${known.map((one) => html`<li>${iconOf('tally')}<span>${Sentence.plain(one)}</span></li>`)}
@@ -104,12 +121,12 @@ const besideOf = ({ thing, worst }: MeasuredLead): Html =>
     >
   </li>`
 
-const lookOf = (project: string, { mark, says, below, path, line }: MeasuredToLook): Html =>
-  html`<li>
+const lookOf = (project: string, { mark, says, below, path, line, ask }: MeasuredToLook): Html =>
+  html`<li ${ask && html`class="decision" id="measured-${path}" data-state="${ask.state}"`}>
     <a href="/${project}/measured/${path}"
       >${kickOf(mark, KICKS[mark])}<b class="nm">${Sentence.plain(says)}</b
       ><span class="no">${Sentence.plain(below)}</span>${roundsOf(line)}</a
-    >
+    >${ask && askOf(project, path, ask)}
   </li>`
 
 const newsOf = ({ project, problems, news }: MeasuredPage): Html | null => {
@@ -223,6 +240,7 @@ const roundsPart = ({ rounds, more }: MeasurementPage): Html => {
 /** One measurement, with the line of its last rounds. */
 export const measurementPageOf = (page: MeasurementPage): Html => {
   const { project, says, below, state, stands, problem, known, how, line, whole, group } = page
+  const { path, ask, done } = page
   return html`${kickOf(state, Sentence.capital(stands), problem !== null && idOf(problem))}
     <h1>${Sentence.plain(says)}</h1>
     <p class="below">${Sentence.plain(below)}</p>
@@ -230,7 +248,7 @@ export const measurementPageOf = (page: MeasurementPage): Html => {
     <div class="one">
       ${largeRoundsOf(line)}
       ${
-        (known.length > 0 || problem !== null) &&
+        (known.length > 0 || problem !== null || ask !== null) &&
         html`<section aria-labelledby="known">
           <h2 id="known">What is known</h2>
           ${knownOf(known)}
@@ -239,6 +257,17 @@ export const measurementPageOf = (page: MeasurementPage): Html => {
             html`<div class="decision" id="problem-${problem.number}" data-state="${problem.mark}">
               ${decisionOf(problem)}
             </div>`
+          }
+          ${
+            ask !== null &&
+            html`<div class="decision" data-state="${ask.state}">${askOf(project, path, ask)}</div>`
+          }
+          ${
+            done.length > 0 &&
+            html`<details class="fold">
+              <summary>What was done</summary>
+              ${storyOf(done)}
+            </details>`
           }
         </section>`
       }

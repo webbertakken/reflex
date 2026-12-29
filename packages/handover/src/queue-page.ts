@@ -62,16 +62,19 @@ const whyOnQueue = (
   users: Queue['users'],
   why: WhyInNews,
   clock: Clock,
-): OnQueue => ({
-  task: why.task,
-  thing: {
-    project,
-    fact: FactAt.address(why.fact),
-    says: Why.asks(why, users, clock),
-    ...(why.about && { about: Handover.about(why.about) }),
-    ...howItStands(why.task, clock),
-  },
-})
+): OnQueue => {
+  const about = Why.about(why, clock)
+  return {
+    task: why.task,
+    thing: {
+      project,
+      fact: FactAt.address(why.fact),
+      says: Why.asks(why, users, clock),
+      ...(about && { about }),
+      ...howItStands(why.task, clock),
+    },
+  }
+}
 
 const whysIn = (told: readonly QueueOf[], clock: Clock): readonly OnQueue[] =>
   told.flatMap(({ project, queue }) =>

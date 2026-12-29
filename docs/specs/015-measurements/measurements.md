@@ -154,12 +154,28 @@ One value over the budget says little.
 ### Too close to tell
 
 - Then its usual swing reaches over the budget, and neither a problem nor a proof would mean anything.
-- It is counted since its last proof, and since the budget became what it is. So a wider budget settles it at once.
+- It is counted since its last proof, since the budget became what it is, and since the commit that settled it.
+  So a wider budget settles it at once.
 - That needs a person once: the budget is wide enough for chance, or the thing becomes faster, or it stays as it is.
 - Reflex names the budget that would have held 19 of the last 20 rounds, rounded up to two figures.
 - The budget stands in the code of the makers, so Reflex changes nothing.
-  Each of the first two choices is a task for an agent.
+  Each of the first two choices is [a task](#a-task-at-a-measurement) for an agent.
 - After **Later** it asks again when it was over in more of the last 20 than when it asked (default).
+  Another budget or a proof begins the count anew, and with it that choice is forgotten (default).
+  A person can let it ask again at any time.
+- It asks nothing while an agent looks into it, or is to.
+
+### A task at a measurement
+
+- A person asks for one of three things: another budget, that it becomes faster, or [why it moved](#when-it-moved).
+- A measurement has one task at a time (default).
+  It goes by the address of that: `tram/measured/moving-a-stop-city-map-whole`.
+- What was measured when somebody asked stays with the task: how often it was over, or what it was before it moved,
+  and between which commits. So it says the same when the move goes again.
+- The first two end as [a repair](../008-tasks/tasks.md#how-a-task-ends) does, with the commit that has it.
+  From that commit on the rounds are counted anew. When it is too close to tell again, it asks again.
+- Nothing proves such a repair, so it is said and stays so, and it earns no trust (default).
+- A why ends with an answer, which stands at the measurement for as long as the move does.
 
 ## When it is mended
 
@@ -214,8 +230,9 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 - It is told in the order of what it means: "Choosing a stop takes longer. 84 ms, was under 50 ms, of 100 ms."
 - A move that does not last goes again, as [one of four did](../../research/measurements.md#what-moved) (default).
 - A move within the budget makes no problem and needs nobody.
-  It stands on the page for 14 days, and **Find out why** makes a task of it.
+  It stands on the page for 14 days, and **Find out why** makes [a task](#a-task-at-a-measurement) of it.
 - Measurements of one group that moved the same way within 8 days are one sentence.
+  The why is asked of the one that is nearest to its budget (default).
 - A budget that was changed stands on the line at its commit, and is no move.
 
 ## On the pages
@@ -233,6 +250,7 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 - **Look**: what needs nobody, and is worth a word. A budget that was too close to tell or broken once comes first,
   then what moved the wrong way, what moved, what got better, and what is back within its budget.
   Six of these stand there with their line, and the others are behind a press (default).
+  What can be decided about each stands under it, or who has its task and what an agent said of it.
 - **All of them**, in their groups: what each was last, beside its budget, and how it stands.
   A group is folded, and has the line of the one that is nearest to its budget, and how many are over.
   One that was within its budget last, and not often enough yet to prove it, is "over its budget until lately".
@@ -253,6 +271,7 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 3. **What is known**: since which commits, in how many rounds it was over, whether the machine explains it,
    its swing, and how many rounds prove a repair.
 4. **What to do**: the choices of its problem or its budget, or **Find out why**.
+   Where it has a task, it says what was asked, who has it and what an agent said.
 5. **The last rounds**: when, commit, value and machine, with the link of the round.
    Eight stand there, and the others of its line are behind a press.
 6. **Since the first round**: the same line of all of them, where there are more than 32.
@@ -296,6 +315,8 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
   - `how`, the command that measures it again, and how to send a round;
   - how much it swings, whether the machine explains it, and how many rounds prove a repair;
   - its last eight rounds with their machines, and their links.
+- `reflex take tram/measured/<its address>` takes [its task](#a-task-at-a-measurement), and shows the text of that one.
+  It says what is asked: the budget that would hold, or since which commits it moved.
 - An agent finds the commit by halves: it measures one in the middle of the range and sends that round.
   That commit is on the main branch, so its round counts, and Reflex makes the range smaller.
   One round swings, so near the budget it measures twice (default).

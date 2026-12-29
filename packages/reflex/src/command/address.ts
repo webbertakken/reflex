@@ -1,5 +1,8 @@
-/** A project, with its account where there is one, and within it a number or a month. No project begins with a digit. */
-const TASK = /^\/(?<project>(?:[^/]+\/)?[a-z][^/]*)\/(?<within>\d.*)$/
+/**
+ * A project, with its account where there is one, and within it a number, a month, a fault or a
+ * measurement. No project begins with a digit.
+ */
+const TASK = /^\/(?<project>(?:[^/]+\/)??[a-z][^/]*)\/(?<within>\d.*|(?:errors|measured)\/.+)$/
 
 export const Address = {
   /** The path at which an agent acts on the task at this path, or null when no task is there. */

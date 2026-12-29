@@ -70,6 +70,7 @@ export type {
 export type { Turn } from './how-much.ts'
 export type { MeasuredLead } from './measured-lead.ts'
 export type { MeasuredNews } from './measured-news.ts'
+export { MeasuredAsk } from './measured-ask.ts'
 export { MeasuredPage, type MeasuredGroup, type MeasuredToLook } from './measured-page.ts'
 export type { MeasuredThere } from './measured-words.ts'
 export { MeasurementPage } from './measurement-page.ts'

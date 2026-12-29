@@ -14,6 +14,9 @@ export type FactOfProblem = {
 /** How many lines a fault has. Its address is that of the fault: docs/specs/011-logs/faults.md. */
 export type FactOfFault = { readonly fault: number; readonly name: 'lines' }
 
+/** What the makers measure, by its address: docs/specs/015-measurements/measurements.md. */
+export type FactOfMeasurement = { readonly measurement: string; readonly name: 'measured' }
+
 type OfUse = {
   readonly name: (typeof NAMES)['period'][number]
   /** Of who used it, or of their folders, those of one way in alone. */
@@ -26,8 +29,11 @@ export type FactOfUse = Period & OfUse
 
 export type FactOfEvent = Period & OfEvent
 
+/** What Reflex counted, which a page tells as a number. */
+export type FactCounted = FactOfProblem | FactOfFault | FactOfUse | FactOfEvent
+
 /** A fact of a project that can be asked after: docs/specs/004-interface-design/parts.md, "A fact". */
-export type FactAt = FactOfProblem | FactOfFault | FactOfUse | FactOfEvent
+export type FactAt = FactCounted | FactOfMeasurement
 
 /** What is told of a month alone. */
 const MONTHLY: ReadonlySet<string> = new Set(['three-months', 'folders'])
@@ -37,6 +43,9 @@ const BY_WAY: ReadonlySet<string> = new Set(['used', 'folders'])
 
 /** Behind this lie the faults of a project. */
 const FAULTS = 'errors'
+
+/** Behind this lies what is measured of it. */
+const MEASURED = 'measured'
 
 const PROBLEM = /^[1-9]\d{0,14}$/
 
@@ -84,12 +93,17 @@ export const FactAt = {
       return PROBLEM.test(said) && more.length === 0 ? { fault: Number(said), name: 'lines' } : null
     }
 
+    if (within === MEASURED) {
+      return said !== '' && more.length === 0 ? { measurement: said, name: 'measured' } : null
+    }
+
     const period = Period.fromText(within)
     if (period === null) return null
     return said === 'happened' ? ofEvent(period, more) : ofUse(period, said, more)
   },
 
   address: (fact: FactAt): string => {
+    if ('measurement' in fact) return `${MEASURED}/${encodeURIComponent(fact.measurement)}`
     const whose = 'problem' in fact ? fact.problem : 'fault' in fact ? FAULTS : Period.toText(fact)
     return `${whose}/${FactAt.behind(fact)}`
   },

@@ -1,10 +1,20 @@
-import { Measured, Standing, type MeasurementTold, type Round, type State } from '@reflex/measuring'
+import {
+  Budget,
+  Measured,
+  Standing,
+  type MeasurementTold,
+  type Round,
+  type State,
+} from '@reflex/measuring'
+import type { Task } from '@reflex/tasks'
 import { MeasuredProblems } from './measured-problems.ts'
+import { MeasuredTasks } from './measured-tasks.ts'
 import {
   Measurements,
   SIDES,
   textOrNull,
   type InRoundKept,
+  type MeasurementKept,
   type RoundOf,
   type StandingKept,
 } from './measurements.ts'
@@ -37,18 +47,23 @@ const sideOf = (measured: Measured): keyof typeof SIDES => {
   return 'under' in measured ? 'under' : 'over'
 }
 
+/** From when on the commits have a repair, and what settled how near it is to its budget. */
+type Since = { readonly repaired: number | null; readonly settled: number | null }
+
 const standingOf = (
   rounds: readonly InRoundKept[],
   isMoreGood: boolean | null,
-  since: number | null,
+  { repaired, settled }: Since,
 ): StandingKept => {
   const at = (nth: number | null): RoundOf | null => {
     const round = rounds[nth ?? -1]
     return round === undefined ? null : roundOf(round)
   }
-  const having = rounds.filter(({ committed }) => since !== null && committed >= since).length
-  const repairedFrom = since === null ? null : rounds.length - having
-  const standing = Standing.of(rounds, { isMoreGood, repairedFrom })
+  const from = (since: number): number =>
+    rounds.length - rounds.filter(({ committed }) => committed >= since).length
+  const repairedFrom = repaired === null ? null : from(repaired)
+  const settledFrom = settled === null ? 0 : from(settled)
+  const standing = Standing.of(rounds, { isMoreGood, repairedFrom, settledFrom })
   const spell = standing.spells.at(-1)
   const [began, told] = [at(spell?.from ?? null), at(spell?.told ?? null)]
   return {
@@ -98,12 +113,10 @@ export const Rounds = {
     }
 
     /**
-     * From when on the commits have the repair of a group, or null without one. Until a round has the
+     * From when on the commits have what a task asked for, or null while none does. Until a round has the
      * commit that an agent named, only those are known to have it that were made after that.
      */
-    const repairedSince = (group: string): number | null => {
-      const number = problems.numberOf(group)
-      const task = number === null ? undefined : tasks.current(number)?.task
+    const haveSince = (task: Task | null | undefined): number | null => {
       if (task?.state !== 'repaired') return null
 
       const [row] = sql.run(
@@ -113,16 +126,23 @@ export const Rounds = {
       return row === undefined ? task.at + 1 : Column.number(row, 'committed')
     }
 
-    /** Works out anew what its rounds tell. */
-    const judge = (
-      { number, isMoreGood }: { readonly number: number; readonly isMoreGood: boolean | null },
-      since: number | null,
-    ): void => {
+    const repairedSince = (group: string): number | null => {
+      const number = problems.numberOf(group)
+      return number === null ? null : haveSince(tasks.current(number)?.task)
+    }
+
+    /** Works out anew what its rounds tell. Whoever chose Later did so for this budget and this proof. */
+    const judge = (one: MeasurementKept, repaired: number | null): void => {
+      const { number, path, isMoreGood, standing: before, later } = one
+      const rounds = measurements.rounds(number, Measurements.lookedAt)
+      const settled = haveSince(MeasuredTasks.settled(sql, path))
+      const standing = standingOf(rounds, isMoreGood, { repaired, settled })
+      const isAsBefore =
+        Budget.isSame(before.budget, standing.budget) && before.mendedAt === standing.mendedAt
       sql.run(
-        `UPDATE measurements SET standing = ? WHERE number = ?`,
-        JSON.stringify(
-          standingOf(measurements.rounds(number, Measurements.lookedAt), isMoreGood, since),
-        ),
+        `UPDATE measurements SET standing = ?, later = ? WHERE number = ?`,
+        JSON.stringify(standing),
+        isAsBefore ? later : null,
         number,
       )
     }
@@ -140,7 +160,7 @@ export const Rounds = {
       return nth === 1 ? path : `${path}-${nth}`
     }
 
-    const NONE = JSON.stringify(standingOf([], null, null))
+    const NONE = JSON.stringify(standingOf([], null, { repaired: null, settled: null }))
 
     /** The number of a measurement, which is there from now on. What was left out stays as it was. */
     const know = (told: MeasurementTold, at: number): number => {
@@ -272,6 +292,12 @@ export const Rounds = {
       judge: (group: string): void => {
         const since = repairedSince(group)
         for (const one of measurements.ofGroup(group)) judge(one, since)
+      },
+
+      /** Judges one anew, once an agent named the commit that settles it. */
+      judgeOne: (path: string): void => {
+        const one = measurements.at(path)
+        if (one !== null) judge(one, repairedSince(one.group))
       },
 
       all: measurements.all,

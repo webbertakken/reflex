@@ -1,5 +1,6 @@
 import type { Decided } from '@reflex/handover'
 import type {
+  Acted,
   AllMeasured,
   Counted,
   Done,
@@ -31,7 +32,7 @@ import type {
   Uses,
 } from '@reflex/ledger'
 import type { Round } from '@reflex/measuring'
-import type { ActOfAgent, Task } from '@reflex/tasks'
+import type { ActOfAgent } from '@reflex/tasks'
 
 /** What a task is about: a problem by its number, or the fact at which somebody asked why. */
 export type AboutTask = number | FactAt
@@ -93,8 +94,5 @@ export type ProjectInside = {
   readonly problem: (number: number) => Promise<ProblemWhole | null>
   readonly decide: (decided: Decided) => Promise<Done | Refused | null>
   readonly queue: () => Promise<Queue | null>
-  readonly act: (
-    about: AboutTask,
-    act: ActOfAgent,
-  ) => Promise<{ readonly task: Task } | Refused | null>
+  readonly act: (about: AboutTask, act: ActOfAgent) => Promise<Acted | Refused | null>
 }

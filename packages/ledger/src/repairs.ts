@@ -2,6 +2,7 @@ import type { Place, Vocabulary } from '@reflex/messages'
 import { KnownSentence, Problem, Version, type Handling, type Standing } from '@reflex/problems'
 import { Task, Trust, type Act } from '@reflex/tasks'
 import { MEASURED, MeasuredProblems } from './measured-problems.ts'
+import { COMMIT, NO_COMMIT } from './measurements.ts'
 import type { MetError } from './met-errors.ts'
 import { Problems, type ProblemKept } from './problems.ts'
 import { Rounds } from './rounds.ts'
@@ -12,6 +13,9 @@ import { Versions } from './versions.ts'
 
 export type Refused = { readonly refused: string }
 export type Done = { readonly done: true }
+
+/** A task after somebody did something with it, and whether rounds tell how it ends, which know commits alone. */
+export type Acted = { readonly task: Task; readonly isMeasured?: boolean }
 
 /** What a person decides about a problem: docs/specs/008-tasks/tasks.md, "Onto the queue". */
 export type Decision = 'repair' | 'only count' | 'undo'
@@ -32,9 +36,6 @@ export type Happened = {
 }
 
 const DONE: Done = { done: true }
-
-/** What the rounds of a measurement are known by. */
-const COMMIT = /^[\da-f]{7,64}$/
 
 /** History makes no problem of what nobody measures any more. */
 const FRESH = 14 * 86_400_000
@@ -104,13 +105,13 @@ export const Repairs = {
       return problem === null ? null : asItIs(problem)
     }
 
-    const act = (number: number, does: Act, now: number): { readonly task: Task } | Refused => {
+    const act = (number: number, does: Act, now: number): Acted | Refused => {
       const [problem, kept] = [problems.find(number), tasks.current(number)]
       if (problem === null) return refuse(`there is no problem ${number}`)
       if (kept === null) return refuse('it is not on the queue')
       const { place, step } = problem
       if (place === MEASURED && does.does === 'done' && !COMMIT.test(does.version)) {
-        return refuse('what was measured is repaired in a commit, such as 499aaea1c07d')
+        return NO_COMMIT
       }
 
       const outcome = Task.after(kept.task, does, now)
@@ -123,7 +124,7 @@ export const Repairs = {
         else versions.name(place, does.version, now)
         weigh({ ...kept, task }, now)
       }
-      return { task }
+      return { task, isMeasured: place === MEASURED }
     }
 
     /** Puts a new problem on the queue by itself, when its kind of repair earned that, and says so. */

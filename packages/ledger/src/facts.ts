@@ -1,7 +1,7 @@
 import type { Vocabulary } from '@reflex/messages'
 import { Task, type Act } from '@reflex/tasks'
 import { Events } from './events.ts'
-import type { FactAt, FactOfEvent, FactOfFault, FactOfProblem, FactOfUse } from './fact-at.ts'
+import type { FactCounted, FactOfEvent, FactOfFault, FactOfProblem, FactOfUse } from './fact-at.ts'
 import { History, type Happening } from './history.ts'
 import { Rates } from './rates.ts'
 import { Repairs, type Done, type Refused } from './repairs.ts'
@@ -9,7 +9,7 @@ import { Repositories } from './repositories.ts'
 import type { ByCause } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
 import type { Users } from './users.ts'
-import { Whys, type AboutFault, type AboutProblem, type WhyNow } from './whys.ts'
+import { Whys, type AboutFault, type AboutProblem, type WhyOfCounted } from './whys.ts'
 
 /** A fact as it is now, and what somebody asked there last. */
 export type FactNow = (
@@ -23,7 +23,7 @@ export type FactNow = (
   /** What it says, or what it said last when it is not counted any more. */
   readonly value: number
   readonly isCounted: boolean
-  readonly why: WhyNow | null
+  readonly why: WhyOfCounted | null
   /** All that was done to it, and to those before it that an agent had. */
   readonly history: readonly Happening[]
 }
@@ -81,7 +81,7 @@ export const Facts = {
       return row === undefined ? null : Column.number(row, 'came')
     }
 
-    const valueOf = (fact: FactAt, now: number): number | null => {
+    const valueOf = (fact: FactCounted, now: number): number | null => {
       if ('fault' in fact) return ofFault(fact.fault)
       if ('problem' in fact) return ofProblem(fact, now)
       if (!('event' in fact)) return ofUse(fact, now)
@@ -92,7 +92,7 @@ export const Facts = {
 
     return {
       /** A fact by its address, or null when the project tells of no such thing. */
-      at: (fact: FactAt, now: number): FactNow | null => {
+      at: (fact: FactCounted, now: number): FactNow | null => {
         const [counted, why] = [valueOf(fact, now), whys.at(fact)]
         const value = counted ?? why?.value
         if (value === undefined) return null
@@ -114,7 +114,7 @@ export const Facts = {
       },
 
       /** Puts finding out why on the queue. Asking twice is asking once. */
-      ask: (fact: FactAt, now: number): Done | Refused => {
+      ask: (fact: FactCounted, now: number): Done | Refused => {
         const state = whys.at(fact)?.task.state
         if (state === 'waiting' || state === 'in hand') return DONE
 
@@ -125,7 +125,7 @@ export const Facts = {
       },
 
       /** What an agent or a person does with what was asked at a fact. */
-      act: (fact: FactAt, act: Act, now: number): { readonly task: Task } | Refused => {
+      act: (fact: FactCounted, act: Act, now: number): { readonly task: Task } | Refused => {
         const why = whys.at(fact)
         if (why === null) return { refused: 'nobody asked why' }
 
