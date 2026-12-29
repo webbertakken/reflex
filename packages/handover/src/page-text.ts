@@ -173,7 +173,7 @@ export const PageText = {
     ].join('\n'),
 
   /** Who used a project, as an agent reads it. */
-  ofProject: ({ project, says, below, needs, parts, tables }: ProjectPage): string =>
+  ofProject: ({ project, says, below, needs, parts, happened, tables }: ProjectPage): string =>
     [
       `# ${text(says)}`,
       '',
@@ -182,6 +182,7 @@ export const PageText = {
       ...(needs === null ? [] : [`- ${text(needs)}`]),
       '',
       ...parts.flatMap(partIn),
+      ...HappenedText.inShort(project, happened),
       ...tables.flatMap(({ name, heads, rows, more }) =>
         section(name, [
           `| ${['', ...heads.map(headIn)].join(' | ')} |`,
@@ -194,6 +195,8 @@ export const PageText = {
 
   /** What happens in a project. Each group is one line, for with all of its names it would be too long. */
   ofHappened: HappenedText.of,
+
+  ofHappenedEverywhere: HappenedText.everywhere,
 
   ofHappenedEvent: HappenedText.ofEvent,
 

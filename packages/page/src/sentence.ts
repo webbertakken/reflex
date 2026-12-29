@@ -29,6 +29,7 @@ type Whose = string | null
 
 const inHtml = (part: WordingPart, whose: Whose): Html | string => {
   if (part.is === 'you') return html`<span class="you">${part.text}</span>`
+  if (part.is === 'name') return Sentence.name(part.text)
   if (part.is === 'verdict') return html`<span class="${toneOf(part.verdict)}">${part.text}</span>`
   if (part.is === 'version') return toTheLetter(part.text)
   if (part.is === 'words') return withBlanks(part.text)

@@ -16,6 +16,9 @@
 4. **Look**: what was answered, what was proven, what is being proven, and what an agent has.
 5. **Who uses it**: every project, with who came back and who came three months in a row.
 
+- **What happened** stands in its bar, and leads to [that of all projects](#what-happens-in-all-projects),
+  or to that of the only one.
+
 - They stand in this order from top to bottom, on one page without tabs.
 - Decide and Check have three columns: the project, the words and the evidence.
 - Look and Who uses it stand side by side under them.
@@ -77,14 +80,17 @@ It is for who wonders whether people stay, and for who wants all of its problems
    The first row is all of them together, for a repository with two ways in still counts once.
 7. **Visits by part of the site** and **Visits by page**: how many visits came there.
    A site has them once it [names its pages](../009-sending/site.md#what-needs-no-words).
-8. **What happened**: how often each other [event](../010-places/places.md#the-same-everywhere) did.
+8. **What happened**: what [the page of that](#the-page-of-what-happens) says of the last 7 days, in short.
+   - Its first sentence and the one under it, then up to six events with both counts: what changed, the first ones first.
+     When nothing changed, or that cannot be known yet, they are what happens most.
+   - It leads to all that happens, and so does a word in the bar of the page.
 
 - A project that counts repositories has months alone, for their numbers are kept by the month.
 - One that counts visits says how many there were, and that nobody asks there who comes back.
 - What is over the most of a part is counted under it, and comes in its place once something there is decided.
-- What happened and the visits stand in two columns: the last two whole months, or weeks, or days (default).
+- The visits stand in two columns: the last two whole months, or weeks, or days (default).
   It is the longest of these that there are two of.
-  Events and parts stand in the order of the vocabulary, so that the eye learns where to look.
+  Parts stand in the order of the vocabulary, so that the eye learns where to look.
   Pages stand by their visits, the most visited first (default).
   At most 60 of each are there, the most frequent ones, and what a test does is not counted (default).
 - A month, a week or a day that was not seen whole is on no page, and neither is the running one.
@@ -173,6 +179,23 @@ A group has a page as well, by its name: `/harbour/happened/Why%20builds%20faile
 4. **What did not come**: the names that came in the last 60 days, but not in these.
 
 - A name of several events has no page of its own, so it leads nowhere.
+
+## What happens in all projects
+
+One page has all projects of its reader, at `/_/happened`, and its field is at `/_/field`.
+It says the same things in the same places as that of one project, and each project stands where a group does there.
+It is for who has several, and wonders at which of them something changed.
+
+- The first sentence counts what got worse and better in all of them.
+  The one under it says at which projects it got worse, and at which nothing changed more than usual.
+- What changed is judged [within each project](../006-counting/changes.md), so this page and theirs name the same.
+  Together they stand by how far they went, and each says at which project it is.
+- **Every project** has a row with its shapes, its line and its number, which leads to its own page.
+- Beside it stand what goes wrong most, and who did it.
+  What only began and what happens most are on the page of each project, for the busiest one would fill them here.
+- A project that is too young is said to be, and the others are compared without it.
+  All events together have a number to stand beside only once every project can be compared.
+- A project that does not answer is named, and nothing of it is counted.
 
 ## The page of errors
 

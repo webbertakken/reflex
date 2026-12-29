@@ -27,9 +27,13 @@ export const shapeOf = (verdict: Verdict): Html => html`<i class="shape ${verdic
 
 const CAME = { worse: 'Got worse', better: 'Got better', neither: 'Changed' } as const
 
-/** What came of it, in words behind its shape. */
-export const cameOf = (verdict: Verdict): Html =>
-  html`<span class="kick ${toneOf(verdict)}">${shapeOf(verdict)}${CAME[verdict]}</span>`
+/** What came of it, in words behind its shape, and at which project where there are several. */
+export const cameOf = (verdict: Verdict, project: string | null = null): Html =>
+  html`<span class="kick ${toneOf(verdict)}"
+    >${shapeOf(verdict)}<span
+      >${CAME[verdict]}${project !== null && html` at ${Sentence.name(project)}`}</span
+    ></span
+  >`
 
 /** The shape before a name, with what it means for whoever cannot see it. */
 export const markedBy = (verdict: Verdict | null): Html | false =>
@@ -40,18 +44,32 @@ export const turnOf = (turn: Turn | null, verdict: Verdict | null = null): Html 
     >${turn && unbroken(turn.says)}</span
   >`
 
+/** What stands above a page of one project, or of all of them, which is null. */
+export type HeadOfAny = Omit<HappenedHead, 'project'> & { readonly project: string | null }
+
+/** A project, in the days that a page is about. */
+type InDays = Pick<HappenedHead, 'project' | 'span'>
+
 const ofDays = ({ span }: Pick<HappenedHead, 'span'>): string => (span === 7 ? '' : `?days=${span}`)
 
 /** Where something behind the page of what happens is, in the same days. */
-export const behind = (page: HappenedHead, at: string): string =>
+export const behind = (page: InDays, at: string): string =>
   `/${page.project}/happened/${at}${ofDays(page)}`
 
-export const groupAt = (page: HappenedHead, name: string): string =>
+export const groupAt = (page: InDays, name: string): string =>
   behind(page, encodeURIComponent(name))
 
+/** Where all of one row is: a group of a project, or a project among all of them. */
+export const rowAt = ({ project, span }: HeadOfAny, name: string): string =>
+  project === null ? `/${name}/happened${ofDays({ span })}` : groupAt({ project, span }, name)
+
+/** What a row is called: a group by its name, and a project as every page has it. */
+export const nameOf = ({ project }: HeadOfAny, name: string): Html | string =>
+  project === null ? Sentence.name(name) : name
+
 /** The two ways to look at what happens, of the same days. */
-export const viewsOf = (page: HappenedHead, shown: 'news' | 'field'): Html => {
-  const at = (within: string) => `/${page.project}/${within}${ofDays(page)}`
+export const viewsOf = (page: HeadOfAny, shown: 'news' | 'field'): Html => {
+  const at = (within: string) => `/${page.project ?? '_'}/${within}${ofDays(page)}`
   const current = html` aria-current="page"`
   return html`<nav class="views" aria-label="How to look at it">
     <a href="${at('happened')}" ${shown === 'news' && current}>The news</a>
@@ -61,14 +79,14 @@ export const viewsOf = (page: HappenedHead, shown: 'news' | 'field'): Html => {
 
 /** The first sentence, and the times that the page can be about. */
 export const headOf = (
-  { says, below, until, times, span }: HappenedHead,
+  { says, below, until, times, span }: HeadOfAny,
   { over, under }: { readonly over?: Html | null; readonly under?: Html | false } = {},
 ): Html =>
   html`<div class="head">
     <div>
       ${over}
       <h1>${Sentence.plain(says.map((part) => ({ ...part, text: unbroken(part.text) })))}</h1>
-      <p class="below">${Wording.text(below)}</p>
+      <p class="below">${Sentence.plain(below)}</p>
       ${under}
     </div>
     ${
@@ -92,7 +110,7 @@ const FEW = 2
 
 /** The groups that have a row, and the others as links, which are such as nothing changed in. */
 export const mostFirst = (
-  page: HappenedPage,
+  page: HeadOfAny & Pick<HappenedPage, 'groups'>,
   rows: number,
 ): { readonly shown: readonly HappenedGroup[]; readonly named: Html | null } => {
   const { groups } = page
@@ -103,7 +121,7 @@ export const mostFirst = (
     shown: inOrder.slice(0, rows),
     named: html`<p class="rest">
       And ${many(others.length)} more:
-      ${others.map(({ name }, nth) => html`${nth > 0 && ', '}<a href="${groupAt(page, name)}">${name}</a>`)}.
+      ${others.map(({ name }, nth) => html`${nth > 0 && ', '}<a href="${rowAt(page, name)}">${nameOf(page, name)}</a>`)}.
     </p>`,
   }
 }
@@ -118,22 +136,26 @@ export const moreOf = (more: Wording | null): Html | null =>
   more && html`<p class="rest">${Wording.text(more)}</p>`
 
 /** Some names with a bar each, the longest of the most frequent. */
-export const rankOf = (page: HappenedHead, all: readonly NamedCount[]): Html => {
+export const rankOf = (page: HeadOfAny, all: readonly NamedCount[]): Html => {
   const most = Math.max(...all.map(({ now }) => now), 1)
   return html`<ol class="rank">
-    ${all.map(({ name, at, now, turn, verdict }) => {
-      const its = html`<span>${markedBy(verdict)}${name}</span
+    ${all.map(({ project, name, at, now, turn, verdict }) => {
+      const its = html`<span
+          >${markedBy(verdict)}${name}${
+            page.project === null && html` <small>${Sentence.name(project)}</small>`
+          }</span
         ><b>${many(now)}</b>${turnOf(turn, verdict)}<svg aria-hidden="true">
           <rect width="${Math.max(1, Math.round((100 * now) / most))}%" height="4" rx="2" />
         </svg>`
       return html`<li>
-        ${at === null ? html`<div>${its}</div>` : html`<a href="${behind(page, at)}">${its}</a>`}
+        ${at === null ? html`<div>${its}</div>` : html`<a href="${behind({ project, span: page.span }, at)}">${its}</a>`}
       </li>`
     })}
   </ol>`
 }
 
-type Row = Pick<NamedCount, 'name' | 'now' | 'turn' | 'days'> & {
+type Row = Pick<NamedCount, 'now' | 'turn' | 'days'> & {
+  readonly name: Html | string
   /** What stands before its name, or behind it. */
   readonly before?: Html | false
   readonly after?: Html | false

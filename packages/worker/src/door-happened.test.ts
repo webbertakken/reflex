@@ -68,6 +68,19 @@ describe('what happens in a project', () => {
     expect((await ask('/mona/harbour/field', { method: 'POST', headers: mona }))[0]).toBe(404)
   })
 
+  it('is told of all projects at one address, in both looks and in the same days', async () => {
+    const { ask } = await withEvents()
+    const at = (address: string, accept = '*/*') => ask(address, { headers: { ...mona, accept } })
+
+    const [status, text] = await at('/_/happened?days=1')
+    expect([status, text]).toEqual([200, expect.stringContaining('# 30 things happened today.\n')])
+    expect(text).toContain('- mona/harbour: 30, 1 event, 0 changed\n')
+    expect(await at('/_/field?days=1')).toEqual([status, text])
+    expect((await at('/_/field', 'text/html'))[1]).toContain('Every project')
+    expect((await ask('/_/happened'))[0]).toBe(401)
+    expect((await ask('/_/happened', { method: 'POST', headers: mona }))[0]).toBe(404)
+  })
+
   it('has one event and one group of them at addresses of their own', async () => {
     const { ask } = await withEvents()
     const at = (address: string) => ask(`/mona/harbour/happened/${address}`, { headers: mona })

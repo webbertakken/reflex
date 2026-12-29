@@ -1,7 +1,6 @@
 import { Course, type SpanOfDays } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { Count } from './count.ts'
-import { capital } from './handover.ts'
 import {
   Happenings,
   type Changed,
@@ -10,9 +9,9 @@ import {
   type HappenedHead,
   type NamedCount,
   type Release,
-  type Verdict,
 } from './happenings.ts'
-import { say, type Part, type Wording } from './wording.ts'
+import { howItWent } from './how-it-went.ts'
+import { say, type Wording } from './wording.ts'
 
 /** So many of what happens most are named, and of what only began. */
 const MOST = 8
@@ -29,36 +28,10 @@ export type HappenedPage = HappenedHead & {
   } | null
   readonly groups: readonly HappenedGroup[]
   /** What came most of all, and of that which is bad. */
-  readonly most: readonly NamedCount[]
+  readonly most: readonly (NamedCount & { readonly at: string })[]
   readonly wrong: readonly NamedCount[]
   readonly who: readonly Doer[]
   readonly releases: readonly Release[]
-}
-
-const things = (count: number): string => capital(Count.ofInWords(count, 'thing'))
-
-const WORSE: Part = { is: 'verdict', text: 'worse', verdict: 'worse' }
-const BETTER: Part = { is: 'verdict', text: 'better', verdict: 'better' }
-
-const headline = (changed: readonly Changed[]): { says: Wording; more: string } => {
-  const many = (verdict: Verdict) => changed.filter((one) => one.verdict === verdict).length
-  const [worse, better, neither] = [many('worse'), many('better'), many('neither')]
-  if (changed.length === 0) return { says: say`Nothing changed more than usual.`, more: '' }
-  if (worse + better === 0)
-    return { says: say`${things(neither)} changed more than usual.`, more: '' }
-
-  const more =
-    neither === 0
-      ? ''
-      : ` ${capital(Count.ofInWords(neither, 'other'))} changed, neither good nor bad.`
-  if (worse === 0)
-    return { says: say`${things(better)} got ${BETTER}, and nothing got worse.`, more }
-  if (better === 0)
-    return { says: say`${things(worse)} got ${WORSE}, and nothing got better.`, more }
-  return {
-    says: say`${things(worse)} got ${WORSE}, and ${Count.inWords(better)} got ${BETTER}.`,
-    more,
-  }
 }
 
 const freshIn = ({ all, isEarly, named }: Happenings, span: SpanOfDays): HappenedPage['fresh'] => {
@@ -79,11 +52,11 @@ const freshIn = ({ all, isEarly, named }: Happenings, span: SpanOfDays): Happene
 /** What happens in a project: docs/specs/004-interface-design/pages.md, "The page of what happens". */
 export const HappenedPage = {
   of: (project: string, there: HappenedThere, span: SpanOfDays, now: number): HappenedPage => {
-    const its = Happenings.of(there, span, now)
+    const its = Happenings.of(project, there, span, now)
     const { all, changed, groups, releases, until } = its
     const total = Course.sum(all.map(({ course }) => course))
     const most = all
-      .map((one) => ({ more: one.is.more, ...its.named(one.is.name, [one]) }))
+      .map((one) => ({ more: one.is.more, ...its.named(one.is.name, [one]), at: one.at }))
       .filter((one) => one.now > 0)
       .toSorted(Happenings.byCount)
 
@@ -104,7 +77,7 @@ export const HappenedPage = {
           times,
         }
       }
-      const { says, more } = headline(changed)
+      const { says, more } = howItWent(changed)
       return { says, below: say`${its.inThese}${more}`, times }
     }
 

@@ -1,10 +1,11 @@
 import { Period, type ProjectEvent } from '@reflex/counting'
-import type { EventsLately, News, ProjectWhole, UsedIn } from '@reflex/ledger'
+import type { EventsLately, HappenedThere, News, ProjectWhole, UsedIn } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { Fact } from './fact.ts'
 import { capital, fact, Handover } from './handover.ts'
 import { Parts, type Part } from './parts.ts'
+import { ShortNews } from './short-news.ts'
 import { Times } from './times.ts'
 import { usageIn } from './usage.ts'
 import { say, type Wording } from './wording.ts'
@@ -52,6 +53,8 @@ export type ProjectPage = {
   readonly needs: Wording | null
   /** What needs a person, what goes on without one, and what is only counted. */
   readonly parts: readonly Part[]
+  /** What happened lately, or null when nothing ever did. */
+  readonly happened: ShortNews | null
   /** Those that have something in them. */
   readonly tables: readonly Table[]
   /** The oldest first. Empty while one month alone would have nothing to be compared with. */
@@ -129,39 +132,17 @@ const waysIn = (lately: ProjectWhole['ways'], now: number): Table[] => {
   ]
 }
 
-/** How a table of what happened is called, how its rows are, and what it says of those that it leaves out. */
-type Happened = {
-  readonly name: string
-  readonly row: (event: ProjectEvent) => string
-  readonly other: string
-  readonly less: string
-}
+/** What a table of visits is called, and what it counts besides those that it shows. */
+type Visits = { readonly name: string; readonly other: string }
 
-const HAPPENED: Happened = {
-  name: 'What happened',
-  row: (event) => event.join(' '),
-  other: 'other event',
-  less: 'happened less often',
-}
+const PARTS: Visits = { name: 'Visits by part of the site', other: 'other part' }
+
+const PAGES: Visits = { name: 'Visits by page', other: 'other page' }
 
 const toWhere = ([, , where = '']: ProjectEvent): string => where
 
-const PARTS: Happened = {
-  name: 'Visits by part of the site',
-  row: toWhere,
-  other: 'other part',
-  less: 'had fewer visits',
-}
-
-const PAGES: Happened = {
-  name: 'Visits by page',
-  row: toWhere,
-  other: 'other page',
-  less: 'had fewer visits',
-}
-
-const happened = (
-  { name, row, other, less }: Happened,
+const visits = (
+  { name, other }: Visits,
   { periods, all, first }: EventsLately,
   now: number,
 ): Table[] => {
@@ -173,12 +154,12 @@ const happened = (
       name,
       heads: periods.map((period) => timeOf(period, now)),
       rows: first.map(({ event, counts }) => ({
-        name: row(event),
+        name: toWhere(event),
         counts: counts.map(
           (count) => say`${Fact.part({ name: 'happened', event }, Count.inDigits(count))}`,
         ),
       })),
-      more: more === 0 ? null : say`${Count.of(more, other)} ${less}.`,
+      more: more === 0 ? null : say`${Count.of(more, other)} had fewer visits.`,
     },
   ]
 }
@@ -215,7 +196,7 @@ const columnOf = (used: UsedIn, before: UsedIn | undefined, who: Who, now: numbe
 }
 
 export const ProjectPage = {
-  of: (project: string, whole: ProjectWhole, clock: Clock): ProjectPage => {
+  of: (project: string, whole: ProjectWhole, there: HappenedThere, clock: Clock): ProjectPage => {
     const { news, onlyCounted } = whole
     const { users, lastMessage } = news
     const { months, weeks, days } = whole.usedOverTime
@@ -227,13 +208,13 @@ export const ProjectPage = {
       below: Handover.lastCame(lastMessage, clock),
       needs: needYou === 0 ? null : Handover.needs(needYou),
       parts: [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
+      happened: ShortNews.of(project, there, clock.now),
       tables: [
         ...tableOf('By the month', months, users, clock.now),
         ...tableOf('By the week', weeks, users, clock.now),
         ...waysIn(whole.ways, clock.now),
-        ...happened(PARTS, whole.parts, clock.now),
-        ...happened(PAGES, whole.pages, clock.now),
-        ...happened(HAPPENED, whole.events, clock.now),
+        ...visits(PARTS, whole.parts, clock.now),
+        ...visits(PAGES, whole.pages, clock.now),
         ...tableOf('By the day', days, users, clock.now),
       ],
       chart:

@@ -13,6 +13,14 @@ const vocabulary = {
   events: { build: { start: [], end: ['well', 'badly'] }, 'a / b': { 'c.d': [] } },
 }
 
+/** A site with these parts and pages, of which it counts the visits. */
+const site = (pages: readonly string[] = []) => ({
+  users: 'visits',
+  events: { visit: { part: ['/', '/news', '/about'], page: pages, leave: [] } },
+})
+
+const visit = (part: string) => ['visit', 'part', part]
+
 const run = { place: 'machine', version: '1.0.4', by: 'pipeline' }
 
 const open = (began: string, all: object = vocabulary) => {
@@ -52,29 +60,30 @@ const use = (
 
 /** Of which times it tells, when it began on 2 November. */
 const periodsAt = (moment: string) =>
-  open('2026-11-02T00:00')
+  open('2026-11-02T00:00', site())
     .lately(moment)
-    .events.periods.map((one) => Object.keys(one)[0])
+    .parts.periods.map((one) => Object.keys(one)[0])
 
 const rounded = (value: number | null | undefined) => value && Math.round(value)
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"
-describe('what happened in a project', () => {
+describe('what was visited in a project', () => {
   it('is told of the last two whole months, in the order of the vocabulary', () => {
-    const ledger = open('2026-09-20T00:00')
-    ledger.tell('2026-09-30T23:59', { events: [['build', 'start']] })
-    ledger.tell('2026-10-01T00:00', { events: [words, words, ['build', 'end', 'well']] })
-    ledger.tell('2026-11-30T23:59', { events: [words, ['a / b', 'c.d']] })
-    ledger.tell('2026-12-01T00:00', { events: [words] })
+    const ledger = open('2026-09-20T00:00', site())
+    const [home, news, about] = ['/', '/news', '/about'].map(visit)
+    ledger.tell('2026-09-30T23:59', { events: [home] })
+    ledger.tell('2026-10-01T00:00', { events: [news, news, home] })
+    ledger.tell('2026-11-30T23:59', { events: [news, about] })
+    ledger.tell('2026-12-01T00:00', { events: [news] })
 
     const month = 2026 * 12 + 10
-    expect(ledger.lately('2026-12-26T00:00').events).toEqual({
+    expect(ledger.lately('2026-12-26T00:00').parts).toEqual({
       periods: [{ month }, { month: month - 1 }],
       all: 3,
       first: [
-        { event: ['build', 'end', 'well'], counts: [0, 1] },
-        { event: words, counts: [1, 2] },
-        { event: ['a / b', 'c.d'], counts: [1, 0] },
+        { event: home, counts: [0, 1] },
+        { event: news, counts: [1, 2] },
+        { event: about, counts: [1, 0] },
       ],
     })
   })
@@ -88,6 +97,23 @@ describe('what happened in a project', () => {
     expect(periodsAt('2026-11-02T12:00')).toEqual([])
   })
 
+  it('has room for the 60 that were visited most, and counts the others', () => {
+    const pages = Array.from({ length: 70 }, (_, nth) => `/news/${nth}`)
+    const ledger = open('2026-11-01T00:00', site(pages))
+    const tell = (...events: string[][]) => ledger.tell('2026-11-10T10:00', { events })
+    tell(...pages.map((page) => ['visit', 'page', page]))
+    tell(visit('/news'), visit('/news'), visit('/'))
+    tell(['visit', 'page', '/news/69'], ['visit', 'leave'])
+    const lately = ledger.lately('2026-11-23T00:00')
+    const names = ({ first }: (typeof lately)['parts']) => first.map(({ event }) => event.at(-1))
+
+    expect(names(lately.parts)).toEqual(['/', '/news'])
+    expect([lately.pages.all, lately.pages.first.length]).toEqual([70, 60])
+    expect(names(lately.pages).slice(0, 2)).toEqual(['/news/69', '/news/0'])
+  })
+})
+
+describe('how often something happened', () => {
   it('never has what a test did, and says who did the rest', () => {
     const ledger = open('2026-11-01T00:00')
     ledger.tell('2026-11-10T10:00', { by: 'test', events: [['build', 'start'], words] })
@@ -95,9 +121,6 @@ describe('what happened in a project', () => {
     ledger.tell('2026-11-11T10:00', { by: 'person', events: [words, words] })
     ledger.tell('2026-11-12T10:00', { events: [words] })
 
-    expect(ledger.lately('2026-11-23T00:00').events.first).toEqual([
-      { event: words, counts: [0, 4] },
-    ])
     expect(ledger.fact('2026-11/happened/build/end/badly', '2026-12-01T00:00')).toMatchObject({
       value: 4,
       isCounted: true,
@@ -127,40 +150,6 @@ describe('what happened in a project', () => {
     expect(valueOf('2026-11/happened/a%20%2F%20b/c.d', '2026-11-30T23:59')).toBeUndefined()
     expect(valueOf('2026-10/happened/a%20%2F%20b/c.d')).toBeUndefined()
     expect(valueOf('2026-11/happened/build/end')).toBeUndefined()
-  })
-
-  it('has room for the 60 that happen most, and counts the others', () => {
-    const types = Array.from({ length: 70 }, (_, nth) => `type-${nth}`)
-    const ledger = open('2026-11-01T00:00', { users: 'visits', events: { page: { open: types } } })
-    ledger.tell('2026-11-10T10:00', { events: types.map((type) => ['page', 'open', type]) })
-    ledger.tell('2026-11-10T10:00', {
-      events: types.slice(10).map((type) => ['page', 'open', type]),
-    })
-    const { all, first } = ledger.lately('2026-11-23T00:00').events
-
-    expect([all, first.length]).toEqual([70, 60])
-    expect(first[0]?.event).toEqual(['page', 'open', 'type-10'])
-    expect(first[59]?.event).toEqual(['page', 'open', 'type-69'])
-  })
-
-  it('stands apart from the parts and the pages that were visited', () => {
-    const pages = Array.from({ length: 70 }, (_, nth) => `/news/${nth}`)
-    const visit = { part: ['/', '/news'], page: pages, leave: [] }
-    const ledger = open('2026-11-01T00:00', {
-      users: 'visits',
-      events: { visit, ticket: { buy: [] } },
-    })
-    const tell = (...events: string[][]) => ledger.tell('2026-11-10T10:00', { events })
-    tell(...pages.map((page) => ['visit', 'page', page]))
-    tell(['visit', 'part', '/news'], ['visit', 'part', '/news'], ['visit', 'part', '/'])
-    tell(['visit', 'page', '/news/69'], ['visit', 'leave'], ['ticket', 'buy'])
-    const lately = ledger.lately('2026-11-23T00:00')
-    const names = ({ first }: (typeof lately)['events']) => first.map(({ event }) => event.at(-1))
-
-    expect(names(lately.events)).toEqual(['leave', 'buy'])
-    expect(names(lately.parts)).toEqual(['/', '/news'])
-    expect([lately.pages.all, lately.pages.first.length]).toEqual([70, 60])
-    expect(names(lately.pages).slice(0, 2)).toEqual(['/news/69', '/news/0'])
   })
 })
 

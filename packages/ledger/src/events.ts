@@ -7,19 +7,18 @@ import { hasAll } from './words.ts'
 /** How often an event happened in each of some times, whoever did it, but for a test. */
 export type EventCounted = { readonly event: ProjectEvent; readonly counts: readonly number[] }
 
-/** What happened in the last two times that are whole, the newest first. */
+/** What came of one kind of event in the last two times that are whole, the newest first. */
 export type EventsLately = {
   readonly periods: readonly Period[]
-  /** How many different events happened. */
+  /** How many different ones there were. */
   readonly all: number
   /** The most frequent of them. */
   readonly first: readonly EventCounted[]
 }
 
-/** Each kind of event apart, so that many pages never hide what else happened. */
-export type HappenedLately = {
-  /** In the order of the vocabulary, as the parts are. */
-  readonly events: EventsLately
+/** What came of the visits, whose parts and pages stand apart. */
+export type VisitedLately = {
+  /** In the order of the vocabulary. */
   readonly parts: EventsLately
   /** The most visited first. */
   readonly pages: EventsLately
@@ -89,26 +88,23 @@ export const Events = {
           .toSorted((one, other) => other.count - one.count)
       },
 
-      /** What happened lately, with at most so many events of each kind. */
-      lately: (isWhole: (period: Period) => boolean, today: Day, most: number): HappenedLately => {
+      /** What was visited lately, with at most so many of each kind. */
+      visited: (isWhole: (period: Period) => boolean, today: Day, most: number): VisitedLately => {
         const periods = lastTwo(isWhole, today)
         const countsOf = periods.map(during)
         const told = all
           .map((event) => ({ event, counts: countsOf.map((counts) => many(counts(event))) }))
           .filter(({ counts }) => sumOf(counts) > 0)
 
-        const frequent = (kind: OfVisit | null): EventsLately => {
+        const frequent = (kind: OfVisit): EventsLately => {
           const its = told.filter(({ event }) => ProjectEvent.visited(event) === kind)
           const inOrder = its.toSorted((one, other) => sumOf(other.counts) - sumOf(one.counts))
           return { periods, all: its.length, first: inOrder.slice(0, most) }
         }
-        const inPlace = ({ first, ...rest }: EventsLately): EventsLately => {
-          const shown = new Set(first)
-          return { ...rest, first: told.filter((one) => shown.has(one)) }
-        }
+        const parts = frequent('part')
+        const shown = new Set(parts.first)
         return {
-          events: inPlace(frequent(null)),
-          parts: inPlace(frequent('part')),
+          parts: { ...parts, first: told.filter((one) => shown.has(one)) },
           pages: frequent('page'),
         }
       },

@@ -8,6 +8,7 @@ import {
   FindPage,
   FirstPage,
   HappenedEventPage,
+  HappenedEverywherePage,
   HappenedGroupPage,
   HappenedPage,
   PageText,
@@ -262,10 +263,11 @@ export const Pages = {
 
     const projectPage = (name: string, asked: Asked): Promise<Response> =>
       inBothWays(asked, async (_, clock) => {
-        const found = await reach(name, asked)?.whole()
-        if (!found) return null
+        const inside = reach(name, asked)
+        const [found, there] = await Promise.all([inside?.whole(), inside?.happenedThere()])
+        if (!found || !there) return null
 
-        const page = ProjectPage.of(name, found, clock)
+        const page = ProjectPage.of(name, found, there, clock)
         return {
           text: () => PageText.ofProject(page),
           html: (setting) => PageHtml.ofProject(page, setting),
@@ -345,6 +347,23 @@ export const Pages = {
         }
       })
 
+    /** What happens in all projects that whoever asks may reach, in one of the two looks. */
+    const everywhere =
+      (draw: typeof PageHtml.ofHappenedEverywhere) =>
+      (asked: Asked): Promise<Response> =>
+        inBothWays(asked, async ({ days }, clock) => {
+          const answers = await askAll(reachedBy(asked), (one) => one.happenedThere())
+          const page = HappenedEverywherePage.of(
+            answers.map(({ name, said }) => ({ project: name, there: said })),
+            days,
+            clock.now,
+          )
+          return {
+            text: () => PageText.ofHappenedEverywhere(page),
+            html: (setting) => draw(page, setting),
+          }
+        })
+
     /** Which look at what happens is there, or null when it is none. */
     const happenedAt = (
       within: string,
@@ -360,6 +379,10 @@ export const Pages = {
       account,
       project: projectPage,
       happenedAt,
+      everywhere: new Map([
+        ['/_/happened', everywhere(PageHtml.ofHappenedEverywhere)],
+        ['/_/field', everywhere(PageHtml.ofFieldEverywhere)],
+      ]),
       problem,
       fact,
       queue,

@@ -79,7 +79,7 @@ export const HappenedEventPage = {
     span: SpanOfDays,
     now: number,
   ): HappenedEventPage | null => {
-    const its = Happenings.of(there, span, now)
+    const its = Happenings.of(project, there, span, now)
     const one = its.all.find(({ event }) => event.join('\n') === words.join('\n'))
     if (one === undefined) return null
 

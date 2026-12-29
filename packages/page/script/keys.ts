@@ -34,6 +34,7 @@ const DOES: Readonly<Record<string, () => void>> = {
   2: () => press('form .choice', 1),
   3: () => press('form .choice', 2),
   l: () => press('.later'),
+  h: () => first('#to-happened')?.click(),
   t: () => first('#as-text')?.click(),
 }
 

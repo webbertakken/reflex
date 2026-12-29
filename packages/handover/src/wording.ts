@@ -6,6 +6,8 @@ export type Part =
   | { readonly is: 'words'; readonly text: string }
   /** What needs this person. */
   | { readonly is: 'you'; readonly text: string }
+  /** The name of a project. */
+  | { readonly is: 'name'; readonly text: string }
   /** What came of a change, by what the makers say is good. */
   | { readonly is: 'verdict'; readonly text: string; readonly verdict: 'worse' | 'better' }
   /** What must be copied to the letter. */

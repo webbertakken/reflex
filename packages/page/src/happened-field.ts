@@ -1,16 +1,23 @@
-import type { Changed, HappenedGroup, HappenedPage, HeldAgainst } from '@reflex/handover'
+import type {
+  Changed,
+  HappenedEverywherePage,
+  HappenedGroup,
+  HappenedPage,
+  HeldAgainst,
+} from '@reflex/handover'
 import {
   behind,
   headOf,
-  groupAt,
   many,
   mostFirst,
+  nameOf,
   partOf,
+  rowAt,
   shapeOf,
   turnOf,
   viewsOf,
 } from './happened-parts.ts'
-import { groupsOf, restOf } from './happened.ts'
+import { groupsOf, restOf, restOfAll } from './happened.ts'
 import { html, type Html } from './html.ts'
 import { toneOf } from './line.ts'
 
@@ -54,9 +61,18 @@ const AXIS = html`<div class="axis" aria-hidden="true">
   <span>more often</span>
 </div>`
 
+/** What the field is of: the groups of a project, or all projects. */
+type Field = HappenedPage | HappenedEverywherePage
+
+/** Whether something that changed belongs into this row. */
+const isIn =
+  (page: Field, group: HappenedGroup) =>
+  ({ project, at }: Changed): boolean =>
+    page.project === null ? project === group.name : group.events.includes(at)
+
 /** What stayed within its usual swing, each a dot, and a stroke for the group as a whole. */
-const dotsOf = (group: HappenedGroup, page: HappenedPage): Html => {
-  const changed = new Set(page.changed.map(({ at }) => at))
+const dotsOf = (group: HappenedGroup, changes: readonly Changed[]): Html => {
+  const changed = new Set(changes.map(({ at }) => at))
   const dots = group.holds
     .filter(isKnown)
     .filter(({ at, now, was }) => was > 0 && now + was >= FEWEST && !changed.has(String(at)))
@@ -75,7 +91,7 @@ const dotsOf = (group: HappenedGroup, page: HappenedPage): Html => {
 }
 
 /** What changed, at its place and with its name on the side of the middle, where there is room. */
-const outOf = (page: HappenedPage, one: Changed): Html => {
+const outOf = ({ span }: Field, one: Changed): Html => {
   const { now, was } = one.counts
   const place = placeOf(now, Number(was)) / 10
   const isMore = place > 50
@@ -90,39 +106,48 @@ const outOf = (page: HappenedPage, one: Changed): Html => {
   const shape = shapeOf(one.verdict)
   return html`<a
     class="out ${toneOf(one.verdict)} ${isMore ? 'more-often' : 'less-often'}"
-    href="${behind(page, one.at)}"
+    href="${behind({ project: one.project, span }, one.at)}"
     >${line}${isMore ? [says, shape, free] : [free, shape, says]}</a
   >`
 }
 
-const rowOf = (page: HappenedPage, group: HappenedGroup): Html => {
-  const isIn = ({ at }: Changed): boolean => group.events.includes(at)
-  const left = page.changed.slice(OUT).filter(isIn).length
+const rowOf = (page: Field, group: HappenedGroup): Html => {
+  const its = isIn(page, group)
+  const left = page.changed.slice(OUT).filter(its).length
+  const to = rowAt(page, group.name)
   return html`<li>
-    <a class="nm" href="${groupAt(page, group.name)}"><b>${group.name}</b></a>
+    <a class="nm" href="${to}"><b>${nameOf(page, group.name)}</b></a>
     <div class="places">
-      ${dotsOf(group, page)}${page.changed
+      ${dotsOf(group, page.changed.filter(its))}${page.changed
         .slice(0, OUT)
-        .filter(isIn)
+        .filter(its)
         .map((one) => outOf(page, one))}
-      ${left > 0 && html`<a class="left" href="${groupAt(page, group.name)}">${many(left)} more changed</a>`}
+      ${left > 0 && html`<a class="left" href="${to}">${many(left)} more changed</a>`}
     </div>
     <b class="no">${many(group.now)}</b>${turnOf(group.turn)}
   </li>`
 }
 
-const KEY = html`<ul class="key">
-  <li>${shapeOf('worse')}got worse</li>
-  <li>${shapeOf('better')}got better</li>
-  <li>${shapeOf('neither')}changed, neither good nor bad</li>
-  <li><i class="steady"></i>stayed within its usual swing, larger when it comes more often</li>
-  <li><i class="stroke"></i>the group as a whole</li>
-</ul>`
+const keyOf = (whole: string): Html =>
+  html`<ul class="key">
+    <li>${shapeOf('worse')}got worse</li>
+    <li>${shapeOf('better')}got better</li>
+    <li>${shapeOf('neither')}changed, neither good nor bad</li>
+    <li><i class="steady"></i>stayed within its usual swing, larger when it comes more often</li>
+    <li><i class="stroke"></i>the ${whole} as a whole</li>
+  </ul>`
 
 /** The other look at the page of what happens: every event by how much it changed. */
-export const fieldPageOf = (page: HappenedPage): Html => {
+export const fieldPageOf = (page: Field): Html => {
   const { groups, times } = page
-  const isCompared = times.some(({ span, was }) => span === page.span && was !== null)
+  const isCompared =
+    page.project === null
+      ? groups.some(({ was }) => was !== null)
+      : times.some(({ span, was }) => span === page.span && was !== null)
+  const [here, rest] =
+    page.project === null
+      ? (['Every project', restOfAll(page)] as const)
+      : (['What happens here', restOf(page)] as const)
   const head = headOf(page, { under: groups.length > 0 && viewsOf(page, 'field') })
   if (groups.length === 0) return head
   if (!isCompared)
@@ -131,8 +156,8 @@ export const fieldPageOf = (page: HappenedPage): Html => {
         From then on every event stands here by how much more or less often it comes.
       </p>
       <div class="pair">
-        ${partOf('What happens here', groupsOf(page))}
-        <div>${restOf(page)}</div>
+        ${partOf(here, groupsOf(page))}
+        <div>${rest}</div>
       </div>`
 
   const { shown, named } = mostFirst(page, ROWS)
@@ -142,7 +167,7 @@ export const fieldPageOf = (page: HappenedPage): Html => {
       <ul class="field">
         ${shown.map((group) => rowOf(page, group))}
       </ul>
-      ${named}${KEY}
+      ${named}${keyOf(page.project === null ? 'project' : 'group')}
     </section>
-    <div class="pair">${restOf(page)}</div>`
+    <div class="pair">${rest}</div>`
 }

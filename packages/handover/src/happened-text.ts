@@ -1,7 +1,9 @@
 import type { HappenedEventPage } from './happened-event-page.ts'
+import type { HappenedEverywherePage } from './happened-everywhere-page.ts'
 import type { HappenedGroupPage } from './happened-group-page.ts'
 import type { HappenedPage } from './happened-page.ts'
 import type { Changed, HappenedHead, HeldAgainst, NamedCount } from './happenings.ts'
+import type { ShortNews } from './short-news.ts'
 import { line, section } from './text-parts.ts'
 import { Wording } from './wording.ts'
 
@@ -9,7 +11,10 @@ const { text } = Wording
 
 type Counted = HeldAgainst & { readonly name: string }
 
-const headOf = ({ says, below, until, times }: HappenedHead, together: string): string[] => [
+const headOf = (
+  { says, below, until, times }: Omit<HappenedHead, 'project'>,
+  together: string,
+): string[] => [
   `# ${text(says)}`,
   '',
   text(below),
@@ -65,6 +70,41 @@ export const HappenedText = {
       ...section('Who did it', who.map(countOf)),
     ].join('\n')
   },
+
+  /** The same of all projects. Each event has its whole address, for there is more than one project. */
+  everywhere: ({ silent, changed, groups, wrong, who, ...page }: HappenedEverywherePage): string =>
+    [
+      ...headOf(page, 'All together'),
+      ...silent.flatMap((one) => [text(one), '']),
+      ...section(
+        'What changed',
+        changed.flatMap((one) => changedOf({ ...one, at: `${one.project}/happened/${one.at}` })),
+      ),
+      ...section(
+        'Every project',
+        groups.map((group) =>
+          [countOf(group), group.means, `${group.changed.length} changed`].join(', '),
+        ),
+      ),
+      ...section(
+        'What goes wrong most',
+        wrong.map((one) => countOf({ ...one, name: `${one.project}, ${one.name}` })),
+      ),
+      ...section('Who did it', who.map(countOf)),
+    ].join('\n'),
+
+  /** What the page of a project says of it. */
+  inShort: (project: string, news: ShortNews | null): readonly string[] =>
+    news === null
+      ? []
+      : section('What happened', [
+          [text(news.says), text(news.below)].join(' '),
+          ...news.events.flatMap(({ name, at, verdict, counts }) => [
+            `- ${verdict === null ? '' : `${verdict}: `}${name}: ${counts.says}`,
+            ...line('event', at),
+          ]),
+          ...line('more', `reflex show ${project}/happened`),
+        ]),
 
   ofEvent: (page: HappenedEventPage): string => {
     const { project, at, changed, swing, ask, beside, who } = page

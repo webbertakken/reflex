@@ -44,7 +44,7 @@ export const HappenedGroupPage = {
     span: SpanOfDays,
     now: number,
   ): HappenedGroupPage | null => {
-    const its = Happenings.of(there, span, now)
+    const its = Happenings.of(project, there, span, now)
     const group = its.groups.find((one) => one.name === name)
     if (group === undefined) return null
 

@@ -1,6 +1,8 @@
 import type { News, ProjectWhole, UsedIn } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
-import { answer, clock, problem, wholeOf } from './night.ts'
+import { Clock } from './clock.ts'
+import * as ferry from './ferry.ts'
+import { answer, clock, nothingThere, problem, wholeOf } from './night.ts'
 import { PageText } from './page-text.ts'
 import { ProjectPage } from './project-page.ts'
 import { Wording } from './wording.ts'
@@ -17,7 +19,7 @@ const month = (nth: number, used: Partial<UsedIn> = {}): UsedIn => ({
 })
 
 const pageOf = (used: Partial<ProjectWhole['usedOverTime']> = {}, news: Partial<News> = {}) =>
-  ProjectPage.of('tram', wholeOf({ users: 'visitors', ...news }, used), clock)
+  ProjectPage.of('tram', wholeOf({ users: 'visitors', ...news }, used), nothingThere, clock)
 const saysOf = (page: ProjectPage) => Wording.text(page.says)
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"
@@ -100,7 +102,7 @@ describe('the problems on the page of a project', () => {
   const its = { words: 'not your file: [file]', owner: 'user' } as const
   const { news } = answer('tram', { back: [problem(41)], waiting: [problem(7)], new: [problem(9)] })
   const counted = [problem(3, { sentence: its, errors: 1 }), problem(5, { onlyCounted: true })]
-  const page = ProjectPage.of('tram', wholeOf(news ?? {}, {}, counted), clock)
+  const page = ProjectPage.of('tram', wholeOf(news ?? {}, {}, counted), nothingThere, clock)
 
   it('stand in the parts of the first page, and what is only counted after them', () => {
     expect(
@@ -133,7 +135,7 @@ describe('the problems on the page of a project', () => {
       ...wholeOf({ problems: { ...problems, new: many(1), back: many(21), waiting: many(41) } }),
       onlyCounted: many(61),
     }
-    const { needs, parts } = ProjectPage.of('tram', crowd, clock)
+    const { needs, parts } = ProjectPage.of('tram', crowd, nothingThere, clock)
 
     expect(Wording.text(needs ?? [])).toBe('40 things need you.')
     expect(parts.map(({ things, more }) => [things.length, Wording.text(more ?? [])])).toEqual([
@@ -151,7 +153,7 @@ describe('the problems on the page of a project', () => {
   })
 })
 
-describe('what happened, on the page of a project', () => {
+describe('the tables on the page of a project', () => {
   const whole = {
     ...wholeOf({ users: 'repositories' }, { months: [month(0)] }),
     ways: {
@@ -159,14 +161,6 @@ describe('what happened, on the page of a project', () => {
       ways: [
         { way: null, repositories: 1203.6, before: 960.4, folders: 2020 },
         { way: 'terminal', repositories: 400, before: null, folders: 12 },
-      ],
-    },
-    events: {
-      periods: [{ month: november }, { month: november - 1 }],
-      all: 5,
-      first: [
-        { event: ['build', 'start'], counts: [1200, 900] },
-        { event: ['build', 'end', 'badly'], counts: [30, 0] },
       ],
     },
     parts: {
@@ -180,7 +174,7 @@ describe('what happened, on the page of a project', () => {
       first: [{ event: ['visit', 'page', '/news/storm'], counts: [50, 0] }],
     },
   } as const satisfies ProjectWhole
-  const page = ProjectPage.of('harbour', whole, clock)
+  const page = ProjectPage.of('harbour', whole, nothingThere, clock)
 
   it('is told to an agent beside the repositories of each way in', () => {
     expect(PageText.ofProject(page)).toContain(`## Repositories by way in
@@ -203,15 +197,6 @@ describe('what happened, on the page of a project', () => {
 | /news/storm | 50 | 0 |
 
 1 other page had fewer visits.
-
-## What happened
-
-|  | November, 2026-11 | October, 2026-10 |
-| --- | --- | --- |
-| build start | 1,200 | 900 |
-| build end badly | 30 | 0 |
-
-3 other events happened less often.
 `)
   })
 
@@ -230,22 +215,62 @@ describe('what happened, on the page of a project', () => {
         ['used/terminal', 'folders/terminal'],
         ['happened/visit/part/%2Fnews', 'happened/visit/part/%2Fnews'],
         ['happened/visit/page/%2Fnews%2Fstorm', 'happened/visit/page/%2Fnews%2Fstorm'],
-        ['happened/build/start', 'happened/build/start'],
-        ['happened/build/end/badly', 'happened/build/end/badly'],
       ].flat(),
     )
   })
 
-  it('says of one other event that it is one, and nothing where nothing happened', () => {
-    const [first] = whole.events.first
-    const moreOf = (events: ProjectWhole['events']) =>
-      ProjectPage.of('harbour', { ...whole, events }, clock)
-        .tables.filter(({ name }) => name === 'What happened')
+  it('says of others how many there are, and nothing where nobody came', () => {
+    const moreOf = (parts: ProjectWhole['parts']) =>
+      ProjectPage.of('harbour', { ...whole, parts }, nothingThere, clock)
+        .tables.filter(({ name }) => name === 'Visits by part of the site')
         .map(({ more }) => more && Wording.text(more))
 
-    expect(moreOf({ ...whole.events, all: 3 })).toEqual(['1 other event happened less often.'])
-    expect(moreOf({ ...whole.events, all: 1, first: [first] })).toEqual([null])
-    expect(moreOf({ ...whole.events, all: 0, first: [] })).toEqual([])
+    expect(moreOf({ ...whole.parts, all: 3 })).toEqual(['2 other parts had fewer visits.'])
+    expect(moreOf(whole.parts)).toEqual([null])
+    expect(moreOf({ ...whole.parts, all: 0, first: [] })).toEqual([])
+  })
+})
+
+describe('what happened, on the page of a project', () => {
+  const at = Clock.at(ferry.now, 'UTC')
+  const pageWith = (there: Parameters<typeof ferry.thereWith>[0] = {}) =>
+    ProjectPage.of('ferry', wholeOf({}), ferry.thereWith(there), at)
+
+  it('is what changed in 7 days, the way to each event and the way to all of it', () => {
+    expect(PageText.ofProject(pageWith())).toContain(`## What happened
+
+One thing got worse, and one got better. In the last 7 days, beside the 7 before. One other changed, neither good nor bad.
+- worse: The receiver was asleep: 159, was 26, 6.1 times as often
+  - event: send/fail/asleep
+- better: Links opened: 351, was 130, 2.7 times as often
+  - event: link/open
+- neither: Status ask: 270, was 65, 4.2 times as often
+  - event: status/ask
+  - more: reflex show ferry/happened
+`)
+  })
+
+  it('is what happens most where nothing changed, or where nobody can know yet', () => {
+    const steady = pageWith({ daily: [ferry.sent, ferry.lost] }).happened
+    const young = pageWith({ since: ferry.today - 2 }).happened
+
+    expect(steady?.events.map(({ name, verdict }) => [name, verdict])).toEqual([
+      ['Files sent', null],
+      ['Send fail lost', null],
+    ])
+    expect(
+      young?.events.every(({ counts, verdict }) => counts.was === null && verdict === null),
+    ).toBe(true)
+    expect(Wording.text(young?.below ?? [])).toContain('It is too early to say what changed')
+  })
+
+  it('has room for six, and is not there when nothing happened', () => {
+    const risen = Array.from({ length: 9 }, (_, nth) =>
+      ferry.event(['door', 'open', `${nth}`], ferry.course(10, 60 + nth, 62, 58, 60, 61, 30)),
+    )
+
+    expect(pageWith({ daily: risen }).happened?.events).toHaveLength(6)
+    expect(pageWith({ daily: [] }).happened).toBeNull()
   })
 })
 

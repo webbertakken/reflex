@@ -42,6 +42,10 @@ const GLASS = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M11 11l4 4" />
 </svg>`
 
+const PULSE = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M1 8h3l2-5 4 10 2-5h3" />
+</svg>`
+
 const STYLES = {
   problem: styleOfProblem,
   account: styleOfAccount,
@@ -58,6 +62,8 @@ type Page = {
   /** Where the same is told as an agent reads it. */
   readonly asText: string
   readonly bar?: Html
+  /** Where that is told which happens in what the page is about. */
+  readonly happened?: string | undefined
   /** Which page has a look of its own besides. */
   readonly look?: keyof typeof STYLES
   /** What it is about, beside the way home. */
@@ -110,7 +116,7 @@ export const bareShell = (
 
 /** What every page has around what it tells. */
 export const shell = (
-  { title, asText, bar, look, whose, main }: Page,
+  { title, asText, bar, happened, look, whose, main }: Page,
   { files, zone, signedInAs, accounts = [], mayOpen = false }: Setting,
 ): string =>
   html`<!doctype html>
@@ -127,12 +133,18 @@ export const shell = (
         <header class="top">
           ${homeOf(whose)}
           <nav aria-label="This page">
-            ${bar}
+            ${bar}${
+              happened !== undefined &&
+              html`<a class="bar" id="to-happened" href="${happened}"
+                >${PULSE}<span class="vh narrow">What happened</span
+                ><span class="wide">What happened <kbd>H</kbd></span></a
+              >`
+            }
             <a class="bar" id="to-find" href="/?find=" aria-label="Find"
               >${GLASS}<span class="wide">Find <kbd>/</kbd></span></a
             >
             <a class="bar${bar && ' wide'}" id="as-text" href="${asText}"
-              >${whose ? 'As text' : 'As an agent reads it'} <kbd>T</kbd></a
+              >${whose || (happened && !bar) ? 'As text' : 'As an agent reads it'} <kbd>T</kbd></a
             >
           </nav>
         </header>
