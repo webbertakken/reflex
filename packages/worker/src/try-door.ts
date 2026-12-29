@@ -53,7 +53,9 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
       ledger.kept()?.logs.errors(chosen, time, asked, now) ?? null,
     openSince: async (since) => ledger.kept()?.logs.openSince(since, now) ?? null,
     fault: async (number, looked) => ledger.kept()?.logs.faultSeen(number, looked, now) ?? null,
-    logs: async (asked) => ledger.kept()?.logs.find(asked) ?? null,
+    lines: async (chosen, time, asked) =>
+      ledger.kept()?.logs.lines(chosen, time, asked, now) ?? null,
+    line: async (number, asked) => ledger.kept()?.logs.lineSeen(number, asked, now) ?? null,
     news: async (since) => ledger.kept()?.news(since, now, 4) ?? null,
     fact: async (fact) => ledger.kept()?.fact(fact, now) ?? null,
     find: async (words) => ledger.kept()?.find(words, now, 8) ?? null,

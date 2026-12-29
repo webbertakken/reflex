@@ -95,6 +95,15 @@ const scopeOf = ({ project, scopes }: LinesHead): Html | false =>
     </ul>
   </details>`
 
+/** The names of both lists, which lead to each other. */
+export const tabsOf = ({ open, otherList }: LinesHead, on: 'Errors' | 'Lines'): Html => {
+  const errors = html`Errors <span>${DIGITS.format(open)}</span>`
+  return html`<nav class="tab" aria-label="Errors or lines">
+    ${on === 'Errors' ? html`<b>${errors}</b>` : html`<a href="${otherList}">${errors}</a>`}
+    ${on === 'Lines' ? html`<b>Lines</b>` : html`<a href="${otherList}">Lines</a>`}
+  </nav>`
+}
+
 /** What stands above and beside a list, or what is shown in its place. */
 export const aroundLines = (head: LinesHead, within: Html): Html =>
   html`<div class="lines">

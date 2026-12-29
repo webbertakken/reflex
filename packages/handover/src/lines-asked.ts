@@ -36,15 +36,17 @@ export type FaultsLookedFor = LinesAsked & {
   readonly withAll: boolean
 }
 
-/** Which line of a fault to show, and how many of the lines around it. */
-export type LineLookedAt = {
-  readonly which: WhichLine
+/** How many of the lines around one to show. */
+export type AroundLookedAt = {
   readonly around: 'same' | 'every' | null
   readonly earlier: number
   readonly later: number
   /** All of that, as it stands in the address. */
   readonly query: LinesQuery
 }
+
+/** The same, and which line of a fault to show. */
+export type LineLookedAt = AroundLookedAt & { readonly which: WhichLine }
 
 /** The time that a page is about, cut into the columns of its strip. */
 export type LinesTime = Stretches & { readonly within: Within | null }

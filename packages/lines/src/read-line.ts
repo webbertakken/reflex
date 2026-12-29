@@ -127,6 +127,17 @@ export const ReadLine = {
     }
   },
 
+  /** Its first row in pieces, of which the middle one is what it says. */
+  pieces: (
+    line: string,
+    fieldsAt: number | null,
+  ): { readonly part: string; readonly said: string; readonly fields: string } => {
+    const [first = ''] = line.split('\n', 1)
+    const [part = ''] = PARTS.exec(first) ?? []
+    const end = fieldsAt ?? first.length
+    return { part, said: first.slice(part.length, end), fields: first.slice(end) }
+  },
+
   /** The fields that stand between these two in a line. */
   fields: (line: string, at: number | null, end: number | null): Fields => {
     const value: unknown = at === null || end === null ? null : JSON.parse(line.slice(at, end))

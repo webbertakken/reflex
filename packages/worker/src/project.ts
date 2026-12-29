@@ -5,6 +5,7 @@ import {
   type Chosen,
   type FaultLookedAt,
   type FaultsAsked,
+  type LineAsked,
   type LogQuestion,
   type Stretches,
   type MapOfFile,
@@ -123,8 +124,12 @@ export class Project extends DurableObject<Env> {
     return this.#ledger.kept()?.logs.faultSeen(number, looked, Date.now()) ?? null
   }
 
-  logs(asked: LogQuestion) {
-    return this.#ledger.kept()?.logs.find(asked) ?? null
+  lines(chosen: Chosen, time: Stretches, asked: LogQuestion) {
+    return this.#ledger.kept()?.logs.lines(chosen, time, asked, Date.now()) ?? null
+  }
+
+  line(number: number, asked: LineAsked) {
+    return this.#ledger.kept()?.logs.lineSeen(number, asked, Date.now()) ?? null
   }
 
   /** Does what a person decided. */

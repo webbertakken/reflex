@@ -111,6 +111,7 @@ const lineOf = (
 
   const { written } = LinesQuery
   const goingOn: LinesQuery = looked.around === null ? query : [...query, ['around', looked.around]]
+  const own: LinesQuery = [...query, ['line', `${line.number}`]]
   const step = (says: string, isThere: boolean, ...which: LinesQuery) => ({
     says,
     to: isThere ? `${written([...goingOn, ...which])}#line` : null,
@@ -129,8 +130,8 @@ const lineOf = (
       step('Latest', nth < kept),
     ],
     read: LineRead.of(line, folder, links, clock),
-    toAround: AroundOne.leadingTo(query, line.number, 'same'),
-    around: around && AroundOne.of(around, looked, project, query, clock),
+    toAround: AroundOne.leadingTo(own, 'same'),
+    around: around && AroundOne.of(around, looked, { project, own, query, clock }),
   }
 }
 

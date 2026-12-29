@@ -127,6 +127,24 @@ export type AroundAsked = {
   readonly after: number
 }
 
+/** A page of lines, with all that stands around it. */
+export type LinesFound = { readonly counted: LinesCounted; readonly page: LogPage }
+
+export type LineAsked = {
+  readonly chosen: Chosen
+  readonly time: Stretches
+  readonly around: AroundAsked | null
+}
+
+/** One line, with its fault if it has one. */
+export type LineSeen = {
+  readonly counted: LinesCounted
+  readonly line: LogLineShown
+  readonly fault: Pick<FaultShown, 'number' | 'words' | 'state' | 'problem'> | null
+  readonly around: LinesAround | null
+  readonly folder: string | null
+}
+
 export type FaultLookedAt = {
   readonly chosen: Chosen
   readonly time: Stretches
@@ -315,6 +333,21 @@ export const Logs = {
       return { lines: lines.map(showing()), number }
     }
 
+    /** One page of the lines that are asked for: the newest that there are. */
+    const find = (asked: LogQuestion): LogPage => {
+      const { olderThan, newerThan, most } = asked
+      const isAfter = newerThan !== null
+      const side = isAfter ? { after: newerThan } : { before: olderThan ?? Number.MAX_SAFE_INTEGER }
+      const found = days.nearest(linesOf(asked), side, most + 1)
+      const page = found.slice(0, most)
+      const oldest = page.at(-1)
+      const inOrder = isAfter ? page : page.toReversed()
+      return {
+        lines: inOrder.map(showing()).toSorted((one, other) => one.at - other.at),
+        olderThan: oldest !== undefined && !isAfter && found.length > most ? oldest.number : null,
+      }
+    }
+
     const faultOf = (
       number: number,
       time: Stretches,
@@ -391,20 +424,35 @@ export const Logs = {
         days.add(notKept.leaveOut(lines))
       },
 
-      /** One page of the lines that are asked for: the newest that there are. */
-      find: (asked: LogQuestion): LogPage => {
-        const { olderThan, newerThan, most } = asked
-        const isAfter = newerThan !== null
-        const side = isAfter
-          ? { after: newerThan }
-          : { before: olderThan ?? Number.MAX_SAFE_INTEGER }
-        const found = days.nearest(linesOf(asked), side, most + 1)
-        const page = found.slice(0, most)
-        const oldest = page.at(-1)
-        const inOrder = isAfter ? page : page.toReversed()
+      find,
+
+      /** One page of lines, with all that stands around it. */
+      lines: (chosen: Chosen, time: Stretches, asked: LogQuestion, now: number): LinesFound => ({
+        counted: counted(chosen, time, now),
+        page: find(asked),
+      }),
+
+      /** One line, with all that its page tells. */
+      lineSeen: (
+        number: number,
+        { chosen, time, around }: LineAsked,
+        now: number,
+      ): LineSeen | null => {
+        const line = days.one(number)
+        if (line === null) return null
+
+        const fault = faults.find(line.fault, now)
         return {
-          lines: inOrder.map(showing()).toSorted((one, other) => one.at - other.at),
-          olderThan: oldest !== undefined && !isAfter && found.length > most ? oldest.number : null,
+          counted: counted(chosen, time, now),
+          line: showing()(line),
+          fault: fault && {
+            number: fault.number,
+            words: fault.words,
+            state: fault.state,
+            problem: known.of(fault.row),
+          },
+          around: around && aroundOf(number, around),
+          folder: sources.folder(),
         }
       },
 

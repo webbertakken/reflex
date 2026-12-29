@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./fault": "./src/fault-story.ts",
     "./ferry": "./src/ferry.ts",
+    "./lines": "./src/lines-story.ts",
     "./night": "./src/night.ts"
   },
   "dependencies": {

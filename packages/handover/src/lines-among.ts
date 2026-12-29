@@ -1,4 +1,12 @@
-import type { ByLevel, FaultOrder, FaultsFound, FaultShown, LinesCounted } from '@reflex/ledger'
+import type {
+  ByLevel,
+  FaultOrder,
+  FaultsFound,
+  FaultShown,
+  LinesCounted,
+  LogLineShown,
+  LogPage,
+} from '@reflex/ledger'
 
 /** What each project says of its lines. One that does not answer says null. */
 export type LinesAt = { readonly project: string; readonly counted: LinesCounted | null }
@@ -18,6 +26,14 @@ export type FaultsAt = { readonly project: string; readonly found: FaultsFound }
 export type FaultsAmong = {
   readonly faults: readonly At<FaultShown>[]
   readonly many: number
+}
+
+export type PageAt = { readonly project: string; readonly page: LogPage }
+
+export type PageAmong = {
+  readonly lines: readonly At<LogLineShown>[]
+  /** What to ask for the page before this one, or null when this is the first. */
+  readonly olderThan: number | null
 }
 
 const NOTHING: ByLevel = { debug: 0, info: 0, warn: 0, error: 0 }
@@ -58,6 +74,26 @@ export const LinesAmong = {
       open: said.reduce((sum, { counted }) => sum + counted.open, 0),
       lastLine: lastLines.length === 0 ? null : Math.max(...lastLines),
       silent: all.flatMap(({ project, counted }) => (counted === null ? [project] : [])),
+    }
+  },
+
+  /**
+   * One page of the lines of several projects. Lines of two projects may have one number, so those that
+   * have the number at which the page ends are all on it, or the next page would never have them.
+   */
+  page: (all: readonly PageAt[], most: number, isAfter: boolean): PageAmong => {
+    const lines = all
+      .flatMap(({ project, page }) => page.lines.map((line) => ({ ...line, project })))
+      .toSorted((one, other) => one.number - other.number)
+    const last = isAfter ? lines.at(most - 1) : lines.at(-most)
+    const some = lines.filter(({ number }) =>
+      last === undefined ? true : isAfter ? number <= last.number : number >= last.number,
+    )
+    const [oldest] = some
+    const isCut = some.length < lines.length || all.some(({ page }) => page.olderThan !== null)
+    return {
+      lines: some.toSorted((one, other) => one.at - other.at || one.number - other.number),
+      olderThan: oldest !== undefined && isCut && !isAfter ? oldest.number : null,
     }
   },
 

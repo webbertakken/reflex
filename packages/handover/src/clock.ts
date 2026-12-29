@@ -36,6 +36,10 @@ export type Clock = {
   readonly toCome: (at: number) => string
   /** As in `03:12`, for somebody who knows the day. */
   readonly time: (at: number) => string
+  /** As in `24 December`, whichever day it is today. */
+  readonly day: (at: number) => string
+  /** As in `14:03:56.123`, for somebody who knows the day. */
+  readonly second: (at: number) => string
   /** As in `24 December, 14:00`. */
   readonly hour: (at: number) => string
   /** As in `24 December, 14:03:56.123`. */
@@ -96,6 +100,10 @@ export const Clock = {
       },
 
       time: (at) => time.format(at),
+
+      day: dateOf,
+
+      second: (at) => second.format(at),
 
       hour: (at) => `${dateOf(at)}, ${time.format(at)}`,
 

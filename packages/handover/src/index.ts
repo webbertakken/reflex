@@ -25,11 +25,14 @@ export { ErrorsPage, type FaultRow } from './errors-page.ts'
 export type { ProblemOfFault } from './fault-standing.ts'
 export { FaultPage, type Divided, type FaultSetting, type LineOfFault } from './fault-page.ts'
 export type { LineRead, LineValue } from './line-read.ts'
+export { LinePage } from './line-page.ts'
+export { LinesPage, type LineRow, type LinesLookedFor, type LinesNote } from './lines-page.ts'
 export { AroundOne, type LineInRow } from './lines-around.ts'
 export {
   LinesTime,
   WITHIN,
   type FaultsLookedFor,
+  type AroundLookedAt,
   type LineLookedAt,
   type LinesAsked,
   type Within,
