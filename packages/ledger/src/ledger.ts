@@ -1,4 +1,4 @@
-import { Day, type Period } from '@reflex/counting'
+import { Course, Day, type Period } from '@reflex/counting'
 import {
   Message,
   Vocabulary,
@@ -33,6 +33,7 @@ import { Versions } from './versions.ts'
 import { Visitors } from './visitors.ts'
 
 const HOUR = 3_600_000
+const DAY = 24 * HOUR
 
 /** For how long an error is kept, and a log line: docs/specs/002-project-scope/scope.md. */
 const KEPT_FOR = 30 * 24 * HOUR
@@ -57,6 +58,14 @@ const weightOf = (told: Told): number => {
   const ofRepository = told.place === 'machine' ? (told.repository?.folders.length ?? 0) : 0
   const things = told.events.length + inErrors + ofVisitor + ofRepository
   return Math.max(1, Math.ceil(things / IN_ONE))
+}
+
+/** What happens in a project, by the day. */
+export type HappenedThere = {
+  readonly daily: readonly EventByDay[]
+  readonly names: EventNames
+  /** Every version that came out in those days, the first one first. */
+  readonly versions: readonly Version[]
 }
 
 /** What a project uses of what it may. */
@@ -286,6 +295,13 @@ const keptOf = (
 
     /** Every version that came out since then, the first one first. */
     versionsSince: (moment: number): readonly Version[] => versions.since(moment),
+
+    /** What the page of what happens tells: docs/specs/004-interface-design/pages.md. */
+    happenedThere: (now: number): HappenedThere => ({
+      daily: dailyEvents.of(now),
+      names: namesOfEvents.all(),
+      versions: versions.since(now - Course.days * DAY),
+    }),
 
     /** Takes what the makers call the events, and says which of those have no name. */
     takeNames: (text: string): Named | Refused => namesOfEvents.take(text),

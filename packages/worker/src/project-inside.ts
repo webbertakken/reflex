@@ -5,6 +5,7 @@ import type {
   FactAt,
   FactNow,
   FoundHere,
+  HappenedThere,
   LogPage,
   LogQuestion,
   News,
@@ -52,6 +53,7 @@ export type ProjectInside = {
   readonly fact: (fact: FactAt) => Promise<FactNow | null>
   readonly find: (words: readonly string[]) => Promise<FoundHere | null>
   readonly whole: () => Promise<ProjectWhole | null>
+  readonly happenedThere: () => Promise<HappenedThere | null>
   readonly problem: (number: number) => Promise<ProblemWhole | null>
   readonly decide: (decided: Decided) => Promise<Done | Refused | null>
   readonly queue: () => Promise<Queue | null>

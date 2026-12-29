@@ -1,8 +1,8 @@
 import { Course, type SpanOfDays } from '@reflex/counting'
-import type { EventByDay } from '@reflex/ledger'
+import type { EventByDay, HappenedThere } from '@reflex/ledger'
 import type { EventNames } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
-import { HappenedPage, type HappenedThere } from './happened-page.ts'
+import { HappenedPage } from './happened-page.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
@@ -240,11 +240,9 @@ Days are in UTC. Today is counted until 14:00, and so is the day that it stands 
       'That takes more than 14 days, and the first event came on 15 November.',
     ])
     expect(page).toMatchObject({ changed: [], fresh: null, groups: [{ was: null, says: '630' }] })
-    expect(page.times.map(({ says }) => says)).toEqual([
-      '90, was 45, twice as often',
-      '630',
-      '1,080',
-    ])
+    expect(page.times.map(({ says }) => says)).toEqual(['90', '630', '1,080'])
+    expect(pageOf({ daily: [] })).toMatchObject({ times: [], groups: [], who: [] })
+    expect(pageOf({ daily: [asked] }).who.map(({ name }) => name)).toEqual(['Persons'])
     expect(saysOf(pageOf({ daily: [] }))).toEqual([
       'Nothing happened yet.',
       'No event came in the last 60 days.',
