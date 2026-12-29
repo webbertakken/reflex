@@ -52,7 +52,8 @@ Whoever starts agents hands them this page: [set up agents](set-up-agents.md).
    | `merge`        | merge it once its checks pass and its reviewers are answered, and wait until it is out |
    | `release`      | the same, and bring the version out by the repository's own steps                      |
 
-7. Wait until the version with the repair is out, and see there that the error is gone.
+7. Wait until the version with the repair is out, and try there what broke, when you can make it happen.
+   Otherwise wait for nothing: Reflex counts by itself whether the error stays away, and says so when it comes back.
 8. Run `reflex done <address> <version>`, with the version as the project itself tells it to Reflex.
    Under another name no run of it is ever counted, and the repair is never proven.
    When a later version runs by then, name that one.
