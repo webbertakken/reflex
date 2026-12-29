@@ -45,6 +45,7 @@ const open = <const Words extends SiteVocabulary>(
     by: () => 'person',
     userAgent: SAFARI,
     folders: ['https://files.example/', 'https://tram.example/'],
+    isFault: () => true,
     path: () => at.path,
     now: () => clock.hour * 3_600_000,
     after: (milliseconds, then) => {
@@ -433,6 +434,31 @@ describe('an error that nothing caught', () => {
     ],
   ])('is not told when it is not: %s in %s', (thrown, file) => {
     expect(isTold(thrown, file)).toBe(false)
+  })
+
+  it('is not told when the site says that it is no fault, unless the site hands it over', () => {
+    const { uncaught, error, wait, sent } = open(onlyVisits, {
+      isFromOutside: false,
+      isFault: (thrown) => thrown !== 'the tram is late',
+    })
+    uncaught('the tram is late', null)
+    wait()
+    expect(sent).toEqual([])
+
+    error('the tram is late')
+    wait()
+    expect(sent).toHaveLength(1)
+  })
+
+  it('tells the file that the site says', () => {
+    const { uncaught, wait, sent } = open(onlyVisits, {
+      isFromOutside: false,
+      fileOf: () => 'parts/map.js',
+    })
+    uncaught(thrownAt(7), null)
+    wait()
+
+    expect(sent).toMatchObject([{ errors: [{ at: ['parts/map.js:7:1'] }] }])
   })
 })
 

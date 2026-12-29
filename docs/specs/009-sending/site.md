@@ -130,6 +130,10 @@ How the pages of a site tell Reflex something, without ever talking to it.
   The host that a site has its packed files on is none of those, once `scripts` says below which address they lie.
   Such a script is loaded with `crossorigin`, or the browser hides what went wrong in it.
   Neither is the one about `ResizeObserver`, which browsers raise when nothing is wrong (default).
+- A site that knows errors which are no fault says so by `isFault`, which is asked for each that nothing caught.
+  What the site hands over itself is always told.
+- A script is known by its path, without what follows a `?`.
+  Where many scripts share one path, the site says by `fileOf` under which one each hands over its source map.
 
 ### When it is sent
 
