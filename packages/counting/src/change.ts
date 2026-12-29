@@ -1,0 +1,101 @@
+import { Course } from './course.ts'
+
+/** So many days are held against as many just before them. */
+export type SpanOfDays = 1 | 7 | 30
+
+/** How often something happened in a span and in the one before it, both until the same hour. */
+export type Compared = {
+  readonly now: number
+  readonly was: number
+  /** Whether it began within these two, and so has nothing to be held against. */
+  readonly isNew: boolean
+  /** How far it went from each whole span to the next, the newest first. */
+  readonly steps: readonly number[]
+}
+
+/** So often it has to have happened in both together. */
+const FEWEST = 10
+
+const MOST_STEPS = 8
+
+/** With fewer steps than these nobody knows well how far something swings. */
+const ENOUGH_STEPS = 5
+const SWING_OF_A_STRANGER = 0.5
+
+/** Of the changes that are named, about so many may be chance. */
+const BY_CHANCE = 0.05
+
+/** From the middle one of some distances to what is their spread, when chance alone makes them. */
+const SPREAD_OF_MIDDLE = 1.48
+
+const sum = (counts: readonly number[]): number => counts.reduce((all, one) => all + one, 0)
+
+/** How far one number is from another, as a proportion, and the same both ways. */
+const distance = (one: number, other: number): number =>
+  Math.abs(Math.log((one + 0.5) / (other + 0.5)))
+
+const middle = (distances: readonly number[]): number =>
+  distances.toSorted((one, other) => one - other)[Math.floor(distances.length / 2)] ?? 0
+
+/** How many times its usual swing it went. */
+const swings = ({ now, was, steps }: Compared): number => {
+  const usual = SPREAD_OF_MIDDLE * middle(steps)
+  const known = steps.length < ENOUGH_STEPS ? Math.max(usual, SWING_OF_A_STRANGER) : usual
+  const ofChance = Math.sqrt(1 / (now + 0.5) + 1 / (was + 0.5))
+  return distance(now, was) / Math.max(known, ofChance)
+}
+
+/** How likely chance alone goes so many swings or more: Abramowitz and Stegun, 26.2.17. */
+const chanceOf = (many: number): number => {
+  const t = 1 / (1 + 0.2316419 * many)
+  const series = [0.31938153, -0.356563782, 1.781477937, -1.821255978, 1.330274429]
+  const inside = series.reduceRight((all, one) => (all + one) * t, 0)
+  return 2 * (Math.exp(-(many ** 2) / 2) / Math.sqrt(2 * Math.PI)) * inside
+}
+
+/** Which events happen more or less often than before: docs/specs/006-counting/changes.md. */
+export const Change = {
+  /** Holds the last days of a course against as many before them. */
+  of: ({ days, untilHour }: Course, span: SpanOfDays): Compared => {
+    const today = Course.days - 1
+    /** The whole span that ends on this day. */
+    const until = (last: number): readonly number[] => days.slice(last - span + 1, last + 1)
+
+    const began = days.findIndex((count) => count > 0)
+    const was = sum(until(today - span).slice(0, -1)) + untilHour[span]
+    const ends = Array.from({ length: MOST_STEPS + 1 }, (_, nth) => today - span * (nth + 1))
+    const whole = ends.filter((last) => last - span + 1 >= began).map((last) => sum(until(last)))
+    // Before 30 days and the 30 before those nothing is known, so there it only has to be absent.
+    const isKnownBefore = today - 3 * span + 1 >= 0
+
+    return {
+      now: sum(until(today).slice(0, -1)) + untilHour[0],
+      was,
+      isNew: isKnownBefore ? began > today - 2 * span : was === 0,
+      steps: whole.slice(1).map((before, nth) => distance(whole[nth] ?? 0, before)),
+    }
+  },
+
+  /** Those of all that began, and those that changed beyond their usual swing, the furthest first. */
+  among: <One>(
+    all: readonly One[],
+    comparedOf: (one: One) => Compared,
+  ): { readonly began: readonly One[]; readonly changed: readonly One[] } => {
+    const often = all
+      .map((one) => ({ one, compared: comparedOf(one) }))
+      .filter(({ compared: { now, was } }) => now + was >= FEWEST)
+    const byFar = often
+      .filter(({ compared }) => !compared.isNew)
+      .map(({ one, compared }) => ({ one, far: swings(compared) }))
+      .toSorted((one, other) => other.far - one.far)
+    // Benjamini and Hochberg: the last one that is unlikely enough for its place takes along all before it.
+    const last = byFar.findLastIndex(
+      ({ far }, nth) => chanceOf(far) <= (BY_CHANCE * (nth + 1)) / byFar.length,
+    )
+
+    return {
+      began: often.filter(({ compared }) => compared.isNew).map(({ one }) => one),
+      changed: byFar.slice(0, last + 1).map(({ one }) => one),
+    }
+  },
+} as const

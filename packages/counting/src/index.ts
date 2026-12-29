@@ -1,3 +1,5 @@
+export { Change, type Compared, type SpanOfDays } from './change.ts'
+export { Course } from './course.ts'
 export { Day } from './day.ts'
 export { Period } from './period.ts'
 export { ProjectEvent, type EventList, type EventOf, type OfVisit } from './project-event.ts'

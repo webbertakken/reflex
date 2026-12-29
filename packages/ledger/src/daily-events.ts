@@ -1,12 +1,11 @@
-import { Day, ProjectEvent, type EventList } from '@reflex/counting'
+import { Course, Day, ProjectEvent, type EventList } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
 import { Column, type Row, type Sql } from './sql.ts'
 
 const HOURS = 24
 const HOUR = 3_600_000
 
-/** Twice 30 days, so that the last 30 can be held against those before them. */
-const DAYS = 60
+const DAYS = Course.days
 
 /** The longest time that is held against the one before it, which began and ends so many days earlier. */
 const LONGEST = 30
@@ -16,17 +15,6 @@ type Doer = Exclude<Cause, 'test'>
 
 /** Something for each of those who do things. */
 type ByDoer<Counted> = { readonly [doer in Doer]: Counted }
-
-/** How often one of them did it. */
-export type Course = {
-  /** On each of the last 60 days in UTC, of which the last one is running. */
-  readonly days: readonly number[]
-  /**
-   * On the day so many days ago, until the hour that began last. So what a day brought yet is never
-   * held against a whole one.
-   */
-  readonly untilHour: Readonly<Record<0 | 1 | 7 | 30, number>>
-}
 
 /** How often an event happened on each day, by who did it, but for a test. */
 export type EventByDay = { readonly event: ProjectEvent; readonly by: ByDoer<Course> }
