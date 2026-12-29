@@ -277,7 +277,11 @@ describe('how a task ends', () => {
     const ended = { refused: 'it has ended' }
     const others = [take, alive, ask, giveBack, choose(1), takeBack]
 
-    for (const act of [...others, { ...done, version: '1.0.6' }, { ...done, agent: 'Ben' }]) {
+    for (const act of [
+      ...others,
+      { ...done, version: '1.0.6', agent: 'Ben' },
+      { ...done, agent: 'Ben' },
+    ]) {
       expect(after(repair, [1, take], [2, done], [3, act])).toEqual(ended)
     }
     for (const act of [...others, { ...answer, words: 'Rain.' }, { ...answer, agent: 'Ben' }]) {
@@ -286,6 +290,20 @@ describe('how a task ends', () => {
     for (const act of [take, choose(1), done]) {
       expect(after(repair, [1, takeBack], [2, act])).toEqual(ended)
     }
+  })
+
+  // docs/specs/008-tasks/tasks.md, "How a task ends"
+  it('is of another version once its agent says so', () => {
+    const other = { ...done, version: '1.0.6' }
+
+    expect(after(repair, [1, take], [2, done], [3, other])).toMatchObject({
+      state: 'repaired',
+      version: '1.0.6',
+      at: 3 * MINUTE,
+    })
+    expect(after(repair, [1, take], [2, done], [3, { ...done, version: 'soon' }])).toEqual({
+      refused: 'a version is a number like 1.0.4, or a commit',
+    })
   })
 
   it('stays as it is when the same end is told again', () => {

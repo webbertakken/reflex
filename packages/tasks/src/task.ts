@@ -139,7 +139,11 @@ const giveBack = ({ asks, agent }: Asks & InHand, why: string, now: number): Out
     ? { task: { asks, state: 'waiting', since: now, givenBack: { agent, why } } }
     : refuse(NOT_READABLE)
 
-const repaired = ({ asks, agent }: Asks & InHand, version: string, now: number): Outcome => {
+const repaired = (
+  { asks, agent }: Asks & { readonly agent: string },
+  version: string,
+  now: number,
+): Outcome => {
   if (asks !== 'repair') return refuse('it asks for an answer')
   if (!Version.isName(version)) return refuse('a version is a number like 1.0.4, or a commit')
 
@@ -207,6 +211,9 @@ export const Task = {
     if (task.state === 'waiting') return whileWaiting(task, act, now)
     if (task.state === 'in hand') return whileInHand(task, act, now)
 
-    return isSameEnd(task, act) ? { task } : refuse('it has ended')
+    if (isSameEnd(task, act)) return { task }
+    // What it named may have been the wrong one, such as one that never came out.
+    const isCorrected = task.state === 'repaired' && act.does === 'done' && act.agent === task.agent
+    return isCorrected ? repaired(task, act.version, now) : refuse('it has ended')
   },
 } as const

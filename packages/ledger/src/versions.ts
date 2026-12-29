@@ -51,6 +51,22 @@ export const Versions = {
       )
     },
 
+    /** The newest version that came out since then, or null once this one was heard of itself. */
+    insteadOf: (place: Place, name: string, since: number): Version | null => {
+      const [row] = sql.run(
+        `SELECT name, came_out FROM versions
+        WHERE place = ?1 AND came_out > ?3 AND heard > 0 AND NOT EXISTS (
+          SELECT 1 FROM versions WHERE place = ?1 AND name = ?2 AND heard > 0)
+        ORDER BY came_out DESC LIMIT 1`,
+        place,
+        name,
+        since,
+      )
+      return row === undefined
+        ? null
+        : { name: Column.text(row, 'name'), cameOut: Column.number(row, 'came_out') }
+    },
+
     /** A version that was heard of or named, or null. */
     heard: (place: Place, name: string): Version | null => {
       const [row] = sql.run(
