@@ -346,6 +346,7 @@ A part is designed when each of these is answered, or left out because it does n
   A problem is found by its number, its step, its known words, what it means and its kind of repair.
   An event is found by its words, by [what its makers call it](../006-counting/names.md) and by its groups,
   when it happened in the last 30 days, today among them. It leads to its own page.
+  A group and a timing are found by their own names, and stand among the events.
 - **Order**: projects, then problems, then events.
   The problem of that very number stands first, and after it the others by what waiting costs.
 - **Looks**: a sheet of 640 px at the top of the page, with the field at its head and at most 8 of each kind (default).

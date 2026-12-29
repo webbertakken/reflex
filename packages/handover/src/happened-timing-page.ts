@@ -24,7 +24,7 @@ const RATED = {
 } as const
 
 export const HappenedTimingPage = {
-  /** Null for what is the name of no timing, or of one that never was told. */
+  /** Null for what is the name of no timing. */
   of: (
     project: string,
     there: HappenedThere,
@@ -36,7 +36,7 @@ export const HappenedTimingPage = {
     const timing = its.timings.find(({ told }) => told.name === name)
     if (timing === undefined) return null
 
-    const { told, half, nearlyAll, ranges, inTime } = timing
+    const { told, half, nearlyAll, ranges, bounds, inTime } = timing
     const many = Count.of(told.many, 'time')
     const rated = told.rating === null ? '' : ` ${RATED[told.rating]}`
     return {
@@ -51,9 +51,10 @@ export const HappenedTimingPage = {
       until: say`This timing alone. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
       times: its.spans.map(([days, called]) => ({ span: days, name: called, ...inTime(days) })),
       known: [
+        ...(bounds === null ? [] : [say`${bounds}.`]),
         ...(half === null ? [] : [say`Half of them took at most ${half}.`]),
         ...(nearlyAll === null ? [] : [say`19 of 20 took at most ${nearlyAll}.`]),
-        say`It was counted ${many} ${its.within}.`,
+        say`It was counted ${many} ${its.within}.${told.now === null ? '' : ' All of these times are estimates, for only the range of each is counted.'}`,
       ],
       ranges,
     }

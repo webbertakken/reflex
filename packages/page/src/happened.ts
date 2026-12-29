@@ -209,7 +209,7 @@ const timingOf = (page: HappenedPage, one: TimingTold): Html =>
   html`<li>
     <a href="${groupAt(page, one.name)}"
       ><span class="nm">${markedBy(one.verdict)}${one.name}</span
-      >${lineWithGaps(one.days) ?? html`<i></i>`}<b class="no">${one.now ?? 'too few'}</b
+      >${lineWithGaps(one.days) ?? html`<i></i>`}<b class="no">${one.now}</b
       ><span class="turn"
         >${one.rating !== null && html`<span class="${RATED[one.rating]}">${one.rating}</span>`}${
           one.was !== null && one.was !== one.now && html`<span>was ${one.was}</span>`
@@ -222,19 +222,29 @@ const timingsOf = (page: HappenedPage): Html | null =>
   page.timings &&
   partOf(
     'How long it takes',
-    html`<p class="rest">Three of four took at most so long.</p>
-      <ul class="rows timings">
-        ${page.timings.first.map((one) => timingOf(page, one))}
-      </ul>
-      ${
-        page.timings.others.length > 0 &&
+    html`${
+      page.timings.first.length > 0 &&
+      html`<p class="rest">Three of four took at most so long.</p>
+        <ul class="rows timings">
+          ${page.timings.first.map((one) => timingOf(page, one))}
+        </ul>`
+    }
+    ${(
+      [
+        ['And', page.timings.others],
+        ['Too few to tell:', page.timings.few],
+        ['Not in these days:', page.timings.silent],
+      ] as const
+    ).map(
+      ([what, names]) =>
+        names.length > 0 &&
         html`<p class="rest">
-          And
-          ${page.timings.others.map(
+          ${what}
+          ${names.map(
             (name, nth) => html`${nth > 0 && ', '}<a href="${groupAt(page, name)}">${name}</a>`,
           )}.
-        </p>`
-      }`,
+        </p>`,
+    )}`,
   )
 
 /** How long one thing takes. */
@@ -302,8 +312,14 @@ export const newsPageOf = (page: HappenedPage): Html =>
 
 /** All that is known of one event. */
 export const eventPageOf = (page: HappenedEventPage): Html => {
-  const { project, changed, days, span, releases, swing, words, ask, who, beside } = page
+  const { project, timing, changed, days, span, releases, swing, words, ask, who, beside } = page
   const heard = [
+    timing !== null &&
+      html`<li>
+        ${iconOf('tally')}<span
+          >It is a range of <a href="${groupAt(page, timing)}">${timing}</a>.</span
+        >
+      </li>`,
     changed && html`${beganOf(changed)}${problemsOf(changed)}`,
     swing && html`<li>${iconOf('tally')}<span>${Wording.text(swing)}</span></li>`,
   ]

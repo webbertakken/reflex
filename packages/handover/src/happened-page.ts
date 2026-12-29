@@ -26,8 +26,10 @@ export type HappenedPage = HappenedHead & {
   /** How long things take, or null when nobody tells. */
   readonly timings: {
     readonly first: readonly TimingTold[]
-    /** The names of the others. */
+    /** The names of the others, of those with too few to tell, and of those that did not come. */
     readonly others: readonly string[]
+    readonly few: readonly string[]
+    readonly silent: readonly string[]
   } | null
   /** How much persons did and how many errors came, or null without an error lately. */
   readonly beside: ErrorsBeside | null
@@ -62,6 +64,21 @@ const freshIn = (
       .toSorted(Happenings.byCount)
       .slice(0, MOST),
     more: others > 0 ? say`${Count.of(others, 'other')} came as well.` : null,
+  }
+}
+
+const namesOf = (those: readonly TimingTold[]): readonly string[] => those.map(({ name }) => name)
+
+const timingsIn = ({ timings }: Happenings): HappenedPage['timings'] => {
+  const all = timings.map(({ told }) => told)
+  if (all.every(({ many }) => many === 0)) return null
+
+  const known = all.filter(({ now }) => now !== null)
+  return {
+    first: known.slice(0, MOST),
+    others: namesOf(known.slice(MOST)),
+    few: namesOf(all.filter(({ now, many }) => now === null && many > 0)),
+    silent: namesOf(all.filter(({ many }) => many === 0)),
   }
 }
 
@@ -108,13 +125,7 @@ export const HappenedPage = {
       until: say`All events together. ${until}`,
       days: its.line(total),
       changed,
-      timings:
-        timings.length === 0
-          ? null
-          : {
-              first: timings.slice(0, MOST),
-              others: timings.slice(MOST).map(({ name }) => name),
-            },
+      timings: timingsIn(its),
       beside: its.besideErrors,
       fresh: freshIn(its, span),
       groups,

@@ -18,7 +18,9 @@ const found = {
   problems: { all: 9, first: [problem(51)] },
   events: {
     all: 1,
-    first: [{ event: ['build', 'end', '<b>'], name: 'build end <b>', count: 1193 }] as const,
+    first: [
+      { is: 'event', event: ['build', 'end', '<b>'], name: 'build end <b>', count: 1193 },
+    ] as const,
   },
 }
 

@@ -305,7 +305,7 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
     const types = ['a', 'b', 'c', 'd']
     const daily = types.map((type) => event(['line', 'follow', type], course(3)))
     const group = { name: 'Lines', means: 'Which line?', holds: types, total: types }
-    const [lines] = pageOf({
+    const page = pageOf({
       daily,
       names: {
         names: daily.map(({ event: its }, nth) => ({
@@ -315,9 +315,9 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
         })),
         groups: [group],
       },
-    }).groups
+    })
 
-    expect(lines?.counts && Wording.text(lines.counts)).toBe('It counts 4 names of these only.')
+    expect(PageText.ofHappened(page)).toContain('It counts 4 names of these only.')
   })
 
   it('asks why on the day that a change began, but for the running one', () => {

@@ -40,8 +40,6 @@ const WHO = [
 /** A line shows so many days, or as many as there are. */
 const LINE = 30
 
-const MOST_COUNTED = 3
-
 /** What more or less of something is, by what its makers say. */
 export type Verdict = 'worse' | 'better' | 'neither'
 
@@ -108,8 +106,8 @@ export type HappenedGroup = HeldAgainst & {
   /** The addresses of all events in it. */
   readonly events: readonly string[]
   /** Which of its names the number counts, or null when that is all of them. */
-  readonly counts: Wording | null
-  /** Those of which something came, the most frequent first. */
+  readonly counts: readonly string[] | null
+  /** Those of which something came, in the order of their makers. */
   readonly holds: readonly NamedCount[]
   /** The names of others that came in the year, and not in this span. */
   readonly silent: readonly string[]
@@ -202,8 +200,8 @@ const inOrder = (changed: readonly Changed[]): readonly Changed[] =>
   ORDER.flatMap((verdict) => changed.filter((one) => one.verdict === verdict))
 
 /** The names that a number counts, or how many when nobody would read them all. */
-const sayCounts = (counts: readonly string[]): Wording =>
-  counts.length > MOST_COUNTED
+const sayCounts = (counts: readonly string[], most: number): Wording =>
+  counts.length > most
     ? say`It counts ${Count.of(counts.length, 'name')} of these only.`
     : say`It counts ${counts.join(', ')} only.`
 
@@ -358,8 +356,8 @@ export const Happenings = {
         events,
         ...often,
         isQuiet: isQuiet(often),
-        counts: counts && sayCounts(counts),
-        holds: each.filter((one) => one.now > 0).toSorted(byCount),
+        counts,
+        holds: each.filter((one) => one.now > 0),
         silent: each.filter((one) => one.now === 0).map((one) => one.name),
         changed: changed.filter(({ at }) => events.includes(at)).map(({ verdict }) => verdict),
         days: inLine(course),
@@ -425,7 +423,6 @@ export const Happenings = {
             courseOf: (events) => Course.sum(those(events).map((one) => one.course)),
           }),
         )
-        .filter(({ told }) => told.many > 0)
         .toSorted(
           (one, other) =>
             inTurn(one) - inTurn(other) ||
@@ -470,6 +467,7 @@ export const Happenings = {
   byCount,
   inOrder,
   isQuiet,
+  sayCounts,
 } as const
 
 export type Happenings = ReturnType<typeof Happenings.of>

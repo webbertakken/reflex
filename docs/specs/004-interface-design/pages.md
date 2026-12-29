@@ -127,6 +127,7 @@ What changed is its news, so it stands before what is large.
 5. **How long it takes**: each [timing](../006-counting/names.md#a-timing) with how long three of four took at most,
    what that was before, its line of days, and whether that is good.
    What got slower stands first, then what got faster, then what is furthest from good. Eight have a row (default).
+   The others are links: those with a row's worth to tell, those with too few to tell, and those that did not come.
    It leads to [the page of that timing](#the-page-of-a-timing).
 6. **Errors beside what persons did**: two numbers, each with its line, over the same days.
    Errors that rise while persons do as much as ever are of the makers' doing, and both together may only be more visitors.
@@ -182,7 +183,7 @@ It answers what somebody wonders who saw it change.
 2. **The times**: as above, of this event alone.
 3. **The days**: the [line](parts.md#a-line-of-days) of the last 30, with the versions that came out.
 4. **What is known**: since when it changed, what came out then and which problems began, the most on one whole day,
-   and the average.
+   and the average. A range of a [timing](../006-counting/names.md#a-timing) leads to that.
 5. **Find out why**: leads to [the fact](parts.md#a-fact) of the day on which it changed, where an agent is asked.
    Without a change it is the last whole day on which it came.
 6. **Its group**: the seven that come most in each group that it is in, and the way to all of them.
@@ -196,7 +197,9 @@ A group has a page as well, by its name: `/harbour/happened/Why%20builds%20faile
 
 1. **The first sentence**: how many of its events changed, of all that are in it.
 2. **The times** and **the days**: as above, of what the number of the group counts.
-3. **What is in it**: each name with its line and its number, what changed first and then what comes most.
+3. **What is in it**: each name with its line and its number.
+   Up to twelve stand as their makers wrote them, for those can be seen at once (default).
+   Of more, what changed comes first and then what comes most.
    Forty have a row (default), and what the others came to is said in one sentence.
 4. **What did not come**: the names that came in the last year, but not in these.
 
@@ -212,7 +215,8 @@ A timing has a page as well, by its name: `/harbour/happened/Opening%20the%20tim
    Under it stand what its makers say of it and whether that is good.
 2. **The times**: as above, each with how long three of four took.
 3. **The days**: the line of how long three of four took on each. A day with too few has no place on it.
-4. **What is known**: half of them, 19 of 20, and how many there were.
+4. **What is known**: up to where it is good and from where on it is poor, half of them, 19 of 20, and how many there were.
+   It also says that these times are estimates.
 5. **In which range**: each range with its bar and its number, the shortest first.
 
 - A line of a timing begins at nought, and lower is better on it.

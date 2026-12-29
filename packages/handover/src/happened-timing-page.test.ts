@@ -1,6 +1,7 @@
 import type { HappenedThere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { course, now, sent, slower, taken, thereWith, timing, today } from './ferry.ts'
+import { HappenedEventPage } from './happened-event-page.ts'
 import { HappenedPage } from './happened-page.ts'
 import { HappenedTimingPage } from './happened-timing-page.ts'
 import type { DaysOfPage } from './happenings.ts'
@@ -48,6 +49,11 @@ const upTo = (one: number, other: number) => ({
 const rated = (more: object, range: number) =>
   pageOf(thereOf([timing('Opening a file', more)], always(range)))?.timing.rating
 
+const boundsOf = (more: object) => {
+  const [first = []] = pageOf(opening(more))?.known ?? []
+  return Wording.text(first)
+}
+
 // docs/specs/004-interface-design/pages.md, "The page of a timing"
 describe('the page of a timing', () => {
   it('tells an agent how long three of four took, and what that was before', () => {
@@ -70,15 +76,16 @@ describe('the page of a timing', () => {
 
       - timing: Opening a file
       - worse: it was 750 ms before
+      - Up to 1 s is good, and over 4 s is poor.
       - Half of them took at most 710 ms.
       - 19 of 20 took at most 3.4 s.
-      - It was counted 140 times in the last 7 days.
+      - It was counted 140 times in the last 7 days. All of these times are estimates, for only the range of each is counted.
 
       ## In which range
 
       - up to 500 ms: 46
-      - up to 1 s: 58
-      - up to 4 s: 36
+      - 500 ms to 1 s: 58
+      - 1 to 4 s: 36
       - over 4 s: 0
       "
     `)
@@ -102,7 +109,10 @@ describe('the page of a timing', () => {
     const page = pageOf(thereOf([timing('Opening a file')], always(0, 'Opening a file', 2)))
 
     expect(Wording.text(page?.says ?? [])).toBe('Opening a file: too few to tell how long.')
-    expect(page?.known.map(Wording.text)).toEqual(['It was counted 14 times in the last 7 days.'])
+    expect(page?.known.map(Wording.text)).toEqual([
+      'Up to 1 s is good, and over 4 s is poor.',
+      'It was counted 14 times in the last 7 days.',
+    ])
     expect(page?.timing).toMatchObject({ now: null, rating: null, verdict: null })
   })
 
@@ -121,7 +131,7 @@ describe('the page of a timing', () => {
     expect(inUnits({ ...upTo(0.05, 0.1), unit: undefined })?.timing.now).toBe('0.088')
     expect(inUnits({ ...upTo(0.05, 0.1), unit: undefined })?.ranges).toEqual([
       { name: 'up to 0.05', now: 0 },
-      { name: 'up to 0.1', now: 140 },
+      { name: '0.05 to 0.1', now: 140 },
     ])
   })
 
@@ -141,9 +151,18 @@ describe('the page of a timing', () => {
     expect(rated({ ...silent, poor: 900 }, 1)).toBe('could be better')
   })
 
-  it('is no page of what has another name, or was never told', () => {
+  it('says from where on it is good or poor, as far as its makers do', () => {
+    expect(boundsOf({ poor: undefined })).toBe('Up to 1 s is good.')
+    expect(boundsOf({ good: undefined })).toBe('Over 4 s is poor.')
+    expect(boundsOf({ good: undefined, poor: undefined })).toBe('Half of them took at most 710 ms.')
+  })
+
+  it('is no page of what has another name, and says of one that never came that there are too few', () => {
     expect(pageOf(opening(), 7, 'Closing a file')).toBeNull()
-    expect(pageOf(thereOf([timing('Opening a file')], []))).toBeNull()
+    expect(pageOf(thereOf([timing('Opening a file')], []))?.timing).toMatchObject({
+      now: null,
+      many: 0,
+    })
   })
 })
 
@@ -180,6 +199,46 @@ describe('how long it takes, among what happens', () => {
 
     expect(page.timings?.first.map(({ name }) => name)).toEqual(['E', 'B', 'C', 'A', 'D'])
     expect(Wording.text(page.below)).toMatch(/ E got slower\. B got faster\.$/)
+  })
+
+  it('names those with too few to tell and those that did not come, without a row', () => {
+    const its = ['A', 'B', 'C']
+    const daily = [...always(0, 'A'), ...always(0, 'B', 2)]
+    const page = newsOf(
+      thereOf(
+        its.map((name) => timing(name)),
+        daily,
+      ),
+    )
+
+    expect(page.timings).toMatchObject({
+      first: [{ name: 'A' }],
+      others: [],
+      few: ['B'],
+      silent: ['C'],
+    })
+    expect(PageText.ofHappened(page)).toContain('- too few to tell: B\n- not in these days: C\n')
+    expect(
+      newsOf(
+        thereOf(
+          its.map((name) => timing(name)),
+          [],
+        ),
+      ).timings,
+    ).toBeNull()
+  })
+
+  it('leads there from one of its ranges', () => {
+    const page = HappenedEventPage.of(
+      'ferry',
+      opening(),
+      ['Opening a file', 'took', 'range 1'],
+      7,
+      now,
+    )
+
+    expect(page && PageText.ofHappenedEvent(page)).toContain('- a range of: Opening a file\n')
+    expect(HappenedEventPage.of('ferry', opening(), ['send', 'start'], 7, now)?.timing).toBeNull()
   })
 
   it('has room for eight, and names the others', () => {

@@ -16,6 +16,7 @@ const costing = (number: number, errors: number, during = HOUR) =>
   problem(number, { rate: { errors, during } })
 
 const happened = (count: number, ...event: [string, string, string]) => ({
+  is: 'event' as const,
   event,
   name: event.join(' '),
   count,
@@ -59,6 +60,23 @@ describe('what was found', () => {
 
     expect(events.map(({ name, says }) => [name, Wording.text(says)])).toEqual([
       ['A build failed', 'build end badly: 3 times in the last 30 days.'],
+    ])
+  })
+
+  it('is a group or a timing by its name, which has a page as well', () => {
+    const first = [
+      { is: 'group' as const, name: 'Why builds failed', count: 9 },
+      { is: 'timing' as const, name: 'A build', count: 1 },
+    ]
+    const { events } = pageOf('build', foundIn('harbour', { events: { all: 2, first } }))
+
+    expect(events.map(({ at, name, says }) => [at, name, Wording.text(says)])).toEqual([
+      [
+        'harbour/happened/Why%20builds%20failed',
+        'Why builds failed',
+        'A group: 9 times in the last 30 days.',
+      ],
+      ['harbour/happened/A%20build', 'A build', 'A timing: 1 time in the last 30 days.'],
     ])
   })
 
