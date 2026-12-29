@@ -1,0 +1,80 @@
+import type { LogLineShown } from '@reflex/ledger'
+import { Sections, type Level, type Section } from '@reflex/lines'
+import type { Clock } from './clock.ts'
+import { LinesQuery } from './lines-head.ts'
+
+/** Something that a line says of itself, and where the lines are that say it too, or do not. */
+export type LineValue = {
+  readonly name: string
+  readonly value: string
+  readonly only: string
+  readonly without: string
+}
+
+/** A line as a person reads it: docs/specs/004-interface-design/pages.md, "A line". */
+export type LineRead = {
+  readonly number: number
+  readonly at: string
+  readonly level: Level
+  readonly from: LineValue
+  readonly part: LineValue | null
+  readonly fields: readonly LineValue[]
+  readonly sections: readonly Section[]
+  /** Its fields as they stand at the end of its first row. */
+  readonly tail: string | null
+  /** All of it, as it was written. */
+  readonly line: string
+}
+
+/** Where a value of a line leads to: a source to the list that its page belongs to, all else to the lines. */
+export type LineLinks = {
+  readonly list: string
+  readonly lines: string
+  readonly query: LinesQuery
+}
+
+const inWords = (value: unknown): string =>
+  typeof value === 'string' ? value : JSON.stringify(value)
+
+export const LineRead = {
+  of: (
+    { number, at, level, from, part, fields, fieldsAt, line }: LogLineShown,
+    folder: string | null,
+    { list, lines, query }: LineLinks,
+    clock: Clock,
+  ): LineRead => {
+    const leading = (to: string, name: string, value: string): string =>
+      to + LinesQuery.written([...query, [name, value]])
+    const field = (name: string, value: string): LineValue => ({
+      name,
+      value,
+      only: leading(lines, 'field', `${name}:${value}`),
+      without: leading(lines, 'not-field', `${name}:${value}`),
+    })
+
+    return {
+      number,
+      at: clock.exact(at),
+      level,
+      from: {
+        name: 'source',
+        value: from,
+        only: leading(list, 'from', from),
+        without: leading(list, 'not-from', from),
+      },
+      part: part === null ? null : field('part', part),
+      fields: Object.entries(fields).map(([name, value]) => field(name, inWords(value))),
+      sections: Sections.of(line, folder),
+      tail: fieldsAt === null ? null : line.slice(fieldsAt).split('\n', 1).join(''),
+      line,
+    }
+  },
+
+  text: ({ number, at, level, from, part, fields, line }: LineRead): readonly string[] => [
+    `Number ${number}, ${at}, ${level}, from ${from.value}${part === null ? '' : `, part ${part.value}`}.`,
+    '',
+    ...line.split('\n').map((row) => `    ${row}`),
+    '',
+    ...fields.map(({ name, value }) => `- ${name}: ${value}`),
+  ],
+} as const

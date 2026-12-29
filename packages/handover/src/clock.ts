@@ -36,6 +36,10 @@ export type Clock = {
   readonly toCome: (at: number) => string
   /** As in `03:12`, for somebody who knows the day. */
   readonly time: (at: number) => string
+  /** As in `24 December, 14:00`. */
+  readonly hour: (at: number) => string
+  /** As in `24 December, 14:03:56.123`. */
+  readonly exact: (at: number) => string
   /** As in `40 seconds ago`. */
   readonly ago: (at: number) => string
 }
@@ -55,6 +59,14 @@ export const Clock = {
       timeZone: zone,
       hour: '2-digit',
       minute: '2-digit',
+      hourCycle: 'h23',
+    })
+    const second = new Intl.DateTimeFormat('en-GB', {
+      timeZone: zone,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      fractionalSecondDigits: 3,
       hourCycle: 'h23',
     })
     const date = new Intl.DateTimeFormat('en-GB', { timeZone: zone, day: 'numeric', month: 'long' })
@@ -84,6 +96,10 @@ export const Clock = {
       },
 
       time: (at) => time.format(at),
+
+      hour: (at) => `${dateOf(at)}, ${time.format(at)}`,
+
+      exact: (at) => `${dateOf(at)}, ${second.format(at)}`,
 
       ago: (at) => {
         const passed = whole(now - at)

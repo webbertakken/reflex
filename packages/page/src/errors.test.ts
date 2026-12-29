@@ -1,4 +1,4 @@
-import { Clock, ErrorsPage, LinesTime, type LinesAsked } from '@reflex/handover'
+import { Clock, ErrorsPage, LinesTime, type FaultsLookedFor } from '@reflex/handover'
 import type { FaultShown, LinesCounted, SourceCounted } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
@@ -6,7 +6,7 @@ import { missingIn, readOf } from './read-page.ts'
 
 const now = Date.parse('2026-12-26T10:00:00Z')
 const files = { sentences: '/s', mono: '/m', script: '/x', wayIn: '/w', account: '/a' }
-const nothing: LinesAsked = {
+const nothing: FaultsLookedFor = {
   within: null,
   since: null,
   until: null,
@@ -14,7 +14,6 @@ const nothing: LinesAsked = {
   from: [],
   notFrom: [],
   words: null,
-  fields: [],
   order: 'last',
   withAll: false,
 }
@@ -36,7 +35,7 @@ const fault: FaultShown = {
 }
 
 const pageOf = (
-  asked: Partial<LinesAsked> = {},
+  asked: Partial<FaultsLookedFor> = {},
   query = '',
   sources: readonly SourceCounted[] = [{ name: 'api', isLasting: true, came: 3 }],
   faults: readonly FaultShown[] = [fault, { ...fault, number: 8, level: 'warn', state: 'ongoing' }],
@@ -57,13 +56,10 @@ const pageOf = (
   }
   const words = [...new URLSearchParams(query)] as const
   const time = LinesTime.of(all, now)
+  const clock = Clock.at(now, 'UTC')
   return ErrorsPage.of(
-    'harbour',
-    all,
+    { project: 'harbour', list: '/harbour/errors', asked: all, time, query: words, clock },
     { counted, found: { faults, many } },
-    time,
-    words,
-    Clock.at(now, 'UTC'),
   )
 }
 const htmlOf = (...of: Parameters<typeof pageOf>) =>

@@ -265,6 +265,35 @@ describe('one fault', () => {
   })
 })
 
+describe('the page of one fault', () => {
+  it('has all that stands around it, and the lines around the one it shows', () => {
+    const ledger = open()
+    ledger.logs.sources.tell({ lasting: [], folder: '/srv/harbour' }, now)
+    ledger.send('up', { level: 'info', at: now - HOUR })
+    ledger.send('no room')
+    const seen = (isAround: boolean, number = 1) =>
+      ledger.logs.faultSeen(
+        number,
+        {
+          chosen: { ...all, levels: ['error'] },
+          time: lastDay,
+          which: { is: 'latest' },
+          around: isAround ? { isWide: false, before: 5, after: 5 } : null,
+        },
+        now,
+      )
+
+    expect(seen(true)).toMatchObject({
+      fault: { words: 'no room', times: 1 },
+      counted: { levels: { info: 1, error: 1 }, open: 1 },
+      around: { lines: [{ line: 'up' }, { line: 'no room' }] },
+      folder: '/srv/harbour',
+    })
+    expect(seen(false)?.around).toBeNull()
+    expect(seen(true, 2)).toBeNull()
+  })
+})
+
 describe('the lines around one', () => {
   it('are of the same source, or of all', () => {
     const ledger = open()

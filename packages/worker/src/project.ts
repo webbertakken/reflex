@@ -3,6 +3,7 @@ import {
   Ledger,
   type FactAt,
   type Chosen,
+  type FaultLookedAt,
   type FaultsAsked,
   type LogQuestion,
   type Stretches,
@@ -110,6 +111,11 @@ export class Project extends DurableObject<Env> {
 
   errors(chosen: Chosen, time: Stretches, asked: FaultsAsked) {
     return this.#ledger.kept()?.logs.errors(chosen, time, asked, Date.now()) ?? null
+  }
+
+  /** One thing that goes wrong, with its lines. */
+  fault(number: number, looked: FaultLookedAt) {
+    return this.#ledger.kept()?.logs.faultSeen(number, looked, Date.now()) ?? null
   }
 
   logs(asked: LogQuestion) {

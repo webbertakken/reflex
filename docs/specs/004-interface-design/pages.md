@@ -213,7 +213,8 @@ It needs nobody: whatever has to be decided stands on the first page.
 3. **Beside the list**: the levels and the sources, each with its count and a box to tick.
    The lasting sources come first, then the busiest, 50 at most, and one line counts the others.
    Passing sources are folded under one line. On the page of all projects they stand by project.
-   Each count goes by all other choices.
+   Each count goes by all other choices of these, and by the time.
+   Neither they nor the strip go by words or fields, for that would need every line to be read.
 4. **The list**: one row for each fault, under the two words **Errors** and **Lines**, which lead to each other.
    - A stripe and a word for its level; its state, unless that is ongoing; its words on one line, its blanks fainter.
    - Under these where it arose; beside them its source, or how many it has.
@@ -233,6 +234,10 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 3. **One line of it**, the latest first: "Line 14 of 2,434", with First, Older, Newer and Latest.
 4. **How it divides** between sources, parts and levels, at the side.
 
+- Another choice beside it or in the bar leads back to the list, and another time stays here.
+- `line` in its address names one of its lines by number, `before` and `after` the one next to it.
+  `around` has the lines around that, `same` for its source and `every` for all.
+
 ### A line
 
 - A line is read as what it is:
@@ -244,6 +249,7 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
   - **anything else**: its rows as they were written.
 - Below stand its fields. The source, the part and each field have a `+` that looks for it,
   and a `−` that leaves it out.
+  A source leads to the list that the page belongs to. A field and a part lead to the lines, for no fault has any.
 - **The lines around it** open below, with this one marked, and more at each end.
 
 ## The page of lines

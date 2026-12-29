@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./fault": "./src/fault-story.ts",
     "./ferry": "./src/ferry.ts",
     "./night": "./src/night.ts"
   },

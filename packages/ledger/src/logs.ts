@@ -93,7 +93,7 @@ export type FaultShown = Fault & {
   readonly levels: ByLevel
 }
 
-export type FaultPage = { readonly faults: readonly FaultShown[]; readonly many: number }
+export type FaultsFound = { readonly faults: readonly FaultShown[]; readonly many: number }
 
 /** Which line of a fault to show. */
 export type WhichLine =
@@ -112,6 +112,29 @@ export type FaultWhole = {
 }
 
 export type LinesAround = { readonly lines: readonly LogLineShown[]; readonly number: number }
+
+/** How many lines to show before and after one, and whether of every source. */
+export type AroundAsked = {
+  readonly isWide: boolean
+  readonly before: number
+  readonly after: number
+}
+
+export type FaultLookedAt = {
+  readonly chosen: Chosen
+  readonly time: Stretches
+  readonly which: WhichLine
+  /** The lines around the one that is shown, or null when nobody asks for them. */
+  readonly around: AroundAsked | null
+}
+
+/** A fault with all that stands around it. */
+export type FaultSeen = FaultWhole & {
+  readonly counted: LinesCounted
+  readonly around: LinesAround | null
+  /** Where the code lies on the machine of the makers. */
+  readonly folder: string | null
+}
 
 export type { ByLevel, Fault, FieldAsked, Source }
 
@@ -257,7 +280,7 @@ export const Logs = {
       time: Stretches,
       asked: FaultsAsked,
       now: number,
-    ): FaultPage => {
+    ): FaultsFound => {
       const which = countsOf(chosen, time)
       const { faults: some, many } = faults.among(counts.byFault(which), asked, now)
       const shown = withCourse(
@@ -266,6 +289,52 @@ export const Logs = {
         time,
       )
       return { faults: some.map(shown), many }
+    }
+
+    const aroundOf = (
+      number: number,
+      { isWide, before, after }: AroundAsked,
+    ): LinesAround | null => {
+      const line = days.one(number)
+      if (line === null) return null
+
+      const asked = { ...EVERY_LINE, sources: isWide ? [] : [line.source] }
+      const lines = [
+        ...days.nearest(asked, { before: number }, before).toReversed(),
+        line,
+        ...days.nearest(asked, { after: number }, after),
+      ]
+      return { lines: lines.map(showing()), number }
+    }
+
+    const faultOf = (
+      number: number,
+      time: Stretches,
+      which: WhichLine,
+      now: number,
+    ): FaultWhole | null => {
+      const fault = faults.find(number, now)
+      if (fault === null) return null
+
+      const asked = countsOf({ levels: [], from: [], notFrom: [] }, time)
+      const shown = withCourse([number], asked, time)(fault)
+      const line = lineOf(number, which)
+      const its = line?.fault === number ? line : null
+      const latest = days.latestOfFault(
+        number,
+        { ...EVERY_LINE, since: asked.since, until: asked.until },
+        LATEST,
+      )
+      return {
+        fault: { ...shown, times: shown.levels.warn + shown.levels.error },
+        line: its && showing()(its),
+        nth: its === null ? 0 : days.countOfFault(number, its.number),
+        kept: days.countOfFault(number),
+        parts: [...Map.groupBy(latest, ({ part }) => part)]
+          .map(([name, lines]) => ({ name, came: lines.length }))
+          .toSorted((one, other) => other.came - one.came),
+        partsOf: latest.length,
+      }
     }
 
     return {
@@ -324,25 +393,7 @@ export const Logs = {
       },
 
       /** The lines before and after one, of the same source or of all of them. */
-      around: (
-        number: number,
-        {
-          isWide,
-          before,
-          after,
-        }: { readonly isWide: boolean; readonly before: number; readonly after: number },
-      ): LinesAround | null => {
-        const line = days.one(number)
-        if (line === null) return null
-
-        const asked = { ...EVERY_LINE, sources: isWide ? [] : [line.source] }
-        const lines = [
-          ...days.nearest(asked, { before: number }, before).toReversed(),
-          line,
-          ...days.nearest(asked, { after: number }, after),
-        ]
-        return { lines: lines.map(showing()), number }
-      },
+      around: aroundOf,
 
       counted,
 
@@ -354,34 +405,23 @@ export const Logs = {
         found: faultsOf(chosen, time, asked, now),
       }),
 
-      fault: (
-        number: number,
-        time: Stretches,
-        which: WhichLine,
-        now: number,
-      ): FaultWhole | null => {
-        const fault = faults.find(number, now)
-        if (fault === null) return null
+      fault: faultOf,
 
-        const asked = countsOf({ levels: [], from: [], notFrom: [] }, time)
-        const shown = withCourse([number], asked, time)(fault)
-        const line = lineOf(number, which)
-        const its = line?.fault === number ? line : null
-        const latest = days.latestOfFault(
-          number,
-          { ...EVERY_LINE, since: asked.since, until: asked.until },
-          LATEST,
+      /** One fault, with all that its page tells. */
+      faultSeen: (
+        number: number,
+        { chosen, time, which, around }: FaultLookedAt,
+        now: number,
+      ): FaultSeen | null => {
+        const whole = faultOf(number, time, which, now)
+        return (
+          whole && {
+            ...whole,
+            counted: counted(chosen, time, now),
+            around: around && whole.line && aroundOf(whole.line.number, around),
+            folder: sources.folder(),
+          }
         )
-        return {
-          fault: { ...shown, times: shown.levels.warn + shown.levels.error },
-          line: its && showing()(its),
-          nth: its === null ? 0 : days.countOfFault(number, its.number),
-          kept: days.countOfFault(number),
-          parts: [...Map.groupBy(latest, ({ part }) => part)]
-            .map(([name, lines]) => ({ name, came: lines.length }))
-            .toSorted((one, other) => other.came - one.came),
-          partsOf: latest.length,
-        }
       },
 
       forget,

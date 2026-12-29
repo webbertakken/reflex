@@ -102,11 +102,14 @@ const aboutTask = (within: string): AboutTask | null =>
   PROBLEM.test(within) ? Number(within) : FactAt.read(within)
 
 /** What a person can decide about, by its address within a project. */
-const aboutIn = (within: string): Decided['about'] | null =>
+const aboutIn = (within: string): AboutTask | 'trust' | null =>
   within === 'trust' ? within : aboutTask(within)
 
 /** What lies behind this within a project is for agents: `queue` itself, and each task on it. */
 const QUEUE = /^queue(?:\/(?<task>.+))?$/
+
+/** What lies behind this within a project is one of the things that go wrong in its log lines. */
+const FAULT = /^errors\/(?<number>[1-9]\d{0,14})$/
 
 /** What lies behind this within a project are the source maps of a version, each of a packed file. */
 const MAPS = /^maps\/(?<version>[^/]+)(?:\/(?<file>.+))?$/
@@ -441,6 +444,14 @@ export const Door = {
       return say(ForAgent.isAsking(outcome.task) ? 202 : 200, stands)
     }
 
+    const fault = async (name: string, number: number, asked: Asked): Promise<Response> => {
+      const { method } = asked.request
+      if (method === 'GET') return pages.fault(name, number, asked)
+      return method === 'POST'
+        ? decision(name, { fault: number }, asked)
+        : say(405, 'This takes what becomes of a fault.', { allow: 'GET, POST' })
+    }
+
     type OfProjectByName = (name: string, asked: Asked) => Promise<Response>
     const onlyRead =
       (read: OfProjectByName): OfProjectByName =>
@@ -476,6 +487,9 @@ export const Door = {
       const { request } = asked
       const named = byWord.get(within)
       if (named !== undefined) return named(name, asked)
+
+      const ofFault = keepsLines ? FAULT.exec(within)?.groups?.['number'] : undefined
+      if (ofFault !== undefined) return fault(name, Number(ofFault), asked)
 
       const lookAt = pages.happenedAt(within)
       if (lookAt !== null) return request.method === 'GET' ? lookAt(name, asked) : nothingHere()

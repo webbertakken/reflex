@@ -1,0 +1,71 @@
+import type { Divided, FaultPage, LineOfFault } from '@reflex/handover'
+import { courseOf } from './course.ts'
+import { html, type Html } from './html.ts'
+import { lineReadOf } from './line-read.ts'
+import { linesAroundOf } from './lines-around.ts'
+import { aroundLines, DIGITS, SHORT } from './lines-head.ts'
+
+const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1)
+
+const lineOf = ({ says, steps, read, toAround, around }: LineOfFault): Html =>
+  html`<section id="line" class="one-line">
+      <header>
+        <h2>${says}</h2>
+        <time>${read.at}</time>
+        <nav aria-label="Which line">
+          ${steps.map(({ says: step, to }) =>
+            to === null
+              ? html`<span aria-disabled="true">${step}</span>`
+              : html`<a href="${to}">${step}</a>`,
+          )}
+        </nav>
+        ${around === null && html`<a class="to-around" href="${toAround}">Lines around it</a>`}
+      </header>
+      ${lineReadOf(read)}
+    </section>
+    ${around !== null && linesAroundOf(around)}`
+
+const dividedOf = ({ called, between }: Divided): Html =>
+  html`<h2>${called}</h2>
+    <ul>
+      ${between.map(
+        ({ name, came, share }) =>
+          html`<li title="${name}">
+            <span class="name">${name}</span> <b>${DIGITS.format(came)}</b>
+            <svg viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true">
+              <rect width="100" height="2" />
+              <rect class="share" width="${Math.round(share * 10) / 10}" height="2" />
+            </svg>
+          </li>`,
+      )}
+    </ul>`
+
+/** One fault in the place of the list: docs/specs/004-interface-design/pages.md, "The page of a fault". */
+export const faultPageOf = (page: FaultPage): Html =>
+  aroundLines(
+    page,
+    html`<section class="of-fault ${page.level}">
+        <p><a class="back" href="${page.back}">‹ Errors</a></p>
+        <h1>${page.said.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</h1>
+        <p class="facts">
+          <span class="level">${SHORT[page.level]}</span> <b>${capital(page.state)}</b>
+          <span>${page.arose}</span> <span>${page.came}</span>
+          <span>first ${page.first}, last ${page.last}</span>
+        </p>
+        <div class="acts">
+          ${page.choices.map(
+            ({ says, name }) =>
+              html`<form method="post" action="${page.list}/${page.number}">
+                <button name="does" value="${name}">${says}</button>
+              </form>`,
+          )}
+        </div>
+        ${courseOf(page.course, 600, 40)}
+        ${
+          page.line === null
+            ? html`<p class="none">That line is not kept any more.</p>`
+            : lineOf(page.line)
+        }
+      </section>
+      <aside class="divided" aria-label="How it divides">${page.divided.map(dividedOf)}</aside>`,
+  )

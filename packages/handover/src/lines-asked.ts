@@ -1,4 +1,5 @@
-import type { Chosen, FaultOrder, FieldAsked, Stretches } from '@reflex/ledger'
+import type { Chosen, FaultOrder, Stretches, WhichLine } from '@reflex/ledger'
+import type { LinesQuery } from './lines-head.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -21,15 +22,28 @@ export const WITHIN = {
 
 export type Within = keyof typeof WITHIN
 
-/** What a reader looks for among lines and faults, as it stands in the address of a page. */
+/** What a reader looks for among lines or faults, as it stands in the address of a page. */
 export type LinesAsked = Chosen & {
   readonly within: Within | null
   readonly since: number | null
   readonly until: number | null
   readonly words: string | null
-  readonly fields: readonly FieldAsked[]
+}
+
+export type FaultsLookedFor = LinesAsked & {
   readonly order: FaultOrder
+  /** Whether those that are resolved or ignored are meant as well. */
   readonly withAll: boolean
+}
+
+/** Which line of a fault to show, and how many of the lines around it. */
+export type LineLookedAt = {
+  readonly which: WhichLine
+  readonly around: 'same' | 'every' | null
+  readonly earlier: number
+  readonly later: number
+  /** All of that, as it stands in the address. */
+  readonly query: LinesQuery
 }
 
 /** The time that a page is about, cut into the columns of its strip. */

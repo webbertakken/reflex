@@ -21,8 +21,19 @@ export type { Mark, Thing } from './thing.ts'
 export type { Usage } from './usage.ts'
 export { Fact, type FactName } from './fact.ts'
 export { FactPage } from './fact-page.ts'
-export { ErrorsPage, type Column, type FaultRow, type LinesHead, type Tick } from './errors-page.ts'
-export { LinesTime, WITHIN, type LinesAsked, type Within } from './lines-asked.ts'
+export { ErrorsPage, type FaultRow } from './errors-page.ts'
+export { FaultPage, type Divided, type LineOfFault } from './fault-page.ts'
+export type { LineRead, LineValue } from './line-read.ts'
+export { AroundOne, type LineInRow } from './lines-around.ts'
+export {
+  LinesTime,
+  WITHIN,
+  type FaultsLookedFor,
+  type LineLookedAt,
+  type LinesAsked,
+  type Within,
+} from './lines-asked.ts'
+export { LinesHead, LinesQuery, type Column, type LinesSetting, type Tick } from './lines-head.ts'
 export { HappenedPage } from './happened-page.ts'
 export { HappenedEverywherePage, type HappenedIn } from './happened-everywhere-page.ts'
 export type { ShortNews } from './short-news.ts'

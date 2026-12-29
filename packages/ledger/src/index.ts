@@ -9,7 +9,10 @@ export type { FieldAsked } from './line-days.ts'
 export {
   COURSE,
   type Chosen,
-  type FaultPage,
+  type AroundAsked,
+  type FaultLookedAt,
+  type FaultSeen,
+  type FaultsFound,
   type FaultShown,
   type FaultWhole,
   type LinesAround,

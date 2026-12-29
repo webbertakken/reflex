@@ -2,13 +2,13 @@ import type { FaultShown, LinesCounted } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
 import { ErrorsPage } from './errors-page.ts'
-import { LinesTime, type LinesAsked } from './lines-asked.ts'
+import { LinesTime, type FaultsLookedFor } from './lines-asked.ts'
 
 const now = Date.parse('2026-12-26T10:00:00Z')
 const HOUR = 3_600_000
 const clock = Clock.at(now, 'UTC')
 
-const nothing: LinesAsked = {
+const nothing: FaultsLookedFor = {
   within: null,
   since: null,
   until: null,
@@ -16,7 +16,6 @@ const nothing: LinesAsked = {
   from: [],
   notFrom: [],
   words: null,
-  fields: [],
   order: 'last',
   withAll: false,
 }
@@ -47,7 +46,7 @@ const fault: FaultShown = {
 }
 
 const pageOf = (
-  asked: Partial<LinesAsked> = {},
+  asked: Partial<FaultsLookedFor> = {},
   query = '',
   of: {
     readonly counted?: Partial<LinesCounted>
@@ -58,12 +57,15 @@ const pageOf = (
   const all = { ...nothing, ...asked }
   const faults = of.faults ?? [fault]
   return ErrorsPage.of(
-    'mona/harbour',
-    all,
+    {
+      project: 'mona/harbour',
+      list: '/errors',
+      asked: all,
+      time: LinesTime.of(all, now),
+      query: [...new URLSearchParams(query)],
+      clock,
+    },
     { counted: { ...counted, ...of.counted }, found: { faults, many: of.many ?? faults.length } },
-    LinesTime.of(all, now),
-    [...new URLSearchParams(query)],
-    clock,
   )
 }
 
@@ -84,6 +86,7 @@ describe('the page of errors', () => {
         course: [3],
         last: '1 hour ago',
         first: '5 hours ago',
+        to: '/errors/7?',
       },
     ])
   })
@@ -139,12 +142,12 @@ describe('the page of errors', () => {
     const levels = pageOf().levels
 
     expect(levels.map(({ name, isOn, to }) => [name, isOn, to])).toEqual([
-      ['error', true, '?level=warn'],
-      ['warn', true, '?level=error'],
-      ['info', false, '?level=error%2Cwarn%2Cinfo'],
-      ['debug', false, '?level=error%2Cwarn%2Cdebug'],
+      ['error', true, '/errors?level=warn'],
+      ['warn', true, '/errors?level=error'],
+      ['info', false, '/errors?level=error%2Cwarn%2Cinfo'],
+      ['debug', false, '/errors?level=error%2Cwarn%2Cdebug'],
     ])
-    expect(pageOf({ levels: ['error'] }, 'level=error').levels[0]?.to).toBe('?')
+    expect(pageOf({ levels: ['error'] }, 'level=error').levels[0]?.to).toBe('/errors?')
   })
 
   it('ticks sources, the lasting ones apart from those that pass', () => {
@@ -154,9 +157,9 @@ describe('the page of errors', () => {
     ]
     const page = pageOf({ from: ['api'] }, 'from=api', { counted: { sources } })
 
-    expect(page.sources).toMatchObject([{ name: 'api', isOn: true, to: '?' }])
+    expect(page.sources).toMatchObject([{ name: 'api', isOn: true, to: '/errors?' }])
     expect(page.passing).toMatchObject([
-      { name: 'test-1', isOn: false, to: '?from=api&from=test-1' },
+      { name: 'test-1', isOn: false, to: '/errors?from=api&from=test-1' },
     ])
     expect(pageOf().passing).toEqual([])
   })
@@ -188,7 +191,7 @@ describe('the page of errors', () => {
       'not part: mail',
     ])
     expect(page.chips[0]?.to).toBe(
-      '?words=tide&not-from=web&field=ship%3AAda%3A+2&not-field=part%3Amail',
+      '/errors?words=tide&not-from=web&field=ship%3AAda%3A+2&not-field=part%3Amail',
     )
     expect(page.rest.map(([name]) => name)).toEqual(['from', 'not-from', 'field', 'not-field'])
   })
@@ -208,7 +211,7 @@ describe('the text of it', () => {
 
     expect(text).toContain('# Errors in mona/harbour, the last 24 hours\n\n1 fault is open.')
     expect(text).toContain(
-      '- levels: error 2 (asked for), warn 1 (asked for), info 1,200, debug 0\n- sources: api 3\n',
+      '- levels: error 2 (asked for), warn 1 (asked for), info 1,200, debug 0\n- sources: harbour-api 3\n',
     )
     expect(text).toContain(
       '- 7 error, came back: `no room for <num>` at berths.ts:4 in moor, from api: 3 times, last 1 hour ago, first 5 hours ago',

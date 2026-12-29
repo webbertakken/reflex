@@ -42,7 +42,7 @@ export const LinesDoor = {
     const logs = async (name: string, asked: Asked): Promise<Response> => {
       if (asked.maker === null) return keyless(asked)
       const { searchParams } = asked.url
-      const question = LinesQuestion.read(searchParams)
+      const question = LinesQuestion.ofLines(searchParams)
       if ('refused' in question) return say(400, question.refused)
 
       const page = await reach(name, asked)?.logs(LogText.question(question.read, now()))

@@ -32,6 +32,16 @@ const aboutFact = Reader.by(
   () => true,
 )
 
+const aboutFault = Reader.by(
+  fields({
+    does: v.picklist(
+      ['resolve', 'unresolve', 'ignore', 'unignore'],
+      'has to be resolve, unresolve, ignore or unignore',
+    ),
+  }),
+  () => true,
+)
+
 const aboutTrust = Reader.by(
   fields({ does: v.picklist(['yes', 'no', 'undo'], 'has to be yes, no or undo'), kind: shortText }),
   () => true,
@@ -42,6 +52,8 @@ const withAbout = <const About, Told>(
   reading: Reading<Told>,
 ): Reading<Told & { readonly about: About }> =>
   'refused' in reading ? reading : { read: { about, ...reading.read } }
+
+const NO_FAULT = { refused: 'there is no fault with this number' }
 
 const TAKE_BACK = { does: 'take back' } as const
 
@@ -56,6 +68,7 @@ export const Decision = {
   read: (about: Decided['about'], form: string): Reading<Decided> => {
     const told = Object.fromEntries(new URLSearchParams(form))
     if (about === 'trust') return withAbout(about, aboutTrust(told))
+    if (typeof about === 'object' && 'fault' in about) return withAbout(about, aboutFault(told))
     return typeof about === 'number'
       ? withAbout(about, aboutProblem(told))
       : withAbout(about, aboutFact(told))
@@ -63,11 +76,15 @@ export const Decision = {
 
   /** Does what was decided in the ledger of its project, or says why not. */
   carryOut: (
-    kept: Pick<Kept, 'decide' | 'act' | 'trust' | 'askWhy' | 'actOnWhy'>,
+    kept: Pick<Kept, 'decide' | 'act' | 'trust' | 'askWhy' | 'actOnWhy' | 'logs'>,
     decided: Decided,
     now: number,
   ): Done | Refused => {
     if (decided.about === 'trust') return kept.trust(decided.kind, decided.does)
+    if (Choice.isOfFault(decided)) {
+      const { about, does } = decided
+      return doneBy(kept.logs.choose(about.fault, does, now) ?? NO_FAULT)
+    }
     if (Choice.isAtFact(decided)) {
       const { about } = decided
       if (decided.does === 'why') return kept.askWhy(about, now)

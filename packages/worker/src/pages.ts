@@ -2,9 +2,7 @@ import {
   AccountPage,
   Clock,
   EndedAccount,
-  ErrorsPage,
   FactPage,
-  LinesTime,
   FindPage,
   FirstPage,
   HappenedEventPage,
@@ -23,7 +21,7 @@ import type { Noted } from '@reflex/strangers'
 import type { AccountsInside } from './accounts-inside.ts'
 import { Address, type Reached } from './address.ts'
 import { accountsOf, reachedBy, reaching, type Asked } from './asked.ts'
-import { LinesQuestion } from './lines-question.ts'
+import { LinesPages } from './lines-pages.ts'
 import { Looked } from './looked.ts'
 import { PageQuestion, type Question } from './page-question.ts'
 import type { ProjectInside } from './project-inside.ts'
@@ -42,14 +40,18 @@ export type PageFiles = {
   ) => { readonly type: string; readonly bytes: Uint8Array<ArrayBuffer> } | null
 }
 
-/** Whether this is asked of a page as such, and not of what it is about. */
-const isOfPage = ([key]: readonly [string, string]): boolean => key === 'as' || key === 'zone'
-
 /** What a page says, in each of the two ways to write it down. */
-type Written = {
+export type Written = {
   readonly text: () => string
   readonly html: (setting: Setting) => string
 }
+
+/** Answers with a page for whoever asks for one, or with its text, once what was asked of it is understood. */
+export type InBothWays = (
+  asked: Asked,
+  write: (question: Question, clock: Clock) => Promise<Written | null>,
+  status?: number,
+) => Promise<Response>
 
 /**
  * Whether somebody sees the first page by this. The page itself asks for it as well, once a minute, and
@@ -120,12 +122,7 @@ export const Pages = {
       }
     }
 
-    /** A page for whoever asks for one, or its text, once what was asked of it is understood. */
-    const inBothWays = async (
-      asked: Asked,
-      write: (question: Question, clock: Clock) => Promise<Written | null>,
-      status = 200,
-    ): Promise<Response> => {
+    const inBothWays: InBothWays = async (asked, write, status = 200) => {
       if (asked.maker === null) return keyless(asked)
 
       const { request, url } = asked
@@ -274,32 +271,6 @@ export const Pages = {
         }
       })
 
-    /** What goes wrong in a project, by its log lines. Its address says more than that of any other page. */
-    const errors = (name: string, asked: Asked): Promise<Response> => {
-      const all = [...asked.url.searchParams]
-      const query = all.filter((one) => !isOfPage(one))
-      const reading = LinesQuestion.read(new URLSearchParams(query))
-      if ('refused' in reading) return Promise.resolve(say(400, reading.refused))
-
-      const url = new URL(asked.url)
-      url.search = new URLSearchParams(all.filter(isOfPage)).toString()
-      return inBothWays({ ...asked, url }, async (_, clock) => {
-        const { levels, from, notFrom, words, order, withAll } = reading.read
-        const time = LinesTime.of(reading.read, clock.now)
-        const chosen = { levels: levels.length === 0 ? ErrorsPage.usual : levels, from, notFrom }
-        const wanted = { words, order, withAll, most: ErrorsPage.most }
-        const { since, stretch, many } = time
-        const found = await reach(name, asked)?.errors(chosen, { since, stretch, many }, wanted)
-        if (!found) return null
-
-        const page = ErrorsPage.of(name, reading.read, found, time, query, clock)
-        return {
-          text: () => ErrorsPage.text(page),
-          html: (setting) => PageHtml.ofErrors(page, setting),
-        }
-      })
-    }
-
     /** What happens in a project, in one group of its events, or how often one of them does. */
     const happened = (name: string, asked: Asked, at: string | null): Promise<Response> =>
       inBothWays(asked, async ({ days }, clock) => {
@@ -374,8 +345,8 @@ export const Pages = {
     }
 
     return {
+      ...LinesPages.of({ reach, inBothWays }),
       first: firstPage,
-      errors,
       account,
       project: projectPage,
       happenedAt,

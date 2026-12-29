@@ -8,7 +8,9 @@ import type {
   HappenedThere,
   LogPage,
   Chosen,
-  FaultPage,
+  FaultLookedAt,
+  FaultSeen,
+  FaultsFound,
   FaultsAsked,
   LinesCounted,
   Stretches,
@@ -58,7 +60,8 @@ export type ProjectInside = {
     chosen: Chosen,
     time: Stretches,
     asked: FaultsAsked,
-  ) => Promise<{ readonly counted: LinesCounted; readonly found: FaultPage } | null>
+  ) => Promise<{ readonly counted: LinesCounted; readonly found: FaultsFound } | null>
+  readonly fault: (number: number, looked: FaultLookedAt) => Promise<FaultSeen | null>
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>
