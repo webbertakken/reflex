@@ -210,7 +210,7 @@ export const LineDays = {
 
       sql.run(
         `INSERT INTO lines_${day} (number, at, level, source, fault, part, fields_at, fields_end, line, code)
-        SELECT first + row_number() OVER (PARTITION BY first ORDER BY key) - 1
+        SELECT first + row_number() OVER (PARTITION BY first ORDER BY value ->> 1, key) - 1
           + coalesce((SELECT max(number) + 1 - first FROM lines_${day}
               WHERE number >= first AND number < first + ${IN_A_SECOND}), 0),
           value ->> 1, value ->> 2, value ->> 3, value ->> 4, value ->> 5, value ->> 6, value ->> 7,
