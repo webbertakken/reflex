@@ -60,7 +60,11 @@ With - in the place of the words they are read from what is piped in.
   REFLEX_KEY                        the key of your account, for a hosted one
 
 How a project comes to tell Reflex something, step by step, for whoever sets it up:
-https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md`
+https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md
+
+How an agent does a task, and how to set up what starts one:
+https://github.com/webbertakken/reflex/blob/main/docs/instructions/do-a-task.md
+https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-agents.md`
 
 const wrong = (words: string): Wrong => ({ wrong: words })
 

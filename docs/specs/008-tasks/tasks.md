@@ -37,6 +37,8 @@
 ## Off the queue
 
 - An agent assigns itself a task with [the command-line tool](../012-command-line/commands.md).
+  How it goes on from there is [an instruction set](../../instructions/do-a-task.md), and so is
+  [setting up what starts it](../../instructions/set-up-agents.md).
 - One agent holds a task at a time.
 - It works wherever it runs, and Reflex knows only what it reports.
 - It can ask a person one question at a time, with two or three choices and its own pick (default).

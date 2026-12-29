@@ -69,6 +69,13 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
       '',
     ])
     await page.goto(`${reflex.address}/mona`)
+    await page.getByText('Set up agents for the tasks').click()
+    expect(await failsAxe()).toEqual([])
+    await page
+      .getByRole('region', { name: 'Who listens' })
+      .getByRole('button', { name: 'Copy' })
+      .click()
+    await expect.poll(copied).toContain('/docs/instructions/set-up-agents.md')
     await page.getByRole('link', { name: 'harbour', exact: true }).click()
     await page.getByText('No message came yet.').waitFor()
     expect(reflex.said()).not.toContain(key)

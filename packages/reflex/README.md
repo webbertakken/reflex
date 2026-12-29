@@ -40,6 +40,8 @@ You need a Reflex to tell it to: it runs on your own machine or in your own Clou
 
 - [Set up telemetry](https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md):
   the steps for a site, a tool and a server, written for an agent.
+- [Set up agents](https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-agents.md):
+  how your own agents come to do the repairs, and [how one does a task](https://github.com/webbertakken/reflex/blob/main/docs/instructions/do-a-task.md).
 - [What a tool tells](https://github.com/webbertakken/reflex/blob/main/docs/specs/009-sending/tool.md),
   [what a site tells](https://github.com/webbertakken/reflex/blob/main/docs/specs/009-sending/site.md) and
   [what a server tells](https://github.com/webbertakken/reflex/blob/main/docs/specs/009-sending/server.md).
