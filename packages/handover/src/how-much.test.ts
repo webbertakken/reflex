@@ -23,6 +23,21 @@ describe('how much more often something came', () => {
     expect(HowMuch.of(now, was)).toBe(says)
   })
 
+  it.each([
+    [100, 100, null, 'the same'],
+    [0, 0, null, 'the same'],
+    [1001, 1000, null, 'the same'],
+    [149, 100, 'up', '49 %'],
+    [204, 100, 'up', '2 times'],
+    [450, 100, 'up', '4.5 times'],
+    [51, 100, 'down', '49 %'],
+    [20, 0, 'up', 'from none'],
+    [0, 20, 'down', 'to none'],
+    [4, 10, null, 'was 10'],
+  ])('has a word or two for it in short: %i after %i', (now, was, to, says) => {
+    expect(HowMuch.turn(now, was)).toEqual({ to, says })
+  })
+
   it('is not said of a few', () => {
     expect(HowMuch.of(15, 4)).toBeNull()
     expect(HowMuch.of(0, 0)).toBeNull()

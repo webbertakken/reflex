@@ -11,6 +11,8 @@ has to look for it.
 - An event that happened fewer than 10 times in both together is left out (default).
 - One that began within the two is **new**.
   It has nothing to be held against, so it is told apart from what changed.
+- Nothing is compared before the project was counted on every day of both.
+  Otherwise a whole month would be held against the one day that it began on.
 - Persons, pipelines and agents can be compared apart, or all together.
 
 ## When it is a change

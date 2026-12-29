@@ -5,6 +5,8 @@ import {
   FactPage,
   FindPage,
   FirstPage,
+  HappenedEventPage,
+  HappenedGroupPage,
   HappenedPage,
   PageText,
   ProblemPage,
@@ -12,7 +14,7 @@ import {
   QueuePage,
   type CameOf,
 } from '@reflex/handover'
-import type { FactAt } from '@reflex/ledger'
+import { FactAt } from '@reflex/ledger'
 import { PageHtml, type Setting } from '@reflex/page'
 import type { Noted } from '@reflex/strangers'
 import type { AccountsInside } from './accounts-inside.ts'
@@ -39,8 +41,7 @@ export type PageFiles = {
 /** What a page says, in each of the two ways to write it down. */
 type Written = {
   readonly text: () => string
-  /** Null of what is a text alone. */
-  readonly html: ((setting: Setting) => string) | null
+  readonly html: (setting: Setting) => string
 }
 
 /**
@@ -129,7 +130,7 @@ export const Pages = {
 
       const written = await write(question.read, Clock.at(at, question.read.zone))
       if (written === null) return nothingHere()
-      if (written.html === null || question.read.asText || !wantsHtml(request))
+      if (question.read.asText || !wantsHtml(request))
         return say(status, written.text(), { 'content-type': MARKDOWN, vary: 'accept' })
 
       const setting = {
@@ -262,13 +263,38 @@ export const Pages = {
         }
       })
 
-    const happened = (name: string, asked: Asked): Promise<Response> =>
+    /** What happens in a project, in one group of its events, or how often one of them does. */
+    const happened = (name: string, asked: Asked, at: string | null): Promise<Response> =>
       inBothWays(asked, async ({ days }, clock) => {
+        const words = at === null ? [] : FactAt.words(at)
+        if (words === null) return null
         const found = await reach(name, asked)?.happenedThere()
         if (!found) return null
 
-        const page = HappenedPage.of(name, found, days, clock.now)
-        return { text: () => PageText.ofHappened(page), html: null }
+        const [first, ...others] = words
+        if (first === undefined) {
+          const page = HappenedPage.of(name, found, days, clock.now)
+          return {
+            text: () => PageText.ofHappened(page),
+            html: (setting) => PageHtml.ofHappened(page, setting),
+          }
+        }
+        if (others.length > 0) {
+          const page = HappenedEventPage.of(name, found, words, days, clock.now)
+          return (
+            page && {
+              text: () => PageText.ofHappenedEvent(page),
+              html: (setting) => PageHtml.ofHappenedEvent(page, setting),
+            }
+          )
+        }
+        const page = HappenedGroupPage.of(name, found, first, days, clock.now)
+        return (
+          page && {
+            text: () => PageText.ofHappenedGroup(page),
+            html: (setting) => PageHtml.ofHappenedGroup(page, setting),
+          }
+        )
       })
 
     return { first: firstPage, account, project: projectPage, happened, problem, fact, queue }

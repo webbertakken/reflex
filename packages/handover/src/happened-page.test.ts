@@ -1,69 +1,27 @@
-import { Course, type SpanOfDays } from '@reflex/counting'
-import type { EventByDay, HappenedThere } from '@reflex/ledger'
-import type { EventNames } from '@reflex/messages'
+import type { SpanOfDays } from '@reflex/counting'
+import type { HappenedThere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
+import {
+  asked,
+  asleep,
+  at,
+  course,
+  event,
+  lost,
+  names,
+  now,
+  opened,
+  sent,
+  thereWith,
+  today,
+  versions,
+} from './ferry.ts'
 import { HappenedPage } from './happened-page.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
-const now = Date.parse('2026-11-26T14:20Z')
-const at = (moment: string) => Date.parse(`${moment}Z`)
-
-/** So many on each of the last 60 days, of which these are the last, and half of a day until this hour. */
-const course = (before: number, ...last: readonly number[]): Course => {
-  const days = [...Array.from({ length: Course.days - last.length }, () => before), ...last]
-  const half = (ago: number) => (days.at(-1 - ago) ?? 0) / 2
-  return { days, untilHour: { 0: days.at(-1) ?? 0, 1: half(1), 7: half(7), 30: half(30) } }
-}
-
-const NOTHING = course(0)
-
-const event = (
-  words: EventByDay['event'],
-  person: Course,
-  pipeline = NOTHING,
-  agent = NOTHING,
-): EventByDay => ({ event: words, by: { person, pipeline, agent } })
-
-const asleep = event(['send', 'fail', 'asleep'], course(4, 40, 42, 44, 21))
-const lost = event(['send', 'fail', 'lost'], course(10, 5))
-const sent = event(['send', 'start'], course(100, 50), course(20, 10), course(2, 1))
-const opened = event(['link', 'open'], course(20, 60, 62, 58, 60, 61, 30))
-const asked = event(['status', 'ask'], course(10, 90, 95, 45))
-
-const names: EventNames = {
-  names: [
-    { events: [['send', 'fail']], name: 'Sends that failed', means: 'A send failed.', more: 'bad' },
-    {
-      events: [asleep.event],
-      name: 'the receiver was asleep',
-      means: 'The other machine did not wake up.',
-    },
-    { events: [sent.event], name: 'Files sent', means: 'A file was sent.', more: 'good' },
-    { events: [opened.event], name: 'Links opened', means: 'A link was opened.', more: 'good' },
-  ],
-  groups: [
-    {
-      name: 'Sending',
-      means: 'Does it arrive?',
-      holds: ['Files sent', 'Sends that failed', 'the receiver was asleep'],
-      total: ['Files sent'],
-    },
-  ],
-}
-
-const versions = [
-  { name: '2.7.0', cameOut: at('2026-11-01T10:00') },
-  { name: '2.8.0', cameOut: at('2026-11-23T09:00') },
-]
-
 const pageOf = (there: Partial<HappenedThere> = {}, span: SpanOfDays = 7) =>
-  HappenedPage.of(
-    'ferry',
-    { daily: [sent, asleep, lost, opened, asked], names, versions, ...there },
-    span,
-    now,
-  )
+  HappenedPage.of('ferry', thereWith(there), span, now)
 const saysOf = (page: HappenedPage) => [Wording.text(page.says), Wording.text(page.below)]
 
 // docs/specs/004-interface-design/pages.md, "The page of what happens"
@@ -75,7 +33,7 @@ describe('the page of what happens', () => {
       `# One thing got worse, and one got better.
 
 In the last 7 days, beside the 7 before. One other changed, neither good nor bad.
-Days are in UTC. Today is counted until 14:00, and so is the day that it stands beside.
+All events together. Days are in UTC. Today is counted until 14:00, and so is the day that it stands beside.
 
 ## All together
 
@@ -101,11 +59,27 @@ Days are in UTC. Today is counted until 14:00, and so is the day that it stands 
 ## What is new
 
 - 1 event only began in these 14 days.
+- plan take: 17, was 0
+  - event: plan/take
 
 ## What happens here
 
 - Sending: 793, was 793, as often as before. It counts Files sent only.
 - In no group: 638, was 195, 3.3 times as often.
+
+## What happens most
+
+- Files sent: 793, was 793, as often as before
+- Links opened: 351, was 130, 2.7 times as often
+- status ask: 270, was 65, 4.2 times as often
+- the receiver was asleep: 159, was 26, 6.1 times as often
+- send fail lost: 65, was 65, as often as before
+- plan take: 17, was 0
+
+## What goes wrong most
+
+- the receiver was asleep: 159, was 26, 6.1 times as often
+- send fail lost: 65, was 65, as often as before
 
 ## Who did it
 
@@ -221,7 +195,8 @@ Days are in UTC. Today is counted until 14:00, and so is the day that it stands 
 
     expect(sending?.counts).toBeNull()
     expect(sending?.now).toBe(793 + 159)
-    expect(sending?.silent).toBe(1)
+    expect(sending?.silent).toEqual(['Too large'])
+    expect(sending?.changed).toEqual(['worse'])
     expect(
       sending?.holds.map(({ name, at: address, verdict }) => [name, address, verdict]),
     ).toEqual([
@@ -240,19 +215,99 @@ Days are in UTC. Today is counted until 14:00, and so is the day that it stands 
 
   it('compares nothing while the days before are missing', () => {
     const young = event(sent.event, course(0, ...Array.from({ length: 12 }, () => 90)))
-    const page = pageOf({ daily: [young] })
+    const page = pageOf({ daily: [young], since: today - 11 })
 
     expect(saysOf(page)).toEqual([
-      'It is too early to say what changed.',
-      'That takes more than 14 days, and the first event came on 15 November.',
+      '630 things happened in the last 7 days.',
+      'It is too early to say what changed: 7 days can be compared from 29 November on.',
     ])
     expect(page).toMatchObject({ changed: [], fresh: null, groups: [{ was: null, says: '630' }] })
-    expect(page.times.map(({ says }) => says)).toEqual(['90', '630', '1,080'])
-    expect(pageOf({ daily: [] })).toMatchObject({ times: [], groups: [], who: [] })
+    expect(page.times.map(({ says }) => says)).toEqual([
+      '90, was 45, twice as often',
+      '630',
+      '1,080',
+    ])
+    expect(pageOf({ daily: [], since: null })).toMatchObject({ times: [], groups: [], who: [] })
     expect(pageOf({ daily: [asked] }).who.map(({ name }) => name)).toEqual(['Persons'])
     expect(saysOf(pageOf({ daily: [] }))).toEqual([
       'Nothing happened yet.',
       'No event came in the last 60 days.',
+    ])
+  })
+
+  it('holds nothing against days of which the first ones are missing, even after that many', () => {
+    const young = event(sent.event, course(0, ...Array.from({ length: 40 }, () => 90)))
+
+    const month = pageOf({ daily: [young], since: today - 39 }, 30)
+    expect(saysOf(month)).toEqual([
+      '2,700 things happened in the last 30 days.',
+      'It is too early to say what changed: 30 days can be compared from 17 December on.',
+    ])
+    expect(month.changed).toEqual([])
+  })
+
+  it('says since when things happened in a project that is younger than these days', () => {
+    const saysAt = (since: number) =>
+      Wording.text(pageOf({ daily: [event(sent.event, course(0, 8, 9))], since }).says)
+
+    expect(saysAt(today - 1)).toBe('17 things happened since 25 November.')
+    expect(saysAt(today)).toBe('17 things happened today.')
+    expect(Wording.text(pageOf({ daily: [sent], since: today }).until)).toBe(
+      'All events together. Days are in UTC.',
+    )
+  })
+
+  it('names the most frequent of what is new, and counts the others', () => {
+    const many = Array.from({ length: 14 }, (_, nth) =>
+      event(['plan', 'take', `${nth}`], course(0, nth + 1)),
+    )
+    const { fresh } = pageOf({ daily: [sent, ...many] })
+
+    expect(fresh?.events).toHaveLength(8)
+    expect(fresh?.more && Wording.text(fresh.more)).toBe('6 others came as well.')
+  })
+
+  it('names what a number counts until those are too many to read', () => {
+    const types = ['a', 'b', 'c', 'd']
+    const daily = types.map((type) => event(['line', 'follow', type], course(3)))
+    const group = { name: 'Lines', means: 'Which line?', holds: types, total: types }
+    const [lines] = pageOf({
+      daily,
+      names: {
+        names: daily.map(({ event: its }, nth) => ({
+          events: [its],
+          name: String(types[nth]),
+          means: 'It was followed.',
+        })),
+        groups: [group],
+      },
+    }).groups
+
+    expect(lines?.counts && Wording.text(lines.counts)).toBe('It counts 4 names of these only.')
+  })
+
+  it('asks why on the day that a change began, but for the running one', () => {
+    expect(pageOf().changed.map(({ since, ask }) => [Wording.text(since), ask])).toEqual([
+      ['since 2.8.0', '2026-11-23/happened/send/fail/asleep'],
+      ['since 21 November', '2026-11-21/happened/link/open'],
+      ['since 24 November', '2026-11-24/happened/status/ask'],
+    ])
+    const [one] = pageOf({ daily: [sent, event(asleep.event, course(4, 60))] }, 1).changed
+    expect(one && [Wording.text(one.since), one.ask]).toEqual(['since today', null])
+  })
+
+  it('knows on which days versions came out, and how many when there were more', () => {
+    const more = [
+      ...versions,
+      { name: '2.8.1', cameOut: at('2026-11-23T11:00') },
+      { name: '2.8.2', cameOut: at('2026-11-24T11:00') },
+      { name: '2.5.0', cameOut: at('2026-10-02T11:00') },
+    ]
+
+    expect(pageOf({ versions: more }).releases).toEqual([
+      { daysAgo: 25, says: '2.7.0' },
+      { daysAgo: 3, says: '2 versions' },
+      { daysAgo: 2, says: '2.8.2' },
     ])
   })
 })

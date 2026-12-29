@@ -4,20 +4,18 @@ import type { EndedAccount } from './ended-account.ts'
 import type { FactPage } from './fact-page.ts'
 import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
-import type { HappenedPage } from './happened-page.ts'
+import { HappenedText } from './happened-text.ts'
 import { InHand, type Said } from './in-hand.ts'
 import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
 import type { Head, ProjectPage } from './project-page.ts'
 import type { QueuePage } from './queue-page.ts'
 import type { Done } from './story.ts'
+import { line, section } from './text-parts.ts'
 import type { Thing } from './thing.ts'
 import { Wording } from './wording.ts'
 
 const { text } = Wording
-
-const line = (name: string, says: string | undefined): string[] =>
-  says === undefined ? [] : [`  - ${name}: ${says}`]
 
 const words = (wording: Wording | undefined): string | undefined => wording && text(wording)
 
@@ -60,9 +58,6 @@ const partIn = ({ name, things, more }: Part): string[] => [
 
 /** A time has its name behind it as an address has it, for whoever asks after a fact of it. */
 const headIn = ({ name, at }: Head): string => (at === undefined ? name : `${name}, ${at}`)
-
-const section = (name: string, lines: readonly string[]): readonly string[] =>
-  lines.length === 0 ? [] : [`## ${name}`, '', ...lines, '']
 
 const storyIn = (done: readonly Done[]): readonly string[] =>
   section(
@@ -198,38 +193,11 @@ export const PageText = {
     ].join('\n'),
 
   /** What happens in a project. Each group is one line, for with all of its names it would be too long. */
-  ofHappened: ({ says, below, until, times, changed, fresh, groups, who }: HappenedPage): string =>
-    [
-      `# ${text(says)}`,
-      '',
-      text(below),
-      text(until),
-      '',
-      ...section(
-        'All together',
-        times.map(({ name, says: counts }) => `- ${name}: ${counts}`),
-      ),
-      ...section(
-        'What changed',
-        changed.flatMap(({ verdict, at, says: its, counts, began }) => [
-          `- ${verdict}: ${text(its)}`,
-          ...line('event', at),
-          ...line('counted', counts.says),
-          `  - ${text(began)}`,
-        ]),
-      ),
-      ...(fresh === null ? [] : section('What is new', [`- ${text(fresh.says)}`])),
-      ...section(
-        'What happens here',
-        groups.map(({ name, says: counts, counts: which }) =>
-          [`- ${name}: ${counts}.`, ...(which === null ? [] : [text(which)])].join(' '),
-        ),
-      ),
-      ...section(
-        'Who did it',
-        who.map(({ name, says: counts }) => `- ${name}: ${counts}`),
-      ),
-    ].join('\n'),
+  ofHappened: HappenedText.of,
+
+  ofHappenedEvent: HappenedText.ofEvent,
+
+  ofHappenedGroup: HappenedText.ofGroup,
 
   /** A problem as an agent reads it, which needs no other page to begin with its repair. */
   ofProblem: ({ thing, where, hours, done, whys, ...page }: ProblemPage): string => {

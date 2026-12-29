@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./ferry": "./src/ferry.ts",
     "./night": "./src/night.ts"
   },
   "dependencies": {

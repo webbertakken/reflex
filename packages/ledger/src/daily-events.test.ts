@@ -27,6 +27,7 @@ const told = (moments: Readonly<Record<string, readonly unknown[]>>, whose?: str
   for (const [moment, events] of Object.entries(moments)) tell(moment, events, whose)
   return {
     tell,
+    since: () => ledger.kept()?.happenedThere(at('2026-12-29T10:00')).since,
     daily: (moment: string) => ledger.kept()?.daily(at(moment)) ?? [],
     earlier: () => Column.number(onlyRow(sql.run('SELECT count(*) AS rows FROM earlier')), 'rows'),
   }
@@ -46,6 +47,17 @@ const yesterday = (untilHour: number, whole: number) => ({
 
 // docs/specs/003-system-architecture/architecture.md, "What is kept"
 describe('what each day brought', () => {
+  it('began on the day of the first event that was no test, however long ago', () => {
+    const { tell, since } = told({}, 'person')
+    expect(since()).toBeNull()
+
+    tell('2026-02-03T12:00', [day], 'test')
+    expect(since()).toBeNull()
+    tell('2026-02-05T12:00', [day])
+    tell('2026-12-28T12:00', [day])
+    expect(since()).toBe(at('2026-02-05T00:00') / 86_400_000)
+  })
+
   it('is told of each event of the last 60 days, in the order of the vocabulary', () => {
     const { daily } = told({
       '2026-10-30T12:00': [back],

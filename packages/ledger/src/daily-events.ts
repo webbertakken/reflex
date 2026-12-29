@@ -54,6 +54,14 @@ export const DailyEvents = {
       )
     },
 
+    /** The day of the first event of all, or null before that. */
+    since: (): Day | null => {
+      const [first] = sql.run(
+        `SELECT day FROM events WHERE person + pipeline + agent > 0 ORDER BY day LIMIT 1`,
+      )
+      return first === undefined ? null : Column.number(first, 'day')
+    },
+
     /** Every event that happened in the last 60 days, in the order of the vocabulary. */
     of: (now: number): readonly EventByDay[] => {
       const today = Day.of(new Date(now))

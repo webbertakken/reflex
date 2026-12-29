@@ -2,7 +2,7 @@ import { Key } from '@reflex/accounts'
 import { Choice, ForAgent, Wording, type Decided } from '@reflex/handover'
 import { FactAt, type LogQuestion, type TooMany } from '@reflex/ledger'
 import { Vocabulary } from '@reflex/messages'
-import { styleOfAccount, styleOfProblem, styleWith } from '@reflex/page'
+import { stylesWith } from '@reflex/page'
 import { Version } from '@reflex/problems'
 import type { Reading } from '@reflex/reading'
 import { SessionCookie } from '@reflex/sign-in'
@@ -33,6 +33,7 @@ import {
   wantsHtml,
   whyOf,
 } from './say.ts'
+import { TakenAlong } from './taken-along.ts'
 import { addressOf, keyIn, shows, WayIn, type Maker, type SignedIn, type SignIn } from './way-in.ts'
 
 const KILOBYTE = 1024
@@ -105,11 +106,11 @@ const aboutIn = (within: string): Decided['about'] | null =>
 /** What lies behind this within a project is for agents: `queue` itself, and each task on it. */
 const QUEUE = /^queue(?:\/(?<task>.+))?$/
 
-/** Behind this within a project is all that is kept of it, for whoever takes it along. */
-const KEPT = 'kept.json'
-
 /** What lies behind this within a project are the source maps of a version, each of a packed file. */
 const MAPS = /^maps\/(?<version>[^/]+)(?:\/(?<file>.+))?$/
+
+/** What happens in a project, and behind it one group of its events by name, or an event by its words. */
+const HAPPENED = /^happened(?:\/(?<at>.+))?$/
 
 const isRead = (): Response => say(405, 'The queue is only read here.', { allow: 'GET' })
 
@@ -154,7 +155,7 @@ export const Door = {
     files,
     note,
   }: Inside) => {
-    const bounds = boundsOf([styleWith(files.paths), styleOfProblem, styleOfAccount], framedBy)
+    const bounds = boundsOf(stylesWith(files.paths), framedBy)
 
     const wayIn = WayIn.of({
       atHome,
@@ -446,35 +447,10 @@ export const Door = {
       return page ? say(200, LogText.of(page, searchParams)) : noProject()
     }
 
-    /** All that is kept of a project, as a file. At home its database is one already. */
-    const asJson = async (name: string, asked: Asked): Promise<Response> => {
-      const { maker } = asked
-      if (maker === null) return keyless(asked)
-      const inside = reach(name, asked)
-      if (inside === null) return noProject()
-      const wait = exports.waitOf(name)
-      if (wait > 0) {
-        const says = `All that is kept is given ${exports.mostAMinute} times a minute.`
-        return say(429, says, { 'retry-after': `${wait}` })
-      }
-      const kept = await inside.asJson()
-      if (!kept) return noProject()
-
-      const by = maker.by === 'person' && { who: maker.person.number }
-      note({ level: 'info', what: 'somebody took along what is kept', project: name, ...by })
-      const called = `${name.replace('/', '-')}-${new Date(now()).toISOString().slice(0, 10)}.json`
-      const headers = {
-        'content-type': 'application/json',
-        'content-disposition': `attachment; filename="${called}"`,
-      }
-      return new Response(kept, { headers: { ...GUARDS, ...headers } })
-    }
-
-    /** What can be read of a project and never written, by where it is. */
-    const ONLY_READ = new Map([
-      ['happened', pages.happened],
-      atHome ? ['logs', logs] : [KEPT, asJson],
-    ])
+    /** All that is written down of a project: a page of lines at home, and a file elsewhere. */
+    const written = atHome
+      ? { at: 'logs', of: logs }
+      : { at: TakenAlong.at, of: TakenAlong.by({ exports, reach, keyless, now, note }) }
 
     const ofProject = async (its: OfProject, asked: Asked): Promise<Response> => {
       const { method } = asked.request
@@ -486,11 +462,15 @@ export const Door = {
     /** What lies behind the name of a project: its logs, its source maps, its queue, its problems, and trust. */
     const inProject = async (name: string, within: string, asked: Asked): Promise<Response> => {
       const { request } = asked
-      const readOnly = ONLY_READ.get(within)
-      if (readOnly !== undefined) {
-        return request.method === 'GET' ? readOnly(name, asked) : nothingHere()
+      if (within === written.at) {
+        return request.method === 'GET' ? written.of(name, asked) : nothingHere()
       }
       if (within === 'names') return names(name, asked)
+      const ofHappened = HAPPENED.exec(within)
+      if (ofHappened !== null) {
+        const at = ofHappened.groups?.['at'] ?? null
+        return request.method === 'GET' ? pages.happened(name, asked, at) : nothingHere()
+      }
       const ofMap = MAPS.exec(within)?.groups
       if (ofMap !== undefined) return sourceMap(name, ofMap, asked)
 

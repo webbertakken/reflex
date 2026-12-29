@@ -93,6 +93,7 @@ It is for who wonders whether people stay, and for who wants all of its problems
 
 A project has a page of [what changed](../006-counting/changes.md) and of all that happens there, at `/harbour/happened`.
 It is for who wonders how it goes, without a question yet.
+What changed is its news, so it stands before what is large.
 
 1. **The first sentence**: how many events got worse, and how many got better.
    Whether more of one is good is said by [its makers](../006-counting/names.md), and by nobody else.
@@ -101,24 +102,60 @@ It is for who wonders how it goes, without a question yet.
    The page is about one of these, and that is 7 days at first (default). `?days=1` and `?days=30` ask for the others.
 3. **What changed**: what got worse, then what got better, then the rest, and in each the furthest first.
    Each says how much more or less often it came, both counts, on which day that began and what came out then.
-4. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
-   Behind it they stand by name, the most frequent first.
-5. **What happens here**: each group with its number and what that counts, and behind it its names.
-   What is in no group stands under **In no group**.
-6. **Who did it**: persons, pipelines and agents, each with their number.
+   - The first one is the story: its count is the largest type on the page, over a [line of its days](parts.md#a-line-of-days).
+     From there somebody asks why, or goes on to [all about it](#the-page-of-one-event).
+   - Five more stand beside it, each with a small line. Twelve others are behind a press, and the rest are counted.
+4. **What happens here**: each group with its line and its number, and a shape for each of its events that changed.
+   It leads to [the page of that group](#the-page-of-a-group). What is in no group stands under **In no group**.
+   Fourteen have a row (default). Of more groups those with a change come first, and the others are links.
+5. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
+   Behind a press the eight most frequent stand by name.
+6. **What happens most** and **what goes wrong most**: eight events each, the second of those of which more is bad.
+7. **Who did it**: persons, pipelines and agents, each with their number.
 
 - An event is called what [its makers call it](../006-counting/names.md#a-name), and by its own words without that.
 - It takes over whether more is good from a name that it shares with others, as long as all such names agree.
 - How much more is said as people say it: "49 % less often", "twice as often", "4.5 times as often".
   Of fewer than 20 in both together only the counts are said, for a share of a few is no fact (default).
+- Colour is for a change alone, so a calm page has no red and no green on it.
+  Worse is a triangle, better a disc and neither a ring, for whoever does not see the colour.
 - A version is said to have come out when the change began, and never to be why.
 - When nobody says what is good, the first sentence says only how many events changed.
   "Nothing got worse" would be a guess.
-- Until there are days to hold these against, the page says so, names no change and shows the counts alone.
-  Those have the running hour in them, so that whoever sends a first event finds it there at once.
+- Until the project is old enough to hold these days against others, the first sentence says how much happened.
+  The one under it says from which day on they can be compared, and nothing is said to have changed.
+  The counts have the running hour in them then, so that whoever sends a first event finds it there at once.
 - What a test does is not in it.
 - In the text each group is one line, for with all of its names a busy project would fill several pages.
-- Until its look is chosen it is a text for whoever asks (open).
+
+## The page of one event
+
+Every event has a page behind that, by its own words: `/harbour/happened/build/end/badly`.
+It answers what somebody wonders who saw it change.
+
+1. **The first sentence**: how much more or less often it came, or both counts when it stayed within its usual swing.
+   Under it stand what its makers say of it, whether more of it is good, and its words.
+2. **The times**: as above, of this event alone.
+3. **The days**: the [line](parts.md#a-line-of-days) of the last 30, with the versions that came out.
+4. **What is known**: since when it changed and what came out then, the most on one whole day, and the average.
+5. **Find out why**: leads to [the fact](parts.md#a-fact) of the day on which it changed, where an agent is asked.
+   Without a change it is the last whole day on which it came.
+6. **Its group**: the seven that come most in each group that it is in, and the way to all of them.
+7. **Who did it**: as above.
+
+- What did not come in the last 60 days has no such page, whatever the vocabulary says.
+
+## The page of a group
+
+A group has a page as well, by its name: `/harbour/happened/Why%20builds%20failed`.
+
+1. **The first sentence**: how many of its events changed, of all that are in it.
+2. **The times** and **the days**: as above, of what the number of the group counts.
+3. **What is in it**: each name with its line and its number, what changed first and then what comes most.
+   Forty have a row (default), and what the others came to is said in one sentence.
+4. **What did not come**: the names that came in the last 60 days, but not in these.
+
+- A name of several events has no page of its own, so it leads nowhere.
 
 ## In every state
 

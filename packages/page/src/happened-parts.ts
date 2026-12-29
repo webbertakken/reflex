@@ -1,0 +1,132 @@
+import {
+  Wording,
+  type HappenedHead,
+  type HappenedPage,
+  type NamedCount,
+  type Turn,
+  type Verdict,
+} from '@reflex/handover'
+import { html, type Html } from './html.ts'
+import { iconOf } from './icons.ts'
+import { lineOf, toneOf } from './line.ts'
+import { Sentence } from './sentence.ts'
+
+// What the pages of what happens have in common: docs/specs/004-interface-design/pages.md.
+
+const DIGITS = new Intl.NumberFormat('en-GB')
+
+/** How many, by its digits. */
+export const many = (count: number): string => DIGITS.format(count)
+
+/** A share stays on one line with its sign. */
+export const unbroken = (says: string): string => says.replaceAll(' %', '\u00A0%')
+
+/** Worse is a triangle, better a disc and neither a ring, so that nobody has to tell them by their colour. */
+export const shapeOf = (verdict: Verdict): Html => html`<i class="shape ${verdict}"></i>`
+
+const CAME = { worse: 'Got worse', better: 'Got better', neither: 'Changed' } as const
+
+/** What came of it, in words behind its shape. */
+export const cameOf = (verdict: Verdict): Html =>
+  html`<span class="kick ${toneOf(verdict)}">${shapeOf(verdict)}${CAME[verdict]}</span>`
+
+/** The shape before a name, with what it means for whoever cannot see it. */
+export const markedBy = (verdict: Verdict | null): Html | false =>
+  verdict !== null && html`${shapeOf(verdict)}<span class="vh">${CAME[verdict]}: </span>`
+
+export const turnOf = (turn: Turn | null, verdict: Verdict | null = null): Html =>
+  html`<span class="turn ${turn?.to} ${verdict !== null && toneOf(verdict)}"
+    >${turn && unbroken(turn.says)}</span
+  >`
+
+const ofDays = ({ span }: Pick<HappenedHead, 'span'>): string => (span === 7 ? '' : `?days=${span}`)
+
+/** Where something behind the page of what happens is, in the same days. */
+export const behind = (page: HappenedHead, at: string): string =>
+  `/${page.project}/happened/${at}${ofDays(page)}`
+
+export const groupAt = (page: HappenedHead, name: string): string =>
+  behind(page, encodeURIComponent(name))
+
+/** The first sentence, and the times that the page can be about. */
+export const headOf = (
+  { says, below, until, times, span }: HappenedHead,
+  { over, under }: { readonly over?: Html | null; readonly under?: Html } = {},
+): Html =>
+  html`<div class="head">
+    <div>
+      ${over}
+      <h1>${Sentence.plain(says.map((part) => ({ ...part, text: unbroken(part.text) })))}</h1>
+      <p class="below">${Wording.text(below)}</p>
+      ${under}
+    </div>
+    ${
+      times.length > 0 &&
+      html`<div>
+        <nav class="times" aria-label="In which days">
+          ${times.map(
+            (one) =>
+              html`<a href="?days=${one.span}" ${one.span === span && html` aria-current="true"`}
+                >${one.name}<b>${many(one.now)}</b>${turnOf(one.turn)}</a
+              >`,
+          )}
+        </nav>
+        <p class="until">${Wording.text(until)}</p>
+      </div>`
+    }
+  </div>`
+
+export const partOf = (name: string, within: Html): Html =>
+  html`<section>
+    <h2>${name}</h2>
+    ${within}
+  </section>`
+
+export const moreOf = (more: Wording | null): Html | null =>
+  more && html`<p class="rest">${Wording.text(more)}</p>`
+
+/** Some names with a bar each, the longest of the most frequent. */
+export const rankOf = (page: HappenedHead, all: readonly NamedCount[]): Html => {
+  const most = Math.max(...all.map(({ now }) => now), 1)
+  return html`<ol class="rank">
+    ${all.map(({ name, at, now, turn, verdict }) => {
+      const its = html`<span>${markedBy(verdict)}${name}</span
+        ><b>${many(now)}</b>${turnOf(turn, verdict)}<svg aria-hidden="true">
+          <rect width="${Math.max(1, Math.round((100 * now) / most))}%" height="4" rx="2" />
+        </svg>`
+      return html`<li>
+        ${at === null ? html`<div>${its}</div>` : html`<a href="${behind(page, at)}">${its}</a>`}
+      </li>`
+    })}
+  </ol>`
+}
+
+type Row = Pick<NamedCount, 'name' | 'now' | 'turn' | 'days'> & {
+  /** What stands before its name, or behind it. */
+  readonly before?: Html | false
+  readonly after?: Html | false
+  readonly verdict?: Verdict | null
+}
+
+/** Something that happens, with its line and its number. */
+export const rowOf = (
+  { name, now, turn, days, before, after, verdict = null }: Row,
+  span: number,
+  to: string | null,
+): Html => {
+  const its = html`<span class="nm">${before}<b>${name}</b>${after}</span
+    >${lineOf({ days, span }) ?? html`<i></i>`}<b class="no">${many(now)}</b
+    >${turnOf(turn, verdict)}`
+  return html`<li>${to === null ? html`<div>${its}</div>` : html`<a href="${to}">${its}</a>`}</li>`
+}
+
+const DOERS = { person: 'person', pipeline: 'server', agent: 'code' } as const
+
+/** Who did it, each with their number. */
+export const whoOf = (who: HappenedPage['who']): Html =>
+  html`<ul class="who-did">
+    ${who.map(
+      ({ doer, name, now, turn }) =>
+        html`<li>${iconOf(DOERS[doer])}<span>${name}</span><b>${many(now)}</b>${turnOf(turn)}</li>`,
+    )}
+  </ul>`

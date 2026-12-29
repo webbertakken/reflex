@@ -1,0 +1,66 @@
+import { Course } from '@reflex/counting'
+import type { EventByDay, HappenedThere } from '@reflex/ledger'
+import type { EventNames } from '@reflex/messages'
+
+// What happened in a made-up project, for the tests of whatever tells of it.
+
+export const now = Date.parse('2026-11-26T14:20Z')
+export const today = Math.floor(now / 86_400_000)
+export const at = (moment: string) => Date.parse(`${moment}Z`)
+
+/** So many on each of the last 60 days, of which these are the last, and half of a day until this hour. */
+export const course = (before: number, ...last: readonly number[]): Course => {
+  const days = [...Array.from({ length: Course.days - last.length }, () => before), ...last]
+  const half = (ago: number) => Number(days.at(-1 - ago)) / 2
+  return { days, untilHour: { 0: Number(days.at(-1)), 1: half(1), 7: half(7), 30: half(30) } }
+}
+
+const NOTHING = course(0)
+
+export const event = (
+  words: EventByDay['event'],
+  person: Course,
+  pipeline = NOTHING,
+  agent = NOTHING,
+): EventByDay => ({ event: words, by: { person, pipeline, agent } })
+
+export const asleep = event(['send', 'fail', 'asleep'], course(4, 40, 42, 44, 21))
+export const lost = event(['send', 'fail', 'lost'], course(10, 5))
+export const sent = event(['send', 'start'], course(100, 50), course(20, 10), course(2, 1))
+export const opened = event(['link', 'open'], course(20, 60, 62, 58, 60, 61, 30))
+export const asked = event(['status', 'ask'], course(10, 90, 95, 45))
+
+export const names: EventNames = {
+  names: [
+    { events: [['send', 'fail']], name: 'Sends that failed', means: 'A send failed.', more: 'bad' },
+    {
+      events: [asleep.event],
+      name: 'the receiver was asleep',
+      means: 'The other machine did not wake up.',
+    },
+    { events: [sent.event], name: 'Files sent', means: 'A file was sent.', more: 'good' },
+    { events: [opened.event], name: 'Links opened', means: 'A link was opened.', more: 'good' },
+  ],
+  groups: [
+    {
+      name: 'Sending',
+      means: 'Does it arrive?',
+      holds: ['Files sent', 'Sends that failed', 'the receiver was asleep'],
+      total: ['Files sent'],
+    },
+  ],
+}
+
+export const versions = [
+  { name: '2.7.0', cameOut: at('2026-11-01T10:00') },
+  { name: '2.8.0', cameOut: at('2026-11-23T09:00') },
+]
+
+/** All of it, as the ledger hands it over. */
+export const thereWith = (there: Partial<HappenedThere> = {}): HappenedThere => ({
+  daily: [sent, asleep, lost, opened, asked],
+  names,
+  since: today - 90,
+  versions,
+  ...there,
+})

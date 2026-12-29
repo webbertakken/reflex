@@ -1,12 +1,23 @@
 import { Count } from './count.ts'
 
+/** From here on it is said by how many times, and below that as a share. */
+const TWICE = 1.95
+
 /** A share of fewer than these is no fact. */
 const FEWEST = 20
 
+const shareOf = (ratio: number): number => Math.min(Math.round(Math.abs(ratio - 1) * 100), 99)
+
+const roundedOf = (ratio: number): number =>
+  ratio < 9.95 ? Math.round(ratio * 10) / 10 : Math.round(ratio)
+
 const times = (ratio: number): string => {
-  const rounded = ratio < 9.95 ? Math.round(ratio * 10) / 10 : Math.round(ratio)
+  const rounded = roundedOf(ratio)
   return rounded === 2 ? 'twice as often' : `${Count.inDigits(rounded)} times as often`
 }
+
+/** How much more or less in a word or two, as in `4.5 times` with an arrow that points up. */
+export type Turn = { readonly to: 'up' | 'down' | null; readonly says: string }
 
 /** How much more or less often something came than before, as people say it. */
 export const HowMuch = {
@@ -17,10 +28,25 @@ export const HowMuch = {
     if (now === 0) return 'not once'
 
     const ratio = now / was
-    if (ratio >= 1.95) return times(ratio)
+    if (ratio >= TWICE) return times(ratio)
 
-    const share = Math.min(Math.round(Math.abs(ratio - 1) * 100), 99)
+    const share = shareOf(ratio)
     if (share === 0) return 'as often as before'
     return `${share} % ${ratio > 1 ? 'more' : 'less'} often`
+  },
+
+  /** The same in short, for where the counts stand beside it. */
+  turn: (now: number, was: number): Turn => {
+    if (now === was) return { to: null, says: 'the same' }
+    if (now + was < FEWEST) return { to: null, says: `was ${Count.inDigits(was)}` }
+    if (was === 0) return { to: 'up', says: 'from none' }
+    if (now === 0) return { to: 'down', says: 'to none' }
+
+    const ratio = now / was
+    if (ratio >= TWICE) return { to: 'up', says: `${Count.inDigits(roundedOf(ratio))} times` }
+    const share = shareOf(ratio)
+    return share === 0
+      ? { to: null, says: 'the same' }
+      : { to: ratio > 1 ? 'up' : 'down', says: `${share} %` }
   },
 } as const
