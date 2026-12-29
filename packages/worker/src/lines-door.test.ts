@@ -153,6 +153,40 @@ const does = (choice: string): RequestInit => ({
   body: new URLSearchParams({ does: choice }).toString(),
 })
 
+const errors = () => Promise.reject(new Error('gone'))
+
+describe('what goes wrong in all projects at home', () => {
+  it('stands on one page, whichever of them answers', async () => {
+    const { put, post, ask } = open({ atHome: true })
+    await put(vocabulary)
+    await put(vocabulary, {}, 'tram')
+    const line = { at: now, level: 'error', from: 'api', line: 'no room' }
+    await post({ ...visit, logs: [line] })
+
+    const [status, text] = await ask('/_/errors')
+    expect(status).toBe(200)
+    expect(text).toContain('# Errors in all projects, the last 24 hours')
+    expect(text).toContain('- harbour 1 error, new: `no room`')
+    expect(text).toContain('- open faults by project: harbour 1, tram 0')
+    expect((await ask('/harbour/errors'))[1]).toContain('harbour 1, tram 0')
+    expect(await ask('/_/errors', { method: 'POST' })).toEqual([404, 'There is nothing here.'])
+  })
+
+  it('says so of one that does not answer', async () => {
+    const { put, ask } = open({ atHome: true, broken: { errors } })
+    await put(vocabulary)
+
+    expect((await ask('/harbour/errors'))[1]).toContain('No answer from harbour')
+  })
+
+  it('is nowhere on a hosted one, nor without a project', async () => {
+    const headers = { authorization: "Bearer mona's key" }
+
+    expect(await open().ask('/_/errors', { headers })).toEqual([404, 'There is nothing here.'])
+    expect(await open({ atHome: true }).ask('/_/errors')).toEqual([404, 'There is nothing here.'])
+  })
+})
+
 describe('one thing that goes wrong in a project at home', () => {
   const html = { headers: { accept: 'text/html' } }
   const at = '/harbour/errors/1'

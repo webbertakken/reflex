@@ -1,7 +1,7 @@
-import type { LinesCounted } from '@reflex/ledger'
 import { Level } from '@reflex/lines'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import type { CountedAmong } from './lines-among.ts'
 import { WITHIN, type LinesAsked, type LinesTime, type Within } from './lines-asked.ts'
 
 const MOST_SOURCES = 50
@@ -35,6 +35,23 @@ export type Tick<Name extends string = string> = {
   readonly to: string
 }
 
+/** Sources that stand together, under what they are called. */
+export type SourceGroup = {
+  readonly called: string
+  /** Whether they are folded away until somebody asks for them. */
+  readonly folds: boolean
+  readonly ticks: readonly Tick[]
+}
+
+/** A project that can be read, or all of them. */
+export type Scope = {
+  readonly says: string
+  /** How many faults are open there, or null when it does not answer. */
+  readonly open: number | null
+  readonly isOn: boolean
+  readonly to: string
+}
+
 export type Column = {
   readonly error: number
   readonly warn: number
@@ -46,7 +63,14 @@ export type Column = {
 
 /** What stands around faults and lines, whichever of them a page is about. */
 export type LinesHead = {
-  readonly project: string
+  /** Null for all of them. */
+  readonly project: string | null
+  /** As in `harbour` and `all projects`. */
+  readonly whose: string
+  /** What can be read in its place, the most open faults first. Empty when there is but one. */
+  readonly scopes: readonly Scope[]
+  /** Which projects do not answer, in a sentence. */
+  readonly silent: string | null
   /** As in `the last 24 hours`. */
   readonly time: string
   readonly times: readonly { readonly name: Within; readonly isOn: boolean; readonly to: string }[]
@@ -59,20 +83,25 @@ export type LinesHead = {
   readonly columns: readonly Column[]
   readonly edges: readonly string[]
   readonly levels: readonly Tick<Level>[]
-  readonly sources: readonly Tick[]
-  /** Those that are no lasting ones, once there are lasting ones to tell them from. */
-  readonly passing: readonly Tick[]
+  readonly sources: readonly SourceGroup[]
   readonly quieter: string | null
   readonly open: number
   /** The question as it was asked. */
   readonly query: string
 }
 
+/** Which project a page is about. */
+export type LinesWhose = {
+  /** Null for all of them. */
+  readonly project: string | null
+  /** All that can be read, with how many faults are open there. */
+  readonly projects: readonly { readonly name: string; readonly open: number | null }[]
+}
+
 /** What a page of lines or of faults is made from. */
-export type LinesSetting = {
-  readonly project: string
-  /** The address of the list. */
-  readonly list: string
+export type LinesSetting = LinesWhose & {
+  /** Which of the two lists it belongs to. */
+  readonly list: 'errors' | 'logs'
   readonly asked: LinesAsked
   readonly time: LinesTime
   readonly query: LinesQuery
@@ -104,29 +133,73 @@ export const shortSource = (project: string, name: string): string => {
   return name.startsWith(own) && name.length > own.length ? name.slice(own.length) : name
 }
 
+/** Where a list is, of one project or of all of them. */
+export const listAt = (project: string | null, list: LinesSetting['list']): string =>
+  `/${project ?? '_'}/${list}`
+
+/** All that can be read there. A source of one project is none of another, so that is asked no more. */
+const scopesOf = ({ project, projects, list, query }: LinesSetting): readonly Scope[] => {
+  if (projects.length < 2) return []
+
+  const { written, without } = LinesQuery
+  const asked = written(without(query, 'from', 'not-from', 'field', 'not-field', 'olderThan'))
+  const all = projects.reduce((sum, { open }) => sum + (open ?? 0), 0)
+  return [
+    { says: 'All projects', open: all, isOn: project === null, to: listAt(null, list) + asked },
+    ...projects
+      .toSorted((one, other) => (other.open ?? 0) - (one.open ?? 0))
+      .map(({ name, open }) => ({
+        says: name,
+        open,
+        isOn: name === project,
+        to: listAt(name, list) + asked,
+      })),
+  ]
+}
+
+type TickAt = Tick & { readonly project: string; readonly isLasting: boolean }
+
+/** Those of one project by whether they are there to stay, and those of all by their project. */
+const groupsOf = (project: string | null, ticks: readonly TickAt[]): readonly SourceGroup[] => {
+  if (project === null) {
+    return [...Map.groupBy(ticks, (one) => one.project)].map(([called, some]) => ({
+      called,
+      folds: false,
+      ticks: some,
+    }))
+  }
+  const lasting = ticks.filter(({ isLasting }) => isLasting)
+  const passing = ticks.filter(({ isLasting }) => !isLasting)
+  const groups =
+    lasting.length === 0
+      ? [{ called: 'Sources', folds: false, ticks: passing }]
+      : [
+          { called: 'Sources', folds: false, ticks: lasting },
+          { called: `${passing.length} passing`, folds: true, ticks: passing },
+        ]
+  return groups.filter((group) => group.ticks.length > 0)
+}
+
 const ticked = (some: readonly Tick[]): string =>
   some
     .map(({ name, came, isOn }) => `${name} ${Count.inDigits(came)}${isOn ? ' (asked for)' : ''}`)
     .join(', ')
 
 export const LinesHead = {
-  of: (
-    { project, list, asked, time, query, clock }: LinesSetting,
-    usual: readonly Level[],
-    counted: LinesCounted,
-  ): LinesHead => {
+  of: (setting: LinesSetting, usual: readonly Level[], counted: CountedAmong): LinesHead => {
+    const { project, asked, time, query, clock } = setting
+    const list = listAt(project, setting.list)
     const { written, without, withOne } = LinesQuery
     const chosen = asked.levels.length === 0 ? usual : asked.levels
-    const sources = counted.sources.map(({ name, came, isLasting }) => {
+    const sources = counted.sources.map(({ project: its, name, came, isLasting }): TickAt => {
       const isOn = asked.from.includes(name)
       const to = isOn
         ? query.filter(([key, value]) => !(key === 'from' && value === name))
         : [...query, ['from', name] as const]
-      const says = shortSource(project, name)
-      return { name, says, came, isOn, isLasting, to: list + written(to) }
+      const says = shortSource(its, name)
+      return { project: its, name, says, came, isOn, isLasting, to: list + written(to) }
     })
     const listed = sources.slice(0, MOST_SOURCES)
-    const hasLasting = listed.some(({ isLasting }) => isLasting)
     const others = sources.length - listed.length
     const at = (nth: number): number => time.since + nth * time.stretch
     const isShort = time.stretch * time.many <= 86_400_000
@@ -134,6 +207,12 @@ export const LinesHead = {
 
     return {
       project,
+      whose: project ?? 'all projects',
+      scopes: scopesOf(setting),
+      silent:
+        counted.silent.length === 0
+          ? null
+          : `No answer from ${counted.silent.join(', ')}, so nothing there is counted.`,
       time:
         time.within === null
           ? `${said(time.since)} to ${said(Math.min(at(time.many), clock.now))}`
@@ -166,8 +245,7 @@ export const LinesHead = {
           some.length === 0 ? without(query, 'level') : withOne(query, 'level', some.join(','))
         return { name, says: name, came: counted.levels[name], isOn, to: list + written(to) }
       }),
-      sources: listed.filter(({ isLasting }) => isLasting || !hasLasting),
-      passing: hasLasting ? listed.filter(({ isLasting }) => !isLasting) : [],
+      sources: groupsOf(project, listed),
       quieter: others === 0 ? null : `${Count.of(others, 'quieter source')} not listed`,
       open: counted.open,
       query: written(query),
@@ -175,14 +253,33 @@ export const LinesHead = {
   },
 
   /** What of it an agent reads: which lines are meant, and how many there are of each kind. */
-  text: ({ levels, sources, passing, quieter, chips, words }: LinesHead): readonly string[] => {
-    const all = [...sources, ...passing]
-    return [
-      `- levels: ${ticked(levels)}`,
-      ...(all.length === 0 ? [] : [`- sources: ${ticked(all)}`]),
-      ...(quieter === null ? [] : [`- ${quieter}`]),
-      ...chips.map(({ says }) => `- only ${says}`),
-      ...(words === '' ? [] : [`- only with these words: ${words}`]),
-    ]
-  },
+  text: ({
+    scopes,
+    silent,
+    levels,
+    sources,
+    quieter,
+    chips,
+    words,
+  }: LinesHead): readonly string[] => [
+    `- levels: ${ticked(levels)}`,
+    ...sources.map(
+      ({ called, ticks }) => `- ${called === 'Sources' ? 'sources' : called}: ${ticked(ticks)}`,
+    ),
+    ...(quieter === null ? [] : [`- ${quieter}`]),
+    ...chips.map(({ says }) => `- only ${says}`),
+    ...(words === '' ? [] : [`- only with these words: ${words}`]),
+    ...(silent === null ? [] : [`- ${silent}`]),
+    ...(scopes.length === 0
+      ? []
+      : [
+          `- open faults by project: ${scopes
+            .slice(1)
+            .map(
+              ({ says, open }) =>
+                `${says} ${open === null ? 'does not answer' : Count.inDigits(open)}`,
+            )
+            .join(', ')}`,
+        ]),
+  ],
 } as const

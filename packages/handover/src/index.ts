@@ -1,7 +1,7 @@
 export { AccountPage, type CameOf, type UsesOf } from './account-page.ts'
 export { EndedAccount } from './ended-account.ts'
 export type { Chart } from './chart.ts'
-export { Choice, type Asked, type Decided } from './choice.ts'
+export { Choice, type Asked, type AtFault, type Decided } from './choice.ts'
 export { Clock } from './clock.ts'
 export {
   Handover,
@@ -22,7 +22,7 @@ export type { Usage } from './usage.ts'
 export { Fact, type FactName } from './fact.ts'
 export { FactPage } from './fact-page.ts'
 export { ErrorsPage, type FaultRow } from './errors-page.ts'
-export { FaultPage, type Divided, type LineOfFault } from './fault-page.ts'
+export { FaultPage, type Divided, type FaultSetting, type LineOfFault } from './fault-page.ts'
 export type { LineRead, LineValue } from './line-read.ts'
 export { AroundOne, type LineInRow } from './lines-around.ts'
 export {
@@ -33,7 +33,16 @@ export {
   type LinesAsked,
   type Within,
 } from './lines-asked.ts'
-export { LinesHead, LinesQuery, type Column, type LinesSetting, type Tick } from './lines-head.ts'
+export {
+  LinesHead,
+  LinesQuery,
+  type Column,
+  type LinesSetting,
+  type LinesWhose,
+  type Scope,
+  type SourceGroup,
+  type Tick,
+} from './lines-head.ts'
 export { HappenedPage } from './happened-page.ts'
 export { HappenedEverywherePage, type HappenedIn } from './happened-everywhere-page.ts'
 export type { ShortNews } from './short-news.ts'

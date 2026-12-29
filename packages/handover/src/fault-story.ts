@@ -78,7 +78,8 @@ export const faultPageOf = (
   return FaultPage.of(
     {
       project: 'mona/harbour',
-      list: '/mona/harbour/errors',
+      projects: [{ name: 'mona/harbour', open: 1 }],
+      list: 'errors',
       asked,
       time: LinesTime.of(asked, now),
       query: [...new URLSearchParams(query)],

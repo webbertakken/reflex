@@ -4,9 +4,13 @@ import { Choice } from './choice.ts'
 import { Count } from './count.ts'
 import { ErrorsPage } from './errors-page.ts'
 import { LineRead } from './line-read.ts'
+import { LinesAmong } from './lines-among.ts'
 import { AroundOne } from './lines-around.ts'
 import type { LineLookedAt } from './lines-asked.ts'
-import { LinesHead, LinesQuery, shortSource, type LinesSetting } from './lines-head.ts'
+import { LinesHead, LinesQuery, listAt, shortSource, type LinesSetting } from './lines-head.ts'
+
+/** What the page of one fault is made from. */
+export type FaultSetting = LinesSetting & { readonly project: string }
 
 /** How the lines of a fault divide between things of one kind. */
 export type Divided = {
@@ -32,6 +36,7 @@ export type LineOfFault = {
 
 /** One fault, within all that stands around the list of them. */
 export type FaultPage = LinesHead & {
+  readonly project: string
   readonly number: number
   readonly level: Level
   readonly state: FaultState
@@ -94,7 +99,7 @@ const dividedOf = (project: string, { fault, parts, partsOf }: FaultSeen): reado
 
 /** The lines of a fault, one at a time: docs/specs/004-interface-design/pages.md, "The page of a fault". */
 const lineOf = (
-  { project, list, query, clock }: LinesSetting,
+  { project, query, clock }: FaultSetting,
   { line, nth, kept, around, folder }: FaultSeen,
   looked: LineLookedAt,
 ): LineOfFault | null => {
@@ -107,8 +112,8 @@ const lineOf = (
     to: isThere ? `${written([...goingOn, ...which])}#line` : null,
   })
   const links = {
-    list,
-    lines: `/${project}/logs`,
+    list: listAt(project, 'errors'),
+    lines: listAt(project, 'logs'),
     query: LinesQuery.without(query, 'order', 'all'),
   }
   return {
@@ -126,12 +131,18 @@ const lineOf = (
 }
 
 export const FaultPage = {
-  of: (setting: LinesSetting, seen: FaultSeen, looked: LineLookedAt): FaultPage => {
-    const { project, list, query, clock } = setting
+  of: (setting: FaultSetting, seen: FaultSeen, looked: LineLookedAt): FaultPage => {
+    const { project, query, time, clock } = setting
+    const list = listAt(project, 'errors')
     const { fault, kept } = seen
-    const head = LinesHead.of(setting, ErrorsPage.usual, seen.counted)
+    const head = LinesHead.of(
+      setting,
+      ErrorsPage.usual,
+      LinesAmong.counted([{ project, counted: seen.counted }], time.many),
+    )
     return {
       ...head,
+      project,
       number: fault.number,
       level: fault.level,
       state: fault.state,

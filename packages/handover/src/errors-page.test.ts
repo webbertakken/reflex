@@ -2,7 +2,9 @@ import type { FaultShown, LinesCounted } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
 import { ErrorsPage } from './errors-page.ts'
+import { LinesAmong } from './lines-among.ts'
 import { LinesTime, type FaultsLookedFor } from './lines-asked.ts'
+import type { LinesWhose } from './lines-head.ts'
 
 const now = Date.parse('2026-12-26T10:00:00Z')
 const HOUR = 3_600_000
@@ -52,6 +54,7 @@ const pageOf = (
     readonly counted?: Partial<LinesCounted>
     readonly faults?: readonly FaultShown[]
     readonly many?: number
+    readonly projects?: LinesWhose['projects']
   } = {},
 ) => {
   const all = { ...nothing, ...asked }
@@ -59,13 +62,17 @@ const pageOf = (
   return ErrorsPage.of(
     {
       project: 'mona/harbour',
-      list: '/errors',
+      projects: of.projects ?? [{ name: 'mona/harbour', open: 1 }],
+      list: 'errors',
       asked: all,
       time: LinesTime.of(all, now),
       query: [...new URLSearchParams(query)],
       clock,
     },
-    { counted: { ...counted, ...of.counted }, found: { faults, many: of.many ?? faults.length } },
+    {
+      counted: [{ project: 'mona/harbour', counted: { ...counted, ...of.counted } }],
+      found: [{ project: 'mona/harbour', found: { faults, many: of.many ?? faults.length } }],
+    },
   )
 }
 
@@ -74,6 +81,7 @@ describe('the page of errors', () => {
     expect(pageOf().faults).toEqual([
       {
         number: 7,
+        project: null,
         level: 'error',
         state: 'came back',
         words: [
@@ -82,11 +90,11 @@ describe('the page of errors', () => {
         ],
         arose: 'berths.ts:4 in moor',
         source: 'api',
-        times: '3',
+        times: 3,
         course: [3],
         last: '1 hour ago',
         first: '5 hours ago',
-        to: '/errors/7?',
+        to: '/mona/harbour/errors/7?',
       },
     ])
   })
@@ -142,12 +150,12 @@ describe('the page of errors', () => {
     const levels = pageOf().levels
 
     expect(levels.map(({ name, isOn, to }) => [name, isOn, to])).toEqual([
-      ['error', true, '/errors?level=warn'],
-      ['warn', true, '/errors?level=error'],
-      ['info', false, '/errors?level=error%2Cwarn%2Cinfo'],
-      ['debug', false, '/errors?level=error%2Cwarn%2Cdebug'],
+      ['error', true, '/mona/harbour/errors?level=warn'],
+      ['warn', true, '/mona/harbour/errors?level=error'],
+      ['info', false, '/mona/harbour/errors?level=error%2Cwarn%2Cinfo'],
+      ['debug', false, '/mona/harbour/errors?level=error%2Cwarn%2Cdebug'],
     ])
-    expect(pageOf({ levels: ['error'] }, 'level=error').levels[0]?.to).toBe('/errors?')
+    expect(pageOf({ levels: ['error'] }, 'level=error').levels[0]?.to).toBe('/mona/harbour/errors?')
   })
 
   it('ticks sources, the lasting ones apart from those that pass', () => {
@@ -157,11 +165,21 @@ describe('the page of errors', () => {
     ]
     const page = pageOf({ from: ['api'] }, 'from=api', { counted: { sources } })
 
-    expect(page.sources).toMatchObject([{ name: 'api', isOn: true, to: '/errors?' }])
-    expect(page.passing).toMatchObject([
-      { name: 'test-1', isOn: false, to: '/errors?from=api&from=test-1' },
+    expect(page.sources).toMatchObject([
+      {
+        called: 'Sources',
+        folds: false,
+        ticks: [{ name: 'api', isOn: true, to: '/mona/harbour/errors?' }],
+      },
+      {
+        called: '1 passing',
+        folds: true,
+        ticks: [{ name: 'test-1', isOn: false, to: '/mona/harbour/errors?from=api&from=test-1' }],
+      },
     ])
-    expect(pageOf().passing).toEqual([])
+    expect(pageOf().sources.map(({ called }) => called)).toEqual(['Sources'])
+    const without = { counted: { sources: [] } }
+    expect(pageOf({}, '', without).sources).toEqual([])
   })
 
   it('lists 50 sources, and counts the others', () => {
@@ -191,7 +209,7 @@ describe('the page of errors', () => {
       'not part: mail',
     ])
     expect(page.chips[0]?.to).toBe(
-      '/errors?words=tide&not-from=web&field=ship%3AAda%3A+2&not-field=part%3Amail',
+      '/mona/harbour/errors?words=tide&not-from=web&field=ship%3AAda%3A+2&not-field=part%3Amail',
     )
     expect(page.rest.map(([name]) => name)).toEqual(['from', 'not-from', 'field', 'not-field'])
   })
@@ -241,5 +259,112 @@ describe('the text of it', () => {
     const nothingThere = pageOf({}, '', { faults: [], counted: { sources: [] } })
     expect(ErrorsPage.text(nothingThere)).toContain('Nothing went wrong in mona/harbour')
     expect(ErrorsPage.text(nothingThere)).not.toContain('- sources')
+  })
+})
+
+const at = (minutes: number) => now - minutes * 60_000
+
+const faultOf = (number: number, first: number, last: number, times: number) => ({
+  ...fault,
+  number,
+  first: at(first),
+  last: at(last),
+  times,
+})
+
+const allOf = (order: 'last' | 'most' | 'newest' = 'last') => {
+  const asked = { ...nothing, order, from: ['tram-web'] }
+  const sources = [{ name: 'tram-web', isLasting: true, came: 1 }]
+  const tram = { ...counted, strip: counted.strip.slice(0, 1), sources, open: 2 }
+  return ErrorsPage.of(
+    {
+      project: null,
+      projects: [
+        { name: 'ferry', open: null },
+        { name: 'harbour', open: 1 },
+        { name: 'tram', open: 2 },
+      ],
+      list: 'errors',
+      asked,
+      time: LinesTime.of(asked, now),
+      query: [
+        ['from', 'tram-web'],
+        ['words', 'tide'],
+      ],
+      clock,
+    },
+    {
+      counted: [
+        { project: 'harbour', counted },
+        { project: 'tram', counted: tram },
+        { project: 'ferry', counted: null },
+      ],
+      found: [
+        { project: 'harbour', found: { faults: [faultOf(1, 60, 5, 3)], many: 1 } },
+        {
+          project: 'tram',
+          found: { faults: [faultOf(1, 90, 1, 3), faultOf(2, 30, 9, 8)], many: 202 },
+        },
+      ],
+    },
+  )
+}
+
+const rowsOf = (order?: 'last' | 'most' | 'newest') =>
+  allOf(order).faults.map(({ project, number }) => `${project} ${number}`)
+
+describe('the errors of all projects', () => {
+  it('stand together in the order that is asked for', () => {
+    expect(rowsOf()).toEqual(['tram 1', 'harbour 1', 'tram 2'])
+    expect(rowsOf('most')).toEqual(['tram 2', 'tram 1', 'harbour 1'])
+    expect(rowsOf('newest')).toEqual(['tram 2', 'harbour 1', 'tram 1'])
+    expect(allOf().more).toBe('200 more faults. Look for fewer to see them.')
+    expect(allOf().faults[0]?.to).toBe('/tram/errors/1?from=tram-web&words=tide')
+  })
+
+  it('are counted together, with the sources of each project by themselves', () => {
+    const page = allOf()
+
+    expect(page.whose).toBe('all projects')
+    expect(page.list).toBe('/_/errors')
+    expect(page.columns[0]).toMatchObject({ error: 4, warn: 2, rest: 6 })
+    expect(page.levels[2]?.came).toBe(2400)
+    expect(page.sources).toMatchObject([
+      { called: 'tram', folds: false, ticks: [{ says: 'web', isOn: true }] },
+      { called: 'harbour', folds: false, ticks: [{ says: 'api' }] },
+    ])
+  })
+
+  it('lead to each project, the one with the most open faults first', () => {
+    expect(allOf().scopes).toEqual([
+      { says: 'All projects', open: 3, isOn: true, to: '/_/errors?words=tide' },
+      { says: 'tram', open: 2, isOn: false, to: '/tram/errors?words=tide' },
+      { says: 'harbour', open: 1, isOn: false, to: '/harbour/errors?words=tide' },
+      { says: 'ferry', open: null, isOn: false, to: '/ferry/errors?words=tide' },
+    ])
+    expect(pageOf().scopes).toEqual([])
+  })
+
+  it('say which project does not answer', () => {
+    expect(allOf().silent).toBe('No answer from ferry, so nothing there is counted.')
+    expect(pageOf().silent).toBeNull()
+    const silent = [
+      { project: 'ferry', counted: null },
+      { project: 'pier', counted: null },
+    ]
+    expect(LinesAmong.counted(silent, 1)).toEqual({
+      strip: [none],
+      levels: none,
+      sources: [],
+      notKept: [],
+      open: 0,
+      lastLine: null,
+      silent: ['ferry', 'pier'],
+    })
+    const text = ErrorsPage.text(allOf())
+    expect(text).toContain('- tram 1 error, came back')
+    expect(text).toContain('- No answer from ferry, so nothing there is counted.')
+    expect(text).toContain('- open faults by project: tram 2, harbour 1, ferry does not answer')
+    expect(text).toContain('- tram: tram-web 1 (asked for)')
   })
 })

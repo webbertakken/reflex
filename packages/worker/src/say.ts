@@ -1,4 +1,5 @@
 import type { Noted } from '@reflex/strangers'
+import type { Asked } from './asked.ts'
 
 /** What no answer is without, so that no page of another site can make use of it. */
 export const GUARDS = {
@@ -36,3 +37,9 @@ export const whyOf = (error: unknown): string =>
 
 export const wantsHtml = (request: Request): boolean =>
   request.headers.get('accept')?.includes('text/html') === true
+
+/** The same for whoever only reads. */
+export const onlyRead =
+  (read: (name: string, asked: Asked) => Promise<Response>) =>
+  async (name: string, asked: Asked): Promise<Response> =>
+    asked.request.method === 'GET' ? read(name, asked) : nothingHere()

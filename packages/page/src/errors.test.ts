@@ -40,6 +40,7 @@ const pageOf = (
   sources: readonly SourceCounted[] = [{ name: 'api', isLasting: true, came: 3 }],
   faults: readonly FaultShown[] = [fault, { ...fault, number: 8, level: 'warn', state: 'ongoing' }],
   many = faults.length,
+  project: string | null = 'harbour',
 ) => {
   const all = { ...nothing, ...asked }
   const strip = [
@@ -57,9 +58,19 @@ const pageOf = (
   const words = [...new URLSearchParams(query)] as const
   const time = LinesTime.of(all, now)
   const clock = Clock.at(now, 'UTC')
+  const projects = [
+    { name: 'harbour', open: 2 },
+    ...(project === null ? [{ name: 'tram', open: null }] : []),
+  ]
   return ErrorsPage.of(
-    { project: 'harbour', list: '/harbour/errors', asked: all, time, query: words, clock },
-    { counted, found: { faults, many } },
+    { project, projects, list: 'errors', asked: all, time, query: words, clock },
+    {
+      counted: [
+        { project: 'harbour', counted },
+        ...(project === null ? [{ project: 'tram', counted: null }] : []),
+      ],
+      found: [{ project: 'harbour', found: { faults, many } }],
+    },
   )
 }
 const htmlOf = (...of: Parameters<typeof pageOf>) =>
@@ -125,5 +136,18 @@ describe('the page of errors', () => {
 
     expect(html).toContain('Nothing went wrong in harbour in the last 24 hours.')
     expect(html).not.toContain('<h2>Sources')
+  })
+
+  it('leads to each project from that of all, and names the project of a fault', () => {
+    const html = htmlOf({}, 'within=7d', [], undefined, undefined, null)
+    const read = readOf(html)
+
+    expect(html).toContain('<title>Errors in all projects · Reflex</title>')
+    expect(html).toContain('href="/_/errors?within=7d&amp;as=text"')
+    expect(html).toMatch(/<a href="\/_\/errors\?within=7d" aria-current="true"/)
+    expect(read).toMatch(/What is read: All projects\s+All projects 2 harbour 2 tram no answer/)
+    expect(read).toContain('harbour berths.ts:4 in moor')
+    expect(read).toContain('No answer from tram, so nothing there is counted.')
+    expect(htmlOf()).not.toContain('class="scopes"')
   })
 })

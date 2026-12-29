@@ -61,6 +61,8 @@ export type ProjectInside = {
     time: Stretches,
     asked: FaultsAsked,
   ) => Promise<{ readonly counted: LinesCounted; readonly found: FaultsFound } | null>
+  /** How many things go wrong in it that came since. */
+  readonly openSince: (since: number) => Promise<number | null>
   readonly fault: (number: number, looked: FaultLookedAt) => Promise<FaultSeen | null>
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
   readonly news: (since: number) => Promise<News | null>
