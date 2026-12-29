@@ -42,6 +42,10 @@ export const Reflex = {
     await cp(join(worker, 'wrangler.jsonc'), join(folder, 'wrangler.jsonc'))
   },
 
+  /** The runtime by itself, and the Worker once it is built, for whatever starts them in another way. */
+  runtime: workerd,
+  workerFile: async (): Promise<string> => join(await built, 'dist/worker.js'),
+
   newFolder: () => mkdtemp(join(tmpdir(), 'reflex-')),
 
   /** The database of the only object of this kind in this data, once Reflex has stopped. */

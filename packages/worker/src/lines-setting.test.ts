@@ -10,6 +10,7 @@ describe('how long lines are kept', () => {
 
     expect(LinesSetting.read({})).toEqual(usual)
     expect(LinesSetting.read({ REFLEX_LINES_DAYS: '', REFLEX_LINES_GB: '' })).toEqual(usual)
+    expect(LinesSetting.read({ REFLEX_LINES_DAYS: null, REFLEX_LINES_GB: null })).toEqual(usual)
     expect(LinesSetting.read({ REFLEX_LINES_DAYS: '60', REFLEX_LINES_GB: '200' })).toEqual({
       keptFor: 60 * DAY,
       mostBytes: 200 * GIGABYTE,
