@@ -25,8 +25,6 @@ export type FirstPage = {
   /** From when on this person was away. */
   readonly away: number
   readonly now: number
-  /** One for each project that did not answer. */
-  readonly silent: readonly Wording[]
   /** One for each project that told nearly all messages that it may in this month. */
   readonly nearing: readonly Wording[]
   /** How each project is, what needs a look first. */
@@ -83,9 +81,6 @@ export const FirstPage = {
       since: Handover.since(since, clock),
       away: since,
       now: clock.now,
-      silent: answers
-        .filter((answer) => !isTold(answer))
-        .map(({ project }) => Handover.silent(project)),
       nearing: told
         .map(({ project, most = Infinity, news }) =>
           MessagesOfMonth.nearing(project, news.messages, most, clock),

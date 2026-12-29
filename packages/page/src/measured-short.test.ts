@@ -28,13 +28,11 @@ const WAY = 'href="/mona/tram/measured"'
 
 // docs/specs/015-measurements/measurements.md, "What leads there"
 describe('the way to what is measured', () => {
-  it('is on the first page, in its sentence and beside who uses it', () => {
-    for (const html of [firstPage()]) {
-      expect(html).toContain('<th scope="col">Measured</th>')
-      expect(html).toContain(`<a ${WAY}>1 of 1 over</a>`)
-      expect(html.split(WAY)).toHaveLength(3)
-      expect(html).not.toContain('/mona/ferry/measured')
-    }
+  it('is why a project is over its budgets on the first page, whose lane leads on to it', () => {
+    const html = firstPage()
+
+    expect(html).toMatch(/One of one measurement <[^>]*>is over budget<\/[^>]*>\./)
+    expect(html).toContain('<a href="/mona/tram">')
   })
 
   it('is on the page of a project, at the end of what happens there, and in find', () => {

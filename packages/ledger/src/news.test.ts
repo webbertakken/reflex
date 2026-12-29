@@ -52,7 +52,7 @@ describe('the news of a project', () => {
     const news = open().news(start, start, 10)
 
     expect(news).toMatchObject({ users: 'visits', lastMessage: null, came: 0, trusts: [] })
-    expect(news.pulse.vital).toEqual({ counts: 'visits', each: [0], byNow: null })
+    expect(news.pulse.ran.concat(news.pulse.errors)).toEqual(Array.from({ length: 48 }, () => 0))
   })
 
   it('tells when the last message came, whichever place or version it came from', () => {
@@ -63,15 +63,6 @@ describe('the news of a project', () => {
     ledger.visit(start + 15 * MINUTE, [gone(1)])
 
     expect(ledger.news(start, start + HOUR, 10).lastMessage).toBe(start + 20 * MINUTE)
-  })
-
-  it('tells how much came today, after what was seen whole', () => {
-    const ledger = open()
-    ledger.visit(start - DAY)
-    ledger.visit(start - DAY)
-    ledger.visit(start)
-
-    expect(ledger.news(start, start + HOUR, 10).pulse.vital.each).toEqual([1])
   })
 
   it('counts what came, what was proven and what did not hold since a moment', () => {

@@ -56,7 +56,7 @@ describe('the first page for a person', () => {
   })
 
   it.each([
-    ['/', 2],
+    ['/', 3],
     ['/mona/harbour/1', 3],
     ['/mona/harbour/happened', 2],
     ['/mona/harbour/field', 2],
@@ -74,7 +74,7 @@ describe('the first page for a person', () => {
     expect(page).not.toMatch(/ style="| on\w+="/)
     expect(digests).toHaveLength(many)
     for (const digest of digests) expect(bounds).toMatch(`'sha256-${digest}'`)
-    expect(bounds).toMatch(/default-src 'none'; style-src( 'sha256-[^']+'){10}; script-src 'self'/)
+    expect(bounds).toMatch(/default-src 'none'; style-src( 'sha256-[^']+'){11}; script-src 'self'/)
     expect(bounds).toContain("frame-ancestors 'none'")
   })
 
@@ -149,12 +149,12 @@ describe('what a person decides', () => {
       'says',
       'It waits for you again.',
     )
-    expect(await text()).toContain('# One thing needs you.')
+    expect(await text()).toContain('# mona/harbour had errors. One thing needs you.')
     expect(await decide('/mona/harbour/1', { does: 'only count' })).toHaveProperty(
       'says',
       'It is only counted from now on.',
     )
-    expect(await text()).toContain('# Nothing needs you.')
+    expect(await text()).toContain('# All is well. Nothing needs you.')
   })
 
   it('leads back to the page as it was, for a browser without a script', async () => {
@@ -266,7 +266,7 @@ describe('what a person decides', () => {
       'status',
       403,
     )
-    expect(await text()).toContain('# One thing needs you.')
+    expect(await text()).toContain('# mona/harbour had errors. One thing needs you.')
   })
 
   it('is short, of a project that is there, and never only read', async () => {
@@ -361,13 +361,13 @@ describe('a problem at its address', () => {
   it('lets a problem that is only counted ask again, long after that was decided', async () => {
     const { ask, decide, text } = await withProblem()
     await decide('/mona/harbour/1', { does: 'only count' })
-    expect(await text()).toContain('# Nothing needs you.')
+    expect(await text()).toContain('# All is well. Nothing needs you.')
 
     const [, page] = await ask('/mona/harbour/1', { headers: key })
     expect(page).toContain('- choices: repair | undo\n')
     expect(page).toContain('- 11:00: Somebody chose to only count it.\n')
     await decide('/mona/harbour/1', { does: 'undo' })
-    expect(await text()).toContain('# One thing needs you.')
+    expect(await text()).toContain('# mona/harbour had errors. One thing needs you.')
   })
 })
 

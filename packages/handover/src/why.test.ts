@@ -54,7 +54,7 @@ describe('whys on the first page', () => {
   it('stand under Decide when an agent asks, and else under Look, the answers first', () => {
     const page = PageText.of(FirstPage.of([asked], since, clock))
 
-    expect(page).toContain(`# One thing needs you. The rest went on without you.`)
+    expect(page).toContain(`# All is well. One thing needs you.`)
     expect(page).toContain(`## Decide
 
 - harbour/2026-11/came-back: Why did 95 % come back in November?
@@ -88,7 +88,7 @@ describe('whys on the first page', () => {
     const both = answer('harbour', { new: news }, { whys: askedWhys })
     const { headline, parts } = FirstPage.of([both], since, clock)
 
-    expect(Wording.text(headline)).toBe('Five things need you. The rest went on without you.')
+    expect(Wording.text(headline)).toBe('All is well. Five things need you.')
     expect(parts[0]?.things.map(({ number }) => number)).toEqual([1, 2, 3, 4])
     expect(Wording.text(parts[0]?.more ?? [])).toBe('1 more needs you at harbour.')
   })

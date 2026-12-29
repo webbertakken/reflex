@@ -6,12 +6,12 @@ import { capital, Handover, listed } from './handover.ts'
 import { HowMuch } from './how-much.ts'
 import { MeasuredShort } from './measured-short.ts'
 import { Often } from './often.ts'
-import { say, type Wording } from './wording.ts'
+import { say, Wording } from './wording.ts'
 
 /** How a project is, in the order in which somebody wants to know it. */
 export type Health =
-  | 'no answer'
   | 'failing'
+  | 'no answer'
   | 'had errors'
   | 'silent'
   | 'in repair'
@@ -19,8 +19,8 @@ export type Health =
   | 'well'
 
 const WORDS: Readonly<Record<Health, string>> = {
-  'no answer': 'No answer',
   failing: 'Failing',
+  'no answer': 'No answer',
   'had errors': 'Had errors',
   silent: 'Silent',
   'in repair': 'In repair',
@@ -32,6 +32,9 @@ const ORDER = Object.keys(WORDS)
 
 /** So many errors in a day are more than a slip. */
 const FEW = 3
+
+/** Errors of which the next one is due within so long go on, and rarer ones only happen. */
+const SOON = 6 * 3_600_000
 
 /** What a project is there for, in one number. */
 export type VitalTold = {
@@ -65,20 +68,35 @@ const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) =>
 
 const lately = ({ hours }: ProblemInNews): number => sumOf(hours.came)
 
-const isGoingOn = (problem: ProblemInNews): boolean =>
-  lately(problem) >= FEW && !Silence.isBeyondChance(problem.rate)
+const isGoingOn = (problem: ProblemInNews): boolean => {
+  const { rate } = problem
+  return (
+    lately(problem) >= FEW &&
+    (rate.errors / rate.during) * SOON >= 1 &&
+    !Silence.isBeyondChance(rate)
+  )
+}
 
-/** What waits for a go or an answer, or did not hold: what costs most first. */
-const openIn = ({ problems }: News): readonly ProblemInNews[] =>
-  [...problems.new.first, ...problems.back.first, ...problems.asking.first]
-    .filter((problem) => lately(problem) > 0)
-    .toSorted((one, other) => lately(other) - lately(one))
+/** What nobody mends yet, and what goes on although an agent has it: what goes on first, then what came most. */
+const hurtingIn = ({ problems }: News): readonly ProblemInNews[] => {
+  const nobodys = [problems.new, problems.back, problems.asking].flatMap(({ first }) => first)
+  const agents = [problems['in hand'], problems.waiting].flatMap(({ first }) => first)
+  return [
+    ...nobodys.filter((problem) => lately(problem) > 0),
+    ...agents.filter(isGoingOn),
+  ].toSorted(
+    (one, other) =>
+      Number(isGoingOn(other)) - Number(isGoingOn(one)) || lately(other) - lately(one),
+  )
+}
 
-const healthOf = (news: News, open: readonly ProblemInNews[]): Health => {
-  const { problems, measured, pulse } = news
-  if (open.some(isGoingOn)) return 'failing'
-  if (open.length > 0) return 'had errors'
-  if (sumOf(pulse.ran) === 0) return 'silent'
+const healthOf = (news: News, hurting: readonly ProblemInNews[]): Health => {
+  const { problems, measured, pulse, lastMessage } = news
+  const [worst] = hurting
+  if (worst !== undefined) return isGoingOn(worst) ? 'failing' : 'had errors'
+  // What is only measured never tells a message.
+  const isToSpeak = lastMessage !== null || measured === null
+  if (isToSpeak && sumOf(pulse.ran) === 0) return 'silent'
   if (problems['in hand'].all + problems.waiting.all > 0) return 'in repair'
   return measured !== null && measured.over > 0 ? 'over budget' : 'well'
 }
@@ -91,8 +109,8 @@ const times = (count: number): string => {
 const ended = (heading: Wording): Wording =>
   /[.!?]$/.test(heading.map(({ text }) => text).join('')) ? heading : say`${heading}.`
 
-const causeOf = (open: readonly ProblemInNews[]): Wording | null => {
-  const [worst, ...others] = open
+const causeOf = (hurting: readonly ProblemInNews[]): Wording | null => {
+  const [worst, ...others] = hurting
   if (worst === undefined) return null
 
   const { rate } = worst
@@ -120,45 +138,55 @@ const workOf = ({ problems }: News): Wording | null => {
       ? say`${Count.ofInWords(watched, 'repair')} ${watched === 1 ? 'is' : 'are'} watched`
       : null,
   ].filter((part) => part !== null)
-  if (parts.length === 0) return null
-
-  const [first, ...rest] = listed(parts)
-  return first === undefined ? null : say`${[{ ...first, text: capital(first.text) }, ...rest]}.`
+  return parts.length === 0 ? null : say`${capital(Wording.text(listed(parts)))}.`
 }
 
-const nameOf = (counts: Vital['counts']): string =>
-  typeof counts === 'string' ? counts : counts.group.toLowerCase()
+/** What is counted, by one where there is one. Makers may call a group by any word, so only a plain plural is undone. */
+const nameOf = (counts: Vital['counts'], count: number): string => {
+  const name = typeof counts === 'string' ? counts : counts.group.toLowerCase()
+  if (count !== 1) return name
+  return name === 'repositories' ? 'repository' : name.replace(/(?<!s|ie|[hosxz]e)s$/, '')
+}
 
 /** Less than this share more or less is as much as before, to anybody who only looks. */
 const ALIKE = 0.05
 
 /** As in `11 % more than yesterday` and `3 times yesterday`, beside what that had brought by this hour. */
 const besideYesterday = (today: number, byNow: number): Pick<VitalTold, 'to' | 'before'> | null => {
-  const { to, says } = HowMuch.turn(today, byNow)
-  if (to === null || today === 0 || byNow === 0) return null
+  const isTold = today > 0 && byNow > 0 && HowMuch.of(today, byNow) !== null
+  if (!isTold) return null
   if (Math.abs(today / byNow - 1) < ALIKE) return { to: null, before: 'as many as yesterday' }
+
+  const { to, says } = HowMuch.turn(today, byNow)
   const more = says.endsWith('%') ? `${says} ${to === 'up' ? 'more' : 'less'} than` : says
   return { to, before: `${more} yesterday` }
 }
 
-const vitalOf = ({ counts, each, byNow }: Vital): VitalTold => {
-  const [today = 0, before] = each.toReversed()
+const vitalOf = ({ counts, each, byNow }: Vital): VitalTold | null => {
+  const [today = null, before = null] = each.toReversed()
+  if (today === null) return null
+
   const [now, last] =
     counts === 'repositories' ? ['this month', 'last month'] : ['today', 'yesterday']
   return {
     count: Count.inDigits(today),
-    of: `${nameOf(counts)} ${now}`,
+    of: `${nameOf(counts, today)} ${now}`,
     ...((byNow === null ? null : besideYesterday(today, byNow)) ?? {
       to: null,
-      before: before === undefined ? null : `${Count.inDigits(before)} ${last}`,
+      before: before === null ? null : `${Count.inDigits(before)} ${last}`,
     }),
   }
 }
 
+/** In how many hours there was any. */
+const hoursWith = (each: readonly number[]): string =>
+  Count.inDigits(each.filter((count) => count > 0).length)
+
 const beatOf = ({ ran, errors }: News['pulse']): Beat => {
-  const [quiet, wrong] = [ran, errors].map((each) => each.filter((count) => count > 0).length)
-  const had = `Errors came in ${Count.inDigits(Number(wrong))} of the last 24 hours`
-  return { ran, errors, says: say`${had}, and it ran in ${Count.inDigits(Number(quiet))}.` }
+  const says = errors.some((count) => count > 0)
+    ? say`Errors came in ${hoursWith(errors)} of 24 hours, and it ran in ${hoursWith(ran)}.`
+    : say`Ran in ${ran.every((count) => count > 0) ? 'all' : `${hoursWith(ran)} of`} 24 hours.`
+  return { ran, errors, says }
 }
 
 const listOf = (names: readonly string[]): Wording => {
@@ -168,6 +196,15 @@ const listOf = (names: readonly string[]): Wording => {
   if (second === undefined) return first
   return third === undefined ? say`${first} and ${second}` : say`${first}, ${second} and ${third}`
 }
+
+/** What is said of the projects that are worst off. */
+const TOGETHER = {
+  failing: { one: 'is failing', many: 'are failing' },
+  'no answer': { one: 'did not answer', many: 'did not answer' },
+  'had errors': { one: 'had errors', many: 'had errors' },
+  silent: { one: 'is silent', many: 'are silent' },
+  'in repair': { one: 'is in repair', many: 'are in repair' },
+} as const
 
 export const Lane = {
   of: (project: string, news: News | null, clock: Clock): Lane => {
@@ -184,9 +221,9 @@ export const Lane = {
       }
     }
 
-    const open = openIn(news)
-    const health = healthOf(news, open)
-    const [cause, work] = [causeOf(open), workOf(news)]
+    const hurting = hurtingIn(news)
+    const health = healthOf(news, hurting)
+    const [cause, work] = [causeOf(hurting), workOf(news)]
     const silence = health === 'silent' ? Handover.lastCame(news.lastMessage, clock) : null
     const budget =
       health === 'over budget' && news.measured
@@ -212,13 +249,14 @@ export const Lane = {
   inOrder: (lanes: readonly Lane[]): readonly Lane[] =>
     lanes.toSorted((one, other) => ORDER.indexOf(one.health) - ORDER.indexOf(other.health)),
 
-  /** How all of them are, as in `Minis is failing.` */
+  /** How all of them are, by those that are worst off, as in `Tram is failing.` */
   together: (lanes: readonly Lane[]): Wording => {
-    const those = (health: Health): readonly string[] =>
-      lanes.filter((lane) => lane.health === health).map(({ project }) => project)
-    const [failing, had] = [those('failing'), those('had errors')]
-    if (failing.length > 0)
-      return say`${listOf(failing)} ${failing.length === 1 ? 'is' : 'are'} failing.`
-    return had.length > 0 ? say`${listOf(had)} had errors.` : say`All is well.`
+    const [worst] = Lane.inOrder(lanes)
+    if (worst === undefined || worst.health === 'well') return say`All is well.`
+    if (worst.health === 'over budget') return say`No project fails.`
+
+    const alike = lanes.filter(({ health }) => health === worst.health)
+    const { one, many } = TOGETHER[worst.health]
+    return say`${listOf(alike.map(({ project }) => project))} ${alike.length === 1 ? one : many}.`
   },
 } as const

@@ -29,19 +29,13 @@ describe('what is measured, in a sentence', () => {
 })
 
 describe('what leads to what is measured', () => {
-  it('is the first page, under its first sentence and beside who uses it', () => {
+  it('is the lane of its project on the first page', () => {
     const { measured } = tram.news(since, now, 4)
     const page = FirstPage.of([answer('tram', {}, { measured }), answer('ferry', {})], since, clock)
-    const text = PageText.of(page)
 
-    expect(text).toContain(
-      'came 2 seconds ago. 2 measurements came from tram, and one is over budget.\n',
+    expect(PageText.of(page)).toContain(
+      '- tram, over budget: One of two measurements is over budget.\n',
     )
-    expect(text).toContain('| Project | Used by | Came back | Three months in a row | Measured |\n')
-    expect(text).toContain(
-      '| tram | 612 visits | not asked there | not asked there | 1 of 2 over |',
-    )
-    expect(text).toContain('| ferry | 612 visits | not asked there | not asked there | nothing |')
   })
 
   it('counts there only what was measured since somebody looked', () => {

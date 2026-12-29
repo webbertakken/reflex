@@ -41,7 +41,7 @@ describe('the first sentence', () => {
     [13, '13 things need you.'],
     [1200, '1,200 things need you.'],
   ])('says how many things need this person: %i', (needYou, told) => {
-    expect(opening({ needYou })[0]).toBe(`${told} The rest went on without you.`)
+    expect(opening({ needYou })[0]).toBe(`All is well. ${told}`)
   })
 
   it('colours the number and its noun, and nothing when nobody is needed', () => {
@@ -49,28 +49,35 @@ describe('the first sentence', () => {
     expect(coloured(0)).toEqual([])
   })
 
+  it('says how the projects are before what needs somebody', () => {
+    expect(opening({ health: say`Tram is failing.` })[0]).toBe(
+      'Tram is failing. Four things need you.',
+    )
+    expect(opening({ health: say`Tram is failing.`, needYou: 0 })[0]).toBe(
+      'Tram is failing. Nothing needs you.',
+    )
+  })
+
   it('says that nothing needs anybody, and when the last message came', () => {
     expect(opening({ needYou: 0 })).toEqual([
-      'Nothing needs you.',
+      'All is well. Nothing needs you.',
       'In 9½ hours 9 problems came, 6 repairs were proven, and 1 did not hold. The last message came 2 seconds ago.',
     ])
   })
 
   // pages.md, "In every state": silence may be a fault as well.
   it('says so when no message came for an hour, and not before', () => {
-    expect(opening({ lastMessage: now - HOUR + 1 })[0]).toBe(
-      'Four things need you. The rest went on without you.',
-    )
+    expect(opening({ lastMessage: now - HOUR + 1 })[0]).toBe('All is well. Four things need you.')
     expect(opening({ lastMessage: now - HOUR })[0]).toBe(
-      'Four things need you, and no message came for one hour.',
+      'No message came for one hour. Four things need you.',
     )
     expect(opening({ needYou: 0, lastMessage: now - 14.9 * HOUR })).toEqual([
-      'Nothing needs you, but no message came for 14 hours.',
+      'No message came for 14 hours. Nothing needs you.',
       'In 9½ hours 9 problems came, 6 repairs were proven, and 1 did not hold.',
     ])
     expect(opening({ needYou: 0, lastMessage: now - HOUR })[1]).not.toContain('last message')
     expect(opening({ needYou: 0, lastMessage: now - 50 * HOUR })[0]).toBe(
-      'Nothing needs you, but no message came for two days.',
+      'No message came for two days. Nothing needs you.',
     )
   })
 

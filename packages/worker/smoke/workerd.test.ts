@@ -49,7 +49,7 @@ describe('a Reflex at home', () => {
       ),
     ])
     expect(status).toBe(200)
-    expect(page).toContain('# One thing needs you.\n')
+    expect(page).toContain('# harbour had errors. One thing needs you.\n')
     expect(page).toContain('- harbour/1: An unknown error in the step "pull".\n')
   })
 
@@ -116,7 +116,7 @@ describe('a Reflex at home', () => {
     await older.stop()
     expect(answers).toEqual([
       [500, 'Something broke here. It is written down.'],
-      [200, expect.stringContaining('Harbour did not answer')],
+      [200, expect.stringContaining('- harbour, no answer: ')],
     ])
     expect(older.said()).toContain('these tables are number 99, of a newer Reflex')
   })

@@ -1,0 +1,75 @@
+import { FirstPage, type Answer } from '@reflex/handover'
+import { answer, clock, ferry, harbour, pulseOf, since, tram } from '@reflex/handover/night'
+import { describe, expect, it } from 'vitest'
+import { PageHtml } from './page.ts'
+import { readOf } from './read-page.ts'
+
+const files = {
+  sentences: '/_/sentences.woff2',
+  mono: '/_/mono.woff2',
+  script: '/_/page.js',
+  wayIn: '/_/way-in.js',
+  account: '/_/account.js',
+  lines: '/_/lines.js',
+}
+
+const drawn = (...answers: readonly Answer[]) =>
+  PageHtml.of(FirstPage.of(answers, since, clock), { files, zone: 'UTC', asked: {} })
+
+const lanesIn = (page: string) => page.split('<li class="lane">').slice(1)
+
+const turned = (today: number, byNow: number | null) =>
+  drawn(answer('ferry', {}, { pulse: pulseOf({ each: [90, today], byNow }) }))
+
+// docs/specs/004-interface-design/pages.md, "The lanes"
+describe('the lanes', () => {
+  it('have the name of each project, how it is, how much of it there is, its hours and why', () => {
+    const [first = '', ...others] = lanesIn(drawn(harbour, tram, ferry))
+
+    expect(others).toHaveLength(2)
+    expect(first).toContain('<a href="/harbour">harbour</a>')
+    expect(first).toMatch(
+      /class="health is-failing"\s*><svg viewBox="0 0 16 16" aria-hidden="true">/,
+    )
+    expect(first).toMatch(/<b>8,204<\/b> <span>repositories this month<\/span>/)
+    expect(first).toContain('aria-label="Errors came in 6 of 24 hours, and it ran in 24."')
+    expect(readOf(first)).toContain(
+      'Downloads run out of disk while they unpack. It came 188 times',
+    )
+  })
+
+  it('begin with one or two letters of a name, without its account', () => {
+    const faces = ['mona/night-watch', 'ferry', 'mona/tram.example'].map(
+      (project) => /class="face" aria-hidden="true">([^<]*)</.exec(drawn(answer(project, {})))?.[1],
+    )
+
+    expect(faces).toEqual(['Nw', 'F', 'Te'])
+  })
+
+  it('point up or down beside what there was yesterday, where that can be told', () => {
+    expect(turned(80, 40)).toMatch(/<path d="M2 11L8 4l6 7z" \/><\/svg>2 times yesterday/)
+    expect(turned(40, 80)).toMatch(/<path d="M2 5l6 7 6-7z" \/><\/svg>50 % less than yesterday/)
+    expect(turned(40, null)).toMatch(/<small\s*>90 yesterday/)
+  })
+
+  it('have a column for each hour that had something, red where an error came', () => {
+    const page = drawn(
+      answer(
+        'ferry',
+        {},
+        { pulse: { ...pulseOf({}, { errors: { 1: 1, 2: 1, 5: 1 } }), ran: [100, 0, 25] } },
+      ),
+    )
+
+    expect(page).toContain('<path d="M5 32v-32M25 32v-16" />')
+    // An error in an hour of which nothing else is known is still seen.
+    expect(page).toContain('<path class="wrong" d="M15 32v-10M25 32v-16M55 32v-10" />')
+  })
+
+  it('have neither a number nor hours for a project that did not answer', () => {
+    const [lane = ''] = lanesIn(drawn({ project: 'harbour', news: null }))
+
+    expect(readOf(lane)).toMatch(/No answer\s+Nothing of it is counted here\./)
+    expect(lane).not.toMatch(/class="(?:vital|beat)"/)
+  })
+})

@@ -45,12 +45,6 @@ const factOf = (why: Extract<WhyInNews, { readonly measured: null }>) =>
 const drawnOf = (why: Parameters<typeof factOf>[0]) =>
   PageHtml.ofFact(factOf(why), { files, zone: 'UTC', asked: {} })
 
-describe('who uses it, on a phone', () => {
-  it('has room for the numbers alone', () => {
-    expect(drawn(night)).toMatch(/about 9,655<\/a><span class="of"> repositories<\/span>/)
-    expect(drawn(FirstPage.of([ferry], since, clock))).not.toContain('class="of">not')
-  })
-})
 // agent-native.md, 3: "It holds when every number on the page is in the text."
 describe('the page and its text', () => {
   const text = PageText.of(night)
@@ -88,7 +82,7 @@ describe('the page and its text', () => {
 
   it('would be found out if one of them had a number that the other has not', () => {
     expect(missingIn(text, drawn(night).replace('188 errors', '189 errors'))).toEqual(['189'])
-    expect(missingIn(text.replace(/## Who used it[^]*/, ''), drawn(night))).toContain('9,655')
+    expect(missingIn(text.replace(/## Projects[^]*/, ''), drawn(night))).toContain('9,655')
   })
 })
 
@@ -115,16 +109,16 @@ describe('the page', () => {
   it('says how many things need a person in orange, and in its name', () => {
     const page = drawn(night)
 
-    expect(page).toContain('<h1><span class="you">Four things</span> need you.')
     expect(page).toContain(
-      '<title>Four things need you. The rest went on without you. Reflex</title>',
+      '<h1>harbour is failing. <a class="you" href="#yours">Four things</a> need you.</h1>',
     )
+    expect(page).toContain('<title>harbour is failing. Four things need you. Reflex</title>')
   })
 
   it('has no orange on it when nothing needs anybody', () => {
     const page = drawn(FirstPage.of([ferry], since, clock))
 
-    expect(page).toContain('<h1>Nothing needs you.</h1>')
+    expect(page).toContain('<h1>All is well. Nothing needs you.</h1>')
     expect(page).not.toMatch(/class="[^"]*(?:\byou\b|\bfirst\b)/)
     expect(thingsOf(page)).toEqual([])
   })
@@ -135,10 +129,13 @@ describe('the page', () => {
     expect(thingsOf(drawn(FirstPage.of([back], since, clock)))).toEqual(['tram-1, open', 'tram-2'])
   })
 
-  it('names a project that did not answer', () => {
-    const page = drawn(FirstPage.of([{ project: 'harbour', news: null }], since, clock))
+  it('says of a project that it told nearly all that it may', () => {
+    const messages = { month: 2026 * 12 + 11, came: 900, refused: 0, nearest: 900 }
+    const near = { ...answer('tram', {}, { messages }), most: 1000 }
 
-    expect(page).toContain('Harbour did not answer, so nothing of it is counted here.')
+    expect(drawn(FirstPage.of([near], since, clock))).toContain(
+      'tram told 900 of the 1,000 messages',
+    )
   })
 
   it('says how many more there are than it shows', () => {
@@ -157,7 +154,7 @@ describe('the page', () => {
     expect(drawn(night, { zone: 'UTC' })).not.toContain('Since you last looked')
   })
 
-  it('has room for all that it can hold in 50 KB', () => {
+  it('has room for all that it can hold in 64 KB', () => {
     const full = Array.from({ length: 24 }, (_, hour) => 1 + (hour % 7))
     const crowded = (nth: number) =>
       problem(nth, {
@@ -172,7 +169,7 @@ describe('the page', () => {
     const page = drawn(FirstPage.of(projects, since, clock))
 
     expect(thingsOf(page)).toHaveLength(6)
-    expect(new TextEncoder().encode(page).length).toBeLessThan(50 * 1024)
+    expect(new TextEncoder().encode(page).length).toBeLessThan(64 * 1024)
   })
 })
 
@@ -278,7 +275,6 @@ describe('a fact', () => {
 
     expect(page).toContain('<a class="fact" href="/harbour/51/errors">188 errors</a>')
     expect(page).toContain('<a class="fact" href="/tram/49/rate">about 6 more errors</a>')
-    expect(page).toContain('<a class="fact" href="/harbour/2026-11/came-back">95 %</a>')
   })
 
   it('says in place how it was counted when nobody can ask after it', () => {

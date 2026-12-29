@@ -18,7 +18,7 @@ export const MeasuredShort = {
     if (budgets === 0) {
       return say`${capital(Count.ofInWords(all, 'measurement'))} without a budget${more}.`
     }
-    const them = `${Count.inWords(budgets)}${noun === '' ? '' : ` ${noun}s`}`
+    const them = noun === '' ? Count.inWords(budgets) : Count.ofInWords(budgets, noun)
     if (over === 0) return say`None of ${them} is over budget${more}.`
     return say`${capital(Count.inWords(over))} of ${them} ${worse(`${isOrAre(over)} over budget`)}${more}.`
   },

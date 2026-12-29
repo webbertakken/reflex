@@ -424,9 +424,11 @@ describe('the first page', () => {
       200,
       'text/markdown; charset=utf-8',
     ])
-    expect(text).toContain('# One thing needs you.\n')
+    expect(text).toContain('# mona/harbour had errors. One thing needs you.\n')
     expect(text).toContain('- mona/harbour/1: An unknown error in the step "pull".\n')
-    expect(text).toMatch(/\| mona\/harbour \|.*\n\| mona\/tram \|/)
+    expect(text).toMatch(
+      /^- mona\/harbour, had errors: [^]*^- mona\/tram, silent: No message came yet\.$/m,
+    )
     expect(await ask('/')).toEqual([401, 'This takes the key of its makers.'])
   })
 
@@ -471,7 +473,7 @@ describe('the first page', () => {
     const [status, text] = await ask('/', { headers })
 
     expect(status).toBe(200)
-    expect(text).toContain('mona/harbour did not answer, so nothing of it is counted here.')
+    expect(text).toContain('- mona/harbour, no answer: Nothing of it is counted here.')
     expect(logged).toMatchObject([
       { level: 'error', what: 'a project did not answer', project: 'mona/harbour' },
     ])
