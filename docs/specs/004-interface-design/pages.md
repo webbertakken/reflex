@@ -258,7 +258,8 @@ It needs nobody: whatever has to be decided stands on the first page.
    The lasting sources come first, then the busiest, 50 at most, and one line counts the others.
    Passing sources are folded under one line. On the page of all projects they stand by project.
    Each count goes by all other choices of these, and by the time.
-   Neither they nor the strip go by words or fields, for that would need every line to be read.
+   Neither they nor the strip go by words or fields, for then every line that matches has to be read.
+   The page says so under the strip, once words or fields are looked for.
 4. **The list**: one row for each fault, under the two words **Errors** and **Lines**, which lead to each other.
    - A stripe and a word for its level; its state, unless that is ongoing; its words on one line, its blanks fainter.
    - Under these where it arose; beside them its source, or how many it has.

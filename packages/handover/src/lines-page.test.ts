@@ -28,6 +28,8 @@ const at = (asked: NonNullable<LinesOf['asked']>, olderThan: number | null = nul
   return [page.older, page.newer]
 }
 
+const leavesAsideIn = (query: string) => linesPageOf([], { query }).leavesAside
+
 describe('the page of lines', () => {
   it('has a row for each line, in pieces', () => {
     expect(rowsOf([line(500)], { query: 'within=7d' })).toEqual([
@@ -123,6 +125,17 @@ describe('the page of lines', () => {
     expect(quietIn({ lastLine: now - 10 * MINUTE })).toBe('No line came since 09:50.')
     expect(quietIn({ lastLine: null })).toBe('No line came yet.')
     expect(quietIn({ lastLine: null }, { until: now })).toBeNull()
+  })
+
+  it('says that its columns and counts leave words and fields aside, once these are looked for', () => {
+    const told = 'The columns and the counts are of all lines, whatever stands in them.'
+    expect(['words=tide', 'field=ship:Ada', 'not-field=part:quay'].map(leavesAsideIn)).toEqual([
+      told,
+      told,
+      told,
+    ])
+    expect(leavesAsideIn('within=7d&level=info&from=api')).toBeNull()
+    expect(LinesPage.text(linesPageOf([], { query: 'words=tide' }))).toContain(`- ${told}`)
   })
 
   it('leads to the errors, without what these cannot be asked', () => {
