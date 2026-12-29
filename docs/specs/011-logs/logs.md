@@ -13,6 +13,7 @@ Warnings and errors that say the same are one [fault](faults.md).
 - It has at most 200 rows and 64 KB; what is over that is cut, and the line says how much (default).
 - No line is later than the moment in which it came: one that says so has that moment (default).
 - The codes that colour a terminal are taken out.
+- Whether a program wrote it to its output or to its errors is not kept, for its level says how grave it is.
 
 ### What is read from its words
 
