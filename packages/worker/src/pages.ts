@@ -79,6 +79,8 @@ type Behind = {
   readonly files: Setting['files']
   /** What a page may do. */
   readonly bounds: Promise<string>
+  /** Whether this Reflex keeps log lines. */
+  readonly keepsLines: boolean
   readonly project: (object: string) => ProjectInside
   readonly accounts: AccountsInside
   /** Whether whoever asks may open an account of their own. */
@@ -92,7 +94,18 @@ type Behind = {
 
 /** All that is read here, as a page for a person and as a text for anybody else. */
 export const Pages = {
-  of: ({ files, bounds, project, accounts, mayOpen, now, zone, keyless, note }: Behind) => {
+  of: ({
+    files,
+    bounds,
+    project,
+    accounts,
+    mayOpen,
+    keepsLines,
+    now,
+    zone,
+    keyless,
+    note,
+  }: Behind) => {
     const reach = reaching(project)
 
     const askAll: AskAll = (reached, ask) =>
@@ -150,6 +163,7 @@ export const Pages = {
         signedInAs: asked.maker.by === 'person' ? asked.maker.person.name : undefined,
         accounts: accountsOf(asked),
         mayOpen: mayOpen(asked.maker),
+        hasLines: keepsLines,
       }
       return say(status, written.html(setting), {
         'content-type': 'text/html; charset=utf-8',

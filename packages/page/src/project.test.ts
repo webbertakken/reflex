@@ -196,6 +196,7 @@ describe('the page of a project', () => {
     expect(html).toContain('<i class="shape worse"></i><span class="vh">Got worse: </span>')
     expect(html).toContain('<a href="/mona/ferry/happened">All that happens here</a>')
     expect(html).toMatch(/id="to-happened"\s+href="\/mona\/ferry\/happened"/)
+    expect(html).not.toContain('to-errors')
     expect(html).toContain('<th scope="col">Before</th>')
     expect(drawn(ferry.today - 2)).not.toContain('<th scope="col">Before</th>')
   })
