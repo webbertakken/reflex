@@ -1,5 +1,14 @@
 import { FindPage, type Decided } from '@reflex/handover'
-import { Ledger, type FactAt, type LogQuestion, type MapOfFile, type NewTask } from '@reflex/ledger'
+import {
+  Ledger,
+  type FactAt,
+  type Chosen,
+  type FaultsAsked,
+  type LogQuestion,
+  type Stretches,
+  type MapOfFile,
+  type NewTask,
+} from '@reflex/ledger'
 import { note } from '@reflex/strangers'
 import type { ActOfAgent } from '@reflex/tasks'
 import { DurableObject } from 'cloudflare:workers'
@@ -97,6 +106,10 @@ export class Project extends DurableObject<Env> {
 
   tellSources(text: string) {
     return this.#ledger.kept()?.tellSources(text, Date.now()) ?? null
+  }
+
+  errors(chosen: Chosen, time: Stretches, asked: FaultsAsked) {
+    return this.#ledger.kept()?.logs.errors(chosen, time, asked, Date.now()) ?? null
   }
 
   logs(asked: LogQuestion) {

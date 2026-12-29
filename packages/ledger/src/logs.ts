@@ -222,6 +222,52 @@ export const Logs = {
       sources.forget(from)
     }
 
+    /** All that stands around the list, without reading a line. */
+    const counted = (chosen: Chosen, time: Stretches, now: number): LinesCounted => {
+      const asked = countsOf(chosen, time)
+      const bySource = counts.bySource({ ...asked, sources: [], notSources: [] })
+      const all = sources.all()
+      const names = new Map(all.map(({ number, name }) => [number, name]))
+      return {
+        strip: counts.strip(asked, time.stretch, time.many),
+        levels: counts.byLevel({ ...asked, levels: [] }),
+        sources: all
+          .flatMap(({ number, name, isLasting }) => {
+            const came = bySource.get(number) ?? 0
+            return came === 0 ? [] : [{ name, isLasting, came }]
+          })
+          .toSorted(
+            (one, other) =>
+              Number(other.isLasting) - Number(one.isLasting) || other.came - one.came,
+          ),
+        notKept: notKept
+          .since(LineDays.dayOf(time.since), LineDays.dayOf(end(time)))
+          .map(({ day, source, lines }) => ({
+            day: day * DAY,
+            from: String(names.get(source)),
+            lines,
+          })),
+        open: faults.open(time.since, now),
+        lastLine: sources.last(),
+      }
+    }
+
+    const faultsOf = (
+      chosen: Chosen,
+      time: Stretches,
+      asked: FaultsAsked,
+      now: number,
+    ): FaultPage => {
+      const which = countsOf(chosen, time)
+      const { faults: some, many } = faults.among(counts.byFault(which), asked, now)
+      const shown = withCourse(
+        some.map(({ number }) => number),
+        which,
+        time,
+      )
+      return { faults: some.map(shown), many }
+    }
+
     return {
       sources,
       choose: faults.choose,
@@ -298,46 +344,15 @@ export const Logs = {
         return { lines: lines.map(showing()), number }
       },
 
-      /** All that stands around the list, without reading a line. */
-      counted: (chosen: Chosen, time: Stretches, now: number): LinesCounted => {
-        const asked = countsOf(chosen, time)
-        const bySource = counts.bySource({ ...asked, sources: [], notSources: [] })
-        const all = sources.all()
-        const names = new Map(all.map(({ number, name }) => [number, name]))
-        return {
-          strip: counts.strip(asked, time.stretch, time.many),
-          levels: counts.byLevel({ ...asked, levels: [] }),
-          sources: all
-            .flatMap(({ number, name, isLasting }) => {
-              const came = bySource.get(number) ?? 0
-              return came === 0 ? [] : [{ name, isLasting, came }]
-            })
-            .toSorted(
-              (one, other) =>
-                Number(other.isLasting) - Number(one.isLasting) || other.came - one.came,
-            ),
-          notKept: notKept
-            .since(LineDays.dayOf(time.since), LineDays.dayOf(end(time)))
-            .map(({ day, source, lines }) => ({
-              day: day * DAY,
-              from: String(names.get(source)),
-              lines,
-            })),
-          open: faults.open(time.since, now),
-          lastLine: sources.last(),
-        }
-      },
+      counted,
 
-      faults: (chosen: Chosen, time: Stretches, asked: FaultsAsked, now: number): FaultPage => {
-        const which = countsOf(chosen, time)
-        const { faults: some, many } = faults.among(counts.byFault(which), asked, now)
-        const shown = withCourse(
-          some.map(({ number }) => number),
-          which,
-          time,
-        )
-        return { faults: some.map(shown), many }
-      },
+      faults: faultsOf,
+
+      /** What goes wrong in a time, with all that stands around the list. */
+      errors: (chosen: Chosen, time: Stretches, asked: FaultsAsked, now: number) => ({
+        counted: counted(chosen, time, now),
+        found: faultsOf(chosen, time, asked, now),
+      }),
 
       fault: (
         number: number,

@@ -9,6 +9,7 @@ import {
   type HappenedEventPage,
   type HappenedGroupPage,
   type HappenedHead,
+  type ErrorsPage,
   type HappenedPage,
   type Part,
   type ProblemPage,
@@ -19,6 +20,7 @@ import {
 import { accountOf, endedOf } from './account.ts'
 import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
+import { errorsPageOf } from './errors.ts'
 import { factOf } from './fact.ts'
 import { foundOf } from './found.ts'
 import { fieldPageOf } from './happened-field.ts'
@@ -326,6 +328,19 @@ export const PageHtml = {
         asText: `/${page.project}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
         // It tells of no time that somebody was away.
         main: projectOf(page, partsOf(page.parts, Infinity, 'all are closed')),
+      },
+      setting,
+    ),
+
+  /** What goes wrong in a project, by its log lines. */
+  ofErrors: (page: ErrorsPage, setting: Setting): string =>
+    shell(
+      {
+        title: `Errors in ${page.project} · Reflex`,
+        asText: `/${page.project}/errors${page.query}&as=text`,
+        look: 'lines',
+        whose: html`<a href="/${page.project}">${page.project}</a><b>Errors</b>`,
+        main: errorsPageOf(page),
       },
       setting,
     ),

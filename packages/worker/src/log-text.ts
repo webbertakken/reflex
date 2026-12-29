@@ -1,5 +1,6 @@
+import { WITHIN } from '@reflex/handover'
 import type { LogPage, LogQuestion } from '@reflex/ledger'
-import { WITHIN, type LinesQuestion } from './lines-question.ts'
+import type { LinesQuestion } from './lines-question.ts'
 
 /** Log lines as an agent asks for them and reads them: docs/specs/011-logs/logs.md. */
 export const LogText = {

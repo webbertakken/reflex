@@ -3,7 +3,7 @@ export { Ledger, type Counted, type HappenedThere, type Kept, type Uses } from '
 export type { EventByDay } from './daily-events.ts'
 export type { EventCounted, EventFound, EventsLately, HappenedLately } from './events.ts'
 export type { Hours } from './hours.ts'
-export type { FaultChoice, FaultOrder, FaultState } from './faults.ts'
+export type { FaultChoice, FaultOrder, FaultsAsked, FaultState } from './faults.ts'
 export type { ByLevel } from './line-counts.ts'
 export type { FieldAsked } from './line-days.ts'
 export {
@@ -17,6 +17,7 @@ export {
   type LogLineShown,
   type LogPage,
   type LogQuestion,
+  type SourceCounted,
   type Stretches,
   type WhichLine,
 } from './logs.ts'

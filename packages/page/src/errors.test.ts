@@ -1,0 +1,133 @@
+import { Clock, ErrorsPage, LinesTime, type LinesAsked } from '@reflex/handover'
+import type { FaultShown, LinesCounted, SourceCounted } from '@reflex/ledger'
+import { describe, expect, it } from 'vitest'
+import { PageHtml } from './page.ts'
+import { missingIn, readOf } from './read-page.ts'
+
+const now = Date.parse('2026-12-26T10:00:00Z')
+const files = { sentences: '/s', mono: '/m', script: '/x', wayIn: '/w', account: '/a' }
+const nothing: LinesAsked = {
+  within: null,
+  since: null,
+  until: null,
+  levels: [],
+  from: [],
+  notFrom: [],
+  words: null,
+  fields: [],
+  order: 'last',
+  withAll: false,
+}
+const none = { debug: 0, info: 0, warn: 0, error: 0 }
+const fault: FaultShown = {
+  number: 7,
+  words: 'no <b>room</b> for <num>',
+  row: 'no room for 3',
+  arose: 'berths.ts:4 in moor',
+  level: 'error',
+  state: 'came back',
+  first: now - 7_200_000,
+  last: now,
+  all: 9,
+  times: 3,
+  course: Array.from({ length: 24 }, (_, nth) => nth % 3),
+  sources: [{ name: 'api', came: 3 }],
+  levels: { ...none, error: 3 },
+}
+
+const pageOf = (
+  asked: Partial<LinesAsked> = {},
+  query = '',
+  sources: readonly SourceCounted[] = [{ name: 'api', isLasting: true, came: 3 }],
+  faults: readonly FaultShown[] = [fault, { ...fault, number: 8, level: 'warn', state: 'ongoing' }],
+  many = faults.length,
+) => {
+  const all = { ...nothing, ...asked }
+  const strip = [
+    { ...none, error: 2, warn: 1, info: 90 },
+    ...Array.from({ length: 95 }, () => none),
+  ]
+  const counted: LinesCounted = {
+    strip,
+    levels: { ...none, error: 2, warn: 1 },
+    sources,
+    notKept: [],
+    open: 2,
+    lastLine: now,
+  }
+  const words = [...new URLSearchParams(query)] as const
+  const time = LinesTime.of(all, now)
+  return ErrorsPage.of(
+    'harbour',
+    all,
+    { counted, found: { faults, many } },
+    time,
+    words,
+    Clock.at(now, 'UTC'),
+  )
+}
+const htmlOf = (...of: Parameters<typeof pageOf>) =>
+  PageHtml.ofErrors(pageOf(...of), { files, zone: 'UTC', asked: {} })
+
+describe('the page of errors', () => {
+  it('has no word of a line as a tag, and marks its blanks', () => {
+    const html = htmlOf()
+
+    expect(html).toContain('no &lt;b&gt;room&lt;/b&gt; for <i>&lt;num&gt;</i>')
+    expect(html).not.toContain('<b>room')
+  })
+
+  it('says how grave each is and how it stands, unless that is as usual', () => {
+    const read = readOf(htmlOf())
+
+    expect(read).toMatch(/ERR\s+Came back\s+no/)
+    expect(read).toMatch(/WRN\s+no/)
+  })
+
+  it('has the numbers of its rows in its text', () => {
+    const rows = htmlOf().replace(/^[^]*<ol>/, '<main>')
+
+    expect(missingIn(ErrorsPage.text(pageOf()), rows)).toEqual([])
+  })
+
+  it('shows the errors of a column over its warnings, and what they are', () => {
+    const [column = ''] = /<svg\s+class="strip"[^]*?<\/a\s*>/.exec(htmlOf()) ?? []
+
+    expect(column).toContain('<title>10:01: 2 errors, 1 warning, 90 others</title>')
+    expect(column).toContain('class="warn" x="0.14" y="26.7" width=".72" height="13.3"')
+    expect(column).toContain('class="error"')
+  })
+
+  it('folds the sources that pass, unless one of them was chosen', () => {
+    const sources = [
+      { name: 'api', isLasting: true, came: 3 },
+      { name: 'test-1', isLasting: false, came: 3 },
+    ]
+
+    expect(htmlOf({}, '', sources)).toMatch(/<details\s*>\s*<summary>1 passing/)
+    expect(htmlOf({ from: ['test-1'] }, 'from=test-1', sources)).toMatch(/<details open\s*>/)
+    expect(htmlOf()).not.toContain('<details')
+  })
+
+  it('says what is not shown, and keeps what was chosen when somebody looks for words', () => {
+    const many = Array.from({ length: 51 }, (_, nth) => ({
+      name: `s${nth}`,
+      isLasting: false,
+      came: 1,
+    }))
+    const html = htmlOf({ withAll: true }, 'all=yes&from=api', many, [fault], 3)
+
+    expect(html).toContain('1 quieter source not listed')
+    expect(html).toContain('2 more faults')
+    expect(html).toContain('<input type="hidden" name="from" value="api" />')
+    expect(html).toContain('source: api<i>×</i>')
+    expect(html).toContain('Leave out </span>Resolved and ignored')
+  })
+
+  it('says so when nothing went wrong, and has no empty list of sources', () => {
+    const html = htmlOf({}, '', [], [])
+
+    expect(html).toContain('Nothing went wrong in harbour in the last 24 hours.')
+    expect(html).not.toContain('<h2>Sources')
+  })
+})

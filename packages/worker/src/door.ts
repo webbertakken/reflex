@@ -456,6 +456,7 @@ export const Door = {
       ...(keepsLines
         ? ([
             ['logs', onlyRead(logs)],
+            ['errors', onlyRead(pages.errors)],
             ['sources', sources],
           ] as const)
         : ([

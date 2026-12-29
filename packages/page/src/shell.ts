@@ -6,6 +6,7 @@ import {
   styleOfAccount,
   styleOfField,
   styleOfHappened,
+  styleOfLines,
   styleOfProblem,
   styleOfThings,
   styleWith,
@@ -46,7 +47,11 @@ const STYLES = {
   account: styleOfAccount,
   happened: styleOfHappened,
   field: styleOfField,
+  lines: styleOfLines,
 }
+
+/** The pages without a thing to decide, which need no style for any. */
+const HAS_NO_THINGS: ReadonlySet<string | undefined> = new Set(['happened', 'field', 'lines'])
 
 type Page = {
   readonly title: string
@@ -113,7 +118,7 @@ export const shell = (
       <head>
         ${headOf(title, files)}${
           // What happens has no thing on it, and is the page with the least room.
-          look !== 'happened' && look !== 'field' && html`<style>${{ html: styleOfThings }}</style>`
+          !HAS_NO_THINGS.has(look) && html`<style>${{ html: styleOfThings }}</style>`
         }${look && html`<style>${{ html: STYLES[look] }}</style>`}
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
         <script type="module" src="${look === 'account' ? files.account : files.script}"></script>

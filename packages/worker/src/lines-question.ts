@@ -1,33 +1,12 @@
-import type { Chosen, FaultOrder, FieldAsked } from '@reflex/ledger'
+import type { LinesAsked } from '@reflex/handover'
+import type { FieldAsked } from '@reflex/ledger'
 import { Level } from '@reflex/lines'
 import { fields, Reader, shortText, wholeNumber, type Reading } from '@reflex/reading'
 import * as v from 'valibot'
 import { moment } from './moment.ts'
 
-const MINUTE = 60_000
-const HOUR = 60 * MINUTE
-const DAY = 24 * HOUR
-
-/** How long the time is that somebody asks for by a word, and in how many columns it is shown. */
-export const WITHIN = {
-  '15m': { long: 15 * MINUTE, columns: 15 },
-  '1h': { long: HOUR, columns: 60 },
-  '24h': { long: DAY, columns: 96 },
-  '7d': { long: 7 * DAY, columns: 84 },
-  '30d': { long: 30 * DAY, columns: 90 },
-} as const
-
-export type Within = keyof typeof WITHIN
-
 /** All that can be asked of lines and of faults, as it stands in an address. */
-export type LinesQuestion = Chosen & {
-  readonly within: Within | null
-  readonly since: number | null
-  readonly until: number | null
-  readonly words: string | null
-  readonly fields: readonly FieldAsked[]
-  readonly order: FaultOrder
-  readonly withAll: boolean
+export type LinesQuestion = LinesAsked & {
   readonly olderThan: number | null
   readonly newerThan: number | null
   readonly most: number

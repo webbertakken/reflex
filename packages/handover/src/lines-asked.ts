@@ -1,0 +1,59 @@
+import type { Chosen, FaultOrder, FieldAsked, Stretches } from '@reflex/ledger'
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+/** From how long a time on the counts of whole hours are exact enough. */
+const LONG = 48 * HOUR
+
+/** How many columns there are about in a time that somebody made up. */
+const COLUMNS = 90
+
+/** How long the time is that somebody asks for by a word, and in how many columns it is shown. */
+export const WITHIN = {
+  '15m': { long: 15 * MINUTE, columns: 15, says: '15 minutes' },
+  '1h': { long: HOUR, columns: 60, says: 'hour' },
+  '24h': { long: DAY, columns: 96, says: '24 hours' },
+  '7d': { long: 7 * DAY, columns: 84, says: '7 days' },
+  '30d': { long: 30 * DAY, columns: 90, says: '30 days' },
+} as const
+
+export type Within = keyof typeof WITHIN
+
+/** What a reader looks for among lines and faults, as it stands in the address of a page. */
+export type LinesAsked = Chosen & {
+  readonly within: Within | null
+  readonly since: number | null
+  readonly until: number | null
+  readonly words: string | null
+  readonly fields: readonly FieldAsked[]
+  readonly order: FaultOrder
+  readonly withAll: boolean
+}
+
+/** The time that a page is about, cut into the columns of its strip. */
+export type LinesTime = Stretches & { readonly within: Within | null }
+
+export const LinesTime = {
+  /** Without a word or a moment it is the last 24 hours. The running minute or hour belongs to it. */
+  of: (
+    { within, since, until }: Pick<LinesAsked, 'within' | 'since' | 'until'>,
+    now: number,
+  ): LinesTime => {
+    if (since === null && until === null) {
+      const word = within ?? '24h'
+      const { long, columns } = WITHIN[word]
+      const grain = long > LONG ? HOUR : MINUTE
+      const end = now - (now % grain) + grain
+      return { within: word, since: end - long, stretch: long / columns, many: columns }
+    }
+
+    const to = until ?? now
+    const from = Math.min(since ?? to - DAY, to - MINUTE)
+    const grain = to - from > LONG ? HOUR : MINUTE
+    const start = from - (from % grain)
+    const stretch = Math.max(grain, Math.ceil((to - start) / COLUMNS / grain) * grain)
+    return { within: null, since: start, stretch, many: Math.ceil((to - start) / stretch) }
+  },
+} as const
