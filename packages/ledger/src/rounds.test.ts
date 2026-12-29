@@ -180,6 +180,17 @@ describe('what the makers measure', () => {
     expect(ledger.states(round(0, [unbudgeted(80, true)]))).toEqual([['worse', 'kept']])
   })
 
+  it('has an address however long its name is', () => {
+    const { takeRounds, rounds } = open()
+    const long = city(40, { name: 'a'.repeat(80) })
+
+    takeRounds([round(1, [CITY, long, { ...long, name: `${long.name}!` }])], now)
+
+    const paths = rounds.all().map(({ path }) => path)
+    const path = `moving-a-stop-${long.name}`
+    expect(paths).toEqual(['moving-a-stop-city-map-whole', path, `${path}-2`])
+  })
+
   it('has an address that no other one has', () => {
     const ledger = open()
     ledger.takeRounds(
