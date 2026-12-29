@@ -71,7 +71,9 @@ export class Project extends DurableObject<Env> {
   }
 
   takeRounds(rounds: readonly Round[], most: number) {
-    return this.#ledger.kept()?.takeRounds(rounds, Date.now(), most) ?? null
+    const outcome = this.#ledger.kept()?.takeRounds(rounds, Date.now(), most) ?? null
+    if (outcome !== null && 'toTell' in outcome && outcome.toTell) this.ctx.waitUntil(this.#tell())
+    return outcome
   }
 
   async take(text: string, most: number, hasKey: boolean) {

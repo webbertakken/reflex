@@ -1,11 +1,22 @@
 export type {
   InRoundKept,
   MeasurementKept,
+  OverKept,
+  RoundOf,
+  SpellKept,
   StandingKept,
-  Taken as MeasurementTaken,
-} from './rounds.ts'
+} from './measurements.ts'
+export type { Taken as MeasurementTaken } from './rounds.ts'
+export type { MeasuredProblem } from './measured-problems.ts'
 export type { Named } from './names-of-events.ts'
-export { Ledger, type Counted, type HappenedThere, type Kept, type Uses } from './ledger.ts'
+export {
+  Ledger,
+  type Counted,
+  type HappenedThere,
+  type Kept,
+  type RoundsTaken,
+  type Uses,
+} from './ledger.ts'
 export type { EventByDay } from './daily-events.ts'
 export { EventsFound, type EventFound } from './events-found.ts'
 export type { ProblemBegun } from './problems.ts'

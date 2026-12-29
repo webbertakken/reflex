@@ -1,4 +1,10 @@
-import { Wording, type ProblemPage, type Thing, type Trend } from '@reflex/handover'
+import {
+  Wording,
+  type MeasuredThere,
+  type ProblemPage,
+  type Thing,
+  type Trend,
+} from '@reflex/handover'
 import { dots } from './dots.ts'
 import { faceOf, hasFace } from './faces.ts'
 import { html, type Html } from './html.ts'
@@ -69,6 +75,19 @@ type Told = {
 const moreOf = (more: Wording | null): Html | null =>
   more && html`<p class="more">${Wording.text(more)}</p>`
 
+const measuredOf = ({ thing }: ProblemPage, { rows, range }: MeasuredThere): Told => ({
+  id: 'measured',
+  icon: 'measured',
+  short: 'Rounds',
+  name: 'What was measured',
+  within: html`<p>${Sentence.of(thing.counted, `/${thing.project}/${thing.number}`)}</p>
+    ${table(
+      ['Measurement', 'Middle', 'Rounds over'],
+      rows.map(({ name, was, over }) => ({ name: html`${name}`, cells: [was, over] })),
+    )}
+    ${range !== null && html`<p class="words">${toTheLetter(`git log --oneline ${range}`)}</p>`}`,
+})
+
 const ranOf = ({ place, where, platforms }: ProblemPage): Told => {
   const isKnown = platforms.some(({ platform }) => hasFace(platform))
   const rows = platforms.map(({ platform, version, errors, share }) => ({
@@ -127,10 +146,9 @@ const pagesOf = ({ pages, morePages }: ProblemPage): Told => ({
 
 /** All that is known besides, of which a part with nothing in it is not there. */
 const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[] => {
-  const { thing, spots, pages, written, whys, done } = page
+  const { thing, spots, pages, written, whys, done, measured } = page
   return [
-    ranOf(page),
-    versionsOf(page),
+    ...(measured === null ? [ranOf(page), versionsOf(page)] : [measuredOf(page, measured)]),
     ...(thing.words === undefined
       ? []
       : [
@@ -180,7 +198,7 @@ export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html 
   return html`<article class="problem" data-state="${page.state}">
     ${stateOf(page)}
     <div class="told">
-      ${howBadOf(page)}
+      ${page.measured === null && howBadOf(page)}
       <nav class="ways" aria-label="More about it">
         ${parts.map(({ id, icon, short }) => html`<a href="#${id}">${iconOf(icon)}${short}</a>`)}
       </nav>

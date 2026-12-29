@@ -68,6 +68,7 @@ export const problem = (number: number, about: Partial<ProblemInNews> = {}): Pro
   place: 'machine',
   step: 'unpack',
   file: null,
+  measured: null,
   sentence: {
     words: 'no space left on device while unpacking [archive]',
     owner: 'project',

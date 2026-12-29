@@ -1,35 +1,16 @@
+import { Measured, Standing, type MeasurementTold, type Round, type State } from '@reflex/measuring'
+import { MeasuredProblems } from './measured-problems.ts'
 import {
-  Standing,
-  type Budget,
-  type InRound,
-  Measured,
-  type MeasurementTold,
-  type Round,
-  type State,
-} from '@reflex/measuring'
+  Measurements,
+  SIDES,
+  textOrNull,
+  type InRoundKept,
+  type RoundOf,
+  type StandingKept,
+} from './measurements.ts'
 import type { Refused } from './repairs.ts'
-import { Column, onlyRow, type Row, type Sql } from './sql.ts'
-
-/** Where a measurement stands, and the rounds between which it went over its budget. */
-export type StandingKept = Standing & {
-  /** The first round of its last time over the budget, and the one before that where there is one. */
-  readonly spellFrom: number | null
-  readonly spellAfter: number | null
-}
-
-export type MeasurementKept = Omit<MeasurementTold, 'measured' | 'budget'> & {
-  readonly number: number
-  /** Its address within the page of all of them. */
-  readonly path: string
-  readonly last: number
-  readonly standing: StandingKept
-}
-
-/** What a measurement was in one round. */
-export type InRoundKept = InRound & {
-  readonly round: number
-  readonly isPushed: boolean
-}
+import { Column, onlyRow, type Sql } from './sql.ts'
+import { Tasks } from './tasks.ts'
 
 /** A measurement of a round that was taken, and where it stands with that. */
 export type Taken = {
@@ -46,47 +27,50 @@ const HOUR = 3_600_000
 /** So many rounds at the end tell where a measurement stands. */
 const LOOKED_AT = 400
 
-const SIDES = { under: -1, is: 0, over: 1 } as const
+const roundOf = ({ round, commit, committed, nth, at }: InRoundKept): RoundOf => ({
+  round,
+  commit,
+  committed,
+  nth,
+  at,
+})
 
 const sideOf = (measured: Measured): keyof typeof SIDES => {
   if ('is' in measured) return 'is'
   return 'under' in measured ? 'under' : 'over'
 }
 
-const measuredIn = (row: Row): Measured => {
-  const [value, side] = [Column.number(row, 'value'), Column.number(row, 'side')]
-  if (side === SIDES.is) return { is: value }
-  return side === SIDES.under ? { under: value } : { over: value }
+const standingOf = (
+  rounds: readonly InRoundKept[],
+  isMoreGood: boolean | null,
+  since: number | null,
+): StandingKept => {
+  const at = (nth: number | null): RoundOf | null => {
+    const round = rounds[nth ?? -1]
+    return round === undefined ? null : roundOf(round)
+  }
+  const having = rounds.filter(({ committed }) => since !== null && committed >= since).length
+  const repairedFrom = since === null ? null : rounds.length - having
+  const standing = Standing.of(rounds, { isMoreGood, repairedFrom })
+  const spell = standing.spells.at(-1)
+  const [began, told] = [at(spell?.from ?? null), at(spell?.told ?? null)]
+  return {
+    ...standing,
+    repairedIn: at(repairedFrom),
+    spell:
+      spell && began && told
+        ? {
+            began,
+            told,
+            before: at(spell.from - 1),
+            ended: at(spell.mended),
+            over: spell.over,
+            of: spell.of,
+            within: spell.within,
+          }
+        : null,
+  }
 }
-
-const budgetIn = (row: Row): Budget | null => {
-  const [atMost, atLeast] = [Column.orNull(row, 'at_most'), Column.orNull(row, 'at_least')]
-  if (atMost !== null) return { atMost }
-  return atLeast === null ? null : { atLeast }
-}
-
-const textOrNull = (row: Row, column: string): string | null =>
-  row[column] === null ? null : Column.text(row, column)
-
-const isStanding = (value: object): value is StandingKept => 'spells' in value
-
-const isMoreGoodIn = (row: Row): boolean | null => {
-  const more = Column.orNull(row, 'more')
-  return more === null ? null : more === 1
-}
-
-const measurementIn = (row: Row): MeasurementKept => ({
-  number: Column.number(row, 'number'),
-  group: Column.text(row, 'family'),
-  name: Column.text(row, 'name'),
-  path: Column.text(row, 'path'),
-  unit: textOrNull(row, 'unit'),
-  means: textOrNull(row, 'means'),
-  how: textOrNull(row, 'how'),
-  isMoreGood: isMoreGoodIn(row),
-  last: Column.number(row, 'last'),
-  standing: Column.json(row, 'standing', isStanding),
-})
 
 /** Letters and numbers of any language, with a line between them. */
 const pathOf = ({ group, name }: MeasurementTold): string =>
@@ -101,8 +85,11 @@ const said = ({ group, name }: Pick<MeasurementTold, 'group' | 'name'>): string 
 /** What the makers measured, commit after commit: docs/specs/015-measurements/measurements.md. */
 export const Rounds = {
   in: (sql: Sql) => {
-    const all = (): readonly MeasurementKept[] =>
-      sql.run(`SELECT * FROM measurements ORDER BY number`).map(measurementIn)
+    const [measurements, problems, tasks] = [
+      Measurements.in(sql),
+      MeasuredProblems.in(sql),
+      Tasks.in(sql),
+    ]
 
     const unitOf = ({ group, name }: MeasurementTold): string | null => {
       const [row] = sql.run(
@@ -113,43 +100,30 @@ export const Rounds = {
       return row === undefined ? null : textOrNull(row, 'unit')
     }
 
-    /** Its rounds at the end, the first one first. */
-    const roundsOf = (measurement: number, most: number, among = 'pushed = 1'): InRoundKept[] =>
-      sql
-        .run(
-          `SELECT measured.*, pushed, speed FROM measured JOIN rounds ON rounds.id = round
-          WHERE measurement = ? AND ${among}
-          ORDER BY measured.committed DESC, measured.at DESC LIMIT ?`,
-          measurement,
-          most,
-        )
-        .map((row) => ({
-          round: Column.number(row, 'round'),
-          at: Column.number(row, 'at'),
-          measured: measuredIn(row),
-          budget: budgetIn(row),
-          speed: Column.orNull(row, 'speed'),
-          isPushed: Column.number(row, 'pushed') === 1,
-        }))
-        .toReversed()
+    /**
+     * From when on the commits have the repair of a group, or null without one. Until a round has the
+     * commit that an agent named, only those are known to have it that were made after that.
+     */
+    const repairedSince = (group: string): number | null => {
+      const number = problems.numberOf(group)
+      const task = number === null ? undefined : tasks.current(number)?.task
+      if (task?.state !== 'repaired') return null
 
-    const standingOf = (measurement: number, isMoreGood: boolean | null): StandingKept => {
-      const rounds = roundsOf(measurement, LOOKED_AT)
-      const standing = Standing.of(rounds, { isMoreGood })
-      const from = standing.spells.at(-1)?.from
-      const roundAt = (nth: number | undefined): number | null => rounds[nth ?? -1]?.round ?? null
-      return {
-        ...standing,
-        spellFrom: roundAt(from),
-        spellAfter: from === undefined ? null : roundAt(from - 1),
-      }
+      const [row] = sql.run(
+        `SELECT committed FROM rounds WHERE name GLOB ? || '*' ORDER BY committed LIMIT 1`,
+        task.version,
+      )
+      return row === undefined ? task.at + 1 : Column.number(row, 'committed')
     }
 
     /** Works out anew what its rounds tell. */
-    const judge = (number: number, isMoreGood: boolean | null): void => {
+    const judge = (
+      { number, isMoreGood }: { readonly number: number; readonly isMoreGood: boolean | null },
+      since: number | null,
+    ): void => {
       sql.run(
         `UPDATE measurements SET standing = ? WHERE number = ?`,
-        JSON.stringify(standingOf(number, isMoreGood)),
+        JSON.stringify(standingOf(measurements.rounds(number, LOOKED_AT), isMoreGood, since)),
         number,
       )
     }
@@ -167,11 +141,7 @@ export const Rounds = {
       return nth === 1 ? path : `${path}-${nth}`
     }
 
-    const NONE = JSON.stringify({
-      ...Standing.of([], { isMoreGood: null }),
-      spellFrom: null,
-      spellAfter: null,
-    })
+    const NONE = JSON.stringify(standingOf([], null, null))
 
     /** The number of a measurement, which is there from now on. What was left out stays as it was. */
     const know = (told: MeasurementTold, at: number): number => {
@@ -202,7 +172,7 @@ export const Rounds = {
 
     /** Keeps a round in the place of the same one, and gives the numbers of its measurements. */
     const keep = (round: Round): readonly number[] => {
-      const { commit, committed, at, isPushed, nth, speed, by, link, measurements } = round
+      const { commit, committed, at, isPushed, nth, speed, by, link } = round
       const id = Column.number(
         onlyRow(
           sql.run(
@@ -228,7 +198,7 @@ export const Rounds = {
         .run(`DELETE FROM measured WHERE round = ? RETURNING measurement`, id)
         .map((row) => Column.number(row, 'measurement'))
 
-      const now = measurements.map((told) => {
+      const now = round.measurements.map((told) => {
         const { measured, budget } = told
         const number = know(told, at)
         sql.run(
@@ -254,7 +224,7 @@ export const Rounds = {
       if (early) return `the round of ${new Date(early.at).toISOString()} is still to come`
 
       const units = new Map<string, string>()
-      for (const told of rounds.flatMap(({ measurements }) => measurements)) {
+      for (const told of rounds.flatMap((one) => one.measurements)) {
         if (told.unit === null) continue
         const unit = units.get(said(told)) ?? unitOf(told) ?? told.unit
         units.set(said(told), unit)
@@ -273,17 +243,21 @@ export const Rounds = {
         if (wrong !== null) return { refused: wrong }
 
         const before = new Map(
-          all().map(({ number, standing }) => [number, Standing.state(standing, now)]),
+          measurements.all().map(({ number, standing }) => [number, Standing.state(standing, now)]),
         )
         const touched = new Set(rounds.flatMap(keep))
         // A round that is told again may have less than before.
         sql.run(
           `DELETE FROM measurements WHERE number NOT IN (SELECT DISTINCT measurement FROM measured)`,
         )
-        const taken = all().filter(({ number }) => touched.has(number))
-        for (const { number, isMoreGood } of taken) judge(number, isMoreGood)
+        const taken = measurements.all().filter(({ number }) => touched.has(number))
+        const since = new Map(
+          taken.map(({ group }) => group).map((group) => [group, repairedSince(group)]),
+        )
+        for (const one of taken) judge(one, since.get(one.group) ?? null)
         return {
-          taken: all()
+          taken: measurements
+            .all()
             .filter(({ number }) => touched.has(number))
             .map(({ number, group, name, path, standing }) => ({
               group,
@@ -295,12 +269,17 @@ export const Rounds = {
         }
       },
 
-      /** Every measurement, in the order in which they first came. */
-      all,
+      /** Judges those of a group anew, once an agent named the commit that holds their repair. */
+      judge: (group: string): void => {
+        const since = repairedSince(group)
+        for (const one of measurements.ofGroup(group)) judge(one, since)
+      },
+
+      all: measurements.all,
 
       /** The last rounds of one, the first one first, also those that count for nothing. */
       of: (measurement: number, most: number): readonly InRoundKept[] =>
-        roundsOf(measurement, most, 'true'),
+        measurements.rounds(measurement, most, 'true'),
     }
   },
 } as const

@@ -389,6 +389,21 @@ describe('the page of a problem', () => {
     [whys.answered],
   )
 
+  it('has the rounds of what was measured in the place of errors, versions and platforms', () => {
+    const measured = { over: [], isOpen: true }
+    const page = whole({ place: 'measured', measured, spots: [], pages: [] })
+    const rows = [{ name: 'City map', was: '73 of 50 ms', over: '20 of 22', how: null }]
+    const html = problemIn({ ...page, measured: { rows, range: '7802615..499aaea' } })
+    const read = readOf(html)
+
+    for (const said of ['What was measured', 'City map', '73 of 50 ms', '20 of 22']) {
+      expect(read).toContain(said)
+    }
+    expect(html).toContain('7802615..499aaea')
+    expect(html).not.toMatch(/id="(?:ran|versions)"|class="many/)
+    expect(problemIn({ ...page, measured: { rows, range: null } })).not.toContain('git log')
+  })
+
   it('has every number and every sentence of its text, but for the hours, which are dots', () => {
     const text = PageText.ofProblem(full)
     const html = problemIn(full)

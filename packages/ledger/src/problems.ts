@@ -1,6 +1,7 @@
 import { Course, type Lately } from '@reflex/counting'
 import type { Place, Vocabulary } from '@reflex/messages'
 import { Problem, type InVersion, type KnownSentence } from '@reflex/problems'
+import { MEASURED, MeasuredProblems, type MeasuredProblem } from './measured-problems.ts'
 import { NOTHING, sentenceIn, type MetError } from './met-errors.ts'
 import { Spots, type SpotOfErrors } from './spots.ts'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
@@ -17,10 +18,13 @@ export type PageOfErrors = { readonly page: string; readonly errors: number }
 /** All that is known of a problem. */
 export type ProblemKept = {
   readonly number: number
-  readonly place: Place
+  readonly place: Place | typeof MEASURED
+  /** What a run was doing, or the group of what the makers measured. */
   readonly step: string
   /** The file of the makers that tells an unknown error of a browser apart, or null. */
   readonly file: string | null
+  /** What was measured, where no error told it; else null. */
+  readonly measured: MeasuredProblem | null
   /** Null for an unknown error. */
   readonly sentence: KnownSentence | null
   /** When its first error came. */
@@ -41,16 +45,23 @@ export type ProblemKept = {
 /** What a problem says of itself, and when it began. */
 export type ProblemBegun = Pick<ProblemKept, 'number' | 'step' | 'file' | 'sentence' | 'first'>
 
-type Since = Pick<ProblemKept, 'number' | 'place' | 'first'>
+type Since = Pick<ProblemKept, 'number' | 'first'> & { readonly place: Place }
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
-const PLACES = ['machine', 'browser', 'server'] as const satisfies readonly Place[]
+const PLACES = ['machine', 'browser', 'server', MEASURED] as const
 
 export const Problems = {
   in: (sql: Sql, vocabulary: Pick<Vocabulary, 'sentences'>) => {
-    const sentenceOf = sentenceIn(vocabulary)
+    const sentenceOfWords = sentenceIn(vocabulary)
+    const measuredProblems = MeasuredProblems.in(sql)
+
+    /** What a problem says: the words of its errors, or how far a group is over its budget. */
+    const sentenceOf = (row: Row): KnownSentence | null =>
+      row['place'] === MEASURED
+        ? measuredProblems.sentence(Column.text(row, 'step'))
+        : sentenceOfWords(Column.text(row, 'words'))
 
     const versionsSince = ({ number, place, first }: Since): InVersion[] =>
       sql
@@ -101,10 +112,10 @@ export const Problems = {
     const toRepair = (): readonly Row[] =>
       sql
         .run(
-          `SELECT number, step, file, words, first FROM problems
+          `SELECT number, place, step, file, words, first FROM problems
           WHERE only_counted IS NULL ORDER BY first, number`,
         )
-        .filter((row) => Problem.isMadeBy(sentenceOf(Column.text(row, 'words'))))
+        .filter((row) => Problem.isMadeBy(sentenceOf(row)))
 
     const find = (number: number): ProblemKept | null => {
       const [row] = sql.run(`SELECT * FROM problems WHERE number = ?`, number)
@@ -112,13 +123,16 @@ export const Problems = {
 
       const place = Column.oneOf(row, 'place', PLACES)
       const first = Column.number(row, 'first')
-      const versions = versionsSince({ number, place, first })
+      const step = Column.text(row, 'step')
+      const measured = place === MEASURED ? measuredProblems.of(step) : null
+      const versions = place === MEASURED ? [] : versionsSince({ number, place, first })
       return {
         number,
         place,
-        step: Column.text(row, 'step'),
+        step,
         file: Column.text(row, 'file') || null,
-        sentence: sentenceOf(Column.text(row, 'words')),
+        measured,
+        sentence: sentenceOf(row),
         first,
         onlyCounted: Column.orNull(row, 'only_counted') !== null,
         errors: versions.reduce((sum, { errors }) => sum + errors, 0),
@@ -197,9 +211,7 @@ export const Problems = {
 
       /** What the errors since a moment said that no error said before. */
       cameSince: (moment: number): (KnownSentence | null)[] =>
-        sql
-          .run(`SELECT words FROM problems WHERE first >= ?`, moment)
-          .map((row) => sentenceOf(Column.text(row, 'words'))),
+        sql.run(`SELECT place, step, words FROM problems WHERE first >= ?`, moment).map(sentenceOf),
 
       /** Every problem to repair whose first error came since a moment, the oldest first. */
       begunSince: (moment: number): readonly ProblemBegun[] =>
@@ -209,7 +221,7 @@ export const Problems = {
             number: Column.number(row, 'number'),
             step: Column.text(row, 'step'),
             file: Column.text(row, 'file') || null,
-            sentence: sentenceOf(Column.text(row, 'words')),
+            sentence: sentenceOf(row),
             first: Column.number(row, 'first'),
           })),
 
