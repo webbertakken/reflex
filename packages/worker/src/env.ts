@@ -4,8 +4,11 @@ import type { Project } from './project.ts'
 
 /** What a Reflex is told when it starts, and the objects that it keeps. */
 export type Env = {
-  /** `yes` on somebody's own machine: docs/specs/003-system-architecture/architecture.md. */
+  /** `yes` on somebody's own machine, or `with keys`: docs/specs/003-system-architecture/architecture.md. */
   readonly AT_HOME?: string
+  /** For how many days log lines are kept, and in how many gigabytes. */
+  readonly REFLEX_LINES_DAYS?: string | undefined
+  readonly REFLEX_LINES_GB?: string | undefined
   /** What whoever runs a hosted Reflex shows. It is a secret, and never in a file of the repository. */
   readonly REFLEX_KEY?: string
   /** The app at GitHub by which people sign in, and who may open an account, by their numbers there. */

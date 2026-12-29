@@ -48,6 +48,7 @@ export type ProjectInside = {
     map: MapOfFile,
     most: number,
   ) => Promise<{ readonly kept: true } | Refused | TooMany | null>
+  readonly tellSources: (text: string) => Promise<{ readonly told: true } | Refused | null>
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>

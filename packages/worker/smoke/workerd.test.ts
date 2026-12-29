@@ -120,6 +120,37 @@ describe('a Reflex at home', () => {
   })
 })
 
+describe('a Reflex at home with keys', () => {
+  it('keeps lines for as long as it is told, in the room that it is told', async () => {
+    const [data, folder] = [await Reflex.newFolder(), await Reflex.newFolder()]
+    await Reflex.hostedIn(folder, {
+      AT_HOME: 'with keys',
+      REFLEX_LINES_DAYS: '60',
+      REFLEX_LINES_GB: 'much',
+    })
+    const reflex = await start(data, folder)
+    const { makers: headers } = await reflex.openAccount()
+    const line = { at: Date.now() - 40 * 86_400_000, level: 'error', from: 'api', line: 'no room' }
+
+    await reflex.ask('PUT', '/mona/harbour', { body: vocabulary, headers })
+    const answers = [
+      await reflex.ask('POST', '/mona/harbour', { body: { ...visit, logs: [line] }, headers }),
+      await reflex.ask('PUT', '/mona/harbour/sources', { body: { lasting: ['api'] }, headers }),
+      await reflex.ask('GET', '/mona/harbour/logs'),
+      await reflex.ask('GET', '/mona/harbour/logs', { headers }),
+    ]
+    await reflex.stop()
+
+    expect(answers).toEqual([
+      [204, ''],
+      [204, ''],
+      [401, 'This takes the key of its makers.'],
+      [200, expect.stringContaining('error api: no room')],
+    ])
+    expect(reflex.said()).toContain('REFLEX_LINES_GB')
+  })
+})
+
 describe('a hosted Reflex', () => {
   it('opens to the key of an account alone, and has no logs', async () => {
     const [data, folder] = [await Reflex.newFolder(), await Reflex.newFolder()]

@@ -7,6 +7,7 @@ import { Address } from './address.ts'
 import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
 import type { Env } from './env.ts'
+import { LinesSetting } from './lines-setting.ts'
 import { Listener } from './listener.ts'
 import type { AboutTask } from './project-inside.ts'
 import { sqlOf } from './sql-of.ts'
@@ -29,7 +30,11 @@ const MOST_ON_ITS_PAGE = 12
  * called stands in the list of the accounts, and never here.
  */
 export class Project extends DurableObject<Env> {
-  readonly #ledger = Ledger.open(sqlOf(this.ctx.storage), { atHome: this.env.AT_HOME === 'yes' })
+  readonly #lines = LinesSetting.read(this.env)
+  readonly #ledger = Ledger.open(sqlOf(this.ctx.storage), {
+    atHome: this.env.AT_HOME === 'yes' || this.env.AT_HOME === 'with keys',
+    linesFor: this.#lines.keptFor,
+  })
 
   /** Whether it is telling somebody of a new task already. */
   #isTelling = false
@@ -88,6 +93,10 @@ export class Project extends DurableObject<Env> {
   /** What it uses of what it may. */
   uses() {
     return this.#ledger.kept()?.uses(Date.now()) ?? null
+  }
+
+  tellSources(text: string) {
+    return this.#ledger.kept()?.tellSources(text, Date.now()) ?? null
   }
 
   logs(asked: LogQuestion) {
@@ -216,10 +225,22 @@ export class Project extends DurableObject<Env> {
     if ((await this.ctx.storage.getAlarm()) === null) await this.#forget()
   }
 
+  /** Gives up the oldest days of lines until the rest has room. */
+  #makeRoom() {
+    while (this.ctx.storage.sql.databaseSize > this.#lines.mostBytes) {
+      const day = this.#ledger.kept()?.logs.giveUpOldest() ?? null
+      if (day === null) return
+
+      const why = new Date(day).toISOString().slice(0, 10)
+      note({ level: 'warn', what: 'a day of log lines went for want of room', why })
+    }
+  }
+
   /** At least once a day, for a log line can be old already when it comes. */
   async #forget() {
     const now = Date.now()
     const next = this.#ledger.kept()?.sweep(now) ?? null
+    this.#makeRoom()
     if (next !== null) await this.#wakeBy(Math.min(next, now + DAY))
   }
 }
