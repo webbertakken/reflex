@@ -27,6 +27,7 @@ It needs git and [mise](https://mise.jdx.dev), or the versions of Node and Yarn 
    ```bash
    git clone https://github.com/webbertakken/reflex.git
    cd reflex
+   mise trust
    mise install
    mise exec -- yarn install
    mise exec -- yarn workspace @reflex/worker start
