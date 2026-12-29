@@ -123,6 +123,7 @@ describe('a change', () => {
 
     expect(changedOf([far, near])).toEqual([far])
     expect(changedOf([compared({ now: 400, steps: [2] })])).toEqual([])
+    expect(changedOf([compared({ now: 400, steps: [] })])).toHaveLength(1)
   })
 
   it('is larger than chance where little happened, and none below ten', () => {
