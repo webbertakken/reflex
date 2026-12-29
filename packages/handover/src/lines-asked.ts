@@ -8,8 +8,14 @@ const DAY = 24 * HOUR
 /** From how long a time on the counts of whole hours are exact enough. */
 const LONG = 48 * HOUR
 
-/** How many columns there are about in a time that somebody made up. */
-const COLUMNS = 90
+/** How many columns there are at most in a time that somebody made up. */
+const COLUMNS = 96
+
+/** How long a column of it is, so that the columns fall on the marks of a clock. */
+const ROUND = [
+  ...[1, 2, 3, 5, 10, 15, 20, 30].map((minutes) => minutes * MINUTE),
+  ...[1, 2, 3, 4, 6, 8, 12, 24].map((hours) => hours * HOUR),
+]
 
 /** How long the time is that somebody asks for by a word, and in how many columns it is shown. */
 export const WITHIN = {
@@ -69,7 +75,8 @@ export const LinesTime = {
     const from = Math.min(since ?? to - DAY, to - MINUTE)
     const grain = to - from > LONG ? HOUR : MINUTE
     const start = from - (from % grain)
-    const stretch = Math.max(grain, Math.ceil((to - start) / COLUMNS / grain) * grain)
+    const least = Math.max(grain, (to - start) / COLUMNS)
+    const stretch = ROUND.find((one) => one >= least) ?? Math.ceil(least / DAY) * DAY
     return { within: null, since: start, stretch, many: Math.ceil((to - start) / stretch) }
   },
 } as const

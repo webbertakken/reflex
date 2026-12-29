@@ -145,7 +145,10 @@ describe('the page of errors', () => {
     expect(page.times[4]).toEqual({ name: '30d', isOn: false, to: '?words=tide&within=30d' })
     const [since, until] = [now - 3 * HOUR, now - HOUR]
     expect(pageOf({ since, until }).time).toBe('07:00 to 09:00')
-    expect(pageOf({ since: now - 72 * HOUR }).time).toBe('23 December to 10:00')
+    expect(pageOf({ since: now - 72 * HOUR }).time).toBe('23 December, 10:00 to 26 December, 10:00')
+    expect(pageOf({ since: since - 72 * HOUR, until: until - 72 * HOUR }).time).toBe(
+      '23 December, 07:00 to 09:00',
+    )
   })
 
   it('has a column for each stretch of its time, which leads there', () => {
@@ -228,6 +231,16 @@ describe('the page of errors', () => {
       '/mona/harbour/errors?words=tide&not-from=web&field=ship%3AAda%3A+2&not-field=part%3Amail',
     )
     expect(page.rest.map(([name]) => name)).toEqual(['from', 'not-from', 'field', 'not-field'])
+  })
+
+  it('names a time that somebody chose, which a press takes away', () => {
+    const [since, until] = [now - 3 * HOUR, now - HOUR]
+    const query = 'since=2026-12-26T07:00:00Z&until=2026-12-26T09:00:00Z&from=api'
+
+    expect(pageOf({ since, until }, query).chips[0]).toEqual({
+      says: '07:00 to 09:00',
+      to: '/mona/harbour/errors?from=api',
+    })
   })
 
   it('can stand in another order, and show those that were set aside', () => {
