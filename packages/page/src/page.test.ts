@@ -500,7 +500,9 @@ describe('the page of a problem', () => {
 
     expect(ways).toEqual(['ran', 'versions', 'words', 'code', 'pages', 'written', 'asked', 'done'])
     for (const id of ways) expect(html).toContain(`<h2 id="${id}">`)
-    expect(html).toContain('<a href="/harbour/errors/12">337 lines, the last 2 minutes ago</a>')
+    expect(html).toContain(
+      '<a class="more-of" href="/harbour/errors/12">337 lines, the last 2 minutes ago</a>',
+    )
   })
 
   it('makes room for a large number, and says nothing of runs that nobody counted', () => {
