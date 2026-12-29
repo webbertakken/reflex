@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest'
+import { Change, type Compared, type SpanOfDays } from './change.ts'
+import { Course } from './course.ts'
+
+/** The last 60 days, of which these are the last; every day before them had this many. */
+const course = (
+  before: number,
+  last: readonly number[],
+  untilHour: Partial<Course['untilHour']> = {},
+): Course => ({
+  days: [...Array.from({ length: 60 - last.length }, () => before), ...last],
+  untilHour: { 0: 0, 1: 0, 7: 0, 30: 0, ...untilHour },
+})
+
+const compared = (more: Partial<Compared>): Compared => ({
+  now: 100,
+  was: 100,
+  isNew: false,
+  steps: Array.from({ length: 8 }, () => 0),
+  ...more,
+})
+
+const changedOf = (all: readonly Compared[]) => Change.among(all, (one) => one).changed
+
+// docs/specs/006-counting/changes.md, "What is compared"
+describe('what is held against what', () => {
+  it('is a span against the one before it, both until this hour', () => {
+    const week = course(1, [2, 2, 2, 2, 2, 2, 9, 3, 3, 3, 3, 3, 3, 9], { 0: 4, 1: 1, 7: 5 })
+
+    expect(Change.of(week, 7)).toMatchObject({ now: 22, was: 17 })
+    expect(Change.of(week, 1)).toMatchObject({ now: 4, was: 1 })
+    expect(Change.of(course(1, [], { 0: 1, 30: 0 }), 30)).toMatchObject({ now: 30, was: 29 })
+  })
+
+  it.each<[SpanOfDays, number]>([
+    [1, 8],
+    [7, 6],
+    [30, 0],
+  ])('has the steps between the whole spans before that: %i days', (span, many) => {
+    const { steps } = Change.of(course(5, []), span)
+
+    expect(steps).toEqual(Array.from({ length: many }, () => 0))
+  })
+
+  it('has no step from before it began', () => {
+    const { steps, isNew } = Change.of(course(0, [4, 4, 1, 4, 4]), 1)
+
+    expect(isNew).toBe(false)
+    expect(steps.map((step) => step.toFixed(2))).toEqual(['1.10', '1.10', '0.00'])
+  })
+
+  it.each<[string, SpanOfDays, Course, boolean]>([
+    ['began in the last week', 7, course(0, [3, 3]), true],
+    [
+      'began in the week before',
+      7,
+      course(
+        0,
+        Array.from({ length: 14 }, () => 3),
+      ),
+      true,
+    ],
+    [
+      'began before those',
+      7,
+      course(
+        0,
+        Array.from({ length: 15 }, () => 3),
+      ),
+      false,
+    ],
+    [
+      'came again after a while',
+      7,
+      course(0, [1, ...Array.from({ length: 20 }, () => 0), 9]),
+      false,
+    ],
+    ['was not there in the 30 days before', 30, course(0, [3, 3]), true],
+    ['was there in the 30 days before', 30, course(1, []), false],
+  ])('is new or not when it %s', (_, span, its, isNew) => {
+    expect(Change.of(its, span).isNew).toBe(isNew)
+  })
+})
+
+describe('some courses together', () => {
+  it('are one course', () => {
+    const both = Course.sum([course(1, [2], { 0: 1, 7: 3 }), course(4, [5], { 0: 2, 30: 6 })])
+
+    expect(both).toEqual(course(5, [7], { 0: 3, 7: 3, 30: 6 }))
+    expect(Course.sum([])).toEqual(course(0, []))
+  })
+})
+
+// docs/specs/006-counting/changes.md, "When it is a change"
+describe('a change', () => {
+  it('goes beyond the usual swing, more or less often', () => {
+    const [more, less, same] = [
+      compared({ now: 200 }),
+      compared({ now: 30 }),
+      compared({ now: 108 }),
+    ]
+
+    expect(changedOf([same, more, less])).toEqual([less, more])
+  })
+
+  it('is none for what swings so far all the time', () => {
+    const wild = [0.9, 0.1, 0.8, 0.7, 0.9, 0.6, 0.8, 1]
+
+    expect(changedOf([compared({ now: 200, steps: wild })])).toEqual([])
+  })
+
+  it('stands out although an earlier step was as large, such as a fault that was mended', () => {
+    const mended = compared({ now: 10, was: 200, steps: [3, 0.1, 0, 0.1, 0, 0.1, 0.1, 0] })
+
+    expect(changedOf([mended])).toEqual([mended])
+  })
+
+  it('has to be larger while its usual swing is not known', () => {
+    const [far, near] = [
+      compared({ now: 400, steps: [0, 0] }),
+      compared({ now: 200, steps: [0, 0] }),
+    ]
+
+    expect(changedOf([far, near])).toEqual([far])
+    expect(changedOf([compared({ now: 400, steps: [2] })])).toEqual([])
+  })
+
+  it('is larger than chance where little happened, and none below ten', () => {
+    expect(changedOf([compared({ now: 8, was: 3 })])).toEqual([])
+    expect(changedOf([compared({ now: 9, was: 0 })])).toEqual([])
+    expect(changedOf([compared({ now: 20, was: 1 })])).toHaveLength(1)
+  })
+
+  it('has to go further among many than alone', () => {
+    const one = compared({ now: 135 })
+
+    expect(changedOf([one])).toEqual([one])
+    expect(changedOf([one, ...Array.from({ length: 200 }, () => compared({}))])).toEqual([])
+  })
+
+  it('is not what only began, which stands apart', () => {
+    const fresh = compared({ now: 400, was: 0, isNew: true })
+
+    expect(Change.among([fresh, compared({ now: 3, was: 0, isNew: true })], (one) => one)).toEqual({
+      began: [fresh],
+      changed: [],
+    })
+  })
+})

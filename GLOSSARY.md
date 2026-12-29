@@ -71,6 +71,10 @@ _Avoid_: label, title, display name
 Names that answer one question together, with one number for all of it.
 _Avoid_: stack, dashboard, section
 
+**Change**:
+What happens more or less often than before, beyond its usual swing.
+_Avoid_: anomaly, spike, trend
+
 **Shared number**:
 The number from 1 to 16,384 by which a repository is counted.
 Its own machine works it out, it never changes, and thousands of repositories have the same one.
