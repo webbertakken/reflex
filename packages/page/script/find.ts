@@ -1,4 +1,4 @@
-import { all, first, make } from './dom.ts'
+import { all, first, make, under } from './dom.ts'
 import { askAgain } from './fresh.ts'
 
 /** So long nobody types before it is asked for, for each question goes to every project. */
@@ -44,7 +44,7 @@ export const findHere = (): { readonly open: () => void } => {
   /** Whether what is shown is what the field asks for: an older answer can come after a newer one. */
   const find = async (): Promise<boolean> => {
     const words = field.value
-    const page = await askAgain(`/?${new URLSearchParams({ find: words })}`)
+    const page = await askAgain(`${under}/?${new URLSearchParams({ find: words })}`)
     if (words !== field.value) return false
 
     const now = page && first('.found', page)
