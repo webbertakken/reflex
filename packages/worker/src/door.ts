@@ -470,6 +470,12 @@ export const Door = {
       return new Response(kept, { headers: { ...GUARDS, ...headers } })
     }
 
+    /** What can be read of a project and never written, by where it is. */
+    const ONLY_READ = new Map([
+      ['happened', pages.happened],
+      atHome ? ['logs', logs] : [KEPT, asJson],
+    ])
+
     const ofProject = async (its: OfProject, asked: Asked): Promise<Response> => {
       const { method } = asked.request
       if (method === 'GET') return pages.project(Address.nameOf(its.account, its.project), asked)
@@ -480,10 +486,10 @@ export const Door = {
     /** What lies behind the name of a project: its logs, its source maps, its queue, its problems, and trust. */
     const inProject = async (name: string, within: string, asked: Asked): Promise<Response> => {
       const { request } = asked
-      if (within === 'logs') {
-        return atHome && request.method === 'GET' ? logs(name, asked) : nothingHere()
+      const readOnly = ONLY_READ.get(within)
+      if (readOnly !== undefined) {
+        return request.method === 'GET' ? readOnly(name, asked) : nothingHere()
       }
-      if (within === KEPT && !atHome && request.method === 'GET') return asJson(name, asked)
       if (within === 'names') return names(name, asked)
       const ofMap = MAPS.exec(within)?.groups
       if (ofMap !== undefined) return sourceMap(name, ofMap, asked)

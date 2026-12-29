@@ -98,7 +98,7 @@ It is for who wonders how it goes, without a question yet.
    Whether more of one is good is said by [its makers](../006-counting/names.md), and by nobody else.
    The line under it says which days are held against which, and how many changed without being good or bad.
 2. **The times**: how often everything together happened today, in 7 days and in 30 days, each beside the time before it.
-   The page is about one of these, and that is 7 days at first (default).
+   The page is about one of these, and that is 7 days at first (default). `?days=1` and `?days=30` ask for the others.
 3. **What changed**: what got worse, then what got better, then the rest, and in each the furthest first.
    Each says how much more or less often it came, both counts, on which day that began and what came out then.
 4. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
@@ -115,7 +115,10 @@ It is for who wonders how it goes, without a question yet.
 - When nobody says what is good, the first sentence says only how many events changed.
   "Nothing got worse" would be a guess.
 - Until there are days to hold these against, the page says so, names no change and shows the counts alone.
+  Those have the running hour in them, so that whoever sends a first event finds it there at once.
 - What a test does is not in it.
+- In the text each group is one line, for with all of its names a busy project would fill several pages.
+- Until its look is chosen it is a text for whoever asks (open).
 
 ## In every state
 

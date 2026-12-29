@@ -140,6 +140,11 @@ export class Project extends DurableObject<Env> {
     return kept?.project(now, MOST_ON_ITS_PAGE) ?? null
   }
 
+  /** All that the page of what happens tells. */
+  happenedThere() {
+    return this.#ledger.kept()?.happenedThere(Date.now()) ?? null
+  }
+
   /** All that is known of one of its problems. */
   problem(number: number) {
     const now = Date.now()

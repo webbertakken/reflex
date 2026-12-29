@@ -6,8 +6,8 @@ import {
   type ProjectEvent,
   type SpanOfDays,
 } from '@reflex/counting'
-import type { EventByDay } from '@reflex/ledger'
-import { Called, type EventNames } from '@reflex/messages'
+import type { HappenedThere } from '@reflex/ledger'
+import { Called } from '@reflex/messages'
 import { Version } from '@reflex/problems'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
@@ -28,14 +28,6 @@ const WHO = [
   ['pipeline', 'Pipelines'],
   ['agent', 'Agents'],
 ] as const
-
-/** What happened in a project: every event of the last 60 days, what they are called, and what came out. */
-export type HappenedThere = {
-  readonly daily: readonly EventByDay[]
-  readonly names: EventNames
-  /** Every version of those days, the first one first. */
-  readonly versions: readonly Version[]
-}
 
 /** What more or less of something is, by what its makers say. */
 export type Verdict = 'worse' | 'better' | 'neither'
@@ -105,9 +97,12 @@ const ORDER: readonly Verdict[] = ['worse', 'better', 'neither']
 const LINE = 30
 
 const heldAgainst = (course: Course, span: SpanOfDays, isTooEarly = false): HeldAgainst => {
-  const { now, was } = Change.of(course, span)
-  if (isTooEarly) return { now, was: null, says: Count.inDigits(now) }
+  if (isTooEarly) {
+    const all = course.days.slice(-span).reduce((sum, count) => sum + count, 0)
+    return { now: all, was: null, says: Count.inDigits(all) }
+  }
 
+  const { now, was } = Change.of(course, span)
   const [counts, how] = [`${Count.inDigits(now)}, was ${Count.inDigits(was)}`, HowMuch.of(now, was)]
   return { now, was, says: how === null ? counts : `${counts}, ${how}` }
 }
@@ -263,11 +258,13 @@ export const HappenedPage = {
           : isTooEarly
             ? say`That takes more than ${String(begins)} days, and the first event came on ${firstDay}.`
             : say`${SPAN_SAYS[span]}${more}`,
-      until: say`Days are in UTC. Today is counted until ${hour}, and so is the day that it stands beside.`,
-      times: SPANS.map(([days, name]) => ({
+      until: isTooEarly
+        ? say`Days are in UTC.`
+        : say`Days are in UTC. Today is counted until ${hour}, and so is the day that it stands beside.`,
+      times: (first < 0 ? [] : SPANS).map(([days, name]) => ({
         span: days,
         name,
-        ...heldAgainst(total, days, Change.of(total, days).isNew),
+        ...heldAgainst(total, days, isTooEarly || Change.of(total, days).isNew),
       })),
       changed,
       fresh,
@@ -275,7 +272,7 @@ export const HappenedPage = {
       who: WHO.map(([doer, name]) => ({
         name,
         ...inSpan(daily.map(({ by }) => by[doer])),
-      })),
+      })).filter((one) => one.now > 0 || Number(one.was) > 0),
     }
   },
 } as const

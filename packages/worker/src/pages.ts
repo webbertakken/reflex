@@ -5,6 +5,7 @@ import {
   FactPage,
   FindPage,
   FirstPage,
+  HappenedPage,
   PageText,
   ProblemPage,
   ProjectPage,
@@ -18,7 +19,7 @@ import type { AccountsInside } from './accounts-inside.ts'
 import { Address, type Reached } from './address.ts'
 import { accountsOf, reachedBy, reaching, type Asked } from './asked.ts'
 import { Looked } from './looked.ts'
-import { PageQuestion } from './page-question.ts'
+import { PageQuestion, type Question } from './page-question.ts'
 import type { ProjectInside } from './project-inside.ts'
 import { ReaderZone } from './reader-zone.ts'
 import { noProject, nothingHere, say, wantsHtml, whyOf } from './say.ts'
@@ -36,7 +37,11 @@ export type PageFiles = {
 }
 
 /** What a page says, in each of the two ways to write it down. */
-type Written = { readonly text: () => string; readonly html: (setting: Setting) => string }
+type Written = {
+  readonly text: () => string
+  /** Null of what is a text alone. */
+  readonly html: ((setting: Setting) => string) | null
+}
 
 /**
  * Whether somebody sees the first page by this. The page itself asks for it as well, once a minute, and
@@ -107,7 +112,7 @@ export const Pages = {
     /** A page for whoever asks for one, or its text, once what was asked of it is understood. */
     const inBothWays = async (
       asked: Asked,
-      write: (since: number, clock: Clock, find: string | null) => Promise<Written | null>,
+      write: (question: Question, clock: Clock) => Promise<Written | null>,
       status = 200,
     ): Promise<Response> => {
       if (asked.maker === null) return keyless(asked)
@@ -122,13 +127,9 @@ export const Pages = {
       })
       if ('refused' in question) return say(400, question.refused)
 
-      const written = await write(
-        question.read.since,
-        Clock.at(at, question.read.zone),
-        question.read.find,
-      )
+      const written = await write(question.read, Clock.at(at, question.read.zone))
       if (written === null) return nothingHere()
-      if (question.read.asText || !wantsHtml(request))
+      if (written.html === null || question.read.asText || !wantsHtml(request))
         return say(status, written.text(), { 'content-type': MARKDOWN, vary: 'accept' })
 
       const setting = {
@@ -192,7 +193,7 @@ export const Pages = {
       )
 
     const firstPage = (asked: Asked): Promise<Response> =>
-      inBothWays(asked, async (since, clock, find) => {
+      inBothWays(asked, async ({ since, find }, clock) => {
         const reached = reachedBy(asked)
         if (find !== null) return foundBy(find, reached, clock)
 
@@ -261,6 +262,15 @@ export const Pages = {
         }
       })
 
-    return { first: firstPage, account, project: projectPage, problem, fact, queue }
+    const happened = (name: string, asked: Asked): Promise<Response> =>
+      inBothWays(asked, async ({ days }, clock) => {
+        const found = await reach(name, asked)?.happenedThere()
+        if (!found) return null
+
+        const page = HappenedPage.of(name, found, days, clock.now)
+        return { text: () => PageText.ofHappened(page), html: null }
+      })
+
+    return { first: firstPage, account, project: projectPage, happened, problem, fact, queue }
   },
 } as const
