@@ -36,13 +36,13 @@ const FERRY = `
       const undone = undefined
       try { undone.seat() } catch (error) { reflex.error(error, '/rooms/anna') }
       reflex.event('ferry', 'sail', 'north')
+      reflex.by('test').event('ferry', 'sail', 'north')
       return new Response('sailed')
     }
   }
   export default {
     async fetch(request, env) {
       const { pathname } = new URL(request.url)
-      
       if (pathname === '/sent') return Response.json(sent)
       reflex.error(new Error('no seat on Pioneer for anna'), pathname)
       reflex.answered(pathname, 200)
@@ -97,14 +97,21 @@ describe('what a Worker tells', { timeout: 30_000 }, () => {
         },
         { timeout: 9000, interval: 200 },
       )
-      .toBe(1)
-    const [message] = sent
+      .toBe(2)
+    const [message, ofTest] = sent.toSorted((one, other) => other.body.length - one.body.length)
+    expect(JSON.parse(String(ofTest?.body))).toMatchObject({
+      by: 'test',
+      runs: 0,
+      events: [{ event: ['ferry', 'sail', 'north'], times: 3 }],
+      errors: [],
+    })
     expect(message).toMatchObject({
       to: 'https://reflex.example/mona/ferry',
       headers: { authorization: 'Bearer a site' },
     })
     expect(JSON.parse(String(message?.body))).toMatchObject({
       place: 'server',
+      by: 'person',
       runs: 3,
       events: [{ event: ['ferry', 'sail', 'north'], times: 3 }],
       errors: [

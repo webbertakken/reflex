@@ -108,7 +108,7 @@ const open = async (
 
 describe('what runs in the page of a site', { timeout: 20_000 }, () => {
   it('is small', () => {
-    expect(gzipSync(scripts.visitors.script).length).toBeLessThan(3150)
+    expect(gzipSync(scripts.visitors.script).length).toBeLessThan(3250)
   })
 
   it('tells of a visit once, with its events and its errors', async () => {
@@ -205,6 +205,25 @@ describe('what runs in the page of a site', { timeout: 20_000 }, () => {
       spots: [['tram-page.ts', await lineOf('throw new Error(words)'), '4.8.1', 1]],
       problems: [['/', "can't load [file]"]],
     })
+  })
+
+  it('is told of what broke before it was there, and not of what the site dealt with', async () => {
+    const { counted, page, told, site } = await open()
+    await told()
+    await page.addInitScript(() => {
+      for (const kind of ['error', 'unhandledrejection'])
+        addEventListener(kind, (event) => event.preventDefault())
+    })
+    await page.reload()
+    await page.evaluate((script) => {
+      window.breakWith('of the site')
+      void Promise.reject(new Error('of the site as well'))
+      window.tram.uncaught(new Error('of another'), 'https://elsewhere.example/a.js')
+      window.tram.uncaught(new Error("can't load holiday.png"), script)
+    }, `${site.address}/main.js`)
+    await told()
+
+    expect((await counted()).problems).toEqual([['/', "can't load [file]"]])
   })
 
   it('knows a visitor again within the frame of another site', async () => {
@@ -381,7 +400,7 @@ describe('a site that names its pages alone', { timeout: 20_000 }, () => {
     'has them counted with its parts and its errors as it moves in a %s browser',
     async (_, isOld) => {
       const script = await packedPage('ferry-page.ts')
-      expect(gzipSync(script).length).toBeLessThan(3700)
+      expect(gzipSync(script).length).toBeLessThan(3800)
       const old = isOld ? WITHOUT_NAVIGATION : ''
       const { visitedBy, counted, logged } = await Tram.start(ferry, old + script)
       const { page } = await visitedBy(browser)

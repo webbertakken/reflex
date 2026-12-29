@@ -61,6 +61,8 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 - `tellReflex` of `/worker` is called once, at the top of the module, where it does nothing yet.
   It needs `waitUntil` of `cloudflare:workers`, which goes for a request, a cron and a Durable Object alike.
 - It gives back `event`, `error` and `answered`, and knows of nothing by itself: the makers call each of them.
+- All of it is of a person, unless the makers say otherwise: `by('test')` gives the same three for a test, and so it
+  does for a pipeline and for an agent.
 - What comes within five seconds in one isolate goes together, for a Worker may only go on for so long (default).
   There are many isolates at once, so a Worker sends more messages than a server does.
   One that is stopped in between loses what waited, and tells what comes after it as before.

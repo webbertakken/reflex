@@ -1,4 +1,5 @@
 import type { EventOf } from '@reflex/counting'
+import type { Cause } from '@reflex/messages'
 import { StackOfWorker } from '@reflex/spots/stack-of-worker'
 import { note as inLog, type Noted } from '@reflex/strangers'
 import { post } from '../outside/post.ts'
@@ -43,44 +44,60 @@ export const tellReflex = <const Words extends ServerVocabulary>({
 }: ToldByWorker<Words>) => {
   const to = version === null || reflex === null || projectIn(reflex) === null ? null : reflex
 
-  const answers = Answers.of(vocabulary, {
-    version: version ?? '',
-    by: 'person',
-    on: {},
-    now: Date.now,
-    waits: WAITS,
-    spotsOf,
-    after: (milliseconds, then) =>
-      waitUntil(
-        new Promise<void>((resolve) => {
-          setTimeout(() => {
-            then()
-            resolve()
-          }, milliseconds)
-        }),
-      ),
-    send: (message) => {
-      if (to !== null) waitUntil(post({ to, key, note }, message))
-    },
-  })
+  const answersOf = (by: Cause): Answers<Words> =>
+    Answers.of(vocabulary, {
+      version: version ?? '',
+      by,
+      on: {},
+      now: Date.now,
+      waits: WAITS,
+      spotsOf,
+      after: (milliseconds, then) =>
+        waitUntil(
+          new Promise<void>((resolve) => {
+            setTimeout(() => {
+              then()
+              resolve()
+            }, milliseconds)
+          }),
+        ),
+      send: (message) => {
+        if (to !== null) waitUntil(post({ to, key, note }, message))
+      },
+    })
+
+  /** A message has one cause, so what waits is gathered by it. */
+  const waiting = new Map<Cause, Answers<Words>>()
+
+  const toldBy = (by: Cause) => {
+    const answers = waiting.get(by) ?? answersOf(by)
+    waiting.set(by, answers)
+
+    return {
+      /** Something that happened, in the words of the vocabulary. */
+      event: (...event: EventOf<Words['events']>): void => {
+        if (to !== null) answers.event(...event)
+      },
+
+      /** An error that the Worker caught, and the path of the request that it belongs to. */
+      error: (thrown: unknown, path?: string): void => {
+        if (to !== null) answers.error(thrown, path)
+      },
+
+      /**
+       * A request that was answered. From 500 on it is an unknown error in its route, unless `isTold`
+       * says that the error itself was handed over.
+       */
+      answered: (path: string, status: number, isTold = false): void => {
+        if (to !== null) answers.answered(path, status, isTold)
+      },
+    }
+  }
 
   return {
-    /** Something that happened, in the words of the vocabulary. */
-    event: (...event: EventOf<Words['events']>): void => {
-      if (to !== null) answers.event(...event)
-    },
+    ...toldBy('person'),
 
-    /** An error that the Worker caught, and the path of the request that it belongs to. */
-    error: (thrown: unknown, path?: string): void => {
-      if (to !== null) answers.error(thrown, path)
-    },
-
-    /**
-     * A request that was answered. From 500 on it is an unknown error in its route, unless `isTold`
-     * says that the error itself was handed over.
-     */
-    answered: (path: string, status: number, isTold = false): void => {
-      if (to !== null) answers.answered(path, status, isTold)
-    },
+    /** The same three, for what a pipeline, an agent or a test caused. All else is of a person. */
+    by: toldBy,
   }
 }
