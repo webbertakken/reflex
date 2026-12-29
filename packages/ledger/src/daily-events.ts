@@ -16,7 +16,7 @@ type Doer = Exclude<Cause, 'test'>
 /** Something for each of those who do things. */
 type ByDoer<Counted> = { readonly [doer in Doer]: Counted }
 
-/** How often an event happened on each day, by who did it, but for a test. */
+/** How often an event happened in the last year, by who did it, but for a test. */
 export type EventByDay = { readonly event: ProjectEvent; readonly by: ByDoer<Course> }
 
 const forEachDoer = <Counted>(counted: (doer: Doer) => Counted): ByDoer<Counted> => ({
@@ -62,8 +62,11 @@ export const DailyEvents = {
       return first === undefined ? null : Column.number(first, 'day')
     },
 
-    /** Every event that happened in the last 60 days, in the order of the vocabulary. */
-    of: (now: number): readonly EventByDay[] => {
+    /**
+     * Every event that happened in the last year, in the order of the vocabulary: by the day of
+     * late, and the year by its weeks or in one number.
+     */
+    of: (now: number, year: 'by the week' | 'in one number'): readonly EventByDay[] => {
       const today = Day.of(new Date(now))
       const first = today - DAYS + 1
       const counted = new Map<string, Map<number, ByDoer<number>>>()
@@ -91,19 +94,46 @@ export const DailyEvents = {
             )
             .map((row) => [Column.text(row, 'event'), countsIn(row)]),
         )
+      const weeks = year === 'by the week' ? Course.weeks : 1
+      const daysInYear = 7 * Course.weeks
+      const inYear = new Map<string, ReadonlyMap<number, ByDoer<number>>>(
+        Array.from(
+          Map.groupBy(
+            sql.run(
+              `SELECT json_array(category, action, type) AS event, CAST((?1 - day) / ?2 AS INTEGER) AS ago,
+                sum(person) AS person, sum(pipeline) AS pipeline, sum(agent) AS agent
+              FROM events WHERE day > ?1 - ?3 AND day <= ?1 AND person + pipeline + agent > 0
+              GROUP BY category, action, type, ago`,
+              today,
+              daysInYear / weeks,
+              daysInYear,
+            ),
+            (row) => Column.text(row, 'event'),
+          ),
+          ([event, its]) => [
+            event,
+            new Map(its.map((row) => [Column.number(row, 'ago'), countsIn(row)])),
+          ],
+        ),
+      )
       const until = { 0: earlierOn(0), 1: earlierOn(1), 7: earlierOn(7), 30: earlierOn(LONGEST) }
 
       return ProjectEvent.all(list).flatMap((event) => {
         const [category, action, type = ''] = event
         const key = JSON.stringify([category, action, type])
         const its = counted.get(key)
-        if (its === undefined) return []
+        const itsYear = inYear.get(key)
+        if (itsYear === undefined) return []
 
         const at = (ago: keyof typeof until, doer: Doer): number =>
-          (until[ago].get(key) ?? its.get(today - ago))?.[doer] ?? 0
+          (until[ago].get(key) ?? its?.get(today - ago))?.[doer] ?? 0
         const by = forEachDoer((doer) => ({
-          days: Array.from({ length: DAYS }, (_, nth) => its.get(first + nth)?.[doer] ?? 0),
+          days: Array.from({ length: DAYS }, (_, nth) => its?.get(first + nth)?.[doer] ?? 0),
           untilHour: { 0: at(0, doer), 1: at(1, doer), 7: at(7, doer), 30: at(30, doer) },
+          year: Array.from(
+            { length: weeks },
+            (_, nth) => itsYear.get(weeks - 1 - nth)?.[doer] ?? 0,
+          ),
         }))
         return [{ event, by }]
       })

@@ -12,7 +12,11 @@ export const at = (moment: string) => Date.parse(`${moment}Z`)
 export const course = (before: number, ...last: readonly number[]): Course => {
   const days = [...Array.from({ length: Course.days - last.length }, () => before), ...last]
   const half = (ago: number) => Number(days.at(-1 - ago)) / 2
-  return { days, untilHour: { 0: Number(days.at(-1)), 1: half(1), 7: half(7), 30: half(30) } }
+  return {
+    days,
+    untilHour: { 0: Number(days.at(-1)), 1: half(1), 7: half(7), 30: half(30) },
+    year: [days.reduce((sum, count) => sum + count, 0)],
+  }
 }
 
 const NOTHING = course(0)
@@ -29,6 +33,41 @@ export const lost = event(['send', 'fail', 'lost'], course(10, 5))
 export const sent = event(['send', 'start'], course(100, 50), course(20, 10), course(2, 1))
 export const opened = event(['link', 'open'], course(20, 60, 62, 58, 60, 61, 30))
 export const asked = event(['status', 'ask'], course(10, 90, 95, 45))
+
+/** Problems whose first error came at these moments, each with a number of its own from 37 on. */
+export const problemsAt = (...moments: readonly string[]): HappenedThere['problems'] =>
+  moments.map((moment, nth) => ({
+    number: 37 + nth,
+    step: 'send',
+    file: null,
+    sentence: {
+      words: 'no answer from [machine]',
+      owner: 'project',
+      means: 'The other machine does not answer.',
+    },
+    first: at(moment),
+  }))
+
+const weeks = (many: number, ends: readonly number[] = []): readonly number[] => [
+  ...Array.from({ length: Course.weeks - ends.length }, () => many),
+  ...ends,
+]
+
+/** What persons did in each of 52 weeks, of which these are the last. */
+export const inWeeks = (
+  { event: words, by }: EventByDay,
+  before: number,
+  ...last: readonly number[]
+): EventByDay => {
+  return {
+    event: words,
+    by: {
+      person: { ...by.person, year: weeks(before, last) },
+      pipeline: { ...NOTHING, year: weeks(0) },
+      agent: { ...NOTHING, year: weeks(0) },
+    },
+  }
+}
 
 export const names: EventNames = {
   names: [
@@ -62,5 +101,7 @@ export const thereWith = (there: Partial<HappenedThere> = {}): HappenedThere => 
   names,
   since: today - 90,
   versions,
+  problems: [],
+  errors: course(0),
   ...there,
 })

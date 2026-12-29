@@ -3,6 +3,7 @@ import {
   Course,
   Day,
   type Compared,
+  type Lately,
   type ProjectEvent,
   type SpanOfDays,
 } from '@reflex/counting'
@@ -10,18 +11,24 @@ import { FactAt, type EventByDay, type HappenedThere } from '@reflex/ledger'
 import { Called, type CalledEvent, type CalledGroup } from '@reflex/messages'
 import { Version } from '@reflex/problems'
 import { Count } from './count.ts'
-import { capital } from './handover.ts'
+import { capital, Handover } from './handover.ts'
 import { HowMuch, type Turn } from './how-much.ts'
 import { Times } from './times.ts'
 import { say, type Wording } from './wording.ts'
 
 const HOUR = 3_600_000
 
+/** How many days a page can be about: a year goes by the week, and is held against nothing. */
+export type DaysOfPage = SpanOfDays | 365
+
+const YEAR = 365
+
 const SPANS = [
   [1, 'Today'],
   [7, '7 days'],
   [30, '30 days'],
-] as const satisfies readonly (readonly [SpanOfDays, string])[]
+  [YEAR, 'A year'],
+] as const satisfies readonly (readonly [DaysOfPage, string])[]
 
 const WHO = [
   ['person', 'Persons'],
@@ -49,7 +56,7 @@ export type HeldAgainst = {
 }
 
 /** How often something came in one of the spans that a page can be about. */
-export type InSpan = HeldAgainst & { readonly span: SpanOfDays; readonly name: string }
+export type InSpan = HeldAgainst & { readonly span: DaysOfPage; readonly name: string }
 
 /** How much of it one of those who do things did. */
 export type Doer = HeldAgainst & {
@@ -86,6 +93,8 @@ export type Changed = {
   /** The last days, of which the running one is the last, and when it began among those. */
   readonly days: readonly number[]
   readonly beganDaysAgo: number
+  /** The problems that began on that day as well, the first one first. */
+  readonly problems: readonly BeganThen[]
   /** What came out in its project on those days. */
   readonly releases: readonly Release[]
   /** The fact of that day, behind the project: there somebody can ask why. */
@@ -101,7 +110,7 @@ export type HappenedGroup = HeldAgainst & {
   readonly counts: Wording | null
   /** Those of which something came, the most frequent first. */
   readonly holds: readonly NamedCount[]
-  /** The names of others that came in the 60 days, and not in this span. */
+  /** The names of others that came in the year, and not in this span. */
   readonly silent: readonly string[]
   /** What came of each of its events that changed, the worst first. */
   readonly changed: readonly Verdict[]
@@ -115,10 +124,23 @@ export type Release = {
   readonly says: string
 }
 
+/** A problem that began on the day of a change. Nobody knows whether it belongs to that. */
+export type BeganThen = { readonly number: number; readonly says: Wording }
+
+/** How much persons did, and how many errors came meanwhile. */
+export type ErrorsBeside = {
+  readonly persons: HeldAgainst & { readonly days: readonly number[] }
+  readonly errors: HeldAgainst & {
+    readonly days: readonly number[]
+    /** What came of them, when they changed beyond their usual swing. */
+    readonly verdict: Verdict | null
+  }
+}
+
 /** What stands above every page of what happens. */
 export type HappenedHead = {
   readonly project: string
-  readonly span: SpanOfDays
+  readonly span: DaysOfPage
   readonly says: Wording
   readonly below: Wording
   readonly until: Wording
@@ -127,19 +149,21 @@ export type HappenedHead = {
 
 const ORDER: readonly Verdict[] = ['worse', 'better', 'neither']
 
-const NAME_OF_SPAN: Readonly<Record<SpanOfDays, string>> = {
+const NAME_OF_SPAN: Readonly<Record<DaysOfPage, string>> = {
   1: 'today',
   7: '7 days',
   30: '30 days',
+  365: 'a year',
 }
 
-const SAYS_SPAN: Readonly<Record<SpanOfDays, readonly [alone: string, beside: string]>> = {
+const SAYS_SPAN: Readonly<Record<DaysOfPage, readonly [alone: string, beside: string]>> = {
   1: ['Today', 'beside yesterday'],
   7: ['In the last 7 days', 'beside the 7 before'],
   30: ['In the last 30 days', 'beside the 30 before'],
+  365: ['In the last year', 'by the week'],
 }
 
-/** An event of the last 60 days, and all that is said of it. */
+/** An event of the last year, and all that is said of it. */
 type One = {
   readonly event: ProjectEvent
   readonly at: string
@@ -171,15 +195,21 @@ const sayCounts = (counts: readonly string[]): Wording =>
     ? say`It counts ${Count.of(counts.length, 'name')} of these only.`
     : say`It counts ${counts.join(', ')} only.`
 
-const heldAgainst = (course: Course, span: SpanOfDays): HeldAgainst => {
-  const { now, was } = Change.of(course, span)
+/** So many days are held against as many before them, for whatever is told of a page. */
+const held = (span: DaysOfPage): SpanOfDays => (span === YEAR ? LINE : span)
+
+const heldAgainst = (course: Lately, span: DaysOfPage): HeldAgainst => {
+  const { now, was } = Change.of(course, held(span))
   const [counts, how] = [`${Count.inDigits(now)}, was ${Count.inDigits(was)}`, HowMuch.of(now, was)]
   const turn = HowMuch.turn(now, was)
   return { now, was, says: how === null ? counts : `${counts}, ${how}`, turn }
 }
 
-const alone = (course: Course, span: SpanOfDays): HeldAgainst => {
-  const now = course.days.slice(-span).reduce((sum, count) => sum + count, 0)
+const alone = (course: Lately & Partial<Course>, span: DaysOfPage): HeldAgainst => {
+  const now = (span === YEAR && course.year ? course.year : course.days.slice(-span)).reduce(
+    (sum, count) => sum + count,
+    0,
+  )
   return { now, was: null, says: Count.inDigits(now), turn: null }
 }
 
@@ -187,26 +217,30 @@ const alone = (course: Course, span: SpanOfDays): HeldAgainst => {
 export const Happenings = {
   of: (
     project: string,
-    { daily, names, versions, since }: HappenedThere,
-    span: SpanOfDays,
+    { daily, names, versions, since, problems, errors }: HappenedThere,
+    span: DaysOfPage,
     now: number,
+    /** From which day on all of it was counted, where a part of it began later than the first. */
+    allSince: Day | null = since,
   ) => {
     const called = Called.by(names)
     const today = Day.of(new Date(now))
     const began = since ?? today
 
     /** What was counted from its first day on is held against nothing before both spans were seen whole. */
-    const from = began + 2 * span
-    const isEarly = (days: SpanOfDays): boolean => began > today - 2 * days
+    const isWhole = allSince ?? today
+    const from = isWhole + 2 * span
+    const isEarly = (days: DaysOfPage): boolean => days === YEAR || isWhole > today - 2 * days
     const counted = (course: Course, days = span): HeldAgainst =>
       isEarly(days) ? alone(course, days) : heldAgainst(course, days)
 
     const line = Math.min(LINE, today - began + 1)
-    const inLine = ({ days }: Course): readonly number[] => days.slice(-line)
+    const inLine = ({ days, year }: Course): readonly number[] =>
+      span === YEAR ? year.slice(-Math.ceil((today - began + 1) / 7)) : days.slice(-line)
 
     const all: readonly One[] = daily.map(({ event, by }) => {
       const course = Course.sum(Object.values(by))
-      const compared = Change.of(course, span)
+      const compared = Change.of(course, held(span))
       return { event, at: addressOf(event), by, course, compared, is: called.event(event) }
     })
 
@@ -236,7 +270,10 @@ export const Happenings = {
 
     /** On which of the last days something came out, the first one first. */
     const releases = Array.from(
-      Map.groupBy(versions, ({ cameOut }) => today - Day.of(new Date(cameOut))),
+      Map.groupBy(
+        span === YEAR ? [] : versions,
+        ({ cameOut }) => today - Day.of(new Date(cameOut)),
+      ),
       ([daysAgo, out]): Release => ({
         daysAgo,
         says: out.length === 1 ? String(out[0]?.name) : Count.of(out.length, 'version'),
@@ -249,7 +286,7 @@ export const Happenings = {
     const changedOf = ({ event, at, course, compared, is }: One): Changed => {
       const counts = heldAgainst(course, span)
       const how = HowMuch.of(compared.now, compared.was)
-      const beganDaysAgo = Change.beganDaysAgo(course, span)
+      const beganDaysAgo = Change.beganDaysAgo(course, held(span))
       return {
         project,
         verdict: verdictOf(is.more, compared),
@@ -262,6 +299,9 @@ export const Happenings = {
         ...beginning(beganDaysAgo),
         days: inLine(course),
         beganDaysAgo,
+        problems: problems
+          .filter(({ first }) => Day.of(new Date(first)) === today - beganDaysAgo)
+          .map((one) => ({ number: one.number, says: Handover.heading(one) })),
         releases,
         ask: beganDaysAgo === 0 ? null : askAt(event, beganDaysAgo),
       }
@@ -302,6 +342,24 @@ export const Happenings = {
       }
     }
 
+    const errorsBeside = (): ErrorsBeside | null => {
+      if (span === YEAR || !errors.days.slice(-line).some((count) => count > 0)) return null
+      const persons = Course.sum(all.map(({ by }) => by.person))
+      // On which day an error came is forgotten after 30.
+      const counts =
+        isEarly(span) || span === LINE ? alone(errors, span) : heldAgainst(errors, span)
+      const [turned] =
+        counts.was === null ? [] : Change.among([Change.of(errors, held(span))], (one) => one)
+      return {
+        persons: { ...counted(persons), days: inLine(persons) },
+        errors: {
+          ...counts,
+          days: errors.days.slice(-line),
+          verdict: turned === undefined ? null : verdictOf('bad', turned),
+        },
+      }
+    }
+
     const within = (): string => {
       if (began === today) return 'today'
       return today - began + 1 >= span
@@ -326,8 +384,14 @@ export const Happenings = {
       /** As in `In the last 7 days, beside the 7 before.` */
       inThese: say`${inThese}, ${beside}.`,
 
+      /** How much of all this persons did, or null when no error came lately. */
+      besideErrors: errorsBeside(),
+
       /** As in `7 days can be compared from 12 January on.` */
-      canBeCompared: say`${NAME_OF_SPAN[span]} can be compared from ${Times.name({ day: from }, now)} on.`,
+      canBeCompared:
+        span === YEAR
+          ? say`A year is held against nothing.`
+          : say`${NAME_OF_SPAN[span]} can be compared from ${Times.name({ day: from }, now)} on.`,
 
       /** As in `in the last 7 days`, or since when, for a project that is younger. */
       within: within(),

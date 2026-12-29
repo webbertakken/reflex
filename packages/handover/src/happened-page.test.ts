@@ -1,4 +1,4 @@
-import type { SpanOfDays } from '@reflex/counting'
+import type { Course } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import {
@@ -7,20 +7,23 @@ import {
   at,
   course,
   event,
+  inWeeks,
   lost,
   names,
   now,
   opened,
+  problemsAt,
   sent,
   thereWith,
   today,
   versions,
 } from './ferry.ts'
 import { HappenedPage } from './happened-page.ts'
+import type { DaysOfPage } from './happenings.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
-const pageOf = (there: Partial<HappenedThere> = {}, span: SpanOfDays = 7) =>
+const pageOf = (there: Partial<HappenedThere> = {}, span: DaysOfPage = 7) =>
   HappenedPage.of('ferry', thereWith(there), span, now)
 const saysOf = (page: HappenedPage) => [Wording.text(page.says), Wording.text(page.below)]
 
@@ -40,6 +43,7 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
 - Today: 171, was 170, 1 % more often
 - 7 days: 1,655, was 1,079, 53 % more often
 - 30 days: 5,473, was 4,897, 12 % more often
+- A year: 10,453
 
 ## What changed
 
@@ -226,12 +230,13 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
       '90, was 45, twice as often',
       '630',
       '1,080',
+      '1,080',
     ])
     expect(pageOf({ daily: [], since: null })).toMatchObject({ times: [], groups: [], who: [] })
     expect(pageOf({ daily: [asked] }).who.map(({ name }) => name)).toEqual(['Persons'])
     expect(saysOf(pageOf({ daily: [] }))).toEqual([
       'Nothing happened yet.',
-      'No event came in the last 60 days.',
+      'No event came in the last year.',
     ])
   })
 
@@ -309,5 +314,96 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
       { daysAgo: 3, says: '2 versions' },
       { daysAgo: 2, says: '2.8.2' },
     ])
+  })
+})
+
+const changedWith = (...moments: string[]) =>
+  pageOf({ problems: problemsAt(...moments) }).changed.map(({ at: event_, problems }) => [
+    event_,
+    problems.map(({ number }) => number),
+  ])
+
+describe('what stands beside a change', () => {
+  it('are the problems that began on that day, and on no other', () => {
+    expect(
+      changedWith('2026-11-22T23:59', '2026-11-23T00:00', '2026-11-23T23:59', '2026-11-24T00:00'),
+    ).toEqual([
+      ['send/fail/asleep', [38, 39]],
+      ['link/open', []],
+      ['status/ask', [40]],
+    ])
+  })
+
+  it('is told to an agent, which can go on from there', () => {
+    expect(PageText.ofHappened(pageOf({ problems: problemsAt('2026-11-23T10:00') }))).toContain(`
+  - It began on 23 November, when 2.8.0 came out.
+  - began that day: ferry/37, The other machine does not answer.
+`)
+  })
+})
+
+const besideOf = (errors: Course, span: DaysOfPage = 7) => pageOf({ errors }, span).beside
+
+const verdictOf = (errors: Course) => besideOf(errors)?.errors.verdict
+
+describe('errors beside what persons did', () => {
+  it('are two numbers over the same days', () => {
+    const text = PageText.ofHappened(pageOf({ errors: course(4) }))
+
+    expect(text).toContain(`## Errors beside what persons did
+
+- Things that persons did: 1,495, was 936, 60 % more often
+- Errors: 28, was 26, 8 % more often
+
+`)
+  })
+
+  it('are worse or better only beyond their usual swing', () => {
+    expect(verdictOf(course(4))).toBeNull()
+    expect(verdictOf(course(4, 40, 42, 44, 21))).toBe('worse')
+    expect(verdictOf(course(40, 2, 1, 2, 1, 0, 1, 0))).toBe('better')
+    expect(PageText.ofHappened(pageOf({ errors: course(4, 40, 42, 44, 21) }))).toMatch(
+      /- Errors: .* often, worse\n/,
+    )
+  })
+
+  it('are held against nothing in 30 days, for before those nobody knows on which day one came', () => {
+    expect(besideOf(course(4), 30)).toMatchObject({
+      persons: { was: 4_248 },
+      errors: { now: 120, was: null, verdict: null },
+    })
+    expect(pageOf({ errors: course(4), since: today - 3 }).beside?.errors.was).toBeNull()
+  })
+
+  it('are not there without any, nor in a year', () => {
+    expect(besideOf(course(0))).toBeNull()
+    expect(besideOf(course(4), 365)).toBeNull()
+  })
+})
+
+describe('a year', () => {
+  const year = [inWeeks(sent, 700, 900, 400), inWeeks(opened, 0, 5)]
+
+  it('says how much there was, by the week, and not what changed', () => {
+    const page = pageOf(
+      { daily: year, since: today - 800, problems: problemsAt('2026-11-23T10:00') },
+      365,
+    )
+
+    expect(saysOf(page)).toEqual([
+      '36,305 things happened in the last year.',
+      'Its lines go by the week. What changed is told of fewer days.',
+    ])
+    expect(page).toMatchObject({ changed: [], fresh: null, releases: [] })
+    expect(page.times.at(-1)).toMatchObject({ span: 365, name: 'A year', now: 36_305, was: null })
+    expect(page.groups[0]?.days).toHaveLength(52)
+    expect(page.groups[0]?.days.slice(-3)).toEqual([700, 900, 400])
+  })
+
+  it('is as long as the project is old', () => {
+    const page = pageOf({ daily: year, since: today - 15 }, 365)
+
+    expect(Wording.text(page.says)).toMatch(/things happened since 11 November\.$/)
+    expect(page.groups[0]?.days).toEqual([700, 900, 400])
   })
 })

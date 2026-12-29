@@ -20,6 +20,9 @@ const FREE = 10
 /** Where the large line stands within its picture, whose names are above it and whose days are below. */
 const [HEAD, HEIGHT, FOOT] = [20, 128, 24]
 
+/** A page about more days than this goes by the week. */
+const MOST_DAYS = 30
+
 const DIGEST = /^[\da-f]{40}$/
 
 /** A digest of a commit is known by its first letters, as git has it. */
@@ -93,8 +96,11 @@ const withRoom = ({ days, changed, releases = [] }: Line): readonly Release[] =>
 
 /** The same large, with the versions by name: parts.md, "A line of days". Null of a single day. */
 export const largeLineOf = (line: Line, says: string): Html | null => {
-  const { days } = line
+  const { days, span } = line
   if (days.length < 2) return null
+
+  const [step, last] =
+    span > MOST_DAYS ? (['week', 'this week'] as const) : (['day', 'today, until now'] as const)
 
   const [all, releases] = [days.length, withRoom(line)]
   const ends = HEAD + (HEIGHT * downOf(Number(days.at(-1)), Math.max(...days, 1))) / 100
@@ -123,10 +129,8 @@ export const largeLineOf = (line: Line, says: string): Html | null => {
     </g>
     <circle cx="100%" cy="${ends.toFixed(1)}" r="4" />
     <text class="scale" y="${HEAD + HEIGHT + FOOT - 5}">
-      ${all - 1} ${all === 2 ? 'day' : 'days'} ago
+      ${all - 1} ${step}${all > 2 && 's'} ago
     </text>
-    <text class="scale" x="100%" y="${HEAD + HEIGHT + FOOT - 5}" text-anchor="end">
-      today, until now
-    </text>
+    <text class="scale" x="100%" y="${HEAD + HEIGHT + FOOT - 5}" text-anchor="end">${last}</text>
   </svg>`
 }

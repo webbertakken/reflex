@@ -8,6 +8,7 @@ has to look for it.
 
 - A day, 7 days or 30 days are held against as many days just before them.
   Both end at the same hour, for a day that runs is never held against a whole one.
+- A year is held against nothing: what changed is told of fewer days (default).
 - An event that happened fewer than 10 times in both together is left out (default).
 - One that began within the two is **new**.
   It has nothing to be held against, so it is told apart from what changed.

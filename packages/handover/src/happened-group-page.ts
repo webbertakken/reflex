@@ -1,7 +1,12 @@
-import type { SpanOfDays } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { Count } from './count.ts'
-import { Happenings, type HappenedGroup, type HappenedHead, type Release } from './happenings.ts'
+import {
+  Happenings,
+  type DaysOfPage,
+  type HappenedGroup,
+  type HappenedHead,
+  type Release,
+} from './happenings.ts'
 import { say, type Wording } from './wording.ts'
 
 /** So many names of a group have a row of their own, and so many are named that did not come. */
@@ -41,7 +46,7 @@ export const HappenedGroupPage = {
     project: string,
     there: HappenedThere,
     name: string,
-    span: SpanOfDays,
+    span: DaysOfPage,
     now: number,
   ): HappenedGroupPage | null => {
     const its = Happenings.of(project, there, span, now)

@@ -1,8 +1,11 @@
 /** Twice 30 days, so that the last 30 can be held against those before them. */
 const DAYS = 60
 
+/** How many weeks a year has here. */
+const WEEKS = 52
+
 /** How often something happened over the last 60 days. */
-export type Course = {
+export type Lately = {
   /** On each of them in UTC, of which the last one is running. */
   readonly days: readonly number[]
   /**
@@ -12,10 +15,20 @@ export type Course = {
   readonly untilHour: Readonly<Record<0 | 1 | 7 | 30, number>>
 }
 
+/** The same, and how often it happened within a year. */
+export type Course = Lately & {
+  /** In each of its weeks, of which the last one ends today, or all of them in one number. */
+  readonly year: readonly number[]
+}
+
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
 
 export const Course = {
   days: DAYS,
+  weeks: WEEKS,
+
+  /** How often it happened in the whole year. */
+  inYear: ({ year }: Course): number => sumOf(year),
 
   /** What some of them come to together, such as those of persons and of agents. */
   sum: (all: readonly Course[]): Course => {
@@ -28,6 +41,10 @@ export const Course = {
         Array.from({ length: DAYS }, () => 0),
       ),
       untilHour: { 0: until(0), 1: until(1), 7: until(7), 30: until(30) },
+      year: all.reduce<readonly number[]>(
+        (sums, { year }) => year.map((count, nth) => count + (sums[nth] ?? 0)),
+        [],
+      ),
     }
   },
 } as const

@@ -1,20 +1,22 @@
-import type { SpanOfDays } from '@reflex/counting'
 import {
   HappenedEventPage,
   HappenedEverywherePage,
   HappenedGroupPage,
   HappenedPage,
   PageText,
+  type DaysOfPage,
 } from '@reflex/handover'
 import {
   asleep,
   at,
   course,
   event,
+  inWeeks,
   lost,
   names,
   now,
   opened,
+  problemsAt,
   sent,
   thereWith,
   today,
@@ -34,12 +36,12 @@ const files = {
 }
 const setting = { files, zone: 'UTC', asked: { days: '7' } }
 
-const pageOf = (there: Partial<HappenedThere> = {}, span: SpanOfDays = 7) =>
+const pageOf = (there: Partial<HappenedThere> = {}, span: DaysOfPage = 7) =>
   HappenedPage.of('mona/ferry', thereWith(there), span, now)
-const htmlOf = (there: Partial<HappenedThere> = {}, span: SpanOfDays = 7) =>
+const htmlOf = (there: Partial<HappenedThere> = {}, span: DaysOfPage = 7) =>
   PageHtml.ofHappened(pageOf(there, span), setting)
 
-const fieldOf = (there: Partial<HappenedThere> = {}, span: SpanOfDays = 7) =>
+const fieldOf = (there: Partial<HappenedThere> = {}, span: DaysOfPage = 7) =>
   PageHtml.ofField(pageOf(there, span), setting)
 
 const eventHtml = (words: readonly string[], there: Partial<HappenedThere> = {}) => {
@@ -69,6 +71,8 @@ const labelsIn = (html: string) =>
   [...html.matchAll(/<text class="scale" x="[\d.]+%" y="13"[^>]*>([^<]*)</g)].map(
     ([, name]) => name,
   )
+
+const besideIn = (page: string) => /<ul class="beside">[^]*?<\/ul>/.exec(page)?.[0] ?? ''
 
 // docs/specs/004-interface-design/pages.md, "The page of what happens"
 describe('the news of what happens', () => {
@@ -132,6 +136,46 @@ describe('the news of what happens', () => {
     expect(htmlOf()).not.toContain('What is new')
   })
 
+  it('names the problems that began on the day of a change, three at most', () => {
+    const { html, text } = eventHtml(['send', 'fail', 'asleep'], {
+      problems: problemsAt('2026-11-23T10:00'),
+    })
+    const many = htmlOf({
+      problems: problemsAt(...Array.from({ length: 5 }, (_, nth) => `2026-11-23T1${nth}:00`)),
+    })
+
+    expect(html).toContain('<a href="/mona/ferry/37">Problem 37</a>')
+    expect(readOf(html)).toContain('Problem 37 began that day: The other machine does not answer.')
+    expect(missingIn(text, html)).toEqual([])
+    expect(many.match(/">Problem \d+<\/a>/g)).toHaveLength(3)
+    expect(readOf(many)).toContain('2 more problems began that day.')
+  })
+
+  it('has errors beside what persons did, in colour only when they changed', () => {
+    const page = pageOf({ errors: course(4) })
+    const html = PageHtml.ofHappened(page, setting)
+    expect(missingIn(PageText.ofHappened(page), html)).toEqual([])
+    expect(readOf(besideIn(html))).toContain('28 errors')
+    expect(besideIn(html).match(/<svg\s+class="line"/g)).toHaveLength(2)
+    expect(besideIn(html)).not.toContain('class="shape')
+    expect(besideIn(htmlOf({ errors: course(4, 40, 42, 44, 21) }))).toContain('shape worse')
+    expect(besideIn(htmlOf())).toBe('')
+  })
+
+  it('goes by the week in a year, and says so under its line', () => {
+    const daily = [inWeeks(sent, 700, 900, 400)]
+    const there = thereWith({ daily, since: today - 800 })
+    const page = HappenedEventPage.of('mona/ferry', there, ['send', 'start'], 365, now)
+    const html = page === null ? '' : PageHtml.ofHappenedEvent(page, setting)
+
+    expect(html).toContain('51 weeks ago')
+    expect(html).toContain('this week')
+    expect(htmlOf({ daily, since: today - 800 }, 365)).toContain('href="?days=365"')
+    expect(readOf(fieldOf({ daily, since: today - 800 }, 365))).toContain(
+      'In fewer days every event stands here',
+    )
+  })
+
   it('is one press away from the field, in the same days', () => {
     const html = htmlOf({}, 30)
 
@@ -148,7 +192,7 @@ describe('the news of what happens', () => {
     expect(calm).not.toContain('What goes wrong most')
 
     const nothing = htmlOf({ daily: [], since: null })
-    expect(readOf(nothing)).toContain('Nothing happened yet. No event came in the last 60 days.')
+    expect(readOf(nothing)).toContain('Nothing happened yet. No event came in the last year.')
     expect(nothing).not.toContain('class="times"')
     const gone = htmlOf({
       daily: [event(sent.event, course(0, 9, ...Array.from({ length: 40 }, () => 0)))],
@@ -331,7 +375,7 @@ describe('what happens in all projects', () => {
     const { news, field } = ofAll({ project: 'mona/tram', there: null })
 
     expect([readOf(news), readOf(field)]).toEqual([
-      expect.stringContaining(`Nothing happened yet. No event came in the last 60 days. ${silent}`),
+      expect.stringContaining(`Nothing happened yet. No event came in the last year. ${silent}`),
       expect.stringContaining(silent),
     ])
     expect(news).not.toContain('<h2>')

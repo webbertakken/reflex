@@ -1,3 +1,4 @@
+import { Course, type Lately } from '@reflex/counting'
 import type { Place, Vocabulary } from '@reflex/messages'
 import type { KnownSentence, InVersion } from '@reflex/problems'
 import { NOTHING, sentenceIn, type MetError } from './met-errors.ts'
@@ -37,7 +38,13 @@ export type ProblemKept = {
   readonly pages: readonly PageOfErrors[]
 }
 
+/** What a problem says of itself, and when it began. */
+export type ProblemBegun = Pick<ProblemKept, 'number' | 'step' | 'file' | 'sentence' | 'first'>
+
 type Since = Pick<ProblemKept, 'number' | 'place' | 'first'>
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
 
 const PLACES = ['machine', 'browser', 'server'] as const satisfies readonly Place[]
 
@@ -184,6 +191,54 @@ export const Problems = {
         sql
           .run(`SELECT words FROM problems WHERE first >= ?`, moment)
           .map((row) => sentenceOf(Column.text(row, 'words'))),
+
+      /** Every problem whose first error came since a moment, the oldest first. */
+      begunSince: (moment: number): readonly ProblemBegun[] =>
+        sql
+          .run(
+            `SELECT number, step, file, words, first FROM problems WHERE first >= ? ORDER BY first, number`,
+            moment,
+          )
+          .map((row) => ({
+            number: Column.number(row, 'number'),
+            step: Column.text(row, 'step'),
+            file: Column.text(row, 'file') || null,
+            sentence: sentenceOf(Column.text(row, 'words')),
+            first: Column.number(row, 'first'),
+          })),
+
+      /** How many errors came on each of the last days. Which day it was is forgotten after 30. */
+      daily: (now: number): Lately => {
+        const today = Math.floor(now / DAY)
+        const hour = now - (now % HOUR)
+        const rows = sql.run(
+          `SELECT CAST(began / ?1 AS INTEGER) AS day, sum(count) AS count,
+            sum(count) FILTER (WHERE began % ?1 < ?2 % ?1) AS until_hour
+          FROM (SELECT began, came - coalesce(
+            lag(came) OVER (PARTITION BY problem, version ORDER BY began), 0) AS count FROM errors)
+          WHERE began >= ?3 GROUP BY day`,
+          DAY,
+          hour,
+          (today - Course.days + 1) * DAY,
+        )
+        const by = (column: string): ReadonlyMap<number, number> =>
+          new Map(
+            rows.map((row) => [today - Column.number(row, 'day'), Column.orNull(row, column) ?? 0]),
+          )
+        const [whole, until] = [by('count'), by('until_hour')]
+        return {
+          days: Array.from(
+            { length: Course.days },
+            (_, nth) => whole.get(Course.days - 1 - nth) ?? 0,
+          ),
+          untilHour: {
+            0: until.get(0) ?? 0,
+            1: until.get(1) ?? 0,
+            7: until.get(7) ?? 0,
+            30: until.get(30) ?? 0,
+          },
+        }
+      },
 
       /** Forgets when errors came, what they ran on and on which pages, up to a moment; how many there were stays. */
       forget: (until: number): void => {

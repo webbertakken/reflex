@@ -1,4 +1,4 @@
-import { Course, Day, type Period } from '@reflex/counting'
+import { Course, Day, type Lately, type Period } from '@reflex/counting'
 import {
   Message,
   SourcesTold,
@@ -23,7 +23,7 @@ import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
 import { NamesOfEvents, type Named } from './names-of-events.ts'
 import { News, type FoundHere, type ProblemWhole, type ProjectWhole } from './news.ts'
-import { Problems } from './problems.ts'
+import { Problems, type ProblemBegun } from './problems.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
 import { Repositories } from './repositories.ts'
 import { Runs, type ByCause, type Span } from './runs.ts'
@@ -65,7 +65,7 @@ const weightOf = (told: Told): number => {
   return Math.max(1, Math.ceil(things / IN_ONE))
 }
 
-/** What happens in a project, by the day. */
+/** What happens in a project, by the day, and in a year. */
 export type HappenedThere = {
   readonly daily: readonly EventByDay[]
   readonly names: EventNames
@@ -73,6 +73,10 @@ export type HappenedThere = {
   readonly since: Day | null
   /** Every version that came out in those days, the first one first. */
   readonly versions: readonly Version[]
+  /** Every problem that began in those days, the first one first. */
+  readonly problems: readonly ProblemBegun[]
+  /** How many errors came. */
+  readonly errors: Lately
 }
 
 /** What a project uses of what it may. */
@@ -326,18 +330,20 @@ const keptOf = (
     /** All that the page of the project tells, with at most so many problems in each state. */
     project: (now: number, most: number): ProjectWhole => news.project(now, most),
 
-    /** Every event of the last 60 days, with how often it happened on each. */
-    daily: (now: number): readonly EventByDay[] => dailyEvents.of(now),
-
     /** Every version that came out since then, the first one first. */
     versionsSince: (moment: number): readonly Version[] => versions.since(moment),
 
     /** What the page of what happens tells: docs/specs/004-interface-design/pages.md. */
-    happenedThere: (now: number): HappenedThere => ({
-      daily: dailyEvents.of(now),
+    happenedThere: (
+      now: number,
+      year: Parameters<typeof dailyEvents.of>[1] = 'in one number',
+    ): HappenedThere => ({
+      daily: dailyEvents.of(now, year),
       names: namesOfEvents.all(),
       since: dailyEvents.since(),
       versions: versions.since(now - Course.days * DAY),
+      problems: problems.begunSince(now - Course.days * DAY),
+      errors: problems.daily(now),
     }),
 
     /** Takes what the makers call the events, and says which of those have no name. */

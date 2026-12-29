@@ -10,6 +10,7 @@ const course = (
 ): Course => ({
   days: [...Array.from({ length: 60 - last.length }, () => before), ...last],
   untilHour: { 0: 0, 1: 0, 7: 0, 30: 0, ...untilHour },
+  year: [before, 1],
 })
 
 const compared = (more: Partial<Compared>): Compared => ({
@@ -124,8 +125,9 @@ describe('some courses together', () => {
   it('are one course', () => {
     const both = Course.sum([course(1, [2], { 0: 1, 7: 3 }), course(4, [5], { 0: 2, 30: 6 })])
 
-    expect(both).toEqual(course(5, [7], { 0: 3, 7: 3, 30: 6 }))
-    expect(Course.sum([])).toEqual(course(0, []))
+    expect(both).toEqual({ ...course(5, [7], { 0: 3, 7: 3, 30: 6 }), year: [5, 2] })
+    expect(Course.sum([])).toEqual({ ...course(0, []), year: [] })
+    expect(Course.inYear(both)).toBe(7)
   })
 })
 

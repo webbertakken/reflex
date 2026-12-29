@@ -174,8 +174,11 @@ export class Project extends DurableObject<Env> {
   }
 
   /** All that the page of what happens tells. */
-  happenedThere() {
-    return this.#ledger.kept()?.happenedThere(Date.now()) ?? null
+  happenedThere(isByWeek: boolean) {
+    return (
+      this.#ledger.kept()?.happenedThere(Date.now(), isByWeek ? 'by the week' : 'in one number') ??
+      null
+    )
   }
 
   /** All that is known of one of its problems. */

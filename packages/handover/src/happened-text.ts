@@ -2,7 +2,7 @@ import type { HappenedEventPage } from './happened-event-page.ts'
 import type { HappenedEverywherePage } from './happened-everywhere-page.ts'
 import type { HappenedGroupPage } from './happened-group-page.ts'
 import type { HappenedPage } from './happened-page.ts'
-import type { Changed, HappenedHead, HeldAgainst, NamedCount } from './happenings.ts'
+import type { Changed, ErrorsBeside, HappenedHead, HeldAgainst, NamedCount } from './happenings.ts'
 import type { ShortNews } from './short-news.ts'
 import { line, section } from './text-parts.ts'
 import { Wording } from './wording.ts'
@@ -32,12 +32,23 @@ const namedOf = (one: NamedCount): string[] => [
   ...line('event', one.at ?? undefined),
 ]
 
-const changedOf = ({ verdict, at, says, counts, began }: Changed): string[] => [
+const changedOf = ({ project, verdict, at, says, counts, began, problems }: Changed): string[] => [
   `- ${verdict}: ${text(says)}`,
   ...line('event', at),
   ...line('counted', counts.says),
   `  - ${text(began)}`,
+  ...problems.flatMap(({ number, says: its }) =>
+    line('began that day', `${project}/${number}, ${text(its)}`),
+  ),
 ]
+
+const besideOf = (beside: ErrorsBeside | null): readonly string[] =>
+  beside === null
+    ? []
+    : section('Errors beside what persons did', [
+        countOf({ ...beside.persons, name: 'Things that persons did' }),
+        `${countOf({ ...beside.errors, name: 'Errors' })}${beside.errors.verdict === null ? '' : `, ${beside.errors.verdict}`}`,
+      ])
 
 const releasesOf = ({ releases }: Pick<HappenedEventPage, 'releases'>): readonly string[] =>
   section(
@@ -48,7 +59,7 @@ const releasesOf = ({ releases }: Pick<HappenedEventPage, 'releases'>): readonly
 /** What happens in a project as an agent reads it: docs/specs/004-interface-design/pages.md. */
 export const HappenedText = {
   of: (page: HappenedPage): string => {
-    const { changed, fresh, groups, most, wrong, who } = page
+    const { changed, beside, fresh, groups, most, wrong, who } = page
     return [
       ...headOf(page, 'All together'),
       ...section('What changed', changed.flatMap(changedOf)),
@@ -65,6 +76,7 @@ export const HappenedText = {
           [`${countOf(group)}.`, ...(group.counts === null ? [] : [text(group.counts)])].join(' '),
         ),
       ),
+      ...besideOf(beside),
       ...section('What happens most', most.map(countOf)),
       ...section('What goes wrong most', wrong.map(countOf)),
       ...section('Who did it', who.map(countOf)),
@@ -72,7 +84,15 @@ export const HappenedText = {
   },
 
   /** The same of all projects. Each event has its whole address, for there is more than one project. */
-  everywhere: ({ silent, changed, groups, wrong, who, ...page }: HappenedEverywherePage): string =>
+  everywhere: ({
+    silent,
+    changed,
+    groups,
+    beside,
+    wrong,
+    who,
+    ...page
+  }: HappenedEverywherePage): string =>
     [
       ...headOf(page, 'All together'),
       ...silent.flatMap((one) => [text(one), '']),
@@ -83,9 +103,14 @@ export const HappenedText = {
       ...section(
         'Every project',
         groups.map((group) =>
-          [countOf(group), group.means, `${group.changed.length} changed`].join(', '),
+          [
+            countOf(group),
+            group.means,
+            ...(group.was === null ? [] : [`${group.changed.length} changed`]),
+          ].join(', '),
         ),
       ),
+      ...besideOf(beside),
       ...section(
         'What goes wrong most',
         wrong.map((one) => countOf({ ...one, name: `${one.project}, ${one.name}` })),
@@ -112,7 +137,14 @@ export const HappenedText = {
       ...headOf(page, 'In each time'),
       ...section('What is known', [
         `- event: ${at}`,
-        ...(changed === null ? [] : [`- ${changed.verdict}: ${text(changed.began)}`]),
+        ...(changed === null
+          ? []
+          : [
+              `- ${changed.verdict}: ${text(changed.began)}`,
+              ...changed.problems.map(
+                ({ number, says }) => `- began that day: ${project}/${number}, ${text(says)}`,
+              ),
+            ]),
         ...(swing === null ? [] : [`- ${text(swing)}`]),
         ...(ask === null ? [] : [`- why: ${project}/${ask}`]),
       ]),

@@ -7,7 +7,7 @@ export const HAPPENED_STYLE = `
 
 .head { display: grid; grid-template-columns: minmax(0, 1fr) 560px; gap: 16px 56px; margin-bottom: 26px }
 .head h1 { margin-top: 6px } .below { text-wrap: balance }
-.times { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 9px; overflow: hidden; background: var(--away) }
+.times { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 9px; overflow: hidden; background: var(--away) }
 .times a { display: grid; align-content: start; padding: 11px 16px 12px; color: var(--quiet); text-decoration: none; border-top: 3px solid transparent; font-size: 15px; line-height: 1.35 }
 .times b { font-size: 24px; color: var(--ink); letter-spacing: -.01em; line-height: 1.25 }
 .times a:hover { background: var(--raised) } .times [aria-current] { background: var(--raised); border-color: var(--ink); color: var(--ink) }
@@ -51,6 +51,8 @@ a:hover > .nm, a:hover > .nm > b, .rank a:hover > span:first-child { text-decora
 .rest { font-size: 15px; color: var(--quiet); padding: 9px 0; overflow-wrap: anywhere } .rest a, .fold a { color: inherit; text-underline-offset: 4px }
 .fold summary { min-height: 44px; display: flex; align-items: center; gap: 8px } .fold summary::before { content: '+'; width: 1ch } .fold[open] summary::before { content: '−' } .fold summary:hover { text-decoration: underline }
 .news .fold { border-top: 1px solid var(--line); color: var(--quiet) } .fold li { padding: 5px 0 } .fold li > b { color: var(--ink); margin-left: 6px }
+.beside { color: var(--quiet) } .beside li { padding: 6px 0 10px } .beside b { font-size: 19px; color: var(--ink) } .beside .line { height: 48px; margin-top: 6px }
+.known a { color: inherit; text-underline-offset: 4px }
 .who-did { color: var(--quiet) } .who-did li { display: grid; grid-template-columns: 18px 90px 76px 1fr; gap: 9px; align-items: center; min-height: 34px } .who-did b { color: var(--ink); text-align: right }
 .its-words { color: var(--faint); font-size: 15px; margin-top: 8px; overflow-wrap: anywhere } .its-words code + code::before { content: ' / ' }
 
@@ -63,7 +65,7 @@ a:hover > .nm, a:hover > .nm > b, .rank a:hover > span:first-child { text-decora
   .also { margin-top: 22px } .also li:first-child { border-top: 1px solid var(--line) } .also li:first-child a { padding-top: 14px }
 }
 @media (max-width: 820px) {
-  .head { margin-bottom: 18px } .times a { padding: 9px 10px 10px } .times b { font-size: 20px }
+  .head { margin-bottom: 18px } @media (max-width: 480px) { .times { grid-template-columns: repeat(2, 1fr) } } .times a { padding: 9px 10px 10px } .times b { font-size: 20px }
   .lead h2 { font-size: 26px } .huge { font-size: 76px } .tale { flex-wrap: wrap }
   .also a { grid-template-columns: minmax(0, 1fr) 96px; gap: 0 14px } .also .nm { font-size: 17px } .also .when { grid-column: 1; grid-row: auto; white-space: normal; overflow-wrap: anywhere } .also .line { grid-row: 1 / 4; align-self: center }
   .rows li > * { grid-template-columns: minmax(0, 1fr) auto 76px; gap: 4px 12px } .rows li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) auto } .rows .line { grid-column: 1 / -1; grid-row: 2; height: 26px } .rows small, .rows i { display: none } .rows .turn { font-size: 13px }

@@ -39,6 +39,52 @@ const fared = (ledger: ReturnType<typeof open>, number: number) =>
     [version.name]: `${errors}/${runs}`,
   }))
 
+const lately = (ledger: ReturnType<typeof open>, moment: string) =>
+  ledger.happenedThere(at(moment)).errors
+
+// docs/specs/004-interface-design/pages.md, "The page of what happens"
+describe('the errors of the last days', () => {
+  it('are counted by the day, of all problems and versions together', () => {
+    const ledger = open()
+    ledger.tell({ errors: [gone, { ...gone, step: 'pull' }] }, '2026-12-22T10:00')
+    ledger.tell({ errors: [gone] }, '2026-12-28T09:59')
+    ledger.tell({ errors: [gone], version: '4.8.2' }, '2026-12-28T10:00')
+    ledger.tell({ errors: [{ ...gone, step: 'pull' }] }, '2026-12-28T11:30')
+    ledger.tell({ errors: [gone] }, '2026-12-29T08:00')
+    ledger.tell({ errors: [gone] }, '2026-12-29T11:10')
+    const { days, untilHour } = lately(ledger, '2026-12-29T11:20')
+
+    expect(days.slice(-8)).toEqual([2, 0, 0, 0, 0, 0, 3, 2])
+    expect(days.slice(0, -8).every((count) => count === 0)).toBe(true)
+    expect(untilHour).toEqual({ 0: 1, 1: 2, 7: 2, 30: 0 })
+    expect(lately(ledger, '2026-12-30T00:10').untilHour).toEqual({ 0: 0, 1: 0, 7: 0, 30: 0 })
+  })
+
+  // docs/specs/004-interface-design/pages.md, "The page of what happens"
+  describe('the errors of the last days', () => {
+    it('are never those of which nobody knows the day any more', () => {
+      const ledger = open()
+      ledger.tell({ errors: [gone] }, '2026-11-20T10:00')
+      ledger.tell({ errors: [gone] }, '2026-12-29T10:00')
+      ledger.sweep(at('2026-12-29T10:30'))
+
+      expect(lately(ledger, '2026-12-29T12:00').days.reduce((sum, one) => sum + one, 0)).toBe(1)
+    })
+
+    it('come with the problems that began then, the first one first', () => {
+      const ledger = open()
+      ledger.tell({ errors: [gone] }, '2026-10-20T10:00')
+      ledger.tell({ errors: [{ step: 'pull' }] }, '2026-12-20T10:00')
+      ledger.tell({ errors: [{ ...gone, step: 'pull' }] }, '2026-12-21T10:00')
+
+      expect(ledger.happenedThere(at('2026-12-29T12:00')).problems).toEqual([
+        { number: 2, step: 'pull', file: null, sentence: null, first: at('2026-12-20T10:00') },
+        { number: 3, step: 'pull', file: null, sentence: lost, first: at('2026-12-21T10:00') },
+      ])
+    })
+  })
+})
+
 // problems.md, "One problem"
 describe('one problem', () => {
   it('is made of the errors that say the same in the same step and place', () => {

@@ -153,7 +153,8 @@ export const fieldPageOf = (page: Field): Html => {
   if (!isCompared)
     return html`${head}
       <p class="below">
-        From then on every event stands here by how much more or less often it comes.
+        ${page.span === 365 ? 'In fewer days' : 'From then on'} every event stands here by how much
+        more or less often it comes.
       </p>
       <div class="pair">
         ${partOf(here, groupsOf(page))}
