@@ -56,7 +56,7 @@ export type OneMeasured = {
   readonly problem: ProblemInNews | null
 }
 
-/** So many rounds are drawn of what has something to say. */
+/** So many rounds are drawn of each. */
 const DRAWN = 32
 
 const isCounted = (one: MeasurementNow): one is MeasurementListed => one.latest !== null
@@ -66,18 +66,16 @@ export const MeasuredNow = {
   in: (sql: Sql, problemOf: (number: number, now: number) => ProblemInNews) => {
     const [measurements, problems] = [Measurements.in(sql), MeasuredProblems.in(sql)]
 
-    const nowOf = (one: MeasurementKept, now: number, most?: number): MeasurementNow => {
+    const nowOf = (one: MeasurementKept, now: number, most: number): MeasurementNow => {
+      const lately = measurements.rounds(one.number, most)
       const state = Standing.state(one.standing, now)
-      const isQuiet =
-        (state === 'within' || state === 'kept') && Standing.movedLately(one.standing, now) === null
-      const lately = measurements.rounds(one.number, most ?? (isQuiet ? 1 : DRAWN))
       return { ...one, state, lately, latest: lately.at(-1) ?? null }
     }
 
     const listed = (
       all: readonly MeasurementKept[],
       now: number,
-      most?: number,
+      most: number,
     ): readonly MeasurementListed[] =>
       all
         .filter((one) => MeasuredCounts.isLately(one, now))
@@ -102,7 +100,7 @@ export const MeasuredNow = {
 
     return {
       all: (now: number): AllMeasured => {
-        const there = listed(measurements.all(), now)
+        const there = listed(measurements.all(), now, DRAWN)
         const over = new Set(
           there.filter(({ state }) => state === 'over').map(({ group }) => group),
         )

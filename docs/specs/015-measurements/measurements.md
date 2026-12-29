@@ -226,10 +226,14 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 - **The first sentence**: how many are over budget, of how many, and how many got worse within it.
   The next one says how many need this person, and when, at which commit and on what machine was measured last.
 - **Over their budget**: the problem of each group, with what can be done about it.
-  Those that need a person stand first.
+  Those that need a person stand first, and the first of all is large:
+  the middle of the measurement that is furthest over, what it was before, its line and what is known.
+  What somebody decides there shows the page as it is then.
 - **Look**: what needs nobody, and is worth a word. A budget that was too close to tell or broken once comes first,
   then what moved the wrong way, what moved, what got better, and what is back within its budget.
+  Six of these stand there with their line, and the others are behind a press (default).
 - **All of them**, in their groups: what each was last, beside its budget, and how it stands.
+  A group is folded, and has the line of the one that is nearest to its budget, and how many are over.
   One that was within its budget last, and not often enough yet to prove it, is "over its budget until lately".
 - What was never measured has the command that sends the first round, and nothing else.
 - With one round there is no swing, no move and no problem.
@@ -241,12 +245,16 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 2. **The line**: a dot for each of the last 32 rounds, the middle of each stretch as a line, and the budget as dashes.
    A dot over the budget is larger and red. One that is only known as under something is small.
    One that is not pushed is hollow. No line joins the dots, for between two rounds nobody measured.
+   Where it went over its budget, or moved lately, its commit stands above it.
+   Its scale begins at nought. It counts in times where the largest is over five times the budget (default),
+   for a mended one may have been twenty times as much.
+   Without a budget the middle of its rounds stands in for that.
 3. **What is known**: since which commits, in how many rounds it was over, whether the machine explains it,
    its swing, and how many rounds prove a repair.
 4. **What to do**: the choices of its problem or its budget, or **Find out why**.
 5. **The last rounds**: when, commit, value and machine, with the link of the round.
-6. **Since the first round**: all of them.
-   Its scale counts in times, for a mended one may have been twenty times as much.
+   Eight stand there, and the others of its line are behind a press.
+6. **Since the first round**: the same line of all of them, where there are more than 32.
 7. **Its group**.
 
 ### Beside problems of errors

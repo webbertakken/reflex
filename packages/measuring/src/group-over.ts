@@ -34,9 +34,13 @@ export const GroupOver = {
     return last
   },
 
+  /** The one that is furthest over its budget first. */
+  inOrder: <One>(all: readonly One[], farOf: (one: One) => Far): readonly One[] =>
+    all.toSorted((one, other) => worse(farOf(other)) - worse(farOf(one))),
+
   /** What is wrong, by the one that is furthest over. */
   heading: (group: string, all: readonly Far[]): string => {
-    const [furthest] = all.toSorted((one, other) => worse(other) - worse(one))
+    const [furthest] = GroupOver.inOrder(all, (one) => one)
     const { times = null, budget = null } = furthest ?? {}
     if (times !== null && budget !== null && 'atLeast' in budget) {
       return `${group} reaches ${Math.floor(times * 100)}% of its budget.`

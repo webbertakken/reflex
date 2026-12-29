@@ -86,7 +86,7 @@ The longest the page stands still while a stop is dragged. Less is better.
 - tram/1: Moving a stop takes 1.5 times its budget.
   - stands: It waits for you.
   - counted: City map, whole was over its budget in 3 of 3 rounds since 24 December. That began within the 10 commits from 03ebaab to 03eaaab.
-  - without you: It waits.
+  - without you: It waits, and stays over its budget.
   - choices: repair | only count | later
 
 ## What it was
@@ -96,6 +96,7 @@ The longest the page stands still while a stop is dragged. Less is better.
 
 ## The last rounds
 
+- Over its budget in 3 of 6 rounds.
 - 03:40, 03e8aab: 71 ms, over, machine at 40%
   - more: https://github.com/mona/tram/actions/runs/1000
 - yesterday, 04:40, 03e9aab: 44 ms, not pushed, so it counts for nothing
@@ -223,6 +224,8 @@ The longest the page stands still while a stop is dragged. Less is better.
     const text = PageText.ofMeasurement(page)
     expect(text.split('  - more: ')).toHaveLength(9)
     expect(text).toContain('- 8 rounds came before those.')
+    expect(text).toContain('- Since the first round: over its budget in 0 of 40 rounds.')
+    expect([page.line.dots.length, page.whole?.dots.length]).toEqual([32, 40])
   })
 
   it('has no problem that is of others in its group', () => {

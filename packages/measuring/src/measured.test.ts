@@ -47,6 +47,13 @@ describe('a budget', () => {
     expect(Budget.isOver({ atLeast: 50 }, { over: 49 })).toBeNull()
   })
 
+  it('says how many times what it allows something is, whichever way is good', () => {
+    expect(Budget.share({ atMost: 50 }, { is: 75 })).toBe(1.5)
+    expect(Budget.share({ atLeast: 50 }, { under: 25 })).toBe(2)
+    expect(Budget.share({ atMost: 0 }, { is: 0 })).toBe(1)
+    expect(Budget.share({ atMost: 0 }, { is: 3 })).toBe(Infinity)
+  })
+
   it('is the same one as long as it allows the same', () => {
     expect(Budget.isSame({ atMost: 50 }, { atMost: 50 })).toBe(true)
     expect(Budget.isSame({ atMost: 50 }, { atMost: 60 })).toBe(false)

@@ -24,6 +24,13 @@ const worse = (name: string, more: Partial<Nightly> = {}): Nightly => ({
   ...more,
 })
 
+const lastOf = (...values: Nightly['values'][]) =>
+  pageOf(values.map((its, nth) => ({ name: `Map ${nth}`, values: its }))).problems.map(
+    ({ known }) => known.map(Wording.text),
+  )[0]
+
+const lineIn = (...all: readonly Nightly[]) => pageOf(all).groups[0]?.line.dots.at(-1)?.value
+
 // docs/specs/015-measurements/measurements.md, "What is measured"
 describe('the page of what is measured', () => {
   it('tells an agent what is over, what needs a word, and all of it in its groups', () => {
@@ -38,19 +45,22 @@ One thing needs you. Measured 5 hours ago, at 03e8aab, by a workflow, on a machi
 - tram/1: Moving a stop takes 1.5 times its budget.
   - stands: It waits for you.
   - counted: City map, whole was over its budget in 3 of 3 rounds since 24 December. That began within the 10 commits from 03ebaab to 03eaaab.
-  - without you: It waits.
+  - without you: It waits, and stays over its budget.
   - choices: repair | only count | later
+  - furthest over: City map, whole: 73 ms, of 50 ms. It was under 50 ms before 24 December.
+  - its last rounds: over its budget in 3 of 12 rounds
+  - known: 5 rounds in a row within its budget prove it mended.
 
 ## Look
 
 - worse: Choosing a stop, City map takes longer. 84 ms, was under 50 ms, of 100 ms, since 22 December.
   - at: choosing-a-stop-city-map
 
-## Choosing a stop
+## Choosing a stop: 1 within
 
 - choosing-a-stop-city-map: City map. 84 of 100 ms, worse, within its budget
 
-## Moving a stop
+## Moving a stop: 1 of 2 over
 
 - moving-a-stop-city-map-whole: City map, whole. 71 of 50 ms, over its budget
 - moving-a-stop-line-map: Line map. under 50 of 50 ms, within its budget
@@ -134,11 +144,35 @@ All of one: reflex show tram/measured/<what stands before its name>
     kept.decide(1, 'repair', now)
     const { problems, below } = MeasuredPage.of('tram', kept.measured.all(now), clock)
 
-    expect(problems.map(({ number, mark }) => [number, mark])).toEqual([
+    expect(problems.map(({ thing }) => [thing.number, thing.mark])).toEqual([
       [2, 'needs a person'],
       [1, 'waiting'],
     ])
     expect(Wording.text(below)).toMatch(/^One thing needs you\. /)
+  })
+
+  it('says of a problem how many of it were over in the last round', () => {
+    const ended = [...nights(5, 40), ...nights(4, 70), 44]
+    const still = [...nights(5, 40), ...nights(5, 70)]
+    expect(lastOf(ended, ended)?.[0]).toBe('None of them was over in its last round.')
+    expect(lastOf(ended, still)?.[0]).toBe('One of them was over in the last round.')
+    expect(lastOf(still, still)).toEqual([
+      'Two of them were over in the last round.',
+      '3 rounds in a row with all of them within their budget prove it mended.',
+    ])
+    expect(lastOf(ended)).toEqual([
+      '3 rounds in a row within its budget prove it mended. One came so far.',
+    ])
+  })
+
+  it('draws of each group the one that is nearest to its budget', () => {
+    const near = { values: nights(9, 45) }
+
+    expect(lineIn(within, { ...near, budget: { atMost: 90 } }, { ...near, name: 'Bus map' })).toBe(
+      50,
+    )
+    expect(lineIn({ ...within, budget: null }, { ...near, budget: null })).toBe(50)
+    expect(lineIn(near, { ...within, values: [...nights(9, 20), 51] })).toBe(51)
   })
 
   it('leaves out what no round counted for, and what nobody measured for 90 days', () => {

@@ -37,11 +37,16 @@ describe('what is measured in a project', () => {
     expect(other).toContain('# Moving a stop, Städte, 100%: 60 ms')
   })
 
-  it('is a text for whoever comes with a browser too, as long as it has no page', async () => {
+  it.each([
+    ['/mona/tram/measured', '<h1>None of two is over budget.</h1>'],
+    ['/mona/tram/measured/moving-a-stop-city-map', '<h1>Moving a stop, City map: 60 ms'],
+  ])('is a page for whoever comes with a browser: %s', async (address, says) => {
     const { ask } = await withRound()
-    const headers = { ...mona, accept: 'text/html' }
 
-    expect((await ask('/mona/tram/measured', { headers }))[1]).toContain('# None of two')
+    expect(await ask(address, { headers: { ...mona, accept: 'text/html' } })).toEqual([
+      200,
+      expect.stringContaining(says),
+    ])
   })
 
   it.each([

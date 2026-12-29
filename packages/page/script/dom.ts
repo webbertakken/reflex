@@ -24,6 +24,6 @@ export const make = <Tag extends keyof HTMLElementTagNameMap>(
   return made
 }
 
-/** The thing or the row in which something stands. */
+/** The thing, the row or the decision in which something stands. */
 export const thingOf = (element: Element | null): HTMLElement | null =>
-  element?.closest<HTMLElement>('.thing, .row') ?? null
+  element?.closest<HTMLElement>('.thing, .row, .decision') ?? null

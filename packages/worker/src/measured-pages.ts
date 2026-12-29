@@ -1,4 +1,5 @@
 import { MeasuredPage, MeasurementPage, PageText } from '@reflex/handover'
+import { PageHtml } from '@reflex/page'
 import type { Asked, reaching } from './asked.ts'
 import type { InBothWays } from './pages.ts'
 
@@ -30,7 +31,10 @@ export const MeasuredPages = {
         if (!found) return null
 
         const page = MeasuredPage.of(name, found, clock)
-        return { text: () => PageText.ofMeasured(page), html: null }
+        return {
+          text: () => PageText.ofMeasured(page),
+          html: (setting) => PageHtml.ofMeasured(page, setting),
+        }
       })
 
     const one =
@@ -41,7 +45,10 @@ export const MeasuredPages = {
           if (!found) return null
 
           const page = MeasurementPage.of(name, found, clock)
-          return { text: () => PageText.ofMeasurement(page), html: null }
+          return {
+            text: () => PageText.ofMeasurement(page),
+            html: (setting) => PageHtml.ofMeasurement(page, setting),
+          }
         })
 
     /** Which of them is there, or null when it is none. */
