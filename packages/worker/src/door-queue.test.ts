@@ -46,7 +46,8 @@ describe('the queue', () => {
     const headers = { ...key, accept: 'application/json' }
     const listed = async () => {
       const [status, text] = await ask('/mona/harbour/queue', { headers })
-      return [status, JSON.parse(text)]
+      const list: unknown = JSON.parse(text)
+      return [status, list]
     }
     await act('1', { does: 'take' })
     await act('1', { does: 'give back', why: 'I may not.' })
