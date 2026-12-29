@@ -1,5 +1,6 @@
 import { ACCOUNT_STYLE } from './account-style.ts'
 import { FIELD_STYLE, HAPPENED_STYLE } from './happened-style.ts'
+import { LINES_STYLE } from './lines-style.ts'
 import { Palette } from './palette.ts'
 import { PROBLEM_STYLE } from './problem-style.ts'
 import { THINGS_STYLE } from './things-style.ts'
@@ -179,6 +180,9 @@ export const styleOfThings = inOneLine(THINGS_STYLE)
 /** What the page of a problem looks like besides, which no other page has to bring. */
 export const styleOfProblem = inOneLine(PROBLEM_STYLE)
 
+/** The same of errors and of log lines. */
+export const styleOfLines = inOneLine(LINES_STYLE)
+
 /** The same of what happens in a project. */
 export const styleOfHappened = inOneLine(HAPPENED_STYLE)
 
@@ -196,4 +200,5 @@ export const stylesWith = (faces: Faces): readonly string[] => [
   styleOfAccount,
   styleOfHappened,
   styleOfField,
+  styleOfLines,
 ]

@@ -2,7 +2,9 @@ import {
   AccountPage,
   Clock,
   EndedAccount,
+  ErrorsPage,
   FactPage,
+  LinesTime,
   FindPage,
   FirstPage,
   HappenedEventPage,
@@ -20,6 +22,7 @@ import type { Noted } from '@reflex/strangers'
 import type { AccountsInside } from './accounts-inside.ts'
 import { Address, type Reached } from './address.ts'
 import { accountsOf, reachedBy, reaching, type Asked } from './asked.ts'
+import { LinesQuestion } from './lines-question.ts'
 import { Looked } from './looked.ts'
 import { PageQuestion, type Question } from './page-question.ts'
 import type { ProjectInside } from './project-inside.ts'
@@ -37,6 +40,9 @@ export type PageFiles = {
     path: string,
   ) => { readonly type: string; readonly bytes: Uint8Array<ArrayBuffer> } | null
 }
+
+/** Whether this is asked of a page as such, and not of what it is about. */
+const isOfPage = ([key]: readonly [string, string]): boolean => key === 'as' || key === 'zone'
 
 /** What a page says, in each of the two ways to write it down. */
 type Written = {
@@ -266,6 +272,32 @@ export const Pages = {
         }
       })
 
+    /** What goes wrong in a project, by its log lines. Its address says more than that of any other page. */
+    const errors = (name: string, asked: Asked): Promise<Response> => {
+      const all = [...asked.url.searchParams]
+      const query = all.filter((one) => !isOfPage(one))
+      const reading = LinesQuestion.read(new URLSearchParams(query))
+      if ('refused' in reading) return Promise.resolve(say(400, reading.refused))
+
+      const url = new URL(asked.url)
+      url.search = new URLSearchParams(all.filter(isOfPage)).toString()
+      return inBothWays({ ...asked, url }, async (_, clock) => {
+        const { levels, from, notFrom, words, order, withAll } = reading.read
+        const time = LinesTime.of(reading.read, clock.now)
+        const chosen = { levels: levels.length === 0 ? ErrorsPage.usual : levels, from, notFrom }
+        const wanted = { words, order, withAll, most: ErrorsPage.most }
+        const { since, stretch, many } = time
+        const found = await reach(name, asked)?.errors(chosen, { since, stretch, many }, wanted)
+        if (!found) return null
+
+        const page = ErrorsPage.of(name, reading.read, found, time, query, clock)
+        return {
+          text: () => ErrorsPage.text(page),
+          html: (setting) => PageHtml.ofErrors(page, setting),
+        }
+      })
+    }
+
     /** What happens in a project, in one group of its events, or how often one of them does. */
     const happened = (name: string, asked: Asked, at: string | null): Promise<Response> =>
       inBothWays(asked, async ({ days }, clock) => {
@@ -324,6 +356,7 @@ export const Pages = {
 
     return {
       first: firstPage,
+      errors,
       account,
       project: projectPage,
       happenedAt,

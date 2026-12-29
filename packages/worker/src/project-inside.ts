@@ -7,6 +7,11 @@ import type {
   FoundHere,
   HappenedThere,
   LogPage,
+  Chosen,
+  FaultPage,
+  FaultsAsked,
+  LinesCounted,
+  Stretches,
   LogQuestion,
   News,
   ProblemWhole,
@@ -49,6 +54,11 @@ export type ProjectInside = {
     most: number,
   ) => Promise<{ readonly kept: true } | Refused | TooMany | null>
   readonly tellSources: (text: string) => Promise<{ readonly told: true } | Refused | null>
+  readonly errors: (
+    chosen: Chosen,
+    time: Stretches,
+    asked: FaultsAsked,
+  ) => Promise<{ readonly counted: LinesCounted; readonly found: FaultPage } | null>
   readonly logs: (asked: LogQuestion) => Promise<LogPage | null>
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>

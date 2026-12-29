@@ -10,6 +10,7 @@
     "./way-in": "./script/way-in.ts"
   },
   "dependencies": {
-    "@reflex/handover": "workspace:*"
+    "@reflex/handover": "workspace:*",
+    "@reflex/lines": "workspace:*"
   }
 }
