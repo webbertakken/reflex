@@ -25,6 +25,9 @@ const stateOf = (rounds: readonly InRound[], days = 0): State =>
 const of = (rounds: readonly InRound[], isMoreGood: boolean | null = null): Standing =>
   Standing.of(rounds, { isMoreGood })
 
+const startsOf = (...values: readonly number[]) =>
+  of(nights(values)).stretches.map(({ from }) => from)
+
 // docs/specs/015-measurements/measurements.md, "When it is over its budget"
 describe('where a measurement stands', () => {
   it('is within its budget, or only kept without one', () => {
@@ -177,6 +180,11 @@ describe('what else the rounds of a measurement tell', () => {
     ])
     expect(of(nearly).moved).toMatchObject({ at: 10 * DAY, was: { is: 10 }, is: { is: 70 } })
     expect(of(nights(many(4, 70))).stretches).toEqual([{ from: 0, to: 3, middle: { is: 70 } }])
+  })
+
+  it('has what was before that in stretches too, but for one that is too short', () => {
+    expect(startsOf(...many(8, 10), 30, 30, ...many(6, 70))).toEqual([0, 10])
+    expect(startsOf(...many(8, 10), ...many(6, 30), ...many(6, 70))).toEqual([0, 8, 14])
   })
 
   it('looks for moves in the last sixty rounds alone', () => {
