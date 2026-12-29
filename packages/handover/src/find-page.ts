@@ -1,8 +1,10 @@
 import { EventsFound, type FoundHere } from '@reflex/ledger'
+import { Amount } from './amount.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
 import { addressOf } from './happenings.ts'
+import { MeasurementTold } from './measurement-told.ts'
 import { Thing } from './thing.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -12,7 +14,7 @@ const MOST = 8
 /** What a project has by the words that are left once its own name is taken out, or null when it did not answer. */
 export type FoundIn = { readonly project: string; readonly found: FoundHere | null }
 
-/** An event, a group or a timing that was found, by what its makers call it, and where its page is. */
+/** An event, a group, a timing or a measurement that was found, by what its makers call it, and where its page is. */
 export type FoundEvent = {
   readonly project: string
   readonly at: string
@@ -28,6 +30,7 @@ export type FindPage = {
   readonly projects: readonly { readonly project: string; readonly says: Wording }[]
   readonly problems: readonly Thing[]
   readonly events: readonly FoundEvent[]
+  readonly measurements: readonly FoundEvent[]
   /** How much there is besides, or null when this is all. */
   readonly more: Wording | null
   /** One for each project that did not answer. */
@@ -100,6 +103,23 @@ const eventsIn = (told: readonly Told[]): readonly FoundEvent[] =>
       }
     })
 
+const measurementsIn = (told: readonly Told[]): readonly FoundEvent[] =>
+  told
+    .flatMap(({ project, found }) => found.measurements.first.map((one) => ({ project, one })))
+    .slice(0, MOST)
+    .map(({ project, one }) => {
+      const { latest, path, unit } = one
+      return {
+        project,
+        at: `${project}/measured/${path}`,
+        name: MeasurementTold.nameOf(one),
+        says:
+          latest === null
+            ? say`Measured, and none of its rounds counts yet.`
+            : say`Measured: ${Amount.beside(latest.measured, latest.budget, unit)}, ${MeasurementTold.stands(one)}.`,
+      }
+    })
+
 export const FindPage = {
   most: MOST,
 
@@ -118,11 +138,18 @@ export const FindPage = {
     const projects = told.filter(
       ({ project }) => words.length === 0 || words.some(isInName(project)),
     )
-    const [problems, events] = [problemsIn(within, words, clock), eventsIn(within)]
+    const [problems, events, measurements] = [
+      problemsIn(within, words, clock),
+      eventsIn(within),
+      measurementsIn(within),
+    ]
     const all =
       projects.length +
-      within.reduce((sum, { found }) => sum + found.problems.all + found.events.all, 0)
-    const more = all - projects.length - problems.length - events.length
+      within.reduce(
+        (sum, { found }) => sum + found.problems.all + found.events.all + found.measurements.all,
+        0,
+      )
+    const more = all - projects.length - problems.length - events.length - measurements.length
     return {
       asked,
       says: headline(asked, all),
@@ -132,6 +159,7 @@ export const FindPage = {
       })),
       problems,
       events,
+      measurements,
       more: more === 0 ? null : say`${Count.inDigits(more)} more. Another word makes them fewer.`,
       silent: answers
         .filter((one) => !isTold(one))

@@ -103,6 +103,7 @@ export const thereWith = (there: Partial<HappenedThere> = {}): HappenedThere => 
   versions,
   problems: [],
   errors: course(0),
+  measured: null,
   ...there,
 })
 

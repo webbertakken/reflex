@@ -10,6 +10,8 @@ export type Part =
   | { readonly is: 'name'; readonly text: string }
   /** What came of a change, by what the makers say is good. */
   | { readonly is: 'verdict'; readonly text: string; readonly verdict: 'worse' | 'better' }
+  /** A project, and the way to what is measured there. */
+  | { readonly is: 'measured'; readonly text: string }
   /** What must be copied to the letter. */
   | { readonly is: 'version'; readonly text: string }
   /** A project, whose page has more of the same part. */

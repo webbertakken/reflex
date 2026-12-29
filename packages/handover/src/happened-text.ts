@@ -14,7 +14,7 @@ import {
 } from './happenings.ts'
 import { NamesShown } from './names-shown.ts'
 import type { ShortNews } from './short-news.ts'
-import { line, section } from './text-parts.ts'
+import { line, measuredIn, section } from './text-parts.ts'
 import type { TimingTold } from './timings.ts'
 import { Wording } from './wording.ts'
 
@@ -130,6 +130,7 @@ export const HappenedText = {
       ...section('What happens most', most.map(countOf)),
       ...section('What goes wrong most', wrong.map(countOf)),
       ...section('Who did it', who.map(countOf)),
+      ...measuredIn(page.project, page.measured),
     ].join('\n')
   },
 

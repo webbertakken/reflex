@@ -8,7 +8,8 @@
     "./fault": "./src/fault-story.ts",
     "./ferry": "./src/ferry.ts",
     "./lines": "./src/lines-story.ts",
-    "./night": "./src/night.ts"
+    "./night": "./src/night.ts",
+    "./rounds": "./src/rounds-story.ts"
   },
   "dependencies": {
     "@reflex/accounts": "workspace:*",

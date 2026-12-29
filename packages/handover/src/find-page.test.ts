@@ -8,7 +8,7 @@ import { Wording } from './wording.ts'
 const HOUR = 3_600_000
 const foundIn = (project: string, found: Partial<FoundHere> = {}): FoundIn => ({
   project,
-  found: { lastMessage: now - 2000, problems: NONE, events: NONE, ...found },
+  found: { lastMessage: now - 2000, problems: NONE, events: NONE, measurements: NONE, ...found },
 })
 
 /** A problem that brings so many errors in this time. */

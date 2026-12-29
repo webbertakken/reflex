@@ -35,6 +35,7 @@ import {
 import { html, type Html } from './html.ts'
 import { iconOf } from './icons.ts'
 import { endsOf, largeLineOf, lineOf, lineWithGaps, toneOf } from './line.ts'
+import { measuredOf } from './measured-short.ts'
 import { Sentence } from './sentence.ts'
 
 /** So many changes stand beside the first one with a line, and the others are behind a press. */
@@ -281,6 +282,7 @@ export const restOf = (page: HappenedPage): readonly (Html | null | false)[] => 
   page.most.length > 0 && partOf('What happens most', rankOf(page, page.most)),
   page.wrong.length > 0 && partOf('What goes wrong most', rankOf(page, page.wrong)),
   page.who.length > 0 && partOf('Who did it', whoOf(page.who)),
+  measuredOf(page.project, page.measured),
 ]
 
 /** What stands beside all projects. */
@@ -303,7 +305,7 @@ export const everywherePageOf = (page: HappenedEverywherePage): Html =>
 /** The page of what happens, with what changed as its news. */
 export const newsPageOf = (page: HappenedPage): Html =>
   page.groups.length === 0
-    ? headOf(page)
+    ? html`${headOf(page)}${measuredOf(page.project, page.measured)}`
     : html`${headOf(page, { under: viewsOf(page, 'news') })}${newsOf(page)}
         <div class="pair">
           ${partOf('What happens here', groupsOf(page))}

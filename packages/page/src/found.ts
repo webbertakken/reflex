@@ -32,6 +32,9 @@ const rowOf = (address: string, name: Html | string, says: Html): Html =>
     </div>
   </li>`
 
+const eventOf = ({ project, at, name, says }: FindPage['events'][number]): Html =>
+  rowOf(at, name, html`${Sentence.name(project)}. ${Sentence.plain(says)}`)
+
 const listOf = (name: string, rows: readonly Html[]): Html | false =>
   rows.length > 0 &&
   html`<section aria-label="${name}">
@@ -43,7 +46,7 @@ const listOf = (name: string, rows: readonly Html[]): Html | false =>
 
 /** What was found: docs/specs/004-interface-design/parts.md, "Find". */
 export const foundOf = (
-  { asked: words, says, projects, problems, events, more, silent }: FindPage,
+  { asked: words, says, projects, problems, events, measurements, more, silent }: FindPage,
   asked: Asked,
   problemOf: (problem: Thing) => Html,
 ): Html =>
@@ -56,13 +59,8 @@ export const foundOf = (
           rowOf(project, Sentence.name(project), html`${Wording.text(last)}`),
         ),
       )}
-      ${listOf('Problems', problems.map(problemOf))}
-      ${listOf(
-        'Events',
-        events.map(({ project, at, name, says: its }) =>
-          rowOf(at, name, html`${Sentence.name(project)}. ${Sentence.plain(its)}`),
-        ),
-      )}
+      ${listOf('Problems', problems.map(problemOf))} ${listOf('Events', events.map(eventOf))}
+      ${listOf('Measurements', measurements.map(eventOf))}
       ${more && html`<p class="more">${Wording.text(more)}</p>`}
       ${silent.map((one) => html`<p class="silent">${Wording.text(one)}</p>`)}
     </div>`

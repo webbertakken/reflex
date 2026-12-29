@@ -2,6 +2,7 @@ import { Day } from '@reflex/counting'
 import type { News } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
+import { MeasuredShort } from './measured-short.ts'
 import { MessagesOfMonth } from './messages-of-month.ts'
 import { Parts, type Part, type Told } from './parts.ts'
 import { Times } from './times.ts'
@@ -67,9 +68,14 @@ export const FirstPage = {
       },
       clock,
     )
+    const measured = MeasuredShort.came(
+      told.flatMap(({ project, news }) =>
+        news.measured === null ? [] : [{ project, measured: news.measured }],
+      ),
+    )
     return {
       headline,
-      below,
+      below: measured === null ? below : say`${below} ${measured}`,
       since: Handover.since(since, clock),
       away: since,
       now: clock.now,

@@ -7,6 +7,8 @@ import { Events, type VisitedLately } from './events.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import type { FaultOfProblem } from './logs.ts'
+import { MeasuredCounts } from './measured-counts.ts'
+import type { MeasurementsFound } from './measured-now.ts'
 import { MEASURED, MeasuredProblems } from './measured-problems.ts'
 import type { MessagesTaken } from './messages-taken.ts'
 import { Problems } from './problems.ts'
@@ -51,6 +53,8 @@ export type News = Happened & {
   readonly trusts: readonly Asking[]
   /** How many messages came in this month. */
   readonly messages: MessagesTaken
+  /** How what is measured stands, and how much of it was measured since then, or null without any. */
+  readonly measured: (MeasuredCounts & { readonly came: number }) | null
   /** Who used it in the last whole month, or null when that was not seen whole. */
   readonly used: Used | null
 }
@@ -91,6 +95,7 @@ export type FoundHere = {
   readonly lastMessage: number | null
   readonly problems: ProblemsInState
   readonly events: { readonly all: number; readonly first: readonly EventFound[] }
+  readonly measurements: MeasurementsFound
 }
 
 type Candidate = {
@@ -137,7 +142,7 @@ export const News = {
   ) => {
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
-    const measured = MeasuredProblems.in(sql)
+    const [measured, counts] = [MeasuredProblems.in(sql), MeasuredCounts.in(sql)]
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
     const [events, repositories] = [
       Events.in(sql, vocabulary.events),
@@ -225,6 +230,11 @@ export const News = {
       }
     }
 
+    const measuredSince = (since: number, now: number): News['measured'] => {
+      const those = counts.now(now)
+      return those && { ...those, came: counts.cameSince(since) }
+    }
+
     const newsOf = (
       standing: ReturnType<typeof standings>,
       since: number,
@@ -234,6 +244,7 @@ export const News = {
       users: vocabulary.users,
       lastMessage: Runs.in(sql).lastMessage(),
       messages: messages.of(now),
+      measured: measuredSince(since, now),
       ...happened(since),
       problems: {
         new: standing('new'),
@@ -300,7 +311,11 @@ export const News = {
       },
 
       /** Which problems have all of these words, with at most so many of them. */
-      find: (words: readonly string[], now: number, most: number): Omit<FoundHere, 'events'> => {
+      find: (
+        words: readonly string[],
+        now: number,
+        most: number,
+      ): Omit<FoundHere, 'events' | 'measurements'> => {
         const isIt = ({ number }: Candidate): boolean => words.includes(String(number))
         const problems = candidates(0, now)
           .filter(({ called }) => hasAll(called, words))

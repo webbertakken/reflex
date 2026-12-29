@@ -1,6 +1,7 @@
 import { Wording, type ProjectPage, type Table } from '@reflex/handover'
 import { many, markedBy } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
+import { measuredOf } from './measured-short.ts'
 import { months } from './months.ts'
 import { idOf, Sentence } from './sentence.ts'
 import { section, table } from './table.ts'
@@ -47,7 +48,7 @@ const newsOf = (
 
 /** A project on a page of its own: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const projectOf = (
-  { project, says, below, needs, chart, parts, happened, tables }: ProjectPage,
+  { project, says, below, needs, chart, parts, happened, measured, tables }: ProjectPage,
   { toDo, goesOn }: { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] },
 ): Html => {
   const half = tables.filter(({ name }) => name !== 'By the day').length
@@ -61,6 +62,8 @@ export const projectOf = (
     ${goesOn.length > 0 && html`<div class="side">${goesOn}</div>`}
     <div class="side" id="usage">
       ${half > 0 && html`<div>${drawn.slice(0, half)}</div>`}
-      <div>${happened && newsOf(project, happened)}${drawn.slice(half)}</div>
+      <div>
+        ${happened && newsOf(project, happened)}${measuredOf(project, measured)}${drawn.slice(half)}
+      </div>
     </div>`
 }
