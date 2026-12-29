@@ -4,7 +4,7 @@ import { Answers, type AroundServer } from './answers.ts'
 import type { ServerVocabulary } from './server-vocabulary.ts'
 import { wordsOf } from './thrown.ts'
 
-/** Whose error it is, for a server that tells for others. Without a version nothing is told of it. */
+/** Whose error or job it is, for a server that tells for others. Without a version nothing is told of it. */
 export type Of = { readonly version: string | null }
 
 /** What a server tells, of each version and each cause apart, and its switch: docs/specs/009-sending/server.md. */
@@ -50,6 +50,10 @@ export const ServerTeller = {
 
         answered: (path: string, status: number, isTold?: boolean): void => {
           if (isOn) of(own, by).answered(path, status, isTold)
+        },
+
+        ran: ({ version }: Of = { version: own }): void => {
+          if (isOn && version !== null) of(version, by).ran()
         },
       }
     }

@@ -28,8 +28,8 @@ const open = (sql = memory()) => {
   const kept = ledger.kept()
   if (kept === null) throw new Error('nothing is kept')
 
-  const visit = (version: string, now: number, errors: object[] = []) => {
-    const message = { place: 'browser', version, by: 'person', runs: 1, errors }
+  const visit = (version: string, now: number, errors: object[] = [], place = 'browser') => {
+    const message = { place, version, by: 'person', runs: 1, errors }
     const outcome = kept.take(JSON.stringify(message), now)
     if (!('counted' in outcome)) throw new Error('it was not counted')
     return outcome
@@ -39,8 +39,8 @@ const open = (sql = memory()) => {
     ...kept,
     visit,
     /** So many visits that see no error, a minute after each other. */
-    quiet: (version: string, visits: number, from: number) => {
-      for (let nth = 0; nth < visits; nth++) visit(version, from + nth * MINUTE)
+    quiet: (version: string, visits: number, from: number, place?: string) => {
+      for (let nth = 0; nth < visits; nth++) visit(version, from + nth * MINUTE, [], place)
     },
     state: (number: number) => kept.problem(number)?.standing.state,
   }
@@ -196,6 +196,29 @@ describe('a repair', () => {
     expect(ledger.problem(1)?.standing).toMatchObject({ state: 'being proven', thirds: 2 })
 
     ledger.quiet('1.0.1', 20, start + 5 * HOUR)
+    expect(ledger.state(1)).toBe('proven')
+  })
+
+  // problems.md, "On a server the hours count as well"
+  it('is not proven on a server before it ran for long enough as well', () => {
+    const ledger = open()
+    // An error every two hours, and hardly any request.
+    for (let nth = 0; nth < 7; nth++)
+      ledger.visit('1.0.0', start + nth * 2 * HOUR, [gone(1)], 'server')
+    const out = start + 13 * HOUR
+    ledger.decide(1, 'repair', out - 1)
+    ledger.act(1, take, out - 1)
+    ledger.act(1, done('1.0.1'), out)
+
+    // Chance explains it once in twenty times after 0.65 times the 13 hours before.
+    ledger.quiet('1.0.1', 60, out + HOUR, 'server')
+    const standing = ledger.problem(1)?.standing
+    expect(standing).toMatchObject({ state: 'being proven', thirds: 0, since: out + HOUR })
+    expect(standing?.state === 'being proven' && standing.lasts).toBeCloseTo(8.42 * HOUR, -5)
+
+    ledger.quiet('1.0.1', 1, out + 9 * HOUR, 'server')
+    expect(ledger.problem(1)?.standing).toMatchObject({ state: 'being proven', thirds: 2 })
+    ledger.quiet('1.0.1', 1, out + 9.5 * HOUR, 'server')
     expect(ledger.state(1)).toBe('proven')
   })
 

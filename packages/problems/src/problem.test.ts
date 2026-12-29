@@ -118,6 +118,63 @@ describe('Problem.standing', () => {
   })
 })
 
+/** The same on a server, where each version told something from the one hour until the other. */
+const onServer = (
+  ...counts: [errors: number, runs: number, from: number, to: number][]
+): InVersion[] =>
+  counts.map(([errors, runs, from, to], day) => ({
+    version: { name: `1.0.${day}`, cameOut: from },
+    errors,
+    runs,
+    told: { from, to },
+  }))
+
+const repairedAt = (hour: number, nth = 1) => ({
+  repairedIn: { name: `1.0.${nth}`, cameOut: hour },
+  foundProven: null,
+})
+
+// problems.md, "On a server the hours count as well"
+describe('Problem.standing on a server', () => {
+  it('is not proven by a few runs at once, when the errors come by the clock', () => {
+    const before = [16, 7, 0, 12] as const
+
+    expect(
+      Problem.standing(repairedAt(12), onServer([...before], [0, 100, 12, 12.1])),
+    ).toMatchObject({ state: 'being proven', thirds: 0, runs: 100, since: 12 })
+    expect(Problem.standing(repairedAt(12), onServer([...before], [0, 100, 12, 15]))).toMatchObject(
+      { state: 'proven', expected: (15 * 3) / 12 },
+    )
+  })
+
+  it('is not proven by the hours alone either', () => {
+    expect(
+      Problem.standing(repairedAt(12), onServer([5, 100, 0, 12], [0, 40, 12, 90])),
+    ).toMatchObject({ state: 'being proven', thirds: 1, expected: 1.6 })
+  })
+
+  it('tells for how long it has to run', () => {
+    const before = { errors: 5, runs: 100, during: 12 }
+
+    expect(
+      Problem.standing(repairedAt(12), onServer([5, 100, 0, 11], [0, 40, 12, 13])),
+    ).toMatchObject({ lasts: Proof.lastsNeeded(before) })
+    expect(Proof.lastsNeeded(before) / 12).toBeCloseTo(Proof.runsNeeded(before) / 100)
+  })
+
+  it('takes the versions without the repair for as long as any of them told something', () => {
+    const counts = onServer([3, 50, 0, 5], [2, 50, 5, 20], [0, 500, 12, 13])
+
+    expect(Problem.standing(repairedAt(12, 2), counts)).toMatchObject({ expected: 4 / 20 })
+  })
+
+  it('goes by the runs alone when the repair was out before the first error', () => {
+    const counts = onServer([5, 100, 12, 12], [0, 112, 12, 12])
+
+    expect(Problem.standing(repairedAt(12), counts)).toMatchObject({ state: 'proven' })
+  })
+})
+
 describe('Problem.known', () => {
   // problems.md, "From the first error to the proof"
   it('says of every state how it is known', () => {

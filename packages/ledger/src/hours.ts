@@ -62,7 +62,7 @@ export const Hours = {
         )
         .map(inHour(from))
 
-    /** What the runs with the repair in them would have brought, less what they did bring. */
+    /** What the versions with the repair would have brought, had it done nothing, less what they did bring. */
     const missedOf = (problem: ProblemKept, repairedIn: string, errors: InHour[], from: number) => {
       const { versions } = problem
       const repaired = versions.find(({ version }) => version.name === repairedIn)?.version
@@ -77,8 +77,10 @@ export const Hours = {
       const inIt = (counted: InHour[]) => counted.filter(({ version }) => holding.has(version))
       const [ran, came] = [inIt(runsIn(problem, from)), inIt(errors)]
 
-      return (hour: number): number =>
-        Math.max(0, Proof.expected(before, totalIn(ran, hour)) - totalIn(came, hour))
+      return (hour: number): number => {
+        const expected = Proof.expected(before, { runs: totalIn(ran, hour), during: HOUR })
+        return Math.max(0, expected - totalIn(came, hour))
+      }
     }
 
     return {

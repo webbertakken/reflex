@@ -25,10 +25,16 @@ const open = () => {
   if (kept === null) throw new Error('nothing is kept')
 
   const visit = (at: number, errors: object[] = [], version = '1.0.0', by = 'person', runs = 1) => {
-    const message = { place: 'server', version, by, runs, errors }
+    const message = JSON.stringify({ place: 'browser', version, by, runs: 1, errors })
+    for (let nth = 0; nth < runs; nth++)
+      expect(kept.take(message, at)).toMatchObject({ counted: true })
+  }
+  const serve = (version: string, at: number, runs: number, errors: object[] = []) => {
+    const message = { place: 'server', version, by: 'pipeline', runs, errors }
     expect(kept.take(JSON.stringify(message), at)).toMatchObject({ counted: true })
   }
   return {
+    serve,
     ...kept,
     visit,
     repair: (version: string, at: number) => {
@@ -89,6 +95,18 @@ describe('the last 24 hours of a problem', () => {
 
     expect(ledger.hours()?.missed).toEqual(day({ 2: (2 / 10) * 2, 4: (2 / 10) * 5 }))
     expect(ledger.hours()?.came).toEqual(day())
+  })
+
+  // docs/specs/007-problems/problems.md, "On a server the hours count as well"
+  it('tell of a server no more than its hours say', () => {
+    const ledger = open()
+    // Six errors after the first in the twelve hours before the repair, and no run was told.
+    for (let nth = 0; nth < 7; nth++)
+      ledger.serve('1.0.0', midnight + (2 * nth - 9) * HOUR, 0, [gone])
+    ledger.repair('1.0.1', midnight + 3 * HOUR)
+    ledger.serve('1.0.1', midnight + 4 * HOUR, 180)
+
+    expect(ledger.hours()?.missed).toEqual(day({ 4: 6 / 12 }))
   })
 
   it('count no error twice that came in spite of the repair', () => {

@@ -162,6 +162,8 @@ First comes all that needs no setup, then what its makers choose.
    For an error of another process, say its own version: `reflex.error(thrown, '/', { version })`.
    When that process may not send, it hands over `sentenceIn(thrown, vocabulary)` in the place of the error.
 4. In Bun, or with HTTP/2, call `reflex.answered(path, status)` after each answer.
+   Where it does jobs that no request asks for, call `reflex.by('pipeline').ran()` after each, or no repair there is
+   ever proven. A plugin that is read anew, or another process, says its own version: `ran({ version })`.
 5. Check: cause an error in a route with a word of your own in the path, and run it with `REFLEX_TELEMETRY=print`.
    The route has to be there within a second, and your word nowhere.
    Events and requests come once a minute.
@@ -193,7 +195,8 @@ First comes all that needs no setup, then what its makers choose.
    ```
 
 3. Call `reflex.error(thrown, path)` where a request, a cron and a Durable Object catch what nobody else did.
-4. Call `reflex.answered(path, status, isTold)` after each answer, or no repair is ever proven.
+4. Call `reflex.answered(path, status, isTold)` after each answer, and `reflex.by('pipeline').ran()` after each cron,
+   or no repair is ever proven.
 5. Run `reflex maps` for its packed folder as well, with the version that it tells.
 6. Check: cause an error with a word of your own, and wait five seconds.
    The line of the source is on the page of its problem, and your word is nowhere.

@@ -37,6 +37,7 @@ const FERRY = `
       try { undone.seat() } catch (error) { reflex.error(error, '/rooms/anna') }
       reflex.event('ferry', 'sail', 'north')
       reflex.by('test').event('ferry', 'sail', 'north')
+      reflex.by('test').ran()
       return new Response('sailed')
     }
   }
@@ -101,7 +102,7 @@ describe('what a Worker tells', { timeout: 30_000 }, () => {
     const [message, ofTest] = sent.toSorted((one, other) => other.body.length - one.body.length)
     expect(JSON.parse(String(ofTest?.body))).toMatchObject({
       by: 'test',
-      runs: 0,
+      runs: 3,
       events: [{ event: ['ferry', 'sail', 'north'], times: 3 }],
       errors: [],
     })

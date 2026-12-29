@@ -3,19 +3,28 @@ import { Proof } from './proof.ts'
 
 describe('Proof.expected', () => {
   it('is the errors in each run before, times the runs since; the first one starts the clock', () => {
-    expect(Proof.expected({ errors: 101, runs: 5000 }, 1000)).toBeCloseTo(20)
+    expect(Proof.expected({ errors: 101, runs: 5000 }, { runs: 1000 })).toBeCloseTo(20)
+  })
+
+  // problems.md, "On a server the hours count as well"
+  it('is what the hours say, when they say less than the runs', () => {
+    const before = { errors: 101, runs: 5000, during: 50 }
+
+    expect(Proof.expected(before, { runs: 1000, during: 5 })).toBeCloseTo(10)
+    expect(Proof.expected(before, { runs: 1000, during: 40 })).toBeCloseTo(20)
+    expect(Proof.expected(before, { runs: 1000 })).toBeCloseTo(20)
   })
 
   it('is nothing before the first run', () => {
-    expect(Proof.expected({ errors: 101, runs: 5000 }, 0)).toBe(0)
+    expect(Proof.expected({ errors: 101, runs: 5000 }, { runs: 0 })).toBe(0)
   })
 
   it('is nothing after an error that came once, for it tells nothing of how often', () => {
-    expect(Proof.expected({ errors: 1, runs: 5000 }, 1_000_000)).toBe(0)
+    expect(Proof.expected({ errors: 1, runs: 5000 }, { runs: 1_000_000 })).toBe(0)
   })
 
   it('takes every error for a run, also when the runs were not told', () => {
-    expect(Proof.expected({ errors: 101, runs: 0 }, 101)).toBeCloseTo(100)
+    expect(Proof.expected({ errors: 101, runs: 0 }, { runs: 101 })).toBeCloseTo(100)
   })
 })
 
@@ -46,7 +55,7 @@ describe('Proof.runsNeeded', () => {
   it('is when three more were to be expected, after many errors', () => {
     const before = { errors: 1001, runs: 50_000 }
 
-    expect(Proof.expected(before, Proof.runsNeeded(before))).toBeCloseTo(3, 1)
+    expect(Proof.expected(before, { runs: Proof.runsNeeded(before) })).toBeCloseTo(3, 1)
   })
 
   it('is out of reach after an error that came once', () => {
@@ -57,6 +66,13 @@ describe('Proof.runsNeeded', () => {
 describe('Proof.provenAt', () => {
   it('is when enough runs are there, if they come as they did since the version came out', () => {
     expect(Proof.provenAt({ runs: 50, needed: 200, since: 1000 }, 1500)).toBe(3000)
+  })
+
+  it('is not before it ran for as long as that takes', () => {
+    const enoughRuns = { runs: 50, needed: 5, since: 1000 }
+
+    expect(Proof.provenAt({ ...enoughRuns, lasts: 900 }, 1500)).toBe(1900)
+    expect(Proof.provenAt({ ...enoughRuns, lasts: 20 }, 1500)).toBe(1050)
   })
 
   it('is never, when no number of runs is enough', () => {

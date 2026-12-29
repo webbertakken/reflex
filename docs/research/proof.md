@@ -39,3 +39,6 @@ Worked out and simulated on 26 December 2026.
 - Errors that come in clusters, as when one machine tries again a hundred times, count as if they came apart.
   That is why a run tells the same problem once.
 - Who runs the new version first may not be who had the error.
+- An error that comes in no run. A server had seven requests and sixteen errors of a job in twelve hours.
+  By the runs alone, the first four requests after the repair prove it, and those can come within a minute.
+  So [on a server the hours count as well](../specs/007-problems/problems.md#on-a-server-the-hours-count-as-well).
