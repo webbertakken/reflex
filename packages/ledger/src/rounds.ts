@@ -120,7 +120,7 @@ export const Rounds = {
       if (task?.state !== 'repaired') return null
 
       const [row] = sql.run(
-        `SELECT committed FROM rounds WHERE name GLOB ? || '*' ORDER BY committed LIMIT 1`,
+        `SELECT committed FROM rounds WHERE substr(name, 1, length(?1)) = ?1 ORDER BY committed LIMIT 1`,
         task.version,
       )
       return row === undefined ? task.at + 1 : Column.number(row, 'committed')
@@ -152,7 +152,10 @@ export const Rounds = {
       const path = pathOf(told)
       const taken = new Set(
         sql
-          .run(`SELECT path FROM measurements WHERE path = ?1 OR path GLOB ?1 || '-*'`, path)
+          .run(
+            `SELECT path FROM measurements WHERE path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '-'`,
+            path,
+          )
           .map((row) => Column.text(row, 'path')),
       )
       let nth = 1
