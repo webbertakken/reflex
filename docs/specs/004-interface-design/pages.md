@@ -120,6 +120,7 @@ What changed is its news, so it stands before what is large.
    Fourteen have a row (default). Of more groups those with a change come first, and the others are links.
 5. **Errors beside what persons did**: two numbers, each with its line, over the same days.
    Errors that rise while persons do as much as ever are of the makers' doing, and both together may only be more visitors.
+   What is only counted is not among them, and neither is it named beside a change.
    Without an error in the last 30 days it is not there.
 6. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
    Behind a press the eight most frequent stand by name.

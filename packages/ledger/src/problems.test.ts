@@ -60,28 +60,37 @@ describe('the errors of the last days', () => {
     expect(lately(ledger, '2026-12-30T00:10').untilHour).toEqual({ 0: 0, 1: 0, 7: 0, 30: 0 })
   })
 
-  // docs/specs/004-interface-design/pages.md, "The page of what happens"
-  describe('the errors of the last days', () => {
-    it('are never those of which nobody knows the day any more', () => {
-      const ledger = open()
-      ledger.tell({ errors: [gone] }, '2026-11-20T10:00')
-      ledger.tell({ errors: [gone] }, '2026-12-29T10:00')
-      ledger.sweep(at('2026-12-29T10:30'))
+  it('are never those that are only counted, for their user or because somebody chose so', () => {
+    const ledger = open()
+    const theirs = { step: 'pull', words: 'file not found: [file]' }
+    ledger.tell({ errors: [gone, theirs] }, '2026-12-28T10:00')
+    ledger.tell({ errors: [{ step: 'pull' }] }, '2026-12-28T10:00')
+    ledger.decide(3, 'only count', at('2026-12-28T11:00'))
+    const { errors, problems } = ledger.happenedThere(at('2026-12-29T12:00'))
 
-      expect(lately(ledger, '2026-12-29T12:00').days.reduce((sum, one) => sum + one, 0)).toBe(1)
-    })
+    expect(errors.days.slice(-2)).toEqual([1, 0])
+    expect(problems.map(({ number }) => number)).toEqual([1])
+  })
 
-    it('come with the problems that began then, the first one first', () => {
-      const ledger = open()
-      ledger.tell({ errors: [gone] }, '2026-10-20T10:00')
-      ledger.tell({ errors: [{ step: 'pull' }] }, '2026-12-20T10:00')
-      ledger.tell({ errors: [{ ...gone, step: 'pull' }] }, '2026-12-21T10:00')
+  it('are never those of which nobody knows the day any more', () => {
+    const ledger = open()
+    ledger.tell({ errors: [gone] }, '2026-11-20T10:00')
+    ledger.tell({ errors: [gone] }, '2026-12-29T10:00')
+    ledger.sweep(at('2026-12-29T10:30'))
 
-      expect(ledger.happenedThere(at('2026-12-29T12:00')).problems).toEqual([
-        { number: 2, step: 'pull', file: null, sentence: null, first: at('2026-12-20T10:00') },
-        { number: 3, step: 'pull', file: null, sentence: lost, first: at('2026-12-21T10:00') },
-      ])
-    })
+    expect(lately(ledger, '2026-12-29T12:00').days.reduce((sum, one) => sum + one, 0)).toBe(1)
+  })
+
+  it('come with the problems that began then, the first one first', () => {
+    const ledger = open()
+    ledger.tell({ errors: [gone] }, '2026-10-20T10:00')
+    ledger.tell({ errors: [{ step: 'pull' }] }, '2026-12-20T10:00')
+    ledger.tell({ errors: [{ ...gone, step: 'pull' }] }, '2026-12-21T10:00')
+
+    expect(ledger.happenedThere(at('2026-12-29T12:00')).problems).toEqual([
+      { number: 2, step: 'pull', file: null, sentence: null, first: at('2026-12-20T10:00') },
+      { number: 3, step: 'pull', file: null, sentence: lost, first: at('2026-12-21T10:00') },
+    ])
   })
 })
 

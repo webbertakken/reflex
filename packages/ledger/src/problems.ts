@@ -1,9 +1,9 @@
 import { Course, type Lately } from '@reflex/counting'
 import type { Place, Vocabulary } from '@reflex/messages'
-import type { KnownSentence, InVersion } from '@reflex/problems'
+import { Problem, type InVersion, type KnownSentence } from '@reflex/problems'
 import { NOTHING, sentenceIn, type MetError } from './met-errors.ts'
 import { Spots, type SpotOfErrors } from './spots.ts'
-import { Column, onlyRow, type Sql } from './sql.ts'
+import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
 export type RanOn = {
   readonly platform: string
@@ -96,6 +96,15 @@ export const Problems = {
           number,
         )
         .map((row) => ({ page: Column.text(row, 'page'), errors: Column.number(row, 'came') }))
+
+    /** Every problem but those that are only counted: a person chose so, or it is an error of its user. */
+    const toRepair = (): readonly Row[] =>
+      sql
+        .run(
+          `SELECT number, step, file, words, first FROM problems
+          WHERE only_counted IS NULL ORDER BY first, number`,
+        )
+        .filter((row) => Problem.isMadeBy(sentenceOf(Column.text(row, 'words'))))
 
     const find = (number: number): ProblemKept | null => {
       const [row] = sql.run(`SELECT * FROM problems WHERE number = ?`, number)
@@ -192,13 +201,10 @@ export const Problems = {
           .run(`SELECT words FROM problems WHERE first >= ?`, moment)
           .map((row) => sentenceOf(Column.text(row, 'words'))),
 
-      /** Every problem whose first error came since a moment, the oldest first. */
+      /** Every problem to repair whose first error came since a moment, the oldest first. */
       begunSince: (moment: number): readonly ProblemBegun[] =>
-        sql
-          .run(
-            `SELECT number, step, file, words, first FROM problems WHERE first >= ? ORDER BY first, number`,
-            moment,
-          )
+        toRepair()
+          .filter((row) => Column.number(row, 'first') >= moment)
           .map((row) => ({
             number: Column.number(row, 'number'),
             step: Column.text(row, 'step'),
@@ -207,7 +213,7 @@ export const Problems = {
             first: Column.number(row, 'first'),
           })),
 
-      /** How many errors came on each of the last days. Which day it was is forgotten after 30. */
+      /** How many errors came on each of the last days, but for those that are only counted. Which day it was is forgotten after 30. */
       daily: (now: number): Lately => {
         const today = Math.floor(now / DAY)
         const hour = now - (now % HOUR)
@@ -215,11 +221,13 @@ export const Problems = {
           `SELECT CAST(began / ?1 AS INTEGER) AS day, sum(count) AS count,
             sum(count) FILTER (WHERE began % ?1 < ?2 % ?1) AS until_hour
           FROM (SELECT began, came - coalesce(
-            lag(came) OVER (PARTITION BY problem, version ORDER BY began), 0) AS count FROM errors)
+            lag(came) OVER (PARTITION BY problem, version ORDER BY began), 0) AS count FROM errors
+            WHERE problem IN (SELECT value FROM json_each(?4)))
           WHERE began >= ?3 GROUP BY day`,
           DAY,
           hour,
           (today - Course.days + 1) * DAY,
+          JSON.stringify(toRepair().map((row) => Column.number(row, 'number'))),
         )
         const by = (column: string): ReadonlyMap<number, number> =>
           new Map(
