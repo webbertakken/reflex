@@ -2,6 +2,7 @@ import type { FaultSeen, FaultState, LogLineShown } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { FaultPage } from './fault-page.ts'
 import { faultSeen, lineSeen, faultPageOf } from './fault-story.ts'
+import { problem } from './night.ts'
 
 const steps = (seen: Partial<FaultSeen>, query = '') =>
   faultPageOf(seen, query).line?.steps.map(({ to }) => to)
@@ -17,7 +18,8 @@ describe('the page of a fault', () => {
     expect(faultPageOf()).toMatchObject({
       number: 7,
       level: 'error',
-      state: 'new',
+      state: 'New',
+      problem: null,
       said: [
         { text: 'no room for ', isBlank: false },
         { text: '<num>', isBlank: true },
@@ -36,6 +38,19 @@ describe('the page of a fault', () => {
     expect(choices('came back')).toEqual(['resolve', 'ignore'])
     expect(choices('resolved')).toEqual(['unresolve'])
     expect(choices('ignored')).toEqual(['resolve', 'unignore'])
+  })
+
+  it('is a problem where a known sentence stands in it, and has no choices then', () => {
+    const page = faultPageOf({ fault: { ...faultSeen.fault, problem: problem(51) } })
+
+    expect(page.problem).toMatchObject({ number: 51, to: '/mona/harbour/51' })
+    expect(page.state).toBe('Repair it?')
+    expect(page.choices).toEqual([])
+    const text = FaultPage.text(page)
+    expect(text).toContain(
+      `It is problem 51: ${page.problem?.says} Read it at \`/mona/harbour/51\`.`,
+    )
+    expect(text).not.toContain('with a POST')
   })
 
   it('leads from one line to the others, and nowhere at each end', () => {

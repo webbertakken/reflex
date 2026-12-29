@@ -126,7 +126,7 @@ const pagesOf = ({ pages, morePages }: ProblemPage): Told => ({
 
 /** All that is known besides, of which a part with nothing in it is not there. */
 const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[] => {
-  const { thing, spots, pages, whys, done } = page
+  const { thing, spots, pages, written, whys, done } = page
   return [
     ranOf(page),
     versionsOf(page),
@@ -143,6 +143,19 @@ const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[
         ]),
     ...(spots.length === 0 ? [] : [codeOf(page)]),
     ...(pages.length === 0 ? [] : [pagesOf(page)]),
+    ...(written.length === 0
+      ? []
+      : [
+          {
+            id: 'written',
+            icon: 'lines',
+            short: 'Lines',
+            name: 'What was written',
+            within: html`<ul>
+              ${written.map(({ says, to }) => html`<li><a href="${to}">${says}</a></li>`)}
+            </ul>`,
+          } as const,
+        ]),
     ...(whys.length === 0
       ? []
       : [

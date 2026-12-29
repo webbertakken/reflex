@@ -359,6 +359,7 @@ describe('the page of a problem', () => {
     ProblemPage.of(
       'harbour',
       {
+        written: [{ number: 12, all: 337, last: now - 120_000 }],
         problem: problem(51, { hours: hoursOf({ 18: 7 }, { 20: 2 }), ...about }),
         history: [
           { at, did: { does: 'take', agent: 'mender-1' } },
@@ -497,8 +498,9 @@ describe('the page of a problem', () => {
     const html = problemIn(full)
     const ways = [...html.matchAll(/<a href="#([a-z]+)">/g)].map(([, id]) => id)
 
-    expect(ways).toEqual(['ran', 'versions', 'words', 'code', 'pages', 'asked', 'done'])
+    expect(ways).toEqual(['ran', 'versions', 'words', 'code', 'pages', 'written', 'asked', 'done'])
     for (const id of ways) expect(html).toContain(`<h2 id="${id}">`)
+    expect(html).toContain('<a href="/harbour/errors/12">337 lines, the last 2 minutes ago</a>')
   })
 
   it('makes room for a large number, and says nothing of runs that nobody counted', () => {

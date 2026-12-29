@@ -3,22 +3,14 @@ import { courseOf } from './course.ts'
 import { html, type Html } from './html.ts'
 import { aroundLines, DIGITS, SHORT } from './lines-head.ts'
 
-const STATES = {
-  new: 'New',
-  ongoing: null,
-  resolved: 'Resolved',
-  ignored: 'Ignored',
-  'came back': 'Came back',
-} as const
-
 const rowOf = (fault: FaultRow): Html =>
   html`<li class="fault ${fault.level}">
     <span class="level">${SHORT[fault.level]}</span>
     <div class="what">
       <p>
-        ${STATES[fault.state] !== null && html`<b class="flag">${STATES[fault.state]}</b> `}<a
-          class="text"
-          href="${fault.to}"
+        ${!fault.isUsual && html`<b class="flag">${fault.state}</b> `}${
+          fault.problem !== null && html`<b class="number">${fault.problem.number}</b> `
+        }<a class="text" href="${fault.to}"
           >${fault.words.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</a
         >
       </p>

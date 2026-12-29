@@ -1,6 +1,7 @@
 import { ReadLine, type Level } from '@reflex/lines'
 import type { LogLine } from '@reflex/messages'
-import { Faults, type Fault, type FaultsAsked } from './faults.ts'
+import { Faults, type Fault, type FaultChoice, type FaultsAsked } from './faults.ts'
+import type { KnownProblems } from './known-problems.ts'
 import { LineCounts, type ByLevel, type CountsAsked } from './line-counts.ts'
 import {
   EVERY_LINE,
@@ -11,6 +12,7 @@ import {
   type LineToKeep,
 } from './line-days.ts'
 import { NotKept } from './not-kept.ts'
+import type { ProblemNow, Refused } from './repairs.ts'
 import { Sources, type Source } from './sources.ts'
 import type { Sql } from './sql.ts'
 
@@ -85,6 +87,8 @@ export type LinesCounted = {
 }
 
 export type FaultShown = Fault & {
+  /** The problem that it is, once a known sentence stands in it. Then that has the say, and this has none. */
+  readonly problem: ProblemNow | null
   /** How many lines of it came in the time that was asked for. */
   readonly times: number
   readonly course: readonly number[]
@@ -92,6 +96,9 @@ export type FaultShown = Fault & {
   readonly sources: readonly { readonly name: string; readonly came: number }[]
   readonly levels: ByLevel
 }
+
+/** A fault as the page of its problem tells of it. */
+export type FaultOfProblem = Pick<Fault, 'number' | 'all' | 'last'>
 
 export type FaultsFound = { readonly faults: readonly FaultShown[]; readonly many: number }
 
@@ -144,7 +151,7 @@ const end = ({ since, stretch, many }: Stretches): number => since + stretch * m
 
 /** Whole log lines, which only a Reflex at home keeps: docs/adr/0011-whole-logs-stay-at-home.md. */
 export const Logs = {
-  in: (sql: Sql, keptFor: number) => {
+  in: (sql: Sql, keptFor: number, known: KnownProblems) => {
     const [days, counts, faults] = [LineDays.in(sql), LineCounts.in(sql), Faults.in(sql)]
     const [sources, notKept] = [Sources.in(sql), NotKept.in(sql)]
 
@@ -205,6 +212,7 @@ export const Logs = {
           its.filter(which).reduce((sumOf, { came }) => sumOf + came, 0)
         return {
           ...fault,
+          problem: known.of(fault.row),
           course: Array.from({ length: COURSE }, (_, nth) => sum((one) => one.nth === nth)),
           sources: [...new Set(its.map(({ source }) => source))]
             .map((source) => ({
@@ -339,7 +347,21 @@ export const Logs = {
 
     return {
       sources,
-      choose: faults.choose,
+      /** Takes what somebody says of a fault, unless that is a problem, which has choices of its own. */
+      choose: (number: number, choice: FaultChoice, now: number): Fault | Refused | null => {
+        const fault = faults.find(number, now)
+        const problem = fault && known.numberOf(fault.row)
+        return problem === null
+          ? faults.choose(number, choice, now)
+          : { refused: `it is problem ${problem}, which has choices of its own` }
+      },
+
+      /** The faults that are this problem, the last seen first. */
+      ofProblem: (problem: number): readonly FaultOfProblem[] =>
+        faults
+          .rows()
+          .filter(({ row }) => known.numberOf(row) === problem)
+          .map(({ number, all, last }) => ({ number, all, last })),
 
       /** Takes lines as they were sent. None is later than now, and one that is too old is left out. */
       add: (sent: readonly LogLine[], now: number): void => {

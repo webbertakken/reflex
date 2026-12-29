@@ -28,7 +28,8 @@ The same thing going wrong may make both.
 - When a known sentence of the project stands in the first row of a fault, and there is a problem with that sentence,
   the fault **is that problem**.
 - Everywhere it then has the number, the heading and the state of the problem, and leads to its page.
-  Its lines stand there as well.
+  That page says how many lines there are, and leads to them.
+- Of several problems with that sentence it is the newest.
 - It has none of the choices below, for those of the problem count.
 - So nobody meets the same thing under two names.
 - A fault never becomes a problem by itself: a line cannot say in how many runs it did not come, so nothing proves it.

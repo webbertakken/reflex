@@ -3,6 +3,7 @@ import { FaultWords, type Level } from '@reflex/lines'
 import { Choice } from './choice.ts'
 import { Count } from './count.ts'
 import { ErrorsPage } from './errors-page.ts'
+import { FaultStanding, type ProblemOfFault } from './fault-standing.ts'
 import { LineRead } from './line-read.ts'
 import { LinesAmong } from './lines-among.ts'
 import { AroundOne } from './lines-around.ts'
@@ -39,7 +40,10 @@ export type FaultPage = LinesHead & {
   readonly project: string
   readonly number: number
   readonly level: Level
-  readonly state: FaultState
+  /** How it stands, in a word. */
+  readonly state: string
+  /** The problem that it is, which has choices of its own. */
+  readonly problem: ProblemOfFault | null
   readonly said: ReturnType<typeof FaultWords.parts>
   readonly arose: string
   /** As in `43 lines in the last 24 hours, 337 are kept`. */
@@ -145,13 +149,14 @@ export const FaultPage = {
       project,
       number: fault.number,
       level: fault.level,
-      state: fault.state,
+      state: FaultStanding.word(fault),
+      problem: FaultStanding.problem(fault, project),
       said: FaultWords.parts(fault.words),
       arose: fault.arose,
       came: `${Count.of(fault.times, 'line')} in ${head.time}, ${Count.inDigits(kept)} kept`,
       first: clock.ago(fault.first),
       last: clock.ago(fault.last),
-      choices: CHOICES[fault.state],
+      choices: fault.problem === null ? CHOICES[fault.state] : [],
       course: fault.course,
       line: lineOf(setting, seen, looked),
       divided: dividedOf(project, seen),
@@ -166,7 +171,12 @@ export const FaultPage = {
     return [
       `# Fault ${page.number} in ${page.project}: \`${page.said.map(({ text }) => text).join('')}\``,
       '',
-      `${page.level}, ${page.state}. It arose at ${page.arose}.`,
+      ...(page.problem === null
+        ? []
+        : [
+            `It is problem ${page.problem.number}: ${page.problem.says} Read it at \`${page.problem.to}\`.`,
+          ]),
+      `${page.level}, ${page.state.toLowerCase()}. It arose at ${page.arose}.`,
       `${page.came}. It first came ${page.first}, and last ${page.last}.`,
       '',
       `- its course in ${page.time}, in ${page.course.length} parts: ${page.course.join(' ')}`,
@@ -189,9 +199,13 @@ export const FaultPage = {
       'Read another of its lines with `line=first`, or with `before` or `after` and the number of a line.',
       'Read the lines around one with `around=same` for its source or `around=every` for all of them,',
       '`earlier` and `later` for how many, and `line` with the number of the one that is meant.',
-      `Say what becomes of it with a POST to this address: ${page.choices
-        .map(({ name }) => `\`does=${name}\``)
-        .join(' or ')}.`,
+      ...(page.choices.length === 0
+        ? []
+        : [
+            `Say what becomes of it with a POST to this address: ${page.choices
+              .map(({ name }) => `\`does=${name}\``)
+              .join(' or ')}.`,
+          ]),
       '',
     ].join('\n')
   },

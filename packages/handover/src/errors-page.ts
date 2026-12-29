@@ -1,6 +1,6 @@
-import type { FaultState } from '@reflex/ledger'
 import { FaultWords, type Level } from '@reflex/lines'
 import { Count } from './count.ts'
+import { FaultStanding, type ProblemOfFault } from './fault-standing.ts'
 import { LinesAmong, type FaultsAt, type LinesAt } from './lines-among.ts'
 import type { FaultsLookedFor } from './lines-asked.ts'
 import { LinesHead, LinesQuery, listAt, shortSource, type LinesSetting } from './lines-head.ts'
@@ -13,7 +13,12 @@ export type FaultRow = {
   /** At which project it is, where there is more than one. */
   readonly project: string | null
   readonly level: Level
-  readonly state: FaultState
+  /** How it stands, in a word. */
+  readonly state: string
+  /** Whether that word is worth a look, for most of them are ongoing. */
+  readonly isUsual: boolean
+  /** The problem that it is. Then its row says what that says, and leads there. */
+  readonly problem: ProblemOfFault | null
   readonly words: ReturnType<typeof FaultWords.parts>
   readonly arose: string
   /** The one that wrote it, or how many. */
@@ -62,12 +67,18 @@ export const ErrorsPage = {
       ...head,
       faults: faults.map((fault) => {
         const [source, ...others] = fault.sources
+        const problem = FaultStanding.problem(fault, fault.project)
         return {
           number: fault.number,
           project: head.project === null ? fault.project : null,
           level: fault.level,
-          state: fault.state,
-          words: FaultWords.parts(fault.words),
+          state: FaultStanding.word(fault),
+          isUsual: problem === null && fault.state === 'ongoing',
+          problem,
+          words:
+            problem === null
+              ? FaultWords.parts(fault.words)
+              : [{ text: problem.says, isBlank: false }],
           arose: fault.arose,
           source:
             others.length === 0
@@ -77,7 +88,7 @@ export const ErrorsPage = {
           course: fault.course,
           last: clock.ago(fault.last),
           first: clock.ago(fault.first),
-          to: `${listAt(fault.project, 'errors')}/${fault.number}${written(query)}`,
+          to: problem?.to ?? `${listAt(fault.project, 'errors')}/${fault.number}${written(query)}`,
         }
       }),
       more: more === 0 ? null : `${Count.of(more, 'more fault')}. Look for fewer to see them.`,
@@ -110,8 +121,8 @@ export const ErrorsPage = {
       '',
       ...(page.none === null ? [] : [page.none]),
       ...page.faults.map(
-        ({ number, project, level, state, words, arose, source, times, last, first }) =>
-          `- ${project === null ? '' : `${project} `}${number} ${level}, ${state}: \`${words.map(({ text }) => text).join('')}\` at ${arose}, from ${source}: ${Count.of(times, 'time')}, last ${last}, first ${first}`,
+        ({ number, problem, project, level, state, words, arose, source, times, last, first }) =>
+          `- ${project === null ? '' : `${project} `}${problem === null ? number : `problem ${problem.number}`} ${level}, ${state.toLowerCase()}: \`${words.map(({ text }) => text).join('')}\` at ${arose}, from ${source}: ${Count.of(times, 'time')}, last ${last}, first ${first}`,
       ),
       ...(page.more === null ? [] : [page.more]),
       '',

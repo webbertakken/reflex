@@ -5,6 +5,7 @@ import type { Task } from '@reflex/tasks'
 import { Events, type EventFound, type VisitedLately } from './events.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
+import type { FaultOfProblem } from './logs.ts'
 import type { MessagesTaken } from './messages-taken.ts'
 import { Problems } from './problems.ts'
 import { Rates, type Rate } from './rates.ts'
@@ -79,6 +80,8 @@ export type ProblemWhole = {
   /** What was asked at its facts, the last one first. */
   readonly whys: readonly WhyInNews[]
   readonly users: Vocabulary['users']
+  /** The log lines that say the same, where there are any. */
+  readonly written: readonly FaultOfProblem[]
 }
 
 /** What a project has by some words: docs/specs/004-interface-design/parts.md, "Find". */
@@ -262,7 +265,7 @@ export const News = {
       },
 
       /** All that the page of a problem tells, or null when there is no such problem. */
-      whole: (number: number, now: number): ProblemWhole | null => {
+      whole: (number: number, now: number): Omit<ProblemWhole, 'written'> | null => {
         const problem = find(number)
         return (
           problem && {

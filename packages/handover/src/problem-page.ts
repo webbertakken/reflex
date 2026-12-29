@@ -72,6 +72,8 @@ export type ProblemPage = {
   readonly pages: readonly { readonly name: string; readonly errors: string }[]
   /** How many pages had errors besides, or null when these are all. */
   readonly morePages: Wording | null
+  /** Its log lines, where such are kept: how many there are of each fault that says the same. */
+  readonly written: readonly { readonly says: string; readonly to: string }[]
 }
 
 const hoursOf = (
@@ -105,7 +107,7 @@ const versionIn = (
 
 export const ProblemPage = {
   of: (project: string, whole: ProblemWhole, clock: Clock): ProblemPage => {
-    const { problem, history, whys, users } = whole
+    const { problem, history, whys, users, written } = whole
     const { step, place, versions, ranOn, spots, pages, first } = problem
     const newest = versions.toReversed()
     const more = newest.length - MOST_VERSIONS
@@ -113,6 +115,10 @@ export const ProblemPage = {
     const onPlatforms = ranOn.reduce((all, { errors }) => all + errors, 0)
     return {
       thing: Thing.whole({ project, problem }, clock),
+      written: written.map(({ number, all, last }) => ({
+        says: `${Count.of(all, 'line')}, the last ${clock.ago(last)}`,
+        to: `/${project}/errors/${number}`,
+      })),
       state: State.of(problem),
       trend: Trend.of(problem, clock),
       inRuns: InRuns.of(versions),

@@ -11,6 +11,7 @@ export {
   type Chosen,
   type AroundAsked,
   type FaultLookedAt,
+  type FaultOfProblem,
   type FaultSeen,
   type FaultsFound,
   type FaultShown,

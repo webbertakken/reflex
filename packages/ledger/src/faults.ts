@@ -99,6 +99,15 @@ export const Faults = {
     return {
       find,
 
+      /** Of every fault what tells whether it is a problem, the last seen first. */
+      rows: (): readonly Pick<Fault, 'number' | 'row' | 'all' | 'last'>[] =>
+        sql.run(`SELECT number, row, came, last FROM faults ORDER BY last DESC`).map((row) => ({
+          number: Column.number(row, 'number'),
+          row: Column.text(row, 'row'),
+          all: Column.number(row, 'came'),
+          last: Column.number(row, 'last'),
+        })),
+
       /** Adds lines to their faults, and gives the number of each by its key. */
       add: (came: readonly CameWithFault[]): ReadonlyMap<number, number> => {
         const faults = [...Map.groupBy(came, ({ fault }) => fault.key)].map(([key, lines]) => {

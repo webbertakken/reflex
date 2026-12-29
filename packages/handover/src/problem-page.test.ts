@@ -13,7 +13,7 @@ const question = { words: 'Wait,\n or go on?', choices: ['Wait', 'Go  on'], pick
 const pageOf = (about: Partial<ProblemWhole['problem']> = {}, more: Partial<ProblemWhole> = {}) =>
   ProblemPage.of(
     'harbour',
-    { problem: problem(51, about), history: [], whys: [], users: 'visits', ...more },
+    { problem: problem(51, about), history: [], whys: [], users: 'visits', written: [], ...more },
     clock,
   )
 /** What these acts left behind, one a minute. */
@@ -321,5 +321,19 @@ describe('what was done about a problem', () => {
   - said: "Wait, or go on?"
 - 03:12: The first error came.
 `)
+  })
+})
+
+describe('the log lines of a problem', () => {
+  it('are told by how many there are, and lead to them', () => {
+    const page = pageOf({}, { written: [{ number: 12, all: 1337, last: now - 5 * MINUTE }] })
+
+    expect(page.written).toEqual([
+      { says: '1,337 lines, the last 5 minutes ago', to: '/harbour/errors/12' },
+    ])
+    expect(PageText.ofProblem(page)).toContain(
+      '## What was written\n\n- 1,337 lines, the last 5 minutes ago: read them at /harbour/errors/12',
+    )
+    expect(PageText.ofProblem(pageOf())).not.toContain('What was written')
   })
 })

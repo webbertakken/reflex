@@ -5,8 +5,6 @@ import { lineReadOf } from './line-read.ts'
 import { linesAroundOf } from './lines-around.ts'
 import { aroundLines, DIGITS, SHORT } from './lines-head.ts'
 
-const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1)
-
 const lineOf = ({ says, steps, read, toAround, around }: LineOfFault): Html =>
   html`<section id="line" class="one-line">
       <header>
@@ -48,10 +46,17 @@ export const faultPageOf = (page: FaultPage): Html =>
         <p><a class="back" href="${page.back}">‹ Errors</a></p>
         <h1>${page.said.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</h1>
         <p class="facts">
-          <span class="level">${SHORT[page.level]}</span> <b>${capital(page.state)}</b>
+          <span class="level">${SHORT[page.level]}</span> <b>${page.state}</b>
           <span>${page.arose}</span> <span>${page.came}</span>
           <span>first ${page.first}, last ${page.last}</span>
         </p>
+        ${
+          page.problem !== null &&
+          html`<p class="is-problem">
+            It is problem ${page.problem.number}:
+            <a href="${page.problem.to}">${page.problem.says}</a>
+          </p>`
+        }
         <div class="acts">
           ${page.choices.map(
             ({ says, name }) =>

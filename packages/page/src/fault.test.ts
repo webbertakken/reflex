@@ -1,5 +1,6 @@
 import { FaultPage } from '@reflex/handover'
-import { faultPageOf, lineSeen } from '@reflex/handover/fault'
+import { faultPageOf, faultSeen, lineSeen } from '@reflex/handover/fault'
+import { problem } from '@reflex/handover/night'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
@@ -32,6 +33,14 @@ describe('the page of a fault', () => {
     expect(html).toContain('<button name="does" value="resolve">Resolve</button>')
     expect(html).toContain('href="/mona/harbour/errors/7?within=7d&amp;as=text"')
     expect(html).toContain('class="back" href="/mona/harbour/errors?within=7d"')
+  })
+
+  it('leads to its problem where it is one, and to the way it stands there', () => {
+    const html = htmlOf({ fault: { ...faultSeen.fault, problem: problem(51) } })
+
+    expect(html).toContain('<a href="/mona/harbour/51">')
+    expect(readOf(html)).toContain('It is problem 51:')
+    expect(html).not.toContain('<button name="does"')
   })
 
   it('leads to the other lines, where there are any', () => {

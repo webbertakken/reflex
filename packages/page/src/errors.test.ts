@@ -1,4 +1,5 @@
 import { Clock, ErrorsPage, LinesTime, type FaultsLookedFor } from '@reflex/handover'
+import { problem } from '@reflex/handover/night'
 import type { FaultShown, LinesCounted, SourceCounted } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
@@ -20,6 +21,7 @@ const nothing: FaultsLookedFor = {
 const none = { debug: 0, info: 0, warn: 0, error: 0 }
 const fault: FaultShown = {
   number: 7,
+  problem: null,
   words: 'no <b>room</b> for <num>',
   row: 'no room for 3',
   arose: 'berths.ts:4 in moor',
@@ -89,6 +91,13 @@ describe('the page of errors', () => {
 
     expect(read).toMatch(/ERR\s+Came back\s+no/)
     expect(read).toMatch(/WRN\s+no/)
+  })
+
+  it('has the number of a problem, and leads there', () => {
+    const html = htmlOf({}, '', [], [{ ...fault, problem: problem(51) }])
+
+    expect(html).toMatch(/<b class="flag">Repair it\?<\/b>\s*<b class="number">51<\/b>/)
+    expect(html).toContain('href="/harbour/51"')
   })
 
   it('has the numbers of its rows in its text', () => {
