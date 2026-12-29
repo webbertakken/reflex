@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { access, constants, glob, readFile } from 'node:fs/promises'
 import { delimiter, join, resolve, sep } from 'node:path'
@@ -44,6 +44,15 @@ const has = async (program: string): Promise<boolean> => {
   return found.some(({ status }) => status === 'fulfilled')
 }
 
+/** The agent that runs, if any does. */
+let agent: ChildProcess | null = null
+
+/** Nobody would give its signs of life any more. */
+const endWithAgent = () => {
+  agent?.kill()
+  process.exit(143)
+}
+
 /** Without a shell, so no word of the brief is ever a command. */
 const start = (
   [program = '', ...words]: readonly string[],
@@ -58,13 +67,9 @@ const start = (
     })
     // One that does not listen to that is ended all the same.
     stop.addEventListener('abort', () => setTimeout(() => child.kill('SIGKILL'), 10_000).unref())
-    // Nobody would give its signs of life any more.
-    const end = () => {
-      child.kill()
-      process.exit(143)
-    }
-    process.once('SIGTERM', end)
-    child.on('close', () => process.off('SIGTERM', end))
+    // It stays once an agent ended, for a stop that came as it was taken away would be lost.
+    if (agent === null) process.once('SIGTERM', endWithAgent)
+    agent = child
     child.on('error', (error) => {
       if (!stop.aborted) ends(String(error))
     })
