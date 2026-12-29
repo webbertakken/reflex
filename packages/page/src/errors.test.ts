@@ -6,7 +6,7 @@ import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
 
 const now = Date.parse('2026-12-26T10:00:00Z')
-const files = { sentences: '/s', mono: '/m', script: '/x', wayIn: '/w', account: '/a' }
+const files = { sentences: '/s', mono: '/m', script: '/x', wayIn: '/w', account: '/a', lines: '/l' }
 const nothing: FaultsLookedFor = {
   within: null,
   since: null,

@@ -33,7 +33,7 @@ const standingIn = (page: Document): string[] =>
     return [part, thing.id, mark].join(' ')
   })
 
-const replace = (selector: string, page: Document): void => {
+export const replace = (selector: string, page: Document): void => {
   const [old, now] = [first(selector), first(selector, page)]
   if (old !== null && now !== null) old.replaceWith(now)
 }
@@ -59,7 +59,7 @@ export const showAgain = async ({ isLook = true } = {}): Promise<void> => {
 }
 
 /** Says whether the page is on a screen, and calls this each time that it comes back there. */
-const onScreen = (cameBack: () => void): (() => boolean) => {
+export const onScreen = (cameBack: () => void): (() => boolean) => {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) cameBack()
   })

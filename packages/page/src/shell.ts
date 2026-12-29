@@ -18,6 +18,8 @@ export type Files = Faces & {
   readonly script: string
   /** The script of the page of an account. */
   readonly account: string
+  /** The script of the pages of log lines and of errors. */
+  readonly lines: string
   /** The script of the pages of signing in, where one is needed. */
   readonly wayIn: string
 }
@@ -114,6 +116,9 @@ export const bareShell = (
       </body>
     </html>`.html
 
+const scriptOf = (look: Page['look'], files: Files): string =>
+  look === 'account' || look === 'lines' ? files[look] : files.script
+
 /** What every page has around what it tells. */
 export const shell = (
   { title, asText, bar, happened, look, whose, main }: Page,
@@ -127,7 +132,7 @@ export const shell = (
           !HAS_NO_THINGS.has(look) && html`<style>${{ html: styleOfThings }}</style>`
         }${look && html`<style>${{ html: STYLES[look] }}</style>`}
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
-        <script type="module" src="${look === 'account' ? files.account : files.script}"></script>
+        <script type="module" src="${scriptOf(look, files)}"></script>
       </head>
       <body>
         <header class="top">

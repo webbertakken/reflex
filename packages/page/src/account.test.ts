@@ -20,6 +20,7 @@ const files = {
   mono: '/m',
   script: '/_/page.js',
   account: '/_/account.js',
+  lines: '/_/lines.js',
   wayIn: '/_/way-in.js',
 }
 

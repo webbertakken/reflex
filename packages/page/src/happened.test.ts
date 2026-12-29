@@ -33,6 +33,7 @@ const files = {
   script: '/x',
   wayIn: '/_/way-in.js',
   account: '/_/account.js',
+  lines: '/_/lines.js',
 }
 const setting = { files, zone: 'UTC', asked: { days: '7' } }
 
