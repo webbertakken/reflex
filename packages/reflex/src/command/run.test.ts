@@ -49,9 +49,10 @@ const using = (answers: readonly Answered[] = [[200, 'It is so.\n']], env: Aroun
       if (folder === 'gone') throw new Error('no such folder')
       yield* maps[folder] ?? []
     },
-    vocabularyIn: async (file) => {
+    writtenIn: async (file, what) => {
       if (file === 'gone.ts') throw new Error('no such file')
-      return file === 'empty.ts' ? undefined : { users: 'visits' }
+      if (file === 'empty.ts') return undefined
+      return what === 'names' ? { names: [] } : { users: 'visits' }
     },
     say: (words) => said.push(words),
     complain: (words) => complained.push(words),
@@ -467,5 +468,34 @@ describe('a vocabulary', () => {
     const tool = using()
 
     expect(await tool.reflex('vocabulary', 'https://reflex.example/harbour', 'words.ts')).toBe(2)
+  })
+})
+
+// docs/specs/006-counting/names.md, "How it reaches Reflex"
+describe('the names of events', () => {
+  it('go from their file to the project, and what it says comes back', async () => {
+    const tool = using([[200, 'Each of its 7 events has a name.']])
+
+    expect(await tool.reflex('names', 'mona/harbour', 'names.ts')).toBe(0)
+    expect(await tool.last()).toBe(`PUT ${at}/mona/harbour/names {"names":[]}`)
+    expect(tool.said).toEqual(['Each of its 7 events has a name.'])
+  })
+
+  it('stay where they are when the file has none, or when Reflex refuses them', async () => {
+    const tool = using([[400, 'names.0: ticket, sell is no event of the vocabulary']])
+
+    expect(await tool.reflex('names', 'harbour', 'empty.ts')).toBe(1)
+    expect(await tool.reflex('names', 'harbour', 'names.ts')).toBe(1)
+    expect(tool.complained).toEqual([
+      'empty.ts has to export names, or to be JSON.',
+      'names.0: ticket, sell is no event of the vocabulary',
+    ])
+  })
+
+  it('need a project and a file', async () => {
+    const tool = using()
+
+    expect(await tool.reflex('names', 'harbour')).toBe(2)
+    expect(tool.complained).toEqual(['Say of what: reflex names harbour src/names.ts.'])
   })
 })

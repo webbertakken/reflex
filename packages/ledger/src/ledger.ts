@@ -1,5 +1,12 @@
 import { Day, type Period } from '@reflex/counting'
-import { Message, Vocabulary, Words, type Message as Told, type Place } from '@reflex/messages'
+import {
+  Message,
+  Vocabulary,
+  Words,
+  type EventNames,
+  type Message as Told,
+  type Place,
+} from '@reflex/messages'
 import type { Act, Task } from '@reflex/tasks'
 import { AsJson } from './as-json.ts'
 import { DailyEvents, type EventByDay } from './daily-events.ts'
@@ -10,6 +17,7 @@ import { FormerWords } from './former-words.ts'
 import { Logs, type LogPage, type LogQuestion } from './logs.ts'
 import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
+import { NamesOfEvents, type Named } from './names-of-events.ts'
 import { News, type FoundHere, type ProblemWhole, type ProjectWhole } from './news.ts'
 import { Problems } from './problems.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
@@ -77,6 +85,7 @@ const keptOf = (
     Events.in(sql, vocabulary.events),
   ]
   const dailyEvents = DailyEvents.in(sql, vocabulary.events)
+  const namesOfEvents = NamesOfEvents.in(sql, vocabulary.events)
   const [visitors, repositories, users] = [
     Visitors.in(sql),
     Repositories.in(sql, vocabulary.ways),
@@ -273,6 +282,11 @@ const keptOf = (
 
     /** Every event of the last 60 days, with how often it happened on each. */
     daily: (now: number): readonly EventByDay[] => dailyEvents.of(now),
+
+    /** Takes what the makers call the events, and says which of those have no name. */
+    takeNames: (text: string): Named | Refused => namesOfEvents.take(text),
+
+    names: (): EventNames => namesOfEvents.all(),
 
     /** What has all of these words, with at most so many problems and events. */
     find: (words: readonly string[], now: number, most: number): FoundHere =>

@@ -8,6 +8,7 @@ A project that runs in several places follows the rules of each: a web app has a
 - **Events** are three words from the project's vocabulary: a category, an action and a type.
   Reflex refuses an event that is not in it, word for word.
   An action that says it all has no types; then the event is two words (default).
+  What its makers [call it](../006-counting/names.md) is for whoever reads, and is never told with it.
 - **Errors** carry known words only, and become problems and tasks: [problems](../007-problems/problems.md).
 - Every [message](../009-sending/messages.md) names the place, and the version of the project there.
 - It tells whether a person, a pipeline, an agent or a test caused it, so that people can be counted apart (default).

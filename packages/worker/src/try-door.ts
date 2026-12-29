@@ -37,6 +37,7 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
 
   return {
     publish: async (text) => ledger.publish(text, now),
+    takeNames: async (text) => ledger.kept()?.takeNames(text) ?? null,
     take: async (text, most, hasKey) => ledger.kept()?.take(text, now, most, hasKey) ?? null,
     uses: async () => ledger.kept()?.uses(now) ?? null,
     asJson: async () => {

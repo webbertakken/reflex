@@ -4,11 +4,10 @@ import { FactAt, type LogQuestion, type TooMany } from '@reflex/ledger'
 import { Vocabulary } from '@reflex/messages'
 import { styleOfAccount, styleOfProblem, styleWith } from '@reflex/page'
 import { Version } from '@reflex/problems'
-import { Reader, type Reading } from '@reflex/reading'
+import type { Reading } from '@reflex/reading'
 import { SessionCookie } from '@reflex/sign-in'
 import { PackedSpot, SourceMap } from '@reflex/spots'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
-import * as v from 'valibot'
 import { AccountDoor, OPENING } from './account-door.ts'
 import type { AccountsInside } from './accounts-inside.ts'
 import { Address } from './address.ts'
@@ -18,6 +17,8 @@ import { boundsOf } from './bounds.ts'
 import { Decision } from './decision.ts'
 import { digestOf } from './digest-of.ts'
 import { LogText } from './log-text.ts'
+import { readMapList } from './map-list.ts'
+import { namesTaken } from './names-taken.ts'
 import { OWN_NAMES } from './own-names.ts'
 import { Pages, type PageFiles } from './pages.ts'
 import type { AboutTask, ProjectInside } from './project-inside.ts'
@@ -41,6 +42,7 @@ const MOST = 64 * KILOBYTE
 const MOST_WITH_LOGS = 1024 * KILOBYTE
 const MOST_OF_A_VOCABULARY = 1024 * KILOBYTE
 /** The names of some 10,000 packed files, each with its digest. */
+const MOST_OF_NAMES = 1024 * KILOBYTE
 const MOST_OF_A_LIST = 1024 * KILOBYTE
 const MOST_OF_A_MAP = 8 * 1024 * KILOBYTE
 const MOST_OF_A_DECISION = KILOBYTE
@@ -108,17 +110,6 @@ const KEPT = 'kept.json'
 
 /** What lies behind this within a project are the source maps of a version, each of a packed file. */
 const MAPS = /^maps\/(?<version>[^/]+)(?:\/(?<file>.+))?$/
-
-const A_DIGEST = 'has to be a script with the SHA-256 of its source map'
-
-const readFiles = Reader.ofJson(
-  v.record(
-    v.pipe(v.string(A_DIGEST), v.check(PackedSpot.isFile, A_DIGEST)),
-    v.pipe(v.string(A_DIGEST), v.regex(/^[\da-f]{64}$/, A_DIGEST)),
-    'has to be an object',
-  ),
-  () => false,
-)
 
 const isRead = (): Response => say(405, 'The queue is only read here.', { allow: 'GET' })
 
@@ -287,12 +278,34 @@ export const Door = {
       return say(204, '')
     }
 
+    /** What the makers call the events of a project, for whoever reads how often they happened. */
+    const names = async (name: string, asked: Asked): Promise<Response> => {
+      if (asked.request.method !== 'PUT') {
+        return say(405, 'This takes what the events are called.', { allow: 'PUT' })
+      }
+      if (asked.maker === null) return keyless(asked)
+
+      const sent = await sentBy(asked, MOST_OF_NAMES)
+      if (sent.words === null) return tooLong(MOST_OF_NAMES, note)
+
+      const reached = reachedBy(sent).find((one) => one.name === name)
+      const outcome = reached && (await project(reached.object).takeNames(sent.words))
+      if (!outcome) return noProject()
+      if ('refused' in outcome) {
+        note({ level: 'warn', what: 'names of events were refused', project: name })
+        return say(400, outcome.refused)
+      }
+
+      note({ level: 'info', what: 'the events of a project were named', project: name })
+      return say(200, namesTaken(outcome))
+    }
+
     /** The makers say which packed files a version has, and hear of which the source map is not here. */
     const announced = async (name: string, version: string, asked: Asked): Promise<Response> => {
       const sent = await sentBy(asked, MOST_OF_A_LIST)
       if (sent.words === null) return tooLong(MOST_OF_A_LIST, note)
 
-      const reading = readFiles(sent.words)
+      const reading = readMapList(sent.words)
       if ('refused' in reading) return say(400, reading.refused)
 
       const reached = reachedBy(sent).find((one) => one.name === name)
@@ -471,6 +484,7 @@ export const Door = {
         return atHome && request.method === 'GET' ? logs(name, asked) : nothingHere()
       }
       if (within === KEPT && !atHome && request.method === 'GET') return asJson(name, asked)
+      if (within === 'names') return names(name, asked)
       const ofMap = MAPS.exec(within)?.groups
       if (ofMap !== undefined) return sourceMap(name, ofMap, asked)
 

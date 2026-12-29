@@ -72,6 +72,11 @@ const TABLES = [
     PRIMARY KEY (day, category, action, type, hour)
   ) WITHOUT ROWID`,
 
+  `CREATE TABLE names (
+    only INTEGER PRIMARY KEY CHECK (only = 1),
+    names TEXT NOT NULL -- what the makers call the events, and their groups, as JSON
+  )`,
+
   `CREATE TABLE visitors (
     day INTEGER NOT NULL,
     word TEXT NOT NULL,

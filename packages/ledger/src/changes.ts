@@ -172,6 +172,7 @@ export const CHANGES: readonly (readonly string[])[] = [
       WHERE came = 0 OR (person > 0) + (pipeline > 0) + (agent > 0) = 1`,
     `DROP TABLE older_earlier`,
   ],
+  [`CREATE TABLE names (only INTEGER PRIMARY KEY CHECK (only = 1), names TEXT NOT NULL)`],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

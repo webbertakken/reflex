@@ -1,3 +1,4 @@
+export { EventNames, type GroupOfNames, type NameOfEvents } from './event-names.ts'
 export {
   Message,
   type Cause,
