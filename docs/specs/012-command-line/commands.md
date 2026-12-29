@@ -16,6 +16,7 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 | `reflex done <address> <version>`               | says which version holds the repair                           |
 | `reflex answer <address> <words>`               | answers a why                                                 |
 | `reflex back <address> <words>`                 | gives a task back, and says why                               |
+| `reflex work <project> -- <agent>`              | starts an agent for each task                                 |
 | `reflex why <address>`                          | asks why a fact is as it is, for the person whom it works for |
 | `reflex vocabulary <project> <file>`            | hands over all that a project may tell                        |
 | `reflex names <project> <file>`                 | hands over what its events are called, and their groups       |
@@ -28,6 +29,30 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 - `ask --wait` ends once a person chose. Told again it goes on waiting, for the same question asked twice is one.
 - `list --wait` ends once something can be taken, and says nothing until then.
 - Both ask every 15 seconds, and bear it when Reflex is away for a while (default).
+
+## Work that starts by itself
+
+`reflex work harbour -- claude -p` starts the agent of whoever runs it for each task of a project.
+Reflex itself still [runs no agent](../../adr/0001-the-platform-runs-no-agents.md): this runs where they want it.
+
+- Before its first task it asks the agent for one word.
+  When that does not work, as for one that is not signed in, it ends and has taken nothing.
+- It takes the task first, so an agent that would be refused is never started.
+- The agent is a program with its own options, and gets [its brief](../../instructions/do-a-task.md) as one last word.
+  No shell reads that, and the steps are in it, for an agent may not be allowed to open a link.
+- It has `REFLEX_AGENT` and `REFLEX_TASK` in its environment, and all that the command itself has.
+- One agent runs at a time (default).
+- It gives a sign of life every five minutes for as long as the agent runs.
+- An agent that asks a person something can end.
+  The command goes on with other tasks, and starts it again under the same name once somebody chose.
+- An agent that ends without saying how its task stands is started again.
+  After three times the task is given back and the command ends with 1, for then the agent itself is what is wrong
+  (default).
+- A task that was given back starts nothing, or it would start agents for ever.
+- At most ten agents are started in any 24 hours, `--a-day`, and each runs for two hours at most, `--hours` (default).
+- What it knows of its tasks goes with it.
+  A task that was in hand as it was stopped is free again after an hour.
+- It asks the queue for `application/json`: a list of what can be taken, each with `task`, `asks` and `isGivenBack`.
 
 ## Who it speaks for
 

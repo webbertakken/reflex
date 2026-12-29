@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { access, glob, readFile } from 'node:fs/promises'
-import { join, resolve, sep } from 'node:path'
+import { access, constants, glob, readFile } from 'node:fs/promises'
+import { delimiter, join, resolve, sep } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { setTimeout as wait } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
@@ -34,6 +35,42 @@ const writtenIn = async (file: string, what: Written): Promise<unknown> => {
   return { names: module.names, groups: 'groups' in module ? module.groups : undefined }
 }
 
+/** A name with a slash is a file already, and any other one is looked for as a shell does. */
+const has = async (program: string): Promise<boolean> => {
+  const folders = program.includes('/') ? [''] : (process.env['PATH'] ?? '').split(delimiter)
+  const found = await Promise.allSettled(
+    folders.map((folder) => access(resolve(folder, program), constants.X_OK)),
+  )
+  return found.some(({ status }) => status === 'fulfilled')
+}
+
+/** Without a shell, so no word of the brief is ever a command. */
+const start = (
+  [program = '', ...words]: readonly string[],
+  env: Readonly<Record<string, string>>,
+  stop: AbortSignal,
+): Promise<string> =>
+  new Promise((ends) => {
+    const child = spawn(program, words, {
+      env: { ...process.env, ...env },
+      stdio: ['ignore', 'inherit', 'inherit'],
+      signal: stop,
+    })
+    // One that does not listen to that is ended all the same.
+    stop.addEventListener('abort', () => setTimeout(() => child.kill('SIGKILL'), 10_000).unref())
+    // Nobody would give its signs of life any more.
+    const end = () => {
+      child.kill()
+      process.exit(143)
+    }
+    process.once('SIGTERM', end)
+    child.on('close', () => process.off('SIGTERM', end))
+    child.on('error', (error) => {
+      if (!stop.aborted) ends(String(error))
+    })
+    child.on('exit', (code, signal) => ends(String(code ?? signal)))
+  })
+
 process.exitCode = await run(process.argv.slice(2), {
   env: process.env,
   zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -43,6 +80,13 @@ process.exitCode = await run(process.argv.slice(2), {
   writtenIn,
   say: (words) => process.stdout.write(`${words}\n`),
   complain: (words) => process.stderr.write(`${words}\n`),
-  wait,
+  wait: (time, stop) =>
+    wait(time, undefined, { signal: stop }).catch((error: unknown) => {
+      if (!stop?.aborted) throw error
+    }),
+  now: Date.now,
+  has,
+  start,
+  steps: () => readFile(new URL('do-a-task.md', import.meta.url), 'utf8'),
   nameOfItsOwn: () => `agent-${randomBytes(3).toString('hex')}`,
 })

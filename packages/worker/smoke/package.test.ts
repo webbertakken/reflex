@@ -53,7 +53,7 @@ describe('the package', () => {
     const told: unknown = JSON.parse(await readFile(join(made.packed, 'package.json'), 'utf8'))
 
     expect(files.toSorted().join(' ')).toBe(
-      'LICENSE LICENSE-valibot.md README.md package.json page.d.ts page.js reflex.js ' +
+      'LICENSE LICENSE-valibot.md README.md do-a-task.md package.json page.d.ts page.js reflex.js ' +
         'server.d.ts server.js site.d.ts site.js tool.d.ts tool.js worker.d.ts worker.js',
     )
     expect(told).toMatchObject({ name: NAME, sideEffects: false, engines: { node: '>=22.1' } })

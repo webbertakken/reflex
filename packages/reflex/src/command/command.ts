@@ -1,4 +1,6 @@
-import { parseArgs } from 'node:util'
+import { parseArgs, type ParseArgsConfig } from 'node:util'
+import { Address } from './address.ts'
+import type { Work } from './work.ts'
 
 /** What Reflex is asked for: the text at a path, or something to be done there. */
 export type Command =
@@ -11,6 +13,8 @@ export type Command =
   | { readonly below: string; readonly folder: string }
   /** And all that a project may tell, or what its events are called, out of a file, to be put at this path. */
   | { readonly to: string; readonly file: string; readonly what: Written }
+  /** What starts an agent for each task. */
+  | { readonly works: Work }
   | { readonly helps: true }
 
 /** What the makers write in a file. */
@@ -47,6 +51,9 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
   reflex answer <address> <words>   answer a why
   reflex back <address> <words>     give a task back, and say why
 
+  reflex work <project> [--a-day <10>] [--hours <2>] -- <your agent>
+                                    start your agent for each task, and do so until it is stopped
+
   reflex why <address>              ask why a fact is as it is, for the person you work for
 
   reflex vocabulary <project> <file>
@@ -81,9 +88,6 @@ const linkTo = (address: string, reflex: URL): URL | Wrong => {
     : wrong(`${address} is of another Reflex than ${reflex.origin}. Set REFLEX_URL to ask that.`)
 }
 
-/** A project, with its account where there is one, and within it a number or a month. No project begins with a digit. */
-const TASK = /^\/(?<project>(?:[^/]+\/)?[a-z][^/]*)\/(?<within>\d.*)$/
-
 /** What an agent does with a task, and which field its words are for. */
 const ACTS: Readonly<Record<string, { readonly does: string; readonly field?: string }>> = {
   take: { does: 'take' },
@@ -101,9 +105,12 @@ const OPTIONS = {
   help: { type: 'boolean', short: 'h' },
 } as const
 
-const partsOf = (args: readonly string[]) => {
+const partsOf = <const Known extends NonNullable<ParseArgsConfig['options']>>(
+  args: readonly string[],
+  options: Known,
+) => {
   try {
-    return parseArgs({ args: [...args], options: OPTIONS, allowPositionals: true })
+    return parseArgs({ args: [...args], options, allowPositionals: true })
   } catch (error) {
     return wrong(String(error).replace(/^[^:]*: /, ''))
   }
@@ -128,8 +135,8 @@ const actOf = (
 
   const link = linkTo(address, reflex)
   if ('wrong' in link) return link
-  const { project, within } = TASK.exec(link.pathname)?.groups ?? {}
-  if (within === undefined) return wrong(`${address} is no task: that is one like harbour/51.`)
+  const at = Address.ofAct(link.pathname)
+  if (at === null) return wrong(`${address} is no task: that is one like harbour/51.`)
 
   const said = words.map((word) => (word === '-' ? piped : word)).join(' ')
   if (field === undefined && said !== '') return wrong(`${name} takes an address alone.`)
@@ -144,7 +151,7 @@ const actOf = (
 
   const choices = options.choice ?? []
   return {
-    at: `/${project}/queue/${within}`,
+    at,
     about: link.pathname,
     act: {
       agent: called,
@@ -175,9 +182,66 @@ const writtenOf = (what: Written, words: readonly string[], reflex: URL): Comman
   return { to: `${link.pathname}${what === 'names' ? '/names' : ''}`, file, what }
 }
 
+const A_NUMBER = /^[1-9]\d{0,3}$/
+
+/** What stands after `--` is the agent, with options of its own. */
+const workOf = (args: readonly string[], reflex: URL): Command | Wrong => {
+  const end = args.indexOf('--')
+  const agent = end === -1 ? [] : args.slice(end + 1)
+  const options = {
+    'a-day': { type: 'string' },
+    hours: { type: 'string' },
+    help: OPTIONS.help,
+  } as const
+  const parts = partsOf(end === -1 ? args : args.slice(0, end), options)
+  if ('wrong' in parts) return parts
+
+  const { positionals, values } = parts
+  if (values.help) return { helps: true }
+  const [project, ...more] = positionals
+  if (project === undefined || more.length > 0 || agent.length === 0) {
+    return wrong('Say for what, and who does it: reflex work harbour -- claude -p.')
+  }
+  const { 'a-day': aDay = '10', hours = '2' } = values
+  if (!A_NUMBER.test(aDay) || !A_NUMBER.test(hours)) {
+    return wrong('--a-day and --hours are whole numbers from 1.')
+  }
+  const link = linkTo(project, reflex)
+  if ('wrong' in link) return link
+  return {
+    works: { project: link.pathname.slice(1), agent, aDay: Number(aDay), hours: Number(hours) },
+  }
+}
+
+/** What asks for a text, or why a fact is as it is. */
+const questionOf = (
+  name: string,
+  words: readonly string[],
+  { wait }: Options,
+  reflex: URL,
+): Command | Wrong => {
+  const [address = ''] = words
+  if (name === 'find') return { reads: `/?${new URLSearchParams({ find: words.join(' ') })}` }
+  if (!['list', 'show', 'why'].includes(name)) return wrong(`There is no command ${name}.`)
+  if (words.length > 1) return wrong(`${name} takes one address.`)
+
+  const link = linkTo(address, reflex)
+  if ('wrong' in link) return link
+  const { pathname, search } = link
+  if (name === 'show') return { reads: `${pathname}${search}` }
+  if (name === 'list') {
+    const reads = pathname === '/' ? '/queue' : `${pathname}/queue`
+    return { reads, waits: wait ?? false }
+  }
+  return pathname === '/'
+    ? wrong('Say at which fact: reflex why harbour/51/errors.')
+    : { at: pathname, why: true }
+}
+
 export const Command = {
   of: (args: readonly string[], beside: Beside): Command | Wrong => {
-    const parts = partsOf(args)
+    if (args[0] === 'work') return workOf(args.slice(1), beside.reflex)
+    const parts = partsOf(args, OPTIONS)
     if ('wrong' in parts) return parts
 
     const { positionals, values } = parts
@@ -188,22 +252,6 @@ export const Command = {
     if (name === 'maps') return mapsOf(words, beside.reflex)
     if (name === 'vocabulary' || name === 'names') return writtenOf(name, words, beside.reflex)
     if (Object.hasOwn(ACTS, name)) return actOf(name, words, values, beside)
-
-    const [address = ''] = words
-    if (name === 'find') return { reads: `/?${new URLSearchParams({ find: words.join(' ') })}` }
-    if (!['list', 'show', 'why'].includes(name)) return wrong(`There is no command ${name}.`)
-    if (words.length > 1) return wrong(`${name} takes one address.`)
-
-    const link = linkTo(address, beside.reflex)
-    if ('wrong' in link) return link
-    const { pathname, search } = link
-    if (name === 'show') return { reads: `${pathname}${search}` }
-    if (name === 'list') {
-      const reads = pathname === '/' ? '/queue' : `${pathname}/queue`
-      return { reads, waits: values.wait ?? false }
-    }
-    return pathname === '/'
-      ? wrong('Say at which fact: reflex why harbour/51/errors.')
-      : { at: pathname, why: true }
+    return questionOf(name, words, values, beside.reflex)
   },
 } as const

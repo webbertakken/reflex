@@ -25,6 +25,7 @@ import { noProject, nothingHere, say, wantsHtml, whyOf } from './say.ts'
 import type { Maker } from './way-in.ts'
 
 const MARKDOWN = 'text/markdown; charset=utf-8'
+const JSON_TYPE = 'application/json'
 
 /** What a page asks for by itself: its typefaces and its script. */
 export type PageFiles = {
@@ -243,7 +244,9 @@ export const Pages = {
       const told = answers.map(({ name, said }) => ({ project: name, queue: said }))
       const page = QueuePage.of(told, Clock.at(now(), zone))
       const status = page.free.tasks.length > 0 ? 200 : 202
-      return say(status, PageText.ofQueue(page), { 'content-type': MARKDOWN })
+      return asked.request.headers.get('accept') === JSON_TYPE
+        ? say(status, JSON.stringify(page.toTake), { 'content-type': JSON_TYPE })
+        : say(status, PageText.ofQueue(page), { 'content-type': MARKDOWN })
     }
 
     const projectPage = (name: string, asked: Asked): Promise<Response> =>
