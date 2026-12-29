@@ -75,6 +75,9 @@ const isLook = ({ headers }: Request, { pathname, searchParams }: URL): boolean 
 /** What happens in a project, and behind it one group of its events by name, or an event by its words. */
 const HAPPENED = /^happened(?:\/(?<at>.+))?$/
 
+/** From how many milliseconds on it is written down that a project took them: pages.md, "How fast". */
+const SLOW = 500
+
 type Behind = {
   readonly files: Setting['files']
   /** What a page may do. */
@@ -111,8 +114,19 @@ export const Pages = {
     const askAll: AskAll = (reached, ask) =>
       Promise.all(
         reached.map(async ({ name, object, most }) => {
+          const began = now()
           try {
-            return { name, most, said: await ask(project(object), name) }
+            const said = await ask(project(object), name)
+            const took = now() - began
+            if (took > SLOW) {
+              note({
+                level: 'warn',
+                what: 'a project answered slowly',
+                project: name,
+                why: `${took} ms`,
+              })
+            }
+            return { name, most, said }
           } catch (error) {
             const why = whyOf(error)
             note({ level: 'error', what: 'a project did not answer', project: name, why })

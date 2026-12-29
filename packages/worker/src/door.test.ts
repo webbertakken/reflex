@@ -467,6 +467,34 @@ describe('the first page', () => {
     ])
     expect(logged[0]?.why).toMatch(/^Error: it is overloaded\n/)
   })
+
+  it.each([
+    [500, []],
+    [
+      501,
+      [
+        {
+          level: 'warn',
+          what: 'a project answered slowly',
+          project: 'mona/harbour',
+          why: '501 ms',
+        },
+      ],
+    ],
+  ])('writes down when a project was slow: %d ms', async (took, written) => {
+    const door = open({
+      broken: {
+        news: async () => {
+          door.clock.now += took
+          return null
+        },
+      },
+    })
+    door.enlist('harbour')
+    await door.ask('/', { headers })
+
+    expect(door.logged).toEqual(written)
+  })
 })
 
 describe('the door', () => {

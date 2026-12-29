@@ -28,7 +28,10 @@ const at = (asked: NonNullable<LinesOf['asked']>, olderThan: number | null = nul
   return [page.older, page.newer]
 }
 
-const leavesAsideIn = (query: string) => linesPageOf([], { query }).leavesAside
+const notesIn = (query: string) => linesPageOf([], { query }).notes
+
+const notesFrom = (oldestDay: number, asked: NonNullable<LinesOf['asked']> = {}) =>
+  linesPageOf([], { counted: { oldestDay }, asked }).notes
 
 describe('the page of lines', () => {
   it('has a row for each line, in pieces', () => {
@@ -142,13 +145,21 @@ describe('the page of lines', () => {
 
   it('says that its columns and counts leave words and fields aside, once these are looked for', () => {
     const told = 'The columns and the counts are of all lines, whatever stands in them.'
-    expect(['words=tide', 'field=ship:Ada', 'not-field=part:quay'].map(leavesAsideIn)).toEqual([
+    expect(['words=tide', 'field=ship:Ada', 'not-field=part:quay'].flatMap(notesIn)).toEqual([
       told,
       told,
       told,
     ])
-    expect(leavesAsideIn('within=7d&level=info&from=api')).toBeNull()
+    expect(notesIn('within=7d&level=info&from=api')).toEqual([])
     expect(LinesPage.text(linesPageOf([], { query: 'words=tide' }))).toContain(`- ${told}`)
+  })
+
+  it('says since when there are lines, where the time goes back further', () => {
+    const today = Date.parse('2026-12-26')
+
+    expect(notesFrom(today)).toEqual(['There are lines since 26 December.'])
+    expect(notesFrom(today, { within: '1h' })).toEqual([])
+    expect(notesFrom(today - DAY)).toEqual([])
   })
 
   it('leads to the errors, without what these cannot be asked', () => {

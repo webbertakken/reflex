@@ -56,6 +56,7 @@ const pageOf = (
     notKept: [],
     open: 2,
     lastLine: now,
+    oldestDay: null,
   }
   const words = [...new URLSearchParams(query)] as const
   const time = LinesTime.of(all, now)
@@ -112,6 +113,12 @@ describe('the page of errors', () => {
     expect(column).toContain('<title>10:15: 2 errors, 1 warning, 90 others</title>')
     expect(column).toContain('class="warn" x="0.14" y="26.7" width=".72" height="13.3"')
     expect(column).toContain('class="error"')
+  })
+
+  it('reads out the columns in which something went wrong, for whoever cannot see them', () => {
+    expect(htmlOf()).toMatch(
+      /<ul class="vh" aria-label="When errors and warnings came">\s*<li>10:15: 2 errors, 1 warning, 90 others<\/li>/,
+    )
   })
 
   it('folds the sources that pass, unless one of them was chosen', () => {
