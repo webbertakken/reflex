@@ -13,7 +13,13 @@ const OF_OTHERS = /(?:^|\/)node_modules\/|^(?:node|bun|internal|native):|^intern
 
 const isAbsolute = (file: string): boolean => /^(?:\/|[a-z]:[\\/])/i.test(file)
 
+/** A path from the folder of the code, once that was told. */
+const namedFrom = (folder: string | null, path: string): string =>
+  folder !== null && path.startsWith(`${folder}/`) ? path.slice(folder.length + 1) : path
+
 export const StackPlace = {
+  namedFrom,
+
   /** Its file without the folders, its line and its function. */
   short: ({ in: within, file, line }: StackPlace): string => {
     const at = `${file.split('/').at(-1)}:${line}`
@@ -28,9 +34,8 @@ export const StackPlace = {
     const [, within, path, line] = PLACE.exec(row) ?? []
     if (path === undefined) return null
 
-    const isInside = folder !== null && path.startsWith(`${folder}/`)
-    const isOutside = folder !== null && !isInside && isAbsolute(path)
-    const file = isInside ? path.slice(folder.length + 1) : path
+    const file = namedFrom(folder, path)
+    const isOutside = folder !== null && file === path && isAbsolute(path)
     const isOwn = !isOutside && !OF_OTHERS.test(file)
     return { in: within ?? null, file, line: Number(line), isOwn }
   },

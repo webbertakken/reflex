@@ -10,6 +10,7 @@ const MOST_SPOTS = 10
 const MOST_EARLIER = 4
 const MOST_OF_A_SERVER = 10_000
 const MOST_LINES = 1000
+const MOST_CODE = 200
 
 /** A visit tells one word for a day, a week and a month, and two more for a month. */
 const MOST_WORDS_OF_A_VISIT = 5
@@ -53,6 +54,14 @@ export type LogLine = {
   readonly line: string
 }
 
+/** Rows of code around a place that a line names, for the code is on the machine of who sends it. */
+export type CodeTold = {
+  readonly file: string
+  readonly line: number
+  readonly first: number
+  readonly rows: readonly string[]
+}
+
 export type Batch = { readonly of: string; readonly number: number }
 
 /** What a project tells Reflex in one go: docs/specs/009-sending/messages.md. */
@@ -64,6 +73,7 @@ export type Message = {
   readonly events: readonly (ProjectEvent | TimedEvent)[]
   readonly errors: readonly ToldError[]
   readonly logs: readonly LogLine[]
+  readonly code: readonly CodeTold[]
   /** Which of its sender's messages with lines it is, so that none is counted twice. */
   readonly batch?: Batch
 } & (
@@ -99,6 +109,27 @@ const logLine = fields({
   line: v.string('has to be text'),
 })
 
+const A_ROW = wholeNumber(1, 10_000_000, 'has to be the number of a row')
+
+const code = v.pipe(
+  fields({
+    file: shortText,
+    line: A_ROW,
+    first: A_ROW,
+    rows: v.pipe(
+      listOf(
+        v.pipe(v.string('has to be text'), v.maxLength(500, 'has to be 500 characters or less')),
+        7,
+      ),
+      v.minLength(1, 'has to be there'),
+    ),
+  }),
+  v.check(
+    ({ line, first, rows }) => line >= first && line < first + rows.length,
+    'has to have its line among its rows',
+  ),
+)
+
 const batch = fields({
   of: shortText,
   number: wholeNumber(1, Number.MAX_SAFE_INTEGER, 'has to be a whole number of 1 or more'),
@@ -107,10 +138,11 @@ const batch = fields({
 /** A field of another place, which counts its users in another way. */
 const onlyFrom = (place: Place) => v.exactOptional(v.never(`is told by a ${place} only`))
 
-const noLines = v.custom<LogLine[]>(
-  (lines) => Array.isArray(lines) && lines.length === 0,
-  'has to go to a Reflex at home',
-)
+const nothing = <Of>() =>
+  v.custom<Of[]>(
+    (told) => Array.isArray(told) && told.length === 0,
+    'has to go to a Reflex at home',
+  )
 
 const A_SPOT = 'has to be a spot such as assets/main.js:1:20480'
 
@@ -184,7 +216,8 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
     ),
     events: v.optional(listOf(event, MOST), []),
     errors: v.optional(listOf(errorIn(vocabulary, ofMachine), MOST), []),
-    logs: v.optional(atHome ? listOf(logLine, MOST_LINES) : noLines, []),
+    logs: v.optional(atHome ? listOf(logLine, MOST_LINES) : nothing<LogLine>(), []),
+    code: v.optional(atHome ? listOf(code, MOST_CODE) : nothing<CodeTold>(), []),
     batch: v.exactOptional(atHome ? batch : v.never('has to go to a Reflex at home')),
   }
   const repository = fields({
@@ -239,7 +272,7 @@ const wrongMoment = (message: Message, now: Date): string | null => {
 /** The fields of a message, which are all that a refusal names: any other name is a stranger's. */
 const OURS: ReadonlySet<unknown> = new Set(
   `place version by runs events errors event times step words on page at earlier repository number way folders
-  visitor day tells logs at level from line batch of`.split(/\s+/),
+  visitor day tells logs at level from line batch of code file first rows`.split(/\s+/),
 )
 
 export const Message = {

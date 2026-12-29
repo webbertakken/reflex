@@ -58,6 +58,13 @@ describe('the page of a fault', () => {
   })
 })
 
+const codeAt = (file: string, line: number, row: string) => ({
+  file,
+  line,
+  first: line,
+  rows: [row],
+})
+
 describe('a line on its page', () => {
   it('has its fields fainter, for they stand below it as well', () => {
     const html = htmlOf()
@@ -82,12 +89,28 @@ describe('a line on its page', () => {
     expect(many).toContain('2 places in the runtime')
   })
 
+  it('shows the code of the first place at once, and that of each other one when it is asked for', () => {
+    const around = [codeAt('a.ts', 4, 'const x = 1'), codeAt('b.ts', 9, 'moor()')]
+    const said = 'no\n  at x (/code/a.ts:4:1)\n  at /code/b.ts:9:1\n  at /code/c.ts:2:1'
+    const html = htmlOf({
+      line: { ...lineSeen, line: said, fieldsAt: null },
+      code: { folder: '/code', editor: 'zed', around },
+    })
+
+    expect(html).toMatch(/a\.ts:4<\/a\s*><\/span\s*>\s*<ol class="code" tabindex="0"/)
+    expect(html).not.toContain('The code at a.ts:4')
+    expect(html).toContain('<span class="word">const</span> x = <span class="digits">1</span>')
+    expect(html).toContain('<summary aria-label="The code at b.ts:9">')
+    expect(html).not.toContain('The code at c.ts:2')
+    expect(html).toContain('<a href="zed://file/code/a.ts:4">a.ts:4</a>')
+  })
+
   it('is the log of a call, with its steps and its code', () => {
     const html = lineOf('Error\nCall log:\n  - waiting\n> 7 | moor()\n  8 | }')
 
     expect(html).toMatch(/<ol class="steps">\s*<li>waiting<\/li>/)
-    expect(html).toMatch(/<li class="marked"\s*><i>7<\/i><code>moor\(\)<\/code>/)
-    expect(html).toMatch(/<li\s*><i>8<\/i>/)
+    expect(html).toMatch(/<li class="marked"\s*>\s*<i>7<\/i><code>moor\(\)<\/code>/)
+    expect(html).toMatch(/<li\s*>\s*<i>8<\/i>/)
   })
 
   it('is the report of a crash', () => {

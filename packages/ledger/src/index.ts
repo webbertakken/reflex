@@ -8,9 +8,11 @@ export type { Hours } from './hours.ts'
 export type { FaultChoice, FaultOrder, FaultsAsked, FaultState } from './faults.ts'
 export type { ByLevel } from './line-counts.ts'
 export type { FieldAsked } from './line-days.ts'
+export type { CodeHome } from './sources.ts'
 export {
   COURSE,
   type Chosen,
+  type CodeSeen,
   type AroundAsked,
   type FaultLookedAt,
   type FaultOfProblem,

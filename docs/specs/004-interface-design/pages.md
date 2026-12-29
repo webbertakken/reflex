@@ -276,6 +276,7 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
   - **a stack**: its message, then each place. Those of the makers are bright, and every run of others is one line,
     such as "14 places in the runtime", which opens where it stands.
     The first own place shows its [code](../011-logs/logs.md#code), with its row marked, and each other one opens.
+    Once the makers told where their code lies, a place leads to it in their editor.
   - **a report of a crash**: what went wrong, the version and the platform, and the rest folded.
   - **the log of a call**: its error, and its steps as a list.
   - **anything else**: its rows as they were written.

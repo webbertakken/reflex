@@ -1,5 +1,5 @@
-import type { LogLineShown } from '@reflex/ledger'
-import { Sections, type Level, type Section } from '@reflex/lines'
+import type { CodeHome, CodeSeen, LogLineShown } from '@reflex/ledger'
+import { Sections, type Level, type PlaceWithCode, type Section } from '@reflex/lines'
 import type { Clock } from './clock.ts'
 import { LinesQuery } from './lines-head.ts'
 
@@ -20,6 +20,8 @@ export type LineRead = {
   readonly part: LineValue | null
   readonly fields: readonly LineValue[]
   readonly sections: readonly Section[]
+  /** Where the code lies that it names. */
+  readonly home: CodeHome
   /** Its fields as they stand at the end of its first row. */
   readonly tail: string | null
   /** All of it, as it was written. */
@@ -36,10 +38,23 @@ export type LineLinks = {
 const inWords = (value: unknown): string =>
   typeof value === 'string' ? value : JSON.stringify(value)
 
+const placesWithCode = (sections: readonly Section[]): readonly PlaceWithCode[] =>
+  sections
+    .flatMap((section) => (section.is === 'stack' ? section.runs : []))
+    .flatMap((run) => (run.isOwn ? run.places : []))
+    .filter(({ code }) => code.length > 0)
+
+const codeInText = ({ file, line, code }: PlaceWithCode): readonly string[] => [
+  '',
+  `The code at ${file}:${line}, as it was then:`,
+  '',
+  ...code.map(({ number, text, isMarked }) => `    ${isMarked ? '>' : ' '} ${number} | ${text}`),
+]
+
 export const LineRead = {
   of: (
     { number, at, level, from, part, fields, fieldsAt, line }: LogLineShown,
-    folder: string | null,
+    { folder, editor, around }: CodeSeen,
     { list, lines, query }: LineLinks,
     clock: Clock,
   ): LineRead => {
@@ -64,17 +79,31 @@ export const LineRead = {
       },
       part: part === null ? null : field('part', part),
       fields: Object.entries(fields).map(([name, value]) => field(name, inWords(value))),
-      sections: Sections.of(line, folder),
+      sections: Sections.of(line, folder, around),
+      home: { folder, editor },
       tail: fieldsAt === null ? null : line.slice(fieldsAt).split('\n', 1).join(''),
       line,
     }
   },
 
-  text: ({ number, at, level, from, part, fields, line }: LineRead): readonly string[] => [
+  /** The makers' own places in it whose code came with it, the last call first. */
+  placesWithCode,
+
+  text: ({
+    number,
+    at,
+    level,
+    from,
+    part,
+    fields,
+    line,
+    sections,
+  }: LineRead): readonly string[] => [
     `Number ${number}, ${at}, ${level}, from ${from.value}${part === null ? '' : `, part ${part.value}`}.`,
     '',
     ...line.split('\n').map((row) => `    ${row}`),
     '',
     ...fields.map(({ name, value }) => `- ${name}: ${value}`),
+    ...placesWithCode(sections).flatMap(codeInText),
   ],
 } as const

@@ -16,6 +16,7 @@ const SECRETS: readonly (readonly [RegExp, string])[] = [
   [/\bAKIA[0-9A-Z]{16}\b/g, BLANKED],
   [new RegExp(`("${NAMES}"\\s*:\\s*")[^"]*(")`, 'gi'), `$1${BLANKED}$2`],
   [new RegExp(`\\b(${NAMES}\\s*[=:]\\s*")[^"]*(")`, 'gi'), `$1${BLANKED}$2`],
+  [new RegExp(`\\b(${NAMES}'?\\s*[=:]\\s*')[^']*(')`, 'gi'), `$1${BLANKED}$2`],
   // The look ahead takes the space itself, or the search would step around it.
   [new RegExp(`\\b(${NAMES}\\s*[=:]\\s*)(?!\\s*${BLANKED})[^\\s,;&"'}]+`, 'gi'), `$1${BLANKED}`],
   [/("authorization"\s*:\s*")[^"]*(")/gi, `$1${BLANKED}$2`],

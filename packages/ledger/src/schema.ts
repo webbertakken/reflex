@@ -208,7 +208,7 @@ const TABLES = [
     lasting INTEGER NOT NULL,
     last INTEGER NOT NULL
   )`,
-  `CREATE TABLE code_folder (only INTEGER PRIMARY KEY CHECK (only = 1), folder TEXT)`,
+  `CREATE TABLE code_folder (only INTEGER PRIMARY KEY CHECK (only = 1), folder TEXT, editor TEXT NOT NULL)`,
   `CREATE TABLE line_minutes (
     at INTEGER NOT NULL,
     source INTEGER NOT NULL,

@@ -104,7 +104,7 @@ const dividedOf = (project: string, { fault, parts, partsOf }: FaultSeen): reado
 /** The lines of a fault, one at a time: docs/specs/004-interface-design/pages.md, "The page of a fault". */
 const lineOf = (
   { project, query, clock }: FaultSetting,
-  { line, nth, kept, around, folder }: FaultSeen,
+  { line, nth, kept, around, code }: FaultSeen,
   looked: LineLookedAt,
 ): LineOfFault | null => {
   if (line === null) return null
@@ -129,7 +129,7 @@ const lineOf = (
       step('Newer', nth < kept, ['after', `${line.number}`]),
       step('Latest', nth < kept),
     ],
-    read: LineRead.of(line, folder, links, clock),
+    read: LineRead.of(line, code, links, clock),
     toAround: AroundOne.leadingTo(own, 'same'),
     around: around && AroundOne.of(around, looked, { project, own, query, clock }),
   }

@@ -30,7 +30,7 @@ export type LinePage = LinesHead & {
 export const LinePage = {
   of: (
     setting: LinesSetting & { readonly project: string },
-    { counted, line, fault, around, folder }: LineSeen,
+    { counted, line, fault, around, code }: LineSeen,
     looked: AroundLookedAt,
   ): LinePage => {
     const { project, query, time, clock } = setting
@@ -45,7 +45,7 @@ export const LinePage = {
         LinesAmong.counted([{ project, counted }], time.many),
       ),
       project,
-      read: LineRead.of(line, folder, { list, lines: list, query }, clock),
+      read: LineRead.of(line, code, { list, lines: list, query }, clock),
       fault: fault && {
         says:
           problem === null

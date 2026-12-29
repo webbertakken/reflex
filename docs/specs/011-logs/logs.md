@@ -72,11 +72,15 @@ Warnings and errors that say the same are one [fault](faults.md).
 
 - A source is a process, or whatever else writes, by its name.
 - The makers may say which sources are **lasting**. Every other one is a passing one, such as a run of a test.
-- They may name the folder in which the code lies on their machine, so that a place in it opens in an editor there.
+- They may name the folder in which the code lies on their machine, so that a place in it opens in an editor there:
+  `vscode`, `zed` or `webstorm` (default: the first).
 - Both are handed over by `PUT /harbour/sources`.
 
 ## Code
 
 - The rows of code around a place come with the line, for the code is on another machine.
+  A message brings them once for all of its lines, and each line has those of the places that it names.
 - They are as they were when the line was written, five places of a line at most and seven rows of each (default).
-- The same rows are kept once, for as long as a line has them.
+- They are those of the makers' own places alone.
+- The same rows are kept once a day, and go with that day.
+- Secrets are blanked in them as in a line.
