@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { spawn, type ChildProcess } from 'node:child_process'
+import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { access, constants, glob, readFile } from 'node:fs/promises'
 import { delimiter, join, resolve, sep } from 'node:path'
@@ -28,6 +28,7 @@ async function* mapsIn(folder: string) {
 /** Node reads a module as it is, also one in TypeScript, as long as that has types alone beside its code. */
 const writtenIn = async (file: string, what: Written): Promise<unknown> => {
   if (file.endsWith('.json')) return JSON.parse(await readFile(file, 'utf8'))
+  if (what === 'rounds') throw new Error('it has to end in .json')
   const module: unknown = await import(pathToFileURL(resolve(file)).href)
   if (typeof module !== 'object' || module === null) return undefined
   if (what === 'vocabulary') return 'vocabulary' in module ? module.vocabulary : undefined
@@ -38,6 +39,12 @@ const writtenIn = async (file: string, what: Written): Promise<unknown> => {
     timings: 'timings' in module ? module.timings : undefined,
   }
 }
+
+/** What git says in the folder in which this runs, or null when it says no. */
+const git = (...words: readonly string[]): Promise<string | null> =>
+  new Promise((ends) => {
+    execFile('git', words, (error, said) => ends(error === null ? said.trim() : null))
+  })
 
 /** A name with a slash is a file already, and any other one is looked for as a shell does. */
 const has = async (program: string): Promise<boolean> => {
@@ -87,6 +94,7 @@ process.exitCode = await run(process.argv.slice(2), {
   piped: () => text(process.stdin),
   mapsIn,
   writtenIn,
+  git,
   say: (words) => process.stdout.write(`${words}\n`),
   complain: (words) => process.stderr.write(`${words}\n`),
   wait: (time, stop) =>
