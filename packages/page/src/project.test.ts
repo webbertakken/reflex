@@ -12,6 +12,7 @@ const files = {
   script: '/x',
   wayIn: '/_/way-in.js',
   account: '/_/account.js',
+  lines: '/_/lines.js',
 }
 
 const november = 2026 * 12 + 10

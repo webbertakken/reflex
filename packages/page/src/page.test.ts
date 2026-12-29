@@ -29,6 +29,7 @@ const files = {
   script: '/_/page.js',
   wayIn: '/_/way-in.js',
   account: '/_/account.js',
+  lines: '/_/lines.js',
 }
 
 const night = FirstPage.of([harbour, tram, ferry], since, clock)

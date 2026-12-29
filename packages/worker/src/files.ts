@@ -8,6 +8,7 @@ export const pageFiles: PageFiles = {
     mono: files.mono.path,
     script: files.script.path,
     account: files.account.path,
+    lines: files.lines.path,
     wayIn: files.wayIn.path,
   },
   at: (path) => {

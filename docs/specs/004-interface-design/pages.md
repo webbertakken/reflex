@@ -284,7 +284,9 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 - New lines come in at the bottom while the page stands there.
   Whoever scrolls away stays where they are, and "12 new" counts what came; that word or `End` leads back.
 - The faults, the strip and the counts follow every 10 seconds (default).
-- Ending it keeps the time that was there.
+- When more comes at once than one page holds, it shows the latest page and says so.
+- When the server does not answer, the button says "Live, no answer", and what was there stays.
+- Ending it keeps the time that was there. That it is live stands behind the `#` of the address.
 
 ### Both pages
 
@@ -295,7 +297,9 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 - Without a script all of it works by links and forms, but for live and the keys.
 - As a text both have the same facts, and every question that a page asks can be asked of the text.
 - They have keys beside [those of every page](parts.md#focus-keys-and-motion): `r` resolves, `i` ignores, `l` is live,
-  `[` and `]` go to another project, `e` and `E` to the next error and the one before, and `Esc` goes back.
+  `[` and `]` go to another project, `e` and `E` to the next error and the one before, `f` to the field for words,
+  and `Esc` goes back.
+- Whoever draws over the strip narrows the time to what they drew.
 - They answer within 100 ms at the server for a week of one project, and within 500 ms for 30 days of all (default).
 
 ## In every state

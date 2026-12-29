@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./account": "./script/account.ts",
+    "./lines": "./script/lines.ts",
     "./script": "./script/script.ts",
     "./way-in": "./script/way-in.ts"
   },

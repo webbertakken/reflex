@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
 
-const files = { sentences: '/s', mono: '/m', script: '/x', wayIn: '/w', account: '/a' }
+const files = { sentences: '/s', mono: '/m', script: '/x', wayIn: '/w', account: '/a', lines: '/l' }
 const setting = { files, zone: 'UTC', asked: {} }
 const htmlOf = (...of: Parameters<typeof linesPageOf>) =>
   PageHtml.ofLines(linesPageOf(...of), setting)

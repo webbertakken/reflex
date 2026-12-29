@@ -25,6 +25,7 @@ const files: PageFiles = {
     mono: '/_/mono.woff2',
     script: '/_/page.js',
     account: '/_/account.js',
+    lines: '/_/lines.js',
     wayIn: '/_/way-in.js',
   },
   at: (path) =>

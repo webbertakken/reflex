@@ -53,6 +53,12 @@ export const filesOfThePage: Plugin = {
         'text/javascript; charset=utf-8',
         await scriptOf('@reflex/page/account'),
       ),
+      lines: fileOf(
+        'lines',
+        'js',
+        'text/javascript; charset=utf-8',
+        await scriptOf('@reflex/page/lines'),
+      ),
       wayIn: fileOf(
         'way-in',
         'js',
