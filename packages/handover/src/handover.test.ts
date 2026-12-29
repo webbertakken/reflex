@@ -218,8 +218,8 @@ describe('what was counted of a problem', () => {
   })
 })
 
-const waits = (errors: number, during: number) =>
-  text(Handover.withoutYou({ waitsFor: 'a go', errors, during }))
+const waits = (errors: number, during: number, silentFor = 0) =>
+  text(Handover.withoutYou({ waitsFor: 'a go', errors, during, silentFor }))
 
 describe('what happens without this person', () => {
   it('says what waiting for a go costs, in the unit that gives a whole number', () => {
@@ -233,6 +233,13 @@ describe('what happens without this person', () => {
   it('says that it waits when hardly any more come', () => {
     expect(waits(0, HOUR)).toBe('It waits.')
     expect(waits(1, 90 * 24 * HOUR)).toBe('It waits.')
+  })
+
+  it('says for how long none came, once chance hardly explains that', () => {
+    expect(waits(10, 2.7 * HOUR, 2.1 * HOUR)).toBe('It waits, and none came for 2 hours.')
+    expect(waits(60, 24 * HOUR, 1.5 * HOUR)).toBe('It waits, and none came for 1½ hours.')
+    expect(waits(40, 30 * 24 * HOUR, 20 * 24 * HOUR)).toBe('It waits, and none came for 20 days.')
+    expect(waits(3, 24 * HOUR, 6 * HOUR)).toBe('It waits, and about 3 more errors come a day.')
   })
 
   it('says who waits for an answer', () => {
@@ -381,9 +388,9 @@ describe('what can be pressed or copied', () => {
       ['errors', '2 errors'],
       ['versions', '3 versions'],
     ])
-    expect(marks(Handover.withoutYou({ waitsFor: 'a go', errors: 34, during: HOUR }))).toEqual([
-      ['rate', 'about 34 more errors'],
-    ])
+    expect(
+      marks(Handover.withoutYou({ waitsFor: 'a go', errors: 34, during: HOUR, silentFor: 0 })),
+    ).toEqual([['rate', 'about 34 more errors']])
     expect(marks(Handover.trust(5))).toEqual([['held', 'Five repairs']])
   })
 

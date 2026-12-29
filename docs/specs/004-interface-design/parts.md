@@ -129,17 +129,18 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: whether errors come faster than before. It serves saying go.
 - **Words**: a verdict, and the counts that it is made of: "Getting worse", "36 since 03:00, 22 in the 6 hours before".
 
-| Verdict            | When                                                                   |
-| ------------------ | ---------------------------------------------------------------------- |
-| Getting worse      | the last 6 hours had more than the 6 before, beyond chance             |
-| Getting better     | they had fewer, beyond chance                                          |
-| It stopped         | they had none, and the 6 before at least five, or the repair is proven |
-| About the same     | chance explains the difference                                         |
-| Too few to compare | both together had fewer than five                                      |
-| None lately        | both had none                                                          |
+| Verdict            | When                                                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Getting worse      | the last 6 hours had more than the 6 before, beyond chance                                                             |
+| Getting better     | they had fewer, beyond chance                                                                                          |
+| It stopped         | they had none, and the 6 before at least five; or the repair is proven; or chance hardly explains that none came since |
+| About the same     | chance explains the difference                                                                                         |
+| Too few to compare | both together had fewer than five                                                                                      |
+| None lately        | both had none                                                                                                          |
 
 - Beyond chance is what equal hours would bring in one of twenty cases at most (default).
 - The running hour counts for as much of it as is over.
+- One that stopped within the last 6 hours says since when: "11 since 04:00, none since 08:00".
 - **Looks**: an arrow or a line before it. Only what gets worse is red, and only what is proven is green.
 - Beside it stands in how many runs it comes: "About 1 in 60 runs", of the versions that have it.
   From a hundred on that is rounded to two figures.
@@ -152,6 +153,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Looks**: 36 hours on one clock, the same in every chart: 24 behind now and 12 ahead.
   - A solid dot, in red, is an error that came.
   - A hollow dot is one that was to be expected: before now it did not come, after now it is still to come.
+    None is to come where the [words](#a-thing-to-decide) expect no more.
   - The hours this person was away have a lighter ground; now is a line.
 - **Words**: under it the first error, the version of the repair and now; over it what one dot stands for, such as
   "5 errors".
@@ -180,6 +182,10 @@ A part is designed when each of these is answered, or left out because it does n
 - **Words**, in this order: the fact in one sentence; the error's known words; the counts; **Without you**; the choices.
   How many more errors come follows from the last 24 hours, or from the last 30 days when none came in those.
   It never follows from less than an hour, for a burst says nothing of the hours to come (default).
+  Once chance would explain only once in twenty times that none came for an hour or more, no more are
+  expected.
+  Then it says for how long that is: "It waits, and none came for 2 hours." (default)
+  It keeps its place in the order, for what comes in bursts may come back (default).
 - **Looks**: the project and the number of the problem at the left, the words in the middle, the evidence at the right.
 - **States**: the first is open and the others are one sentence with their evidence.
   Opening another one closes none, for then it would move away from under the finger.

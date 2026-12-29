@@ -161,7 +161,7 @@ describe('the page', () => {
     const full = Array.from({ length: 24 }, (_, hour) => 1 + (hour % 7))
     const crowded = (nth: number) =>
       problem(nth, {
-        rate: { errors: 900, during: HOUR },
+        rate: { errors: 900, during: HOUR, silentFor: 0 },
         hours: { from: now - 23.67 * HOUR, came: full, missed: full },
         task: null,
       })

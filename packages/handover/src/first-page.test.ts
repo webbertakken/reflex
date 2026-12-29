@@ -97,7 +97,9 @@ const many = (all: number) => ({ all, first: costing(5, 4, 3, 2) })
 
 /** Problems that cost so many errors an hour each. */
 const costing = (...errors: number[]) =>
-  errors.map((each, nth) => problem(nth + 1, { rate: { errors: each, during: HOUR } }))
+  errors.map((each, nth) =>
+    problem(nth + 1, { rate: { errors: each, during: HOUR, silentFor: 0 } }),
+  )
 
 // pages.md, "In every state"
 describe('the first page', () => {

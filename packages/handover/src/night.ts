@@ -89,7 +89,7 @@ export const problem = (number: number, about: Partial<ProblemInNews> = {}): Pro
   standing: { state: 'new' },
   task: null,
   wentByItself: false,
-  rate: { errors: 187, during: 5.5 * HOUR },
+  rate: { errors: 187, during: 5.5 * HOUR, silentFor: 0 },
   hours: hoursOf({}),
   ...about,
 })
@@ -267,7 +267,7 @@ export const harbour = answer(
           choices: ['Wait', 'Use the mirror'],
           pick: 0,
         }),
-        rate: { errors: 120, during: DAY },
+        rate: { errors: 120, during: DAY, silentFor: 0 },
       }),
     ],
     proven: [
@@ -303,7 +303,7 @@ export const tram = answer(
         sentence: { words: 'cannot read parentNode of null', owner: 'project' },
         standing: { state: 'back', expected: 6.1, came: 6 },
         task: repairedIn('2.31.0'),
-        rate: { errors: 6, during: DAY },
+        rate: { errors: 6, during: DAY, silentFor: 0 },
       }),
     ],
     repaired: [

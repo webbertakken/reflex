@@ -13,7 +13,7 @@ const foundIn = (project: string, found: Partial<FoundHere> = {}): FoundIn => ({
 
 /** A problem that brings so many errors in this time. */
 const costing = (number: number, errors: number, during = HOUR) =>
-  problem(number, { rate: { errors, during } })
+  problem(number, { rate: { errors, during, silentFor: 0 } })
 
 const happened = (count: number, ...event: [string, string, string]) => ({
   is: 'event' as const,

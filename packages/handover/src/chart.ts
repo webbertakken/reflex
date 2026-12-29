@@ -1,5 +1,5 @@
 import type { ProblemInNews } from '@reflex/ledger'
-import { Proof } from '@reflex/problems'
+import { Proof, Silence } from '@reflex/problems'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
 import type { Wording } from './wording.ts'
@@ -32,7 +32,8 @@ const sum = (counts: readonly number[]): number => counts.reduce((all, count) =>
 const toCome = ({ standing, rate }: ProblemInNews, now: number) => {
   if (standing.state === 'proven') return { anHour: 0, until: now }
   if (standing.state !== 'being proven') {
-    return { anHour: (rate.errors * HOUR) / rate.during, until: Infinity }
+    const anHour = Silence.isBeyondChance(rate) ? 0 : (rate.errors * HOUR) / rate.during
+    return { anHour, until: Infinity }
   }
   const ranFor = Math.max(now - standing.since, HOUR)
   return {
