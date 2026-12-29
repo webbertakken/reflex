@@ -47,10 +47,10 @@ describe('the makers at a terminal', () => {
   it('hand over what a project may tell, and what its events are called, from one module', async () => {
     const reflex = await Reflex.start(await Reflex.newFolder())
     onTestFinished(reflex.stop)
-    const file = join(await Reflex.newFolder(), 'words.ts')
+    const file = join(await Reflex.newFolder(), 'words.mjs')
     await writeFile(
       file,
-      `export const vocabulary = { users: 'visits', events: { ticket: { buy: ['day'], check: [] } } } as const
+      `export const vocabulary = { users: 'visits', events: { ticket: { buy: ['day'], check: [] } } }
       export const names = [{ events: [['ticket', 'buy']], name: 'Tickets', means: 'Somebody bought one.' }]
       export const groups = [{ name: 'Counter', means: 'What is sold.', holds: ['Tickets'] }]`,
     )
