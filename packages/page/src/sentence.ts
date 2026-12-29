@@ -42,6 +42,9 @@ const inHtml = (part: WordingPart, whose: Whose): Html | string => {
 }
 
 export const Sentence = {
+  /** With a large letter at its beginning. */
+  capital: (says: string): string => says.slice(0, 1).toUpperCase() + says.slice(1),
+
   /** What a project is called. Its account is hidden from whoever is in one alone, by `data-one`. */
   name: (project: string): Html => {
     const its = project.slice(project.indexOf('/') + 1)

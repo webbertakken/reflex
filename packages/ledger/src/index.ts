@@ -8,7 +8,7 @@ export type {
   StandingKept,
 } from './measurements.ts'
 export type { Taken as MeasurementTaken } from './rounds.ts'
-export type { MeasuredCounts } from './measured-counts.ts'
+export { MeasuredCounts } from './measured-counts.ts'
 export type {
   MeasurementsFound,
   AllMeasured,

@@ -7,6 +7,7 @@ import {
   styleOfField,
   styleOfHappened,
   styleOfLines,
+  styleOfMeasured,
   styleOfProblem,
   styleOfTimed,
   styleOfThings,
@@ -61,10 +62,16 @@ const STYLES = {
   happened: styleOfHappened,
   field: styleOfField,
   lines: styleOfLines,
+  measured: styleOfMeasured,
 }
 
 /** The pages without a thing to decide, which need no style for any. */
-const HAS_NO_THINGS: ReadonlySet<string | undefined> = new Set(['happened', 'field', 'lines'])
+const HAS_NO_THINGS: ReadonlySet<string | undefined> = new Set([
+  'happened',
+  'field',
+  'lines',
+  'measured',
+])
 
 type Page = {
   readonly title: string

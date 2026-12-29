@@ -102,10 +102,16 @@ const standsOf = (problem: ProblemInNews, clock: Clock): Wording => {
     : Handover.repair(repairIn(task.version, standing, clock.now), clock)
 }
 
+/** What happens to a problem that waits for a go when nobody gives it. */
+const untilAGo = ({ measured, rate }: ProblemInNews): Wording =>
+  measured?.isOpen
+    ? say`It waits, and stays over its budget.`
+    : Handover.withoutYou({ waitsFor: 'a go', ...rate })
+
 export const Thing = {
   /** Asks whether a problem is to be repaired, or what its agent wants to know. */
   toDecide: (found: Found, clock: Clock): Thing => {
-    const { task, rate } = found.problem
+    const { task } = found.problem
     const asking = task && InHand.asking(task, clock)
     const thing = {
       ...problemIn(found, clock),
@@ -115,7 +121,7 @@ export const Thing = {
     if (!asking) {
       return {
         ...thing,
-        withoutYou: Handover.withoutYou({ waitsFor: 'a go', ...rate }),
+        withoutYou: untilAGo(found.problem),
         choices: [Choice.repair, Choice.onlyCount, Choice.later],
       }
     }
@@ -177,7 +183,7 @@ export const Thing = {
     ...problemIn(found, clock),
     mark: 'failed',
     stands: standsOf(found.problem, clock),
-    withoutYou: Handover.withoutYou({ waitsFor: 'a go', ...found.problem.rate }),
+    withoutYou: untilAGo(found.problem),
     choices: [Choice.repair, Choice.onlyCount, Choice.later],
   }),
 

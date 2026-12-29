@@ -36,6 +36,7 @@ import { html, type Html } from './html.ts'
 import { linePageOf } from './log-line.ts'
 import { linesPageOf } from './log-lines.ts'
 import { markOf } from './mark.ts'
+import { MeasuredHtml } from './measured-html.ts'
 import { problemOf } from './problem.ts'
 import { projectOf } from './project.ts'
 import { idOf, Sentence, withBlanks } from './sentence.ts'
@@ -517,6 +518,9 @@ export const PageHtml = {
       setting,
     )
   },
+
+  ofMeasured: MeasuredHtml.of,
+  ofMeasurement: MeasuredHtml.ofOne,
 
   /** All that is known of one problem. */
   ofProblem: (page: ProblemPage, setting: Setting): string => {

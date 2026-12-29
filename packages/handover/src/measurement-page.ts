@@ -1,12 +1,14 @@
-import type { InRoundKept, OneMeasured, StandingKept } from '@reflex/ledger'
-import { Budget, OverBudget } from '@reflex/measuring'
+import type { InRoundKept, OneMeasured } from '@reflex/ledger'
+import { Budget, type State } from '@reflex/measuring'
 import { Amount } from './amount.ts'
 import type { Clock } from './clock.ts'
 import { Commits } from './commits.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
+import { MeasuredKnown } from './measured-known.ts'
 import { MeasuredPage } from './measured-page.ts'
 import { MeasurementTold, type MeasurementRow } from './measurement-told.ts'
+import { RoundsLine } from './rounds-line.ts'
 import { Thing, type WholeThing } from './thing.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
@@ -27,6 +29,9 @@ export type RoundTold = {
 export type MeasurementPage = {
   readonly project: string
   readonly path: string
+  readonly state: State
+  /** The same in words. */
+  readonly stands: string
   readonly says: Wording
   readonly below: Wording
   readonly problem: WholeThing | null
@@ -34,6 +39,10 @@ export type MeasurementPage = {
   /** Between which commits it began, as git writes it, or null when nobody asks. */
   readonly range: string | null
   readonly how: string | null
+  /** The line of its last rounds, which are those below. */
+  readonly line: RoundsLine
+  /** That of all since the first one, where there are more. */
+  readonly whole: RoundsLine | null
   /** The last rounds, the newest first. */
   readonly rounds: readonly RoundTold[]
   /** How many more there are, or null when these are all. */
@@ -78,42 +87,6 @@ const meansIn = (one: OneMeasured['measurement']): Wording => {
   return say`${[...(one.means === null ? [] : [one.means]), ...better].join(' ')}`
 }
 
-const machineOf = ({ machine }: StandingKept, lately: readonly InRoundKept[]): Wording | null => {
-  if (machine !== null) {
-    const { slower, faster } = machine
-    const [slow, fast] = [slower, faster].map(({ over, of }) => `${over} of ${of}`)
-    return say`It goes with the machine: over in ${String(slow)} rounds on the slower machines and in ${String(fast)} on the faster ones.`
-  }
-  const isKnown = lately.some(({ speed }) => speed !== null)
-  return isKnown ? say`The machine does not explain it.` : null
-}
-
-/** In how many rounds it was over since it began, and what will prove that it ended. */
-const overIn = ({ spell }: StandingKept, clock: Clock): readonly Wording[] => {
-  if (spell === null) return []
-  const { began, over, of, within, ended } = spell
-  const since = say`It was over in ${Count.inDigits(over)} of ${Count.of(of, 'round')} since ${clock.moment(began.at)}.`
-  if (ended !== null) {
-    return [say`${since} That ended with ${Commits.part(ended.commit)}, ${clock.moment(ended.at)}.`]
-  }
-
-  const needed = Number(OverBudget.needed({ over, of: of - within }))
-  const came = within === 0 ? '' : ` ${capital(Count.inWords(within))} came so far.`
-  return [
-    since,
-    Commits.within(spell),
-    say`${Count.of(needed, 'round')} in a row within its budget prove it mended.${came}`,
-  ]
-}
-
-const swingOf = ({ swing }: StandingKept): Wording | null => {
-  if (swing === null) return null
-  const times = Number(swing.toPrecision(2))
-  return times === 1
-    ? say`It hardly swings from one round to the next.`
-    : say`From one round to the next it swings ${String(times)} times, while nothing changes.`
-}
-
 const changedBudget = (
   { lately, unit }: OneMeasured['measurement'],
   clock: Clock,
@@ -134,15 +107,15 @@ const knownOf = ({ measurement }: OneMeasured, clock: Clock): readonly Wording[]
   const { over, of, wouldHold, budget } = standing
   const isAsked = state === 'over' || state === 'too close' || state === 'over once'
   return [
-    ...overIn(standing, clock),
+    ...(standing.spell === null ? [] : MeasuredKnown.over(standing.spell, clock)),
     ...(state === 'too close'
       ? [say`It was over in ${Count.inDigits(over)} of the last ${Count.of(of, 'round')}.`]
       : []),
     ...(wouldHold === null || budget === null
       ? []
       : [say`${capital(Amount.allowed(wouldHold, unit))} would hold 19 of 20 rounds.`]),
-    isAsked ? machineOf(standing, lately) : null,
-    swingOf(standing),
+    isAsked ? MeasuredKnown.machine(standing, lately) : null,
+    MeasuredKnown.swing(standing),
     changedBudget(measurement, clock),
   ].filter((one) => one !== null)
 }
@@ -187,20 +160,25 @@ export const MeasurementPage = {
     const { group, path, how, lately, latest, unit, standing } = measurement
     const { spell } = standing
     const all = [...lately, ...apart].toSorted(
-      (round, other) => other.committed - round.committed || other.at - round.at,
+      (round, other) => round.committed - other.committed || round.at - other.at,
     )
+    const last = all.slice(-MOST_ROUNDS)
     const lastRound = latest?.round ?? null
     const older = one.rounds - MOST_ROUNDS
     return {
       project,
       path,
+      state: measurement.state,
+      stands: MeasurementTold.stands(measurement),
       says: say`${MeasurementTold.nameOf(measurement)}: ${stateIn(measurement)}.`,
       below: meansIn(measurement),
       problem: problem && Thing.whole({ project, problem }, clock),
       known: knownOf(one, clock),
       range: spell === null || spell.ended !== null ? null : Commits.range(spell),
       how,
-      rounds: all.slice(0, MOST_ROUNDS).map((round) => roundIn(round, unit, clock)),
+      line: RoundsLine.of(measurement, last, clock),
+      whole: older > 0 ? RoundsLine.of(measurement, all, clock) : null,
+      rounds: last.map((round) => roundIn(round, unit, clock)).toReversed(),
       more: older > 0 ? say`${Count.of(older, 'round')} came before those.` : null,
       stretches: stretchesOf(measurement, clock),
       group: {

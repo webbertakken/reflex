@@ -1,4 +1,4 @@
-import type { MeasuredProblem, OverKept, ProblemInNews } from '@reflex/ledger'
+import type { MeasuredProblem, MeasurementKept, OverKept, ProblemInNews } from '@reflex/ledger'
 import { Budget } from '@reflex/measuring'
 import { Amount } from './amount.ts'
 import type { Clock } from './clock.ts'
@@ -30,15 +30,16 @@ const firstOf = ({ over }: MeasuredProblem): OverKept | undefined =>
     (one, other) => one.standing.spell.began.committed - other.standing.spell.began.committed,
   )[0]
 
+/** The middle of the rounds in which it was over its budget the last time, or null when no number says it. */
+const during = ({ standing: { timesBudget, budget } }: Pick<MeasurementKept, 'standing'>) =>
+  budget === null || timesBudget === null ? null : { is: timesBudget * Budget.allowed(budget) }
+
 const rowOf = (one: OverKept): MeasuredTold => {
-  const { timesBudget, budget } = one.standing
+  const middle = during(one)
   const { over, of } = one.standing.spell
   return {
     name: one.name,
-    was:
-      budget === null || timesBudget === null
-        ? 'over its budget'
-        : Amount.beside({ is: timesBudget * Budget.allowed(budget) }, budget, one.unit),
+    was: middle === null ? 'over its budget' : Amount.beside(middle, one.standing.budget, one.unit),
     over: `${Count.inDigits(over)} of ${Count.inDigits(of)}`,
     how: one.how,
   }
@@ -46,6 +47,8 @@ const rowOf = (one: OverKept): MeasuredTold => {
 
 /** The words of a problem that rounds tell: docs/specs/015-measurements/measurements.md, "One problem". */
 export const MeasuredWords = {
+  during,
+
   /** In how many rounds it was over, since when, and between which commits that began. */
   counted: (measured: MeasuredProblem, clock: Clock): Wording => {
     const first = firstOf(measured)

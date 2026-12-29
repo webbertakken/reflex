@@ -56,12 +56,9 @@ const together = (all: readonly Moved[]): readonly (readonly [Moved, ...Moved[]]
   )
 }
 
-/** How near it came to its budget, or beyond it from 1 on. */
 const nearness = ({ one, move }: Moved): number => {
   const { budget } = one.standing
-  if (budget === null) return 0
-  const [bound, allowed] = [Measured.bound(move.is), Budget.allowed(budget)]
-  return 'atMost' in budget ? bound / allowed : allowed / bound
+  return budget === null ? 0 : Budget.share(budget, move.is)
 }
 
 const newsOfMoves = (those: readonly [Moved, ...Moved[]], clock: Clock): MeasuredNews => {

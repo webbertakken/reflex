@@ -56,6 +56,14 @@ export const Budget = {
     return bound < budget.atLeast
   },
 
+  /** How many times what it allows something is, where more than one is over it, whichever way is good. */
+  share: (budget: Budget, measured: Measured): number => {
+    const [is, allowed] = [boundOf(measured), Budget.allowed(budget)]
+    const [part, whole] = 'atMost' in budget ? [is, allowed] : [allowed, is]
+    if (whole === 0) return part === 0 ? 1 : Infinity
+    return part / whole
+  },
+
   isSame: (one: Budget | null, other: Budget | null): boolean =>
     JSON.stringify(one) === JSON.stringify(other),
 } as const

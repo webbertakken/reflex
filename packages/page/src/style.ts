@@ -1,6 +1,7 @@
 import { ACCOUNT_STYLE } from './account-style.ts'
-import { FIELD_STYLE, HAPPENED_STYLE, TIMED_STYLE } from './happened-style.ts'
+import { FIELD_STYLE, HAPPENED_STYLE, NEWS_STYLE, TIMED_STYLE } from './happened-style.ts'
 import { LINES_STYLE } from './lines-style.ts'
+import { MEASURED_STYLE } from './measured-style.ts'
 import { Palette } from './palette.ts'
 import { PROBLEM_STYLE } from './problem-style.ts'
 import { THINGS_STYLE } from './things-style.ts'
@@ -188,13 +189,16 @@ export const styleOfProblem = inOneLine(PROBLEM_STYLE)
 export const styleOfLines = inOneLine(LINES_STYLE)
 
 /** The same of what happens in a project. */
-export const styleOfHappened = inOneLine(HAPPENED_STYLE)
+export const styleOfHappened = inOneLine(`${NEWS_STYLE}${HAPPENED_STYLE}`)
 
 /** What such a page needs besides where something takes its time, or has steps. */
 export const styleOfTimed = inOneLine(TIMED_STYLE)
 
 /** The same with every event by how much it changed. */
-export const styleOfField = inOneLine(`${HAPPENED_STYLE}${FIELD_STYLE}`)
+export const styleOfField = inOneLine(`${NEWS_STYLE}${HAPPENED_STYLE}${FIELD_STYLE}`)
+
+/** The same of what is measured in a project. */
+export const styleOfMeasured = inOneLine(`${NEWS_STYLE}${MEASURED_STYLE}`)
 
 /** The same of an account. */
 export const styleOfAccount = inOneLine(ACCOUNT_STYLE)
@@ -209,4 +213,5 @@ export const stylesWith = (faces: Faces): readonly string[] => [
   styleOfTimed,
   styleOfField,
   styleOfLines,
+  styleOfMeasured,
 ]

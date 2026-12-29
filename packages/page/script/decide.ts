@@ -107,6 +107,10 @@ const decide = async (form: HTMLFormElement): Promise<void> => {
 
   document.dispatchEvent(new Event('decided'))
   if (thing === article) return answerAgain(thing, form.action)
+  if (thing.matches('.decision')) {
+    await showAgain()
+    return first('main')?.focus({ preventScroll: true })
+  }
   if (thing.matches('.row')) return showAgain()
   wait(thing, false)
   fold(thing, form, fields, says)
