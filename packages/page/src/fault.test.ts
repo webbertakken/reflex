@@ -94,7 +94,7 @@ describe('a line on its page', () => {
     const said = 'no\n  at x (/code/a.ts:4:1)\n  at /code/b.ts:9:1\n  at /code/c.ts:2:1'
     const html = htmlOf({
       line: { ...lineSeen, line: said, fieldsAt: null },
-      code: { folder: '/code', editor: 'zed', around },
+      code: { folders: ['/code'], editor: 'zed', around },
     })
 
     expect(html).toMatch(/a\.ts:4<\/a\s*><\/span\s*>\s*<ol class="code" tabindex="0"/)

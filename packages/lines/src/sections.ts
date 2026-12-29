@@ -42,7 +42,7 @@ const CRASH_REPORT = /^([A-Z]\w*) v(\d[\w.-]*) \([\da-f]+\) (.+)$/
 const PANIC = /^\s*panic\b/
 
 const kindOf = (row: string, before: Kind): Kind => {
-  if (StackPlace.read(row, null) !== null || (before === 'stack' && STACK.test(row))) return 'stack'
+  if (StackPlace.read(row, []) !== null || (before === 'stack' && STACK.test(row))) return 'stack'
   if (CALL_LOG.test(row) || (before === 'steps' && STEP.test(row))) return 'steps'
   if (CODE.test(row) || (before === 'code' && CARET.test(row))) return 'code'
   return 'said'
@@ -65,10 +65,10 @@ const withoutEmptyEnds = (rows: readonly string[]): readonly string[] => {
 
 const rowsAt = (
   place: StackPlace,
-  folder: string | null,
+  folders: readonly string[],
   code: readonly CodeAround[],
 ): readonly CodeRow[] => {
-  const its = CodeAround.at(place, folder, code)
+  const its = CodeAround.at(place, folders, code)
   return (its?.rows ?? []).map((text, nth) => {
     const number = Number(its?.first) + nth
     return { number, text, isMarked: number === place.line }
@@ -77,12 +77,12 @@ const rowsAt = (
 
 const runsOf = (
   rows: readonly string[],
-  folder: string | null,
+  folders: readonly string[],
   code: readonly CodeAround[],
 ): readonly StackRun[] =>
   rows.reduce<readonly StackRun[]>((runs, row) => {
-    const read = StackPlace.read(row, folder)
-    const place = read && { ...read, code: rowsAt(read, folder, code) }
+    const read = StackPlace.read(row, folders)
+    const place = read && { ...read, code: rowsAt(read, folders, code) }
     const [before, last] = [runs.slice(0, -1), runs.at(-1)]
     if (place?.isOwn === true) {
       return last?.isOwn === true
@@ -106,10 +106,10 @@ const found = <Read>(
 
 const sectionOf = (
   { is, rows }: Piece,
-  folder: string | null,
+  folders: readonly string[],
   code: readonly CodeAround[],
 ): Section => {
-  if (is === 'stack') return { is, runs: runsOf(rows, folder, code) }
+  if (is === 'stack') return { is, runs: runsOf(rows, folders, code) }
   if (is === 'steps') return { is, steps: found(STEP, rows, ([, step]) => String(step)) }
   if (is === 'said') return { is, rows: withoutEmptyEnds(rows) }
   return {
@@ -145,14 +145,14 @@ const isThere = (section: Section): boolean =>
 export const Sections = {
   of: (
     line: string,
-    folder: string | null,
+    folders: readonly string[],
     code: readonly CodeAround[] = [],
   ): readonly Section[] => {
     const rows = line.split('\n')
     const crash = crashOf(rows)
     return crash === null
       ? piecesOf(rows)
-          .map((piece) => sectionOf(piece, folder, code))
+          .map((piece) => sectionOf(piece, folders, code))
           .filter(isThere)
       : [crash]
   },

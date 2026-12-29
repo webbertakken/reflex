@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { Level } from './level.ts'
 import { ReadLine } from './read-line.ts'
 
-const read = (line: string, level: Level = 'error', from = 'api', folder: string | null = null) =>
-  ReadLine.of({ level, from, line }, folder)
+const read = (
+  line: string,
+  level: Level = 'error',
+  from = 'api',
+  folders: readonly string[] = [],
+) => ReadLine.of({ level, from, line }, folders)
 
 const stack = (line: number, within = 'moor'): string =>
   `no room\n    at check (node:internal/a:1:2)\n    at ${within} (src/berths.ts:${line}:7)`

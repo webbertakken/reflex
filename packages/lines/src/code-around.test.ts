@@ -36,16 +36,19 @@ describe('the code around a place', () => {
     const line =
       'Error\n  at x (node_modules/b/b.js:9:1)\n  at y (src/a.ts:3:1)\n  at z (src/a.ts:3:9)'
 
-    expect(CodeAround.ofLine(line, null, [own, other, unnamed])).toEqual([own])
-    expect(CodeAround.ofLine('  at /code/a.ts:3:1', '/code', [at('/code/a.ts', 3)])).toHaveLength(1)
-    expect(CodeAround.ofLine('no place', null, [own])).toEqual([])
-    expect(CodeAround.ofLine(line, null, [])).toEqual([])
+    expect(CodeAround.ofLine(line, [], [own, other, unnamed])).toEqual([own])
+    expect(CodeAround.ofLine('  at /code/a.ts:3:1', ['/code'], [at('/code/a.ts', 3)])).toHaveLength(
+      1,
+    )
+    expect(CodeAround.ofLine('  at /code/a.ts:3:1', ['/code'], [at('a.ts', 3)])).toHaveLength(1)
+    expect(CodeAround.ofLine('no place', [], [own])).toEqual([])
+    expect(CodeAround.ofLine(line, [], [])).toEqual([])
   })
 
   it('is of the first five places of a line', () => {
     const all = [1, 2, 3, 4, 5, 6].map((line) => at('a.ts', line))
     const line = all.map((one) => `  at a.ts:${one.line}:1`).join('\n')
 
-    expect(CodeAround.ofLine(line, null, all)).toEqual(all.slice(0, 5))
+    expect(CodeAround.ofLine(line, [], all)).toEqual(all.slice(0, 5))
   })
 })

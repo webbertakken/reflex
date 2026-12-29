@@ -240,6 +240,10 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
     `INSERT INTO line_quarters SELECT at - at % 900000 AS quarter, source, level, fault, sum(came)
       FROM line_minutes GROUP BY quarter, source, level, fault`,
   ],
+  [
+    `ALTER TABLE code_folder RENAME COLUMN folder TO folders`,
+    `UPDATE code_folder SET folders = CASE WHEN folders IS NULL THEN '[]' ELSE json_array(folders) END`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

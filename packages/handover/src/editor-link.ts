@@ -15,6 +15,9 @@ const OPENS: Readonly<Record<CodeHome['editor'], At>> = {
 
 /** What opens a place in the editor of whoever reads, or null while nobody told where the code lies. */
 export const editorLink = (
-  { folder, editor }: CodeHome,
-  { file, line }: Pick<StackPlace, 'file' | 'line'>,
-): string | null => (folder === null ? null : OPENS[editor](`${folder}/${file}`, line))
+  { folders: [first], editor }: CodeHome,
+  { folder, file, line }: Pick<StackPlace, 'folder' | 'file' | 'line'>,
+): string | null => {
+  const at = folder ?? first
+  return at === undefined ? null : OPENS[editor](`${at}/${file}`, line)
+}

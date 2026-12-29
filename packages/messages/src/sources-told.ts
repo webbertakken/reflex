@@ -14,20 +14,20 @@ const A_FOLDER = 'has to be a whole path without a slash at its end, such as /ho
 export type SourcesTold = {
   /** The names of those that are there to stay. */
   readonly lasting: readonly string[]
-  /** Where the code lies on their machine. */
-  readonly folder: string | null
+  /** Where the code lies on their machine: each folder that holds a copy of it. */
+  readonly folders: readonly string[]
   /** What opens it there. */
   readonly editor: Editor
 }
 
-const OURS: ReadonlySet<unknown> = new Set(['lasting', 'folder', 'editor'])
+const OURS: ReadonlySet<unknown> = new Set(['lasting', 'folders', 'editor'])
 
 const read = Reader.ofJson(
   fields({
     lasting: v.optional(listOf(shortText, MOST), []),
-    folder: v.optional(
-      v.nullable(v.pipe(shortText, v.regex(/^(?:\/|[A-Z]:[\\/]).*[^\\/]$/i, A_FOLDER))),
-      null,
+    folders: v.optional(
+      listOf(v.pipe(shortText, v.regex(/^(?:\/|[A-Z]:[\\/]).*[^\\/]$/i, A_FOLDER)), MOST),
+      [],
     ),
     editor: v.optional(v.picklist(EDITORS, 'has to be vscode, zed or webstorm'), USUAL),
   }),

@@ -22,6 +22,7 @@ Warnings and errors that say the same are one [fault](faults.md).
   Of a crash report it is the row that begins with `panic:`.
 - **Stack**: rows such as `at moor (src/berths.ts:41:7)`, each a function and a place in the code.
   A place is the makers' own unless it lies in `node_modules` or in the runtime itself.
+  Once they named [the folders of their code](#sources), it has to lie in one of these.
 
 ### Secrets
 
@@ -73,9 +74,10 @@ Warnings and errors that say the same are one [fault](faults.md).
 
 - A source is a process, or whatever else writes, by its name.
 - The makers may say which sources are **lasting**. Every other one is a passing one, such as a run of a test.
-- They may name the folder in which the code lies on their machine, so that a place in it opens in an editor there:
+- They may name the `folders` in which the code lies on their machine: one for each copy of it, such as a second checkout.
+  A place has the same name in each, and opens in the copy that wrote the line, in an editor there:
   `vscode`, `zed` or `webstorm` (default: the first).
-- Both are handed over by `PUT /harbour/sources`.
+- All of this is handed over by `PUT /harbour/sources`, in the place of what was said before.
 
 ## Code
 

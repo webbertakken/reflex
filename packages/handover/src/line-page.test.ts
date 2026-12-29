@@ -57,7 +57,7 @@ describe('the page of one line', () => {
 
   it('has the code of its places in its text, for whoever repairs it', () => {
     const around = [{ file: 'src/berths.ts', line: 41, first: 40, rows: ['const moor =', '  x()'] }]
-    const text = LinePage.text(linePageOf({ code: { folder: null, editor: 'zed', around } }))
+    const text = LinePage.text(linePageOf({ code: { folders: [], editor: 'zed', around } }))
 
     expect(text).toContain(
       'The code at src/berths.ts:41, as it was then:\n\n      40 | const moor =\n    > 41 |   x()',

@@ -97,7 +97,7 @@ describe('what is told of the sources of a project', () => {
     const { put, ask } = open({ atHome: true })
     await put(vocabulary)
 
-    expect(await ask('/harbour/sources', told({ lasting: ['api'], folder: '/code' }))).toEqual([
+    expect(await ask('/harbour/sources', told({ lasting: ['api'], folders: ['/code'] }))).toEqual([
       204,
       '',
     ])

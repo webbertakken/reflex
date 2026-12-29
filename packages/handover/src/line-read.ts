@@ -54,7 +54,7 @@ const codeInText = ({ file, line, code }: PlaceWithCode): readonly string[] => [
 export const LineRead = {
   of: (
     { number, at, level, from, part, fields, fieldsAt, line }: LogLineShown,
-    { folder, editor, around }: CodeSeen,
+    { folders, editor, around }: CodeSeen,
     { list, lines, query }: LineLinks,
     clock: Clock,
   ): LineRead => {
@@ -79,8 +79,8 @@ export const LineRead = {
       },
       part: part === null ? null : field('part', part),
       fields: Object.entries(fields).map(([name, value]) => field(name, inWords(value))),
-      sections: Sections.of(line, folder, around),
-      home: { folder, editor },
+      sections: Sections.of(line, folders, around),
+      home: { folders, editor },
       tail: fieldsAt === null ? null : line.slice(fieldsAt).split('\n', 1).join(''),
       line,
     }
