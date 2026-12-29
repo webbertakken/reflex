@@ -5,9 +5,13 @@ import {
   type HappenedEverywherePage,
   type HappenedGroupPage,
   type HappenedPage,
+  type HappenedTimingPage,
+  type StepTold,
+  type TimingTold,
   type Release,
 } from '@reflex/handover'
 import {
+  barOf,
   behind,
   besideOf,
   cameOf,
@@ -30,7 +34,7 @@ import {
 } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 import { iconOf } from './icons.ts'
-import { largeLineOf, lineOf, toneOf } from './line.ts'
+import { endsOf, largeLineOf, lineOf, lineWithGaps, toneOf } from './line.ts'
 import { Sentence } from './sentence.ts'
 
 /** So many changes stand beside the first one with a line, and the others are behind a press. */
@@ -198,8 +202,70 @@ export const groupsOf = (page: HeadOfAny & Pick<HappenedPage, 'groups'>): Html =
     ${named}`
 }
 
+const RATED = { good: 'good', 'could be better': 'ink', poor: 'bad' } as const
+
+/** How long it took and how good that is, beside what it was before. */
+const timingOf = (page: HappenedPage, one: TimingTold): Html =>
+  html`<li>
+    <a href="${groupAt(page, one.name)}"
+      ><span class="nm">${markedBy(one.verdict)}${one.name}</span
+      >${lineWithGaps(one.days) ?? html`<i></i>`}<b class="no">${one.now ?? 'too few'}</b
+      ><span class="turn"
+        >${one.rating !== null && html`<span class="${RATED[one.rating]}">${one.rating}</span>`}${
+          one.was !== null && one.was !== one.now && html`<span>was ${one.was}</span>`
+        }</span
+      ></a
+    >
+  </li>`
+
+const timingsOf = (page: HappenedPage): Html | null =>
+  page.timings &&
+  partOf(
+    'How long it takes',
+    html`<p class="rest">Three of four took at most so long.</p>
+      <ul class="rows timings">
+        ${page.timings.first.map((one) => timingOf(page, one))}
+      </ul>
+      ${
+        page.timings.others.length > 0 &&
+        html`<p class="rest">
+          And
+          ${page.timings.others.map(
+            (name, nth) => html`${nth > 0 && ', '}<a href="${groupAt(page, name)}">${name}</a>`,
+          )}.
+        </p>`
+      }`,
+  )
+
+/** How long one thing takes. */
+export const timingPageOf = (page: HappenedTimingPage): Html => {
+  const { timing, known, ranges, says: sentence } = page
+  const most = Math.max(...ranges.map(({ now }) => now), 1)
+  const line = lineWithGaps(timing.days, { says: Wording.text(sentence) })
+  return html`${headOf(page, {
+      over: timing.verdict && cameOf(timing.verdict),
+    })}${line}${line && endsOf(timing.days.length, page.span)}
+    <ul class="known">
+      ${known.map((one) => html`<li>${iconOf('tally')}<span>${Wording.text(one)}</span></li>`)}
+    </ul>
+    ${partOf(
+      'In which range',
+      html`<ol class="rank ranges">
+        ${ranges.map(
+          ({ name, now }) =>
+            html`<li>
+              <div>
+                <span>${name}</span><b>${many(now)}</b>${barOf(now / most)}<i class="turn"></i>
+              </div>
+            </li>`,
+        )}
+      </ol>`,
+    )}`
+}
+
 /** What stands beside the groups. */
 export const restOf = (page: HappenedPage): readonly (Html | null | false)[] => [
+  timingsOf(page),
   besideOf(page.beside, page),
   freshOf(page),
   page.most.length > 0 && partOf('What happens most', rankOf(page, page.most)),
@@ -261,14 +327,28 @@ export const eventPageOf = (page: HappenedEventPage): Html => {
     </div>`
 }
 
+/** What is done one after the other, with how many went on. */
+const stepsOf = (page: HappenedGroupPage, steps: readonly StepTold[]): Html =>
+  html`<ol class="rank steps">
+    ${steps.map(({ name, at, now, ofFirst, wentOn, verdict }) => {
+      const its = html`<span>${markedBy(verdict)}${name}</span><b>${many(now)}</b
+        ><span class="turn">${wentOn}</span>${barOf(ofFirst)}`
+      return html`<li>
+        ${at === null ? html`<div>${its}</div>` : html`<a href="${behind(page, at)}">${its}</a>`}
+      </li>`
+    })}
+  </ol>`
+
 /** All that happened in one group. */
 export const groupPageOf = (page: HappenedGroupPage): Html => {
-  const { group, holds, more, silent, span, releases } = page
+  const { group, holds, steps, more, silent, span, releases } = page
   return html`${headOf(page)}${largeLineOf(
     { days: group.days, span, releases },
     `${group.name} in the last days.`,
   )}
+  ${steps !== null && partOf('Step by step', stepsOf(page, steps))}
   ${
+    steps === null &&
     holds.length > 0 &&
     partOf(
       'What is in it',

@@ -3,6 +3,7 @@ export { Course, type Lately } from './course.ts'
 export { Day } from './day.ts'
 export { Period } from './period.ts'
 export { ProjectEvent, type EventList, type EventOf, type OfVisit } from './project-event.ts'
+export { Ranges, type AtMost, type InRange } from './ranges.ts'
 export { Repository } from './repository.ts'
 export { SharedNumber } from './shared-number.ts'
 export {

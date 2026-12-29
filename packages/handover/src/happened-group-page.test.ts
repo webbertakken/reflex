@@ -84,3 +84,55 @@ This group alone. Days are in UTC. Today is counted until 14:00, and so is the d
     expect(pageOf('Sending', { daily: [sent, asleep] })).not.toBeNull()
   })
 })
+
+// docs/specs/006-counting/names.md, "A group"
+describe('the page of a group in order', () => {
+  const steps = ['opened', 'paired', 'sent']
+  const there = (...often: readonly number[]) => ({
+    daily: often.map((many, nth) => event(['tour', String(steps[nth])], course(many))),
+    names: {
+      names: steps.map((step) => ({
+        events: [['tour', step] as const],
+        name: `It was ${step}`,
+        means: 'A step.',
+      })),
+      groups: [
+        {
+          name: 'The tour',
+          means: 'How far people get.',
+          holds: steps.map((step) => `It was ${step}`),
+          total: ['It was opened'],
+          inOrder: true,
+        },
+      ],
+    },
+  })
+
+  it('says how many went on from each step to the next, and not which comes most', () => {
+    const page = pageOf('The tour', there(20, 5, 10))
+
+    expect(page?.steps?.map(({ now: many, ofFirst, wentOn }) => [many, ofFirst, wentOn])).toEqual([
+      [140, 1, null],
+      [35, 0.25, '25 of 100 went on'],
+      [70, 0.5, '200 of 100 went on'],
+    ])
+    expect(page && PageText.ofHappenedGroup(page)).toContain(`## Step by step
+
+- It was opened: 140, was 130, 8 % more often
+  - event: tour/opened
+- It was paired: 35, was 32.5, 8 % more often
+  - event: tour/paired
+  - from the step before: 25 of 100 went on
+`)
+  })
+
+  it('has a step to which nobody came, and nobody can go on from there', () => {
+    const page = pageOf('The tour', there(0, 5))
+
+    expect(page?.steps?.map(({ ofFirst, wentOn }) => [ofFirst, wentOn])).toEqual([
+      [0, null],
+      [0, null],
+      [0, '0 of 100 went on'],
+    ])
+  })
+})

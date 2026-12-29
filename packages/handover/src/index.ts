@@ -51,7 +51,9 @@ export { HappenedPage } from './happened-page.ts'
 export { HappenedEverywherePage, type HappenedIn } from './happened-everywhere-page.ts'
 export type { ShortNews } from './short-news.ts'
 export { HappenedEventPage } from './happened-event-page.ts'
-export { HappenedGroupPage } from './happened-group-page.ts'
+export { HappenedTimingPage, type TimingInSpan } from './happened-timing-page.ts'
+export type { TimingTold } from './timings.ts'
+export { HappenedGroupPage, type StepTold } from './happened-group-page.ts'
 export type {
   Changed,
   DaysOfPage,
@@ -59,6 +61,7 @@ export type {
   HappenedGroup,
   HappenedHead,
   HeldAgainst,
+  InSpan,
   NamedCount,
   Release,
   Verdict,

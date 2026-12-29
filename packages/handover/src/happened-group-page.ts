@@ -5,6 +5,7 @@ import {
   type DaysOfPage,
   type HappenedGroup,
   type HappenedHead,
+  type NamedCount,
   type Release,
 } from './happenings.ts'
 import { say, type Wording } from './wording.ts'
@@ -13,11 +14,32 @@ import { say, type Wording } from './wording.ts'
 const MOST = 40
 const MOST_SILENT = 12
 
+/** One of the steps of a group, and how many came so far. */
+export type StepTold = NamedCount & {
+  /** Which share of those of the first step came here, of 1. */
+  readonly ofFirst: number
+  /** As in `82 of 100 went on`, or null of the first step, and where nobody could go on. */
+  readonly wentOn: string | null
+}
+
+const stepsIn = (steps: readonly NamedCount[]): readonly StepTold[] =>
+  steps.map((step, nth) => {
+    const [first = step] = steps
+    const before = steps[nth - 1]?.now ?? 0
+    return {
+      ...step,
+      ofFirst: first.now === 0 ? 0 : Math.min(1, step.now / first.now),
+      wentOn: before === 0 ? null : `${Math.round((100 * step.now) / before)} of 100 went on`,
+    }
+  })
+
 /** What happened in one group: docs/specs/004-interface-design/pages.md, "The page of a group". */
 export type HappenedGroupPage = HappenedHead & {
   readonly group: HappenedGroup
   /** Those of its names with a row, what changed first and then what came most. */
   readonly holds: HappenedGroup['holds']
+  /** Its names as steps, each of which follows on the one before it, or null of any other group. */
+  readonly steps: readonly StepTold[] | null
   /** What the others came to, or null when there are none. */
   readonly more: Wording | null
   readonly silent: Wording | null
@@ -73,8 +95,9 @@ export const HappenedGroupPage = {
       times: its.times(group.course),
       group,
       holds: holds.slice(0, MOST),
+      steps: group.steps && stepsIn(group.steps),
       more:
-        rest.length === 0
+        rest.length === 0 || group.steps !== null
           ? null
           : say`${Count.of(rest.length, 'other')} had ${Count.inDigits(left)} together.`,
       silent: silentIn(group),

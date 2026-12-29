@@ -202,6 +202,8 @@ export const PageText = {
 
   ofHappenedGroup: HappenedText.ofGroup,
 
+  ofHappenedTiming: HappenedText.ofTiming,
+
   /** A problem as an agent reads it, which needs no other page to begin with its repair. */
   ofProblem: ({ thing, where, hours, done, whys, ...page }: ProblemPage): string => {
     const [, ...about] = thingIn(thing)

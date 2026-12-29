@@ -1,12 +1,30 @@
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import type { Changed, Verdict } from './happenings.ts'
+import type { TimingTold } from './timings.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
 const things = (count: number): string => capital(Count.ofInWords(count, 'thing'))
 
 const WORSE: Part = { is: 'verdict', text: 'worse', verdict: 'worse' }
 const BETTER: Part = { is: 'verdict', text: 'better', verdict: 'better' }
+
+/** Which things take longer than before, and which less long. */
+export const howTheyTurned = (timings: readonly TimingTold[]): string =>
+  (
+    [
+      ['worse', 'slower'],
+      ['better', 'faster'],
+    ] as const
+  )
+    .map(([verdict, word]) => {
+      const [first, ...others] = timings.filter((one) => one.verdict === verdict)
+      if (first === undefined) return ''
+      return others.length === 0
+        ? ` ${capital(first.name)} got ${word}.`
+        : ` ${capital(Count.ofInWords(others.length + 1, 'timing'))} got ${word}.`
+    })
+    .join('')
 
 /** How many got worse and how many better, and behind that how many are neither. */
 export const howItWent = (

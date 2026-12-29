@@ -1,5 +1,10 @@
 export { Called, type CalledEvent, type CalledGroup, type CalledTogether } from './called.ts'
-export { EventNames, type GroupOfNames, type NameOfEvents } from './event-names.ts'
+export {
+  EventNames,
+  type GroupOfNames,
+  type NameOfEvents,
+  type TimingOfEvents,
+} from './event-names.ts'
 export {
   Message,
   type Batch,

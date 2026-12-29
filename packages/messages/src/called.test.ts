@@ -74,6 +74,7 @@ describe('a group', () => {
         ],
         total: [buy('day'), buy('month')],
         counts: ['Tickets sold'],
+        inOrder: false,
       },
     ])
   })
@@ -104,6 +105,7 @@ describe('a group', () => {
       ],
       total: [buy('day'), buy('month')],
       counts: null,
+      inOrder: false,
     })
   })
 
@@ -119,5 +121,58 @@ describe('a group', () => {
   it('is not there while nothing of it happened', () => {
     expect(calledBy([sold, given], [group]).groups([])).toEqual([])
     expect(calledBy([sold, given], [group]).groups([back])[0]?.holds).toHaveLength(1)
+  })
+})
+
+describe('a group whose names are steps', () => {
+  const steps = {
+    name: 'A ticket',
+    means: 'How far people get.',
+    holds: [given.name, sold.name],
+    inOrder: true,
+  }
+
+  it('has all of them in their order, those that nobody came to as well', () => {
+    const [group] = calledBy([sold, given], [steps]).groups([buy('day')])
+
+    expect(group).toMatchObject({
+      inOrder: true,
+      holds: [
+        { name: 'Tickets given back', more: 'bad', events: [] },
+        { name: 'Tickets sold', more: 'good', events: [buy('day')] },
+      ],
+      total: [buy('day')],
+    })
+    const plain = name('Tickets lost', [['ticket', 'lose']])
+    const [other] = calledBy([sold, plain], [{ ...steps, holds: [plain.name, sold.name] }]).groups([
+      buy('day'),
+    ])
+    expect(other?.holds[0]).toEqual({ name: 'Tickets lost', more: null, events: [] })
+  })
+
+  it('is not there when nobody came to any', () => {
+    expect(calledBy([sold, given], [steps]).groups([['page', 'open']])).toMatchObject([
+      { name: 'In no group' },
+    ])
+  })
+})
+
+describe('the ranges of a timing', () => {
+  const timings = [
+    { name: 'Buying', means: 'Until it is there.', ranges: [{ events: [buy('day')], upTo: 5 }] },
+  ]
+
+  it('are in no group by themselves, and say so', () => {
+    const called = Called.by({ names: [sold], groups: [], timings })
+
+    expect(called.isOfTiming(['ticket', 'buy', 'day'])).toBe(true)
+    expect(called.isOfTiming(back)).toBe(false)
+    expect(called.groups([buy('day'), back])).toMatchObject([{ holds: [{ events: [back] }] }])
+    const grouped = Called.by({
+      names: [given],
+      groups: [{ name: 'Back', means: 'What came back.', holds: [given.name] }],
+      timings,
+    })
+    expect(grouped.groups([buy('day'), back]).map((group) => group.name)).toEqual(['Back'])
   })
 })

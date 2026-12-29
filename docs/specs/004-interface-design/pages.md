@@ -119,14 +119,18 @@ What changed is its news, so it stands before what is large.
 4. **What happens here**: each group with its line and its number, and a shape for each of its events that changed.
    It leads to [the page of that group](#the-page-of-a-group). What is in no group stands under **In no group**.
    Fourteen have a row (default). Of more groups those with a change come first, and the others are links.
-5. **Errors beside what persons did**: two numbers, each with its line, over the same days.
+5. **How long it takes**: each [timing](../006-counting/names.md#a-timing) with how long three of four took at most,
+   what that was before, its line of days, and whether that is good.
+   What got slower stands first, then what got faster, then what is furthest from good. Eight have a row (default).
+   It leads to [the page of that timing](#the-page-of-a-timing).
+6. **Errors beside what persons did**: two numbers, each with its line, over the same days.
    Errors that rise while persons do as much as ever are of the makers' doing, and both together may only be more visitors.
    What is only counted is not among them, and neither is it named beside a change.
    Without an error in the last 30 days it is not there.
-6. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
+7. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
    Behind a press the eight most frequent stand by name.
-7. **What happens most** and **what goes wrong most**: eight events each, the second of those of which more is bad.
-8. **Who did it**: persons, pipelines and agents, each with their number.
+8. **What happens most** and **what goes wrong most**: eight events each, the second of those of which more is bad.
+9. **Who did it**: persons, pipelines and agents, each with their number.
 
 - An event is called what [its makers call it](../006-counting/names.md#a-name), and by its own words without that.
 - It takes over whether more is good from a name that it shares with others, as long as all such names agree.
@@ -192,6 +196,21 @@ A group has a page as well, by its name: `/harbour/happened/Why%20builds%20faile
 4. **What did not come**: the names that came in the last year, but not in these.
 
 - A name of several events has no page of its own, so it leads nowhere.
+- A group [in order](../006-counting/names.md#a-group) has its steps as its makers wrote them, all of them.
+  Each has a bar as long as its share of the first one, and says how many of 100 went on from the step before.
+
+## The page of a timing
+
+A timing has a page as well, by its name: `/harbour/happened/Opening%20the%20timetable`.
+
+1. **The first sentence**: how long three of four took at most, or that there are too few to tell.
+   Under it stand what its makers say of it and whether that is good.
+2. **The times**: as above, each with how long three of four took.
+3. **The days**: the line of how long three of four took on each. A day with too few has no place on it.
+4. **What is known**: half of them, 19 of 20, and how many there were.
+5. **In which range**: each range with its bar and its number, the shortest first.
+
+- A line of a timing begins at nought, and lower is better on it.
 
 ## What happens in all projects
 

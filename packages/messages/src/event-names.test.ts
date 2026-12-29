@@ -27,8 +27,8 @@ const tickets = {
   total: ['Tickets sold'],
 }
 
-const read = (names: unknown, groups?: unknown) =>
-  EventNames.read(JSON.stringify({ names, groups }), list)
+const read = (names: unknown, groups?: unknown, timings?: unknown) =>
+  EventNames.read(JSON.stringify({ names, groups, timings }), list)
 
 // docs/specs/006-counting/names.md
 describe('what the makers call the events of a project', () => {
@@ -104,6 +104,73 @@ describe('the events without a name', () => {
     expect(without(sold, back)).toEqual([['page', 'open']])
     expect(without({ ...sold, events: [['ticket', 'buy', 'day']] })).toEqual([
       ['ticket', 'buy', 'month'],
+      ['ticket', 'give back'],
+      ['page', 'open'],
+    ])
+  })
+})
+
+// docs/specs/006-counting/names.md, "A timing"
+describe('the timings of a project', () => {
+  const day = { events: [['ticket', 'buy', 'day']], upTo: 500 }
+  const month = { events: [['ticket', 'buy', 'month']] }
+  const buying = {
+    name: 'Buying a ticket',
+    means: 'From the press until it is there.',
+    unit: 'ms',
+    ranges: [day, month],
+    good: 500,
+    poor: 4000,
+  }
+
+  it('are read with the names, and leave out what they do not say', () => {
+    const plain = { name: 'A jump', means: 'How far a page jumped.', ranges: [day] }
+
+    expect(read([], [], [buying, plain])).toEqual({
+      read: { names: [], groups: [], timings: [buying, plain] },
+    })
+    expect(read([], [{ ...tickets, holds: ['Tickets sold'], inOrder: 1 }])).toEqual({
+      refused: 'groups.0.inOrder has to be true or false',
+    })
+  })
+
+  it.each([
+    [{ ranges: [] }, 'timings.0.ranges has to hold something'],
+    [{ ranges: [{ ...day, upTo: 0 }] }, 'timings.0.ranges.0.upTo has to be a number above 0'],
+    [{ unit: 's' }, 'timings.0.unit has to be ms'],
+    [{ good: '1' }, 'timings.0.good has to be a number above 0'],
+    [
+      { ranges: [{ ...day, events: [['ticket', 'buy']] }] },
+      'timings.0: ticket, buy is no event of the vocabulary',
+    ],
+    [
+      { ranges: [day, { ...month, events: day.events }] },
+      'timings.0: ticket, buy, day is in two of its ranges',
+    ],
+    [
+      { ranges: [day, { ...month, upTo: 500 }] },
+      'timings.0: its ranges have to grow, and only the last may have no upTo',
+    ],
+    [
+      { ranges: [month, day] },
+      'timings.0: its ranges have to grow, and only the last may have no upTo',
+    ],
+    [{ poor: 400 }, 'timings.0: it is poor before it is no longer good'],
+  ])('are refused where nobody could tell anything from them', (wrong, why) => {
+    expect(read([], [], [{ ...buying, ...wrong }])).toEqual({ refused: why })
+  })
+
+  it('are not called as a group is, for each has a page by its name', () => {
+    expect(read([sold, back], [tickets], [{ ...buying, name: 'Tickets' }])).toEqual({
+      refused: 'two are called Tickets',
+    })
+  })
+
+  it('name the events of their ranges', () => {
+    const reading = read([], [], [buying])
+    const names = 'read' in reading ? reading.read : { names: [], groups: [] }
+
+    expect(EventNames.without(names, list)).toEqual([
       ['ticket', 'give back'],
       ['page', 'open'],
     ])
