@@ -52,4 +52,6 @@ export const THINGS_STYLE = `
   .body > * { grid-column: 1; min-width: 0 }
   .body > .chart { position: relative; top: 0; width: auto }
   .thing [open] .id { position: static }
-}`
+}@media (max-width: 430px) { .top:has(.box) .logo { font-size: 0; gap: 0 } }
+@media (max-width: 380px) { .top .bar { padding: 0 6px } }
+`

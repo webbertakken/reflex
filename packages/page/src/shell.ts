@@ -38,7 +38,13 @@ export type Setting = {
   readonly accounts?: readonly string[]
   /** Whether they may open one of their own. */
   readonly mayOpen?: boolean
+  /** Whether there are log lines, and so faults in them. */
+  readonly hasLines?: boolean
 }
+
+const TRIANGLE = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M8 2.5l6 11H2zM8 6.8v3M8 11.6v.01" />
+</svg>`
 
 const GLASS = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
   <circle cx="7" cy="7" r="5" />
@@ -125,7 +131,7 @@ const scriptOf = (look: Page['look'], files: Files): string =>
 /** What every page has around what it tells. */
 export const shell = (
   { title, asText, bar, happened, look, isTimed = false, whose, main }: Page,
-  { files, zone, signedInAs, accounts = [], mayOpen = false }: Setting,
+  { files, zone, signedInAs, accounts = [], mayOpen = false, hasLines = false }: Setting,
 ): string =>
   html`<!doctype html>
     <html lang="en-GB" data-zone="${zone}" ${accounts.length === 1 && html`data-one`}>
@@ -145,6 +151,14 @@ export const shell = (
               html`<a class="bar" id="to-happened" href="${happened}"
                 >${PULSE}<span class="vh narrow">What happened</span
                 ><span class="wide">What happened <kbd>H</kbd></span></a
+              >`
+            }
+            ${
+              happened !== undefined &&
+              hasLines &&
+              html`<a class="bar" id="to-errors" href="${happened.replace(/happened$/, 'errors')}"
+                >${TRIANGLE}<span class="vh narrow">Errors</span
+                ><span class="wide">Errors <kbd>E</kbd></span></a
               >`
             }
             <a class="bar" id="to-find" href="/?find=" aria-label="Find"

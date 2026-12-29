@@ -242,6 +242,7 @@ It is for who has several, and wonders at which of them something changed.
 
 At home a project has a page of its [faults](../011-logs/faults.md), at `/harbour/errors`; `/_/errors` has those of all.
 It is for who wonders what is going wrong, where, and since when.
+The first page and that of a project lead there, beside the way to what happens.
 It needs nobody: whatever has to be decided stands on the first page.
 
 1. **The bar of the page**: what is read, over which time, what is looked for, and whether it is live.

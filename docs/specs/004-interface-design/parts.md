@@ -71,7 +71,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 - Focus is a ring of 2 px in ink, 3 px off the part, on every part that can be pressed.
 - `j` and `k` go to the next and the previous thing, and `Enter` opens it.
-- `/` finds, `H` shows what happened, `1` to `3` choose, `L` is Later, and `T` shows the text.
+- `/` finds, `H` shows what happened, `E` the errors in log lines, `1` to `3` choose, `L` is Later, and `T` shows the text.
 - A key first opens a thing that is closed, so nobody chooses what they did not read (default).
 - Whatever moves takes at most 200 ms, moves because something changed, and stands still for who asks for less motion.
 - Nothing above the finger or the pointer moves when something is pressed.

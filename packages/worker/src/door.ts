@@ -181,6 +181,7 @@ export const Door = {
       project,
       accounts,
       mayOpen,
+      keepsLines,
       now,
       zone,
       keyless,
