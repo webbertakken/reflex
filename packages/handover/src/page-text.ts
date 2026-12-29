@@ -223,6 +223,10 @@ export const PageText = {
         ...(page.morePages === null ? [] : ['', text(page.morePages)]),
       ]),
       ...section(
+        'What was written',
+        page.written.map(({ says, to }) => `- ${says}: read them at ${to}`),
+      ),
+      ...section(
         'By the hour',
         hours.map(({ at, says }) => `- ${at}: ${text(says)}`),
       ),

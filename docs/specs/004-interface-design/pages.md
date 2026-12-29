@@ -50,8 +50,10 @@ It is for who wants to judge it, and for the agent that repairs it.
 7. **Where in the code**: the [lines](../007-problems/spots.md) of the makers with the most errors, and their versions.
 8. **On which pages**: the ten [pages](../007-problems/problems.md#one-problem) of a site with the most errors.
    Below them it says how many more pages had any.
-9. **What was asked**: each why at its facts, with its answer.
-10. **What was done**: every act of a person, an agent and Reflex, the last one first, each with its time.
+9. **What was written**: at home, how many [log lines](../011-logs/faults.md#a-fault-and-a-problem) say the same,
+   and the way to them.
+10. **What was asked**: each why at its facts, with its answer.
+11. **What was done**: every act of a person, an agent and Reflex, the last one first, each with its time.
 
 - Of one that waits for a go, the first three can be seen without scrolling, on a phone of 844 px high as well.
 - From 900 px on the state fills the left half and stays there, and the rest stands beside it.

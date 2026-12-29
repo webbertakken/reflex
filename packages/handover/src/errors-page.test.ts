@@ -5,6 +5,7 @@ import { ErrorsPage } from './errors-page.ts'
 import { LinesAmong } from './lines-among.ts'
 import { LinesTime, type FaultsLookedFor } from './lines-asked.ts'
 import type { LinesWhose } from './lines-head.ts'
+import { problem } from './night.ts'
 
 const now = Date.parse('2026-12-26T10:00:00Z')
 const HOUR = 3_600_000
@@ -33,6 +34,7 @@ const counted: LinesCounted = {
 }
 const fault: FaultShown = {
   number: 7,
+  problem: null,
   words: 'no room for <num>',
   row: 'no room for 3',
   arose: 'berths.ts:4 in moor',
@@ -83,7 +85,9 @@ describe('the page of errors', () => {
         number: 7,
         project: null,
         level: 'error',
-        state: 'came back',
+        state: 'Came back',
+        isUsual: false,
+        problem: null,
         words: [
           { text: 'no room for ', isBlank: false },
           { text: '<num>', isBlank: true },
@@ -97,6 +101,18 @@ describe('the page of errors', () => {
         to: '/mona/harbour/errors/7?',
       },
     ])
+  })
+
+  it('says what its problem says of one that is a problem, and leads there', () => {
+    const page = pageOf({}, '', { faults: [{ ...fault, state: 'ongoing', problem: problem(51) }] })
+    const [row] = page.faults
+
+    expect(row?.problem?.number).toBe(51)
+    expect(row).toMatchObject({ state: 'Repair it?', isUsual: false, to: '/mona/harbour/51' })
+    expect(row?.words).toEqual([{ text: row?.problem?.says, isBlank: false }])
+    expect(ErrorsPage.text(page)).toContain('- problem 51 error, repair it?: ')
+    const usual = pageOf({}, '', { faults: [{ ...fault, state: 'ongoing' }] })
+    expect(usual.faults[0]).toMatchObject({ state: 'Ongoing', isUsual: true })
   })
 
   it('says how many sources a fault has, and how many faults it does not show', () => {

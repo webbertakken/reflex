@@ -1,21 +1,10 @@
 import type { KnownSentence } from './known-sentence.ts'
-
-const BLANK = /\[[a-z]+(?: [a-z]+)*\]/
+import { literally, longestPart, partsOf } from './sentence-parts.ts'
 
 const WORD = /[\p{L}\p{N}_]/u
 
 /** The colours that a terminal shows and a log keeps. */
 const COLOURS = new RegExp(`${String.fromCodePoint(27)}\\[[\\d;]*m`, 'g')
-
-/** What stands around the blanks of a sentence, letter for letter. */
-const partsOf = ({ words }: KnownSentence): string[] => words.split(BLANK)
-
-/** The part that is the least likely to be found by chance; empty when a sentence is all blanks. */
-const longestPart = (sentence: KnownSentence): string =>
-  partsOf(sentence).reduce((longest, part) => (part.length > longest.length ? part : longest), '')
-
-const literally = (text: string): string =>
-  text.replaceAll(/[$()*+./?[\\\]^{|}-]/g, String.raw`\$&`)
 
 /** Whether a word can begin or end here, for a sentence is never found inside a longer one. */
 const isBetweenWords = (line: string, at: number): boolean =>

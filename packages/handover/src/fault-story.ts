@@ -25,6 +25,7 @@ const none = { debug: 0, info: 0, warn: 0, error: 0 }
 export const faultSeen: FaultSeen = {
   fault: {
     number: 7,
+    problem: null,
     words: 'no room for <num>',
     row: 'no room for 3',
     arose: 'berths.ts:41 in moor',

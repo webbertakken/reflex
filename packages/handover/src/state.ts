@@ -1,4 +1,4 @@
-import type { ProblemInNews } from '@reflex/ledger'
+import type { ProblemNow } from '@reflex/ledger'
 import { Problem } from '@reflex/problems'
 import { InHand } from './in-hand.ts'
 
@@ -19,7 +19,7 @@ const WORDS = {
 export type State = keyof typeof WORDS
 
 export const State = {
-  of: ({ sentence, standing, task }: ProblemInNews): State => {
+  of: ({ sentence, standing, task }: ProblemNow): State => {
     if (!Problem.isMadeBy(sentence)) return 'of its user'
     return task !== null && InHand.isAsking(task) ? 'asking' : standing.state
   },

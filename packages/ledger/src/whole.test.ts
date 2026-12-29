@@ -40,6 +40,7 @@ describe('all that is known of a problem', () => {
     expect(ledger.whole(1, now)).toEqual({
       problem: onPage,
       history: [],
+      written: [],
       whys: [],
       users: 'visits',
     })

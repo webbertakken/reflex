@@ -9,6 +9,7 @@ const PATHS = {
   words: 'M4 4h16v12h-9l-5 4v-4H4zM8 8.5h8M8 12h5',
   code: 'M8 6l-6 6 6 6M16 6l6 6-6 6',
   pages: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  lines: 'M4 6h16M4 12h16M4 18h10',
   question: 'M8.6 9a3.5 3.5 0 1 1 5 3.1c-1.1.6-1.6 1.2-1.6 2.4M12 18v.01',
   done: 'M12 3a9 9 0 1 0 .01 0M12 7v5l3 2',
   worse: 'M3 17l6-6 4 4 8-9M15 6h6v6',

@@ -17,6 +17,7 @@ import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { FormerWords } from './former-words.ts'
+import { KnownProblems } from './known-problems.ts'
 import { Logs } from './logs.ts'
 import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
@@ -113,7 +114,10 @@ const keptOf = (
     Users.in(sql, began),
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
-  const [logs, news] = [Logs.in(sql, linesFor), News.in(sql, vocabulary, users, messages)]
+  const [logs, news] = [
+    Logs.in(sql, linesFor, KnownProblems.in(sql, vocabulary, repairs.find)),
+    News.in(sql, vocabulary, users, messages),
+  ]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
   const batches = Batches.in(sql)
   const untold = Untold.in(sql, vocabulary)
@@ -273,7 +277,10 @@ const keptOf = (
     problem: repairs.find,
 
     /** The same with its hours, its history and what was asked at its facts. */
-    whole: (number: number, now: number): ProblemWhole | null => news.whole(number, now),
+    whole: (number: number, now: number): ProblemWhole | null => {
+      const whole = news.whole(number, now)
+      return whole && { ...whole, written: logs.ofProblem(number) }
+    },
 
     /** What a person decides about a problem. */
     decide: (number: number, decision: Decision, now: number): Done | Refused =>
