@@ -666,6 +666,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@reflex/lines@workspace:packages/lines":
+  version: 0.0.0-use.local
+  resolution: "@reflex/lines@workspace:packages/lines"
+  languageName: unknown
+  linkType: soft
+
 "@reflex/messages@workspace:*, @reflex/messages@workspace:packages/messages":
   version: 0.0.0-use.local
   resolution: "@reflex/messages@workspace:packages/messages"
