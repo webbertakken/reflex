@@ -4,6 +4,7 @@ import * as v from 'valibot'
 
 const MOST_NAMES = 5000
 const MOST_GROUPS = 500
+const MOST_RANGES = 50
 const A_SENTENCE = 'has to be 1 to 400 characters'
 
 /** Stands in a name that is one for each type of its events. */
@@ -13,6 +14,8 @@ export const BLANK = '[type]'
 export type EventNames = {
   readonly names: readonly NameOfEvents[]
   readonly groups: readonly GroupOfNames[]
+  /** What was handed over before there were timings has none. */
+  readonly timings?: readonly TimingOfEvents[]
 }
 
 /** One name for some events, which are counted together under it. */
@@ -31,6 +34,24 @@ export type GroupOfNames = {
   readonly holds: readonly string[]
   /** Those that its number counts, or nothing when that is all of them. */
   readonly total?: readonly string[]
+  /** Whether each of its names follows on the one before it. */
+  readonly inOrder?: boolean
+}
+
+/** Events that say how long one thing took, each of them under a range. */
+export type TimingOfEvents = {
+  readonly name: string
+  readonly means: string
+  /** Nothing for a number of another kind. */
+  readonly unit?: 'ms'
+  /** The shortest first. Only the last one may hold whatever is more than its bound. */
+  readonly ranges: readonly {
+    readonly events: readonly ProjectEvent[]
+    readonly upTo?: number
+  }[]
+  /** Up to where it is good, and from where on it is poor. */
+  readonly good?: number
+  readonly poor?: number
 }
 
 const isWord = (sent: unknown): boolean =>
@@ -48,11 +69,16 @@ const sentence = v.pipe(
 const some = <const Item extends v.GenericSchema>(item: Item, most: number) =>
   v.pipe(listOf(item, most), v.minLength(1, 'has to hold something'))
 
+const isWordsOfEvent = v.custom<ProjectEvent>(isEvent, 'has to be two or three words')
+
+const NO_BOUND = 'has to be a number above 0'
+const bound = v.pipe(v.number(NO_BOUND), v.finite(NO_BOUND), v.gtValue(0, NO_BOUND))
+
 const read = Reader.ofJson(
   fields({
     names: listOf(
       fields({
-        events: some(v.custom<ProjectEvent>(isEvent, 'has to be two or three words'), MOST_NAMES),
+        events: some(isWordsOfEvent, MOST_NAMES),
         name: shortText,
         means: sentence,
         more: v.exactOptional(v.picklist(['good', 'bad'], 'has to be good or bad')),
@@ -66,10 +92,27 @@ const read = Reader.ofJson(
           means: sentence,
           holds: some(shortText, MOST_NAMES),
           total: v.exactOptional(some(shortText, MOST_NAMES)),
+          inOrder: v.exactOptional(v.boolean('has to be true or false')),
         }),
         MOST_GROUPS,
       ),
       [],
+    ),
+    timings: v.exactOptional(
+      listOf(
+        fields({
+          name: shortText,
+          means: sentence,
+          unit: v.exactOptional(v.picklist(['ms'], 'has to be ms')),
+          ranges: some(
+            fields({ events: some(isWordsOfEvent, MOST_NAMES), upTo: v.exactOptional(bound) }),
+            MOST_RANGES,
+          ),
+          good: v.exactOptional(bound),
+          poor: v.exactOptional(bound),
+        }),
+        MOST_GROUPS,
+      ),
     ),
   }),
   () => true,
@@ -123,6 +166,24 @@ const wrongIn = (isName: (word: string) => boolean, { holds, total = [] }: Group
   return outside === undefined ? null : `its total has ${outside}, which it does not hold`
 }
 
+/** Why nobody can tell from these ranges how long something took, or null when anybody can. */
+const wrongAt = (list: EventList) => {
+  const isKnown = ProjectEvent.among(list)
+
+  return ({ ranges, good, poor }: TimingOfEvents): string | null => {
+    const events = ranges.flatMap((range) => range.events)
+    const unknown = events.find((one) => !isKnown(one))
+    if (unknown) return `${unknown.join(', ')} is no event of the vocabulary`
+    const again = twice(events.map((one) => one.join(', ')))
+    if (again !== undefined) return `${again} is in two of its ranges`
+
+    const ends = ranges.map(({ upTo }) => upTo ?? Infinity)
+    const isGrowing = ends.every((end, nth) => nth === 0 || end > Number(ends[nth - 1]))
+    if (!isGrowing) return 'its ranges have to grow, and only the last may have no upTo'
+    return Number(good) > Number(poor) ? 'it is poor before it is no longer good' : null
+  }
+}
+
 const firstWrong = <One>(
   where: string,
   all: readonly One[],
@@ -141,21 +202,27 @@ export const EventNames = {
     const reading = read(text)
     if ('refused' in reading) return reading
 
-    const { names, groups } = reading.read
+    const { names, groups, timings = [] } = reading.read
     const called = names.map(({ name }) => name)
-    const again = twice(called) ?? twice(groups.map(({ name }) => name))
+    // A group and a timing each have a page by their name.
+    const again = twice(called) ?? twice([...groups, ...timings].map(({ name }) => name))
     if (again !== undefined) return { refused: `two are called ${again}` }
 
     const isName = isAmong(called)
     const refused =
       firstWrong('names', names, wrongWith(list)) ??
-      firstWrong('groups', groups, (group) => wrongIn(isName, group))
+      firstWrong('groups', groups, (group) => wrongIn(isName, group)) ??
+      firstWrong('timings', timings, wrongAt(list))
     return refused === null ? reading : { refused }
   },
 
-  /** The events on a list for which no name stands, neither alone nor with others. */
-  without: ({ names }: EventNames, list: EventList): readonly ProjectEvent[] => {
-    const named = new Set(names.flatMap(({ events }) => events).map((one) => JSON.stringify(one)))
+  /** The events on a list for which no name stands, neither alone nor with others, and that are no range of a timing. */
+  without: ({ names, timings = [] }: EventNames, list: EventList): readonly ProjectEvent[] => {
+    const named = new Set(
+      [...names, ...timings.flatMap(({ ranges }) => ranges)]
+        .flatMap(({ events }) => events)
+        .map((one) => JSON.stringify(one)),
+    )
     return ProjectEvent.all(list).filter(
       (event) => !named.has(JSON.stringify(event)) && !named.has(pairOf(event)),
     )

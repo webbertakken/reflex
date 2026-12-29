@@ -8,6 +8,7 @@ import {
   styleOfHappened,
   styleOfLines,
   styleOfProblem,
+  styleOfTimed,
   styleOfThings,
   styleWith,
   type Faces,
@@ -68,6 +69,8 @@ type Page = {
   readonly happened?: string | undefined
   /** Which page has a look of its own besides. */
   readonly look?: keyof typeof STYLES
+  /** Whether it tells how long something takes, or of steps. */
+  readonly isTimed?: boolean
   /** What it is about, beside the way home. */
   readonly whose?: Html
   readonly main: Html
@@ -121,16 +124,15 @@ const scriptOf = (look: Page['look'], files: Files): string =>
 
 /** What every page has around what it tells. */
 export const shell = (
-  { title, asText, bar, happened, look, whose, main }: Page,
+  { title, asText, bar, happened, look, isTimed = false, whose, main }: Page,
   { files, zone, signedInAs, accounts = [], mayOpen = false }: Setting,
 ): string =>
   html`<!doctype html>
     <html lang="en-GB" data-zone="${zone}" ${accounts.length === 1 && html`data-one`}>
       <head>
         ${headOf(title, files)}${
-          // What happens has no thing on it, and is the page with the least room.
           !HAS_NO_THINGS.has(look) && html`<style>${{ html: styleOfThings }}</style>`
-        }${look && html`<style>${{ html: STYLES[look] }}</style>`}
+        }${look && html`<style>${{ html: STYLES[look] }}</style>`}${isTimed && html`<style>${{ html: styleOfTimed }}</style>`}
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
         <script type="module" src="${scriptOf(look, files)}"></script>
       </head>

@@ -105,3 +105,32 @@ export const thereWith = (there: Partial<HappenedThere> = {}): HappenedThere => 
   errors: course(0),
   ...there,
 })
+
+const RANGES = [500, 1000, 4000, undefined] as const
+
+/** How long something took, by how often it fell into each of four ranges on each of the last days. */
+export const taken = (
+  name: string,
+  each: readonly [Course, Course, Course, Course],
+): readonly EventByDay[] => each.map((its, nth) => event([name, 'took', `range ${nth}`], its))
+
+export const timing = (name: string, more: object = {}) => ({
+  name,
+  means: `${name}, from the press on.`,
+  unit: 'ms' as const,
+  good: 1000,
+  poor: 4000,
+  ranges: RANGES.map((upTo, nth) => ({
+    events: [[name, 'took', `range ${nth}`] as const],
+    ...(upTo !== undefined && { upTo }),
+  })),
+  ...more,
+})
+
+/** Three of four took at most 750 ms, until they took 4 seconds from three days ago on. */
+export const slower = taken('Opening a file', [
+  course(10, 2, 2, 2),
+  course(10, 6, 6, 6),
+  course(0, 12, 12, 12),
+  course(0),
+])

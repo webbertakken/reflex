@@ -27,6 +27,8 @@ export type CalledGroup = {
   readonly total: readonly ProjectEvent[]
   /** The names that its number counts, or null when that is all of them. */
   readonly counts: readonly string[] | null
+  /** Whether each of its names follows on the one before it. */
+  readonly inOrder: boolean
 }
 
 /** An event itself, and what stands for all of its types: a name may have either. */
@@ -67,6 +69,7 @@ const inGroup = (
   holds,
   total: [...new Set(holds.flatMap(({ events }) => events))],
   counts: null,
+  inOrder: false,
 })
 
 /** What of these stands under a name, and one for each type under a name with a blank. */
@@ -84,7 +87,14 @@ const together = (
 
 /** What the events of a project are called: docs/specs/006-counting/names.md. */
 export const Called = {
-  by: ({ names, groups }: EventNames) => {
+  by: ({ names, groups, timings = [] }: EventNames) => {
+    const ofTimings = new Set(
+      timings.flatMap(({ ranges }) =>
+        ranges.flatMap(({ events }) => events.map((one) => JSON.stringify(one))),
+      ),
+    )
+    const isOfTiming = (one: ProjectEvent): boolean => ofTimings.has(JSON.stringify(one))
+
     const namesOf = byKey(names, ({ events }) => events.map((one) => JSON.stringify(one)))
     const nameCalled = byKey(names, ({ name }) => [name])
 
@@ -110,11 +120,17 @@ export const Called = {
     return {
       event,
 
+      /** Whether it says how long something took, and nothing by itself. */
+      isOfTiming,
+
       /** The groups in which these events are, and those that are in none. */
       groups: (all: readonly ProjectEvent[]): readonly CalledGroup[] => {
         if (groups.length === 0) {
           return Array.from(
-            Map.groupBy(all, ([category]) => category),
+            Map.groupBy(
+              all.filter((one) => !isOfTiming(one)),
+              ([category]) => category,
+            ),
             ([category, events]) => inGroup(category, null, alone(events)),
           )
         }
@@ -122,17 +138,28 @@ export const Called = {
         const eventsOf = byKey(all, keysOf)
         const heldBy = (called: readonly string[]) =>
           called.flatMap((one) => nameCalled(one)).flatMap((one) => together(one, eventsOf))
-        const made = groups.map(({ name, means, holds, total }) => {
-          const group = inGroup(name, means, heldBy(holds))
+        /** A step that nobody came to is still one. */
+        const stepsOf = (called: readonly string[]): readonly CalledTogether[] =>
+          called
+            .flatMap((one) => nameCalled(one))
+            .flatMap((one) => {
+              const [its] = together(one, eventsOf)
+              return its ?? { name: one.name, more: one.more ?? null, events: [] }
+            })
+        const made = groups.map(({ name, means, holds, total, inOrder = false }) => {
+          const group = {
+            ...inGroup(name, means, inOrder ? stepsOf(holds) : heldBy(holds)),
+            inOrder,
+          }
           return total === undefined
             ? group
             : { ...group, total: inGroup(name, means, heldBy(total)).total, counts: total }
         })
         const held = new Set(made.flatMap(({ holds }) => holds.flatMap(({ events }) => events)))
-        const left = all.filter((one) => !held.has(one))
+        const left = all.filter((one) => !held.has(one) && !isOfTiming(one))
 
-        return [...made, inGroup('In no group', null, alone(left))].filter(
-          ({ holds }) => holds.length > 0,
+        return [...made, inGroup('In no group', null, alone(left))].filter(({ holds }) =>
+          holds.some(({ events }) => events.length > 0),
         )
       },
     }

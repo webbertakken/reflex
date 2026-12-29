@@ -67,6 +67,7 @@ const rowOf = ({ project, its, total }: One): HappenedGroup => ({
   silent: [],
   changed: its.changed.map(({ verdict }) => verdict),
   days: its.line(total),
+  steps: null,
 })
 
 /** What stands under the first sentence of those that can be compared, and of the others. */
@@ -162,7 +163,9 @@ export const HappenedEverywherePage = {
       beside: together.besideErrors,
       wrong: all
         .flatMap(({ its }) =>
-          its.all.filter(({ is }) => is.more === 'bad').map((one) => its.named(one.is.name, [one])),
+          its.bySelf
+            .filter(({ is }) => is.more === 'bad')
+            .map((one) => its.named(one.is.name, [one])),
         )
         .filter((one) => one.now > 0)
         .toSorted(Happenings.byCount)

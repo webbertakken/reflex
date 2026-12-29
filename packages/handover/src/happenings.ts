@@ -14,6 +14,7 @@ import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
 import { HowMuch, type Turn } from './how-much.ts'
 import { Times } from './times.ts'
+import { Timings, type TimingThere } from './timings.ts'
 import { say, type Wording } from './wording.ts'
 
 const HOUR = 3_600_000
@@ -23,7 +24,7 @@ export type DaysOfPage = SpanOfDays | 365
 
 const YEAR = 365
 
-const SPANS = [
+export const SPANS = [
   [1, 'Today'],
   [7, '7 days'],
   [30, '30 days'],
@@ -115,6 +116,8 @@ export type HappenedGroup = HeldAgainst & {
   /** What came of each of its events that changed, the worst first. */
   readonly changed: readonly Verdict[]
   readonly days: readonly number[]
+  /** All of its names in their order, where each follows on the one before it, or null. */
+  readonly steps: readonly NamedCount[] | null
 }
 
 /** The versions that came out on one day. */
@@ -184,6 +187,10 @@ const verdictOf = (more: CalledEvent['more'], { now, was }: Compared): Verdict =
   return now > was === (more === 'good') ? 'better' : 'worse'
 }
 
+const TURNS = ['worse', 'better', null] as const
+
+const inTurn = ({ told }: TimingThere): number => TURNS.indexOf(told.verdict)
+
 const byCount = (one: HeldAgainst, other: HeldAgainst): number => other.now - one.now
 
 /** What got worse, then what got better, then the rest, each as they stood. */
@@ -244,6 +251,9 @@ export const Happenings = {
       const compared = Change.of(course, held(span))
       return { event, at: addressOf(event), by, course, compared, is: called.event(event) }
     })
+
+    /** Those that say something by themselves, unlike a range of a timing. */
+    const bySelf = all.filter(({ event }) => !called.isOfTiming(event))
 
     const dateOf = (daysAgo: number): string => Times.name({ day: today - daysAgo }, now)
 
@@ -309,7 +319,7 @@ export const Happenings = {
     }
     const furthest = isEarly(span)
       ? []
-      : Change.among(all, ({ compared }) => compared).map(changedOf)
+      : Change.among(bySelf, ({ compared }) => compared).map(changedOf)
     const changed = inOrder(furthest)
     const verdicts = new Map(changed.map(({ at, verdict }) => [at, verdict]))
 
@@ -321,11 +331,18 @@ export const Happenings = {
       return { project, name, at, verdict, days: inLine(course), ...counted(course) }
     }
 
-    const byEvent = new Map(all.map((one) => [one.event, one]))
+    const byEvent = new Map(all.map((one) => [one.at, one]))
     const those = (events: readonly ProjectEvent[]): readonly One[] =>
-      events.map((event) => byEvent.get(event)).filter((one) => one !== undefined)
+      events.map((event) => byEvent.get(addressOf(event))).filter((one) => one !== undefined)
 
-    const groupOf = ({ name, means, holds, total, counts }: CalledGroup): GroupThere => {
+    const groupOf = ({
+      name,
+      means,
+      holds,
+      total,
+      counts,
+      inOrder: isInOrder,
+    }: CalledGroup): GroupThere => {
       const each = holds.map((one) => named(one.name, those(one.events)))
       const events = [...new Set(holds.flatMap((one) => one.events).map(addressOf))]
       const course = Course.sum(those(total).map((one) => one.course))
@@ -340,6 +357,7 @@ export const Happenings = {
         silent: each.filter((one) => one.now === 0).map((one) => one.name),
         changed: changed.filter(({ at }) => events.includes(at)).map(({ verdict }) => verdict),
         days: inLine(course),
+        steps: isInOrder ? each : null,
       }
     }
 
@@ -380,6 +398,28 @@ export const Happenings = {
       groups: called.groups(all.map(({ event }) => event)).map(groupOf),
 
       line: inLine,
+
+      /** Those of all that say something by themselves. */
+      bySelf,
+
+      /** How long each thing takes, what got slower first, then what got faster, then what is furthest from good. */
+      timings: (names.timings ?? [])
+        .map((timing) =>
+          Timings.of(project, timing, {
+            span,
+            isEarly,
+            counted,
+            line: inLine,
+            courseOf: (events) => Course.sum(those(events).map((one) => one.course)),
+          }),
+        )
+        .filter(({ told }) => told.many > 0)
+        .toSorted(
+          (one, other) =>
+            inTurn(one) - inTurn(other) ||
+            other.distance - one.distance ||
+            other.told.many - one.told.many,
+        ),
       askAt,
 
       /** As in `In the last 7 days, beside the 7 before.` */

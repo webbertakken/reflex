@@ -1,10 +1,13 @@
+import { Count } from './count.ts'
 import type { HappenedEventPage } from './happened-event-page.ts'
 import type { HappenedEverywherePage } from './happened-everywhere-page.ts'
 import type { HappenedGroupPage } from './happened-group-page.ts'
 import type { HappenedPage } from './happened-page.ts'
+import type { HappenedTimingPage } from './happened-timing-page.ts'
 import type { Changed, ErrorsBeside, HappenedHead, HeldAgainst, NamedCount } from './happenings.ts'
 import type { ShortNews } from './short-news.ts'
 import { line, section } from './text-parts.ts'
+import type { TimingTold } from './timings.ts'
 import { Wording } from './wording.ts'
 
 const { text } = Wording
@@ -50,6 +53,18 @@ const besideOf = (beside: ErrorsBeside | null): readonly string[] =>
         `${countOf({ ...beside.errors, name: 'Errors' })}${beside.errors.verdict === null ? '' : `, ${beside.errors.verdict}`}`,
       ])
 
+/** As in `Opening a page: 1.4 s, was 1.9 s, good, better`. */
+const timedOf = ({
+  name,
+  now,
+  was,
+  rating,
+  verdict,
+}: Pick<TimingTold, 'name' | 'now' | 'was' | 'rating' | 'verdict'>): string => {
+  const said = [now ?? 'too few to tell', was && `was ${was}`, rating, verdict]
+  return `- ${name}: ${said.filter((one) => one !== null && one !== '').join(', ')}`
+}
+
 const releasesOf = ({ releases }: Pick<HappenedEventPage, 'releases'>): readonly string[] =>
   section(
     'What came out',
@@ -59,7 +74,7 @@ const releasesOf = ({ releases }: Pick<HappenedEventPage, 'releases'>): readonly
 /** What happens in a project as an agent reads it: docs/specs/004-interface-design/pages.md. */
 export const HappenedText = {
   of: (page: HappenedPage): string => {
-    const { changed, beside, fresh, groups, most, wrong, who } = page
+    const { changed, timings, beside, fresh, groups, most, wrong, who } = page
     return [
       ...headOf(page, 'All together'),
       ...section('What changed', changed.flatMap(changedOf)),
@@ -76,6 +91,12 @@ export const HappenedText = {
           [`${countOf(group)}.`, ...(group.counts === null ? [] : [text(group.counts)])].join(' '),
         ),
       ),
+      ...(timings === null
+        ? []
+        : section('How long three of four took at most', [
+            ...timings.first.map(timedOf),
+            ...(timings.others.length === 0 ? [] : [`- others: ${timings.others.join(', ')}`]),
+          ])),
       ...besideOf(beside),
       ...section('What happens most', most.map(countOf)),
       ...section('What goes wrong most', wrong.map(countOf)),
@@ -157,14 +178,44 @@ export const HappenedText = {
   },
 
   ofGroup: (page: HappenedGroupPage): string => {
-    const { holds, more, silent } = page
+    const { holds, steps, more, silent } = page
     return [
       ...headOf(page, 'In each time'),
-      ...section('What is in it', [
-        ...holds.flatMap(namedOf),
-        ...andMore(more),
-        ...andMore(silent),
-      ]),
+      ...(steps === null
+        ? section('What is in it', [
+            ...holds.flatMap(namedOf),
+            ...andMore(more),
+            ...andMore(silent),
+          ])
+        : section(
+            'Step by step',
+            steps.flatMap(({ wentOn, ...step }) => [
+              ...namedOf(step),
+              ...line('from the step before', wentOn ?? undefined),
+            ]),
+          )),
     ].join('\n')
   },
+
+  ofTiming: ({ timing, says, below, until, times, known, ranges }: HappenedTimingPage): string =>
+    [
+      `# ${text(says)}`,
+      '',
+      text(below),
+      text(until),
+      '',
+      ...section(
+        'How long three of four took at most',
+        times.map((one) => timedOf({ ...one, rating: null, verdict: null })),
+      ),
+      ...section('What is known', [
+        `- timing: ${timing.name}`,
+        ...(timing.verdict === null ? [] : [`- ${timing.verdict}: it was ${timing.was} before`]),
+        ...known.map((one) => `- ${text(one)}`),
+      ]),
+      ...section(
+        'In which range',
+        ranges.map(({ name, now }) => `- ${name}: ${Count.inDigits(now)}`),
+      ),
+    ].join('\n'),
 } as const

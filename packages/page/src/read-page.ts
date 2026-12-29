@@ -5,7 +5,7 @@ export const readOf = (page: string): string =>
   page
     .replace(/^[^]*<main[^>]*>/, '')
     .replaceAll(/<p class="sheet"[^]*?<\/p>/g, '')
-    .replaceAll(/<text class="scale"[^]*?<\/text\s*>/g, '')
+    .replaceAll(/<(text|span) class="scale"[^]*?<\/\1\s*>/g, '')
     .replaceAll(/<[^>]*? aria-label="([^"]*)"[^>]*>/g, ' $1 ')
     .replaceAll(/<[^>]*>/g, ' ')
     .replaceAll(/\s+/g, ' ')

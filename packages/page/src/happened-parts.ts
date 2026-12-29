@@ -4,6 +4,8 @@ import {
   type HappenedGroup,
   type HappenedHead,
   type HappenedPage,
+  type InSpan,
+  type TimingInSpan,
   type NamedCount,
   type Turn,
   type Verdict,
@@ -46,7 +48,16 @@ export const turnOf = (turn: Turn | null, verdict: Verdict | null = null): Html 
   >`
 
 /** What stands above a page of one project, or of all of them, which is null. */
-export type HeadOfAny = Omit<HappenedHead, 'project'> & { readonly project: string | null }
+export type HeadOfAny = Omit<HappenedHead, 'project' | 'times'> & {
+  readonly project: string | null
+  readonly times: readonly (InSpan | TimingInSpan)[]
+}
+
+const inTime = (one: InSpan | TimingInSpan): Html =>
+  'turn' in one
+    ? html`<b>${many(one.now)}</b>${turnOf(one.turn)}`
+    : html`<b>${one.now ?? 'too few'}</b
+        >${one.was !== null && html`<span class="turn">was ${one.was}</span>`}`
 
 /** A project, in the days that a page is about. */
 type InDays = Pick<HappenedHead, 'project' | 'span'>
@@ -97,7 +108,7 @@ export const headOf = (
           ${times.map(
             (one) =>
               html`<a href="?days=${one.span}" ${one.span === span && html` aria-current="true"`}
-                >${one.name}<b>${many(one.now)}</b>${turnOf(one.turn)}</a
+                >${one.name}${inTime(one)}</a
               >`,
           )}
         </nav>
@@ -155,6 +166,12 @@ export const partOf = (name: string, within: Html): Html =>
 
 export const moreOf = (more: Wording | null): Html | null =>
   more && html`<p class="rest">${Wording.text(more)}</p>`
+
+/** A bar as long as its share of the longest, or none of nothing. */
+export const barOf = (share: number): Html =>
+  html`<svg aria-hidden="true">
+    ${share > 0 && html`<rect width="${Math.max(1, Math.round(100 * share))}%" height="4" rx="2" />`}
+  </svg>`
 
 /** Some names with a bar each, the longest of the most frequent. */
 export const rankOf = (page: HeadOfAny, all: readonly NamedCount[]): Html => {

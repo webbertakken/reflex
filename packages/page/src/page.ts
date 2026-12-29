@@ -15,6 +15,7 @@ import {
   type LinePage,
   type LinesPage,
   type HappenedPage,
+  type HappenedTimingPage,
   type Part,
   type ProblemPage,
   type ProjectPage,
@@ -30,7 +31,7 @@ import { faultPageOf } from './fault.ts'
 import { foundOf } from './found.ts'
 import { fieldPageOf } from './happened-field.ts'
 import { behind, groupAt } from './happened-parts.ts'
-import { eventPageOf, everywherePageOf, groupPageOf, newsPageOf } from './happened.ts'
+import { eventPageOf, everywherePageOf, groupPageOf, newsPageOf, timingPageOf } from './happened.ts'
 import { html, type Html } from './html.ts'
 import { linePageOf } from './log-line.ts'
 import { linesPageOf } from './log-lines.ts'
@@ -286,16 +287,18 @@ const aroundEverywhere = (
 
 /** What happens in a project, and what of it, around what such a page tells. */
 const aroundHappened = (
-  page: HappenedHead,
+  page: Pick<HappenedHead, 'project' | 'says'>,
   {
     at,
     name,
     look = 'happened',
+    isTimed = false,
     main,
   }: {
     readonly at: string
     readonly name?: string
     readonly look?: 'happened' | 'field'
+    readonly isTimed?: boolean
     readonly main: Html
   },
   setting: Setting,
@@ -308,6 +311,7 @@ const aroundHappened = (
       title: `${Wording.text(says)} ${project}. Reflex`,
       asText: `${at.replace(/\?.*/, '')}?${asText}`,
       look,
+      isTimed,
       whose: html`<a href="/${project}">${Sentence.name(project)}</a
         ><span aria-hidden="true">/</span>${
           name === undefined
@@ -425,13 +429,26 @@ export const PageHtml = {
 
   /** What happens in a project, with what changed as its news. */
   ofHappened: (page: HappenedPage, setting: Setting): string =>
-    aroundHappened(page, { at: `/${page.project}/happened`, main: newsPageOf(page) }, setting),
+    aroundHappened(
+      page,
+      {
+        at: `/${page.project}/happened`,
+        isTimed: page.timings !== null,
+        main: newsPageOf(page),
+      },
+      setting,
+    ),
 
   /** The same, with every event by how much it changed. */
   ofField: (page: HappenedPage, setting: Setting): string =>
     aroundHappened(
       page,
-      { at: `/${page.project}/field`, look: 'field', main: fieldPageOf(page) },
+      {
+        at: `/${page.project}/field`,
+        look: 'field',
+        isTimed: page.timings !== null,
+        main: fieldPageOf(page),
+      },
       setting,
     ),
 
@@ -449,10 +466,29 @@ export const PageHtml = {
     return aroundHappened(page, { at: behind(page, at), name, main: eventPageOf(page) }, setting)
   },
 
+  /** How long one thing takes. */
+  ofHappenedTiming: (page: HappenedTimingPage, setting: Setting): string => {
+    const { name } = page.timing
+    return aroundHappened(
+      page,
+      { at: groupAt(page, name), name, isTimed: true, main: timingPageOf(page) },
+      setting,
+    )
+  },
+
   /** What happened in one group of events. */
   ofHappenedGroup: (page: HappenedGroupPage, setting: Setting): string => {
     const { name } = page.group
-    return aroundHappened(page, { at: groupAt(page, name), name, main: groupPageOf(page) }, setting)
+    return aroundHappened(
+      page,
+      {
+        at: groupAt(page, name),
+        name,
+        isTimed: page.steps !== null,
+        main: groupPageOf(page),
+      },
+      setting,
+    )
   },
 
   /** All that is known of one problem. */

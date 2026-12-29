@@ -9,6 +9,7 @@ import {
   HappenedEverywherePage,
   HappenedGroupPage,
   HappenedPage,
+  HappenedTimingPage,
   PageText,
   ProblemPage,
   ProjectPage,
@@ -273,7 +274,7 @@ export const Pages = {
         }
       })
 
-    /** What happens in a project, in one group of its events, or how often one of them does. */
+    /** What happens in a project, in one group of its events, how long something takes, or how often one of them comes. */
     const happened = (name: string, asked: Asked, at: string | null): Promise<Response> =>
       inBothWays(asked, async ({ days }, clock) => {
         const words = at === null ? [] : FactAt.words(at)
@@ -298,11 +299,18 @@ export const Pages = {
             }
           )
         }
-        const page = HappenedGroupPage.of(name, found, first, days, clock.now)
+        const group = HappenedGroupPage.of(name, found, first, days, clock.now)
+        if (group !== null) {
+          return {
+            text: () => PageText.ofHappenedGroup(group),
+            html: (setting) => PageHtml.ofHappenedGroup(group, setting),
+          }
+        }
+        const timing = HappenedTimingPage.of(name, found, first, days, clock.now)
         return (
-          page && {
-            text: () => PageText.ofHappenedGroup(page),
-            html: (setting) => PageHtml.ofHappenedGroup(page, setting),
+          timing && {
+            text: () => PageText.ofHappenedTiming(timing),
+            html: (setting) => PageHtml.ofHappenedTiming(timing, setting),
           }
         )
       })

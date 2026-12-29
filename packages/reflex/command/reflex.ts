@@ -32,7 +32,11 @@ const writtenIn = async (file: string, what: Written): Promise<unknown> => {
   if (typeof module !== 'object' || module === null) return undefined
   if (what === 'vocabulary') return 'vocabulary' in module ? module.vocabulary : undefined
   if (!('names' in module)) return undefined
-  return { names: module.names, groups: 'groups' in module ? module.groups : undefined }
+  return {
+    names: module.names,
+    groups: 'groups' in module ? module.groups : undefined,
+    timings: 'timings' in module ? module.timings : undefined,
+  }
 }
 
 /** A name with a slash is a file already, and any other one is looked for as a shell does. */

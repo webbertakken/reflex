@@ -83,6 +83,25 @@ describe('what happens in a project', () => {
     expect((await ask('/_/happened', { method: 'POST', headers: mona }))[0]).toBe(404)
   })
 
+  it('has how long something takes at an address of its own, once its makers say so', async () => {
+    const { ask } = await withEvents()
+    const timings = [
+      {
+        name: 'Opening a page',
+        means: 'Until it shows.',
+        unit: 'ms',
+        ranges: [{ events: [['page', 'open']], upTo: 400 }],
+      },
+    ]
+    const body = JSON.stringify({ names: [], timings })
+    await ask('/mona/harbour/names', { method: 'PUT', body, headers: mona })
+    const at = '/mona/harbour/happened/Opening%20a%20page'
+
+    expect((await ask(at, { headers: mona }))[1]).toContain('three of four took at most 300 ms.')
+    const [, page] = await ask(at, { headers: { ...mona, accept: 'text/html' } })
+    expect(page).toContain('In which range')
+  })
+
   it('has one event and one group of them at addresses of their own', async () => {
     const { ask } = await withEvents()
     const at = (address: string) => ask(`/mona/harbour/happened/${address}`, { headers: mona })

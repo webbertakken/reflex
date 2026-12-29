@@ -96,3 +96,14 @@ export const FIELD_STYLE = `
   .field > li { grid-template-columns: minmax(0, 1fr) auto 76px; gap: 0 12px; padding-top: 4px; line-height: 30px } .places { grid-column: 1 / -1; grid-row: 2 } .places > svg { height: 28px }
   .out { min-height: 44px; font-size: 15px } .out small { display: block; font-size: 14px }
 }`
+
+/** What a page looks like besides that tells how long something takes, or of steps. */
+export const TIMED_STYLE = `
+.gaps.tall { height: 128px } .gaps path { stroke-linecap: round }
+.ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--faint) }
+.timings .turn { display: grid; line-height: 1.3 } .timings .ink { color: var(--ink) } .timings li > * { grid-template-columns: minmax(0, 1fr) 150px 76px 100px }
+.steps, .ranges { max-width: 760px } .steps li > *, .steps li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 70px 130px } .steps .turn:empty { display: block }
+@media (max-width: 820px) {
+  .steps li > *, .steps li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 52px 116px }
+  .timings li > * { grid-template-columns: minmax(0, 1fr) auto 100px }
+}`

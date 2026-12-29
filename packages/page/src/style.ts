@@ -1,5 +1,5 @@
 import { ACCOUNT_STYLE } from './account-style.ts'
-import { FIELD_STYLE, HAPPENED_STYLE } from './happened-style.ts'
+import { FIELD_STYLE, HAPPENED_STYLE, TIMED_STYLE } from './happened-style.ts'
 import { LINES_STYLE } from './lines-style.ts'
 import { Palette } from './palette.ts'
 import { PROBLEM_STYLE } from './problem-style.ts'
@@ -190,6 +190,9 @@ export const styleOfLines = inOneLine(LINES_STYLE)
 /** The same of what happens in a project. */
 export const styleOfHappened = inOneLine(HAPPENED_STYLE)
 
+/** What such a page needs besides where something takes its time, or has steps. */
+export const styleOfTimed = inOneLine(TIMED_STYLE)
+
 /** The same with every event by how much it changed. */
 export const styleOfField = inOneLine(`${HAPPENED_STYLE}${FIELD_STYLE}`)
 
@@ -203,6 +206,7 @@ export const stylesWith = (faces: Faces): readonly string[] => [
   styleOfProblem,
   styleOfAccount,
   styleOfHappened,
+  styleOfTimed,
   styleOfField,
   styleOfLines,
 ]

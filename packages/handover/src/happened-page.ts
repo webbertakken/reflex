@@ -12,7 +12,8 @@ import {
   type NamedCount,
   type Release,
 } from './happenings.ts'
-import { howItWent } from './how-it-went.ts'
+import { howItWent, howTheyTurned } from './how-it-went.ts'
+import type { TimingTold } from './timings.ts'
 import { say, type Wording } from './wording.ts'
 
 /** So many of what happens most are named, and of what only began. */
@@ -22,6 +23,12 @@ export type HappenedPage = HappenedHead & {
   /** How often everything together came on each of the last days. */
   readonly days: readonly number[]
   readonly changed: readonly Changed[]
+  /** How long things take, or null when nobody tells. */
+  readonly timings: {
+    readonly first: readonly TimingTold[]
+    /** The names of the others. */
+    readonly others: readonly string[]
+  } | null
   /** How much persons did and how many errors came, or null without an error lately. */
   readonly beside: ErrorsBeside | null
   /** What only began, or null when nothing did. */
@@ -40,8 +47,11 @@ export type HappenedPage = HappenedHead & {
   readonly releases: readonly Release[]
 }
 
-const freshIn = ({ all, isEarly, named }: Happenings, span: DaysOfPage): HappenedPage['fresh'] => {
-  const those = all.filter(({ compared }) => compared.isNew && compared.now > 0)
+const freshIn = (
+  { bySelf, isEarly, named }: Happenings,
+  span: DaysOfPage,
+): HappenedPage['fresh'] => {
+  const those = bySelf.filter(({ compared }) => compared.isNew && compared.now > 0)
   if (isEarly || those.length === 0) return null
   const days = span < 30 ? 2 * span : span
   const others = those.length - MOST
@@ -61,7 +71,8 @@ export const HappenedPage = {
     const its = Happenings.of(project, there, span, now)
     const { all, changed, groups, releases, until } = its
     const total = Course.sum(all.map(({ course }) => course))
-    const most = all
+    const timings = its.timings.map(({ told }) => told)
+    const most = its.bySelf
       .map((one) => ({ more: one.is.more, ...its.named(one.is.name, [one]), at: one.at }))
       .filter((one) => one.now > 0)
       .toSorted(Happenings.byCount)
@@ -87,7 +98,7 @@ export const HappenedPage = {
         }
       }
       const { says, more } = howItWent(changed)
-      return { says, below: say`${its.inThese}${more}`, times }
+      return { says, below: say`${its.inThese}${more}${howTheyTurned(timings)}`, times }
     }
 
     return {
@@ -97,6 +108,13 @@ export const HappenedPage = {
       until: say`All events together. ${until}`,
       days: its.line(total),
       changed,
+      timings:
+        timings.length === 0
+          ? null
+          : {
+              first: timings.slice(0, MOST),
+              others: timings.slice(MOST).map(({ name }) => name),
+            },
       beside: its.besideErrors,
       fresh: freshIn(its, span),
       groups,

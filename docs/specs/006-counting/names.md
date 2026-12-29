@@ -25,6 +25,21 @@ The three words of an event tell it apart; a name says it to a person.
       "more": "bad"
     }
   ],
+  "timings": [
+    {
+      "name": "Opening the timetable",
+      "means": "From the press until the first departure shows.",
+      "unit": "ms",
+      "ranges": [
+        { "events": [["timetable", "shown", "in 500 ms"]], "upTo": 500 },
+        { "events": [["timetable", "shown", "in 1 s"]], "upTo": 1000 },
+        { "events": [["timetable", "shown", "in 4 s"]], "upTo": 4000 },
+        { "events": [["timetable", "shown", "later"]] }
+      ],
+      "good": 1000,
+      "poor": 4000
+    }
+  ],
   "groups": [
     {
       "name": "Tickets",
@@ -54,16 +69,37 @@ The three words of an event tell it apart; a name says it to a person.
 - `total` says which of them its number counts, where the others are parts of those or something else.
   Without that it counts all of them, and each event once.
 - A name may be in several groups, or in none.
+- With `"inOrder": true` its names are steps, each of which follows on the one before it, such as those of a tour.
+  Its page then says how many went on from each to the next.
 - A project that hands over no groups has its categories in their place.
+
+## A timing
+
+A project never tells how long something took, for an event has no number in it.
+It counts under which **range** that fell, and a timing says which events are the ranges of one thing.
+
+- `ranges` stand from the shortest on, each with the most that it holds, `upTo`.
+  The last one may have none: then it holds all that took longer.
+- `unit` is `ms`, or absent for a number of another kind, such as how far a page jumped.
+- `good` and `poor` say up to where it is good, and from where on it is poor. Each may be left out.
+- What is told is how long **three of four** took at most, and besides that half of them and 19 of 20.
+  Within a range each is taken to lie evenly, so all of these are estimates, and are rounded as such.
+  When it falls into the last range it is said to be over that bound, for nobody knows by how much.
+- With fewer than 20 of them nothing is said but how many there were (default).
+  A day needs 5 to have a place on its line (default).
+- It got slower or faster when the share within one range or below it moved by 5 of 100 at least, and by more than chance does.
+  The range is the one up to which it is good, or else the one in which three of four were before (default).
+- The events of a timing are not among what changed, what is new or what happens most: "in 4 s" says nothing by itself.
 
 ## How it reaches Reflex
 
 - Its makers hand it over: `PUT`, at `/mona/harbour/names`, with at most 1 MB (default).
 - `reflex names mona/harbour src/names.ts` does so.
-  It reads JSON, or a module that exports `names` and, if there are any, `groups`.
+  It reads JSON, or a module that exports `names` and, if there are any, `groups` and `timings`.
 - The vocabulary goes first, for Reflex refuses a name for an event that it does not know, and says which.
 - It also refuses two names or two groups that are called the same, a group that holds a name which is not there,
   and a total that is not among what its group holds.
+  So it does a timing whose ranges do not grow, or that is called as a group is.
 - The answer says how many events have no name yet, so that a new one is not forgotten.
 - New names take the place of all old ones. They change nothing that was counted.
 - A word may leave the vocabulary later. Its name stays, for what was counted under it stays as well.

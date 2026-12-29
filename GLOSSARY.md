@@ -81,6 +81,10 @@ _Avoid_: label, title, display name
 Names that answer one question together, with one number for all of it.
 _Avoid_: stack, dashboard, section
 
+**Timing**:
+How long something takes, known by how often it fell into each of a few ranges.
+_Avoid_: duration, latency, p75
+
 **Change**:
 What happens more or less often than before, beyond its usual swing.
 _Avoid_: anomaly, spike, trend

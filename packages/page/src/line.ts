@@ -65,6 +65,55 @@ const linesOf = ({ days, span, changed, releases = [] }: Line): Html => {
     />`
 }
 
+/** Where the known days lie, as far as each follows on the one before it. */
+const runsIn = (values: readonly (number | null)[]): readonly (readonly [number, number][])[] =>
+  values.reduce<readonly (readonly [number, number][])[]>((runs, value, day) => {
+    if (value === null) return runs
+    const last = runs.at(-1)
+    const follows = last?.at(-1)?.[0] === day - 1
+    const point: [number, number] = [day, value]
+    return follows && last ? [...runs.slice(0, -1), [...last, point]] : [...runs, [point]]
+  }, [])
+
+/** When a line begins and ends, in days or in weeks. */
+const endsIn = (all: number, span: number): readonly [string, string] => {
+  const [step, last] = span > MOST_DAYS ? ['week', 'this week'] : ['day', 'today, until now']
+  return [`${all - 1} ${step}${all > 2 ? 's' : ''} ago`, last]
+}
+
+/** The same under a line that has no room for words. */
+export const endsOf = (all: number, span: number): Html => {
+  const [from, to] = endsIn(all, span)
+  return html`<p class="ends">
+    <span class="scale">${from}</span><span class="scale">${to}</span>
+  </p>`
+}
+
+/** A line that begins at nought and has a gap where nobody knows. Null of fewer than two days that are known. */
+export const lineWithGaps = (
+  values: readonly (number | null)[],
+  { says }: { readonly says?: string } = {},
+): Html | null => {
+  const known = values.filter((value) => value !== null)
+  if (known.length < 2) return null
+
+  const most = Math.max(...known)
+  const path = runsIn(values)
+    .map(
+      (run) =>
+        `M${run.map(([day, value]) => `${day} ${downOf(value, most)}`).join('L')}${run.length === 1 ? 'h0' : ''}`,
+    )
+    .join('')
+  return html`<svg
+    class="line gaps${says !== undefined && ' tall'}"
+    viewBox="0 0 ${values.length - 1} 100"
+    preserveAspectRatio="none"
+    ${says === undefined ? html`aria-hidden="true"` : html`role="img" aria-label="${says}"`}
+  >
+    <path d="${path}" />
+  </svg>`
+}
+
 /** A line beside a name, which says nothing that the numbers beside it do not. Null of a single day. */
 export const lineOf = (line: Line): Html | null =>
   line.days.length < 2
@@ -99,8 +148,7 @@ export const largeLineOf = (line: Line, says: string): Html | null => {
   const { days, span } = line
   if (days.length < 2) return null
 
-  const [step, last] =
-    span > MOST_DAYS ? (['week', 'this week'] as const) : (['day', 'today, until now'] as const)
+  const [from, to] = endsIn(days.length, span)
 
   const [all, releases] = [days.length, withRoom(line)]
   const ends = HEAD + (HEIGHT * downOf(Number(days.at(-1)), Math.max(...days, 1))) / 100
@@ -128,9 +176,7 @@ export const largeLineOf = (line: Line, says: string): Html | null => {
       })}
     </g>
     <circle cx="100%" cy="${ends.toFixed(1)}" r="4" />
-    <text class="scale" y="${HEAD + HEIGHT + FOOT - 5}">
-      ${all - 1} ${step}${all > 2 && 's'} ago
-    </text>
-    <text class="scale" x="100%" y="${HEAD + HEIGHT + FOOT - 5}" text-anchor="end">${last}</text>
+    <text class="scale" y="${HEAD + HEIGHT + FOOT - 5}">${from}</text>
+    <text class="scale" x="100%" y="${HEAD + HEIGHT + FOOT - 5}" text-anchor="end">${to}</text>
   </svg>`
 }
