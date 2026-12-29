@@ -12,6 +12,8 @@ const GITHUB = html`<svg viewBox="0 0 16 16" aria-hidden="true">
 const HOW =
   'https://github.com/webbertakken/reflex/blob/main/docs/specs/013-signing-in/signing-in.md#what-github-is-asked'
 
+const REPOSITORY = 'https://github.com/webbertakken/reflex'
+
 /** Why somebody is not let in, and the way to try. */
 type SignIn = {
   readonly says: string
@@ -21,6 +23,8 @@ type SignIn = {
   readonly to: string
   /** Other software shows this in a frame, so a window signs in for it. */
   readonly isFramed: boolean
+  /** Whether whoever reads it may not know yet what Reflex is. */
+  readonly isFrontDoor?: boolean
 }
 
 type Opening = {
@@ -45,11 +49,15 @@ const choiceOf = (where: string, button: string): Html =>
 
 /** The pages of docs/specs/013-signing-in/signing-in.md. */
 export const WayInHtml = {
-  ofSignIn: ({ says, below, button, to, isFramed }: SignIn, files: Files): string => {
+  ofSignIn: ({ says, below, button, to, isFramed, isFrontDoor }: SignIn, files: Files): string => {
     const inAWindow = isFramed && html` target="_blank" rel="opener"`
     const link = html`<a class="choice first" href="${to}" ${inAWindow}>${GITHUB}${button}</a>`
+    const choices = html`<div class="choices">
+      ${link}<a class="choice" href="${REPOSITORY}">What Reflex is</a>
+    </div>`
     const script = isFramed ? files.wayIn : undefined
-    return bareShell(`${says} Reflex`, mainOf(says, below, link), files, { script })
+    const main = mainOf(says, below, isFrontDoor === true ? choices : link)
+    return bareShell(`${says} Reflex`, main, files, { script })
   },
 
   /** For a browser at a Reflex that knows no app at GitHub, so that only keys open anything. */

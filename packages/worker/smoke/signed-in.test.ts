@@ -85,7 +85,7 @@ describe('a hosted Reflex in a browser', { timeout: 20_000 }, () => {
     await page.getByRole('link', { name: 'Sign out' }).click()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.getByRole('button', { name: 'In this browser' }).click()
-    await page.getByRole('heading', { name: 'Sign in to read this.' }).waitFor()
+    await page.getByRole('heading', { name: 'Sign in.' }).waitFor()
     await around.reload()
     await frame.getByRole('heading', { name: 'Sign in to read this.' }).waitFor()
   })

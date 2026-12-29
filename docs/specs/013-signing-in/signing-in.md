@@ -24,6 +24,8 @@ At home nobody signs in, for that Reflex answers its own machine alone.
 2. GitHub asks them once whether Reflex may know who they are, and after that no more.
 3. They are back at the page that they opened first.
 
+- At the address itself, `/`, that page also says what Reflex is, and leads to its repository.
+  Whoever comes there may have been told no more than the address.
 - Without `REFLEX_GITHUB_ID` and `REFLEX_GITHUB_SECRET` only keys open anything.
   A browser then reads that nobody can sign in yet, and what whoever runs this Reflex has to do.
 - A program that shows no key hears that it takes one, and no page.

@@ -20,6 +20,20 @@ describe('a page for whoever is not signed in', () => {
     expect(headers.get('cache-control')).toBe('no-store')
   })
 
+  it('says at the front door what Reflex is, and where to read more', async () => {
+    const { browse } = await withMona()
+    const { status, page } = await browse('/')
+
+    expect(status).toBe(401)
+    expect(page).toContain('<h1>Sign in.</h1>')
+    expect(page).toContain(
+      'Reflex tells makers what went wrong in their software, and hands the repair to an agent.',
+    )
+    expect(page).toMatch(/href="https:\/\/github.com\/webbertakken\/reflex"[^>]*>What Reflex is</)
+    expect(buttonIn(page)).toBe('/_/sign-in?to=%2F')
+    expect((await browse('/mona')).page).not.toContain('What Reflex is')
+  })
+
   it('says what is missing where nobody can sign in', async () => {
     const { door, logged } = open()
     const answer = await door(new Request(`${host}/mona/harbour`, { headers: { accept } }))
