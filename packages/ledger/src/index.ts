@@ -1,5 +1,5 @@
 export { Ledger, type Counted, type Kept, type Uses } from './ledger.ts'
-export type { EventByDay } from './daily-events.ts'
+export type { Course, EventByDay } from './daily-events.ts'
 export type { EventCounted, EventFound, EventsLately, HappenedLately } from './events.ts'
 export type { Hours } from './hours.ts'
 export type { LogPage, LogQuestion } from './logs.ts'

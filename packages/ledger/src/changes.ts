@@ -151,6 +151,27 @@ export const CHANGES: readonly (readonly string[])[] = [
       PRIMARY KEY (day, category, action, type, hour)
     ) WITHOUT ROWID`,
   ],
+  [
+    // Who did it is certain where one kind of them did it all day. Of the others nobody can tell.
+    `ALTER TABLE earlier RENAME TO older_earlier`,
+    `CREATE TABLE earlier (
+      day INTEGER NOT NULL,
+      category TEXT NOT NULL,
+      action TEXT NOT NULL,
+      type TEXT NOT NULL,
+      hour INTEGER NOT NULL,
+      person INTEGER NOT NULL,
+      pipeline INTEGER NOT NULL,
+      agent INTEGER NOT NULL,
+      PRIMARY KEY (day, category, action, type, hour)
+    ) WITHOUT ROWID`,
+    `INSERT INTO earlier (day, category, action, type, hour, person, pipeline, agent)
+      SELECT day, category, action, type, hour,
+        iif(person > 0, came, 0), iif(pipeline > 0, came, 0), iif(agent > 0, came, 0)
+      FROM older_earlier JOIN events USING (day, category, action, type)
+      WHERE came = 0 OR (person > 0) + (pipeline > 0) + (agent > 0) = 1`,
+    `DROP TABLE older_earlier`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

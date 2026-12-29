@@ -75,6 +75,7 @@
   So a count over any time is one subtraction, however long that time is.
 - How often an event had come by each hour is kept as well, so that a day that is running is held against as much of
   another one, and never against all of it.
+  Persons, pipelines and agents are apart in it, as they are in the counts of a day.
 - A new problem begins an hour of its own: so what ran before its first error can be told from what ran after it.
 
 ### When the tables change

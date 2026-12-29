@@ -1,5 +1,6 @@
 import { Day, ProjectEvent, type EventList } from '@reflex/counting'
-import { Column, type Sql } from './sql.ts'
+import type { Cause } from '@reflex/messages'
+import { Column, type Row, type Sql } from './sql.ts'
 
 const HOURS = 24
 const HOUR = 3_600_000
@@ -10,9 +11,14 @@ const DAYS = 60
 /** The longest time that is held against the one before it, which began and ends so many days earlier. */
 const LONGEST = 30
 
-/** How often an event happened on each day, whoever did it, but for a test. */
-export type EventByDay = {
-  readonly event: ProjectEvent
+/** Whose doing counts: a test does things on purpose. */
+type Doer = Exclude<Cause, 'test'>
+
+/** Something for each of those who do things. */
+type ByDoer<Counted> = { readonly [doer in Doer]: Counted }
+
+/** How often one of them did it. */
+export type Course = {
   /** On each of the last 60 days in UTC, of which the last one is running. */
   readonly days: readonly number[]
   /**
@@ -22,7 +28,16 @@ export type EventByDay = {
   readonly untilHour: Readonly<Record<0 | 1 | 7 | 30, number>>
 }
 
-const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
+/** How often an event happened on each day, by who did it, but for a test. */
+export type EventByDay = { readonly event: ProjectEvent; readonly by: ByDoer<Course> }
+
+const forEachDoer = <Counted>(counted: (doer: Doer) => Counted): ByDoer<Counted> => ({
+  person: counted('person'),
+  pipeline: counted('pipeline'),
+  agent: counted('agent'),
+})
+
+const countsIn = (row: Row): ByDoer<number> => forEachDoer((doer) => Column.number(row, doer))
 
 /** What each day brought of each event with this list of them. */
 export const DailyEvents = {
@@ -37,8 +52,9 @@ export const DailyEvents = {
       const day = Day.of(new Date(now))
       sql.run(`DELETE FROM earlier WHERE day < ?`, day - LONGEST)
       sql.run(
-        `INSERT INTO earlier (day, category, action, type, hour, came)
-        SELECT ?1, told.category, told.action, told.type, ?2, coalesce(person + pipeline + agent, 0)
+        `INSERT INTO earlier (day, category, action, type, hour, person, pipeline, agent)
+        SELECT ?1, told.category, told.action, told.type, ?2,
+          coalesce(person, 0), coalesce(pipeline, 0), coalesce(agent, 0)
         FROM (SELECT DISTINCT value ->> '$[0]' AS category, value ->> '$[1]' AS action,
           coalesce(value ->> '$[2]', '') AS type FROM json_each(?3)) AS told
         LEFT JOIN events ON events.day = ?1 AND events.category = told.category
@@ -54,30 +70,30 @@ export const DailyEvents = {
     of: (now: number): readonly EventByDay[] => {
       const today = Day.of(new Date(now))
       const first = today - DAYS + 1
-      const counted = new Map<string, Map<number, number>>()
+      const counted = new Map<string, Map<number, ByDoer<number>>>()
       const rows = sql.run(
-        `SELECT day, json_array(category, action, type) AS event, person + pipeline + agent AS came
-        FROM events WHERE day >= ? AND day <= ?`,
+        `SELECT day, json_array(category, action, type) AS event, person, pipeline, agent
+        FROM events WHERE day >= ? AND day <= ? AND person + pipeline + agent > 0`,
         first,
         today,
       )
       for (const row of rows) {
         const event = Column.text(row, 'event')
-        const its = counted.get(event) ?? new Map<number, number>()
-        counted.set(event, its.set(Column.number(row, 'day'), Column.number(row, 'came')))
+        const its = counted.get(event) ?? new Map<number, ByDoer<number>>()
+        counted.set(event, its.set(Column.number(row, 'day'), countsIn(row)))
       }
 
       /** What came on that day before this hour, of each event that came at this hour or later. */
-      const earlierOn = (ago: number): ReadonlyMap<string, number> =>
+      const earlierOn = (ago: number): ReadonlyMap<string, ByDoer<number>> =>
         new Map(
           sql
             .run(
-              `SELECT json_array(category, action, type) AS event, min(hour), came
+              `SELECT json_array(category, action, type) AS event, min(hour), person, pipeline, agent
               FROM earlier WHERE day = ? AND hour >= ? GROUP BY category, action, type`,
               today - ago,
               Math.floor(now / HOUR) % HOURS,
             )
-            .map((row) => [Column.text(row, 'event'), Column.number(row, 'came')]),
+            .map((row) => [Column.text(row, 'event'), countsIn(row)]),
         )
       const until = { 0: earlierOn(0), 1: earlierOn(1), 7: earlierOn(7), 30: earlierOn(LONGEST) }
 
@@ -85,12 +101,15 @@ export const DailyEvents = {
         const [category, action, type = ''] = event
         const key = JSON.stringify([category, action, type])
         const its = counted.get(key)
-        const days = Array.from({ length: DAYS }, (_, nth) => its?.get(first + nth) ?? 0)
-        if (sumOf(days) === 0) return []
+        if (its === undefined) return []
 
-        const at = (ago: keyof typeof until): number =>
-          until[ago].get(key) ?? its?.get(today - ago) ?? 0
-        return [{ event, days, untilHour: { 0: at(0), 1: at(1), 7: at(7), 30: at(30) } }]
+        const at = (ago: keyof typeof until, doer: Doer): number =>
+          (until[ago].get(key) ?? its.get(today - ago))?.[doer] ?? 0
+        const by = forEachDoer((doer) => ({
+          days: Array.from({ length: DAYS }, (_, nth) => its.get(first + nth)?.[doer] ?? 0),
+          untilHour: { 0: at(0, doer), 1: at(1, doer), 7: at(7, doer), 30: at(30, doer) },
+        }))
+        return [{ event, by }]
       })
     },
   }),
