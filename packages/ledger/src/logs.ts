@@ -434,11 +434,11 @@ export const Logs = {
           young.map(({ from }) => from),
           now,
         )
-        const { folder } = sources.home()
+        const { folders } = sources.home()
         const code = told.map(CodeAround.withoutSecrets)
         const read = young.map((line) => ({
-          ...ReadLine.of(line, folder),
-          code: CodeAround.ofLine(line.line, folder, code),
+          ...ReadLine.of(line, folders),
+          code: CodeAround.ofLine(line.line, folders, code),
           at: Math.min(line.at, now),
           level: line.level,
           source: Number(numbers.get(line.from)),

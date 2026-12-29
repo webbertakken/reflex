@@ -17,11 +17,14 @@ export type CodeAround = {
 
 /** The code at a place of a line, or null when none came with that. */
 const at = (
-  { file, line }: Pick<StackPlace, 'file' | 'line'>,
-  folder: string | null,
+  { folder, file, line }: Pick<StackPlace, 'folder' | 'file' | 'line'>,
+  folders: readonly string[],
   all: readonly CodeAround[],
 ): CodeAround | null =>
-  all.find((code) => code.line === line && StackPlace.namedFrom(folder, code.file) === file) ?? null
+  all.find((code) => {
+    const its = StackPlace.namedFrom(folders, code.file)
+    return code.line === line && its.file === file && (its.folder ?? folder) === folder
+  }) ?? null
 
 export const CodeAround = {
   at,
@@ -38,13 +41,13 @@ export const CodeAround = {
   /** That of the makers' own places in a line, the last call first. */
   ofLine: (
     line: string,
-    folder: string | null,
+    folders: readonly string[],
     all: readonly CodeAround[],
   ): readonly CodeAround[] => {
     if (all.length === 0) return []
     const found = line.split('\n').flatMap((row) => {
-      const place = StackPlace.read(row, folder)
-      const code = place?.isOwn === true ? at(place, folder, all) : null
+      const place = StackPlace.read(row, folders)
+      const code = place?.isOwn === true ? at(place, folders, all) : null
       return code === null ? [] : [code]
     })
     return [...new Set(found)].slice(0, MOST)

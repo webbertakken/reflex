@@ -60,7 +60,7 @@ export const faultSeen: FaultSeen = {
   },
   around: null,
   lookedInto: null,
-  code: { folder: null, editor: 'vscode', around: [] },
+  code: { folders: [], editor: 'vscode', around: [] },
 }
 
 export const faultPageOf = (

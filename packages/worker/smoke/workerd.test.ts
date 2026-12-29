@@ -105,7 +105,7 @@ describe('a Reflex at home', () => {
       200,
       expect.stringContaining('The last message came just now.'),
     ])
-    expect(newer.said()).toContain('tables of a project went from number 2 to 16')
+    expect(newer.said()).toContain('tables of a project went from number 2 to 17')
 
     project.open()
     project.exec('UPDATE tables SET number = 99')

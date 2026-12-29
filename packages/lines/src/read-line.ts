@@ -84,7 +84,7 @@ export const ReadLine = {
       from,
       line: sent,
     }: { readonly level: Level; readonly from: string; readonly line: string },
-    folder: string | null,
+    folders: readonly string[],
   ): ReadLine => {
     const line = cut(Secrets.blank(sent.replaceAll(COLOURS, '')))
     const rows = line.split('\n')
@@ -103,7 +103,7 @@ export const ReadLine = {
 
     const row = rows.find((one) => CRASH.test(one)) ?? said
     const words = FaultWords.of(row)
-    const place = rows.map((one) => StackPlace.read(one, folder)).find((one) => one?.isOwn) ?? null
+    const place = rows.map((one) => StackPlace.read(one, folders)).find((one) => one?.isOwn) ?? null
     return {
       ...read,
       fault: {

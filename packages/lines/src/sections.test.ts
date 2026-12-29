@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { Sections } from './sections.ts'
 
-const of = (rows: readonly string[], folder: string | null = null) =>
-  Sections.of(rows.join('\n'), folder)
+const of = (rows: readonly string[], folders: readonly string[] = []) =>
+  Sections.of(rows.join('\n'), folders)
 
 describe('a line that is read as what it is', () => {
   it('is its rows, without empty ones around them', () => {
@@ -22,7 +22,7 @@ describe('a line that is read as what it is', () => {
       '    at /home/ada/harbour/src/main.ts:3:1',
       '    at /home/ada/harbour/src/main.ts:9:1',
     ]
-    const [said, places] = of(stack, '/home/ada/harbour')
+    const [said, places] = of(stack, ['/home/ada/harbour'])
 
     expect(said).toEqual({ is: 'said', rows: ['TypeError: no berth'] })
     expect(places).toEqual({
@@ -30,7 +30,16 @@ describe('a line that is read as what it is', () => {
       runs: [
         {
           isOwn: true,
-          places: [{ in: 'moor', file: 'src/berths.ts', line: 41, isOwn: true, code: [] }],
+          places: [
+            {
+              in: 'moor',
+              folder: '/home/ada/harbour',
+              file: 'src/berths.ts',
+              line: 41,
+              isOwn: true,
+              code: [],
+            },
+          ],
         },
         {
           isOwn: false,
@@ -43,8 +52,22 @@ describe('a line that is read as what it is', () => {
         {
           isOwn: true,
           places: [
-            { in: null, file: 'src/main.ts', line: 3, isOwn: true, code: [] },
-            { in: null, file: 'src/main.ts', line: 9, isOwn: true, code: [] },
+            {
+              in: null,
+              folder: '/home/ada/harbour',
+              file: 'src/main.ts',
+              line: 3,
+              isOwn: true,
+              code: [],
+            },
+            {
+              in: null,
+              folder: '/home/ada/harbour',
+              file: 'src/main.ts',
+              line: 9,
+              isOwn: true,
+              code: [],
+            },
           ],
         },
       ],
@@ -60,7 +83,7 @@ describe('a line that is read as what it is', () => {
     }
     const stack = 'Error: x\n    at moor (/code/src/berths.ts:41:7)\n    at src/main.ts:3:1'
 
-    expect(Sections.of(stack, '/code', [code])[1]).toMatchObject({
+    expect(Sections.of(stack, ['/code'], [code])[1]).toMatchObject({
       runs: [
         {
           places: [

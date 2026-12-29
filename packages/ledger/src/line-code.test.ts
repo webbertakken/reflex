@@ -44,11 +44,11 @@ const open = () => {
 describe('the code of a line', () => {
   it('is what it was when the line was written, and stands on its page and on that of its fault', () => {
     const { logs, write, numbers } = open()
-    logs.sources.tell({ lasting: [], folder: '/code', editor: 'zed' }, now)
+    logs.sources.tell({ lasting: [], folders: ['/code'], editor: 'zed' }, now)
     write(now - 2000, 'moor()')
     write(now - 1000, 'moorAll()')
     const code = {
-      folder: '/code',
+      folders: ['/code'],
       editor: 'zed',
       around: [{ file: '/code/a.ts', rows: ['moor()'] }],
     }
@@ -80,7 +80,7 @@ describe('the code of a line', () => {
     write(now, 'moor()')
 
     expect(logs.faultSeen(1, { ...looked, which: { is: 'this', number: 3 } }, now)?.code).toEqual({
-      folder: null,
+      folders: [],
       editor: 'vscode',
       around: [],
     })
