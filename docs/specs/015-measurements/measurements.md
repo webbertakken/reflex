@@ -92,7 +92,10 @@ They belong here because they [end in a problem](../../adr/0015-a-measurement-en
 ## How it comes in
 
 - `reflex measured mona/tram round.json` sends a round. With `-` it reads what is piped in.
-  It adds the commit, its time, `nth`, `pushed`, the workflow and its link by itself.
+  It adds the commit, its time, `nth`, `pushed`, the workflow and its link by itself, and what the file says stands.
+- A list is history, so each of its rounds says its commit and when it was measured. Git tells the rest.
+- It warns where git has only a part of its history, and where a round will count for nothing.
+  At GitHub that asks for `fetch-depth: 0` at the checkout.
 - That is `POST /mona/tram/rounds`, and at home `POST /tram/rounds`.
 - Only the key of the makers sends one. That of the sites is refused, so no visitor can.
 - A list of up to 200 rounds brings in history, with the same command (default).

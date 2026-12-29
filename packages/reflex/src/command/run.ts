@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { Command, HELP, type Written } from './command.ts'
+import { roundsHere, type Git } from './round-here.ts'
 import { withoutCode } from './source-map.ts'
 import { work, type AroundWork } from './work.ts'
 
@@ -15,8 +16,9 @@ export type Around = {
   readonly mapsIn: (
     folder: string,
   ) => AsyncIterable<{ readonly file: string; readonly text: string }>
-  /** The vocabulary or the names that a file holds, or undefined when it holds none. */
+  /** The vocabulary, the names or the rounds that a file holds, or undefined when it holds none. */
   readonly writtenIn: (file: string, what: Written) => Promise<unknown>
+  readonly git: Git
   readonly say: (words: string) => void
   readonly complain: (words: string) => void
   readonly nameOfItsOwn: () => string
@@ -36,6 +38,9 @@ const TOO_MUCH = 429
 
 /** Whoever has to wait for longer has used up a day or a month, and not a minute. */
 const A_MINUTE = 60
+
+/** So many rounds go at once, of which Reflex takes 200. */
+const ROUNDS_AT_ONCE = 100
 
 class NoMap extends Error {}
 
@@ -199,6 +204,35 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     return 0
   }
 
+  /** Sends what was measured, and says what Reflex makes of it. It ends well whatever that is. */
+  const measured = async ({
+    measured: path,
+    file,
+    piped,
+  }: Extract<Command, { measured: string }>): Promise<End> => {
+    let written: unknown
+    try {
+      written = piped === null ? await around.writtenIn(file, 'rounds') : JSON.parse(piped)
+    } catch (error) {
+      complain(`${piped === null ? file : 'What is piped in'} cannot be read: ${String(error)}`)
+      return 1
+    }
+    const here = await roundsHere(written, { git: around.git, env, now: around.now() })
+    if (here === null) {
+      complain('A round is an object with measurements, or a list of such rounds.')
+      return 1
+    }
+
+    for (const words of here.beware) complain(words)
+    for (let from = 0; from < here.rounds.length; from += ROUNDS_AT_ONCE) {
+      const part = here.rounds.slice(from, from + ROUNDS_AT_ONCE)
+      const end = endWith(await post(path, JSON.stringify(part)))
+      if (end !== 0) return end
+    }
+    return 0
+  }
+
+  if ('measured' in command) return measured(command)
   if ('works' in command) return work(command.works, { ...around, ask })
   if ('below' in command) return handOver(command)
   if ('to' in command) return teach(command)

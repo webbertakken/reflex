@@ -12,6 +12,7 @@ export default defineConfig({
         // What only the tests use.
         'packages/handover/src/night.ts',
         'packages/worker/src/{try-door,try-sign-in}.ts',
+        'packages/reflex/src/command/try-run.ts',
       ],
       thresholds: { 100: true },
     },

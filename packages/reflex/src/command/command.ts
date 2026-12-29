@@ -13,12 +13,14 @@ export type Command =
   | { readonly below: string; readonly folder: string }
   /** And all that a project may tell, or what its events are called, out of a file, to be put at this path. */
   | { readonly to: string; readonly file: string; readonly what: Written }
+  /** What the makers measured, out of a file or as it was piped in. */
+  | { readonly measured: string; readonly file: string; readonly piped: string | null }
   /** What starts an agent for each task. */
   | { readonly works: Work }
   | { readonly helps: true }
 
 /** What the makers write in a file. */
-export type Written = 'vocabulary' | 'names'
+export type Written = 'vocabulary' | 'names' | 'rounds'
 
 export type Act = { readonly agent: string; readonly does: string } & Readonly<
   Record<string, string | number | readonly string[]>
@@ -59,6 +61,7 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
   reflex vocabulary <project> <file>
                                     hand over all that a project may tell
   reflex names <project> <file>     hand over what its events are called, their groups and timings
+  reflex measured <project> <file>  send what you measured, with the commit that it was measured at
   reflex maps <project> <version> <folder>
                                     hand over the source maps of a site, without its code
 
@@ -172,7 +175,11 @@ const mapsOf = (words: readonly string[], reflex: URL): Command | Wrong => {
   return 'wrong' in link ? link : { below: `${link.pathname}/maps/${version}`, folder }
 }
 
-const writtenOf = (what: Written, words: readonly string[], reflex: URL): Command | Wrong => {
+const writtenOf = (
+  what: Exclude<Written, 'rounds'>,
+  words: readonly string[],
+  reflex: URL,
+): Command | Wrong => {
   const [project, file, ...more] = words
   if (project === undefined || file === undefined || more.length > 0) {
     return wrong(`Say of what: reflex ${what} harbour src/${what}.ts.`)
@@ -180,6 +187,16 @@ const writtenOf = (what: Written, words: readonly string[], reflex: URL): Comman
   const link = linkTo(project, reflex)
   if ('wrong' in link) return link
   return { to: `${link.pathname}${what === 'names' ? '/names' : ''}`, file, what }
+}
+
+const measuredOf = (words: readonly string[], { reflex, piped }: Beside): Command | Wrong => {
+  const [project, file, ...more] = words
+  if (project === undefined || file === undefined || more.length > 0) {
+    return wrong('Say of what: reflex measured harbour round.json.')
+  }
+  const link = linkTo(project, reflex)
+  if ('wrong' in link) return link
+  return { measured: `${link.pathname}/rounds`, file, piped: file === '-' ? piped : null }
 }
 
 const A_NUMBER = /^[1-9]\d{0,3}$/
@@ -250,6 +267,7 @@ export const Command = {
     const misuse = misused(name, values)
     if (misuse !== null) return misuse
     if (name === 'maps') return mapsOf(words, beside.reflex)
+    if (name === 'measured') return measuredOf(words, beside)
     if (name === 'vocabulary' || name === 'names') return writtenOf(name, words, beside.reflex)
     if (Object.hasOwn(ACTS, name)) return actOf(name, words, values, beside)
     return questionOf(name, words, values, beside.reflex)
