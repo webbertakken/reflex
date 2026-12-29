@@ -57,6 +57,7 @@ export const faultSeen: FaultSeen = {
     notKept: [],
     open: 1,
     lastLine: now,
+    oldestDay: null,
   },
   around: null,
   lookedInto: null,

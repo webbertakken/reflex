@@ -255,6 +255,8 @@ It needs nobody: whatever has to be decided stands on the first page.
      such as `source: ferry-api` or `not part: poller`.
 2. **The strip**: that time in up to 96 columns, errors and warnings over the rest in a faint ink.
    A column says its counts when somebody points at it, and leads to its own time.
+   Whoever cannot see it hears the columns in which something went wrong, each with its counts.
+   When the time goes back further than the lines do, it says under the strip since when there are any.
 3. **Beside the list**: the levels and the sources, each with its count and a box to tick.
    The lasting sources come first, then the busiest, 50 at most, and one line counts the others.
    Passing sources are folded under one line. On the page of all projects they stand by project.
@@ -338,6 +340,7 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
   and `Esc` goes back.
 - Whoever draws over the strip narrows the time to what they drew.
 - They answer within 100 ms at the server for a week of one project, and within 500 ms for 30 days of all (default).
+  A project that took longer than that is written down, with how long.
 
 ## In every state
 

@@ -14,7 +14,10 @@ export type LinesAt = { readonly project: string; readonly counted: LinesCounted
 type At<What> = What & { readonly project: string }
 
 /** The same of several projects together, or of one. */
-export type CountedAmong = Pick<LinesCounted, 'strip' | 'levels' | 'open' | 'lastLine'> & {
+export type CountedAmong = Pick<
+  LinesCounted,
+  'strip' | 'levels' | 'open' | 'lastLine' | 'oldestDay'
+> & {
   readonly sources: readonly At<LinesCounted['sources'][number]>[]
   readonly notKept: readonly At<LinesCounted['notKept'][number]>[]
   /** The projects that do not answer. */
@@ -58,6 +61,7 @@ export const LinesAmong = {
       counted === null ? [] : [{ project, counted }],
     )
     const lastLines = said.flatMap(({ counted }) => counted.lastLine ?? [])
+    const oldestDays = said.flatMap(({ counted }) => counted.oldestDay ?? [])
     return {
       strip: Array.from({ length: columns }, (_, nth) =>
         said.map(({ counted }) => counted.strip[nth] ?? NOTHING).reduce(together, NOTHING),
@@ -73,6 +77,7 @@ export const LinesAmong = {
       ),
       open: said.reduce((sum, { counted }) => sum + counted.open, 0),
       lastLine: lastLines.length === 0 ? null : Math.max(...lastLines),
+      oldestDay: oldestDays.length === 0 ? null : Math.min(...oldestDays),
       silent: all.flatMap(({ project, counted }) => (counted === null ? [project] : [])),
     }
   },

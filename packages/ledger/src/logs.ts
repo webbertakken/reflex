@@ -85,6 +85,8 @@ export type LinesCounted = {
   /** How many faults are open that came in this time. */
   readonly open: number
   readonly lastLine: number | null
+  /** When the oldest day began of which lines are kept, or null without any. */
+  readonly oldestDay: number | null
 }
 
 export type FaultShown = Fault & {
@@ -284,6 +286,12 @@ export const Logs = {
       sources.forget(from)
     }
 
+    /** When the oldest day began that is still kept, or null without any. */
+    const oldestDay = (): number | null => {
+      const day = days.days().at(-1)
+      return day === undefined ? null : day * DAY
+    }
+
     /** All that stands around the list, without reading a line. */
     const counted = (chosen: Chosen, time: Stretches, now: number): LinesCounted => {
       const asked = countsOf(chosen, time)
@@ -315,6 +323,7 @@ export const Logs = {
           })),
         open: faults.open(time.since, now),
         lastLine: sources.last(),
+        oldestDay: oldestDay(),
       }
     }
 
@@ -532,17 +541,13 @@ export const Logs = {
 
       /** Forgets the oldest day for want of room, and gives when it began, or null when only one is left. */
       giveUpOldest: (): number | null => {
-        const oldest = days.days().at(-1)
-        if (oldest === undefined || days.days().length === 1) return null
-        forget(oldest * DAY)
-        return oldest * DAY
+        const day = oldestDay()
+        if (day === null || days.days().length === 1) return null
+        forget(day)
+        return day
       },
 
-      /** When the oldest day began that is still kept, or null without any. */
-      oldest: (): number | null => {
-        const day = days.days().at(-1)
-        return day === undefined ? null : day * DAY
-      },
+      oldest: oldestDay,
     }
   },
 } as const

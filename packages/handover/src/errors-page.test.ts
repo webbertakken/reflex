@@ -31,6 +31,7 @@ const counted: LinesCounted = {
   notKept: [],
   open: 1,
   lastLine: now,
+  oldestDay: null,
 }
 const fault: FaultShown = {
   number: 7,
@@ -393,6 +394,7 @@ describe('the errors of all projects', () => {
       notKept: [],
       open: 0,
       lastLine: null,
+      oldestDay: null,
       silent: ['ferry', 'pier'],
     })
     const text = ErrorsPage.text(allOf())

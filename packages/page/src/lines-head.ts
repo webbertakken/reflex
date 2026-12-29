@@ -46,6 +46,17 @@ const barsOf = (columns: readonly Column[]): Html => {
   </svg>`
 }
 
+/** The columns in which something went wrong, for whoever cannot see them. */
+const readOut = (columns: readonly Column[]): Html | false => {
+  const wrong = columns.filter(({ error, warn }) => error + warn > 0)
+  return (
+    wrong.length > 0 &&
+    html`<ul class="vh" aria-label="When errors and warnings came">
+      ${wrong.map(({ says }) => html`<li>${says}</li>`)}
+    </ul>`
+  )
+}
+
 const tickOf = ({ name, says, came, isOn, to }: Tick, called = says, tone = ''): Html =>
   html`<li>
     <a class="tick ${isOn && 'on'} ${tone}" href="${to}"
@@ -134,11 +145,11 @@ export const aroundLines = (head: LinesHead, within: Html): Html =>
       </form>
     </div>
     <div class="when">
-      ${barsOf(head.columns)}
+      ${barsOf(head.columns)} ${readOut(head.columns)}
       <p class="edges" aria-hidden="true">
         ${head.edges.map((edge) => html`<span>${edge}</span>`)}
       </p>
-      ${head.leavesAside !== null && html`<p class="note">${head.leavesAside}</p>`}
+      ${head.notes.map((note) => html`<p class="note">${note}</p>`)}
     </div>
     <div class="both">${besideOf(head)} ${within}</div>
   </div>`

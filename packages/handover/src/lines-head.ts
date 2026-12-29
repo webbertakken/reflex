@@ -6,6 +6,9 @@ import { WITHIN, type LinesAsked, type LinesTime, type Within } from './lines-as
 
 const MOST_SOURCES = 50
 
+/** Lines are kept by the day of UTC, whose noon is in the same day for nearly everybody. */
+export const HALF_A_DAY = 12 * 3_600_000
+
 /** What stands in an address, in its order. */
 export type LinesQuery = readonly (readonly [name: string, value: string])[]
 
@@ -87,8 +90,8 @@ export type LinesHead = {
   readonly levels: readonly Tick<Level>[]
   readonly sources: readonly SourceGroup[]
   readonly quieter: string | null
-  /** What the columns and the counts leave aside, in a sentence, or null when that was not asked for. */
-  readonly leavesAside: string | null
+  /** What a reader has to know of the columns and the counts, a sentence each. */
+  readonly notes: readonly string[]
   readonly open: number
   /** The question as it was asked. */
   readonly query: string
@@ -272,9 +275,14 @@ export const LinesHead = {
       }),
       sources: groupsOf(project, listed),
       quieter: others === 0 ? null : `${Count.of(others, 'quieter source')} not listed`,
-      leavesAside: query.some(([name]) => NOT_COUNTED.has(name))
-        ? 'The columns and the counts are of all lines, whatever stands in them.'
-        : null,
+      notes: [
+        ...(counted.oldestDay === null || time.since >= counted.oldestDay
+          ? []
+          : [`There are lines since ${clock.day(counted.oldestDay + HALF_A_DAY)}.`]),
+        ...(query.some(([name]) => NOT_COUNTED.has(name))
+          ? ['The columns and the counts are of all lines, whatever stands in them.']
+          : []),
+      ],
       open: counted.open,
       query: written(query),
     }
@@ -287,7 +295,7 @@ export const LinesHead = {
     levels,
     sources,
     quieter,
-    leavesAside,
+    notes,
     chips,
     words,
   }: LinesHead): readonly string[] => [
@@ -298,7 +306,7 @@ export const LinesHead = {
     ...(quieter === null ? [] : [`- ${quieter}`]),
     ...chips.map(({ says }) => `- only ${says}`),
     ...(words === '' ? [] : [`- only with these words: ${words}`]),
-    ...(leavesAside === null ? [] : [`- ${leavesAside}`]),
+    ...notes.map((note) => `- ${note}`),
     ...(silent === null ? [] : [`- ${silent}`]),
     ...(scopes.length === 0
       ? []

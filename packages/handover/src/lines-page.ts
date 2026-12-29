@@ -4,13 +4,17 @@ import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { LinesAmong, type CountedAmong, type LinesAt, type PageAt } from './lines-among.ts'
 import type { LinesAsked } from './lines-asked.ts'
-import { LinesHead, LinesQuery, listAt, shortSource, type LinesSetting } from './lines-head.ts'
+import {
+  HALF_A_DAY,
+  LinesHead,
+  LinesQuery,
+  listAt,
+  shortSource,
+  type LinesSetting,
+} from './lines-head.ts'
 
 /** For so long nothing has to come before that is worth saying. */
 const SILENCE = 10 * 60_000
-
-/** What was not kept is counted by the day of UTC, whose noon is in the same day for nearly everybody. */
-const HALF_A_DAY = 12 * 3_600_000
 
 export type LinesLookedFor = LinesAsked &
   Pick<LogQuestion, 'olderThan' | 'newerThan' | 'most'> & { readonly fields: readonly FieldAsked[] }
