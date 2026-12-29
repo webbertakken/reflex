@@ -26,6 +26,9 @@ const noun = (count: number, one: string): string => {
 }
 
 export const Count = {
+  /** As in `four` and `13`. */
+  inWords,
+
   /** As in `9,655`. */
   inDigits,
 

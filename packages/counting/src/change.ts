@@ -121,16 +121,11 @@ export const Change = {
     return first?.daysAgo ?? span - 1
   },
 
-  /** Those of all that began, and those that changed beyond their usual swing, the furthest first. */
-  among: <One>(
-    all: readonly One[],
-    comparedOf: (one: One) => Compared,
-  ): { readonly began: readonly One[]; readonly changed: readonly One[] } => {
-    const often = all
+  /** Those of all that changed beyond their usual swing, the furthest first. What only began did not. */
+  among: <One>(all: readonly One[], comparedOf: (one: One) => Compared): readonly One[] => {
+    const byFar = all
       .map((one) => ({ one, compared: comparedOf(one) }))
-      .filter(({ compared: { now, was } }) => now + was >= FEWEST)
-    const byFar = often
-      .filter(({ compared }) => !compared.isNew)
+      .filter(({ compared: { now, was, isNew } }) => now + was >= FEWEST && !isNew)
       .map(({ one, compared }) => ({ one, far: swings(compared) }))
       .toSorted((one, other) => other.far - one.far)
     // Benjamini and Hochberg: the last one that is unlikely enough for its place takes along all before it.
@@ -138,9 +133,6 @@ export const Change = {
       ({ far }, nth) => chanceOf(far) <= (BY_CHANCE * (nth + 1)) / byFar.length,
     )
 
-    return {
-      began: often.filter(({ compared }) => compared.isNew).map(({ one }) => one),
-      changed: byFar.slice(0, last + 1).map(({ one }) => one),
-    }
+    return byFar.slice(0, last + 1).map(({ one }) => one)
   },
 } as const

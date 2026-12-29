@@ -89,6 +89,34 @@ It is for who wonders whether people stay, and for who wants all of its problems
   At most 60 of each are there, the most frequent ones, and what a test does is not counted (default).
 - A month, a week or a day that was not seen whole is on no page, and neither is the running one.
 
+## The page of what happens
+
+A project has a page of [what changed](../006-counting/changes.md) and of all that happens there, at `/harbour/happened`.
+It is for who wonders how it goes, without a question yet.
+
+1. **The first sentence**: how many events got worse, and how many got better.
+   Whether more of one is good is said by [its makers](../006-counting/names.md), and by nobody else.
+   The line under it says which days are held against which, and how many changed without being good or bad.
+2. **The times**: how often everything together happened today, in 7 days and in 30 days, each beside the time before it.
+   The page is about one of these, and that is 7 days at first (default).
+3. **What changed**: what got worse, then what got better, then the rest, and in each the furthest first.
+   Each says how much more or less often it came, both counts, on which day that began and what came out then.
+4. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
+   Behind it they stand by name, the most frequent first.
+5. **What happens here**: each group with its number and what that counts, and behind it its names.
+   What is in no group stands under **In no group**.
+6. **Who did it**: persons, pipelines and agents, each with their number.
+
+- An event is called what [its makers call it](../006-counting/names.md#a-name), and by its own words without that.
+- It takes over whether more is good from a name that it shares with others, as long as all such names agree.
+- How much more is said as people say it: "49 % less often", "twice as often", "4.5 times as often".
+  Of fewer than 20 in both together only the counts are said, for a share of a few is no fact (default).
+- A version is said to have come out when the change began, and never to be why.
+- When nobody says what is good, the first sentence says only how many events changed.
+  "Nothing got worse" would be a guess.
+- Until there are days to hold these against, the page says so, names no change and shows the counts alone.
+- What a test does is not in it.
+
 ## In every state
 
 | State                      | What the page does                                                                        |

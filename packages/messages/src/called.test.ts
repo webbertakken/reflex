@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest'
+import { Called } from './called.ts'
+import type { EventNames, NameOfEvents } from './event-names.ts'
+
+const buy = (type: string) => ['ticket', 'buy', type] as const
+const back = ['ticket', 'give back'] as const
+
+const name = (called: string, events: NameOfEvents['events'], more?: 'good' | 'bad') => ({
+  events,
+  name: called,
+  means: `${called}, says a sentence.`,
+  ...(more && { more }),
+})
+const sold = name('Tickets sold', [['ticket', 'buy']], 'good')
+const each = name('Tickets for a [type]', [['ticket', 'buy']])
+const given = name('Tickets given back', [back], 'bad')
+
+const calledBy = (names: EventNames['names'], groups: EventNames['groups'] = []) =>
+  Called.by({ names, groups })
+
+// docs/specs/006-counting/names.md, "A name"
+describe('what an event is called by itself', () => {
+  it('is the name that stands for it alone', () => {
+    expect(calledBy([sold, each, given]).event(back)).toEqual({
+      name: 'Tickets given back',
+      means: 'Tickets given back, says a sentence.',
+      more: 'bad',
+    })
+    expect(
+      calledBy([each, name('Day tickets', [buy('day')], 'good')]).event(buy('day')),
+    ).toMatchObject({ name: 'Day tickets', more: 'good' })
+  })
+
+  it('is else the one with a blank for its type', () => {
+    expect(calledBy([each]).event(buy('month'))).toEqual({
+      name: 'Tickets for a month',
+      means: 'Tickets for a month, says a sentence.',
+      more: null,
+    })
+  })
+
+  it('is else its own words, as for one that has several events or all types', () => {
+    const both = name('Tickets', [back, buy('day')])
+
+    expect(calledBy([]).event(back)).toEqual({ name: 'ticket give back', means: null, more: null })
+    expect(calledBy([sold, both]).event(buy('day'))).toMatchObject({ name: 'ticket buy day' })
+  })
+})
+
+// docs/specs/004-interface-design/pages.md, "The page of what happens"
+describe('whether more of an event is good', () => {
+  it('is said by a name that it shares, as long as all of those agree', () => {
+    const dear = name('Money', [buy('month'), back], 'bad')
+
+    expect(calledBy([sold, each]).event(buy('day'))).toMatchObject({ more: 'good' })
+    expect(calledBy([sold, dear]).event(buy('day'))).toMatchObject({ more: 'good' })
+    expect(calledBy([sold, dear]).event(buy('month'))).toMatchObject({ more: null })
+  })
+})
+
+// docs/specs/006-counting/names.md, "A group"
+describe('a group', () => {
+  const all = [buy('day'), buy('month'), back]
+  const group = { name: 'Tickets', means: 'What people buy.', holds: [sold.name, given.name] }
+
+  it('has its names, each with its events, and its total', () => {
+    expect(calledBy([sold, given], [{ ...group, total: [sold.name] }]).groups(all)).toEqual([
+      {
+        name: 'Tickets',
+        means: 'What people buy.',
+        holds: [
+          { name: 'Tickets sold', more: 'good', events: [buy('day'), buy('month')] },
+          { name: 'Tickets given back', more: 'bad', events: [back] },
+        ],
+        total: [buy('day'), buy('month')],
+        counts: ['Tickets sold'],
+      },
+    ])
+  })
+
+  it('counts each event once when nobody says what its total is', () => {
+    const [first] = calledBy([sold, each], [{ ...group, holds: [sold.name, each.name] }]).groups(
+      all,
+    )
+
+    expect(first).toMatchObject({ total: [buy('day'), buy('month')], counts: null })
+    expect(first?.holds.map((one) => [one.name, one.events.length])).toEqual([
+      ['Tickets sold', 2],
+      ['Tickets for a day', 1],
+      ['Tickets for a month', 1],
+    ])
+  })
+
+  it('is one for what is in no group, which comes last', () => {
+    const groups = calledBy([given], [{ ...group, holds: [given.name] }]).groups(all)
+
+    expect(groups.map((one) => one.name)).toEqual(['Tickets', 'In no group'])
+    expect(groups[1]).toEqual({
+      name: 'In no group',
+      means: null,
+      holds: [
+        { name: 'ticket buy day', more: null, events: [buy('day')] },
+        { name: 'ticket buy month', more: null, events: [buy('month')] },
+      ],
+      total: [buy('day'), buy('month')],
+      counts: null,
+    })
+  })
+
+  it('is a category when there are no groups', () => {
+    const groups = calledBy([given]).groups([...all, ['gate', 'open']])
+
+    expect(groups.map((one) => [one.name, one.holds.map((held) => held.name)])).toEqual([
+      ['ticket', ['ticket buy day', 'ticket buy month', 'Tickets given back']],
+      ['gate', ['gate open']],
+    ])
+  })
+
+  it('is not there while nothing of it happened', () => {
+    expect(calledBy([sold, given], [group]).groups([])).toEqual([])
+    expect(calledBy([sold, given], [group]).groups([back])[0]?.holds).toHaveLength(1)
+  })
+})

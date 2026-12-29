@@ -11,6 +11,7 @@
     "@reflex/accounts": "workspace:*",
     "@reflex/counting": "workspace:*",
     "@reflex/ledger": "workspace:*",
+    "@reflex/messages": "workspace:*",
     "@reflex/problems": "workspace:*",
     "@reflex/tasks": "workspace:*"
   }

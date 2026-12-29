@@ -7,7 +7,7 @@ const MOST_GROUPS = 500
 const A_SENTENCE = 'has to be 1 to 400 characters'
 
 /** Stands in a name that is one for each type of its events. */
-const BLANK = '[type]'
+export const BLANK = '[type]'
 
 /** What the makers of a project call its events: docs/specs/006-counting/names.md. */
 export type EventNames = {

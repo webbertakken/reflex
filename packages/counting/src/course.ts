@@ -23,8 +23,9 @@ export const Course = {
       sumOf(all.map(({ untilHour }) => untilHour[ago]))
 
     return {
-      days: Array.from({ length: DAYS }, (_, nth) =>
-        sumOf(all.flatMap(({ days }) => days.slice(nth, nth + 1))),
+      days: all.reduce<readonly number[]>(
+        (sums, { days }) => sums.map((sum, nth) => sum + Number(days[nth])),
+        Array.from({ length: DAYS }, () => 0),
       ),
       untilHour: { 0: until(0), 1: until(1), 7: until(7), 30: until(30) },
     }
