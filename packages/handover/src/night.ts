@@ -134,8 +134,7 @@ export const wholeOf = (
   onlyCounted: { all: onlyCounted.length, first: onlyCounted },
   usedOverTime: { months: [], weeks: [], days: [], ...used },
   ways: null,
-  parts: { periods: [], all: 0, first: [] },
-  pages: { periods: [], all: 0, first: [] },
+  thisWeek: null,
 })
 
 /** What happened in a project of which nothing was ever told. */

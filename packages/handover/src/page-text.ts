@@ -1,4 +1,6 @@
 import type { AccountPage } from './account-page.ts'
+import type { CameFor, PageSeen } from './came-for.ts'
+import { Count } from './count.ts'
 import type { EndedAccount } from './ended-account.ts'
 import type { FactPage } from './fact-page.ts'
 import type { FindPage } from './find-page.ts'
@@ -75,6 +77,20 @@ const vitalIn = (vital: VitalTold | null): string => {
   const { count, of, before } = vital
   return `${count} ${of}${before === null ? '' : `, ${before}`}. `
 }
+
+/** The pages of a site within their parts, each with the address of what counts its visits. */
+const cameForIn = ({ within, parts, more }: CameFor): readonly string[] =>
+  section(`What people came for, by their visits ${within}`, [
+    ...parts.flatMap(({ pages, more: others, ...part }) => [
+      `- ${seenIn(part)}`,
+      ...pages.map((page) => `  - ${seenIn(page)}`),
+      ...(others === null ? [] : [`  - ${others}`]),
+    ]),
+    ...(more === null ? [] : [`- ${more}`]),
+  ])
+
+const seenIn = ({ name, within, at, visits }: PageSeen): string =>
+  `${name}${within === null ? '' : ` (${within})`}: ${Count.inDigits(visits)}, event ${at}`
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
@@ -187,29 +203,37 @@ export const PageText = {
   ofProject: ({
     project,
     says,
-    below,
+    top,
     needs,
     parts,
+    cameFor,
     happened,
     measured,
+    months,
     tables,
+    foot,
   }: ProjectPage): string =>
     [
       `# ${text(says)}`,
       '',
       `- project: ${project}`,
-      `- ${text(below)}`,
+      `- how it is: ${text(top.lane.says)}`,
+      ...[top.week, top.usual, top.saysDays, words(top.lane.beat?.says)].flatMap((one) =>
+        one ? [`- ${one}`] : [],
+      ),
+      ...foot.map((one) => `- ${text(one)}`),
       ...(needs === null ? [] : [`- ${text(needs)}`]),
       '',
       ...parts.flatMap(partIn),
+      ...(cameFor === null ? [] : cameForIn(cameFor)),
       ...HappenedText.inShort(project, happened),
+      ...(months === null ? [] : section('Who comes back', [text(months.says)])),
       ...measuredIn(project, measured),
-      ...tables.flatMap(({ name, heads, rows, more }) =>
+      ...tables.flatMap(({ name, heads, rows }) =>
         section(name, [
           `| ${['', ...heads.map(headIn)].join(' | ')} |`,
           `| ${['---', ...heads.map(() => '---')].join(' | ')} |`,
           ...rows.map((row) => `| ${[headIn(row), ...row.counts.map(text)].join(' | ')} |`),
-          ...(more === null ? [] : ['', text(more)]),
         ]),
       ),
     ].join('\n'),

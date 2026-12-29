@@ -5,6 +5,7 @@ import { LINES_STYLE } from './lines-style.ts'
 import { MEASURED_STYLE, ROUNDS_STYLE } from './measured-style.ts'
 import { Palette } from './palette.ts'
 import { PROBLEM_STYLE } from './problem-style.ts'
+import { PROJECT_STYLE } from './project-style.ts'
 import { THINGS_STYLE } from './things-style.ts'
 
 type Motif = (typeof Palette)[keyof typeof Palette]
@@ -185,6 +186,7 @@ export const styleOfThings = inOneLine(THINGS_STYLE)
 
 /** What the first page looks like besides. */
 export const styleOfFirst = inOneLine(LANES_STYLE)
+export const styleOfProject = inOneLine(LANES_STYLE + PROJECT_STYLE)
 
 /** What the page of a problem looks like besides, which no other page has to bring. */
 export const styleOfProblem = inOneLine(PROBLEM_STYLE)

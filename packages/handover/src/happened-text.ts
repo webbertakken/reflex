@@ -170,14 +170,11 @@ export const HappenedText = {
     ].join('\n'),
 
   /** What the page of a project says of it. */
-  inShort: (
-    project: string,
-    news: (ShortNews & { readonly isHeadline: boolean }) | null,
-  ): readonly string[] =>
+  inShort: (project: string, news: ShortNews | null): readonly string[] =>
     news === null
       ? []
       : section('What happened', [
-          [...(news.isHeadline ? [] : [text(news.says)]), text(news.below)].join(' '),
+          ...(news.says === null ? [] : [text(news.says)]),
           ...news.events.flatMap(({ name, at, verdict, counts }) => [
             `- ${verdict === null ? '' : `${verdict}: `}${name}: ${counts.says}`,
             ...line('event', at),

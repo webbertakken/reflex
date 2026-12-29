@@ -22,6 +22,7 @@ const open = (users: string, began: string) => {
   }
   return {
     used: (at = now) => kept.project(at, 0).usedOverTime,
+    thisWeek: (at = now) => kept.project(at, 0).thisWeek,
     visit: (day: string, ...tells: string[]) =>
       tell(day, { place: 'browser', by: 'person', runs: 1, visitor: { day, tells } }),
     run: (day: string, number: number) =>
@@ -46,6 +47,16 @@ describe('who used a project over time', () => {
     expect(written(months).slice(0, 2)).toEqual(['2026-11', '2026-10'])
     expect(written(weeks).slice(0, 2)).toEqual(['2026-W48', '2026-W47'])
     expect(written(days).slice(0, 3)).toEqual(['2026-12-01', '2026-11-30', '2026-11-29'])
+  })
+
+  it('counts whoever came since Monday, each of them once', () => {
+    const site = open('visitors', '2026-11-01')
+    site.visit('2026-11-29', 'Day.New', 'Week.New')
+    site.visit('2026-11-30', 'Day.New', 'Week.New')
+    site.visit('2026-12-01', 'Day.Returning')
+    site.visit('2026-12-02', 'Day.New', 'Week.New')
+
+    expect(site.thisWeek()).toBe(2)
   })
 
   it('tells nothing of what was not seen whole, and compares nothing with it', () => {

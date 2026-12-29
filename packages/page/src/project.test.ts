@@ -44,7 +44,7 @@ const columnsOf = (html: string, kind: string) =>
     ),
   ].map(([, x, y, width, height]) => [x, y, width, height].join(' '))
 
-const namesIn = (side: string) => [...side.matchAll(/<h2 id="([^"]*)"/g)].map(([, id]) => id)
+const namesIn = (html: string) => [...html.matchAll(/<h2 id="([^"]*)"/g)].map(([, id]) => id)
 
 /** Where the first page of these leads for what happened. */
 const wayOf = (...answers: Parameters<typeof FirstPage.of>[0][number][]) =>
@@ -61,14 +61,12 @@ describe('the page of a project', () => {
     const html = htmlOf(page)
 
     expect(missingIn(PageText.ofProject(page), html)).toEqual([])
-    expect(readOf(html)).toContain('tram. The last message came 2 seconds ago.')
+    expect(readOf(html)).toContain('The last message came 2 seconds ago.')
     expect(html).toContain('<h2 id="by-the-month">By the month</h2>')
     expect(html).toContain('<a class="fact" href="/tram/2026-11/three-months">200</a>')
     expect(html).toContain('<a class="fact" href="/tram/2026-11-30/came-back">70 %</a>')
     expect(html).toContain('href="/tram?zone=UTC&amp;as=text"')
-    expect(html).toContain(
-      '<title>50 % of the visitors of October came back in November. tram. Reflex',
-    )
+    expect(html).toContain('<title>tram is well. 40 visits today, 612 yesterday. Reflex</title>')
   })
 
   it('draws a column for each month, and a band for those who came again', () => {
@@ -134,7 +132,8 @@ describe('the page of a project', () => {
     const html = htmlOf(page)
 
     expect(missingIn(PageText.ofProject(page), html)).toEqual([])
-    expect(html).toContain('<a href="#decide"><span class="you">One thing</span> needs you.</a>')
+    expect(html).toContain('<a class="you" href="#yours">')
+    expect(readOf(html)).toContain('One thing needs you.')
     expect(html).toContain('<h2 id="decide">Decide</h2>')
     expect(html).toContain('<h2 id="only-counted">Only counted</h2>')
     expect(html).toContain('id="tram-9"')
@@ -142,46 +141,59 @@ describe('the page of a project', () => {
     expect(html).not.toMatch(/<details\s+open/)
     // After the last of them Later leads to who uses it.
     expect(html).toContain('<a class="later" href="#usage">')
-    expect(html).toContain('<div class="side" id="usage">')
+    expect(html).toContain('<div id="usage">')
+    expect(html.indexOf('id="yours"')).toBeLessThan(html.indexOf('id="look"'))
     // Nobody was away here, so no hours are marked as such.
     expect(html).not.toContain('class="away"')
   })
 
-  it('has what happened and the ways in, each number with an address of its own', () => {
-    const month = { month: november }
-    const whole = {
-      ...wholeOf({ users: 'repositories' }, { months }),
-      ways: { ...month, ways: [{ way: 'by hand', repositories: 40, before: 30, folders: 20 }] },
-      parts: {
-        periods: [month, { month: november - 1 }],
-        all: 2,
-        first: [{ event: ['visit', 'part', '/news'] as const, counts: [1200, 9] }],
+  it('has every number by itself behind one press', () => {
+    const page = ProjectPage.of(
+      'harbour',
+      {
+        ...wholeOf({ users: 'repositories' }, { months }),
+        ways: {
+          month: november,
+          ways: [{ way: 'by hand', repositories: 400, before: 390, folders: 12 }],
+        },
       },
-    }
-    const page = ProjectPage.of('harbour', whole, ferry.thereWith(), Clock.at(ferry.now, 'UTC'))
+      nothingThere,
+      clock,
+    )
     const html = htmlOf(page)
-    const [, left = '', right = ''] =
-      /id="usage">\s*<div>([^]*?<\/section>)\s*<\/div>\s*<div>([^]*?<\/section>)\s*<\/div>/.exec(
-        html,
-      ) ?? []
 
     expect(missingIn(PageText.ofProject(page), html)).toEqual([])
     for (const at of [
       '2026-11/used/by%20hand',
       '2026-10/used/by%20hand',
       '2026-11/folders/by%20hand',
-      '2026-11/happened/visit/part/%2Fnews',
-      '2026-10/happened/visit/part/%2Fnews',
     ])
       expect(html).toContain(`<a class="fact" href="/harbour/${at}">`)
-    expect(html).toContain('<p class="more">1 other part had fewer visits.</p>')
-    expect(left).toMatch(
-      /<td><\/td>\s*<th scope="col">November<\/th>\s*<th scope="col">October<\/th>/,
+    expect(namesIn(html)).toEqual(['comes-back', 'by-the-month', 'repositories-by-way-in'])
+    expect(htmlOf(pageWith({}))).not.toContain('class="numbers"')
+  })
+
+  it('stands under how it is, how much came and why', () => {
+    const vital = { counts: 'visitors', each: [41, 38, 44, 49], byNow: null } as const
+    const { pulse } = wholeOf({}).news
+    const of = (each: readonly number[], thisWeek: number | null) =>
+      htmlOf(
+        ProjectPage.of(
+          'mona/tram',
+          { ...wholeOf({ pulse: { ...pulse, vital: { ...vital, each } } }), thisWeek },
+          nothingThere,
+          clock,
+        ),
+      )
+    const html = of(vital.each, 87)
+
+    expect(readOf(html)).toMatch(
+      /tram\s+Well\s+49 visitors today 44 yesterday 87 this week, 41 on a usual day/,
     )
-    expect([namesIn(left), namesIn(right)]).toEqual([
-      ['by-the-month', 'repositories-by-way-in', 'visits-by-part-of-the-site'],
-      ['what-happened'],
-    ])
+    expect(html).toContain('aria-label="Wed 41, Thu 38, Fri 44, Sat 49"')
+    expect(html.match(/class="today" d="M35 32v-32"/g)).toHaveLength(1)
+    expect(of([0, 0, 0], null)).not.toMatch(/NaN|Infinity/)
+    expect(of([44, 49], null)).not.toContain('class="days"')
   })
 
   it('leads to what happened, to each event of it and to all', () => {

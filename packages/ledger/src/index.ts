@@ -33,7 +33,6 @@ export {
 export type { EventByDay } from './daily-events.ts'
 export { EventsFound, type EventFound } from './events-found.ts'
 export type { ProblemBegun } from './problems.ts'
-export type { EventCounted, EventsLately, VisitedLately } from './events.ts'
 export type { Hours } from './hours.ts'
 export type { FaultChoice, FaultOrder, FaultsAsked, FaultState } from './faults.ts'
 export type { ByLevel } from './line-counts.ts'

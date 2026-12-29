@@ -16,13 +16,14 @@ const SHAPES: Readonly<Record<Health, Html>> = {
   well: html`<circle cx="8" cy="8" r="7" />`,
 }
 
-const healthOf = ({ health, word }: Lane): Html =>
+/** The word for how a project is, with its shape. */
+export const healthOf = ({ health, word }: Lane): Html =>
   html`<span class="health is-${health.replaceAll(' ', '-')}"
     ><svg viewBox="0 0 16 16" aria-hidden="true">${SHAPES[health]}</svg>${word}</span
   >`
 
 /** Two letters at most, by which a name is known before it is read. */
-const faceOf = (project: string): Html => {
+export const faceOf = (project: string): Html => {
   const [first = '', second = ''] = project
     .slice(project.indexOf('/') + 1)
     .split(/[^\p{L}\d]+/u)
@@ -32,7 +33,7 @@ const faceOf = (project: string): Html => {
 
 const ARROWS = { up: 'M2 11L8 4l6 7z', down: 'M2 5l6 7 6-7z' }
 
-const vitalOf = ({ count, of, before, to }: VitalTold): Html =>
+export const vitalOf = ({ count, of, before, to }: VitalTold): Html =>
   html`<p class="vital">
     <b>${count}</b> <span>${of}</span>
     <small
@@ -44,7 +45,7 @@ const HOUR = 10
 const TALL = 32
 
 /** A column for each of these hours, as far up as its count goes. A quiet hour among busy ones is still seen. */
-const columns = (counts: readonly number[], heightOf: (hour: number) => number): string =>
+export const columns = (counts: readonly number[], heightOf: (hour: number) => number): string =>
   counts
     .map((count, hour) =>
       count === 0
@@ -54,7 +55,7 @@ const columns = (counts: readonly number[], heightOf: (hour: number) => number):
     .join('')
 
 /** How much there was in each of the last 24 hours, red where something went wrong. */
-const beatOf = ({ ran, errors, says }: Beat): Html => {
+export const beatOf = ({ ran, errors, says }: Beat): Html => {
   const most = Math.max(1, ...ran)
   const heightOf = (hour: number): number => Math.sqrt((ran[hour] ?? 0) / most)
   return html`<svg
