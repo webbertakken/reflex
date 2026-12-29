@@ -47,6 +47,13 @@ describe('the page of lines', () => {
     expect(readOf(htmlOf([]))).toContain('No line came from harbour in the last 24 hours.')
   })
 
+  it('says under its columns that they are of all lines, once words are looked for', () => {
+    const says = 'The columns and the counts are of all lines, whatever stands in them.'
+
+    expect(readOf(htmlOf([lineSeen], { query: 'words=room' }))).toContain(says)
+    expect(readOf(htmlOf([lineSeen]))).not.toContain(says)
+  })
+
   it('names the project of each line where there are more', () => {
     const html = htmlOf([lineSeen], { project: null })
 

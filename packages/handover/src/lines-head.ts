@@ -87,6 +87,8 @@ export type LinesHead = {
   readonly levels: readonly Tick<Level>[]
   readonly sources: readonly SourceGroup[]
   readonly quieter: string | null
+  /** What the columns and the counts leave aside, in a sentence, or null when that was not asked for. */
+  readonly leavesAside: string | null
   readonly open: number
   /** The question as it was asked. */
   readonly query: string
@@ -134,6 +136,9 @@ export const shortSource = (project: string, name: string): string => {
   const own = `${project.split('/').at(-1)}-`
   return name.startsWith(own) && name.length > own.length ? name.slice(own.length) : name
 }
+
+/** What lines are found by and not counted by: docs/specs/004-interface-design/pages.md, "The page of errors". */
+const NOT_COUNTED: ReadonlySet<string> = new Set(['words', 'field', 'not-field'])
 
 /** Where a list is, of one project or of all of them. */
 export const listAt = (project: string | null, list: LinesSetting['list']): string =>
@@ -254,6 +259,9 @@ export const LinesHead = {
       }),
       sources: groupsOf(project, listed),
       quieter: others === 0 ? null : `${Count.of(others, 'quieter source')} not listed`,
+      leavesAside: query.some(([name]) => NOT_COUNTED.has(name))
+        ? 'The columns and the counts are of all lines, whatever stands in them.'
+        : null,
       open: counted.open,
       query: written(query),
     }
@@ -266,6 +274,7 @@ export const LinesHead = {
     levels,
     sources,
     quieter,
+    leavesAside,
     chips,
     words,
   }: LinesHead): readonly string[] => [
@@ -276,6 +285,7 @@ export const LinesHead = {
     ...(quieter === null ? [] : [`- ${quieter}`]),
     ...chips.map(({ says }) => `- only ${says}`),
     ...(words === '' ? [] : [`- only with these words: ${words}`]),
+    ...(leavesAside === null ? [] : [`- ${leavesAside}`]),
     ...(silent === null ? [] : [`- ${silent}`]),
     ...(scopes.length === 0
       ? []

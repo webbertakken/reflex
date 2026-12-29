@@ -138,6 +138,7 @@ export const aroundLines = (head: LinesHead, within: Html): Html =>
       <p class="edges" aria-hidden="true">
         ${head.edges.map((edge) => html`<span>${edge}</span>`)}
       </p>
+      ${head.leavesAside !== null && html`<p class="note">${head.leavesAside}</p>`}
     </div>
     <div class="both">${besideOf(head)} ${within}</div>
   </div>`
