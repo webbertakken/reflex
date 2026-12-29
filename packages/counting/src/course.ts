@@ -42,8 +42,8 @@ export const Course = {
       ),
       untilHour: { 0: until(0), 1: until(1), 7: until(7), 30: until(30) },
       year: all.reduce<readonly number[]>(
-        (sums, { year }) => year.map((count, nth) => count + (sums[nth] ?? 0)),
-        [],
+        (sums, { year }) => sums.map((sum, nth) => sum + (year[nth] ?? 0)),
+        Array.from({ length: WEEKS }, () => 0),
       ),
     }
   },

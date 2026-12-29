@@ -71,6 +71,8 @@ The three words of an event tell it apart; a name says it to a person.
 - A name may be in several groups, or in none.
 - With `"inOrder": true` its names are steps, each of which follows on the one before it, such as those of a tour.
   Its page then says how many went on from each to the next.
+  Each step is counted by itself, so more can come to one than to the step before it; then it says that alone.
+  After a step to which fewer than 20 came nothing is said but how many came (default).
 - A project that hands over no groups has its categories in their place.
 
 ## A timing
@@ -83,13 +85,17 @@ It counts under which **range** that fell, and a timing says which events are th
 - `unit` is `ms`, or absent for a number of another kind, such as how far a page jumped.
 - `good` and `poor` say up to where it is good, and from where on it is poor. Each may be left out.
 - What is told is how long **three of four** took at most, and besides that half of them and 19 of 20.
+  Of a number that is no time it is told what they stayed within.
   Within a range each is taken to lie evenly, so all of these are estimates, and are rounded as such.
-  When it falls into the last range it is said to be over that bound, for nobody knows by how much.
+  Of the first range only its end is told, for nothing takes no time at all.
+  When it falls into the last range it is said that more than one of four went over that bound,
+  for nobody knows by how much.
 - With fewer than 20 of them nothing is said but how many there were (default).
   A day needs 5 to have a place on its line (default).
 - It got slower or faster when the share within one range or below it moved by 5 of 100 at least, and by more than chance does.
   The range is the one up to which it is good, or else the one in which three of four were before (default).
 - The events of a timing are not among what changed, what is new or what happens most: "in 4 s" says nothing by itself.
+  Neither are they among all that happened, nor among what anybody did: they only measure it.
 
 ## How it reaches Reflex
 

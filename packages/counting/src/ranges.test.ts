@@ -18,15 +18,19 @@ describe('how long something takes', () => {
     expect(Ranges.atMost(inRanges(0, 0, 40, 0), 0.75)).toEqual({ value: 875, isOver: false })
   })
 
+  it('is the end of the first range, for nothing takes no time at all', () => {
+    expect(Ranges.atMost(inRanges(60, 20, 0, 0), 0.5)).toEqual({ value: 100, isOver: false })
+  })
+
   it('is more than the last bound where nobody knows by how much', () => {
     expect(Ranges.atMost(inRanges(10, 0, 0, 30), 0.75)).toEqual({ value: 1000, isOver: true })
   })
 
   it('is not told of fewer than 20, nor of a day with fewer than 5', () => {
     expect(Ranges.atMost(inRanges(19), 0.75)).toBeNull()
-    expect(Ranges.atMost(inRanges(20), 0.75)).toEqual({ value: 75, isOver: false })
+    expect(Ranges.atMost(inRanges(20), 0.75)).toEqual({ value: 100, isOver: false })
     expect(Ranges.onDay(inRanges(4), 0.75)).toBeNull()
-    expect(Ranges.onDay(inRanges(5), 0.75)).toBe(75)
+    expect(Ranges.onDay(inRanges(5), 0.75)).toEqual({ value: 100, isOver: false })
     expect(Ranges.many(inRanges(1, 2, 3, 4))).toBe(10)
   })
 })

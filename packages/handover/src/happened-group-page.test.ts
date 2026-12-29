@@ -157,7 +157,7 @@ describe('the page of a group in order', () => {
     expect(page?.steps?.map(({ now: many, ofFirst, wentOn }) => [many, ofFirst, wentOn])).toEqual([
       [140, 1, null],
       [35, 0.25, '25 of 100 went on'],
-      [70, 0.5, '200 of 100 went on'],
+      [70, 0.5, 'more came here'],
     ])
     expect(page && PageText.ofHappenedGroup(page)).toContain(`## Step by step
 
@@ -177,5 +177,23 @@ describe('the page of a group in order', () => {
       [0, null],
       [0, '0 of 100 went on'],
     ])
+    expect(page?.silent).toBeNull()
+  })
+
+  it('says of few only how many came', () => {
+    const page = pageOf('The tour', there(2, 1))
+
+    expect(page?.steps?.map(({ now: many, wentOn }) => [many, wentOn])).toEqual([
+      [14, null],
+      [7, null],
+      [0, null],
+    ])
+  })
+
+  it('is there before anybody came', () => {
+    const page = pageOf('The tour', { ...there(), daily: [sent] })
+
+    expect(page && Wording.text(page.says)).toBe('The tour: nothing came in the last year.')
+    expect(page?.steps).toHaveLength(3)
   })
 })

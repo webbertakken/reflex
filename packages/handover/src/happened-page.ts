@@ -71,7 +71,7 @@ const namesOf = (those: readonly TimingTold[]): readonly string[] => those.map((
 
 const timingsIn = ({ timings }: Happenings): HappenedPage['timings'] => {
   const all = timings.map(({ told }) => told)
-  if (all.every(({ many }) => many === 0)) return null
+  if (all.length === 0) return null
 
   const known = all.filter(({ now }) => now !== null)
   return {
@@ -87,7 +87,7 @@ export const HappenedPage = {
   of: (project: string, there: HappenedThere, span: DaysOfPage, now: number): HappenedPage => {
     const its = Happenings.of(project, there, span, now)
     const { all, changed, groups, releases, until } = its
-    const total = Course.sum(all.map(({ course }) => course))
+    const total = Course.sum(its.bySelf.map(({ course }) => course))
     const timings = its.timings.map(({ told }) => told)
     const most = its.bySelf
       .map((one) => ({ more: one.is.more, ...its.named(one.is.name, [one]), at: one.at }))
@@ -131,7 +131,7 @@ export const HappenedPage = {
       groups,
       most: most.slice(0, MOST),
       wrong: most.filter(({ more }) => more === 'bad').slice(0, MOST),
-      who: its.who(all),
+      who: its.who(its.bySelf),
       releases,
     }
   },

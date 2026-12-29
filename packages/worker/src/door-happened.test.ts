@@ -97,7 +97,7 @@ describe('what happens in a project', () => {
     await ask('/mona/harbour/names', { method: 'PUT', body, headers: mona })
     const at = '/mona/harbour/happened/Opening%20a%20page'
 
-    expect((await ask(at, { headers: mona }))[1]).toContain('three of four took at most 300 ms.')
+    expect((await ask(at, { headers: mona }))[1]).toContain('three of four took at most 400 ms.')
     const [, page] = await ask(at, { headers: { ...mona, accept: 'text/html' } })
     expect(page).toContain('In which range')
   })

@@ -59,7 +59,9 @@ describe('the page of how long something takes', () => {
     const { html, text } = timingHtml()
 
     expect(missingIn(text, html)).toEqual([])
-    expect(readOf(html)).toContain('Opening a file: three of four took at most 1.1 s.')
+    expect(readOf(html)).toContain(
+      'Opening a file: three of four took at most 1.1 s, which could be better.',
+    )
     expect(html).toMatch(/<b>1.1 s<\/b\s*><span class="turn">was 750 ms</)
     expect(html).toContain('Got worse')
     expect(html).toContain('29 days ago')
@@ -109,7 +111,7 @@ describe('how long it takes, on the page of what happens', () => {
     const today = taken('Opening a file', [course(0, 40), NONE, NONE, NONE])
     const { html } = newsOf({ ...thereOf(today), since: day })
 
-    expect(html).toContain('<b class="no">380 ms</b')
+    expect(html).toContain('<b class="no">500 ms</b')
     expect(html).not.toContain('gaps"')
   })
 

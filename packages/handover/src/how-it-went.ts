@@ -9,20 +9,24 @@ const things = (count: number): string => capital(Count.ofInWords(count, 'thing'
 const WORSE: Part = { is: 'verdict', text: 'worse', verdict: 'worse' }
 const BETTER: Part = { is: 'verdict', text: 'better', verdict: 'better' }
 
-/** Which things take longer than before, and which less long. */
+/** Which things take longer than before and which less long, and which numbers went up or down. */
 export const howTheyTurned = (timings: readonly TimingTold[]): string =>
   (
     [
-      ['worse', 'slower'],
-      ['better', 'faster'],
+      ['worse', true, 'got slower'],
+      ['better', true, 'got faster'],
+      ['worse', false, 'went up'],
+      ['better', false, 'went down'],
     ] as const
   )
-    .map(([verdict, word]) => {
-      const [first, ...others] = timings.filter((one) => one.verdict === verdict)
+    .map(([verdict, isTime, word]) => {
+      const [first, ...others] = timings.filter(
+        (one) => one.verdict === verdict && one.isTime === isTime,
+      )
       if (first === undefined) return ''
       return others.length === 0
-        ? ` ${capital(first.name)} got ${word}.`
-        : ` ${capital(Count.ofInWords(others.length + 1, 'timing'))} got ${word}.`
+        ? ` ${capital(first.name)} ${word}.`
+        : ` ${capital(Count.ofInWords(others.length + 1, 'timing'))} ${word}.`
     })
     .join('')
 
