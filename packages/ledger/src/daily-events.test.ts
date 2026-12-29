@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest'
+import { Ledger } from './ledger.ts'
+import { memory } from './memory.ts'
+import { Column, onlyRow } from './sql.ts'
+
+const at = (moment: string) => Date.parse(`${moment}Z`)
+
+const vocabulary = JSON.stringify({
+  users: 'visits',
+  events: { ticket: { buy: ['day', 'month'], 'give back': [] } },
+})
+
+const day = ['ticket', 'buy', 'day']
+const back = ['ticket', 'give back']
+
+/** A project that began long ago, and what it was told at each of these moments. */
+const told = (
+  moments: Readonly<Record<string, readonly unknown[]>>,
+  more: Readonly<Record<string, unknown>> = {},
+) => {
+  const sql = memory()
+  const ledger = Ledger.open(sql, { atHome: false })
+  ledger.publish(vocabulary, at('2026-01-01T00:00'))
+  const tell = (moment: string, events: readonly unknown[]) => {
+    const message = { place: 'server', version: '1.0.0', by: 'person', events, ...more }
+    expect(ledger.kept()?.take(JSON.stringify(message), at(moment))).toMatchObject({
+      counted: true,
+    })
+  }
+  for (const [moment, events] of Object.entries(moments)) tell(moment, events)
+  return {
+    tell,
+    daily: (moment: string) => ledger.kept()?.daily(at(moment)) ?? [],
+    earlier: () => Column.number(onlyRow(sql.run('SELECT count(*) AS rows FROM earlier')), 'rows'),
+  }
+}
+
+/** The 60 days until today, of which these are the last. */
+const until = (...last: readonly number[]) => [
+  ...Array.from({ length: 60 - last.length }, () => 0),
+  ...last,
+]
+
+// docs/specs/003-system-architecture/architecture.md, "What is kept"
+describe('what each day brought', () => {
+  it('is told of each event of the last 60 days, in the order of the vocabulary', () => {
+    const { daily } = told({
+      '2026-10-30T12:00': [back],
+      '2026-12-26T12:00': [back],
+      '2026-12-27T12:00': [day, { event: day, times: 40 }],
+      '2026-12-28T12:00': [day],
+    })
+
+    expect(daily('2026-12-29T10:00')).toMatchObject([
+      { event: day, days: until(41, 1, 0) },
+      { event: back, days: until(1, 0, 0, 0) },
+    ])
+    expect(daily('2026-12-28T23:59')[1]).toMatchObject({ days: [1, ...until(1, 0, 0).slice(1)] })
+    expect(daily('2027-03-30T10:00')).toEqual([])
+  })
+
+  it('says how much of that came until this hour, on each day that today is held against', () => {
+    const [morning, noon, evening] = [[day, day], [day], [day, day, day]]
+    const { daily } = told(
+      Object.fromEntries(
+        ['2026-11-29', '2026-12-22', '2026-12-28', '2026-12-29'].flatMap((date) => [
+          [`${date}T08:10`, morning],
+          [`${date}T12:00`, noon],
+          [`${date}T12:40`, noon],
+          [`${date}T20:59`, evening],
+        ]),
+      ),
+    )
+    const untilHour = (moment: string) => daily(moment)[0]?.untilHour
+
+    expect(untilHour('2026-12-29T08:59')).toEqual({ 0: 0, 1: 0, 7: 0, 30: 0 })
+    expect(untilHour('2026-12-29T12:59')).toEqual({ 0: 2, 1: 2, 7: 2, 30: 2 })
+    expect(untilHour('2026-12-29T13:00')).toEqual({ 0: 4, 1: 4, 7: 4, 30: 4 })
+    expect(untilHour('2026-12-29T21:00')).toEqual({ 0: 7, 1: 7, 7: 7, 30: 7 })
+    expect(untilHour('2026-12-30T13:00')).toEqual({ 0: 0, 1: 4, 7: 0, 30: 0 })
+  })
+
+  it('has nothing that a test did', () => {
+    const { daily, earlier } = told({ '2026-12-29T08:10': [day] }, { by: 'test' })
+
+    expect(daily('2026-12-29T10:00')).toEqual([])
+    expect(earlier()).toBe(0)
+  })
+
+  it('keeps one row an hour of an event for as long as it is held against, and no longer', () => {
+    const { tell, earlier } = told({
+      '2026-11-29T08:10': [day, day, back],
+      '2026-11-29T08:50': [day],
+      '2026-11-29T09:00': [day],
+    })
+    expect(earlier()).toBe(3)
+
+    tell('2026-12-29T10:00', [])
+    tell('2026-12-29T10:00', [day])
+    expect(earlier()).toBe(4)
+
+    tell('2026-12-30T10:00', [day])
+    expect(earlier()).toBe(2)
+  })
+})

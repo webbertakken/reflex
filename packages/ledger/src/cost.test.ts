@@ -57,7 +57,7 @@ describe('what a message costs', () => {
     expect(costOf({}, TEN)).toBe(1)
   })
 
-  it('is one row more for each event that differs, however often it happened', () => {
+  it('is one row more for each event that differs, and another one the first time in an hour', () => {
     const costOf = open()
     costOf({}, TEN)
     const events = [
@@ -66,6 +66,7 @@ describe('what a message costs', () => {
       ['build', 'start'],
     ]
 
+    expect(costOf({ events }, TEN)).toBe(5)
     expect(costOf({ events }, TEN)).toBe(3)
   })
 

@@ -2,6 +2,7 @@ import { Day, type Period } from '@reflex/counting'
 import { Message, Vocabulary, Words, type Message as Told, type Place } from '@reflex/messages'
 import type { Act, Task } from '@reflex/tasks'
 import { AsJson } from './as-json.ts'
+import { DailyEvents, type EventByDay } from './daily-events.ts'
 import { Events } from './events.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
@@ -75,6 +76,7 @@ const keptOf = (
     Runs.in(sql),
     Events.in(sql, vocabulary.events),
   ]
+  const dailyEvents = DailyEvents.in(sql, vocabulary.events)
   const [visitors, repositories, users] = [
     Visitors.in(sql),
     Repositories.in(sql, vocabulary.ways),
@@ -105,6 +107,13 @@ const keptOf = (
       return wentByItself
     })
     if (isFirstInStretch) repairs.settle(now)
+    // A test is never among what is held against another day.
+    if (told.by !== 'test') {
+      dailyEvents.note(
+        told.events.map((one) => ('times' in one ? one.event : one)),
+        now,
+      )
+    }
     events.add(told.events, told.by, day)
     if (told.place === 'browser' && told.visitor && told.by === 'person') {
       visitors.add(told.visitor)
@@ -261,6 +270,9 @@ const keptOf = (
 
     /** All that the page of the project tells, with at most so many problems in each state. */
     project: (now: number, most: number): ProjectWhole => news.project(now, most),
+
+    /** Every event of the last 60 days, with how often it happened on each. */
+    daily: (now: number): readonly EventByDay[] => dailyEvents.of(now),
 
     /** What has all of these words, with at most so many problems and events. */
     find: (words: readonly string[], now: number, most: number): FoundHere =>

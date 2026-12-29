@@ -140,6 +140,17 @@ export const CHANGES: readonly (readonly string[])[] = [
       gone INTEGER NOT NULL
     ) WITHOUT ROWID`,
   ],
+  [
+    `CREATE TABLE earlier (
+      day INTEGER NOT NULL,
+      category TEXT NOT NULL,
+      action TEXT NOT NULL,
+      type TEXT NOT NULL,
+      hour INTEGER NOT NULL,
+      came INTEGER NOT NULL,
+      PRIMARY KEY (day, category, action, type, hour)
+    ) WITHOUT ROWID`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

@@ -24,9 +24,10 @@ const newLedger = (): Sql => {
 const blockOf = (file: string) =>
   JSON.stringify({ files: [file], runs: [[file.includes('far') ? 9 : 1, 1, 0, 7]] })
 
-/** Takes away what number 10 brought, and puts the table of the source maps back. */
+/** Takes away what came since number 9, and puts the table of the source maps back. */
 const withOlderMaps = (sql: Sql): void => {
-  for (const table of ['former_words', 'maps', 'mapped', 'blocks']) sql.run(`DROP TABLE ${table}`)
+  for (const table of ['earlier', 'former_words', 'maps', 'mapped', 'blocks'])
+    sql.run(`DROP TABLE ${table}`)
   sql.run(`CREATE TABLE maps (version TEXT NOT NULL, file TEXT NOT NULL, line INTEGER NOT NULL,
     column INTEGER NOT NULL, block TEXT NOT NULL, put INTEGER NOT NULL,
     PRIMARY KEY (version, file, line, column))`)
@@ -88,7 +89,7 @@ describe('the tables of an older Reflex', () => {
   it('become those of a new one', () => {
     const sql = oldestLedger()
 
-    expect(open(sql).updated()).toEqual({ from: 1, to: 10 })
+    expect(open(sql).updated()).toEqual({ from: 1, to: 11 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
     expect(open(sql).updated()).toBeNull()
   })
@@ -125,11 +126,12 @@ describe('the tables of an older Reflex', () => {
       'mapped',
       'blocks',
       'former_words',
+      'earlier',
     ])
       sql.run(`DROP TABLE ${table}`)
     sql.run(before)
 
-    expect(open(sql).updated()).toEqual({ from, to: 10 })
+    expect(open(sql).updated()).toEqual({ from, to: 11 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
   })
 
@@ -139,7 +141,7 @@ describe('the tables of an older Reflex', () => {
     sql.run(`UPDATE tables SET number = 5`)
     withOlderMaps(sql)
 
-    expect(open(sql).updated()).toEqual({ from: 5, to: 10 })
+    expect(open(sql).updated()).toEqual({ from: 5, to: 11 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
   })
 
@@ -186,7 +188,7 @@ describe('the tables of an older Reflex', () => {
         sql.run(`INSERT INTO spots VALUES (?, '1.0.0', ?, ?, ?, 9)`, nth + 1, file, line, many)
     }
 
-    expect(open(sql).updated()).toEqual({ from: 6, to: 10 })
+    expect(open(sql).updated()).toEqual({ from: 6, to: 11 })
     expect(sql.run(`SELECT number, step, file, first FROM problems`)).toEqual(
       spots.map(([step], nth) => ({
         number: nth + 1,
@@ -216,7 +218,7 @@ describe('the tables of an older Reflex', () => {
     sql.run(`UPDATE tables SET number = 7`)
     withOlderMaps(sql)
 
-    expect(open(sql).updated()).toEqual({ from: 7, to: 10 })
+    expect(open(sql).updated()).toEqual({ from: 7, to: 11 })
     expect(
       JSON.parse(Column.text(onlyRow(sql.run(`SELECT vocabulary FROM about`)), 'vocabulary')),
     ).toEqual({
@@ -244,7 +246,7 @@ describe('the tables of an older Reflex', () => {
       ...['src/a.ts', 'src/far.ts', 'src/b.ts'].map(blockOf),
     )
 
-    expect(open(sql).updated()).toEqual({ from: 9, to: 10 })
+    expect(open(sql).updated()).toEqual({ from: 9, to: 11 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
     expect(sql.run(`SELECT version, put FROM maps`)).toEqual([
       { version: '1.0.0', put: 6 },
@@ -274,7 +276,7 @@ describe('the tables of an older Reflex', () => {
 
     expect(() => open(failing)).toThrow('disk full')
     expect(shapeOf(sql)).toEqual(before)
-    expect(open(sql).updated()).toEqual({ from: 1, to: 10 })
+    expect(open(sql).updated()).toEqual({ from: 1, to: 11 })
   })
 })
 
@@ -291,11 +293,11 @@ describe('the tables of this Reflex', () => {
 describe('the tables of a newer Reflex', () => {
   it('are refused, and left as they are', () => {
     const sql = newLedger()
-    sql.run(`UPDATE tables SET number = 11`)
+    sql.run(`UPDATE tables SET number = 12`)
 
     expect(() => open(sql)).toThrow(
-      'these tables are number 11, of a newer Reflex: this one knows none above 10',
+      'these tables are number 12, of a newer Reflex: this one knows none above 11',
     )
-    expect(sql.run(`SELECT number FROM tables`)).toEqual([{ number: 11 }])
+    expect(sql.run(`SELECT number FROM tables`)).toEqual([{ number: 12 }])
   })
 })
