@@ -19,6 +19,7 @@ _Avoid_: platform, environment
 
 **At home**, **hosted**:
 Where a Reflex runs: on somebody's own machine, which nothing that it keeps ever leaves; or where others can reach it.
+One at home listens to its own machine alone, or is **at home with keys** and answers its own network.
 _Avoid_: local, on-premise, self-hosted
 
 **Repository**:
@@ -50,7 +51,16 @@ _Avoid_: payload, beacon, request
 
 **Log line**:
 A line that a project wrote about itself, kept whole, and only at home.
+It may have several rows, such as a message with its stack.
 _Avoid_: log entry, log event
+
+**Source**:
+What writes log lines within a project, such as one process.
+_Avoid_: system, service, logger
+
+**Level**:
+How grave a log line is: `debug`, `info`, `warn` or `error`.
+_Avoid_: severity, priority
 
 ### What is counted
 
@@ -137,7 +147,8 @@ Nothing else of an error leaves a machine: every other word is blanked first.
 _Avoid_: excerpt, sanitised log
 
 **Blank**:
-What stands in a known sentence for a word of somebody else, such as `[file]`.
+What stands in a known sentence for a word of somebody else, such as `[file]`,
+and in the words of a fault for what changes, such as `<num>`.
 It tells what kind of word stood there, and never which.
 _Avoid_: placeholder, variable, redaction
 
@@ -152,6 +163,11 @@ _Avoid_: author, blame
 **Problem**:
 The one cause behind errors that say the same, however many they are.
 _Avoid_: issue, incident
+
+**Fault**:
+What warnings and errors in log lines have in common when they say the same.
+Where errors that were told say it too, it is their problem, and has no name of its own.
+_Avoid_: issue, error group
 
 **Proven**:
 What a repair is once its version ran so often without the error that chance explains it once in twenty times.

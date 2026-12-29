@@ -27,6 +27,18 @@ How other software shows a view of Reflex: in a frame, as it shows a video.
   No page of anybody else can show a frame at all.
 - A framed page still asks this Reflex alone, and a choice is taken from its own pages alone.
 
+## Behind another server
+
+- Other software may hand the pages of a Reflex on from an address of its own, and show the key itself.
+  So a Reflex that only a home network reaches is there wherever that software is.
+- It says under which path they stand there, by `x-forwarded-prefix: /reflex`. Only whoever shows a key is believed.
+- Every address on a page then begins with that path, and a page may load, ask and send under that path alone.
+- A page that stands at the origin of other software could do there whatever that software lets its own pages do.
+  - No script runs but the one that Reflex itself serves, for no other address is allowed.
+  - All that was sent is words, and never a tag.
+  - An address of its own, such as `https://reflex.desk.example`, keeps the two apart altogether, and is the better way.
+- The key opens all that its account has, so that software has to ask first who is there.
+
 ## How fast
 
 What it may cost, and what it does cost, measured on 27 December 2026 in Chromium 161.

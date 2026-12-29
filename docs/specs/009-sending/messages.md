@@ -7,17 +7,19 @@ What a project tells Reflex, what Reflex refuses, and what is left of a message 
 - A message is one JSON object, posted to the address of its project: `/mona/harbour`, or `/harbour` at home (default).
 - The first three fields are always there, and each of the others when it has something to tell.
 
-| Field        | Tells                                    | Holds                                                                   |
-| ------------ | ---------------------------------------- | ----------------------------------------------------------------------- |
-| `place`      | where the project runs                   | `machine`, `browser` or `server`                                        |
-| `version`    | which version of it speaks               | a number like 1.0.4, or a commit                                        |
-| `by`         | who caused it                            | `person`, `pipeline`, `agent` or `test`                                 |
-| `runs`       | how many runs began with it              | 0 or 1; a server tells how many requests it answered, up to 10,000      |
-| `events`     | what happened                            | events, each in its two or three words; a server's may have `times`     |
-| `errors`     | what went wrong                          | for each its `step`, its known `words`, and what it ran `on`            |
-| `visitor`    | whether this visitor came before         | the `day` it is about, and the words that it `tells`; from a browser    |
-| `repository` | which shared number a repository has     | its `number`, its `way` in, and numbers of `folders`; from a machine    |
-| `logs`       | what it wrote about itself, at home only | for each line when (`at`), how grave (`level`), `from` what, and `line` |
+| Field        | Tells                                                               | Holds                                                                   |
+| ------------ | ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `place`      | where the project runs                                              | `machine`, `browser` or `server`                                        |
+| `version`    | which version of it speaks                                          | a number like 1.0.4, or a commit                                        |
+| `by`         | who caused it                                                       | `person`, `pipeline`, `agent` or `test`                                 |
+| `runs`       | how many runs began with it                                         | 0 or 1; a server tells how many requests it answered, up to 10,000      |
+| `events`     | what happened                                                       | events, each in its two or three words; a server's may have `times`     |
+| `errors`     | what went wrong                                                     | for each its `step`, its known `words`, and what it ran `on`            |
+| `visitor`    | whether this visitor came before                                    | the `day` it is about, and the words that it `tells`; from a browser    |
+| `repository` | which shared number a repository has                                | its `number`, its `way` in, and numbers of `folders`; from a machine    |
+| `logs`       | what it wrote about itself, at home only                            | for each line when (`at`), how grave (`level`), `from` what, and `line` |
+| `batch`      | which [batch](../011-logs/logs.md#sent-again) of lines this is      | its sender (`of`), and a `number` that only grows                       |
+| `code`       | [rows of code](../011-logs/logs.md#code) around places in the lines | `file`, `line`, the number of the `first` row, and `rows`               |
 
 A visit to a site that ran into an error:
 

@@ -120,6 +120,87 @@ It is for who wonders how it goes, without a question yet.
 - In the text each group is one line, for with all of its names a busy project would fill several pages.
 - Until its look is chosen it is a text for whoever asks (open).
 
+## The page of errors
+
+At home a project has a page of its [faults](../011-logs/faults.md), at `/harbour/errors`; `/errors` has those of all.
+It is for who wonders what is going wrong, where, and since when.
+It needs nobody: whatever has to be decided stands on the first page.
+
+1. **The bar of the page**: what is read, over which time, what is looked for, and whether it is live.
+   - What is read is one project, or all of them. The list has the number of open faults of each, the most first.
+   - The time is 15 minutes, 1 hour, 24 hours (default), 7 days or 30 days, or from one moment to another.
+   - What is looked for is free text. Every other choice stands beside it as a word that a press takes away,
+     such as `source: ferry-api` or `not part: poller`.
+2. **The strip**: that time in up to 96 columns, errors and warnings over the rest in a faint ink.
+   A column says its counts when somebody points at it, and leads to its own time.
+3. **Beside the list**: the levels and the sources, each with its count and a box to tick.
+   The lasting sources come first, then the busiest, 50 at most, and one line counts the others.
+   Passing sources are folded under one line. On the page of all projects they stand by project.
+   Each count goes by all other choices.
+4. **The list**: one row for each fault, under the two words **Errors** and **Lines**, which lead to each other.
+   - A stripe and a word for its level; its state, unless that is ongoing; its words on one line, its blanks fainter.
+   - Under these where it arose; beside them its source, or how many it has.
+   - How many lines it has in that time, with their course, and when it last and first came.
+   - A fault that is a [problem](../011-logs/faults.md#a-fault-and-a-problem) has the number and the heading of that.
+   - The last seen comes first; the most lines and the newest can be asked for, and so can those set aside.
+
+- Errors and warnings are ticked at first.
+- Without a fault it says "Nothing went wrong in harbour in the last 24 hours."
+
+## The page of a fault
+
+A fault has a page at `/harbour/errors/12`, within the same bar, strip and columns, in the place of the list.
+
+1. **What it is**: its words in full, its state, where it arose, its counts, its first and last time, and its choices.
+2. **Its course** in that time.
+3. **One line of it**, the latest first: "Line 14 of 2,434", with First, Older, Newer and Latest.
+4. **How it divides** between sources, parts and levels, at the side.
+
+### A line
+
+- A line is read as what it is:
+  - **a stack**: its message, then each place. Those of the makers are bright, and every run of others is one line,
+    such as "14 places in the runtime", which opens where it stands.
+    The first own place shows its [code](../011-logs/logs.md#code), with its row marked, and each other one opens.
+  - **a report of a crash**: what went wrong, the version and the platform, and the rest folded.
+  - **the log of a call**: its error, and its steps as a list.
+  - **anything else**: its rows as they were written.
+- Below stand its fields. The source, the part and each field have a `+` that looks for it,
+  and a `−` that leaves it out.
+- **The lines around it** open below, with this one marked, and more at each end.
+
+## The page of lines
+
+`/harbour/logs` has the lines themselves, and `/logs` those of all projects, with the same bar, strip and columns.
+
+- A line is one row: its time, its level, its source and its words, its part and its fields fainter.
+- The newest stands at the bottom, 200 on a page (default), and the way to older ones at the top.
+- Lines of one source in a row that are of one fault are one row, with how often it came: "× 42".
+- A line of several rows shows the first, and says how many more there are.
+- What was [not kept](../011-logs/logs.md#what-is-not-kept) is one quiet row in its place.
+- A row leads to the page of that line, `/harbour/logs/1798512290000000`, which has it as the page of a fault does.
+- When no line came for 10 minutes, it says so, for silence may be a fault as well (default).
+
+### Live
+
+- **Live** makes the time follow now: the page asks for what is new every 2 seconds while it is seen (default).
+- New lines come in at the bottom while the page stands there.
+  Whoever scrolls away stays where they are, and "12 new" counts what came; that word or `End` leads back.
+- The faults, the strip and the counts follow every 10 seconds (default).
+- Ending it keeps the time that was there.
+
+### Both pages
+
+- An error is red and a warning yellow, each with its word, `ERR` or `WRN`. All else has quiet ink.
+  Nothing is orange, for these pages ask nothing of anybody.
+- Their rows are closer together than elsewhere, for a person looks through many of them.
+- All that is chosen stands in the address, so a link shows the same again.
+- Without a script all of it works by links and forms, but for live and the keys.
+- As a text both have the same facts, and every question that a page asks can be asked of the text.
+- They have keys beside [those of every page](parts.md#focus-keys-and-motion): `r` resolves, `i` ignores, `l` is live,
+  `[` and `]` go to another project, `e` and `E` to the next error and the one before, and `Esc` goes back.
+- They answer within 100 ms at the server for a week of one project, and within 500 ms for 30 days of all (default).
+
 ## In every state
 
 | State                      | What the page does                                                                        |
