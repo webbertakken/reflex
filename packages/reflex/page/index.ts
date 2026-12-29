@@ -156,10 +156,10 @@ export const tellReflex = <const Words extends SiteVocabulary>({
 
   const isOn = async (): Promise<boolean> => {
     const answer = await ask()
-    if (!answer.ok) throw new Error(`${path} answered ${answer.status}`)
     const said = await answer.text()
     // A site may show a page of its own, with status 200, for an address that it does not know.
-    if (said !== 'on' && said !== 'off') throw new Error(`${path} said neither on nor off`)
+    if (!answer.ok || (said !== 'on' && said !== 'off'))
+      throw new Error(`${path} answered ${answer.status}, neither on nor off`)
     return said === 'on'
   }
 
