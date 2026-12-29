@@ -7,6 +7,7 @@ import {
   type Message as Told,
   type Place,
 } from '@reflex/messages'
+import type { Version } from '@reflex/problems'
 import type { Act, Task } from '@reflex/tasks'
 import { AsJson } from './as-json.ts'
 import { DailyEvents, type EventByDay } from './daily-events.ts'
@@ -282,6 +283,9 @@ const keptOf = (
 
     /** Every event of the last 60 days, with how often it happened on each. */
     daily: (now: number): readonly EventByDay[] => dailyEvents.of(now),
+
+    /** Every version that came out since then, the first one first. */
+    versionsSince: (moment: number): readonly Version[] => versions.since(moment),
 
     /** Takes what the makers call the events, and says which of those have no name. */
     takeNames: (text: string): Named | Refused => namesOfEvents.take(text),

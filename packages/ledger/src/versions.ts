@@ -2,6 +2,11 @@ import type { Place } from '@reflex/messages'
 import type { Version } from '@reflex/problems'
 import { Column, onlyRow, type Sql } from './sql.ts'
 
+const HOUR = 3_600_000
+
+/** Names every place, so that an index finds the rest. */
+const ANYWHERE = `place IN ('machine', 'browser', 'server')`
+
 export const Versions = {
   in: (sql: Sql) => ({
     /**
@@ -18,6 +23,22 @@ export const Versions = {
         now,
         began,
       ).length > 0,
+
+    /** Every version that came out since then and told something, the first one first. */
+    since: (moment: number): readonly Version[] =>
+      sql
+        .run(
+          `SELECT name, min(came_out) AS came_out FROM versions
+          WHERE ${ANYWHERE} AND heard >= ?1 - ?2 AND NOT EXISTS (SELECT 1 FROM versions AS older
+            WHERE older.${ANYWHERE} AND older.name = versions.name AND older.came_out < ?1)
+          GROUP BY name ORDER BY min(came_out), name`,
+          moment,
+          HOUR,
+        )
+        .map((row) => ({
+          name: Column.text(row, 'name'),
+          cameOut: Column.number(row, 'came_out'),
+        })),
 
     /** A version that somebody names came out now, unless it was heard of before. */
     name: (place: Place, name: string, now: number): void => {
