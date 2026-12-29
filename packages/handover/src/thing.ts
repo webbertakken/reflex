@@ -5,6 +5,7 @@ import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
 import { Handover, type RepairStanding } from './handover.ts'
 import { InHand, type Said } from './in-hand.ts'
+import { MeasuredWords } from './measured-words.ts'
 import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -72,12 +73,13 @@ const problemIn = ({ project, problem }: Found, clock: Clock) => {
     project,
     number,
     says: Handover.heading(problem),
-    ...(sentence?.means === undefined ? {} : { words: sentence.words }),
+    ...(sentence?.means === undefined || problem.measured ? {} : { words: sentence.words }),
     ...(chart === null ? {} : { chart }),
   }
 }
 
-const countedOf = ({ errors, first, versions }: ProblemInNews, clock: Clock): Wording => {
+const countedOf = ({ errors, first, versions, measured }: ProblemInNews, clock: Clock): Wording => {
+  if (measured) return MeasuredWords.counted(measured, clock)
   const having = versions.filter((one) => one.errors > 0).map(({ version }) => version.name)
   return Handover.counted({ errors, repositories: null, first, versions: having }, clock)
 }
@@ -92,10 +94,13 @@ const repairIn = (version: string, standing: Standing, now: number): RepairStand
     : { version, state: 'repaired' }
 }
 
-const standsOf = ({ standing, task }: ProblemInNews, clock: Clock): Wording =>
-  task?.state === 'repaired'
-    ? Handover.repair(repairIn(task.version, standing, clock.now), clock)
-    : Handover.inHand(task, clock)
+const standsOf = (problem: ProblemInNews, clock: Clock): Wording => {
+  const { standing, task, measured } = problem
+  if (task?.state !== 'repaired') return Handover.inHand(task, clock)
+  return measured
+    ? MeasuredWords.repair(task.version, problem)
+    : Handover.repair(repairIn(task.version, standing, clock.now), clock)
+}
 
 export const Thing = {
   /** Asks whether a problem is to be repaired, or what its agent wants to know. */

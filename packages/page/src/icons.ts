@@ -4,6 +4,7 @@ import { html, type Html } from './html.ts'
 const PATHS = {
   machine: 'M5 5h14v10H5zM2 19h20',
   browser: 'M3 5h18v14H3zM3 9.5h18M6 7.2v.01M8.6 7.2v.01',
+  measured: 'M4 18a8 8 0 1 1 16 0M12 18l4-6',
   server: 'M4 4h16v7H4zM4 13h16v7H4zM7.5 7.5v.01M7.5 16.5v.01',
   versions: 'M3 4v7l10 10 8-8L11 3H4a1 1 0 0 0-1 1zM7.5 7.5v.01',
   problem: 'M12 4l9 16H3zM12 10v4.5M12 17.2v.01',

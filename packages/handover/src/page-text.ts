@@ -227,17 +227,31 @@ export const PageText = {
   ofHappenedTiming: HappenedText.ofTiming,
 
   /** A problem as an agent reads it, which needs no other page to begin with its repair. */
-  ofProblem: ({ thing, where, hours, done, whys, ...page }: ProblemPage): string => {
+  ofProblem: ({ thing, where, hours, done, whys, measured, ...page }: ProblemPage): string => {
     const [, ...about] = thingIn(thing)
+    const ways = new Set(measured?.rows.flatMap(({ how }) => how ?? []))
     return [
       `# ${text(thing.says)}`,
       '',
       `- problem: ${thing.project}/${thing.number}, ${thing.mark}`,
       `- where: ${text(where)}`,
       ...about.map((one) => one.trimStart()),
-      `- trend: ${page.trend.says}, ${page.trend.how}`,
+      ...(measured
+        ? [
+            ...(measured.range === null ? [] : [`- commits: git log --oneline ${measured.range}`]),
+            ...[...ways].map((how) => `- measure again: ${how}`),
+            `- send a round: reflex measured ${thing.project} round.json`,
+            `- repaired: reflex done ${thing.project}/${thing.number} <commit>`,
+          ]
+        : [`- trend: ${page.trend.says}, ${page.trend.how}`]),
       ...(page.inRuns === null ? [] : [`- often: ${page.inRuns.says} ${page.inRuns.how}`]),
       '',
+      ...section(
+        'What was measured',
+        (measured?.rows ?? []).map(
+          ({ name, was, over }) => `- ${name}: ${was}. Over in ${over} rounds.`,
+        ),
+      ),
       ...section(
         'Where in the code',
         page.spots.map(({ name, version, errors }) => `- ${name} in ${version}: ${errors}`),
@@ -256,14 +270,20 @@ export const PageText = {
       ),
       ...storyIn(done),
       ...section('What was asked', whys.flatMap(thingIn)),
-      ...section('In which versions', [
-        '| Version | Came out | Runs | Errors |',
-        '| --- | --- | --- | --- |',
-        ...page.versions.map(
-          ({ name, cameOut, runs, errors }) => `| ${name} | ${cameOut} | ${runs} | ${errors} |`,
-        ),
-        ...(page.moreVersions === null ? [] : ['', text(page.moreVersions)]),
-      ]),
+      ...section(
+        'In which versions',
+        measured
+          ? []
+          : [
+              '| Version | Came out | Runs | Errors |',
+              '| --- | --- | --- | --- |',
+              ...page.versions.map(
+                ({ name, cameOut, runs, errors }) =>
+                  `| ${name} | ${cameOut} | ${runs} | ${errors} |`,
+              ),
+              ...(page.moreVersions === null ? [] : ['', text(page.moreVersions)]),
+            ],
+      ),
       ...section(
         'Where it ran',
         page.platforms.map(

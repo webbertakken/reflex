@@ -7,6 +7,7 @@ import { Events, type VisitedLately } from './events.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import type { FaultOfProblem } from './logs.ts'
+import { MEASURED, MeasuredProblems } from './measured-problems.ts'
 import type { MessagesTaken } from './messages-taken.ts'
 import { Problems } from './problems.ts'
 import { Rates, type Rate } from './rates.ts'
@@ -119,6 +120,9 @@ const stateOf = (kept: TaskKept | null, isAlive: boolean): ProblemState | null =
 
 const MONTH = 30 * 86_400_000
 
+/** A budget that is broken costs nobody a visit that fails. */
+const NOBODY_WAITS: Rate = { errors: 0, during: MONTH }
+
 /** How many events the page of a project has room for. */
 const MOST_EVENTS = 60
 
@@ -133,6 +137,7 @@ export const News = {
   ) => {
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
+    const measured = MeasuredProblems.in(sql)
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
     const [events, repositories] = [
       Events.in(sql, vocabulary.events),
@@ -157,32 +162,40 @@ export const News = {
       sql
         .run(
           `WITH ${Rates.COUNTED}
-          SELECT number, step, words, file, first, only_counted, in_a_day, in_a_month, tasks.*
-          FROM problems JOIN counted ON counted.problem = number
+          SELECT number, place, step, words, file, first, only_counted,
+            coalesce(in_a_day, 0) AS in_a_day, coalesce(in_a_month, 0) AS in_a_month, tasks.*
+          FROM problems LEFT JOIN counted ON counted.problem = number
           LEFT JOIN tasks ON tasks.id = (SELECT max(id) FROM tasks
             WHERE tasks.problem = number AND task ->> 'state' <> 'taken back')
-          WHERE proven IS NULL OR failed IS NOT NULL OR proven >= ?3`,
+          WHERE (counted.problem IS NOT NULL OR place = '${MEASURED}')
+            AND (proven IS NULL OR failed IS NOT NULL OR proven >= ?3)`,
           ...Rates.moments(now),
           since,
         )
         .map((row) => {
           const kept = row['id'] === null ? null : taskIn(row)
-          const isAlive = Column.number(row, 'in_a_month') > 0
-          const [number, words] = [Column.number(row, 'number'), Column.text(row, 'words')]
-          const sentence = sentenceOf(words)
+          const [number, step] = [Column.number(row, 'number'), Column.text(row, 'step')]
+          const isAlive =
+            row['place'] === MEASURED
+              ? measured.isListed(step, now)
+              : Column.number(row, 'in_a_month') > 0
+          const sentence = sentenceOf(row)
           const isForRepair = row['only_counted'] === null && Problem.isMadeBy(sentence)
           return {
             number,
             called: [
               number,
-              Column.text(row, 'step'),
-              words,
+              step,
+              Column.text(row, 'words'),
               Column.text(row, 'file'),
               sentence?.means,
               sentence?.repair,
             ].join(' '),
             state: isForRepair ? stateOf(kept, isAlive) : isAlive ? 'only counted' : null,
-            rate: Rates.in(row, Column.number(row, 'first'), now),
+            rate:
+              row['place'] === MEASURED
+                ? NOBODY_WAITS
+                : Rates.in(row, Column.number(row, 'first'), now),
             proven: kept?.proven ?? null,
             task: kept?.task ?? null,
           }
@@ -270,7 +283,11 @@ export const News = {
         const problem = find(number)
         return (
           problem && {
-            problem: inNews(problem, Rates.of(sql, problem, now), now),
+            problem: inNews(
+              problem,
+              problem.measured ? NOBODY_WAITS : Rates.of(sql, problem, now),
+              now,
+            ),
             history: History.of(sql, number),
             whys: whys.ofProblem(number),
             users: vocabulary.users,

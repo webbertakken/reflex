@@ -19,6 +19,7 @@ const problem: ProblemInNews = {
   place: 'machine',
   step: 'unpack',
   file: null,
+  measured: null,
   sentence: null,
   first: Date.parse('2026-12-26T03:12:00Z'),
   onlyCounted: false,

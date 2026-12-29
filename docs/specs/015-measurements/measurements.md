@@ -141,11 +141,14 @@ One value over the budget says little.
   A second one of that group joins it, for as long as it is open.
 - It is a [problem](../007-problems/problems.md) like any other.
   It has a number, a state, a page and a task.
-- It began with the first round over in that row, and its range runs from the commit of the round before to that one.
+- Reflex speaks of it from the round on that told it, and it began earlier:
+  with the first round over in that row. Its range runs from the commit of the round before to that one.
 - Reflex says that it began within those commits, and never that one of them did it.
 - When there are no commits in between, it says that no commit did it.
 - Its heading is made by a rule: "Moving a stop takes 1.5 times its budget."
   That is the middle of the rounds since it began, of the one that is furthest over.
+  Where more is good it says "Drawing the map reaches 70% of its budget."
+- One that nobody measured for 90 days waits for nobody any more (default).
 
 ### Too close to tell
 
@@ -161,6 +164,9 @@ One value over the budget says little.
 
 - An agent names the commit that holds its repair: `reflex done tram/14 <commit>`.
 - What proves it are rounds of that commit and of later ones, all within the budget.
+  The commit may be written short.
+- Until a round has that commit, the rounds of commits made after the agent named it count (default).
+  So an agent sends a round of its own commit, once that is on the main branch.
 - One of them that is over does not undo the repair, and the count of rounds begins anew.
   When it is over for longer than chance explains, by the rule above and since that commit, the problem is back.
 - It is the promise of [proven](../007-problems/problems.md#proven).
@@ -238,8 +244,8 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 
 - On the first page it is a thing to decide like any other.
   Its evidence is the line of its rounds, in place of the dots.
-- It stands after every problem that had an error in the last 24 hours (default).
-  Those come in each hour, and a budget costs nobody a visit that fails.
+- It stands after every problem whose errors came more than once in the last 30 days (default).
+  Those cost somebody a visit that fails, and a budget costs nobody one.
 - A budget that is too close to tell stands last, and has no number.
 - On the page of its problem, its line stands where the errors do, and its rounds where the versions do.
 - Proving counts rounds: "Proving, 2 of 5 rounds".

@@ -3,6 +3,7 @@ import type { InVersion } from '@reflex/problems'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { InRuns } from './in-runs.ts'
+import { MeasuredWords, type MeasuredThere } from './measured-words.ts'
 import { State } from './state.ts'
 import { Story, type Done } from './story.ts'
 import { Thing, type WholeThing } from './thing.ts'
@@ -22,6 +23,11 @@ const PLACES = {
   browser: 'in a browser',
   server: 'on a server',
 } as const
+
+const whereOf = ({ place, step }: Pick<ProblemWhole['problem'], 'place' | 'step'>): Wording =>
+  place === 'measured'
+    ? say`Its makers measured it, in the group "${step}".`
+    : say`It goes wrong in the step "${step}", ${PLACES[place]}.`
 
 /** An hour in which something came, or was missed. */
 export type HourTold = { readonly at: string; readonly says: Wording }
@@ -48,6 +54,8 @@ const shareOf = (errors: number, all: number): number => errors / Math.max(all, 
 export type ProblemPage = {
   readonly thing: WholeThing
   readonly state: State
+  /** What was measured, where no error told it; else null. */
+  readonly measured: MeasuredThere | null
   readonly trend: Trend
   /** Null when no run was counted. */
   readonly inRuns: InRuns | null
@@ -108,7 +116,7 @@ const versionIn = (
 export const ProblemPage = {
   of: (project: string, whole: ProblemWhole, clock: Clock): ProblemPage => {
     const { problem, history, whys, users, written } = whole
-    const { step, place, versions, ranOn, spots, pages, first } = problem
+    const { place, versions, ranOn, spots, pages, first, measured } = problem
     const newest = versions.toReversed()
     const more = newest.length - MOST_VERSIONS
     const morePages = pages.length - MOST_PAGES
@@ -120,12 +128,13 @@ export const ProblemPage = {
         to: `/${project}/errors/${number}`,
       })),
       state: State.of(problem),
+      measured: measured && MeasuredWords.there(measured),
       trend: Trend.of(problem, clock),
       inRuns: InRuns.of(versions),
       place,
-      where: say`It goes wrong in the step "${step}", ${PLACES[place]}.`,
+      where: whereOf(problem),
       hours: hoursOf(problem, clock),
-      done: [...Story.of(history, clock), Story.firstError(first, clock)],
+      done: [...Story.of(history, clock), Story.began(first, measured !== null, clock)],
       whys: whys.map((why) => Thing.ofWhy({ project, users, why }, clock)),
       versions: newest.slice(0, MOST_VERSIONS).map((one) => versionIn(one, problem.errors, clock)),
       moreVersions: more > 0 ? say`${Count.of(more, 'version')} came out before those.` : null,

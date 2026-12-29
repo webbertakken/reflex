@@ -1,8 +1,10 @@
 import type { Place, Vocabulary } from '@reflex/messages'
 import { KnownSentence, Problem, Version, type Handling, type Standing } from '@reflex/problems'
 import { Task, Trust, type Act } from '@reflex/tasks'
+import { MEASURED, MeasuredProblems } from './measured-problems.ts'
 import type { MetError } from './met-errors.ts'
 import { Problems, type ProblemKept } from './problems.ts'
+import { Rounds } from './rounds.ts'
 import type { Sql } from './sql.ts'
 import { Tasks, type TaskKept } from './tasks.ts'
 import { Trusts, type Asking } from './trusts.ts'
@@ -31,6 +33,12 @@ export type Happened = {
 
 const DONE: Done = { done: true }
 
+/** What the rounds of a measurement are known by. */
+const COMMIT = /^[\da-f]{7,64}$/
+
+/** History makes no problem of what nobody measures any more. */
+const FRESH = 14 * 86_400_000
+
 const refuse = (refused: string): Refused => ({ refused })
 
 /** From the first error of a problem to the proof of its repair. */
@@ -38,23 +46,24 @@ export const Repairs = {
   in: (sql: Sql, vocabulary: Vocabulary) => {
     const [problems, versions] = [Problems.in(sql, vocabulary), Versions.in(sql)]
     const [tasks, trusts] = [Tasks.in(sql), Trusts.in(sql)]
+    const [rounds, measured] = [Rounds.in(sql), MeasuredProblems.in(sql)]
 
-    const handlingOf = ({ place, onlyCounted }: ProblemKept, kept: TaskKept | null): Handling => {
-      if (onlyCounted) return 'only counted'
+    const standingOf = (
+      { place, step, onlyCounted, versions: counted }: ProblemKept,
+      kept: TaskKept | null,
+    ): Standing => {
+      const handling = (said: Handling): Standing => Problem.standing(said, counted)
+      if (onlyCounted) return handling('only counted')
 
       const task = kept?.task
-      if (task?.state === 'waiting' || task?.state === 'in hand') return task.state
-      if (kept === null || task?.state !== 'repaired') return 'new'
+      if (task?.state === 'waiting' || task?.state === 'in hand') return handling(task.state)
+      if (kept === null || task?.state !== 'repaired') return handling('new')
 
       const { expected } = kept
-      return {
-        repairedIn: versions.find(place, task.version),
-        foundProven: expected === null ? null : { expected },
-      }
+      const foundProven = expected === null ? null : { expected }
+      if (place === MEASURED) return measured.repaired(step, foundProven)
+      return handling({ repairedIn: versions.find(place, task.version), foundProven })
     }
-
-    const standingOf = (problem: ProblemKept, kept: TaskKept | null): Standing =>
-      Problem.standing(handlingOf(problem, kept), problem.versions)
 
     const follow = (sentence: KnownSentence | null, after: (trust: Trust) => Trust): void => {
       const kind = KnownSentence.kindOfRepair(sentence)
@@ -99,6 +108,10 @@ export const Repairs = {
       const [problem, kept] = [problems.find(number), tasks.current(number)]
       if (problem === null) return refuse(`there is no problem ${number}`)
       if (kept === null) return refuse('it is not on the queue')
+      const { place, step } = problem
+      if (place === MEASURED && does.does === 'done' && !COMMIT.test(does.version)) {
+        return refuse('what was measured is repaired in a commit, such as 499aaea1c07d')
+      }
 
       const outcome = Task.after(kept.task, does, now)
       if ('refused' in outcome) return outcome
@@ -106,10 +119,26 @@ export const Repairs = {
       const { task } = outcome
       tasks.done(kept, does, task, now)
       if (does.does === 'done') {
-        versions.name(problem.place, does.version, now)
+        if (place === MEASURED) rounds.judge(step)
+        else versions.name(place, does.version, now)
         weigh({ ...kept, task }, now)
       }
       return { task }
+    }
+
+    /** Puts a new problem on the queue by itself, when its kind of repair earned that, and says so. */
+    const letGo = (
+      { problem, isNew, sentence }: Pick<MetError, 'problem' | 'isNew' | 'sentence'>,
+      now: number,
+    ): boolean => {
+      const kind = KnownSentence.kindOfRepair(sentence)
+      if (!isNew || kind === null || !Problem.isMadeBy(sentence)) return false
+
+      const trust = Trust.letGo(trusts.of(kind), now)
+      if (trust === null) return false
+      trusts.keep(kind, trust)
+      tasks.put(problem, true, now)
+      return true
     }
 
     return {
@@ -145,16 +174,22 @@ export const Repairs = {
         return DONE
       },
 
-      /** Puts a new problem on the queue by itself, when its kind of repair earned that, and says so. */
-      letGo: ({ problem, isNew, sentence }: MetError, now: number): boolean => {
-        const kind = KnownSentence.kindOfRepair(sentence)
-        if (!isNew || kind === null || !Problem.isMadeBy(sentence)) return false
+      letGo,
 
-        const trust = Trust.letGo(trusts.of(kind), now)
-        if (trust === null) return false
-        trusts.keep(kind, trust)
-        tasks.put(problem, true, now)
-        return true
+      /**
+       * Makes a problem of a group that went over its budget, or judges the repair of the one that it
+       * has. It says whether a new one went onto the queue by itself.
+       */
+      noticeMeasured: (group: string, now: number): boolean => {
+        const number = measured.numberOf(group)
+        if (number !== null) {
+          const kept = tasks.current(number)
+          if (kept?.task.state === 'repaired') weigh(kept, now)
+          return false
+        }
+        if (!measured.isOpenSince(group, now - FRESH)) return false
+        const begun = { problem: measured.begin(group), isNew: true }
+        return letGo({ ...begun, sentence: measured.sentence(group) }, now)
       },
 
       /** Sees that a repair does not hold, when an error comes from a version that has it. */

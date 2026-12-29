@@ -97,6 +97,9 @@ export type Counted = {
   readonly unmapped: string | null
 }
 
+/** What became of rounds, and whether a repair went onto the queue by itself. */
+export type RoundsTaken = { readonly taken: readonly Taken[]; readonly toTell: boolean }
+
 /** What is kept of a project with this vocabulary, since the moment at which that began. */
 const keptOf = (
   sql: Sql,
@@ -382,7 +385,7 @@ const keptOf = (
       told: readonly Round[],
       now: number,
       most = Infinity,
-    ): { readonly taken: readonly Taken[] } | Refused | TooMany => {
+    ): RoundsTaken | Refused | TooMany => {
       const full = messages.isFull('with key', most, now)
       if (full !== null) return full
 
@@ -392,7 +395,9 @@ const keptOf = (
 
         const things = told.reduce((sum, { measurements }) => sum + measurements.length, 0)
         messages.add('came', 'with key', now, Math.ceil(things / IN_ONE))
-        return outcome
+        const groups = new Set(outcome.taken.map(({ group }) => group))
+        const wentByThemselves = [...groups].filter((group) => repairs.noticeMeasured(group, now))
+        return { ...outcome, toTell: wentByThemselves.length > 0 }
       })
     },
 

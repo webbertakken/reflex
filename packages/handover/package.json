@@ -15,6 +15,7 @@
     "@reflex/counting": "workspace:*",
     "@reflex/ledger": "workspace:*",
     "@reflex/lines": "workspace:*",
+    "@reflex/measuring": "workspace:*",
     "@reflex/messages": "workspace:*",
     "@reflex/problems": "workspace:*",
     "@reflex/tasks": "workspace:*"

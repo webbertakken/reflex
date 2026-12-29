@@ -71,6 +71,7 @@ describe('what the makers measure', () => {
     const how = 'yarn measure:map'
 
     expect(ledger.takeRounds([round(3, [city(40, { means, how })])], now)).toEqual({
+      toTell: false,
       taken: [
         {
           group: 'Moving a stop',
@@ -158,11 +159,15 @@ describe('what the makers measure', () => {
 
     const [{ standing, number } = { standing: null, number: 0 }] = ledger.rounds.all()
     const [before, first] = ledger.rounds.of(number, 3)
-    expect(standing).toMatchObject({ spellAfter: before?.round, spellFrom: first?.round })
+    expect(standing).toMatchObject({
+      spell: { before: { commit: before?.commit }, began: { round: first?.round }, ended: null },
+    })
 
     const always = open()
     always.takeRounds([round(1, [city(60)]), round(0, [city(60)])], now)
-    expect(always.rounds.all()[0]?.standing).toMatchObject({ spellAfter: null, spellFrom: 1 })
+    expect(always.rounds.all()[0]?.standing).toMatchObject({
+      spell: { before: null, began: { round: 1 } },
+    })
   })
 
   it('knows which way is good without a budget', () => {

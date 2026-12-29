@@ -75,8 +75,8 @@ export const Story = {
       .toReversed(),
 
   /** With what the story of a problem began. */
-  firstError: (at: number, clock: Clock): Done => ({
+  began: (at: number, isMeasured: boolean, clock: Clock): Done => ({
     at: clock.moment(at),
-    says: say`The first error came.`,
+    says: isMeasured ? say`It went over its budget.` : say`The first error came.`,
   }),
 } as const

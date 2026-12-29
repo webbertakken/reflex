@@ -23,9 +23,18 @@ export type Move = {
   readonly isWorse: boolean | null
 }
 
+/** The rounds that have a repair in them. */
+export type SinceRepair = {
+  readonly rounds: number
+  readonly over: number
+  /** Whether it was over its budget again for longer than chance explains. */
+  readonly isBack: boolean
+}
+
 /** All that the rounds of a measurement tell, whenever somebody asks. */
 export type Standing = {
-  readonly hasBudget: boolean
+  /** What it is allowed to be now, or null without that. */
+  readonly budget: Budget | null
   readonly isOverNow: boolean
   /** Every time that it was over its budget, of which the last one may go on. */
   readonly spells: readonly Spell[]
@@ -34,6 +43,10 @@ export type Standing = {
   /** Of the rounds that tell how often chance has it over: how many were, and how many there are. */
   readonly over: number
   readonly of: number
+  /** How many times its budget the middle of its last spell is, or null without one. */
+  readonly timesBudget: number | null
+  /** What the rounds with its repair were, of which there are none without one. */
+  readonly repair: SinceRepair
   /** The budget that would have held nearly all of those, when it is too close to tell. */
   readonly wouldHold: Budget | null
   readonly stretches: readonly Stretch[]
@@ -74,6 +87,27 @@ const roundedTo = (number: number, round: (number: number) => number): number =>
   return Number((round(Number((number / size).toPrecision(12))) * size).toPrecision(2))
 }
 
+const timesBudget = (rounds: readonly InRound[], { from, of, within }: Spell): number | null => {
+  const during = rounds.slice(from, from + of - within)
+  const budgets = during.flatMap(({ budget }) => (budget === null ? [] : [Budget.allowed(budget)]))
+  const allowed = Number(budgets.at(-1))
+  const middle = Measured.bound(Measured.middle(during.map(({ measured }) => measured)))
+  return allowed === 0 ? null : middle / allowed
+}
+
+const sinceRepair = (
+  judged: readonly { readonly isOver: boolean }[],
+  repairedFrom: number,
+  spell: Spell | undefined,
+): SinceRepair => {
+  const having = judged.slice(repairedFrom)
+  return {
+    rounds: having.length,
+    over: having.filter(({ isOver: was }) => was).length,
+    isBack: spell !== undefined && (spell.again !== null || spell.from >= repairedFrom),
+  }
+}
+
 const wouldHold = (rounds: readonly InRound[], budget: Budget): Budget => {
   const sorted = rounds.map(({ measured }) => measured).toSorted(Measured.inOrder)
   const outside = Math.floor(sorted.length / LATELY)
@@ -107,7 +141,8 @@ const isOpen = ({ spells }: Pick<Standing, 'spells'>): boolean => spells.at(-1)?
 export const Standing = {
   /**
    * What the rounds of a measurement tell, the first one first. The makers may have said whether more
-   * of it is good, which a budget says by itself.
+   * of it is good, which a budget says by itself. A repair counts from the round of this number on,
+   * which may be the next one that comes.
    */
   of: (
     rounds: readonly InRound[],
@@ -117,7 +152,8 @@ export const Standing = {
     const isMoreGood = budget === null ? said.isMoreGood : 'atLeast' in budget
 
     const judged = rounds.map((round) => ({ ...round, isOver: isOver(round) }))
-    const spells = OverBudget.spells(judged, said.repairedFrom ?? null)
+    const repairedFrom = said.repairedFrom ?? null
+    const spells = OverBudget.spells(judged, repairedFrom)
     const spell = spells.at(-1)
     const mended = spells.findLast((one) => one.mended !== null)
     const calm = calmOf(judged, mended)
@@ -132,12 +168,14 @@ export const Standing = {
     }))
 
     return {
-      hasBudget: budget !== null,
+      budget,
       isOverNow: judged.at(-1)?.isOver ?? false,
       spells,
       mendedAt: rounds[mended?.mended ?? -1]?.at ?? null,
       over,
       of: calm.length,
+      timesBudget: spell === undefined ? null : timesBudget(rounds, spell),
+      repair: sinceRepair(judged, repairedFrom ?? judged.length, spell),
       wouldHold:
         budget !== null && over >= TOO_OFTEN && !isOpen({ spells })
           ? wouldHold(calm, budget)
@@ -152,7 +190,7 @@ export const Standing = {
   },
 
   state: (standing: Standing, now: number): State => {
-    const { hasBudget, isOverNow, over, moved, mendedAt } = standing
+    const { budget, isOverNow, over, moved, mendedAt } = standing
     if (isOpen(standing)) return 'over'
     if (over >= TOO_OFTEN) return 'too close'
     if (isOverNow) return 'over once'
@@ -163,6 +201,6 @@ export const Standing = {
     const [mended = -Infinity, worse = -Infinity] = lately
     if (worse > mended) return 'worse'
     if (mended > -Infinity) return 'back'
-    return hasBudget ? 'within' : 'kept'
+    return budget === null ? 'kept' : 'within'
   },
 } as const

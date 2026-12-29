@@ -41,6 +41,8 @@ export const Measured = {
 } as const
 
 export const Budget = {
+  allowed: (budget: Budget): number => ('atMost' in budget ? budget.atMost : budget.atLeast),
+
   /** Whether it is over its budget, or null when only a bound is known and that does not tell. */
   isOver: (budget: Budget, measured: Measured): boolean | null => {
     const bound = boundOf(measured)

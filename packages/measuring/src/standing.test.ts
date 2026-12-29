@@ -46,6 +46,34 @@ describe('where a measurement stands', () => {
     expect(of(nights(swinging))).toMatchObject({ over: 3, of: 13, wouldHold: { atMost: 57 } })
   })
 
+  it('says how many times its budget it is, by the middle of the rounds since it began', () => {
+    expect(of(nights([40, 40, 40, 60, 75, 90, 40]))).toMatchObject({ timesBudget: 1.5 })
+    expect(of(nights([40, 35, 30, 70], { budget: { atLeast: 50 } }))).toMatchObject({
+      timesBudget: 0.7,
+    })
+    expect(of(nights([5, 6], { budget: { atMost: 0 } }))).toMatchObject({ timesBudget: null })
+    expect(of(nights([60, 60, 60, 40], { budget: null }))).toMatchObject({ timesBudget: null })
+    const once = nights([60, 60, 60, 60, 60]).map((one, nth) =>
+      nth === 3 ? { ...one, budget: null } : one,
+    )
+    expect(of(once)).toMatchObject({ timesBudget: 1.2 })
+  })
+
+  it('counts the rounds since its repair, and says whether it is back', () => {
+    const rounds = nights([40, 40, 40, 60, 60, 60, 40, 60, 60, 60])
+    const since = (repairedFrom: number) =>
+      Standing.of(rounds, { isMoreGood: null, repairedFrom }).repair
+
+    expect(of(rounds).repair).toEqual({ rounds: 0, over: 0, isBack: false })
+    expect(since(10)).toEqual({ rounds: 0, over: 0, isBack: false })
+    expect(since(9)).toEqual({ rounds: 1, over: 1, isBack: false })
+    expect(since(6)).toEqual({ rounds: 4, over: 3, isBack: true })
+    expect(since(0)).toMatchObject({ isBack: true })
+    expect(Standing.of([], { isMoreGood: null, repairedFrom: 0 }).repair).toMatchObject({
+      isBack: false,
+    })
+  })
+
   it('is back for two weeks after the proof', () => {
     const mended = nights([...many(10, 40), ...many(6, 60), 40, 40])
 
@@ -152,7 +180,7 @@ describe('no round at all', () => {
   it('tells nothing', () => {
     const none = of([])
 
-    expect(none).toMatchObject({ hasBudget: false, isOverNow: false, swing: null, of: 0 })
+    expect(none).toMatchObject({ budget: null, isOverNow: false, swing: null, of: 0 })
     expect(Standing.state(none, 0)).toBe('kept')
   })
 })

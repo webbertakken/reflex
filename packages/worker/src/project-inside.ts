@@ -20,7 +20,7 @@ import type {
   News,
   ProblemWhole,
   ProjectWhole,
-  MeasurementTaken,
+  RoundsTaken,
   Named,
   Queue,
   Refused,
@@ -49,7 +49,7 @@ export type ProjectInside = {
   readonly takeRounds: (
     rounds: readonly Round[],
     most: number,
-  ) => Promise<{ readonly taken: readonly MeasurementTaken[] } | Refused | TooMany | null>
+  ) => Promise<RoundsTaken | Refused | TooMany | null>
   readonly uses: () => Promise<Uses | null>
   /** All that is kept of it but the source maps, as JSON. */
   readonly asJson: () => Promise<ReadableStream<Uint8Array<ArrayBuffer>> | null>
