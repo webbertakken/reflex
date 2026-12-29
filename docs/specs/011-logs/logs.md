@@ -45,12 +45,13 @@ Warnings and errors that say the same are one [fault](faults.md).
 
 ## Counts
 
-- Each line is counted by its minute and its hour, its source, its level and its fault, kept or not.
+- Each line is counted by its minute, its quarter and its hour, its source, its level and its fault, kept or not.
 - So how many there were in any time is known without reading a line.
 
 ## How long
 
 - A line goes before it is 30 days old, or after as many days as `REFLEX_LINES_DAYS` says, 365 at most.
+  A shorter time than before counts within a day.
 - A day of lines goes whole, with everything that was written down to find them, so that no word of it is left.
 - Its counts go with it, and so does a source of which nothing is left.
 

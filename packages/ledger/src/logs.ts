@@ -283,9 +283,13 @@ export const Logs = {
       const bySource = counts.bySource({ ...asked, sources: [], notSources: [] })
       const all = sources.all()
       const names = new Map(all.map(({ number, name }) => [number, name]))
+      const strip = counts.strip(asked, time.stretch, time.many)
       return {
-        strip: counts.strip(asked, time.stretch, time.many),
-        levels: counts.byLevel({ ...asked, levels: [] }),
+        strip,
+        levels:
+          asked.levels.length === 0
+            ? LineCounts.sum(strip)
+            : counts.byLevel({ ...asked, levels: [] }),
         sources: all
           .flatMap(({ number, name, isLasting }) => {
             const came = bySource.get(number) ?? 0

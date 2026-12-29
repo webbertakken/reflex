@@ -407,6 +407,7 @@ describe('lines', () => {
     expect(found('part', 'berths')).toEqual(['[berths'])
     expect(found('part', 'berths', true)).toEqual(['[tides]', 'low'])
     expect(found('sh"ip', 'Ada')).toEqual(['[berths'])
+    expect(found('berth', '9')).toEqual([])
     const chosen = { from: ['api', 'jobs'], notFrom: ['jobs'] }
     expect(ledger.logs.find({ ...everyLine, ...chosen }).lines).toHaveLength(2)
     expect(ledger.logs.find({ ...everyLine, levels: ['debug', 'info'] }).lines).toHaveLength(3)

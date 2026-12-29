@@ -53,3 +53,23 @@ A Reflex at Cloudflare on 27 December 2026, asked 200 times over one connection 
   The object writes to several places before it answers, and that is most of it: worked out from what it does at home.
 - 5 ms there would take an answer before anything is kept, and then a message could be lost without a word.
   Nobody waits for that answer: a tool, a page and a site go on without it. So it stays as it is.
+
+## Log lines at full size
+
+A Reflex at home with 60 million invented lines of 40 days, on 29 December 2026, on a machine with twice as much to do
+as it could.
+One project had 500,000 lines a day, and thirty others 33,000 each, all of them from 40 sources.
+It took 25 GB: 340 bytes a line in the large one and 505 in the small ones, and 280 MB of memory.
+
+| Asked, as a browser does, half of the time   | 24 hours | 7 days | 30 days |
+| -------------------------------------------- | -------- | ------ | ------- |
+| the lines of the large project               | 11 ms    | 12 ms  | 30 ms   |
+| its errors                                   | 8 ms     | 10 ms  | 21 ms   |
+| a word in its lines, common, rare or nowhere | 14 ms    | 14 ms  | 53 ms   |
+| a field or a part of them                    | 36 ms    | 16 ms  | 53 ms   |
+| the lines of all 31 projects                 | 103 ms   | 197 ms | 822 ms  |
+| the errors of all of them                    | 67 ms    | 136 ms | 515 ms  |
+
+- A thousand lines in one message took 26 ms, and one line 5 ms.
+- A day of 500,000 lines took a second to forget. Nothing else is answered in that project meanwhile.
+- The page of all projects asks each in turn, so it takes as long as they all do together.

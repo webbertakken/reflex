@@ -155,11 +155,11 @@ describe('the page of errors', () => {
       error: 2,
       warn: 1,
       rest: 3,
-      says: '10:01: 2 errors, 1 warning, 3 others',
-      to: '?from=api&since=2026-12-25T10%3A01%3A00.000Z&until=2026-12-25T10%3A16%3A00.000Z',
+      says: '10:15: 2 errors, 1 warning, 3 others',
+      to: '?from=api&since=2026-12-25T10%3A15%3A00.000Z&until=2026-12-25T10%3A30%3A00.000Z',
     })
-    expect(second?.says).toBe('10:16: 0 errors, 0 warnings, 0 others')
-    expect(pageOf().edges).toEqual(['10:01', '16:01', '22:01', '04:01'])
+    expect(second?.says).toBe('10:30: 0 errors, 0 warnings, 0 others')
+    expect(pageOf().edges).toEqual(['10:15', '16:15', '22:15', '04:15'])
   })
 
   it('has errors and warnings ticked at first, and each tick turns one round', () => {

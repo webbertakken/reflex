@@ -186,7 +186,7 @@ describe('log lines', () => {
 
   // An agent asks for a rare word or a quiet source, and a day can have a million lines.
   it.each([
-    ['words', { words: 'refused' }, /^SCAN w VIRTUAL TABLE INDEX \d+:.*L/],
+    ['words', { words: 'refused' }, /^SCAN w VIRTUAL TABLE INDEX \d+:M/],
     [
       'being of the least',
       { levels: ['debug'] },
@@ -198,7 +198,17 @@ describe('log lines', () => {
     [
       'a field',
       { fields: [{ name: 'ship', value: 'Ada', isLeftOut: false }] },
-      /^SCAN w VIRTUAL TABLE INDEX \d+:.*L/,
+      /^SCAN w VIRTUAL TABLE INDEX \d+:M/,
+    ],
+    [
+      'a short value of a field',
+      { fields: [{ name: 'quay', value: '7', isLeftOut: false }] },
+      /^SCAN w VIRTUAL TABLE INDEX \d+:M/,
+    ],
+    [
+      'a part',
+      { fields: [{ name: 'part', value: 'berths', isLeftOut: false }] },
+      /^SCAN w VIRTUAL TABLE INDEX \d+:M/,
     ],
     ['when', { since: now - 1 }, /^SEARCH l USING INTEGER PRIMARY KEY \(rowid>\? AND rowid<\?\)/],
   ] satisfies [string, Partial<LogQuestion>, RegExp][])(
