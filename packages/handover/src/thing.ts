@@ -6,6 +6,7 @@ import type { Clock } from './clock.ts'
 import { Handover, type RepairStanding } from './handover.ts'
 import { InHand, type Said } from './in-hand.ts'
 import { MeasuredWords } from './measured-words.ts'
+import { RoundsLine } from './rounds-line.ts'
 import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -42,6 +43,8 @@ export type Thing = {
   readonly said?: Said
   /** Its errors by the hour. */
   readonly chart?: Chart
+  /** The last rounds of the measurement that is furthest over its budget, where rounds told it. */
+  readonly line?: RoundsLine
   /** How many repairs of its kind held. */
   readonly held?: number
   readonly withoutYou?: Wording
@@ -68,6 +71,7 @@ const markOf = (standing: Standing): Mark => {
 
 const problemIn = ({ project, problem }: Found, clock: Clock) => {
   const { number, sentence } = problem
+  const furthest = problem.measured?.furthest
   const chart = Chart.of(problem, clock)
   return {
     project,
@@ -75,6 +79,7 @@ const problemIn = ({ project, problem }: Found, clock: Clock) => {
     says: Handover.heading(problem),
     ...(sentence?.means === undefined || problem.measured ? {} : { words: sentence.words }),
     ...(chart === null ? {} : { chart }),
+    ...(furthest ? { line: RoundsLine.of(furthest, furthest.lately, clock) } : {}),
   }
 }
 
@@ -233,6 +238,9 @@ export const Thing = {
       }
     }
     if (standing.state === 'back') return { ...thing, ...Thing.toCheck(found, clock) }
+    if (MeasuredWords.endedByItself(found.problem)) {
+      return { ...thing, mark: 'proven', stands: say`Nobody has to repair it any more.` }
+    }
     if (standing.state === 'new') {
       return { ...thing, stands: Handover.needsYou, ...Thing.toDecide(found, clock) }
     }

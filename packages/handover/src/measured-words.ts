@@ -1,9 +1,17 @@
-import type { MeasuredProblem, MeasurementKept, OverKept, ProblemInNews } from '@reflex/ledger'
+import type {
+  MeasuredProblem,
+  MeasuredWhole,
+  MeasurementKept,
+  OverKept,
+  ProblemInNews,
+} from '@reflex/ledger'
 import { Budget } from '@reflex/measuring'
 import { Amount } from './amount.ts'
 import type { Clock } from './clock.ts'
 import { Commits } from './commits.ts'
 import { Count } from './count.ts'
+import { MeasuredKnown } from './measured-known.ts'
+import { RoundTold } from './round-told.ts'
 import { say, type Wording } from './wording.ts'
 
 /** A measurement of a problem, as a row. */
@@ -15,6 +23,8 @@ export type MeasuredTold = {
   readonly over: string
   /** The command that takes it again, or null. */
   readonly how: string | null
+  /** Its address behind that of the page of all of them. */
+  readonly path: string
 }
 
 /** What was measured of a problem that no error told. */
@@ -22,7 +32,13 @@ export type MeasuredThere = {
   readonly rows: readonly MeasuredTold[]
   /** Between which commits it began, as git writes it, or null when nobody knows. */
   readonly range: string | null
+  readonly known: readonly Wording[]
+  /** The last rounds of the one that is furthest over, the newest first. */
+  readonly of: { readonly name: string; readonly rounds: readonly RoundTold[] } | null
 }
+
+/** So many of its last rounds stand there. */
+const ROUNDS = 8
 
 /** The one that was over its budget first. */
 const firstOf = ({ over }: MeasuredProblem): OverKept | undefined =>
@@ -42,12 +58,27 @@ const rowOf = (one: OverKept): MeasuredTold => {
     was: middle === null ? 'over its budget' : Amount.beside(middle, one.standing.budget, one.unit),
     over: `${Count.inDigits(over)} of ${Count.inDigits(of)}`,
     how: one.how,
+    path: one.path,
   }
+}
+
+/** What its rounds tell besides: how many prove its end, whether the machine explains it, and its swing. */
+const knownOf = ({ over, furthest }: MeasuredWhole): readonly Wording[] => {
+  const open = over.map(({ standing }) => standing.spell).filter(({ ended }) => ended === null)
+  return [
+    open.length === 0 ? null : MeasuredKnown.proof(open),
+    furthest && MeasuredKnown.machine(furthest.standing, furthest.lately),
+    furthest && MeasuredKnown.swing(furthest.standing),
+  ].filter((one) => one !== null)
 }
 
 /** The words of a problem that rounds tell: docs/specs/015-measurements/measurements.md, "One problem". */
 export const MeasuredWords = {
   during,
+
+  /** Whether enough rounds were within the budget before anybody said that it is repaired. */
+  endedByItself: ({ standing, measured }: Pick<ProblemInNews, 'standing' | 'measured'>): boolean =>
+    standing.state === 'new' && measured?.isOpen === false,
 
   /** In how many rounds it was over, since when, and between which commits that began. */
   counted: (measured: MeasuredProblem, clock: Clock): Wording => {
@@ -81,11 +112,20 @@ export const MeasuredWords = {
       : say`The repair is in ${its}, and no round has it yet.`
   },
 
-  there: (measured: MeasuredProblem): MeasuredThere => {
+  there: (measured: MeasuredWhole, clock: Clock): MeasuredThere => {
+    const { furthest } = measured
     const spell = firstOf(measured)?.standing.spell
     return {
       rows: measured.over.map(rowOf),
       range: spell === undefined ? null : Commits.range(spell),
+      known: knownOf(measured),
+      of: furthest && {
+        name: furthest.name,
+        rounds: furthest.lately
+          .slice(-ROUNDS)
+          .map((round) => RoundTold.of(round, furthest.unit, clock))
+          .toReversed(),
+      },
     }
   },
 } as const

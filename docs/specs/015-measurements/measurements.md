@@ -191,7 +191,8 @@ One value over the budget says little.
 
 - A problem of several measurements is proven once each of them is.
 - Nobody has to say that it is repaired: the same rounds without a named commit prove that it is mended.
-  Then its page says "back within its budget", and names the range of commits in which that began.
+  Then its page says "Solved" and "It is back within its budget", asks for nothing any more,
+  and names the range of commits in which that began.
 - After a proof, being over again by the rule above brings the problem back, with its number and its history.
 
 ## When it moved
@@ -264,7 +265,10 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 - It stands after every problem whose errors came more than once in the last 30 days (default).
   Those cost somebody a visit that fails, and a budget costs nobody one.
 - A budget that is too close to tell stands last, and has no number.
+- That is the line of the one that is furthest over its budget.
 - On the page of its problem, its line stands where the errors do, and its rounds where the versions do.
+  The last eight have their machines and links, and how many prove a repair, whether the machine explains it
+  and its swing stand above them.
 - Proving counts rounds: "Proving, 2 of 5 rounds".
 - Its kind of repair is "over its budget" (default).
   So five that held can earn [trust](../008-tasks/tasks.md#trust).

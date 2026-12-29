@@ -39,6 +39,7 @@ import { markOf } from './mark.ts'
 import { MeasuredHtml } from './measured-html.ts'
 import { problemOf } from './problem.ts'
 import { projectOf } from './project.ts'
+import { largeRoundsOf, roundsOf } from './rounds-line.ts'
 import { idOf, Sentence, withBlanks } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
 import { section, table } from './table.ts'
@@ -103,8 +104,9 @@ const choicesOf = (
   thing.choices &&
   formsOf(thing.choices, { to: `/${thing.project}/${withinOf(thing)}`, first, next, more })
 
-/** What a thing shows for it: its errors, or the repairs that held. */
-const evidenceOf = ({ chart, held }: Thing, away: number): Html | null => {
+/** What a thing shows for it: its errors, its rounds, or the repairs that held. */
+const evidenceOf = ({ chart, line, held }: Thing, away: number): Html | null => {
+  if (line !== undefined) return roundsOf(line)
   if (held !== undefined) {
     const marks = Array.from({ length: Math.min(held, 9) }, () => markOf('proven'))
     return html`<span class="held">${marks}${markOf('needs a person')}</span>`
@@ -116,7 +118,7 @@ type Place = { readonly away: number; readonly isOpen: boolean; readonly next: s
 
 /** What needs a person: one sentence with its evidence, which opens. */
 const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
-  const { number, mark, says, about, stands, words, counted, chart, said, withoutYou } = thing
+  const { number, mark, says, about, stands, words, counted, chart, line, said, withoutYou } = thing
   const whose = factsOf(thing)
   const at = number === undefined ? thing.fact && `/${thing.project}/${thing.fact}` : whose
   const more = at !== undefined && html`<a class="more-of" href="${at}">More about it</a>`
@@ -136,6 +138,7 @@ const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
         ${words !== undefined && wordsOf(words)}
         ${counted && html`<p class="quiet">${Sentence.of(counted, whose)}</p>`}
         ${chart && html`<div class="chart">${dots(chart, 'large', away)}</div>`}
+        ${line && html`<div class="chart">${largeRoundsOf(line)}</div>`}
         ${withoutYou && html`<p class="quiet"><b>Without you:</b> ${Sentence.of(withoutYou, whose)}</p>`}
         ${choicesOf(thing, 'first', next, more)}
       </div>
@@ -145,7 +148,7 @@ const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
 
 /** What goes on without anybody. */
 const rowOf = (thing: Thing, away: number): Html => {
-  const { project, number, mark, says, stands, said, chart } = thing
+  const { project, number, mark, says, stands, said, chart, line } = thing
   const whose = factsOf(thing)
   return html`<li class="row" id="${nameOf(thing)}">
     ${markOf(mark)}
@@ -156,7 +159,7 @@ const rowOf = (thing: Thing, away: number): Html => {
       </p>
       ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
     </div>
-    ${chart && dots(chart, 'tiny', away)}
+    ${chart && dots(chart, 'tiny', away)}${line && roundsOf(line)}
   </li>`
 }
 

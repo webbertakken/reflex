@@ -80,7 +80,7 @@ const pageOf = (its: MeasuredProblem, more: Partial<ProblemInNews> = {}) =>
       problem: problem(14, {
         place: 'measured',
         step: 'Moving a stop',
-        measured: its,
+        measured: { ...its, furthest: null },
         versions: [],
         ranOn: [],
         spots: [],
@@ -192,7 +192,7 @@ describe('the page of a problem that was measured', () => {
 
   it('names no commits where nobody knows them', () => {
     expect(pageOf(measured(over({ before: null }))).measured?.range).toBeNull()
-    expect(pageOf(measured()).measured).toEqual({ range: null, rows: [] })
+    expect(pageOf(measured()).measured).toEqual({ range: null, rows: [], known: [], of: null })
     expect(PageText.ofProblem(pageOf(measured()))).not.toContain('git log')
   })
 

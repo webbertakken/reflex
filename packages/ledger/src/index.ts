@@ -16,7 +16,7 @@ export type {
   MeasurementNow,
   OneMeasured,
 } from './measured-now.ts'
-export type { MeasuredProblem } from './measured-problems.ts'
+export type { MeasuredProblem, MeasuredWhole } from './measured-problems.ts'
 export type { Named } from './names-of-events.ts'
 export {
   Ledger,

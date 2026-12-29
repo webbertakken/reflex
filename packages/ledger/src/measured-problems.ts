@@ -1,6 +1,11 @@
 import { GroupOver, OverBudget } from '@reflex/measuring'
 import type { KnownSentence, Standing } from '@reflex/problems'
-import { Measurements, type MeasurementKept, type OverKept } from './measurements.ts'
+import {
+  Measurements,
+  type InRoundKept,
+  type MeasurementKept,
+  type OverKept,
+} from './measurements.ts'
 import { NOTHING } from './met-errors.ts'
 import { Column, onlyRow, type Sql } from './sql.ts'
 
@@ -14,6 +19,14 @@ export type MeasuredProblem = {
   /** Whether one of them still is, as far as its rounds tell. */
   readonly isOpen: boolean
 }
+
+/** The same with the one that is furthest over its budget, or was, and its last rounds. */
+export type MeasuredWhole = MeasuredProblem & {
+  readonly furthest: (OverKept & { readonly lately: readonly InRoundKept[] }) | null
+}
+
+/** So many of its rounds are drawn. */
+const DRAWN = 32
 
 /** The repair of any of them asks for the same. */
 const KIND = 'over its budget'
@@ -45,6 +58,20 @@ export const MeasuredProblems = {
 
     return {
       of,
+
+      whole: (group: string): MeasuredWhole => {
+        const its = of(group)
+        const [furthest] = GroupOver.inOrder(its.over, ({ standing }) => ({
+          times: standing.timesBudget,
+          budget: standing.budget,
+        }))
+        return {
+          ...its,
+          furthest: furthest
+            ? { ...furthest, lately: measurements.rounds(furthest.number, DRAWN) }
+            : null,
+        }
+      },
 
       /** Whether it is over its budget, by rounds that are not older than so. */
       isOpenSince: (group: string, since: number): boolean =>

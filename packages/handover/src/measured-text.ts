@@ -1,8 +1,9 @@
 import { capital } from './handover.ts'
 import type { MeasuredLead } from './measured-lead.ts'
 import type { MeasuredPage } from './measured-page.ts'
-import type { MeasurementPage, RoundTold } from './measurement-page.ts'
+import type { MeasurementPage } from './measurement-page.ts'
 import type { MeasurementRow } from './measurement-told.ts'
+import type { RoundTold } from './round-told.ts'
 import { line, section } from './text-parts.ts'
 import type { Thing } from './thing.ts'
 import { Wording } from './wording.ts'
@@ -29,18 +30,19 @@ const roundOf = (
 ]
 
 const worstOf = ({ worst, known }: MeasuredLead): readonly string[] => {
-  const { name, is, budget, was, line: its } = worst
+  const { name, is, budget, was } = worst
   const allowed = budget === null ? '' : `, of ${budget}`
   const before = was === null ? '' : ` It was ${was}.`
   return [
     ...line('furthest over', `${name}: ${is}${allowed}.${before}`),
-    ...line('its last rounds', its.says),
     ...known.flatMap((one) => line('known', text(one))),
   ]
 }
 
 /** What is measured as an agent reads it: docs/specs/015-measurements/measurements.md, "For an agent". */
 export const MeasuredText = {
+  round: roundOf,
+
   of: (
     { project, says, below, problems, news, groups }: MeasuredPage,
     thingIn: (thing: Thing) => readonly string[],

@@ -390,10 +390,11 @@ describe('the page of a problem', () => {
   )
 
   it('has the rounds of what was measured in the place of errors, versions and platforms', () => {
-    const measured = { over: [], isOpen: true }
+    const measured = { over: [], isOpen: true, furthest: null }
     const page = whole({ place: 'measured', measured, spots: [], pages: [] })
-    const rows = [{ name: 'City map', was: '73 of 50 ms', over: '20 of 22', how: null }]
-    const html = problemIn({ ...page, measured: { rows, range: '7802615..499aaea' } })
+    const rows = [{ name: 'City map', was: '73 of 50 ms', over: '20 of 22', how: null, path: 'a' }]
+    const rounds = { rows, range: '7802615..499aaea', known: [], of: null }
+    const html = problemIn({ ...page, measured: rounds })
     const read = readOf(html)
 
     for (const said of ['What was measured', 'City map', '73 of 50 ms', '20 of 22']) {
@@ -401,7 +402,7 @@ describe('the page of a problem', () => {
     }
     expect(html).toContain('7802615..499aaea')
     expect(html).not.toMatch(/id="(?:ran|versions)"|class="many/)
-    expect(problemIn({ ...page, measured: { rows, range: null } })).not.toContain('git log')
+    expect(problemIn({ ...page, measured: { ...rounds, range: null } })).not.toContain('git log')
   })
 
   it('has every number and every sentence of its text, but for the hours, which are dots', () => {
