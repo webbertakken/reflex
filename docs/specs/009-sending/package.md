@@ -3,7 +3,7 @@
 What the makers of a project install, whatever that project is: `@webbertakken/reflex`.
 
 - There is one package, for [a site](site.md), [a tool](tool.md) and [a server](server.md) alike.
-  It brings [the command `reflex`](../012-command-line/commands.md) as well.
+  It brings [the command `reflex`](../012-command-line/commands.md) as well, with the steps that this hands to an agent.
 - `packages/reflex` holds it, and `yarn workspace @webbertakken/reflex build` makes it as one folder.
 - A version comes to npm by [a tag](../../instructions/release-the-package.md), and no token of npm is kept for it.
 - It needs Node 22.1 or later.

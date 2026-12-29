@@ -37,6 +37,8 @@ const installed = {
 /** Where each file that is no code comes from. */
 const BESIDE = {
   'README.md': 'README.md',
+  // What `reflex work` hands to an agent.
+  'do-a-task.md': '../../docs/instructions/do-a-task.md',
   LICENSE: '../../LICENSE',
   'LICENSE-valibot.md': '../../node_modules/valibot/LICENSE.md',
 }

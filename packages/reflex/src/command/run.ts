@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Command, HELP, type Written } from './command.ts'
 import { withoutCode } from './source-map.ts'
+import { work, type AroundWork } from './work.ts'
 
 /** All that the tool has to do with the world. */
 export type Around = {
@@ -18,9 +19,8 @@ export type Around = {
   readonly writtenIn: (file: string, what: Written) => Promise<unknown>
   readonly say: (words: string) => void
   readonly complain: (words: string) => void
-  readonly wait: (time: number) => Promise<unknown>
   readonly nameOfItsOwn: () => string
-}
+} & Pick<AroundWork, 'has' | 'start' | 'steps' | 'wait' | 'now'>
 
 /** How it ends: it was done, it was not, or the command is wrong. */
 type End = 0 | 1 | 2
@@ -81,10 +81,14 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
   }
 
   /** Null when nobody answers there. */
-  const ask = async (path: string, init: RequestInit = {}): Promise<Answer | null> => {
+  const ask = async (
+    path: string,
+    init: RequestInit = {},
+    accept = 'text/markdown',
+  ): Promise<Answer | null> => {
     const key = env['REFLEX_KEY']
     const headers = {
-      accept: 'text/markdown',
+      accept,
       cookie: `reflex-zone=${around.zone}`,
       ...(key && { authorization: `Bearer ${key}` }),
     }
@@ -195,6 +199,7 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     return 0
   }
 
+  if ('works' in command) return work(command.works, { ...around, ask })
   if ('below' in command) return handOver(command)
   if ('to' in command) return teach(command)
   if ('reads' in command) {

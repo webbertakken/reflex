@@ -60,6 +60,25 @@ Take one with: reflex take <its address> --as <a name of your own>
 `)
   })
 
+  it('tells a program of all that can be taken, and what an agent gave back', () => {
+    const back: Task = {
+      ...waiting,
+      state: 'waiting',
+      since: now,
+      givenBack: { agent: 'a', why: 'No.' },
+    }
+    const queue = {
+      repairs: [repair(51, 3), repair(52, 2, HOUR, back), repair(53, 9, HOUR, inHand())],
+      whys: [whys.waiting],
+    }
+
+    expect(QueuePage.of([queueOf('mona/harbour', queue)], clock).toTake).toEqual([
+      { task: 'mona/harbour/51', asks: 'repair', isGivenBack: false },
+      { task: 'mona/harbour/52', asks: 'repair', isGivenBack: true },
+      { task: 'mona/harbour/51/errors', asks: 'why', isGivenBack: false },
+    ])
+  })
+
   it('says so when nothing waits, and names who did not answer', () => {
     expect(textOf(queueOf('harbour'), { project: 'tram', queue: null }))
       .toBe(`# No tasks can be taken.

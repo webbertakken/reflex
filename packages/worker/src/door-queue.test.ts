@@ -41,6 +41,28 @@ describe('the queue', () => {
     expect((await read('/mona/harbour/queue'))[1]).not.toContain('tram')
   })
 
+  it('is a list for a program that asks for JSON', async () => {
+    const { ask, act } = await withQueue()
+    const headers = { ...key, accept: 'application/json' }
+    const listed = async () => {
+      const [status, text] = await ask('/mona/harbour/queue', { headers })
+      return [status, JSON.parse(text)]
+    }
+    await act('1', { does: 'take' })
+    await act('1', { does: 'give back', why: 'I may not.' })
+
+    expect(await listed()).toEqual([
+      200,
+      [
+        { task: 'mona/harbour/1', asks: 'repair', isGivenBack: true },
+        { task: 'mona/harbour/1/errors', asks: 'why', isGivenBack: false },
+      ],
+    ])
+    await act('1', { does: 'take' })
+    await act('1/errors', { does: 'take' })
+    expect(await listed()).toEqual([202, []])
+  })
+
   it('is at its own address alone', async () => {
     const { read } = await withQueue()
 

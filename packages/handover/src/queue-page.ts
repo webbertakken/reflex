@@ -10,12 +10,21 @@ import { say, type Wording } from './wording.ts'
 /** What a project has on its queue, or null when it does not answer. */
 export type QueueOf = { readonly project: string; readonly queue: Queue | null }
 
+/** A task by its address, and whether the last agent that had it could not go on. */
+type ToTake = {
+  readonly task: string
+  readonly asks: Task['asks']
+  readonly isGivenBack: boolean
+}
+
 type PartOfQueue = { readonly tasks: readonly Thing[]; readonly more: Wording | null }
 
 /** What is open on the queue, for an agent: docs/specs/008-tasks/tasks.md, "The way in for agents". */
 export type QueuePage = {
   readonly says: Wording
   readonly free: PartOfQueue
+  /** All that can be taken, for a program. */
+  readonly toTake: readonly ToTake[]
   readonly inHand: PartOfQueue
   readonly silent: readonly Wording[]
 }
@@ -69,6 +78,12 @@ const whysIn = (told: readonly QueueOf[], clock: Clock): readonly OnQueue[] =>
     queue === null ? [] : queue.whys.map((why) => whyOnQueue(project, queue.users, why, clock)),
   )
 
+const toTake = ({ task, thing }: OnQueue): ToTake => ({
+  task: `${thing.project}/${thing.fact ?? thing.number}`,
+  asks: task.asks,
+  isGivenBack: task.state === 'waiting' && task.givenBack !== undefined,
+})
+
 const partOf = (tasks: readonly OnQueue[]): PartOfQueue => {
   const left = tasks.length - MOST
   return {
@@ -87,6 +102,7 @@ export const QueuePage = {
     return {
       says: say`${capital(Count.ofInWords(free.length, 'task'))} can be taken.`,
       free: partOf(free),
+      toTake: free.map(toTake),
       inHand: partOf(tasks.filter((one) => !isFree(one))),
       silent: told
         .filter(({ queue }) => queue === null)

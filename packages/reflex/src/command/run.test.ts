@@ -58,6 +58,10 @@ const using = (answers: readonly Answered[] = [[200, 'It is so.\n']], env: Aroun
     complain: (words) => complained.push(words),
     wait: async (time) => waited.push(time),
     nameOfItsOwn: () => 'agent-7f3a',
+    now: () => 0,
+    has: async () => false,
+    start: async () => '0',
+    steps: async () => '',
   }
   return {
     asked,
@@ -304,6 +308,37 @@ describe('what an agent does', () => {
 
     expect(await tool.reflex('why', 'harbour/51/errors')).toBe(0)
     expect(await tool.last()).toBe(`POST ${at}/harbour/51/errors does=why`)
+  })
+})
+
+describe('work that starts by itself', () => {
+  it('is of one project, by the agent that stands after two dashes', async () => {
+    const tool = using()
+
+    expect(await tool.reflex('work', 'harbour', '--', 'claude', '-p')).toBe(2)
+    expect(tool.complained).toEqual(['There is no program claude here.'])
+  })
+
+  it.each([
+    [['harbour'], 'Say for what, and who does it: reflex work harbour -- claude -p.'],
+    [['--', 'claude'], 'Say for what, and who does it: reflex work harbour -- claude -p.'],
+    [['a', 'b', '--', 'c'], 'Say for what, and who does it: reflex work harbour -- claude -p.'],
+    [['a', '--a-day', '0', '--', 'c'], '--a-day and --hours are whole numbers from 1.'],
+    [['a', '--hours', 'two', '--', 'c'], '--a-day and --hours are whole numbers from 1.'],
+    [['a', '--often', '--', 'c'], expect.stringContaining("Unknown option '--often'")],
+    [['https://reflex.example/a', '--', 'c'], expect.stringContaining('another Reflex')],
+  ])('is not begun by %j', async (args, why) => {
+    const tool = using()
+
+    expect(await tool.reflex('work', ...args)).toBe(2)
+    expect([tool.asked, tool.complained]).toEqual([[], [why]])
+  })
+
+  it('is explained as any other command', async () => {
+    const tool = using()
+
+    expect(await tool.reflex('work', '--help')).toBe(0)
+    expect(tool.said).toEqual([HELP])
   })
 })
 

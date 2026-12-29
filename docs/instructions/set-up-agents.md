@@ -49,11 +49,11 @@ Put this in the agent file of each repository, with one of the three:
 
 ## What starts it
 
-| What                                        | Goes with       | Needs                                  | How soon      |
-| ------------------------------------------- | --------------- | -------------------------------------- | ------------- |
-| [a person](#a-person)                       | every Reflex    | nothing                                | when they ask |
-| [a script that waits](#a-script-that-waits) | every Reflex    | a machine that stays on                | in 15 seconds |
-| [a webhook](#a-webhook)                     | a hosted Reflex | an address with HTTPS and its own code | at once       |
+| What                                          | Goes with       | Needs                                  | How soon      |
+| --------------------------------------------- | --------------- | -------------------------------------- | ------------- |
+| [a person](#a-person)                         | every Reflex    | nothing                                | when they ask |
+| [a command that waits](#a-command-that-waits) | every Reflex    | a machine that stays on                | in 15 seconds |
+| [a webhook](#a-webhook)                       | a hosted Reflex | an address with HTTPS and its own code | at once       |
 
 Begin with a person: it is the same work, and shows what is missing before anything runs by itself.
 
@@ -65,60 +65,26 @@ Say this to an agent in the repository:
 Do the next task from Reflex for this project, by the steps in our agent file.
 ```
 
-### A script that waits
+### A command that waits
 
-- Put the command of the agent in the place of `claude -p`; it has to end by itself and ask nothing at the terminal.
-- What it may do without asking is set in the agent itself: the repository, its tests, `git`, `gh` and `reflex`.
+Run this in the clone of the repository, with your own agent after the two dashes:
 
-```bash
-#!/usr/bin/env bash
-# Starts one agent for each task of a project, one after the other.
-set -euo pipefail
-
-project=mona/harbour
-steps=https://github.com/webbertakken/reflex/blob/main/docs/instructions/do-a-task.md
-reflex() { npx --yes @webbertakken/reflex "$@"; }
-
-# The first task that no agent gave back, and that was started less than three times.
-next_task() {
-  awk '/^## In hand/ { exit }
-    /^- / { task = $2; sub(/,$/, "", task) }
-    /^  - stands: / && !/gave it back/ { print task }' queue.txt |
-    while read -r task; do
-      times=$(grep -cxF -- "$task" started.txt || true)
-      if [ "$times" -lt 3 ]; then
-        echo "$task"
-        break
-      fi
-    done
-}
-
-touch started.txt
-while true; do
-  task=
-  if reflex list "$project" --wait > queue.txt; then task=$(next_task); fi
-  if [ -z "$task" ]; then
-    sleep 60
-    continue
-  fi
-
-  echo "$task" >> started.txt
-  echo "$(date) starts $task"
-  export REFLEX_AGENT="mender-$(date +%s)"
-  timeout 2h claude -p "Do the task $task from Reflex, by these steps: $steps" < /dev/null ||
-    echo "$(date) $task: the agent ended with $?"
-done
+```sh
+npx --yes @webbertakken/reflex work mona/harbour -- claude -p
 ```
 
-- It leaves a task that an agent gave back, and starts no task more than three times.
-  Without those two it would start agents for ever, for such a task can be taken again at once.
-- To have one tried again, take it back on its page and press the button once more.
-  After three times, take its lines out of `started.txt` as well.
-- An agent that asked a person something may end there.
-  An hour after they chose the script starts another one, which reads what was asked and chosen.
-- Run it in the clone of the repository, under whatever starts it again after a restart, such as systemd or PM2.
-- Keep `queue.txt` and `started.txt` out of git.
-- On a Mac, `timeout` comes with `brew install coreutils`.
+- The agent is any program that does what its last word says, ends by itself and asks nothing at the terminal.
+  With `codex` that is `-- codex exec`, and with `pi` it is `-- pi -p`.
+- What it may do without asking is set in the agent itself: the repository, its tests, `git`, `gh` and `reflex`.
+  An agent that may do nothing by itself ends without a word, and the command says so after three times.
+- Before its first task it asks the agent for one word, so one that is not signed in is found out before it takes any.
+- It takes each task before it starts an agent, one after the other, and gives the signs of life.
+  When an agent asks something it goes on with other tasks, and starts the agent again once somebody chose.
+- It starts at most ten agents in 24 hours, and stops one after two hours: `--a-day 3 --hours 1` makes that less.
+- It starts nothing for a task that an agent gave back.
+  To have it tried again, take it back on its page and press the button once more.
+- Run it under whatever starts it again after a restart, such as systemd or PM2, and one for each project.
+- On Windows it runs in WSL.
 
 ### A webhook
 
@@ -157,10 +123,12 @@ A why is the safest first one: it goes the whole way round and changes nothing.
 
 ## When something does not work
 
-| What you see                                 | What it is                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------------ |
-| "It waits for an agent", and nothing happens | nothing started one: look in the log of what should, and at "Who listens"      |
-| "another agent has it"                       | another session has it, or your agent changed its name halfway                 |
-| "gave no sign for 16 minutes"                | often nothing: a sign is due twice an hour. After an hour it can be taken back |
-| a repair that is never proven                | `done` named a version that the project does not tell                          |
-| `reflex` finds no Reflex at `localhost:8787` | `REFLEX_URL` is not in the environment of the agent                            |
+| What you see                                 | What it is                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------- |
+| "It waits for an agent", and nothing happens | nothing started one: look in the log of what should, and at "Who listens"       |
+| "another agent has it"                       | another session has it, or your agent changed its name halfway                  |
+| "gave no sign for 16 minutes"                | often nothing: a sign is due twice an hour. After an hour it can be taken back  |
+| "does not work here: it ended with 1"        | the agent is not signed in there: run its command by hand and read what it says |
+| "ended 3 times without saying how it stands" | the agent may not do something: run its command by hand with a small question   |
+| a repair that is never proven                | `done` named a version that the project does not tell                           |
+| `reflex` finds no Reflex at `localhost:8787` | `REFLEX_URL` is not in the environment of the agent                             |
