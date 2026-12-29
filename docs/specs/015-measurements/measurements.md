@@ -254,6 +254,8 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
   What can be decided about each stands under it, or who has its task and what an agent said of it.
 - **All of them**, in their groups: what each was last, beside its budget, and how it stands.
   A group is folded, and has the line of the one that is nearest to its budget, and how many are over.
+  Where there are more than twelve groups, those with something to say stand there,
+  and the ones within their budget are behind a press: "28 more, none of them over budget" (default).
   One that was within its budget last, and not often enough yet to prove it, is "over its budget until lately".
 - What was never measured has the command that sends the first round, and nothing else.
 - With one round there is no swing, no move and no problem.

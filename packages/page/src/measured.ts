@@ -22,6 +22,9 @@ import { section, table } from './table.ts'
 /** So many things to look at stand there with their line, and the others are behind a press. */
 const BESIDE = 6
 
+/** So many groups stand there whatever they have to say. */
+const IN_SIGHT = 12
+
 /** So many of the last rounds stand there, and the others are behind a press. */
 const ROUNDS = 8
 
@@ -183,22 +186,32 @@ const groupOf = (project: string, group: MeasuredGroup, isAlone: boolean): Html 
     ${rowsOf(project, group.rows)}
   </details>`
 
+const groupsOf = (project: string, groups: readonly MeasuredGroup[], isAlone = false): Html =>
+  html`<div class="groups">${groups.map((group) => groupOf(project, group, isAlone))}</div>`
+
+const isCalm = ({ state }: MeasuredGroup): boolean => state === 'within' || state === 'kept'
+
+/** All groups. Where they are many, those with something to say are not to be looked for among the others. */
+const allOf = (project: string, groups: readonly MeasuredGroup[]): Html => {
+  const loud = groups.filter((group) => !isCalm(group))
+  const calm = groups.filter(isCalm)
+  if (groups.length <= IN_SIGHT || loud.length === 0 || calm.length === 0) {
+    return groupsOf(project, groups, groups.length === 1)
+  }
+
+  return html`${groupsOf(project, loud)}
+    <details class="fold">
+      <summary>${calm.length} more, none of them over budget</summary>
+      ${groupsOf(project, calm)}
+    </details>`
+}
+
 /** What is measured in a project, with what moved as its news: docs/specs/015-measurements/measurements.md. */
 export const measuredPageOf = (page: MeasuredPage): Html => {
   const { project, says, below, groups } = page
   return html`<h1>${Sentence.plain(says)}</h1>
     <p class="below">${Sentence.plain(below)}</p>
-    ${newsOf(page)}
-    ${
-      groups.length > 0 &&
-      section(
-        'all',
-        'All of them',
-        html`<div class="groups">
-          ${groups.map((group) => groupOf(project, group, groups.length === 1))}
-        </div>`,
-      )
-    }`
+    ${newsOf(page)} ${groups.length > 0 && section('all', 'All of them', allOf(project, groups))}`
 }
 
 const HEADS = ['Round', 'Commit', 'Value', 'Machine'] as const

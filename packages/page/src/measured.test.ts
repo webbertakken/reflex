@@ -159,6 +159,25 @@ describe('the page of what is measured', () => {
     expect(pageOf(within).html).toContain('<details class="group" open>')
   })
 
+  it('has the groups that are within their budget behind a press, once there are more than twelve', () => {
+    const calm = Array.from({ length: 12 }, (_, nth) => ({ ...within, group: `Group ${nth}` }))
+
+    const { html } = pageOf(...calm, over)
+    const [open = '', folded = ''] = mainOf(html).split('<details class="fold">')
+    expect(folded).toContain('<summary>12 more, none of them over budget</summary>')
+    expect(countOf(folded, /<details class="group" ?>/g)).toBe(12)
+    expect(countOf(open, /<details class="group" ?>/g)).toBe(1)
+    expect(pageOf(...calm).html).not.toContain('none of them over budget')
+    const loud = calm.map(({ group }) => once(group))
+    expect(pageOf(...loud, over).html).not.toContain('none of them over budget')
+  })
+
+  it('has them all in sight where nothing is over budget', () => {
+    const calm = Array.from({ length: 13 }, (_, nth) => ({ ...within, group: `Group ${nth}` }))
+
+    expect(pageOf(...calm).html).not.toContain('none of them over budget')
+  })
+
   it('says of a group how many were over once, and when one was measured that the last round had not', () => {
     const { html, text } = pageOf(once('Opening'), {
       ...within,
