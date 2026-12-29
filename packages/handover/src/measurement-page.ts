@@ -1,4 +1,4 @@
-import type { InRoundKept, OneMeasured } from '@reflex/ledger'
+import type { OneMeasured } from '@reflex/ledger'
 import { Budget, type State } from '@reflex/measuring'
 import { Amount } from './amount.ts'
 import type { Clock } from './clock.ts'
@@ -6,24 +6,11 @@ import { Commits } from './commits.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import { MeasuredKnown } from './measured-known.ts'
-import { MeasuredPage } from './measured-page.ts'
 import { MeasurementTold, type MeasurementRow } from './measurement-told.ts'
+import { RoundTold } from './round-told.ts'
 import { RoundsLine } from './rounds-line.ts'
 import { Thing, type WholeThing } from './thing.ts'
 import { say, type Part, type Wording } from './wording.ts'
-
-/** A round of one measurement, as a row. */
-export type RoundTold = {
-  readonly at: string
-  readonly commit: string
-  readonly is: string
-  readonly isOver: boolean
-  /** Whether it counts, which one of a commit that is not on the main branch does not. */
-  readonly isPushed: boolean
-  /** How fast its machine was beside the reference, or null when nobody knows. */
-  readonly machine: string | null
-  readonly link: string | null
-}
 
 /** One measurement: docs/specs/015-measurements/measurements.md, "One measurement". */
 export type MeasurementPage = {
@@ -140,20 +127,6 @@ const stretchesOf = (
     })
     .toReversed()
 
-const roundIn = (
-  { at, commit, measured, budget, isPushed, speed, link }: InRoundKept,
-  unit: string | null,
-  clock: Clock,
-): RoundTold => ({
-  at: clock.moment(at),
-  commit: Commits.short(commit),
-  is: Amount.of(measured, unit),
-  isOver: budget !== null && Budget.isOver(budget, measured) === true,
-  isPushed,
-  machine: speed === null ? null : MeasuredPage.inPercent(speed),
-  link,
-})
-
 export const MeasurementPage = {
   of: (project: string, one: OneMeasured, clock: Clock): MeasurementPage => {
     const { measurement, apart, beside, problem } = one
@@ -178,7 +151,7 @@ export const MeasurementPage = {
       how,
       line: RoundsLine.of(measurement, last, clock),
       whole: older > 0 ? RoundsLine.of(measurement, all, clock) : null,
-      rounds: last.map((round) => roundIn(round, unit, clock)).toReversed(),
+      rounds: last.map((round) => RoundTold.of(round, unit, clock)).toReversed(),
       more: older > 0 ? say`${Count.of(older, 'round')} came before those.` : null,
       stretches: stretchesOf(measurement, clock),
       group: {

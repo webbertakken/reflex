@@ -9,6 +9,8 @@ import { dots } from './dots.ts'
 import { faceOf, hasFace } from './faces.ts'
 import { html, type Html } from './html.ts'
 import { iconOf, type Icon } from './icons.ts'
+import { roundsTable } from './measured.ts'
+import { largeRoundsOf } from './rounds-line.ts'
 import { Sentence, withBlanks } from './sentence.ts'
 import { stateOf } from './state.ts'
 import { storyOf } from './story.ts'
@@ -75,7 +77,7 @@ type Told = {
 const moreOf = (more: Wording | null): Html | null =>
   more && html`<p class="more">${Wording.text(more)}</p>`
 
-const measuredOf = ({ thing }: ProblemPage, { rows, range }: MeasuredThere): Told => ({
+const measuredOf = ({ thing }: ProblemPage, { rows, range, known, of }: MeasuredThere): Told => ({
   id: 'measured',
   icon: 'measured',
   short: 'Rounds',
@@ -83,9 +85,18 @@ const measuredOf = ({ thing }: ProblemPage, { rows, range }: MeasuredThere): Tol
   within: html`<p>${Sentence.of(thing.counted, `/${thing.project}/${thing.number}`)}</p>
     ${table(
       ['Measurement', 'Middle', 'Rounds over'],
-      rows.map(({ name, was, over }) => ({ name: html`${name}`, cells: [was, over] })),
+      rows.map(({ name, was, over, path }) => ({
+        name: html`<a href="/${thing.project}/measured/${path}">${name}</a>`,
+        cells: [was, over],
+      })),
     )}
-    ${range !== null && html`<p class="words">${toTheLetter(`git log --oneline ${range}`)}</p>`}`,
+    ${known.map((one) => html`<p>${Wording.text(one)}</p>`)}
+    ${range !== null && html`<p class="words">${toTheLetter(`git log --oneline ${range}`)}</p>`}
+    ${
+      of &&
+      html`<h3>The last rounds of ${of.name}</h3>
+        ${roundsTable(of.rounds)}`
+    }`,
 })
 
 const ranOf = ({ place, where, platforms }: ProblemPage): Told => {
@@ -198,7 +209,7 @@ export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html 
   return html`<article class="problem" data-state="${page.state}">
     ${stateOf(page)}
     <div class="told">
-      ${page.measured === null && howBadOf(page)}
+      ${page.measured === null && howBadOf(page)}${page.thing.line && largeRoundsOf(page.thing.line)}
       <nav class="ways" aria-label="More about it">
         ${parts.map(({ id, icon, short }) => html`<a href="#${id}">${iconOf(icon)}${short}</a>`)}
       </nav>

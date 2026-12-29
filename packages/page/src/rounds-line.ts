@@ -66,6 +66,9 @@ const drawn = (line: RoundsLine): Html => {
     })}`
 }
 
+/** Whether there is a line of rounds in it, for no page may forget the style of one. */
+export const hasRounds = (within: Html): boolean => within.html.includes('class="rounds')
+
 /** The line beside words that say the same. */
 export const roundsOf = (line: RoundsLine): Html =>
   html`<svg class="rounds" viewBox="0 0 ${WIDTH} 100" preserveAspectRatio="none" aria-hidden="true">

@@ -42,6 +42,7 @@ const thingIn = ({ project, number, fact, mark, says, ...thing }: Thing): string
     ...line('kind', thing.kind),
     ...line('counted', words(thing.counted)),
     ...line('lately', words(thing.chart?.says)),
+    ...line('its last rounds', thing.line?.says),
     ...line('said', quote(thing.said)),
     ...line('without you', words(thing.withoutYou)),
     ...line('choices', choicesIn(thing.choices)),
@@ -293,6 +294,14 @@ export const PageText = {
         (measured?.rows ?? []).map(
           ({ name, was, over }) => `- ${name}: ${was}. Over in ${over} rounds.`,
         ),
+      ),
+      ...section(
+        'What is known',
+        (measured?.known ?? []).map((one) => `- ${text(one)}`),
+      ),
+      ...section(
+        `The last rounds of ${measured?.of?.name}`,
+        (measured?.of?.rounds ?? []).flatMap(MeasuredText.round),
       ),
       ...section(
         'Where in the code',

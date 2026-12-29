@@ -186,7 +186,8 @@ export const measuredPageOf = (page: MeasuredPage): Html => {
 
 const HEADS = ['Round', 'Commit', 'Value', 'Machine'] as const
 
-const roundsTable = (rounds: readonly RoundTold[]): Html =>
+/** Rounds as a table, the newest first. */
+export const roundsTable = (rounds: readonly RoundTold[]): Html =>
   table(
     HEADS,
     rounds.map(({ at, commit, is, isOver, isPushed, machine, link }) => ({

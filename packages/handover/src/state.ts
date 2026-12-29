@@ -1,6 +1,7 @@
 import type { ProblemNow } from '@reflex/ledger'
 import { Problem } from '@reflex/problems'
 import { InHand } from './in-hand.ts'
+import { MeasuredWords } from './measured-words.ts'
 
 const WORDS = {
   new: 'Repair it?',
@@ -19,8 +20,9 @@ const WORDS = {
 export type State = keyof typeof WORDS
 
 export const State = {
-  of: ({ sentence, standing, task }: ProblemNow): State => {
+  of: ({ sentence, standing, task, measured }: ProblemNow): State => {
     if (!Problem.isMadeBy(sentence)) return 'of its user'
+    if (MeasuredWords.endedByItself({ standing, measured })) return 'proven'
     return task !== null && InHand.isAsking(task) ? 'asking' : standing.state
   },
 

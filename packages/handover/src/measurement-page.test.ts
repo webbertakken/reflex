@@ -86,6 +86,7 @@ The longest the page stands still while a stop is dragged. Less is better.
 - tram/1: Moving a stop takes 1.5 times its budget.
   - stands: It waits for you.
   - counted: City map, whole was over its budget in 3 of 3 rounds since 24 December. That began within the 10 commits from 03ebaab to 03eaaab.
+  - its last rounds: over its budget in 3 of 6 rounds
   - without you: It waits, and stays over its budget.
   - choices: repair | only count | later
 

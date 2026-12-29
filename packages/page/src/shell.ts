@@ -1,6 +1,7 @@
 import { Fact } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { Logo } from './logo.ts'
+import { hasRounds } from './rounds-line.ts'
 import { howOf } from './sentence.ts'
 import {
   styleOfAccount,
@@ -9,6 +10,7 @@ import {
   styleOfLines,
   styleOfMeasured,
   styleOfProblem,
+  styleOfRounds,
   styleOfTimed,
   styleOfThings,
   styleWith,
@@ -145,7 +147,7 @@ export const shell = (
       <head>
         ${headOf(title, files)}${
           !HAS_NO_THINGS.has(look) && html`<style>${{ html: styleOfThings }}</style>`
-        }${look && html`<style>${{ html: STYLES[look] }}</style>`}${isTimed && html`<style>${{ html: styleOfTimed }}</style>`}
+        }${look && html`<style>${{ html: STYLES[look] }}</style>`}${isTimed && html`<style>${{ html: styleOfTimed }}</style>`}${look !== 'measured' && hasRounds(main) && html`<style>${{ html: styleOfRounds }}</style>`}
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
         <script type="module" src="${scriptOf(look, files)}"></script>
       </head>

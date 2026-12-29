@@ -8,6 +8,7 @@ import { MeasuredLead } from './measured-lead.ts'
 import { MeasuredNews } from './measured-news.ts'
 import { MeasuredShort } from './measured-short.ts'
 import { MeasurementTold, type MeasurementRow } from './measurement-told.ts'
+import { RoundTold } from './round-told.ts'
 import { RoundsLine } from './rounds-line.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -42,8 +43,6 @@ export type MeasuredPage = {
 
 const BY = { workflow: ', by a workflow', hand: ', by hand' } as const
 
-const inPercent = (speed: number): string => `${Math.round(speed * 100)}%`
-
 const measuredLast = (
   { many, since, last, inLast }: NonNullable<AllMeasured['rounds']>,
   measurements: number,
@@ -51,7 +50,9 @@ const measuredLast = (
 ): Wording => {
   const by = last.by === null ? '' : BY[last.by]
   const on =
-    last.speed === null ? '' : `, on a machine at ${inPercent(last.speed)} of the reference`
+    last.speed === null
+      ? ''
+      : `, on a machine at ${RoundTold.inPercent(last.speed)} of the reference`
   const some = inLast === measurements ? '' : ` It had ${Count.inDigits(inLast)} of them.`
   const all = `${Count.of(many, 'round')} since ${clock.moment(since)}`
   return say`Measured ${clock.ago(last.at)}, at ${Commits.part(last.commit)}${by}${on}.${some} ${all}.`
@@ -110,8 +111,6 @@ const groupOf = (
     }))
 
 export const MeasuredPage = {
-  inPercent,
-
   of: (project: string, all: AllMeasured, clock: Clock): MeasuredPage => {
     const { measurements, rounds } = all
     if (rounds === null || measurements.length === 0) {

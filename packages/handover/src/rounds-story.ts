@@ -17,8 +17,10 @@ const measuredIn = (value: number | Measured): Measured =>
   typeof value === 'number' ? { is: value } : value
 
 /** The same as often as that. */
-export const nights = (many: number, value: number | Measured): readonly (number | Measured)[] =>
-  Array.from({ length: many }, () => value)
+export const nights = <Value extends number | Measured | null>(
+  many: number,
+  value: Value,
+): readonly Value[] => Array.from({ length: many }, () => value)
 
 export const commitOf = (nightsAgo: number): string =>
   `${(1000 + nightsAgo).toString(16).padStart(4, '0')}aabbccdd`

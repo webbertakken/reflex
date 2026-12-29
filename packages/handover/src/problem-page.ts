@@ -128,7 +128,7 @@ export const ProblemPage = {
         to: `/${project}/errors/${number}`,
       })),
       state: State.of(problem),
-      measured: measured && MeasuredWords.there(measured),
+      measured: measured && MeasuredWords.there(measured, clock),
       trend: Trend.of(problem, clock),
       inRuns: InRuns.of(versions),
       place,

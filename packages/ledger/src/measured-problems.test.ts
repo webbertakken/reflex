@@ -288,7 +288,7 @@ describe('the repair of what was over its budget', () => {
     }))
     takeRounds(again, now())
 
-    expect(problem(1)?.measured).toEqual({ over: [], isOpen: false })
+    expect(problem(1)?.measured).toEqual({ over: [], isOpen: false, furthest: null })
     expect(standing()).toEqual({ state: 'repaired' })
   })
 })

@@ -1,7 +1,7 @@
 import { Course, type Lately } from '@reflex/counting'
 import type { Place, Vocabulary } from '@reflex/messages'
 import { Problem, type InVersion, type KnownSentence } from '@reflex/problems'
-import { MEASURED, MeasuredProblems, type MeasuredProblem } from './measured-problems.ts'
+import { MEASURED, MeasuredProblems, type MeasuredWhole } from './measured-problems.ts'
 import { NOTHING, sentenceIn, type MetError } from './met-errors.ts'
 import { Spots, type SpotOfErrors } from './spots.ts'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
@@ -24,7 +24,7 @@ export type ProblemKept = {
   /** The file of the makers that tells an unknown error of a browser apart, or null. */
   readonly file: string | null
   /** What was measured, where no error told it; else null. */
-  readonly measured: MeasuredProblem | null
+  readonly measured: MeasuredWhole | null
   /** Null for an unknown error. */
   readonly sentence: KnownSentence | null
   /** When its first error came. */
@@ -124,7 +124,7 @@ export const Problems = {
       const place = Column.oneOf(row, 'place', PLACES)
       const first = Column.number(row, 'first')
       const step = Column.text(row, 'step')
-      const measured = place === MEASURED ? measuredProblems.of(step) : null
+      const measured = place === MEASURED ? measuredProblems.whole(step) : null
       const versions = place === MEASURED ? [] : versionsSince({ number, place, first })
       return {
         number,

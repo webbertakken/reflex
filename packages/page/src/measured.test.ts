@@ -1,4 +1,11 @@
-import { Clock, MeasuredPage, MeasurementPage, PageText } from '@reflex/handover'
+import {
+  Clock,
+  FirstPage,
+  MeasuredPage,
+  MeasurementPage,
+  PageText,
+  ProblemPage,
+} from '@reflex/handover'
 import { now } from '@reflex/handover/night'
 import { dragging, measuring, nights, roundOf, type Nightly } from '@reflex/handover/rounds'
 import type { Round } from '@reflex/measuring'
@@ -42,6 +49,20 @@ const oneOf = (its: Nightly, more: readonly Round[] = [], beside: readonly Night
   const kept = measuring([its, ...beside])
   kept.takeRounds(more, now)
   return oneIn(kept)
+}
+
+const problemIn = (kept: Kept) => {
+  const problem = kept.whole(1, now)
+  if (problem === null) throw new Error('there is no such problem')
+  const page = ProblemPage.of('mona/tram', problem, clock)
+  return { html: PageHtml.ofProblem(page, setting), text: PageText.ofProblem(page) }
+}
+
+const firstIn = (kept: Kept): string => {
+  const since = now - 86_400_000
+  const news = kept.news(since, now, 9)
+  const page = FirstPage.of([{ project: 'mona/tram', most: 9, news }], since, clock)
+  return PageHtml.of(page, setting)
 }
 
 const mainOf = (html: string): string => html.replace(/^[^]*<main/, '')
@@ -243,5 +264,55 @@ describe('the page of one measurement', () => {
     const { html } = oneIn(kept)
     expect(html).not.toContain('What is known')
     expect(html).not.toContain('Beside it')
+  })
+})
+
+// docs/specs/015-measurements/measurements.md, "Beside problems of errors"
+describe('a problem that rounds told', () => {
+  it('has its line where the errors stand, and its rounds where the versions do', () => {
+    const { html, text } = problemIn(measuring([over]))
+
+    expect(missingIn(text, html)).toEqual([])
+    expect(html).toContain('<svg class="large"')
+    expect(html).toContain(
+      '<a href="/mona/tram/measured/moving-a-stop-city-map-whole">City map, whole</a>',
+    )
+    expect(readOf(html)).toContain('The last rounds of City map, whole')
+    expect(countOf(html, /actions\/runs\/\d+/g)).toBe(8)
+    for (const says of [
+      '5 rounds in a row within its budget prove it mended.',
+      'The machine does not explain it.',
+      'From one round to the next it swings 1.1 times, while nothing changes.',
+    ]) {
+      expect(readOf(html)).toContain(says)
+      expect(text).toContain(`- ${says}\n`)
+    }
+    expect(text).toContain('## The last rounds of City map, whole\n\n- 03:40, 03e8aab: 71 ms, over')
+  })
+
+  it('is solved once it ended by itself, and asks nobody for anything', () => {
+    const kept = measuring([{ values: [...nights(9, 40), 73, 75, 71, ...nights(5, null)] }])
+    const later = [4, 3, 2, 1, 0].map((ago) =>
+      roundOf(ago, [{ ...dragging, measured: { is: 40 } }]),
+    )
+    kept.takeRounds(later, now)
+
+    const { text, html } = problemIn(kept)
+    expect(html).toContain('<svg class="large"')
+
+    expect(text).not.toContain('prove it mended')
+    expect(text).toContain('- problem: mona/tram/1, proven\n')
+    expect(text).toContain('It is back within its budget.\n')
+    expect(html).toContain('data-state="proven"')
+    expect(html).not.toContain('<form')
+  })
+
+  it('has its line on the first page, small and once it is open, with the style for that', () => {
+    const html = firstIn(measuring([over]))
+
+    expect(html).toMatch(/<div class="evidence">\s*<svg\s+class="rounds"/)
+    expect(html).toMatch(/<div class="chart">\s*<div class="rounds-of/)
+    expect(html).toContain('.rounds .over{')
+    expect(firstIn(measuring([within]))).not.toContain('.rounds .over{')
   })
 })
