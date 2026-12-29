@@ -15,6 +15,7 @@
     "@reflex/handover": "workspace:*",
     "@reflex/ledger": "workspace:*",
     "@reflex/lines": "workspace:*",
+    "@reflex/measuring": "workspace:*",
     "@reflex/messages": "workspace:*",
     "@reflex/page": "workspace:*",
     "@reflex/problems": "workspace:*",

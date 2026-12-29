@@ -11,6 +11,7 @@ import {
   type MapOfFile,
   type NewTask,
 } from '@reflex/ledger'
+import type { Round } from '@reflex/measuring'
 import { note } from '@reflex/strangers'
 import type { ActOfAgent } from '@reflex/tasks'
 import { DurableObject } from 'cloudflare:workers'
@@ -67,6 +68,10 @@ export class Project extends DurableObject<Env> {
 
   takeNames(text: string) {
     return this.#ledger.kept()?.takeNames(text) ?? null
+  }
+
+  takeRounds(rounds: readonly Round[], most: number) {
+    return this.#ledger.kept()?.takeRounds(rounds, Date.now(), most) ?? null
   }
 
   async take(text: string, most: number, hasKey: boolean) {

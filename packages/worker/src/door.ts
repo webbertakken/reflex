@@ -23,6 +23,7 @@ import { OWN_NAMES } from './own-names.ts'
 import { Pages, type PageFiles } from './pages.ts'
 import type { AboutTask, ProjectInside } from './project-inside.ts'
 import type { Remembered } from './remembered.ts'
+import { roundsDoor } from './rounds-door.ts'
 import {
   GUARDS,
   noProject,
@@ -460,6 +461,7 @@ export const Door = {
      */
     const byWord = new Map<string, OfProjectByName>([
       ['names', names],
+      ['rounds', roundsDoor({ project, keyless, sentBy, tooMany, note })],
       ...(keepsLines
         ? []
         : ([

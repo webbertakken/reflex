@@ -259,6 +259,45 @@ const TABLES = [
     PRIMARY KEY (day, source)
   ) WITHOUT ROWID`,
   `CREATE TABLE batches (sender TEXT PRIMARY KEY, number INTEGER NOT NULL) WITHOUT ROWID`,
+
+  `CREATE TABLE rounds (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL, -- the commit
+    committed INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    pushed INTEGER NOT NULL,
+    nth INTEGER, -- which commit of the main branch it is
+    speed REAL, -- beside the reference, which is 1
+    by TEXT,
+    link TEXT,
+    UNIQUE (name, at)
+  )`,
+  `CREATE INDEX rounds_in_order ON rounds (committed, at)`,
+  `CREATE TABLE measurements (
+    number INTEGER PRIMARY KEY,
+    family TEXT NOT NULL, -- its group
+    name TEXT NOT NULL,
+    path TEXT NOT NULL UNIQUE, -- its address within the page of all of them
+    unit TEXT,
+    means TEXT,
+    how TEXT,
+    more INTEGER, -- 1 when more of it is good, 0 when it is bad
+    last INTEGER NOT NULL, -- when it was measured last
+    standing TEXT NOT NULL, -- in JSON, as its rounds tell it
+    UNIQUE (family, name)
+  )`,
+  `CREATE TABLE measured (
+    measurement INTEGER NOT NULL,
+    committed INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    round INTEGER NOT NULL,
+    value REAL NOT NULL,
+    side INTEGER NOT NULL, -- -1 when it is only known to be under that, 1 when it is over
+    at_most REAL,
+    at_least REAL,
+    PRIMARY KEY (measurement, committed, at, round)
+  ) WITHOUT ROWID`,
+  `CREATE INDEX measured_by_round ON measured (round)`,
 ]
 
 const NEWEST = CHANGES.length + 1

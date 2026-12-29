@@ -244,6 +244,46 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
     `ALTER TABLE code_folder RENAME COLUMN folder TO folders`,
     `UPDATE code_folder SET folders = CASE WHEN folders IS NULL THEN '[]' ELSE json_array(folders) END`,
   ],
+  [
+    `CREATE TABLE rounds (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      committed INTEGER NOT NULL,
+      at INTEGER NOT NULL,
+      pushed INTEGER NOT NULL,
+      nth INTEGER,
+      speed REAL,
+      by TEXT,
+      link TEXT,
+      UNIQUE (name, at)
+    )`,
+    `CREATE INDEX rounds_in_order ON rounds (committed, at)`,
+    `CREATE TABLE measurements (
+      number INTEGER PRIMARY KEY,
+      family TEXT NOT NULL,
+      name TEXT NOT NULL,
+      path TEXT NOT NULL UNIQUE,
+      unit TEXT,
+      means TEXT,
+      how TEXT,
+      more INTEGER,
+      last INTEGER NOT NULL,
+      standing TEXT NOT NULL,
+      UNIQUE (family, name)
+    )`,
+    `CREATE TABLE measured (
+      measurement INTEGER NOT NULL,
+      committed INTEGER NOT NULL,
+      at INTEGER NOT NULL,
+      round INTEGER NOT NULL,
+      value REAL NOT NULL,
+      side INTEGER NOT NULL,
+      at_most REAL,
+      at_least REAL,
+      PRIMARY KEY (measurement, committed, at, round)
+    ) WITHOUT ROWID`,
+    `CREATE INDEX measured_by_round ON measured (round)`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

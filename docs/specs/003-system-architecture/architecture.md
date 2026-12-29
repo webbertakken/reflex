@@ -57,6 +57,7 @@
 | the same until an hour   | event, day and hour in which it came   | 30 days                               |
 | what events are called   | project                                | until there are new names             |
 | visitors                 | word and day                           | for good                              |
+| rounds of measuring      | round and measurement                  | for good                              |
 | tallies                  | way in and month                       | for good                              |
 | messages, how many       | month                                  | for good                              |
 | errors                   | problem, version and hour              | 30 days, and after that only how many |

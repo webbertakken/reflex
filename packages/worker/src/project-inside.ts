@@ -20,6 +20,7 @@ import type {
   News,
   ProblemWhole,
   ProjectWhole,
+  MeasurementTaken,
   Named,
   Queue,
   Refused,
@@ -27,6 +28,7 @@ import type {
   TooMany,
   Uses,
 } from '@reflex/ledger'
+import type { Round } from '@reflex/measuring'
 import type { ActOfAgent, Task } from '@reflex/tasks'
 
 /** What a task is about: a problem by its number, or the fact at which somebody asked why. */
@@ -43,6 +45,11 @@ export type ProjectInside = {
     most: number,
     hasKey: boolean,
   ) => Promise<Counted | Refused | TooMany | null>
+  /** Keeps what the makers measured, which counts among the messages of a month. */
+  readonly takeRounds: (
+    rounds: readonly Round[],
+    most: number,
+  ) => Promise<{ readonly taken: readonly MeasurementTaken[] } | Refused | TooMany | null>
   readonly uses: () => Promise<Uses | null>
   /** All that is kept of it but the source maps, as JSON. */
   readonly asJson: () => Promise<ReadableStream<Uint8Array<ArrayBuffer>> | null>
