@@ -131,6 +131,25 @@ _Avoid_: churned, lost
 A number that is kept over time, after what it was counted from is gone.
 _Avoid_: stat, counter
 
+### What is measured
+
+**Measurement**:
+A number that the makers take of their own project, such as how long a map takes to open.
+_Avoid_: benchmark, metric, test, timing
+
+**Round**:
+One go of measuring, at one commit, on one machine.
+_Avoid_: run, which is a use of the project; build, job, report
+
+**Budget**:
+What the makers allow a measurement to be at most, or at least.
+_Avoid_: threshold, limit, target
+
+**Reference**:
+The machine that the budgets were set on.
+Every other machine is told as a share of its speed.
+_Avoid_: baseline, testbed
+
 ### What goes wrong
 
 **Error**:

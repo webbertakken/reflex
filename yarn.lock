@@ -674,6 +674,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@reflex/measuring@workspace:packages/measuring":
+  version: 0.0.0-use.local
+  resolution: "@reflex/measuring@workspace:packages/measuring"
+  languageName: unknown
+  linkType: soft
+
 "@reflex/messages@workspace:*, @reflex/messages@workspace:packages/messages":
   version: 0.0.0-use.local
   resolution: "@reflex/messages@workspace:packages/messages"

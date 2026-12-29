@@ -1,0 +1,264 @@
+# Measurements
+
+What the makers measure of a project themselves, commit after commit, and when Reflex makes a problem of it.
+They belong here because they [end in a problem](../../adr/0015-a-measurement-ends-in-a-problem.md).
+
+- A [timing](../006-counting/names.md#a-timing) tells what people met, and is counted.
+  A measurement tells what the makers met, and is measured. The two never share a line.
+- An error is told by a stranger, and a measurement never is.
+
+## Where Reflex ends
+
+- Reflex keeps what was measured, judges it, and hands it over. It measures nothing itself.
+- It takes no traces, pictures or profiles: a round names one link to where those are.
+- It judges no pull request and stops no release (default).
+  A round on shared machines swings too much for that: [the noise](../../research/measurements.md).
+- It draws no two branches beside each other (default).
+
+## A round
+
+```json
+{
+  "commit": "499aaea1c07d2be54f9f0d1a8c36e7b2d4905f13",
+  "committed": "2026-12-08T21:14:03Z",
+  "at": "2026-12-09T03:09:00Z",
+  "pushed": true,
+  "nth": 4117,
+  "speed": 0.38,
+  "by": "workflow",
+  "link": "https://github.com/mona/tram/actions/runs/52271195490",
+  "measurements": [
+    {
+      "group": "Moving a stop",
+      "name": "City map, whole",
+      "means": "The longest the page stands still while a stop is dragged.",
+      "is": 52,
+      "unit": "ms",
+      "atMost": 50,
+      "how": "yarn measure:map --only \"Moving a stop\""
+    },
+    {
+      "group": "Moving a stop",
+      "name": "Line map, whole",
+      "under": 50,
+      "unit": "ms",
+      "atMost": 50
+    }
+  ]
+}
+```
+
+- A round carries all that it needs: nobody declares a measurement first (default).
+  So a new one is there with its first round, and a budget is known as it was at each commit.
+- It has one to 500 measurements, and is at most 256 KB (default).
+- A measurement is known by its group and its name together, and either has at most 80 characters (default).
+  Another name is another measurement.
+- `unit` is a word of at most 12 characters, and never changes under one name. Reflex refuses one that does (default).
+- `atMost` or `atLeast` is its budget. Without one it is only kept, and is judged by [its moves](#when-it-moved) alone.
+- `more` says whether more of it is `good` or `bad`, as at [a name](../006-counting/names.md).
+  A budget says so by itself.
+- Each round is judged by the budget that it came with.
+- `means` and `how` may be left out. `how` is the command that takes this measurement again.
+- `is` is its value. `under` says that it is less than that, and `over` that it is more, when no more is known.
+- A bound that does not tell whether it is over its budget is refused, such as `under` 80 where 50 is allowed (default).
+- No value is less than nought (default).
+- When one round tells a measurement several times, the middle one counts (default).
+
+### Its commit
+
+- `nth` says which commit of the main branch it is, counted from the first one. The tool counts it in git.
+  So Reflex knows how many commits lie between any two rounds. Where git has only a part of its history nobody can count, and then no number is said (default).
+- Rounds stand in the order in which their commits were made, and not in that in which they were measured.
+  So history can be brought in at any time, and an agent can measure a commit in between.
+- Rounds of one commit stand in the order in which they were measured.
+- `pushed` is false when a commit is not on the main branch, or when files were changed after it.
+  Such a round has its place on the page of a measurement, as a hollow dot, and counts for nothing.
+- The titles of the commits are not sent. An agent has the repository, and gets the two ends of the range.
+
+### Its machine
+
+- `speed` is how fast the machine did a fixed piece of work, beside the reference: 0.38 is 38%.
+- Reflex shows it beside each value, and corrects nothing by it.
+  One correction would be wrong for many of them: [how that was found](../../research/measurements.md#the-machine).
+- It says whether being over goes with the machine, once chance explains that at most once in twenty times (default):
+  "It goes with the machine: over in 11 of 12 rounds on the slower machines and in 1 of 7 on the faster ones."
+
+### Some and not all
+
+- A round may have any part of the measurements. What is not in it stays as it was, and says when it was last measured.
+- The first sentence counts what the last round had: "Two were measured last, both within budget."
+
+## How it comes in
+
+- `reflex measured mona/tram round.json` sends a round. With `-` it reads what is piped in.
+  It adds the commit, its time, `nth`, `pushed`, the workflow and its link by itself.
+- That is `POST /mona/tram/rounds`, and at home `POST /tram/rounds`.
+- Only the key of the makers sends one. That of the sites is refused, so no visitor can.
+- A list of up to 1,000 rounds brings in history, with the same command (default).
+- A round with the same commit and the same `at` is the same round. Sent again it takes the place of the old one.
+- History makes no problem of what is mended by its end (default).
+- The answer names what is over, what is over for the first time, and what to measure again: a second round tells.
+- The command ends with 0 when the round was taken, whatever is in it. It reports, and stops nothing.
+- A project that only measures is there with its first round (default).
+
+## How long it is kept
+
+- A round and its values are kept for good, for they are few: 38 measurements each night are 14,000 values a year.
+- A measurement that no round had for 90 days is in no list any more (default). Find still leads to it.
+
+## When it is over its budget
+
+One value over the budget says little.
+
+| It is                    | When                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| within its budget        | it was not over in the last round                                                   |
+| over once                | it was over in the last round, and that is no problem yet                           |
+| over its budget          | it was over twice in a row or more, and chance explains that once in twenty at most |
+| too close to tell        | it was over in at least 3 of the last 20 rounds, and that is no problem             |
+| back within its budget   | [its repair is proven](#when-it-is-mended), in the last 14 days                     |
+| worse, within its budget | [it moved](#when-it-moved) the wrong way in the last 14 days                        |
+
+- When several hold, the first of these is said: over its budget, too close to tell, over once, worse, back, within.
+- How likely chance is follows from the 20 rounds before: with `k` of `n` over, one round is over by chance
+  `(k + 1) / (n + 2)` of the time (default).
+  So one that was never over needs two rounds in a row, and one that was over in 5 of 20 needs three.
+- Of those 20 only the rounds since its last proof, its last repair and its last change of budget count.
+  What was before them does not tell how chance goes now.
+- One that is over from its first round on needs two, and nobody knows since when (default).
+- A round that does not have it, or that counts for nothing, neither breaks a row nor makes it longer.
+
+### One problem
+
+- Measurements of one group that are over their budget at the same time are one problem of the project.
+  A second one of that group joins it, for as long as it is open.
+- It is a [problem](../007-problems/problems.md) like any other.
+  It has a number, a state, a page and a task.
+- It began with the first round over in that row, and its range runs from the commit of the round before to that one.
+- Reflex says that it began within those commits, and never that one of them did it.
+- When there are no commits in between, it says that no commit did it.
+- Its heading is made by a rule: "Moving a stop takes 1.5 times its budget."
+  That is the middle of the rounds since it began, of the one that is furthest over.
+
+### Too close to tell
+
+- Then its usual swing reaches over the budget, and neither a problem nor a proof would mean anything.
+- It is counted since its last proof, and since the budget became what it is. So a wider budget settles it at once.
+- That needs a person once: the budget is wide enough for chance, or the thing becomes faster, or it stays as it is.
+- Reflex names the budget that would have held 19 of the last 20 rounds, rounded up to two figures.
+- The budget stands in the code of the makers, so Reflex changes nothing.
+  Each of the first two choices is a task for an agent.
+- After **Later** it asks again when it was over in more of the last 20 than when it asked (default).
+
+## When it is mended
+
+- An agent names the commit that holds its repair: `reflex done tram/14 <commit>`.
+- What proves it are rounds of that commit and of later ones, all within the budget.
+- One of them that is over does not undo the repair, and the count of rounds begins anew.
+  When it is over for longer than chance explains, by the rule above and since that commit, the problem is back.
+- It is the promise of [proven](../007-problems/problems.md#proven).
+  Chance explains it at most once in twenty times.
+- A round is over or it is not, so the count is another one than that of errors.
+  After the first it was over in `k` of `n` rounds. Then `m` rounds within follow by chance as often as
+  the product of `(n - k + i) / (n + i)`, for `i` from 1 to `m`.
+- One round alone proves nothing, so it takes two at least (default).
+
+| It was over in | Rounds within that prove it |
+| -------------- | --------------------------- |
+| 2 of 2         | 19                          |
+| 3 of 3         | 5                           |
+| 4 of 4         | 3                           |
+| 6 of 6         | 2                           |
+| 11 of 11       | 2                           |
+| 20 of 20       | 2                           |
+| 6 of 11        | 7                           |
+| 11 of 21       | 6                           |
+| 8 of 21        | 9                           |
+
+- A problem of several measurements is proven once each of them is.
+- Nobody has to say that it is repaired: the same rounds without a named commit prove that it is mended.
+  Then its page says "back within its budget", and names the range of commits in which that began.
+- After a proof, being over again by the rule above brings the problem back, with its number and its history.
+
+## When it moved
+
+This is [what changed](../006-counting/changes.md), for a value in the place of a count.
+
+- What holds of it: the usual swing, one place that splits before from after best, and that chance has to be ruled out.
+- What does not: there are no days to hold against days, for rounds come when they come.
+  Nothing is left out for being small, and what the whole project grew is no question.
+- The last 60 rounds are looked at, and each side of a split again (default).
+- A split has at least three rounds on each side, and stands where each side is nearest to its own middle.
+- It is a move when the middles of both sides are further apart than the usual swing, and 1.1 times at least.
+- The usual swing is the middle of the steps from one round to the next.
+- Whether it is chance is asked of their order alone. So one wild night moves nothing, and "under 50" counts as well.
+- Mixed at random, they would be split as clearly at most once in a hundred times (default).
+- What moved and went back within a few rounds is seen as no move.
+- It is told in the order of what it means: "Choosing a stop takes longer. 84 ms, was under 50 ms, of 100 ms."
+- A move that does not last goes again, as [one of four did](../../research/measurements.md#what-moved) (default).
+- A move within the budget makes no problem and needs nobody.
+  It stands on the page for 14 days, and **Find out why** makes a task of it.
+- Measurements of one group that moved the same way within 8 days are one sentence.
+- A budget that was changed stands on the line at its commit, and is no move.
+
+## On the pages
+
+### What is measured
+
+- A project has one more page, `/tram/measured`, and each measurement one behind that:
+  `/tram/measured/moving-a-stop-city-map-whole`.
+- **The first sentence**: how many are over budget, of how many, and how many got worse within it.
+  The next one says how many need this person, and when, at which commit and on what machine was measured last.
+- What was never measured has the command that sends the first round, and nothing else.
+- With one round there is no swing, no move and no problem.
+
+### One measurement
+
+1. **The first sentence**: its last value, and how that stands to its budget.
+   Under it stand what it means and whether less is better.
+2. **The line**: a dot for each of the last 32 rounds, the middle of each stretch as a line, and the budget as dashes.
+   A dot over the budget is larger and red. One that is only known as under something is small.
+   One that is not pushed is hollow. No line joins the dots, for between two rounds nobody measured.
+3. **What is known**: since which commits, in how many rounds it was over, whether the machine explains it,
+   its swing, and how many rounds prove a repair.
+4. **What to do**: the choices of its problem or its budget, or **Find out why**.
+5. **The last rounds**: when, commit, value and machine, with the link of the round.
+6. **Since the first round**: all of them.
+   Its scale counts in times, for a mended one may have been twenty times as much.
+7. **Its group**.
+
+### Beside problems of errors
+
+- On the first page it is a thing to decide like any other.
+  Its evidence is the line of its rounds, in place of the dots.
+- It stands after every problem that had an error in the last 24 hours (default).
+  Those come in each hour, and a budget costs nobody a visit that fails.
+- A budget that is too close to tell stands last, and has no number.
+- On the page of its problem, its line stands where the errors do, and its rounds where the versions do.
+- Proving counts rounds: "Proving, 2 of 5 rounds".
+- Its kind of repair is "over its budget" (default).
+  So five that held can earn [trust](../008-tasks/tasks.md#trust).
+
+### What leads there
+
+- The line under the first sentence of the first page: "38 measurements came from tram, and five are over budget."
+  It stands there when a round came since this person last looked.
+- **Who uses it**, on the first page, has the count for each project that measures: "5 of 38 over", "24 within".
+- The page of a project has the first sentence of its measurements, and that leads there.
+- [What happened](../004-interface-design/pages.md#the-page-of-what-happens) ends with that sentence.
+- Find knows each measurement by its group and its name, and shows it after the events.
+- There is no button for it in the bar.
+
+## For an agent
+
+- `reflex show tram/measured` is the page as text, and `reflex show tram/measured/<name>` that of one.
+- `reflex take tram/14` tells, besides what every task has:
+  - the range of commits, and `git log --oneline <a>..<b>` for it;
+  - each measurement of the problem: what it was, what it is, its budget, and in how many rounds it was over;
+  - `how`, the command that measures it again, and how to send a round;
+  - how much it swings, whether the machine explains it, and how many rounds prove a repair;
+  - its last eight rounds with their machines, and their links.
+- An agent finds the commit by halves: it measures one in the middle of the range and sends that round.
+  That commit is on the main branch, so its round counts, and Reflex makes the range smaller.
+  One round swings, so near the budget it measures twice (default).
+- What an agent measures before its repair is pushed proves nothing, and shows on the page.
