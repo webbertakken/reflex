@@ -31,7 +31,7 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 ## What the makers call
 
 - `tellReflex` is called once, at the start, with the address of the project at Reflex, its version and its vocabulary.
-- It gives back `event`, `error` and `answered`, and `isOn` and `turn` for the switch.
+- It gives back `event`, `error` and `answered`, `isOn` and `turn` for the switch, and [`end`](#when-it-ends).
 - All of it is of whoever started the server, unless the makers say otherwise.
   `by('agent')` gives the same three for what an agent caused, and `by('pipeline')` for what nobody asked for at that moment.
   Each cause goes in messages of its own. What a test started stays a test's.
@@ -40,6 +40,9 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
   A message has one version, so each version goes in messages of its own.
   How often such a process ran is not told, so [a repair](../007-problems/problems.md#proven) is proven by the requests
   of this server alone.
+- A process that may not send tells another one what broke, and never the error itself.
+  `sentenceIn(thrown, vocabulary)` gives it the known sentence, or `null` for an unknown one.
+  It is what Reflex would have been told, so the other one hands it to `error` as it is.
 - A server without a version tells nothing, and neither does one that a test started.
 - [The switch](sending.md#the-switch) turns it off as well, and `REFLEX_TELEMETRY=print` writes what it would send.
 - `turn('off')` and `turn('on')` are the switch of a server that runs, until it ends: its makers remember it themselves.
@@ -47,17 +50,35 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
   It turns on nothing that the environment turned off, and says so.
 - Nobody is asked, for it is the makers' own.
 
+## Where an error arose
+
+- A server that runs from its source tells [the line](../007-problems/spots.md#code-that-runs-as-it-is) of each error.
+  That needs no source map, and works with Bun, with Node, and with whatever keeps the lines of TypeScript.
+- Only files below `folder` are named, by their path from there: the folder that the server starts in, unless its
+  makers name another (default).
+  It is best that of the repository, for an agent opens the file there.
+- It needs the key of the account's sites as `key`, or a Reflex at home.
+- Of an error of another process no line is told, for its stack is that of whoever read it.
+- An answer of 500 has no line, unless the server hands the error over.
+
 ## When it is sent
 
 - Requests and events are told once a minute, and an error within a second, with all that waits (default).
 - What is the same is told once, with how many times it came, so a flood of one error is a single thing.
 - When 100 events or 50 errors wait that all differ, they are told at once (default).
-- As the process ends, what waits is sent in the same way as [that of a tool](tool.md#how-it-is-sent).
-  A signal that the server does not hear itself takes the last minute of requests along.
 - It holds no answer up, never throws, and does not keep a process alive.
 - When Reflex does not take a message, a line in the server's own log says so, and that message is lost.
   What happens often takes ever fewer lines.
   A server whose log wakes somebody gives a function of its own as `note`, which is handed what happened.
+
+### When it ends
+
+- `await reflex.end()` sends all that waits, and is done once Reflex answered, after five seconds at most.
+  A server that hears the signal to stop calls it last, right before it ends:
+  `process.on('SIGTERM', async () => { await reflex.end(); process.exit(0) })`.
+- It never throws. What happens after it is told as before.
+- As the process ends, what still waits is sent in the same way as [that of a tool](tool.md#how-it-is-sent).
+- A signal that the server does not hear takes the last minute of requests along.
 
 ## A Worker
 

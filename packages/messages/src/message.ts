@@ -1,7 +1,7 @@
 import { Day, ProjectEvent, SharedNumber, Visitor, type VisitorWord } from '@reflex/counting'
 import { KnownSentence, Version } from '@reflex/problems'
 import { fields, listOf, Reader, shortText, wholeNumber, type Reading } from '@reflex/reading'
-import { PackedSpot } from '@reflex/spots'
+import { PackedSpot, SourceSpot } from '@reflex/spots'
 import * as v from 'valibot'
 import type { Vocabulary } from './vocabulary.ts'
 
@@ -30,7 +30,7 @@ export type ToldError = {
   readonly page?: string
   /** How often it came, when a server says so; else once. */
   readonly times?: number
-  /** Where in the packed code of a site or a server it arose, the last call first. */
+  /** Where in the packed code of a site or a server it arose, or in the source of a server, the last call first. */
   readonly at?: readonly PackedSpot[]
   /** The same of each unknown error that this visit told in this step before. */
   readonly earlier?: readonly (readonly PackedSpot[])[]
@@ -146,14 +146,17 @@ const nothing = <Of>() =>
 
 const A_SPOT = 'has to be a spot such as assets/main.js:1:20480'
 
-const spots = listOf(
-  v.pipe(
-    v.string(A_SPOT),
-    v.transform(PackedSpot.read),
-    v.custom<PackedSpot>((read) => read !== null, A_SPOT),
-  ),
-  MOST_SPOTS,
-)
+const spotsBy = (read: (text: string) => PackedSpot | null) =>
+  listOf(
+    v.pipe(
+      v.string(A_SPOT),
+      v.transform(read),
+      v.custom<PackedSpot>((spot) => spot !== null, A_SPOT),
+    ),
+    MOST_SPOTS,
+  )
+
+const spots = spotsBy(PackedSpot.read)
 
 const times = wholeNumber(1, MOST_OF_A_SERVER, 'has to be a whole number from 1 to 10,000')
 
@@ -170,7 +173,7 @@ const ofBrowser = ({ events }: Vocabulary) => ({
 /** The same for one that a server met. */
 const ofServer = {
   page: onlyFrom('browser'),
-  at: v.exactOptional(spots),
+  at: v.exactOptional(spotsBy((text) => PackedSpot.read(text) ?? SourceSpot.read(text))),
   earlier: onlyFrom('browser'),
   times: v.exactOptional(times),
 }

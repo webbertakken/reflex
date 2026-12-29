@@ -31,7 +31,7 @@
 ## One problem
 
 - Errors of a project that say the same in the same step, in the same place, are one problem (default).
-- An unknown error says nothing, so where the code is packed the file of the makers in which it arose tells it apart:
+- An unknown error says nothing, so the file of the makers in which it arose tells it apart, where that is known:
   [unknown errors](#unknown-errors-in-packed-code).
 - The pages of a site on which they came stand beside that, and split no problem (default).
   One page points at that page, and many point at what they share.
@@ -71,7 +71,8 @@ This goes for a browser, and for a server that tells where in its code an error 
   The problem comes back, and goes on under the new name with its number and its history.
 - When several files are gone, it is the one with the same name in another folder.
   Without such a one it is the problem that was repaired last (default).
-- Only source maps that are kept can tell this. Without one of before the repair, the new file has a problem of its own.
+- Only source maps that are kept can tell this. Without one of before the repair that has the old file, the new file
+  has a problem of its own.
 
 ## From the first error to the proof
 

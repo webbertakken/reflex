@@ -1,9 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { subscribe } from 'node:diagnostics_channel'
 import { IncomingMessage, ServerResponse } from 'node:http'
+import { resolve } from 'node:path'
 import process from 'node:process'
 import type { EventOf } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
+import { SourceSpot } from '@reflex/spots/source-spot'
 import { note as inLog, type Noted } from '@reflex/strangers'
 import { handOver } from '../outside/hand-over.ts'
 import { post } from '../outside/post.ts'
@@ -14,8 +16,9 @@ import { RunsOn } from '../src/program/runs-on.ts'
 import { ServerTeller, type Of } from '../src/program/server-teller.ts'
 import { ServerVocabulary, type SaidOfServer } from '../src/program/server-vocabulary.ts'
 import { Surroundings } from '../src/program/surroundings.ts'
+import { sentenceIn } from '../src/program/thrown.ts'
 
-export { ServerVocabulary, type SaidOfServer }
+export { ServerVocabulary, sentenceIn, type SaidOfServer }
 
 export type ToldByServer<Words extends ServerVocabulary> = {
   /** The address of the project at Reflex, such as `https://reflex.example/mona/harbour`. */
@@ -26,6 +29,11 @@ export type ToldByServer<Words extends ServerVocabulary> = {
   readonly version: string | null
   /** The same as what the makers hand to Reflex. */
   readonly vocabulary: Words
+  /**
+   * The folder of its source, best that of its repository: an error names its line below it. It is the
+   * folder that the server starts in, unless this says another.
+   */
+  readonly folder?: string
   /** Where it writes down that Reflex did not take something, when not in the log of the server. */
   readonly note?: (noted: Noted) => void
 }
@@ -47,6 +55,7 @@ export const tellReflex = <const Words extends ServerVocabulary>({
   key = null,
   version,
   vocabulary,
+  folder = '.',
   note = inLog,
 }: ToldByServer<Words>) => {
   const said = Surroundings.said(process.env)
@@ -54,14 +63,19 @@ export const tellReflex = <const Words extends ServerVocabulary>({
   const isQuiet = said === 'off' || (said === null && by === 'test') || version === null
   const to = isQuiet || reflex === null || projectIn(reflex) === null ? null : reflex
 
-  const send = async (message: string): Promise<void> => {
+  /** What Reflex did not answer yet. */
+  const sending = new Set<Promise<unknown>>()
+  const send = (message: string): void => {
     if (to === null) return
     if (said === 'print') {
       print(to, message)
       return
     }
-    await post({ to, key, note }, message)
+    const sent: Promise<unknown> = post({ to, key, note }, message).then(() => sending.delete(sent))
+    sending.add(sent)
   }
+
+  const root = resolve(folder)
 
   const teller = ServerTeller.of(vocabulary, {
     version: version ?? '',
@@ -69,7 +83,9 @@ export const tellReflex = <const Words extends ServerVocabulary>({
     on: RunsOn.of(runtime(), vocabulary.platforms),
     now: Date.now,
     after: (milliseconds, then) => setTimeout(then, milliseconds).unref(),
-    send: (message) => void send(message),
+    send,
+    spotsOf: (thrown) =>
+      thrown instanceof Error ? SourceSpot.spotsIn(thrown.stack ?? '', String(thrown), root) : [],
   })
 
   const answering = new AsyncLocalStorage<Answering>()
@@ -138,6 +154,15 @@ export const tellReflex = <const Words extends ServerVocabulary>({
     turn: (turned: 'on' | 'off'): boolean => {
       teller.turn(turned)
       return turned === 'off' || to !== null
+    },
+
+    /**
+     * Sends all that waits, and is done once Reflex answered, or after five seconds. A server that
+     * hears the signal to stop calls it last. It never throws.
+     */
+    end: async (): Promise<void> => {
+      for (let rest = teller.rest(); rest.length > 0; rest = teller.rest()) rest.forEach(send)
+      await Promise.all(sending)
     },
   }
 }

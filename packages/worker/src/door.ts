@@ -257,7 +257,7 @@ export const Door = {
       }
       if ('tooMany' in outcome) return tooMany(outcome, name)
       if (outcome.unmapped !== null) {
-        const what = 'no source map tells where an error arose'
+        const what = 'no source map or no key tells where an error arose'
         note({ level: 'warn', what, project: name, why: outcome.unmapped })
       }
       return say(204, '')

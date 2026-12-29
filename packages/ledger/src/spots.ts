@@ -1,4 +1,4 @@
-import { SourceMap, type Block, type PackedSpot, type Spot } from '@reflex/spots'
+import { SourceMap, SourceSpot, type Block, type PackedSpot, type Spot } from '@reflex/spots'
 import { Column, onlyRow, type Sql } from './sql.ts'
 
 /** How many spots of a problem are told. */
@@ -18,6 +18,8 @@ const isBlock = (value: object): value is Block => 'files' in value && 'runs' in
 export const Spots = {
   in: (sql: Sql) => {
     const lookUp = (version: string, { file, line, column }: PackedSpot): Spot | null => {
+      if (SourceSpot.isIn({ file })) return { file, line }
+
       const [row] = sql.run(
         `SELECT block FROM blocks
         WHERE mapped = (SELECT files ->> ('$."' || ?2 || '"') FROM maps WHERE version = ?1)
@@ -90,7 +92,7 @@ export const Spots = {
     }
 
     return {
-      /** The first in the makers' own code, or else the first of all, or null when no map tells it. */
+      /** The first in the makers' own code, or else the first of all, or null when nothing tells it. */
       find,
 
       /** The versions of which something is kept. */

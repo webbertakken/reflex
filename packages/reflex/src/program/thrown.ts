@@ -1,3 +1,5 @@
+import { RecognisedSentence, type KnownSentence } from '@reflex/problems'
+
 /** Errors that caused each other are seldom more, and one could be its own cause. */
 const DEEPEST = 4
 
@@ -23,3 +25,12 @@ export const wordsOf = (thrown: unknown, deepest = DEEPEST): string => {
     thrown.cause === undefined || deepest === 1 ? '' : wordsOf(thrown.cause, deepest - 1)
   return [written(thrown), codeOf(thrown), cause].filter((words) => words !== '').join('\n')
 }
+
+/**
+ * The known sentence of a vocabulary that an error says, or null when it is unknown. A program that
+ * may not send hands this to one that may, for no other word of the error is in it.
+ */
+export const sentenceIn = (
+  thrown: unknown,
+  { sentences }: { readonly sentences: readonly KnownSentence[] },
+): string | null => RecognisedSentence.in(wordsOf(thrown), sentences)?.words ?? null

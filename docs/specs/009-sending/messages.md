@@ -39,7 +39,7 @@ A visit to a site that ran into an error:
 - An error without `words` is unknown.
 - What an error ran `on` is a system, a browser or a tool, each with its version, or `null` where that is not known.
 - An error of a browser tells on which `page` of the vocabulary it happened, when that is listed.
-- An error of a browser or a server tells `at` which [spots](../007-problems/spots.md) in its packed code it arose.
+- An error of a browser or a server tells `at` which [spots](../007-problems/spots.md) in its code it arose.
 - A server gathers what is the same and says how many `times` it came, up to 10,000: beside an error,
   and for an event as `{ "event": ["round", "end"], "times": 40 }`.
   It costs as one thing, for it is one.

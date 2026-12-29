@@ -82,7 +82,7 @@ describe('a source map', () => {
     ])
     expect(logged.at(-1)).toEqual({
       level: 'warn',
-      what: 'no source map tells where an error arose',
+      what: 'no source map or no key tells where an error arose',
       project: 'mona/harbour',
       why: '1.0.5',
     })

@@ -8,8 +8,8 @@ import { HandOver } from '../src/program/hand-over.ts'
  * ends, when nothing can be waited for any more, and it never throws.
  */
 export const handOver = (to: string, key: string | null, message: string): void => {
-  const { execPath, pid, versions } = process
-  const how = HandOver.of({ execPath, pid, isBun: versions['bun'] !== undefined })
+  const { execPath, pid, ppid, versions } = process
+  const how = HandOver.of({ execPath, pid, ppid, isBun: versions['bun'] !== undefined })
   if (how === null) return
 
   const told = { REFLEX_TO: to, REFLEX_MESSAGE: message, ...(key !== null && { REFLEX_KEY: key }) }

@@ -42,14 +42,24 @@ const TOOL = `
 const SERVER = `
   import { createServer } from 'node:http'
   import { tellReflex, ServerVocabulary } from '@webbertakken/reflex/server'
-  export const vocabulary = ServerVocabulary.of({ routes: ['/orders', '/orders/[order]'] })
+  export const vocabulary = ServerVocabulary.of({
+    routes: ['/orders', '/orders/[order]'],
+    events: { ship: { load: ['coal'] } },
+  })
   if (process.argv[2] === 'vocabulary') { console.log(JSON.stringify(vocabulary)); process.exit() }
-  const reflex = tellReflex({ reflex: process.env.TO, version: '4.8.1', vocabulary })
+  const reflex = tellReflex({ reflex: process.env.TO, version: '4.8.1', vocabulary, folder: process.env.FOLDER })
+  const inSource = () => {
+    const thrown = new Error('crane is not a function')
+    thrown.stack = String(thrown) + '\\n    at lift (' + process.cwd() + '/src/cranes.ts:12:3)'
+    return thrown
+  }
+  process.on('SIGUSR2', async () => { reflex.event('ship', 'load', 'coal'); await reflex.end(); process.kill(process.pid, 'SIGKILL') })
   const later = () => new Promise((then) => setTimeout(then, 5))
   createServer(async ({ url }, response) => {
     await later()
     if (url === '/orders/crash') { await later(); throw new Error('Unexpected end of JSON input') }
     if (url === '/orders/caught') reflex.error(new Error('crane is not a function'))
+    if (url === '/orders/in-source') reflex.error(inSource())
     if (url === '/off') console.log(reflex.isOn(), reflex.turn('off'), reflex.isOn())
     if (url === '/on') console.log(reflex.turn('on'), reflex.isOn())
     if (url === '/by-agent') reflex.by('agent').error('Unexpected end of JSON input', '/orders')
@@ -293,6 +303,41 @@ describe('a server with the package', { timeout: 20_000 }, () => {
     // The answer of 500 to the request that told of the other one is an error of this server.
     expect(messages).toContainEqual(expect.objectContaining({ version: '4.8.1', runs: 2 }))
     expect(JSON.stringify(came)).not.toContain('is not a function')
+  })
+
+  it.each([
+    ['the folder that it starts in', '', ['src/cranes.ts:12:3']],
+    ['a folder that its makers name', 'src', ['cranes.ts:12:3']],
+    ['another folder', 'ships', undefined],
+  ])('tells the line of its source below %s', async (_, FOLDER, line) => {
+    const folder = await repository(SERVER)
+    const { to, came } = await reflexFor(folder)
+    const { ask, child } = await serves(folder, { TO: to, ...(FOLDER !== '' && { FOLDER }) })
+    await ask('/orders/in-source')
+    await vi.waitFor(() => expect(came).toHaveLength(1), PATIENCE)
+    child.kill()
+
+    expect(came[0]?.status).toBe(204)
+    expect(Object.assign({ errors: [] }, came[0]?.message).errors).toEqual([
+      expect.objectContaining({ step: '/orders/[order]', ...(line && { at: line }) }),
+    ])
+    expect(JSON.stringify(came).includes('cranes')).toBe(line !== undefined)
+  })
+
+  // Windows has no such signal.
+  it.skipIf(process.platform === 'win32')('has told all once its end is done', async () => {
+    const folder = await repository(SERVER)
+    const { to, came } = await reflexFor(folder)
+    const { ask, child } = await serves(folder, { TO: to })
+    await ask('/')
+    const ended = once(child, 'close')
+    child.kill('SIGUSR2')
+
+    // Killed outright right after it, so nothing else can have told this.
+    expect(await ended).toEqual([null, 'SIGKILL'])
+    expect(came).toMatchObject([
+      { status: 204, message: { runs: 1, events: [['ship', 'load', 'coal']] } },
+    ])
   })
 
   it('tells what an agent caused apart, and that error only once', async () => {

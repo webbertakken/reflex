@@ -2,6 +2,7 @@ import type { EventOf } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
 import { Answers, type AroundServer } from './answers.ts'
 import type { ServerVocabulary } from './server-vocabulary.ts'
+import { wordsOf } from './thrown.ts'
 
 /** Whose error it is, for a server that tells for others. Without a version nothing is told of it. */
 export type Of = { readonly version: string | null }
@@ -40,8 +41,11 @@ export const ServerTeller = {
           if (isOn) of(own, by).event(...event)
         },
 
-        error: (thrown: unknown, path?: string, { version }: Of = { version: own }): void => {
-          if (isOn && version !== null) of(version, by).error(thrown, path)
+        error: (thrown: unknown, path?: string, its?: Of): void => {
+          const { version } = its ?? { version: own }
+          if (!isOn || version === null) return
+          // Of an error of another process only its words are told, for its stack is that of whoever read it.
+          of(version, by).error(its === undefined ? thrown : wordsOf(thrown), path)
         },
 
         answered: (path: string, status: number, isTold?: boolean): void => {

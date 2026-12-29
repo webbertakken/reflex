@@ -71,16 +71,19 @@ describe('the package', () => {
     )
   })
 
-  it.each(['page', 'site', 'tool', 'server', 'worker'])(
-    'opens /%s with nothing beside it',
-    async (door) => {
-      const cwd = await made.installed({
-        'main.js': `import * as door from '${NAME}/${door}'; console.log(Object.keys(door).length)`,
-      })
+  it.each([
+    ['page', 2],
+    ['site', 2],
+    ['tool', 2],
+    ['server', 3],
+    ['worker', 2],
+  ])('opens /%s with nothing beside it', async (door, things) => {
+    const cwd = await made.installed({
+      'main.js': `import * as door from '${NAME}/${door}'; console.log(Object.keys(door).length)`,
+    })
 
-      expect((await run(NODE, ['main.js'], { cwd })).stdout).toBe('2\n')
-    },
-  )
+    expect((await run(NODE, ['main.js'], { cwd })).stdout).toBe(`${things}\n`)
+  })
 
   it.each(['page', 'site', 'worker'])(
     'gives a bundler a /%s without a word of Node',
