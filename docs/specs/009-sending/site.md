@@ -88,7 +88,7 @@ How the pages of a site tell Reflex something, without ever talking to it.
 ## What runs in the page
 
 - The site's own code calls one function once, `tellReflex`, with its vocabulary and its version.
-  It gives back `event`, `error`, `seen`, and `isOn` and `turn` for the switch.
+  It gives back `event`, `error`, `uncaught`, `seen`, and `isOn` and `turn` for the switch.
 - The switch waits for no visit that is under way, for the answer to that
   [cannot count the browser again](../006-counting/visitors.md#who-turns-the-dates-into-words).
   It asks how it stands afterwards, and says that it did not turn where the browser keeps no cookie.
@@ -121,6 +121,10 @@ How the pages of a site tell Reflex something, without ever talking to it.
   Many a framework catches one itself, so [the site hands that over](../../instructions/join-a-site.md).
 - Its words are looked up in the page itself.
   When it holds no known sentence, no word of it is sent.
+- A site with many known sentences gives them by `moreSentences`, so that a visit without an error never loads them.
+  They are asked for at the first error, and it waits until they are there.
+  When the page is left before that, it is lost.
+  When they cannot be loaded, it is looked up among those that the page has.
 - Its step is the longest of the vocabulary with which the path begins.
   `/` is always among them, so every path has one, and the path itself is never sent.
 - Its page goes beside the step, as it is listed and with its blanks, and not at all when it is not listed.
@@ -131,7 +135,11 @@ How the pages of a site tell Reflex something, without ever talking to it.
   Such a script is loaded with `crossorigin`, or the browser hides what went wrong in it.
   Neither is the one about `ResizeObserver`, which browsers raise when nothing is wrong (default).
 - A site that knows errors which are no fault says so by `isFault`, which is asked for each that nothing caught.
-  What the site hands over itself is always told.
+  What the site hands over by `error` is always told.
+- One that the site dealt with, and said so by `preventDefault`, is not told either.
+  The site has to listen before it calls `tellReflex`, for a browser asks in that order.
+- A site that listens from its first line on hands over by `uncaught` what nothing caught until then, with its script.
+  It is sifted as every later one is.
 - A script is known by its path, without what follows a `?`.
   Where many scripts share one path, the site says by `fileOf` under which one each hands over its source map.
 

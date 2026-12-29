@@ -101,6 +101,54 @@ const thrownAt = (line: number) =>
 
 const spot = (line: number) => [`main.js:${line}:1`]
 
+/** All that was promised is there. */
+const settled = () => new Promise((resolve) => setTimeout(resolve))
+
+describe('known sentences that are loaded at the first error', () => {
+  const late = [{ words: 'no tram at [stop]', owner: 'project' }] as const
+  it('are asked for once, and an error waits for them with the page on which it came', async () => {
+    let asked = 0
+    const { error, event, wait, sent, at } = open(onlyVisits, {
+      isFromOutside: false,
+      moreSentences: async () => {
+        asked += 1
+        return late
+      },
+    })
+    event('ticket', 'buy')
+    expect(asked).toBe(0)
+
+    error(new Error('no tram at Harbour Street'))
+    error(new Error("can't load ada.png"))
+    at.path = '/tickets/7'
+    await settled()
+    wait()
+
+    expect(asked).toBe(1)
+    expect(sent).toMatchObject([
+      {
+        events: [['ticket', 'buy']],
+        errors: [
+          { step: '/timetable', words: 'no tram at [stop]' },
+          { step: '/timetable', words: "can't load [file]" },
+        ],
+      },
+    ])
+  })
+
+  it('are done without when they cannot be loaded', async () => {
+    const { error, wait, sent } = open(onlyVisits, {
+      isFromOutside: false,
+      moreSentences: () => Promise.reject(new Error('404')),
+    })
+    error(new Error("can't load ada.png"))
+    await settled()
+    wait()
+
+    expect(sent).toMatchObject([{ errors: [{ words: "can't load [file]" }] }])
+  })
+})
+
 describe('who did it', () => {
   it('is asked as each message is sent, for that may turn out in the middle of a visit', () => {
     const who: { by: 'person' | 'test' } = { by: 'person' }

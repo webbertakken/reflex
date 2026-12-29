@@ -1,4 +1,5 @@
 import type { EventOf } from '@reflex/counting'
+import type { KnownSentence } from '@reflex/problems'
 import { SiteVocabulary, type SaidOfSite } from '../src/site/site-vocabulary.ts'
 import { Teller, type By, type Tab } from '../src/site/teller.ts'
 
@@ -75,6 +76,11 @@ export type ToldBySite<Words extends SiteVocabulary> = {
   readonly fileOf?: (address: string) => string | null
   /** Whether an error that nothing caught is a fault, for a site that knows its own noise. */
   readonly isFault?: (thrown: unknown) => boolean
+  /**
+   * Known sentences beside those of the vocabulary, for a site that has many. They are asked for at
+   * the first error, so a visit without one never loads them. An error waits until they are there.
+   */
+  readonly moreSentences?: () => Promise<readonly KnownSentence[]>
   /** Who does what happens now, for a site that knows its own people. A steered browser is a test. */
   readonly by?: () => By
 }
@@ -91,6 +97,7 @@ export const tellReflex = <const Words extends SiteVocabulary>({
   scripts = location.origin,
   fileOf,
   isFault = () => true,
+  moreSentences,
   by = () => 'person',
 }: ToldBySite<Words>) => {
   /** Visits are told one after the other, so an answer that never comes would hold all the others. */
@@ -114,6 +121,7 @@ export const tellReflex = <const Words extends SiteVocabulary>({
       folders: [scripts, location.origin].map((one) => one.replace(/\/?$/, '/')),
       fileOf,
       isFault,
+      moreSentences,
       path: at,
       now: Date.now,
       after: (milliseconds, then) => setTimeout(then, milliseconds),
@@ -142,11 +150,13 @@ export const tellReflex = <const Words extends SiteVocabulary>({
 
   const seen = (): void => tell((one) => one.seen())
   whenItMoves(seen)
-  addEventListener('error', ({ error, message, filename }) => {
-    tell(({ uncaught }) => uncaught(error ?? message, filename))
+  const uncaught = (thrown: unknown, file: string | null = null): void =>
+    tell((one) => one.uncaught(thrown, file))
+  addEventListener('error', ({ error, message, filename, defaultPrevented }) => {
+    if (!defaultPrevented) uncaught(error ?? message, filename)
   })
-  addEventListener('unhandledrejection', ({ reason }) => {
-    tell(({ uncaught }) => uncaught(reason, null))
+  addEventListener('unhandledrejection', ({ reason, defaultPrevented }) => {
+    if (!defaultPrevented) uncaught(reason)
   })
   addEventListener('pagehide', () => teller?.leave())
   document.addEventListener('visibilitychange', () => {
@@ -178,6 +188,12 @@ export const tellReflex = <const Words extends SiteVocabulary>({
 
     /** An error that the site caught itself. */
     error: (thrown: unknown): void => tell((one) => one.error(thrown)),
+
+    /**
+     * An error that nothing caught before this was called, for a site that listens from its first
+     * line on, and the address of the script that raised it. What is no fault is left out.
+     */
+    uncaught,
 
     /**
      * Whether this browser is counted. It asks the server, for no script can read the cookie, and

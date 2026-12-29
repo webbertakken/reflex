@@ -1,5 +1,5 @@
 import type { EventOf, ProjectEvent } from '@reflex/counting'
-import { RecognisedSentence } from '@reflex/problems'
+import { RecognisedSentence, type KnownSentence } from '@reflex/problems'
 import { Stack } from '@reflex/spots/stack'
 import { BrowserName } from './browser-name.ts'
 import { PageOfSite } from './page-of-site.ts'
@@ -41,6 +41,8 @@ export type InPage = {
   readonly fileOf?: ((address: string) => string | null) | undefined
   /** Whether what nothing caught is a fault, for a site that knows its own noise. */
   readonly isFault: (thrown: unknown) => boolean
+  /** Loads known sentences that the page does not have yet, and fails when they are not there. */
+  readonly moreSentences?: (() => Promise<readonly KnownSentence[]>) | undefined
   readonly path: () => string
   /** The moment, in milliseconds since 1970. */
   readonly now: () => number
@@ -92,6 +94,7 @@ export const Teller = {
       folders,
       fileOf,
       isFault,
+      moreSentences,
       path,
       now: clock,
       after,
@@ -162,12 +165,15 @@ export const Teller = {
       )
     }
 
-    const error = (thrown: unknown): void => {
+    let all: Promise<readonly KnownSentence[]> | null = null
+
+    /** Tells an error of this path, whose words are looked up among these sentences. */
+    const met = (thrown: unknown, where: string, among: readonly KnownSentence[]): void => {
       begin()
-      const step = PageOfSite.part(path(), steps)
-      const itself = PageOfSite.page(path(), pages) ?? undefined
+      const step = PageOfSite.part(where, steps)
+      const itself = PageOfSite.page(where, pages) ?? undefined
       const said = wordsOf(thrown)
-      const words = RecognisedSentence.in(said, sentences)?.words
+      const words = RecognisedSentence.in(said, among)?.words
       const at = Stack.spotsIn(stackOf(thrown), said, folders, fileOf)
       // Only Reflex can say whether two of them arose in one file of the makers, so it hears of both.
       const earlier = words === undefined ? unknownIn(step) : undefined
@@ -176,6 +182,19 @@ export const Teller = {
       once(JSON.stringify([step, words, earlier && at]), {
         errors: [{ step, words, on, page: itself, at: at.length === 0 ? undefined : at, earlier }],
       })
+    }
+
+    const error = (thrown: unknown): void => {
+      const here = path()
+      if (moreSentences === undefined) {
+        met(thrown, here, sentences)
+        return
+      }
+      all ??= moreSentences().then(
+        (more) => [...sentences, ...more],
+        () => sentences,
+      )
+      void all.then((among) => met(thrown, here, among))
     }
 
     const happened = (event: ProjectEvent): void => {
