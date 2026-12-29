@@ -35,7 +35,7 @@ describe('what happens in a project', () => {
     expect(status).toBe(200)
     expect(text).toContain('# It is too early to say what changed.\n')
     expect(text).toContain('That takes more than 14 days')
-    expect(text).toContain('- Page: 30.\n')
+    expect(text).toContain('- page: 30.\n')
 
     const [, today] = await ask('/mona/harbour/happened?days=1', { headers: mona })
     expect(today).toContain('That takes more than 2 days')
