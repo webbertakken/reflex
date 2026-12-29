@@ -95,12 +95,15 @@ They belong here because they [end in a problem](../../adr/0015-a-measurement-en
   It adds the commit, its time, `nth`, `pushed`, the workflow and its link by itself.
 - That is `POST /mona/tram/rounds`, and at home `POST /tram/rounds`.
 - Only the key of the makers sends one. That of the sites is refused, so no visitor can.
-- A list of up to 1,000 rounds brings in history, with the same command (default).
+- A list of up to 200 rounds brings in history, with the same command (default).
+  The command sends a longer one in parts.
 - A round with the same commit and the same `at` is the same round. Sent again it takes the place of the old one.
 - History makes no problem of what is mended by its end (default).
 - The answer names what is over, what is over for the first time, and what to measure again: a second round tells.
 - The command ends with 0 when the round was taken, whatever is in it. It reports, and stops nothing.
-- A project that only measures is there with its first round (default).
+- A project has a [vocabulary](../009-sending/messages.md) before its first round, as before all else that it tells.
+- What a round tells counts among [the messages](../014-accounts/accounts.md#what-it-may-cost) of the project,
+  as one for each ten measurements.
 
 ## How long it is kept
 

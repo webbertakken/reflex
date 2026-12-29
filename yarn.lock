@@ -660,6 +660,7 @@ __metadata:
   dependencies:
     "@reflex/counting": "workspace:*"
     "@reflex/lines": "workspace:*"
+    "@reflex/measuring": "workspace:*"
     "@reflex/messages": "workspace:*"
     "@reflex/problems": "workspace:*"
     "@reflex/spots": "workspace:*"
@@ -674,9 +675,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@reflex/measuring@workspace:packages/measuring":
+"@reflex/measuring@workspace:*, @reflex/measuring@workspace:packages/measuring":
   version: 0.0.0-use.local
   resolution: "@reflex/measuring@workspace:packages/measuring"
+  dependencies:
+    "@reflex/reading": "workspace:*"
+    valibot: "npm:^1.6.0"
   languageName: unknown
   linkType: soft
 
@@ -760,6 +764,7 @@ __metadata:
     "@reflex/handover": "workspace:*"
     "@reflex/ledger": "workspace:*"
     "@reflex/lines": "workspace:*"
+    "@reflex/measuring": "workspace:*"
     "@reflex/messages": "workspace:*"
     "@reflex/page": "workspace:*"
     "@reflex/problems": "workspace:*"

@@ -1,4 +1,5 @@
 import { Course, Day, type Lately, type Period } from '@reflex/counting'
+import type { Round } from '@reflex/measuring'
 import {
   Message,
   SourcesTold,
@@ -27,6 +28,7 @@ import { News, type FoundHere, type ProblemWhole, type ProjectWhole } from './ne
 import { Problems, type ProblemBegun } from './problems.ts'
 import { Repairs, type Decision, type Done, type Refused } from './repairs.ts'
 import { Repositories } from './repositories.ts'
+import { Rounds, type Taken } from './rounds.ts'
 import { Runs, type ByCause, type Span } from './runs.ts'
 import { Schema, type Updated } from './schema.ts'
 import { Spots, type MapOfFile } from './spots.ts'
@@ -127,7 +129,7 @@ const keptOf = (
     News.in(sql, vocabulary, users, messages),
   ]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
-  const batches = Batches.in(sql)
+  const [batches, rounds] = [Batches.in(sql), Rounds.in(sql)]
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
   const formerWords = FormerWords.in(sql)
@@ -370,6 +372,28 @@ const keptOf = (
       problems: problems.begunSince(now - Course.days * DAY),
       errors: problems.daily(now),
     }),
+
+    /** Keeps what the makers measured. It counts as a message, by how much that is. */
+    takeRounds: (
+      told: readonly Round[],
+      now: number,
+      most = Infinity,
+    ): { readonly taken: readonly Taken[] } | Refused | TooMany => {
+      const full = messages.isFull('with key', most, now)
+      if (full !== null) return full
+
+      return sql.whole(() => {
+        const outcome = rounds.take(told, now)
+        if ('refused' in outcome) return outcome
+
+        const things = told.reduce((sum, { measurements }) => sum + measurements.length, 0)
+        messages.add('came', 'with key', now, Math.ceil(things / IN_ONE))
+        return outcome
+      })
+    },
+
+    /** What was measured. */
+    rounds: { all: rounds.all, of: rounds.of },
 
     /** Takes what the makers call the events, and says which of those have no name. */
     takeNames: (text: string): Named | Refused => namesOfEvents.take(text),

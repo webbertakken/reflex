@@ -1,3 +1,9 @@
+export type {
+  InRoundKept,
+  MeasurementKept,
+  StandingKept,
+  Taken as MeasurementTaken,
+} from './rounds.ts'
 export type { Named } from './names-of-events.ts'
 export { Ledger, type Counted, type HappenedThere, type Kept, type Uses } from './ledger.ts'
 export type { EventByDay } from './daily-events.ts'
