@@ -25,7 +25,7 @@
 ## How long it keeps things
 
 - An error is kept for 30 days.
-- A log line is kept for 30 days, and only at home.
+- A log line is kept for 30 days unless whoever runs Reflex says otherwise, and only at home.
 - A metric is kept for good (default).
 
 ## Technical constraints

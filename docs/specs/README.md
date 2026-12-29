@@ -26,6 +26,7 @@ A line tagged `(default)` fills a silence and stands until a person confirms or 
 - ./009-sending/server.md - when a server tells something: its requests, its routes, what breaks there
 - ./010-places/places.md - when a project joins Reflex, or when something must differ between two projects
 - ./011-logs/logs.md - when working on log lines at home: what is kept of them, how they are found, when they go
+- ./011-logs/faults.md - when working on warnings and errors in log lines: what makes them one, and their states
 - ./012-command-line/commands.md - when working on what an agent does at a terminal, or on who it speaks for
 - ./013-signing-in/signing-in.md - when working on who gets in to a hosted Reflex, on a session, or on GitHub
 - ./014-accounts/accounts.md - when working on who has which projects in a hosted Reflex, on keys, or on what one may use

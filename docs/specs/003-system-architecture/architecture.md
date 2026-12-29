@@ -65,7 +65,9 @@
 | on which pages they came | problem, and page of the site          | until 30 days after the last          |
 | source maps, no code     | version and packed file                | until 30 days after its last message  |
 | problems and tasks       | with all that was done to them         | for good                              |
-| log lines, at home       | line                                   | 30 days                               |
+| log lines, at home       | line                                   | 30 days, or as many as it is told     |
+| how many lines came      | source, level, fault, minute and hour  | as long as the lines                  |
+| faults, with their state | fault                                  | as long as a line of it               |
 | who is signed in         | browser                                | 30 days, or until they sign out       |
 | who is in which account  | account and person                     | until they are taken out, or it ends  |
 | digests of keys          | account and kind                       | one day after there is a new one      |
@@ -113,7 +115,9 @@
 
 | Name                   | What it holds                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------- |
-| `AT_HOME`              | `yes` on somebody's own machine                                                              |
+| `AT_HOME`              | `yes` on somebody's own machine, `with keys` where their network reaches it                  |
+| `REFLEX_LINES_DAYS`    | for how many days one at home keeps [log lines](../011-logs/logs.md#how-long): 30 without it |
+| `REFLEX_LINES_GB`      | how much the lines of one project may take: 50 without it                                    |
 | `REFLEX_KEY`           | what [whoever runs it](../014-accounts/accounts.md#what-whoever-runs-this-reflex-does) shows |
 | `REFLEX_GITHUB_ID`     | the app at GitHub by which [people sign in](../013-signing-in/signing-in.md)                 |
 | `REFLEX_GITHUB_SECRET` | the secret of that app                                                                       |
@@ -131,6 +135,11 @@
   It answers to that machine's own names only, so that no page of a stranger can lead there (default).
 - It keeps whole [log lines](../011-logs/logs.md) as well, for 30 days, so that an agent there can read all that a
   project wrote.
+- One **at home with keys** is at home as well: on a machine of the same person, which others on its network reach.
+  It keeps whole lines, and nothing of them ever leaves it.
+  - It opens to nobody without a key or a sign-in, exactly as a hosted one does, on that network too.
+  - It answers over HTTPS alone, by whatever name it is reached.
+  - What it counts is for its own pages; it passes nothing on to another Reflex.
 - A hosted Reflex refuses them: [whole logs stay at home](../../adr/0011-whole-logs-stay-at-home.md).
 - A hosted one opens to [accounts](../014-accounts/accounts.md): to the people in them, and to their keys.
   Without any it opens to nobody (default).
