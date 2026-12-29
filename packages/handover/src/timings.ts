@@ -52,8 +52,10 @@ const saidOf = (one: AtMost | null, unit: TimingOfEvents['unit']): string | null
 
 const ratingOf = (one: AtMost | null, { good, poor }: TimingOfEvents): Rating | null => {
   if (one === null || (good === undefined && poor === undefined)) return null
-  if (poor !== undefined && (one.value > poor || (one.isOver && one.value >= poor))) return 'poor'
-  return good !== undefined && one.value <= good && !one.isOver ? 'good' : 'could be better'
+  // By the number that is told, or "100 ms" could be too slow where up to 100 ms is good.
+  const value = inTwoFigures(one.value)
+  if (poor !== undefined && (value > poor || (one.isOver && value >= poor))) return 'poor'
+  return good !== undefined && value <= good && !one.isOver ? 'good' : 'could be better'
 }
 
 /** As in `up to 50 ms`, `50 to 100 ms` and `over 100 ms`. */
