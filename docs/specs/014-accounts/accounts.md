@@ -101,6 +101,7 @@ At home there are no accounts, and nothing on this page counts there.
    Beside it is all that is kept of it, as JSON.
    Below them stands how much the account may use.
    An agent sets up a new one: the page has the words to hand it, with the address and without a key.
+   It shows the steps from there to the first message, and which of them are this person's.
 2. **Its keys**, and making a new one.
    Without any project they come first, and the key for agents is the one thing that needs this person.
 3. **Who is in it**, and letting somebody in or out.

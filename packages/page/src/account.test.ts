@@ -78,6 +78,27 @@ describe('the page of an account', () => {
     }
   })
 
+  it('shows the steps from those words to the first message, whether there is a project or not', () => {
+    for (const told of [[], [harbour]]) {
+      const [, steps = ''] = /<ol class="steps">([^]*?)<\/ol>/.exec(drawn({ told })) ?? []
+      const all = [...steps.matchAll(/<li>([^]*?)<\/li>/g)].map(([, step = '']) =>
+        step
+          .replaceAll(/<[^>]*>/g, '')
+          .replaceAll(/\s+/g, ' ')
+          .trim(),
+      )
+      expect(all).toEqual([
+        'Keep the key for agents and releases at hand, for the agent will ask for it.',
+        'Hand the words below to an agent that works in the repository of the project.',
+        'It sets up what needs no choice, such as the errors that nothing caught.',
+        'It shows you what more can be counted, and you choose.',
+        'It hands over all that the project may tell. From then on the project stands on this page.',
+        'You bring out that version. This page says when its first message came.',
+        'Set up agents for its tasks, once for all projects.',
+      ])
+    }
+  })
+
   it('hands somebody the words that set up agents, where it says who listens', () => {
     expect(drawn()).toMatch(
       /id="listener"[^]*<summary>Set up agents for the tasks<\/summary>[^]*aria-label="The words that set up agents">Set up agents that do the tasks of mona at Reflex/,
