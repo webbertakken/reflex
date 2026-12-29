@@ -2,7 +2,8 @@ import { Day, Period } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Problem } from '@reflex/problems'
 import type { Task } from '@reflex/tasks'
-import { Events, type EventFound, type VisitedLately } from './events.ts'
+import type { EventFound } from './events-found.ts'
+import { Events, type VisitedLately } from './events.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import type { FaultOfProblem } from './logs.ts'
@@ -277,8 +278,8 @@ export const News = {
         )
       },
 
-      /** What has all of these words, with at most so many problems and events. */
-      find: (words: readonly string[], now: number, most: number): FoundHere => {
+      /** Which problems have all of these words, with at most so many of them. */
+      find: (words: readonly string[], now: number, most: number): Omit<FoundHere, 'events'> => {
         const isIt = ({ number }: Candidate): boolean => words.includes(String(number))
         const problems = candidates(0, now)
           .filter(({ called }) => hasAll(called, words))
@@ -288,11 +289,6 @@ export const News = {
               costOf(other) - costOf(one) ||
               other.number - one.number,
           )
-        const found = events.find(
-          words,
-          (period) => users.isWhole(period, now),
-          Day.of(new Date(now)),
-        )
         return {
           lastMessage: Runs.in(sql).lastMessage(),
           problems: {
@@ -301,7 +297,6 @@ export const News = {
               .slice(0, most)
               .map(({ number, rate }) => inNews(get(number), rate, now)),
           },
-          events: { all: found.length, first: found.slice(0, most) },
         }
       },
 

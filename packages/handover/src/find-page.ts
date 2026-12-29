@@ -1,10 +1,9 @@
-import { FactAt, type FoundHere } from '@reflex/ledger'
+import { EventsFound, type FoundHere } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
-import { Fact } from './fact.ts'
-import { Handover } from './handover.ts'
+import { capital, Handover } from './handover.ts'
+import { addressOf } from './happenings.ts'
 import { Thing } from './thing.ts'
-import { Times } from './times.ts'
 import { say, type Wording } from './wording.ts'
 
 /** How many problems and how many events are shown, of all projects together. */
@@ -13,7 +12,7 @@ const MOST = 8
 /** What a project has by the words that are left once its own name is taken out, or null when it did not answer. */
 export type FoundIn = { readonly project: string; readonly found: FoundHere | null }
 
-/** An event that was found, as in `build end badly`, and where its fact is. */
+/** An event that was found, by what its makers call it, and where its page is. */
 export type FoundEvent = {
   readonly project: string
   readonly at: string
@@ -75,19 +74,19 @@ const problemsIn = (told: readonly Told[], words: readonly string[], clock: Cloc
       return thing
     })
 
-const eventsIn = (told: readonly Told[], clock: Clock): readonly FoundEvent[] =>
+const eventsIn = (told: readonly Told[]): readonly FoundEvent[] =>
   told
     .flatMap(({ project, found }) => found.events.first.map((one) => ({ project, ...one })))
     .toSorted((one, other) => other.count - one.count)
     .slice(0, MOST)
-    .map(({ project, event, period, count }) => {
-      const fact = { ...period, name: 'happened', event } as const
-      const many = Fact.part(fact, Fact.says(fact, count, 'visits'))
+    .map(({ project, event, name, count }) => {
+      const words = event.join(' ')
+      const many = `${Count.of(count, 'time')} in the last ${EventsFound.days} days`
       return {
         project,
-        at: `${project}/${FactAt.address(fact)}`,
-        name: event.join(' '),
-        says: say`It happened ${many} ${Times.within(period, clock.now)}.`,
+        at: `${project}/happened/${addressOf(event)}`,
+        name: name === words ? name : capital(name),
+        says: say`${name === words ? 'It happened' : `${words}:`} ${many}.`,
       }
     })
 
@@ -109,7 +108,7 @@ export const FindPage = {
     const projects = told.filter(
       ({ project }) => words.length === 0 || words.some(isInName(project)),
     )
-    const [problems, events] = [problemsIn(within, words, clock), eventsIn(within, clock)]
+    const [problems, events] = [problemsIn(within, words, clock), eventsIn(within)]
     const all =
       projects.length +
       within.reduce((sum, { found }) => sum + found.problems.all + found.events.all, 0)

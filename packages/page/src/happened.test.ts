@@ -176,6 +176,21 @@ describe('the news of what happens', () => {
     )
   })
 
+  it('has the line of everything together where nothing changed, of one project and of all', () => {
+    const says = 'aria-label="Everything together, on each of the last days."'
+    const calm = { daily: [sent, lost] }
+    const every = HappenedEverywherePage.of(
+      [{ project: 'mona/ferry', there: thereWith(calm) }],
+      7,
+      now,
+    )
+
+    expect(htmlOf(calm)).toContain(says)
+    expect(labelsIn(htmlOf(calm))).toEqual(['2.8.0', '2.7.0'])
+    expect(PageHtml.ofHappenedEverywhere(every, setting)).toContain(says)
+    expect(htmlOf()).not.toContain(says)
+  })
+
   it('is one press away from the field, in the same days', () => {
     const html = htmlOf({}, 30)
 

@@ -6,8 +6,6 @@ import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
 const HOUR = 3_600_000
-const month = 2026 * 12 + 10
-
 const foundIn = (project: string, found: Partial<FoundHere> = {}): FoundIn => ({
   project,
   found: { lastMessage: now - 2000, problems: NONE, events: NONE, ...found },
@@ -19,7 +17,7 @@ const costing = (number: number, errors: number, during = HOUR) =>
 
 const happened = (count: number, ...event: [string, string, string]) => ({
   event,
-  period: { month },
+  name: event.join(' '),
   count,
 })
 
@@ -55,6 +53,15 @@ describe('what a project is asked for', () => {
 })
 
 describe('what was found', () => {
+  it('is an event by the name that its makers gave it, with its words beside that', () => {
+    const badly = { ...happened(3, 'build', 'end', 'badly'), name: 'a build failed' }
+    const { events } = pageOf('failed', foundIn('harbour', { events: { all: 1, first: [badly] } }))
+
+    expect(events.map(({ name, says }) => [name, Wording.text(says)])).toEqual([
+      ['A build failed', 'build end badly: 3 times in the last 30 days.'],
+    ])
+  })
+
   it('is told to an agent by the address of each, projects first and events last', () => {
     const page = pageOf(
       'harbour end',
@@ -70,7 +77,7 @@ describe('what was found', () => {
 - harbour: The last message came 2 seconds ago.
 - harbour/51: Downloads run out of disk while they unpack.
   - stands: It waits for you.
-- harbour/2026-11/happened/build/end/badly: build end badly. It happened 1,193 times in November.
+- harbour/happened/build/end/badly: build end badly. It happened 1,193 times in the last 30 days.
 - 8 more. Another word makes them fewer.
 `)
   })

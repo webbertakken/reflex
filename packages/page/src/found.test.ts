@@ -17,9 +17,7 @@ const found = {
   problems: { all: 9, first: [problem(51)] },
   events: {
     all: 1,
-    first: [
-      { event: ['build', 'end', '<b>'], period: { month: 2026 * 12 + 10 }, count: 1193 },
-    ] as const,
+    first: [{ event: ['build', 'end', '<b>'], name: 'build end <b>', count: 1193 }] as const,
   },
 }
 
@@ -33,10 +31,10 @@ describe('the page of what was found', () => {
 
   it('has every number of its text, and leads to each that was found', () => {
     expect(missingIn(PageText.ofFound(page), html)).toEqual([])
-    expect(readOf(html)).toContain('harbour. It happened 1,193 times in November.')
+    expect(readOf(html)).toContain('harbour. It happened 1,193 times in the last 30 days.')
     expect(html).toContain('<h3><a href="/harbour">harbour</a></h3>')
     expect(html).toContain('<h3><a href="/harbour/51">')
-    expect(html).toContain('<a href="/harbour/2026-11/happened/build/end/%3Cb%3E">')
+    expect(html).toContain('<a href="/harbour/happened/build/end/%3Cb%3E">')
     expect(html).toContain('<p class="more">8 more. Another word makes them fewer.</p>')
   })
 

@@ -19,6 +19,8 @@ import { say, type Wording } from './wording.ts'
 const MOST = 8
 
 export type HappenedPage = HappenedHead & {
+  /** How often everything together came on each of the last days. */
+  readonly days: readonly number[]
   readonly changed: readonly Changed[]
   /** How much persons did and how many errors came, or null without an error lately. */
   readonly beside: ErrorsBeside | null
@@ -93,6 +95,7 @@ export const HappenedPage = {
       span,
       ...head(),
       until: say`All events together. ${until}`,
+      days: its.line(total),
       changed,
       beside: its.besideErrors,
       fresh: freshIn(its, span),

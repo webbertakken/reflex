@@ -76,7 +76,9 @@ const askOf = (project: string, ask: string | null): Html | false =>
   ask !== null && html`<a class="choice" href="/${project}/${ask}">Find out why</a>`
 
 /** What changed, in one project or in all of them. */
-type News = HeadOfAny & Pick<HappenedPage, 'changed'>
+type News = HeadOfAny &
+  Pick<HappenedPage, 'changed' | 'days'> &
+  Partial<Pick<HappenedPage, 'releases'>>
 
 /** At which project it is, where there is more than one. */
 const amongAll = ({ project }: News, one: Changed): string | null =>
@@ -130,9 +132,12 @@ const alsoOf = (page: News, one: Changed): Html =>
     >
   </li>`
 
-export const newsOf = (page: News): Html | false => {
+export const newsOf = (page: News): Html | null => {
+  const { days, span, releases = [] } = page
   const [first, ...others] = page.changed
-  if (first === undefined) return false
+  if (first === undefined) {
+    return largeLineOf({ days, span, releases }, 'Everything together, on each of the last days.')
+  }
   const [shown, folded] = [others.slice(0, BESIDE), others.slice(BESIDE)]
   return html`<div class="news">
     ${leadOf(page, first)}
