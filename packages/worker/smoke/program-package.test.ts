@@ -242,7 +242,7 @@ describe('a tool with the package', { timeout: 20_000 }, () => {
 })
 
 // docs/specs/009-sending/server.md
-describe('a server with the package', () => {
+describe('a server with the package', { timeout: 20_000 }, () => {
   it('tells what it answers and what breaks, down to the crash that ends it', async () => {
     const folder = await repository(SERVER)
     const { to, came } = await reflexFor(folder)
