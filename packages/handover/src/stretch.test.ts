@@ -1,12 +1,17 @@
+import { Course } from '@reflex/counting'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
-import { at, clock, course, now } from './ferry.ts'
+import { at, clock, course, hourly, now } from './ferry.ts'
 import { Stretch } from './stretch.ts'
 
 const HOUR = 3_600_000
 
 const began = (hoursAgo: number, span: 1 | 7 | 30 | 365 = 1, its = clock) =>
   Stretch.of(its.now - hoursAgo * HOUR, span, its)
+
+/** So many in each of the last hours, and none before those. */
+const ofHours = (hours: number, count: number) =>
+  hourly(...Array.from({ length: hours }, () => count))
 
 /** A project from long ago, of which hours were kept for so many. */
 const keptFor = (hours: number) =>
@@ -82,6 +87,29 @@ describe('the time that a page is about', () => {
       ['29 weeks ago', 'this week'],
     ])
     expect(began(9000, 365).ends[0]).toBe('51 weeks ago')
+  })
+
+  it('holds a sum against the time before where nine in ten of it could be told then', () => {
+    const stretch = began(500)
+    const isNew = (many: number, days: 1 | 7) =>
+      stretch.compared(Course.together([ofHours(49, 30), ofHours(5, many)]), days).isNew
+
+    // 720 of the one in 24 hours, and 75 or 100 of the other.
+    expect([isNew(15, 1), isNew(20, 1)]).toEqual([false, true])
+    const week = began(5000, 7)
+    const inWeek = (many: number) =>
+      week.compared(Course.together([course(9), course(0, many)]), 7).isNew
+    expect([inWeek(6), inWeek(30)]).toEqual([false, true])
+  })
+
+  it('knows that a part never came before, where the rest of it was told', () => {
+    const [old, late] = [ofHours(49, 2), ofHours(3, 9)]
+
+    expect(began(500).eachBefore([old, late], 1)).toEqual([48, 0])
+    expect(began(500).eachBefore([late], 1)).toBeNull()
+    expect(keptFor(31).eachBefore([old, late], 1)).toBeNull()
+    expect(began(3).eachBefore([old, late], 1)).toBeNull()
+    expect(began(5000, 7).eachBefore([course(2), course(0, 9)], 7)).toEqual([13, 0])
   })
 
   it('has as many hours for what never came', () => {

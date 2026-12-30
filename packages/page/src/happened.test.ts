@@ -393,6 +393,18 @@ describe('the field', () => {
     expect(html).toMatch(/href="\/mona\/ferry\/happened\/send\/fail\/asleep\?days=1"/)
   })
 
+  it('places what changed by the hours alone that the day before has as well', () => {
+    const counts = hourly(...Array.from({ length: 34 }, (_, nth) => (nth < 10 ? 40 : 8)))
+    const daily = [
+      event(asleep.event, counts),
+      event(sent.event, hourly(...Array.from({ length: 34 }, () => 9))),
+    ]
+    const html = fieldOf({ daily, began: clock.now - 33 * 3_600_000 }, 1)
+
+    expect(readOf(html)).toContain('72 since 06:00, was 360')
+    expect(readOf(html)).not.toContain('too young')
+  })
+
   it('is calm before anything happened', () => {
     const nothing = fieldOf({ daily: [], since: null })
     expect(readOf(nothing)).toContain('mona/ ferry has not told yet what people do in it.')

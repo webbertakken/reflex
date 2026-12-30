@@ -10,7 +10,7 @@ import { GroupAnswer } from './group-answer.ts'
 import {
   Happenings,
   type DaysOfPage,
-  type Changed,
+  type ChangedBeside,
   type HappenedGroup,
   type HappenedHead,
   type NamedCount,
@@ -38,7 +38,7 @@ export type HappenedPage = HappenedHead & {
   /** What the project is there for, in one number, or null before anything happened. */
   readonly vital: VitalSaid | null
   /** Those of all that changed beyond their usual swing, the worst first. */
-  readonly changed: readonly Changed[]
+  readonly changed: readonly ChangedBeside[]
   /** How long things take, or null when nobody tells. */
   readonly timings: {
     readonly first: readonly TimingTold[]

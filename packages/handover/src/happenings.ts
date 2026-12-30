@@ -8,7 +8,7 @@ import { ChangedTogether } from './changed-together.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
-import { HeldAgainst } from './held-against.ts'
+import { HeldAgainst, type SideBySide } from './held-against.ts'
 import { HowMuch } from './how-much.ts'
 import { kindsOf } from './kinds.ts'
 import { inWords } from './made-of.ts'
@@ -19,7 +19,7 @@ import { Timings, type TimingThere } from './timings.ts'
 import { say, type Wording } from './wording.ts'
 
 export type { DaysOfPage } from './stretch.ts'
-export type { HeldAgainst } from './held-against.ts'
+export type { HeldAgainst, SideBySide } from './held-against.ts'
 
 const YEAR = 365
 
@@ -90,6 +90,9 @@ export type Changed = {
   /** What became of it, as in `All but 2 of them went on by themselves.`, or null where nobody says so. */
   readonly became: string | null
 }
+
+/** The same with the two counts by which it changed, for nothing changed that has none to stand beside. */
+export type ChangedBeside = Changed & { readonly beside: SideBySide }
 
 /** The number of steps that follow on each other is how many came to the last of them. */
 export type HappenedGroup = HeldAgainst & {
@@ -380,7 +383,7 @@ export const Happenings = {
         became: becameOf(is.name, counts.now),
       }
     }
-    const changedOf = (one: OneThere): Changed => {
+    const changedOf = (one: OneThere): ChangedBeside => {
       const { compared, course, is } = one
       const how = HowMuch.of(compared.now, compared.was)
       const beganAgo = stretch.beganAgo(course)
@@ -388,6 +391,7 @@ export const Happenings = {
       return {
         ...its,
         counts,
+        beside: HeldAgainst.sideBySide(compared, isByHour ? stretch.partly(course) : null),
         verdict: verdictOf(is.more, compared),
         says: say`${capital(is.name)}${how === null ? `: ${counts.says}` : `, ${how}`}.`,
         ...beginning(beganAgo),
@@ -399,7 +403,7 @@ export const Happenings = {
     const changed = inOrder(furthest)
 
     /** All kinds of something as one event, or null where nobody named that as a whole. */
-    const togetherAt = (whole: string): Changed | null => {
+    const togetherAt = (whole: string): ChangedBeside | null => {
       const isNamed = names.names.some(
         ({ name, events: [event, ...others] }) =>
           event !== undefined &&
@@ -412,14 +416,17 @@ export const Happenings = {
       if (!isNamed || first === undefined) return null
       const [category, action] = first.event
       const course = Course.together(kinds.map((one) => one.course))
-      return changedOf({
-        event: [category, action],
-        at: whole,
-        by: first.by,
-        course,
-        compared: stretch.compared(course, span),
-        is: called.event([category, action]),
-      })
+      const compared = stretch.compared(course, span)
+      return compared.isNew
+        ? null
+        : changedOf({
+            event: [category, action],
+            at: whole,
+            by: first.by,
+            course,
+            compared,
+            is: called.event([category, action]),
+          })
     }
     const verdicts = new Map(changed.map(({ at, verdict }) => [at, verdict]))
 
@@ -510,7 +517,8 @@ export const Happenings = {
     const groups = called.groups(all.map(({ event }) => event)).map(groupOf)
 
     const errorsCame = (): HeldAgainst | null => {
-      const its: Course = { ...errors, year: [] }
+      // Errors are told from the first message on, whether any came or not.
+      const its: Course = { ...errors, year: [], of: [] }
       if (span === YEAR || !inLine(its).some((count) => count > 0)) return null
       // On which day an error came is forgotten after 30.
       return isEarly(span) || span === 30
@@ -556,8 +564,7 @@ export const Happenings = {
         .map((timing) =>
           Timings.of(project, timing, {
             span,
-            isEarly,
-            wasOf: (course, days) => stretch.compared(course, days).was,
+            eachBefore: stretch.eachBefore,
             counted,
             line: inLine,
             courseOf: (events) => Course.together(those(events).map((one) => one.course)),

@@ -3,6 +3,7 @@ import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
 import type { Changed, Happenings } from './happenings.ts'
 import { Harm } from './harm.ts'
+import { HeldAgainst } from './held-against.ts'
 import { HowMuch } from './how-much.ts'
 import { InRuns } from './in-runs.ts'
 import { kindsTogether, type Together } from './kinds-together.ts'
@@ -123,7 +124,7 @@ const problemsOf = ({ erred, line, stretch, project }: Happenings): readonly Sto
         says: what,
         // What it is called stands below what somebody could not do.
         means: isFelt ? Wording.text(Handover.heading(open)) : null,
-        counts: { now, was: null, partly: null, says: Count.of(now, 'error'), turn: null },
+        counts: { ...HeldAgainst.alone(now), says: Count.of(now, 'error') },
         among: Harm.each(open),
         began,
         brief: began,

@@ -47,7 +47,7 @@ const pageOf = (daily: readonly ReturnType<typeof waited>[]) => {
 }
 
 const shown = (news: ReturnType<typeof newsOf>) =>
-  news?.events.map((one) => [one.name, one.verdict, one.at, one.madeOf, one.counts.now])
+  news?.events.map((one) => [one.name, one.verdict, one.at, one.madeOf, one.now])
 
 // docs/specs/004-interface-design/parts.md, "What changed"
 describe('kinds of one thing that changed', () => {
@@ -69,6 +69,17 @@ describe('kinds of one thing that changed', () => {
 
     expect(shown(news)).toEqual([['Cranes that waited', 'worse', null, 'Grain 420, Coal 280', 700]])
     expect(news?.events[0]?.how).toMatch(/times as often$/)
+  })
+
+  it('stand by themselves where the whole is told too late to be held against anything', () => {
+    // Most of them are of a kind that is told since this week alone.
+    const late = ferry.event(['crane', 'waited', 'Ore'], ferry.course(0, 400))
+    const news = newsOf([waited('Grain', 10, 60), waited('Coal', 10, 40), late])
+
+    expect(shown(news)).toEqual([
+      ['Cranes that waited · Grain', 'worse', 'crane/waited/Grain', null, 420],
+      ['Cranes that waited · Coal', 'worse', 'crane/waited/Coal', null, 280],
+    ])
   })
 
   it('stand by themselves when one got worse and another better', () => {

@@ -1,8 +1,8 @@
-import type { Changed } from './happenings.ts'
+import type { ChangedBeside } from './happenings.ts'
 import { MadeOf } from './made-of.ts'
 
 /** What changed: one event, or all kinds of something together, of which there is no page. */
-export type ChangedTogether = Omit<Changed, 'at'> & {
+export type ChangedTogether = Omit<ChangedBeside, 'at'> & {
   readonly at: string | null
   /** The addresses of the kinds that are told together, or none of what is told by itself. */
   readonly kinds: readonly string[]
@@ -11,12 +11,12 @@ export type ChangedTogether = Omit<Changed, 'at'> & {
 }
 
 /** What it is a kind of, as in `slot/waited` for `slot/waited/cpu`, or null of what has no kinds. */
-const wholeOf = ({ at }: Changed): string | null => {
+const wholeOf = ({ at }: ChangedBeside): string | null => {
   const [category, action, type] = at.split('/')
   return type === undefined ? null : `${category}/${action}`
 }
 
-const saysKinds = (whole: string, kinds: readonly Changed[]): string | null => {
+const saysKinds = (whole: string, kinds: readonly ChangedBeside[]): string | null => {
   const made = MadeOf.of(
     whole,
     kinds.map(({ name, at, counts }) => {
@@ -27,14 +27,14 @@ const saysKinds = (whole: string, kinds: readonly Changed[]): string | null => {
   return made && MadeOf.says(made)
 }
 
-const apart = (one: Changed): ChangedTogether => ({ ...one, kinds: [], madeOf: null })
+const apart = (one: ChangedBeside): ChangedTogether => ({ ...one, kinds: [], madeOf: null })
 
 /** Kinds of one thing that all went the same way are told as that thing: parts.md, "What changed". */
 export const ChangedTogether = {
   of: (
-    changed: readonly Changed[],
+    changed: readonly ChangedBeside[],
     /** How all kinds of something went together, or null where its makers have no name for that. */
-    togetherAt: (whole: string) => Changed | null,
+    togetherAt: (whole: string) => ChangedBeside | null,
   ): readonly ChangedTogether[] => {
     return [...Map.groupBy(changed, (one) => wholeOf(one) ?? one.at)].flatMap(([whole, kinds]) => {
       const together = kinds.length < 2 ? null : togetherAt(whole)

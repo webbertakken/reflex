@@ -1,5 +1,6 @@
+import { Count } from './count.ts'
 import { capital } from './handover.ts'
-import type { DaysOfPage, Happenings, HeldAgainst, Verdict } from './happenings.ts'
+import type { DaysOfPage, Happenings, SideBySide, Verdict } from './happenings.ts'
 import { howItWent } from './how-it-went.ts'
 import { HowMuch } from './how-much.ts'
 import { say, type Wording } from './wording.ts'
@@ -22,7 +23,11 @@ export type ShortNews = {
     readonly means: string | null
     /** Which kinds of it changed, as in `Cpu 138, Test 75`, or null of one event. */
     readonly madeOf: string | null
-    readonly counts: HeldAgainst
+    /** How often it came in the whole span. */
+    readonly now: number
+    readonly beside: SideBySide
+    /** What it was, as in `was 129`, and `46 since 02:00, was 129` where only that is known of the time before. */
+    readonly was: string
     /** As in `6.1 times as often`, or what it was where there are too few for that. */
     readonly how: string
     /** As in `since 2.8.0` and `since 24 November`. */
@@ -30,9 +35,14 @@ export type ShortNews = {
   }[]
 }
 
+const wasOf = ({ now, was, since }: SideBySide): string => {
+  const before = `was ${Count.inDigits(was)}`
+  return since === null ? before : `${Count.inDigits(now)} ${since}, ${before}`
+}
+
 /** How much more or less, or both counts of so few that a share says nothing. */
-const howOf = ({ now, was, says }: HeldAgainst): string =>
-  String([HowMuch.of(now, Number(was)), says].find((one) => one !== null))
+const howOf = ({ now, was }: SideBySide): string =>
+  HowMuch.of(now, was) ?? `${Count.inDigits(now)}, was ${Count.inDigits(was)}`
 
 /** What is held against one time before says nothing of what is usual. */
 const calmIn = (span: DaysOfPage): Wording =>
@@ -49,14 +59,16 @@ export const ShortNews = {
           says: changed.length === 0 ? calmIn(stretch.span) : howItWent(changed).says,
           events: changed
             .slice(0, MOST)
-            .map(({ name, at, verdict, means, madeOf, counts, since }) => ({
+            .map(({ name, at, verdict, means, madeOf, counts, beside, since }) => ({
               name: capital(name),
               at,
               verdict,
               means,
               madeOf,
-              counts,
-              how: capital(howOf(counts)),
+              now: counts.now,
+              beside,
+              was: wasOf(beside),
+              how: capital(howOf(beside)),
               since,
             })),
         },

@@ -20,8 +20,8 @@ const FEWEST_HOURS = 6
 /** For so many days nearly everything that comes is there for the first time. */
 const NEARLY_ALL_NEW = 7
 
-/** What is less of a sum than this changes nothing of it (default). */
-const SLIGHT = 1 / 20
+/** Nine in ten of a sum have to have been told in both times, for no more of it than this may be new (default). */
+const TOLD_LATE = 1 / 10
 
 /** Until then everything in a project began within the two days that are compared. */
 const YOUNG = 72
@@ -82,23 +82,31 @@ export const Stretch = {
       return nth < 0 || isOlder ? null : running - (hours.length - 1 - nth)
     }
 
-    /** Those that are enough of the whole for it to be another thing without them. */
-    const weighty = (parts: readonly Course[], days: DaysOfPage): readonly Course[] => {
-      const each = parts.map((one) => ({ one, now: alone(one, days) }))
-      const all = each.reduce((sum, { now: its }) => sum + its, 0)
-      return parts.length === 1
-        ? parts
-        : each.filter((it) => it.now > SLIGHT * all).map((it) => it.one)
+    /** The first of them with which those before it are more of the whole than may be told late. */
+    const firstToMatter = (parts: readonly Course[], days: DaysOfPage): Course | undefined => {
+      if (parts.length === 1) return parts[0]
+      const counts = parts.map((one) => alone(one, days))
+      const upTo = (nth: number) => counts.slice(0, nth + 1).reduce((sum, one) => sum + one, 0)
+      return parts.find((_, nth) => upTo(nth) > TOLD_LATE * upTo(parts.length))
+    }
+
+    /** How many hours have the same ones of the day before beside them in which it was told already. */
+    const besideOne = (one: Course): number => {
+      const from = toldFrom(one)
+      // The hour of its first message counts as a whole one.
+      return from === null
+        ? beside
+        : Math.max(0, Math.min(beside, running - from + 1 - DAY_OF_HOURS))
     }
 
     /**
-     * How many hours have the same ones of the day before beside them in which all of it was told
-     * already. What a version began to tell this night did not come "none" yesterday: nobody knows.
+     * The same of nearly all of a sum. What a version began to tell this night did not come "none"
+     * yesterday: nobody knows.
      */
     const besideOf = (parts: readonly Course[]): number => {
-      const from = weighty(parts, 1).flatMap((one) => toldFrom(one) ?? [])
-      // The hour of its first message counts as a whole one.
-      return Math.max(0, Math.min(beside, ...from.map((hour) => running - hour + 1 - DAY_OF_HOURS)))
+      const latestFirst = parts.toSorted((one, other) => besideOne(one) - besideOne(other))
+      const one = firstToMatter(latestFirst, 1)
+      return one === undefined ? beside : besideOne(one)
     }
 
     const compared = (course: Course, days: DaysOfPage): Compared => {
@@ -108,8 +116,23 @@ export const Stretch = {
         const its = Change.ofHours(course, many, age < YOUNG)
         return many < FEWEST_HOURS ? { ...its, isNew: true } : its
       }
-      const isAnyNew = weighty(parts, days).some((one) => Change.of(one, heldFor(days)).isNew)
-      return { ...Change.of(course, heldFor(days)), isNew: isAnyNew }
+      const isNewOf = (one: Course): boolean => Change.of(one, heldFor(days)).isNew
+      const newFirst = parts.toSorted((one, other) => Number(isNewOf(other)) - Number(isNewOf(one)))
+      const one = firstToMatter(newFirst, days)
+      return { ...Change.of(course, heldFor(days)), isNew: one !== undefined && isNewOf(one) }
+    }
+
+    /**
+     * How often each of these came before, which are all told by one thing, or null while not all of
+     * that time is known. So one that never came until now is known not to have come.
+     */
+    const eachBefore = (courses: readonly Course[], days: DaysOfPage): readonly number[] | null => {
+      const whole = Course.sum(courses)
+      if (isEarly(days) || compared(whole, days).isNew) return null
+      if (days !== 1) return courses.map((one) => Change.of(one, heldFor(days)).was)
+      return besideOf([whole]) < DAY_OF_HOURS
+        ? null
+        : courses.map((one) => Change.ofHours(one, DAY_OF_HOURS, false).was)
     }
 
     /** So many hours of the last day are known, the running one among them. */
@@ -178,6 +201,7 @@ export const Stretch = {
       /** As in `on 27 December`. */
       began: firstDay === today ? 'today' : `on ${Times.name({ day: firstDay }, now)}`,
       compared,
+      eachBefore,
       alone,
 
       /**

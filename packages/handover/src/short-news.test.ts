@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import * as ferry from './ferry.ts'
+import { HappenedText } from './happened-text.ts'
+import { Happenings } from './happenings.ts'
+import { ShortNews } from './short-news.ts'
+
+const HOUR = 3_600_000
+
+/** What changed in a project that began 33 hours ago, of which the last ten have the same ones of the day before. */
+const newsOf = (before: number, lately: number) =>
+  ShortNews.of(
+    Happenings.of(
+      'ferry',
+      ferry.thereWith({
+        began: ferry.now - 33 * HOUR,
+        daily: [
+          ferry.event(
+            ['send', 'fail', 'asleep'],
+            ferry.hourly(...Array.from({ length: 34 }, (_, nth) => (nth < 10 ? before : lately))),
+          ),
+        ],
+      }),
+      1,
+      ferry.clock,
+    ),
+  )
+
+const news = newsOf(40, 8)
+
+// docs/specs/004-interface-design/parts.md, "What changed"
+describe('what changed while some hours of the day before are not known', () => {
+  it('stands beside those that are, and never beside a none that nobody saw', () => {
+    expect(news?.events).toMatchObject([
+      {
+        now: 192,
+        beside: { now: 72, was: 360, since: 'since 06:00' },
+        was: '72 since 06:00, was 360',
+        how: '80 % less often',
+      },
+    ])
+  })
+
+  it('says both counts of so few that a share says nothing', () => {
+    expect(newsOf(2, 0)?.events).toMatchObject([
+      { now: 0, was: '0 since 06:00, was 18', how: '0, was 18' },
+    ])
+  })
+
+  it('is told to an agent with both', () => {
+    expect(HappenedText.inShort('ferry', news)).toContain(
+      '- better: The receiver was asleep: 192, 72 since 06:00, was 360, 80 % less often, since 06:00',
+    )
+  })
+})

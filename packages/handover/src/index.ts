@@ -93,10 +93,12 @@ export type { RangeTold, SharesTold, TimingTold } from './timings.ts'
 export { HappenedGroupPage, type InGroup, type StepTold } from './happened-group-page.ts'
 export type {
   Changed,
+  ChangedBeside,
   DaysOfPage,
   HappenedGroup,
   HappenedHead,
   HeldAgainst,
+  SideBySide,
   InSpan,
   NamedCount,
   Release,
