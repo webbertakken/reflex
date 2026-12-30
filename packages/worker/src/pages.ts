@@ -32,7 +32,7 @@ import { MeasuredPages } from './measured-pages.ts'
 import { PageQuestion, type Question } from './page-question.ts'
 import type { ProjectInside } from './project-inside.ts'
 import { ReaderZone } from './reader-zone.ts'
-import { StillRenewing } from './same-code.ts'
+import { StillRenewing, WorkerIsOlder } from './same-code.ts'
 import { noProject, nothingHere, say, wantsHtml } from './say.ts'
 import type { Maker } from './way-in.ts'
 import { whyOf } from './why-of.ts'
@@ -59,7 +59,13 @@ export type AskAll = <Said>(
   reached: readonly Reached[],
   ask: (inside: ProjectInside, name: string) => Promise<Said>,
 ) => Promise<
-  readonly { readonly name: string; readonly most: number; readonly said: Said | null }[]
+  readonly {
+    readonly name: string
+    readonly most: number
+    readonly said: Said | null
+    /** Whether it said nothing because its new version is being put in place. */
+    readonly isRenewing: boolean
+  }[]
 >
 
 /** Answers with a page for whoever asks for one, or with its text, once what was asked of it is understood. */
@@ -104,7 +110,8 @@ type Behind = {
   readonly bounds: Promise<string>
   /** Whether this Reflex keeps log lines. */
   readonly keepsLines: boolean
-  readonly project: (object: string) => ProjectInside
+  /** One of several is waited for no longer than the others can wait. */
+  readonly project: (object: string, isOneOfSeveral?: boolean) => ProjectInside
   readonly accounts: AccountsInside
   /** Whether whoever asks may open an account of their own. */
   readonly mayOpen: (maker: Maker) => boolean
@@ -141,12 +148,12 @@ export const Pages = {
   }: Behind) => {
     const reach = reaching(project)
 
-    const askAll: AskAll = (reached, ask) =>
-      Promise.all(
+    const askAll: AskAll = async (reached, ask) => {
+      const answers = await Promise.all(
         reached.map(async ({ name, object, most }) => {
           const began = now()
           try {
-            const said = await ask(project(object), name)
+            const said = await ask(project(object, reached.length > 1), name)
             const took = now() - began
             if (took > SLOW) {
               note({
@@ -156,15 +163,21 @@ export const Pages = {
                 why: `${took} ms`,
               })
             }
-            return { name, most, said }
+            return { name, most, said, isRenewing: false }
           } catch (error) {
-            if (error instanceof StillRenewing) throw error
+            if (error instanceof WorkerIsOlder) throw error
+            if (error instanceof StillRenewing) return { name, most, said: null, isRenewing: true }
             const why = whyOf(error)
             note({ level: 'error', what: 'a project did not answer', project: name, why })
-            return { name, most, said: null }
+            return { name, most, said: null, isRenewing: false }
           }
         }),
       )
+      // With nothing to show, whoever asks is told to come back in a moment.
+      if (answers.length > 0 && answers.every(({ isRenewing }) => isRenewing))
+        throw new StillRenewing('every project is being renewed')
+      return answers
+    }
 
     /** What people know those projects by that a page tells of. */
     const facesFor = async (asked: Asked, isOfAll: boolean): Promise<KnownFaces> => {
@@ -176,7 +189,6 @@ export const Pages = {
             try {
               return [name, await project(object).face()] as const
             } catch (error) {
-              if (error instanceof StillRenewing) throw error
               const what = 'a project did not say what it is called'
               note({ level: 'warn', what, project: name, why: whyOf(error) })
               return [name, null] as const
@@ -298,7 +310,12 @@ export const Pages = {
 
         const answers = await askAll(reached, (one) => one.news(since))
         const page = FirstPage.of(
-          answers.map(({ name, most, said }) => ({ project: name, most, news: said })),
+          answers.map(({ name, most, said, isRenewing }) => ({
+            project: name,
+            most,
+            news: said,
+            isRenewing,
+          })),
           since,
           clock,
           asked.maker?.by === 'home' ? asked.url.origin : null,

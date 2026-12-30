@@ -16,6 +16,8 @@ export type Answer = {
   /** How many messages it may tell in a month. */
   readonly most?: number
   readonly news: News | null
+  /** Whether it did not because its new version is being put in place. */
+  readonly isRenewing?: boolean
 }
 
 export type FirstPage = {
@@ -53,7 +55,9 @@ export const FirstPage = {
     const { parts, needYou, canWait } = Parts.of(told, { most: MOST, isAlone: false }, clock)
     const messages = told.flatMap(({ news: { lastMessage } }) => lastMessage ?? [])
 
-    const lanes = answers.map(({ project, news }) => Lane.of(project, news, clock))
+    const lanes = answers.map(({ project, news, isRenewing }) =>
+      isRenewing ? Lane.renewed(project) : Lane.of(project, news, clock),
+    )
     const begins =
       home !== null && answers.length === 0
         ? Beginning.next({ origin: home, account: null, clock }, false)

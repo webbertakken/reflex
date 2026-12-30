@@ -88,7 +88,7 @@ export type Inside = {
   /** The time zone of whoever reads, when they name none. */
   readonly zone: string
   /** The project that this object keeps. One that nothing names is never asked anything, or it would exist. */
-  readonly project: (object: string) => ProjectInside
+  readonly project: (object: string, isOneOfSeveral?: boolean) => ProjectInside
   readonly files: PageFiles
   readonly note: (noted: Noted) => void
 }

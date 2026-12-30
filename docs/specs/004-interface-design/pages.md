@@ -48,16 +48,17 @@ A lane answers "Is everything all right?" for one project, from its [pulse](../0
 
 Its **health** is one word, the first of these that holds:
 
-| Health      | When                                                                                       |
-| ----------- | ------------------------------------------------------------------------------------------ |
-| Failing     | errors of a problem go on, and [one in a hundred or more](parts.md#the-harm) meet them     |
-| No answer   | the project did not answer Reflex                                                          |
-| Has errors  | errors of a problem go on, whoever has it, and fewer meet them                             |
-| Had errors  | errors came in 24 hours of a problem that nobody mends: it waits for a go, or did not hold |
-| Silent      | nothing ran in 24 hours and no message came in 25, unless it was only ever measured        |
-| In repair   | an agent has a problem of it, or is to take one                                            |
-| Over budget | something [measured](../015-measurements/measurements.md) is over its budget               |
-| Well        | none of these                                                                              |
+| Health        | When                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| Failing       | errors of a problem go on, and [one in a hundred or more](parts.md#the-harm) meet them     |
+| No answer     | the project did not answer Reflex                                                          |
+| Has errors    | errors of a problem go on, whoever has it, and fewer meet them                             |
+| Had errors    | errors came in 24 hours of a problem that nobody mends: it waits for a go, or did not hold |
+| Silent        | nothing ran in 24 hours and no message came in 25, unless it was only ever measured        |
+| In repair     | an agent has a problem of it, or is to take one                                            |
+| Being renewed | its new version is being put in place, so nobody can ask it for some seconds               |
+| Over budget   | something [measured](../015-measurements/measurements.md) is over its budget               |
+| Well          | none of these                                                                              |
 
 - When errors go on is a rule of [the problems](../007-problems/problems.md#what-goes-on).
   One that came once and one that stopped by itself are no failure, however many came of it.

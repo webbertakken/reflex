@@ -85,6 +85,8 @@ type Setting = Partial<Pick<Inside, 'atHome' | 'keepsLines' | 'key' | 'signIn' |
   /** What asks the list of the accounts, in the place of the list itself. */
   readonly around?: (inside: AccountsInside) => AccountsInside
   readonly broken?: Partial<ProjectInside>
+  /** Which of them are, by the object that keeps them. All of them where nothing is said. */
+  readonly isBroken?: (object: string) => boolean
   /** Gives each project its database. */
   readonly database?: () => Sql
 }
@@ -108,6 +110,7 @@ export const open = ({
   signIn = null,
   framedBy = [],
   broken = {},
+  isBroken = () => true,
   database = memory,
   around = (inside) => inside,
 }: Setting = {}) => {
@@ -140,7 +143,10 @@ export const open = ({
     callers: Strangers.count(() => clock.now, 600),
     exports: Strangers.count(() => clock.now, 3),
     project: (object) => {
-      const known = projects.get(object) ?? { ...projectOn(database(), keepsLines), ...broken }
+      const known = projects.get(object) ?? {
+        ...projectOn(database(), keepsLines),
+        ...(isBroken(object) && broken),
+      }
       projects.set(object, known)
       return known
     },
