@@ -45,6 +45,10 @@ const byPath = (kind: 'part' | 'page', path: string): string => {
   return capital(inWords(last) || last)
 }
 
+/** Whether a name only holds the path, as `Page · /quay/home` does, and so says no more than that. */
+const isPathOf = (name: string, path: string | undefined): boolean =>
+  path !== undefined && path.startsWith('/') && path.length > 1 && name.includes(path)
+
 /** What people call a page of a site, or a part of it: docs/specs/006-counting/names.md, "A page". */
 export const PageName = {
   /** Its makers name it by its event alone. A name for many pages is that of none. */
@@ -53,7 +57,7 @@ export const PageName = {
       names.flatMap(({ events, name }) => {
         const [event, ...others] = events
         const isOfOne = event?.[0] === 'visit' && event[2] !== undefined && others.length === 0
-        return isOfOne ? [[JSON.stringify(event), name] as const] : []
+        return isOfOne && !isPathOf(name, event[2]) ? [[JSON.stringify(event), name] as const] : []
       }),
     )
     return (kind, path) => own.get(JSON.stringify(['visit', kind, path])) ?? byPath(kind, path)
@@ -71,16 +75,20 @@ export const PageName = {
   },
 
   /** What a kind of event is called: as its makers call it alone, as the page whose path ends in it, such as that of a tool, or by its words. */
-  ofKind: ({ names }: EventNames): ((event: ProjectEvent) => string | undefined) => {
+  ofKind: (all: EventNames): ((event: ProjectEvent) => string | undefined) => {
+    const { names } = all
+    const ofPage = PageName.alone(all)
     const titles = new Map(
       names.flatMap(({ events: [event, ...others], name }) => {
         const isOfOne = event?.[0] === 'visit' && event[1] === 'page' && others.length === 0
-        return isOfOne && event[2] !== undefined ? [[wordsOf(event[2]).at(-1), name] as const] : []
+        return isOfOne && event[2] !== undefined && !isPathOf(name, event[2])
+          ? [[wordsOf(event[2]).at(-1), name] as const]
+          : []
       }),
     )
     const nameOf = new Map(
       names.flatMap(({ events, name }) =>
-        events.length === 1 && !name.includes(OF_EACH)
+        events.length === 1 && !name.includes(OF_EACH) && !isPathOf(name, events[0]?.[2])
           ? [[JSON.stringify(events[0]), name] as const]
           : [],
       ),
@@ -96,7 +104,11 @@ export const PageName = {
         ? undefined
         : (own(event) ??
             titles.get(kind) ??
-            (SLUG.test(kind) ? inWords(kind) : JoinedWords.apart(kind)))
+            (kind.startsWith('/')
+              ? ofPage(kind)
+              : SLUG.test(kind)
+                ? inWords(kind)
+                : JoinedWords.apart(kind)))
     }
   },
 

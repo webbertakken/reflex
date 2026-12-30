@@ -56,6 +56,14 @@ describe('the name of a page', () => {
       groups: [],
     })
 
+    const byItsPath = PageName.by({
+      names: [
+        { events: [['visit', 'page', '/quay/home']], name: 'Page · /quay/home', means: 'It.' },
+      ],
+      groups: [],
+    })
+    expect(byItsPath('page', '/quay/home')).toBe('Home')
+
     expect(called('page', '/tools/knots/')).toBe('Knots to metres')
     expect(called('page', '/help/ropes')).toBe('Ropes')
     expect(called('page', '/news')).toBe('Overview')
@@ -82,6 +90,8 @@ describe('the name of a page', () => {
     expect(called(['arrival', 'from', 'BigSearch'])).toBe('The search')
     expect(called(['arrival', 'from', 'aMail'])).toBe('a mail')
     expect(called(['tool', 'used', 'knots'])).toBe('Knots to metres')
+    expect(called(['app', 'viewed', '/quay/cranes'])).toBe('Cranes')
+    expect(called(['app', 'viewed', '/quay/[code]'])).toBe('Quay')
     expect(called(['arrival', 'from'])).toBeUndefined()
   })
 
