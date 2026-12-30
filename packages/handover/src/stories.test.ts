@@ -48,6 +48,12 @@ const young = (
 
 const wrong = (each: readonly number[]) => young(each.length, { 'send fail asleep': each }).told
 
+/** What such a page says of a sum of which some is told since six hours alone. */
+const sumWith = (late: number) => {
+  const { page } = young(32, { 'send start': evenly(32, 10), 'send again': evenly(6, late) })
+  return Wording.text(page.says)
+}
+
 // docs/specs/004-interface-design/pages.md, "The news of a young project"
 /** The first sentence on so many files in each hour. */
 const sentIn = (...counts: readonly number[]) => young(32, { 'send start': counts }).says[0]
@@ -107,21 +113,21 @@ describe('the news of a young project', () => {
 
   it('stands beside the day before as soon as six hours have the same ones there', () => {
     const [before, since] = [evenly(24, 10), evenly(8, 10)]
-    const failing = [...evenly(24, 3), 3, 3, 3, 30, 30, 30, 30]
+    const failing = [...evenly(24, 3), 3, 3, 3, 3, 30, 30, 30, 30]
     const { says, told, page } = young(32, {
       'send start': [...before, ...since],
       'send fail asleep': failing,
     })
 
     expect(says).toEqual([
-      'The receiver was asleep, 6.3 times as often.',
-      'Send: 420 in 24 hours. Since 07:00 it is 212, 2.1 times as many as in the same hours of the day before.',
+      'The receiver was asleep, 5.5 times as often.',
+      'Send: 420 in 24 hours. Since 07:00 it is 212, twice as many as in the same hours of the day before.',
     ])
     expect(told).toEqual([
       [
         'changed',
-        'The receiver was asleep, 6.3 times as often.',
-        'It began at 11:00. No version came out then. Since 07:00 it is 132, 6.3 times as many as in the same hours of the day before.',
+        'The receiver was asleep, 5.5 times as often.',
+        'It began at 11:00. No version came out then. Since 07:00 it is 132, 5.5 times as many as in the same hours of the day before.',
       ],
     ])
     expect(page.lead).toMatchObject({
@@ -133,10 +139,29 @@ describe('the news of a young project', () => {
     expect(page.lead?.before).toBeNull()
   })
 
-  it('says nothing of the hours of the day before where nothing came in these', () => {
-    expect(sentIn(...evenly(10, 0), ...evenly(10, 5), ...evenly(12, 0))).toMatch(
-      /^[^.]*, \d+ times in 24 hours\.$/,
+  it('holds nothing against hours in which it was not told yet', () => {
+    const steadily = { 'send start': evenly(32, 10) }
+    const since = (hours: number) => {
+      const { page } = young(32, { ...steadily, 'send fail asleep': evenly(hours, 20) })
+      return page.lead && [Wording.text(page.lead.says), Wording.text(page.lead.began)]
+    }
+
+    expect(since(6)).toEqual([
+      'The receiver was asleep, 120 times.',
+      '20 of them came since 14:00. It is told since 09:00, so the day before is not known.',
+    ])
+    // Of a day and six hours these six are known, and no more.
+    expect(since(30)?.[1]).toBe(
+      'Since 09:00 it is 120, as many as in the same hours of the day before.',
     )
+  })
+
+  it('holds a sum against the day before only where nearly all of it was told then', () => {
+    expect(sumWith(1)).toMatch(/^Send: 246 in 24 hours\. Since 07:00 it is 86, /)
+    expect(sumWith(9)).toBe('Send: 294 in 24 hours.')
+  })
+
+  it('says how it stands beside the day before where nothing came since', () => {
     expect(sentIn(...evenly(20, 5), ...evenly(12, 0))).toMatch(
       / in 24 hours\. Since 07:00 not one came, and \d+ in the same hours of the day before\.$/,
     )

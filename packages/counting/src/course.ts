@@ -24,6 +24,8 @@ export type Lately = {
 export type Course = Lately & {
   /** In each of its weeks, of which the last one ends today, or all of them in one number. */
   readonly year: readonly number[]
+  /** The things that it is the sum of, or nothing of one thing. */
+  readonly of?: readonly Course[]
 }
 
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
@@ -35,6 +37,12 @@ export const Course = {
 
   /** How often it happened in the whole year. */
   inYear: ({ year }: Course): number => sumOf(year),
+
+  /** What several things come to together, of which each may be told since another moment. */
+  together: (all: readonly Course[]): Course => ({
+    ...Course.sum(all),
+    of: all.flatMap((one) => one.of ?? [one]),
+  }),
 
   /** What some of them come to together, such as those of persons and of agents. */
   sum: (all: readonly Course[]): Course => {

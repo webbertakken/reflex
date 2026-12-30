@@ -39,6 +39,9 @@ const MOST = 6
 /** Where nobody knows of how many it is one, it stands behind what is known to hit one in a hundred. */
 const UNKNOWN = Harm.MANY + 1
 
+/** What was only late got done after all, so it stands behind both, however many it was. */
+const LATE = UNKNOWN + 1
+
 /** What hits one in so many is told however usual it is (default). */
 const FELT = 20
 
@@ -171,10 +174,12 @@ const badOf = (its: Happenings): readonly Story[] => {
       verdict: 'worse',
       isWrong: true,
       problem: null,
-      among: amongOf(
-        one.kinds.map(({ at }) => at),
-        now,
-      ),
+      among: one.isLate
+        ? LATE
+        : amongOf(
+            one.kinds.map(({ at }) => at),
+            now,
+          ),
       beganAgo: each.length - 1,
       says: say`${capital(one.name)}, ${Count.times(now)}${was === null ? '' : HowMuch.beside(now, was, stretch.than)}.`,
       began: Wording.after([when, partly, madeOf]),
@@ -183,16 +188,12 @@ const badOf = (its: Happenings): readonly Story[] => {
     }
   }
 
-  return (
-    kindsTogether(
-      its,
-      its.bySelf.filter(({ is }) => is.more === 'bad'),
-    )
-      .filter(({ course }) => its.counted(course).now >= FEWEST)
-      // What was only late got done after all, so it comes after what never was.
-      .toSorted((one, other) => Number(one.isLate) - Number(other.isLate))
-      .map(storyOf)
+  return kindsTogether(
+    its,
+    its.bySelf.filter(({ is }) => is.more === 'bad'),
   )
+    .filter(({ course }) => its.counted(course).now >= FEWEST)
+    .map(storyOf)
 }
 
 /** What changed beyond its usual swing, the kinds of one thing as that. */

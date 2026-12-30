@@ -53,7 +53,7 @@ export const kindsTogether = (
       name,
       means,
       isLate: late.has(name),
-      course: Course.sum(kinds.map(({ course }) => course)),
+      course: Course.together(kinds.map(({ course }) => course)),
       first: each.one,
       kinds,
     }
