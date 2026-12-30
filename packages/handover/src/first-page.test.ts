@@ -204,9 +204,9 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     const page = pageOf({ ...near, most: 1000 }, { ...far, most: 1000 }, near)
 
     expect(page.nearing.map(Wording.text)).toEqual([
-      'ferry told 900 of the 1,000 messages that it may in December. After those the rest is refused.',
+      'ferry sent 900 of the 1,000 messages that it may send in December. After those the rest is refused.',
     ])
-    expect(PageText.of(page)).toContain('\nferry told 900 of the 1,000 messages')
+    expect(PageText.of(page)).toContain('\nferry sent 900 of the 1,000 messages')
   })
 
   it('puts first what goes on and most people meet, whichever project it is of', () => {

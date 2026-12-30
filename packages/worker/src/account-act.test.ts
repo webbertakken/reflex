@@ -7,6 +7,10 @@ const long = `https://relay.example/${'a'.repeat(479)}`
 describe('what somebody asks of their account', () => {
   it.each([
     ['does=key&of=makers&after=0', { does: 'key', of: 'makers', after: 0 }],
+    [
+      'does=replace+a+leaked+key&of=sites&after=1',
+      { does: 'replace a leaked key', of: 'sites', after: 1 },
+    ],
     ['does=end+old+keys&of=sites', { does: 'end old keys', of: 'sites' }],
     ['does=let+in&name=+hubot+', { does: 'let in', name: 'hubot' }],
     ['does=let+in&name=octocat_company', { does: 'let in', name: 'octocat_company' }],
@@ -23,7 +27,7 @@ describe('what somebody asks of their account', () => {
   it.each([
     [
       '',
-      'does has to be key, end old keys, let in, expect no more, take out, listen, end or take back',
+      'does has to be key, replace a leaked key, end old keys, let in, expect no more, take out, listen, end or take back',
     ],
     ['does=key&of=all', 'of has to be makers or sites'],
     ['does=let+in&name=', 'name has to be a name at GitHub'],

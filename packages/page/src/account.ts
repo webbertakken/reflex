@@ -131,11 +131,12 @@ const fillOf = ({ project, share, percent, says, follows }: ProjectOfAccount): H
   </li>`
 
 const projectsOf = (page: AccountPage): Html => {
-  const { projects, room, before, month, next } = page
+  const { projects, room, before, month, bound, next } = page
   return section(
     'projects',
     `Messages in ${month}`,
-    html`<ul class="fills">
+    html`<p class="lead">${Wording.text(bound)}</p>
+      <ul class="fills">
         ${projects.map(fillOf)}
       </ul>
       <p class="more">${pipsOf(room)}${Wording.text(room.says)}</p>
@@ -173,19 +174,37 @@ const one = (face: Html, name: Html | string, says: Html, act: Html | false = fa
 
 const whereOf = ({ project }: KeyUsed): Html =>
   project === null
-    ? html`<span class="by">the list of tasks</span>`
+    ? html`<span class="by">the tasks of all projects</span>`
     : html`<span class="by">${KnownBy.smallFace(project)}${Sentence.name(project)}</span>`
 
+/** What each way to replace a key brings stands before it is pressed. */
+const replaceOf = ({ of, name, goesTo, replacing, after }: KeyShown, where: Where): Html =>
+  html`<details class="another replace">
+    <summary>
+      <span class="choice">Replace it<span class="vh"> ${name}</span></span>
+      <span>At once if it leaked, or within a day.</span>
+    </summary>
+    <ul>
+      ${replacing.map(
+        ({ does, when, brings, button }) =>
+          html`<li>
+            <h4>${when}</h4>
+            <p>${brings}</p>
+            ${press(where, { does, of, after }, button, { about: name })}
+          </li>`,
+      )}
+    </ul>
+    <p>The new one is shown here once. ${goesTo}</p>
+  </details>`
+
 const keyRow = (key: KeyShown, where: Where): Html => {
-  const { of, name, may, goesTo, says, isThere, uses, older, replacing, after } = key
-  const make = (button: string): Html =>
-    press(where, { does: 'key', of, after }, button, { about: name })
+  const { of, name, may, says, isThere, uses, older, after } = key
   return one(
     KEY,
     name,
     html`<p>${may}</p>
       ${isThere && html`<p>${Wording.text(says)}</p>`}
-      ${uses.length > 0 && html`<p class="used"><span class="vh">Used by</span>${uses.map(whereOf)}</p>`}
+      ${uses.length > 0 && html`<p class="used"><span>Used by</span>${uses.map(whereOf)}</p>`}
       ${
         older &&
         html`<div class="older">
@@ -208,18 +227,8 @@ const keyRow = (key: KeyShown, where: Where): Html => {
           ${press(where, { does: 'end old keys', of }, 'Close the old one now', { about: name })}
         </div>`
       }
-      ${
-        isThere &&
-        html`<details class="another">
-          <summary>Replace it<span class="vh"> ${name}</span></summary>
-          <ol class="steps replacing">
-            ${replacing.map((step) => html`<li>${Sentence.plain(step)}</li>`)}
-          </ol>
-          <p>${goesTo} Did somebody else get hold of it? Then close the old one right after.</p>
-          ${make('Make the new key')}
-        </details>`
-      }`,
-    !isThere && make('Make it'),
+      ${isThere && replaceOf(key, where)}`,
+    !isThere && press(where, { does: 'key', of, after }, 'Make it', { about: name }),
   )
 }
 
@@ -311,12 +320,12 @@ const listenerOf = ({ listener, setsUpAgents }: AccountPage, where: Where): Html
           listener.host ?? 'Nothing yet',
           html`<p>${Wording.text(listener.says)}</p>`,
           listener.address !== null &&
-            press(where, { does: 'listen', address: '' }, 'Tell it no more'),
+            press(where, { does: 'listen', address: '' }, 'Stop sending', { about: 'tasks there' }),
         )}
       </ul>
       <details class="another">
         <summary>
-          ${listener.address === null ? 'Name what is told' : 'Tell another address'}
+          ${listener.address === null ? 'Name an address for new tasks' : 'Send them to another address'}
         </summary>
         ${listener.address !== null && html`<p>Today it is <code>${listener.address}</code></p>`}
         ${fieldFor(
@@ -325,8 +334,8 @@ const listenerOf = ({ listener, setsUpAgents }: AccountPage, where: Where): Html
           {
             id: 'address',
             name: 'address',
-            label: 'An address with https, that is told of each new task',
-            button: 'Tell it',
+            label: 'An address with https, to which each new task is sent',
+            button: 'Send tasks there',
             type: 'url',
             most: 500,
           },

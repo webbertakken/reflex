@@ -29,7 +29,7 @@ const read = Reader.by(
   v.variant(
     'does',
     [
-      fields({ does: v.literal('key'), of, after: wholeMoment }),
+      fields({ does: v.picklist(['key', 'replace a leaked key']), of, after: wholeMoment }),
       fields({ does: v.literal('end old keys'), of }),
       fields({ does: v.picklist(['let in', 'expect no more']), name: nameAtGitHub }),
       fields({
@@ -50,7 +50,7 @@ const read = Reader.by(
         what: v.pipe(v.string(ENDS), v.trim(), v.maxLength(MOST_OF_A_NAME, ENDS)),
       }),
     ],
-    'has to be key, end old keys, let in, expect no more, take out, listen, end or take back',
+    'has to be key, replace a leaked key, end old keys, let in, expect no more, take out, listen, end or take back',
   ),
   () => true,
 )

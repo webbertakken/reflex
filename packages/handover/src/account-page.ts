@@ -28,18 +28,27 @@ export type UsesOf = { readonly project: string; readonly uses: Uses | null }
 /** Where a key was used, or null for the list of all tasks, and when. */
 export type KeyUsed = { readonly project: string | null; readonly says: Wording }
 
+/** One way to replace a key, with what comes of it. */
+export type Replacing = {
+  readonly does: 'replace a leaked key' | 'key'
+  /** When somebody takes this one. */
+  readonly when: string
+  readonly brings: string
+  readonly button: string
+}
+
 export type KeyShown = {
   readonly of: KeyOf
   readonly name: string
-  /** What it lets whoever has it do, and where it goes. */
+  /** What is done with it, and where it goes. */
   readonly may: string
   readonly goesTo: string
   readonly says: Wording
   /** That there is one, so that a new one takes its place. */
   readonly isThere: boolean
   readonly uses: readonly KeyUsed[]
-  /** What happens once a new one takes its place, in the order in which it does. */
-  readonly replacing: readonly Wording[]
+  /** The one for a key that somebody else has stands first. */
+  readonly replacing: readonly Replacing[]
   /** Those before it that still open. */
   readonly older: {
     readonly says: Wording
@@ -70,6 +79,8 @@ export type AccountPage = {
   readonly below: Wording
   /** As in `December`, the month of which the messages are told. */
   readonly month: string
+  /** How many messages each project may send, and what becomes of the rest. */
+  readonly bound: Wording
   /** The fullest first. */
   readonly projects: readonly ProjectOfAccount[]
   /** How many projects it has and may have. */
@@ -103,35 +114,41 @@ export type AccountPage = {
 const KEYS = {
   makers: {
     name: 'The key for agents and releases',
-    may: 'It reads everything, says what projects may tell, and takes tasks.',
-    goesTo: 'It goes into REFLEX_KEY, where your agents and your releases run.',
-    afterwards:
-      'After that agents get no task, and a release hands over nothing, until they have the new one.',
+    may: 'With it your agents read everything and take tasks, and your releases say what a project counts.',
+    goesTo:
+      'It goes into REFLEX_KEY, where your agents run and among the secrets of your releases.',
+    leaked:
+      'The old one opens nothing from now on. Until they have the new one, your agents get no task, and your releases cannot say that they are out.',
   },
   sites: {
     name: 'The key for sites',
-    may: 'It sends what the visitors of your sites meet, and reads nothing.',
-    goesTo: 'It goes into REFLEX_KEY of the server that hands on what your site tells.',
-    afterwards: 'After that a site counts as one without a key, of which fewer messages are taken.',
+    may: 'Only a site needs it: its server sends with it for all visitors at once. It reads nothing.',
+    goesTo: 'It goes among the secrets of the server that hands on what your site sends.',
+    leaked:
+      'The old one counts for nothing from now on. Until your sites have the new one, fewer of their messages are taken.',
   },
 } as const
+
+const replacingOf = (leaked: string): readonly Replacing[] => [
+  {
+    does: 'replace a leaked key',
+    when: 'Somebody else may have it',
+    brings: leaked,
+    button: 'Stop it and make a new one',
+  },
+  {
+    does: 'key',
+    when: 'It is lost or old',
+    brings: 'The old one works for one more day, so that nothing stands still.',
+    button: 'Make a new one',
+  },
+]
 
 const usedOf = (account: string, uses: readonly KeyUse[], clock: Clock): readonly KeyUsed[] =>
   uses.map(({ project, at }) => ({
     project: project === null ? null : `${account}/${project}`,
     says: clock.now - at < KeyUses.within ? say`in the last hour` : say`${clock.ago(at)}`,
   }))
-
-/** As in `harbour, tram and ferry`. */
-const namesOf = (used: readonly KeyUsed[]): Wording => {
-  const names = used.flatMap(({ project }) => project ?? [])
-  return names.flatMap((text, nth) => [
-    ...(nth === 0
-      ? []
-      : [{ is: 'words', text: nth === names.length - 1 ? ' and ' : ', ' } as const]),
-    { is: 'name', text } as const,
-  ])
-}
 
 /** What used the old one is done once the new one was used there, and later than the old one. */
 const olderOf = (account: string, kept: KeyKept, clock: Clock): KeyShown['older'] => {
@@ -159,9 +176,8 @@ const olderOf = (account: string, kept: KeyKept, clock: Clock): KeyShown['older'
 }
 
 const keyOf = (account: string, of: KeyOf, kept: KeyKept | null, clock: Clock): KeyShown => {
-  const { afterwards, ...key } = KEYS[of]
+  const { leaked, ...key } = KEYS[of]
   const uses = usedOf(account, kept?.uses ?? [], clock)
-  const names = namesOf(uses)
   return {
     of,
     ...key,
@@ -171,13 +187,7 @@ const keyOf = (account: string, of: KeyOf, kept: KeyKept | null, clock: Clock): 
         : say`${uses[0] === undefined ? say`Not used yet.` : say`Last used ${uses[0].says}.`} It is from ${clock.moment(kept.since)}.`,
     isThere: kept !== null,
     uses,
-    replacing: [
-      say`The new one is shown here, this once.`,
-      names.length === 0
-        ? say`Put it wherever the old one is.`
-        : say`Put it wherever the old one is: ${names} used it.`,
-      say`The old one still opens for a day. ${afterwards}`,
-    ],
+    replacing: replacingOf(leaked),
     older: kept && olderOf(account, kept, clock),
     after: kept?.since ?? 0,
   }
@@ -207,7 +217,7 @@ const projectOf = ({ project, uses }: UsesOf, most: number, clock: Clock): Proje
     project,
     share: Math.min(1, share),
     percent: percentOf(share),
-    says: lastMessage === null ? last : say`${MessagesOfMonth.says(messages, most)} ${last}`,
+    says: lastMessage === null ? last : say`${MessagesOfMonth.says(messages)} ${last}`,
     follows: MessagesOfMonth.follows(messages, most),
   }
 }
@@ -215,35 +225,82 @@ const projectOf = ({ project, uses }: UsesOf, most: number, clock: Clock): Proje
 /** Whoever does not answer stands last. */
 const fullness = ({ share }: ProjectOfAccount): number => share ?? -1
 
-/** When a project has told all that it may, if it goes on as in this month so far, or null. */
-const fullAt = (told: readonly UsesOf[], most: number, clock: Clock) => {
-  const today = new Date(clock.now)
-  const [year, month] = [today.getUTCFullYear(), today.getUTCMonth()]
-  const [began, ends] = [Date.UTC(year, month), Date.UTC(year, month + 1)]
-  if (clock.now - began < 3 * DAY) return null
+/** How fast a project uses its messages, of the days of this month in which it was there. */
+type Pace = {
+  readonly project: string
+  /** How much of its messages a whole month takes like that. */
+  readonly ofMonth: number
+  /** For how long that is known. */
+  readonly over: number
+  /** When it has sent all that it may. */
+  readonly fullAt: number
+  readonly isFull: boolean
+}
 
-  const [first] = told
+const monthOf = (now: number) => {
+  const today = new Date(now)
+  const [year, month] = [today.getUTCFullYear(), today.getUTCMonth()]
+  return { began: Date.UTC(year, month), ends: Date.UTC(year, month + 1) }
+}
+
+/** The fastest first. Less than a day says nothing of a month. */
+const pacesOf = (
+  told: readonly UsesOf[],
+  beganAt: ReadonlyMap<string, number>,
+  most: number,
+  clock: Clock,
+): readonly Pace[] => {
+  const { began, ends } = monthOf(clock.now)
+  return told
     .flatMap(({ project, uses }) => {
-      const nearest = uses?.messages.nearest ?? 0
-      const at = began + ((clock.now - began) * most) / nearest
-      return nearest < most && at < ends ? [{ project, at }] : []
+      const from = Math.max(began, beganAt.get(project) ?? began)
+      const [over, nearest] = [clock.now - from, uses?.messages.nearest ?? 0]
+      if (over < DAY || nearest === 0) return []
+      return {
+        project,
+        over,
+        ofMonth: ((nearest / most) * (ends - began)) / over,
+        fullAt: from + (over * most) / nearest,
+        isFull: nearest >= most,
+      }
     })
-    .toSorted((one, other) => one.at - other.at)
+    .toSorted((one, other) => other.ofMonth - one.ofMonth)
+}
+
+/** Which one has sent all that it may before the month is over, if it goes on like that, or null. */
+const fullFirst = (paces: readonly Pace[], clock: Clock): Pace | null => {
+  const { ends } = monthOf(clock.now)
+  const [first] = paces
+    .filter(({ over, fullAt, isFull }) => !isFull && over >= 3 * DAY && fullAt < ends)
+    .toSorted((one, other) => one.fullAt - other.fullAt)
   return first ?? null
+}
+
+/** What the share of today comes to in a whole month, for a project may have begun late in this one. */
+const ofWholeMonth = (paces: readonly Pace[], fullest: string): Wording => {
+  const [fastest] = paces
+  if (fastest === undefined) return []
+  const { project, ofMonth } = fastest
+  const its = project === fullest ? 'it' : ({ is: 'name', text: project } as const)
+  const percent = `${ofMonth < 0.01 ? '' : 'about '}${percentOf(ofMonth)}`
+  return ofMonth >= 1
+    ? say` At this pace ${its} sends more than it may in a whole month.`
+    : say` At this pace ${its} uses ${percent} in a whole month.`
 }
 
 /** Whether anything of it runs out, which is what somebody comes to see. */
 const headOf = (
   account: string,
   [fullest, ...others]: readonly [ProjectOfAccount, ...ProjectOfAccount[]],
-  full: ReturnType<typeof fullAt>,
+  paces: readonly Pace[],
   { month, clock }: { readonly month: string; readonly clock: Clock },
 ): Pick<AccountPage, 'says' | 'below'> => {
   const last = say`Reflex costs nothing.`
   const name = { is: 'name', text: fullest.project } as const
+  const full = fullFirst(paces, clock)
   if (fullest.share === 1) {
     return {
-      says: say`${name} told all that it may in ${month}.`,
+      says: say`${name} sent all that it may in ${month}.`,
       below: say`The rest is refused until the next month begins. ${last}`,
     }
   }
@@ -251,9 +308,10 @@ const headOf = (
     const its = { is: 'name', text: full.project } as const
     return {
       says: say`${its} may run out of messages.`,
-      below: say`As it goes now, it told all that it may ${clock.toCome(full.at)}. Then the rest is refused until the next month begins.`,
+      below: say`At this pace it has sent all that it may ${clock.toCome(full.fullAt)}. Then the rest is refused until the next month begins.`,
     }
   }
+  const pace = ofWholeMonth(paces, fullest.project)
   return {
     says:
       others.length === 0
@@ -261,8 +319,8 @@ const headOf = (
         : say`${others.length === 1 ? 'Both projects' : `All ${Count.ofInWords(others.length + 1, 'project')}`} of ${account} have room.`,
     below:
       others.length === 0
-        ? say`It told ${fullest.percent} of the messages that it may in ${month}. ${last}`
-        : say`The fullest is ${name}, with ${fullest.percent} of the messages that it may tell in ${month}. ${last}`,
+        ? say`It used ${fullest.percent} of its messages for ${month}.${pace} ${last}`
+        : say`The fullest is ${name}. It used ${fullest.percent} of its messages for ${month}.${pace} ${last}`,
   }
 }
 
@@ -291,9 +349,9 @@ export const AccountPage = {
       if (fullest === undefined) return { says: next.says, below: next.below, beginning: next }
 
       const beginning = Beginning.first(known, began)
-      const full = fullAt(told, most.messages, clock)
+      const paces = pacesOf(told, beganAt, most.messages, clock)
       const { says, below } =
-        beginning ?? headOf(account, [fullest, ...others], full, { month, clock })
+        beginning ?? headOf(account, [fullest, ...others], paces, { month, clock })
       return { says, below, beginning }
     }
     return {
@@ -301,6 +359,7 @@ export const AccountPage = {
       ...top(),
       next,
       month,
+      bound: say`Each project may send ${Count.of(most.messages, 'message')} a month. The rest is refused, and never billed.`,
       projects: shown,
       room: {
         has: told.length,
@@ -310,7 +369,7 @@ export const AccountPage = {
       before:
         formerly.length === 0
           ? null
-          : say`It was called ${formerly.join(', and before that ')}. What is sent there still comes in here.`,
+          : say`${account} was called ${formerly.join(', and before that ')}. Links and messages to that name still arrive here.`,
       keys: [
         keyOf(account, 'makers', keys.makers, clock),
         keyOf(account, 'sites', keys.sites, clock),
@@ -335,8 +394,8 @@ export const AccountPage = {
         host: listener === null ? null : new URL(listener).host,
         says:
           listener === null
-            ? say`Nobody is told. A task waits until an agent looks.`
-            : say`It is told at once, and starts an agent.`,
+            ? say`A task waits until an agent looks.`
+            : say`Each new task is sent here at once, and that starts an agent. Without it a task waits until an agent looks.`,
       },
       setsUpAgents: Begins.tasks(origin, account),
       ended: projects.flatMap(({ name, gone }) =>

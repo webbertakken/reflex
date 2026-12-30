@@ -175,7 +175,7 @@ const doingsIn = (
     ...line('more', `reflex show ${project}/happened`),
   ])
 
-const keyUsedBy = (project: string | null): string => project ?? 'the list of tasks'
+const keyUsedBy = (project: string | null): string => project ?? 'the tasks of all projects'
 
 const stageIn = ({ name, is, at, says, found }: Stage): string => {
   const when = at === null ? '' : `, ${at}`
@@ -226,11 +226,11 @@ export const PageText = {
       '',
       text(below),
       '',
-      ...(projects.length === 0 ? [] : [`## Messages in ${page.month}`, '']),
+      ...(projects.length === 0 ? [] : [`## Messages in ${page.month}`, '', text(page.bound), '']),
       ...projects.map(({ project, percent, says: its, follows }) =>
         [
           `- ${project}:`,
-          ...(percent === '' ? [] : [`${percent} of what it may tell.`]),
+          ...(percent === '' ? [] : [`${percent} of what it may send.`]),
           text(its),
           ...(follows === null ? [] : [text(follows)]),
         ].join(' '),
@@ -258,6 +258,9 @@ export const PageText = {
             `  - ${keyUsedBy(project)} used the old one ${text(when)}, and has no new one yet`,
         ),
       ]),
+      ...(page.keys.some(({ isThere }) => isThere)
+        ? ['- Whoever is signed in can replace a key there: at once if it leaked, or within a day.']
+        : []),
       '',
       '## What starts an agent',
       '',

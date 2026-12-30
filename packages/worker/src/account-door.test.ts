@@ -175,7 +175,7 @@ describe('the page of an account', () => {
     expect(await ask('/mona', { headers: mona })).toEqual([
       200,
       expect.stringMatching(
-        /^# mona\/harbour has room\.\n\nIt told under 1 % of the messages that it may in December\./,
+        /^# mona\/harbour has room\.\n\nIt used under 1 % of its messages for December\./,
       ),
     ])
     for (const path of ['/hubot', '/nobody']) {
@@ -231,6 +231,19 @@ describe('the page of an account', () => {
       to: '/mona#keys',
     })
     expect(await ask('/mona/harbour/1', { headers: mona })).toHaveProperty('0', 401)
+  })
+
+  it('lets nobody in from the moment on in which a key that leaked is replaced', async () => {
+    const { does, ask } = await signedIn()
+    const leaked = { does: 'replace a leaked key', of: 'makers', after: `${now}` }
+    const { status, page } = await does(leaked)
+
+    expect(status).toBe(200)
+    expect(page).toContain('The old one opens nothing any more.')
+    expect(await ask('/mona/harbour/1', { headers: mona })).toHaveProperty('0', 401)
+    expect(
+      await ask('/mona/harbour/1', { headers: { authorization: `Bearer ${secretIn(page)}` } }),
+    ).toHaveProperty('0', 200)
   })
 
   it('names who hears of a new task, and shows once what that is signed with', async () => {

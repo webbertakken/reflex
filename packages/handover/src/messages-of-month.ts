@@ -18,9 +18,9 @@ const about = (count: number): string =>
 
 /** What a project uses of the messages that it may tell: docs/specs/014-accounts/accounts.md, "What it may cost". */
 export const MessagesOfMonth = {
-  /** As in `About 812,000 of 1,000,000 messages.`, where the month is said already. */
-  says: ({ came, refused }: MessagesTaken, most: number): Wording => {
-    const told = say`${capital(about(came))} of ${Count.of(most, 'message')}.`
+  /** As in `About 812,000 messages.`, where the month and how many there may be are said already. */
+  says: ({ came, refused }: MessagesTaken): Wording => {
+    const told = say`${capital(about(came))} ${came === 1 ? 'message' : 'messages'}.`
     const more = `${capital(about(refused))} more ${refused === 1 ? 'was' : 'were'} refused.`
     return refused === 0 ? told : say`${told} ${more}`
   },
@@ -33,17 +33,17 @@ export const MessagesOfMonth = {
     clock: Clock,
   ): Wording | null => {
     if (nearest < NEAR * most) return null
-    const all = `${Count.inDigits(most)} messages that it may ${Times.within({ month }, clock.now)}`
+    const all = `${Count.inDigits(most)} messages that it may send ${Times.within({ month }, clock.now)}`
     return nearest < most
-      ? say`${project} told ${about(nearest)} of the ${all}. After those the rest is refused.`
-      : say`${project} told all ${all}, so the rest is refused.`
+      ? say`${project} sent ${about(nearest)} of the ${all}. After those the rest is refused.`
+      : say`${project} sent all ${all}, so the rest is refused.`
   },
 
   /** What follows from their number where that stands already, or null while there is room. */
   follows: ({ nearest }: MessagesTaken, most: number): Wording | null => {
     if (nearest < NEAR * most) return null
     return nearest < most
-      ? say`That is most of what it may tell. After that the rest is refused.`
-      : say`That is all that it may tell, so the rest is refused.`
+      ? say`That is most of what it may send. After that the rest is refused.`
+      : say`That is all that it may send, so the rest is refused.`
   },
 } as const
