@@ -143,7 +143,8 @@ From a new account to the first message there are three steps, and one of them i
 
 - The first sentence says what is to be done now. A step that is done has a green disc, and what comes later is quiet.
 - The page goes on by itself: it takes the headline and the steps from the server once another one is to be done.
-  It asks every four seconds at first, less often the longer nothing comes, and not at all while nobody sees it (default).
+  It asks every four seconds at first, and less often the longer nothing comes (default).
+  While nobody sees the page it does not ask at all.
 - A step that shows a key is never taken anew, for no page has that key twice.
 - Once the first message came it says so large, and leads to the project.
   That stands for a day after the project began (default).

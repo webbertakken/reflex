@@ -231,12 +231,13 @@ const keysOf = ({ keys, beginning }: AccountPage, where: Where): Html =>
   </div>`
 
 /** The first step, in which the key is made and shown, for it is needed in the one after it. */
-const firstKeyOf = ({ beginning, keys }: AccountPage, where: Where): Html | false => {
-  const after = keys.find(({ of }) => of === 'makers')?.after ?? 0
+const firstKeyOf = ({ beginning }: AccountPage, where: Where): Html => {
+  // There was none before it.
+  const makes = { does: 'key', of: 'makers', after: 0 }
   const lost = html`<p><a href="#keys">Is it lost? Make another</a></p>`
   return html`${isInSteps(where, beginning) && cameOfIn('keys', where)}${
     beginning?.stands === 'key'
-      ? press(where, { does: 'key', of: 'makers', after }, 'Make the key', { isFirst: true })
+      ? press(where, makes, 'Make the key', { isFirst: true })
       : !isInSteps(where, beginning) && beginning?.stands === 'agent' && lost
   }`
 }
