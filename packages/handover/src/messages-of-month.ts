@@ -13,12 +13,8 @@ const COUNTED_ONE_BY_ONE = 1000
 
 const IN_THREE_DIGITS = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 3 })
 
-const about = (count: number, one = ''): string => {
-  const noun = one === '' || count === 1 ? one : `${one}s`
-  const digits =
-    count < COUNTED_ONE_BY_ONE ? Count.inDigits(count) : `about ${IN_THREE_DIGITS.format(count)}`
-  return `${digits} ${noun}`.trimEnd()
-}
+const about = (count: number): string =>
+  count < COUNTED_ONE_BY_ONE ? Count.inDigits(count) : `about ${IN_THREE_DIGITS.format(count)}`
 
 /** What a project uses of the messages that it may tell: docs/specs/014-accounts/accounts.md, "What it may cost". */
 export const MessagesOfMonth = {
