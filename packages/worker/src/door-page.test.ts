@@ -292,10 +292,10 @@ describe('a project at its address', () => {
     expect(await ask('/mona/harbour', { headers: key })).toEqual([
       200,
       expect.stringMatching(
-        /^# No whole month yet\.\n\n- project: mona\/harbour\n- The last message came just now\.\n- One thing needs you\.\n\n## Decide\n\n- mona\/harbour\/1: can't load \[file\]\n/,
+        /^# mona\/harbour had errors\. 1 visit today\.\n\n- project: mona\/harbour\n[^#]*- One thing needs you\.\n\n## Decide\n\n- mona\/harbour\/1: can't load \[file\]\n/,
       ),
     ])
-    expect(await page.text()).toContain('<h1>No whole month yet.</h1>')
+    expect(await page.text()).toMatch(/<h1><span class="its">mona\/<\/span>harbour<\/h1>/)
     expect(await ask('/mona/harbour')).toHaveProperty('0', 401)
     expect(await ask('/mona/tram', { headers: key })).toEqual([404, 'There is nothing here.'])
   })

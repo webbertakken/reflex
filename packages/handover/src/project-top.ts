@@ -55,7 +55,10 @@ export const ProjectTop = {
     clock: Clock,
   ): ProjectTop => {
     const lane = Lane.of(project, news, clock)
-    const { counts, each } = news.pulse.vital
+    const { counts, each: all } = news.pulse.vital
+    const isByDay = counts !== 'repositories'
+    // Only of repositories a month can be too full to tell.
+    const each = isByDay ? all.filter((count) => count !== null) : []
     const today = Day.of(new Date(clock.now))
     const sinceMonday = today - Period.days({ week: Day.week(today) }).from + 1
     const inGroup = (name: string): number =>
@@ -63,10 +66,9 @@ export const ProjectTop = {
         .slice(-sinceMonday)
         .reduce((sum, count) => sum + count, 0)
     const week = typeof counts === 'string' ? thisWeek : inGroup(counts.group)
-    const isByDay = counts !== 'repositories'
     const [now = 0, ...before] = each.toReversed()
     const days =
-      !isByDay || each.length < LEAST_DAYS
+      each.length < LEAST_DAYS
         ? []
         : each.map((count, nth) => ({
             name: WEEKDAY.format(Day.begins(today - each.length + 1 + nth)),
@@ -77,9 +79,7 @@ export const ProjectTop = {
       // On the first day of a week, or of a project, the week is that day.
       week: isByDay && week !== null && week > now ? `${Count.inDigits(week)} this week` : null,
       usual:
-        isByDay && before.length >= LEAST_BEFORE
-          ? `${Count.inDigits(middleOf(before))} on a usual day`
-          : null,
+        before.length >= LEAST_BEFORE ? `${Count.inDigits(middleOf(before))} on a usual day` : null,
       days,
       saysDays: days.length === 0 ? null : aloud(days),
     }

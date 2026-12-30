@@ -42,7 +42,9 @@ export const replace = (selector: string, page: Document): void => {
 export const countAgain = async (): Promise<void> => {
   const page = await askAgain()
   if (page === null) return
-  for (const selector of ['h1', '.below']) replace(selector, page)
+  // On the page of a project the headline is one with how it is and why.
+  const headline = first('.grown') === null ? ['h1', '.below'] : ['.grown']
+  for (const selector of headline) replace(selector, page)
   document.title = page.title
 }
 

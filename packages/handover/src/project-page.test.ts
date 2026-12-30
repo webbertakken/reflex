@@ -37,7 +37,7 @@ describe('the page of a project', () => {
 
 - project: tram
 - how it is: No error in 24 hours.
-- Errors came in 0 of the last 24 hours, and it ran in 24.
+- Ran in all 24 hours.
 - The last message came 2 seconds ago.
 
 ## Who comes back
@@ -100,7 +100,7 @@ describe('the page of a project', () => {
 
 - project: tram
 - how it is: No error in 24 hours.
-- Errors came in 0 of the last 24 hours, and it ran in 24.
+- Ran in all 24 hours.
 - No message came yet.
 - Who comes back is told once a whole month is over.
 `,
