@@ -24,10 +24,7 @@ export const endsOf = ([from, to]: readonly [string, string]): Html =>
   html`<p class="ends"><span class="scale">${from}</span><span class="scale">${to}</span></p>`
 
 /** A line that begins at nought and has a gap where nobody knows. Null of fewer than two days that are known. */
-export const lineWithGaps = (
-  values: readonly (number | null)[],
-  { says }: { readonly says?: string } = {},
-): Html | null => {
+export const lineWithGaps = (values: readonly (number | null)[], says: string): Html | null => {
   const known = values.filter((value) => value !== null)
   if (known.length < 2) return null
 
@@ -39,10 +36,11 @@ export const lineWithGaps = (
     )
     .join('')
   return html`<svg
-    class="line gaps${says !== undefined && ' tall'}"
+    class="line gaps tall"
     viewBox="0 0 ${values.length - 1} 100"
     preserveAspectRatio="none"
-    ${says === undefined ? html`aria-hidden="true"` : html`role="img" aria-label="${says}"`}
+    role="img"
+    aria-label="${says}"
   >
     <path d="${path}" />
   </svg>`

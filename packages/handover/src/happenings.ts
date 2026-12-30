@@ -1,11 +1,14 @@
-import { Change, Course, Day, type Compared, type ProjectEvent } from '@reflex/counting'
+import { Change, Course, Day, type Compared, ProjectEvent } from '@reflex/counting'
 import { FactAt, type EventByDay, type HappenedThere } from '@reflex/ledger'
 import { Called, type CalledEvent, type CalledGroup } from '@reflex/messages'
 import { Version } from '@reflex/problems'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import type { ErrorsCame } from './errors-came.ts'
 import { capital, Handover } from './handover.ts'
 import { HowMuch, type Turn } from './how-much.ts'
+import { kindsOf } from './kinds.ts'
+import { PageName } from './page-name.ts'
 import { Stretch, type DaysOfPage } from './stretch.ts'
 import { Timings, type TimingThere } from './timings.ts'
 import { say, type Wording } from './wording.ts'
@@ -56,6 +59,8 @@ export type NamedCount = HeldAgainst & {
   readonly name: string
   /** The address of an event behind that of the page, or null of several together. */
   readonly at: string | null
+  /** Where the page of a site is that it tells of, or null of anything else. */
+  readonly path: string | null
   /** What came of it, when it changed. */
   readonly verdict: Verdict | null
   /** How often it came in each of the last hours, days or weeks. */
@@ -100,6 +105,10 @@ export type HappenedGroup = HeldAgainst & {
   readonly counts: readonly string[] | null
   /** Those of which something came, in the order of their makers. */
   readonly holds: readonly NamedCount[]
+  /** What the makers call one of what its number counts, and many, or null when they do not say. */
+  readonly called: CalledGroup['called']
+  /** Those of them that its number is made of, or the kinds of the only one. */
+  readonly counted: readonly NamedCount[]
   /** The names of others that came in the year, and not in this span. */
   readonly silent: readonly string[]
   /** What came of each of its events that changed, the worst first. */
@@ -121,16 +130,6 @@ export type Release = {
 
 /** A problem that began on the day of a change. Nobody knows whether it belongs to that. */
 export type BeganThen = { readonly number: number; readonly says: Wording }
-
-/** How much persons did, and how many errors came meanwhile. */
-export type ErrorsBeside = {
-  readonly persons: HeldAgainst & { readonly each: readonly number[] }
-  readonly errors: HeldAgainst & {
-    readonly each: readonly number[]
-    /** What came of them, when they changed beyond their usual swing. */
-    readonly verdict: Verdict | null
-  }
-}
 
 /** What stands above every page of what happens. */
 export type HappenedHead = {
@@ -213,10 +212,21 @@ export const Happenings = {
         ? alone(stretch.alone(course, days))
         : heldAgainst(stretch.compared(course, days))
 
+    const pageCalled = PageName.by(names)
+    const kindCalled = PageName.ofKind(names)
+    /** Its name, for which the words of a page do where nobody gave one. */
+    const isCalled = (event: ProjectEvent): CalledEvent => {
+      const is = called.event(event)
+      const [seen, path] = [ProjectEvent.visited(event), event[2]]
+      return is.name === event.join(' ') && seen !== null && path !== undefined
+        ? { ...is, name: pageCalled(seen, path) }
+        : is
+    }
+
     const all: readonly OneThere[] = daily.map(({ event, by }) => {
       const course = Course.sum(Object.values(by))
       const compared = stretch.compared(course, span)
-      return { event, at: addressOf(event), by, course, compared, is: called.event(event) }
+      return { event, at: addressOf(event), by, course, compared, is: isCalled(event) }
     })
 
     /** Those that say something by themselves, unlike a range of a timing. */
@@ -314,10 +324,21 @@ export const Happenings = {
 
     const named = (name: string, events: readonly OneThere[]): NamedCount => {
       const [first, ...others] = events
-      const at = others.length === 0 && first !== undefined ? first.at : null
+      const only = others.length === 0 ? first : undefined
       const course = Course.sum(events.map((one) => one.course))
-      const verdict = (at !== null && verdicts.get(at)) || null
-      return { project, name, at, verdict, each: inLine(course), ...counted(course) }
+      return {
+        project,
+        // What nobody named is called as everywhere else.
+        name: only?.event.join(' ') === name ? only.is.name : name,
+        at: only?.at ?? null,
+        path:
+          only !== undefined && ProjectEvent.visited(only.event) !== null
+            ? (only.event[2] ?? null)
+            : null,
+        verdict: (only && verdicts.get(only.at)) ?? null,
+        each: inLine(course),
+        ...counted(course),
+      }
     }
 
     const byEvent = new Map(all.map((one) => [one.at, one]))
@@ -327,18 +348,36 @@ export const Happenings = {
     const groupOf = ({
       name,
       means,
+      called: noun,
       holds,
       total,
       counts,
       inOrder: isInOrder,
     }: CalledGroup): GroupThere => {
-      const each = holds.map((one) => named(one.name, those(one.events)))
+      const inTotal = new Set(total.map(addressOf))
+      const itsNames = holds.map((one) => {
+        const its = named(one.name, those(one.events))
+        // Below its category an event that nobody named needs the rest of its words alone.
+        const isOfWords = means === null && its.name.startsWith(`${name} `)
+        const said = isOfWords ? { ...its, name: capital(its.name.slice(name.length + 1)) } : its
+        return { said, isCounted: one.events.every((event) => inTotal.has(addressOf(event))) }
+      })
+      const each = itsNames.map(({ said }) => said)
       const events = [...new Set(holds.flatMap((one) => one.events).map(addressOf))]
       const course = Course.sum(those(total).map((one) => one.course))
       const often = counted(course)
+      const [only, ...more] = holds.filter(({ events: its }) =>
+        its.every((event) => inTotal.has(addressOf(event))),
+      )
+      // Of a name for several events each has its own word, and those are what the number is made of.
+      const kinds =
+        only !== undefined && more.length === 0 && those(only.events).length > 1
+          ? kindsOf(only, kindCalled).map((one) => named(one.name, those(one.events)))
+          : null
       return {
         name,
         means,
+        called: noun,
         course,
         events,
         total: total.map(addressOf),
@@ -346,6 +385,10 @@ export const Happenings = {
         isQuiet: isQuiet(often),
         counts,
         holds: each.filter((one) => one.now > 0),
+        counted: (
+          kinds ?? itsNames.flatMap(({ said, isCounted }) => (isCounted ? [said] : []))
+        ).filter((one) => one.now > 0),
+
         silent: each.filter((one) => one.now === 0).map((one) => one.name),
         changed: changed.filter(({ at }) => events.includes(at)).map(({ verdict }) => verdict),
         each: inLine(course),
@@ -355,10 +398,9 @@ export const Happenings = {
 
     const groups = called.groups(all.map(({ event }) => event)).map(groupOf)
 
-    const errorsBeside = (): ErrorsBeside | null => {
+    const errorsCame = (): ErrorsCame | null => {
       const its: Course = { ...errors, year: [] }
       if (span === YEAR || !inLine(its).some((count) => count > 0)) return null
-      const persons = Course.sum(bySelf.map(({ by }) => by.person))
       // On which day an error came is forgotten after 30.
       const counts =
         isEarly(span) || span === 30
@@ -367,12 +409,9 @@ export const Happenings = {
       const [turned] =
         counts.was === null ? [] : Change.among([stretch.compared(its, span)], (one) => one)
       return {
-        persons: { ...counted(persons), each: inLine(persons) },
-        errors: {
-          ...counts,
-          each: inLine(its),
-          verdict: turned === undefined ? null : verdictOf('bad', turned),
-        },
+        ...counts,
+        each: inLine(its),
+        verdict: turned === undefined ? null : verdictOf('bad', turned),
       }
     }
 
@@ -432,8 +471,8 @@ export const Happenings = {
       /** As in `In the last 7 days, beside the 7 before.` */
       inThese: say`${stretch.inWhole}`,
 
-      /** How much of all this persons did, or null when no error came lately. */
-      besideErrors: errorsBeside(),
+      /** How many errors came, or null when none did lately. */
+      errors: errorsCame(),
 
       /** As in `It stands beside the 7 days before from 12 January on.` */
       canBeCompared:

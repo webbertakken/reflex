@@ -2,6 +2,7 @@ import { Course, ProjectEvent } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, type CalledTogether, type EventNames } from '@reflex/messages'
 import { capital } from './handover.ts'
+import { kindsOf } from './kinds.ts'
 import { PageName } from './page-name.ts'
 
 /** What is done is told of so many days, of which the running one is the last. */
@@ -109,8 +110,8 @@ export const Doings = {
       const [first] = each
       const doings = each.map(({ name, count, by }) => ({ name, count, by }))
       if (first === undefined || each.length > 2) return doings
-      const kinds = first.events
-        .map((event) => doingOf({ name: kindOf(event) ?? first.name, events: [event] }))
+      const kinds = kindsOf(first, kindOf)
+        .map(doingOf)
         .filter(({ count }) => count > 0)
         .toSorted((one, other) => other.count - one.count)
       return kinds.length > 1 ? kinds : doings

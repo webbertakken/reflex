@@ -265,22 +265,24 @@ describe('how long it takes, among what happens', () => {
     const text = PageText.ofHappened(page)
 
     expect(Wording.text(page.below)).toMatch(/ Opening a file got slower\.$/)
-    expect(text).toContain(`## What three of four stayed within
+    expect(text).toContain(`## How long it takes three of four
 
 - Opening a file: 1.1 s, was 750 ms, could be better, worse
 `)
     expect(page.changed).toEqual([])
-    expect(page.most.map(({ name }) => name)).toEqual(['send start'])
+    expect(page.groups.map(({ name }) => name)).toEqual(['send'])
     expect(newsOf(thereWith()).timings).toBeNull()
   })
 
-  it('is not among all that happened, nor among what persons did', () => {
+  it('is not among all that happened, nor among what people did', () => {
     const [with_, without] = [newsOf(), newsOf(thereWith({ daily: [sent] }))]
 
     expect(with_.times.map(({ now: often }) => often)).toEqual(
       without.times.map(({ now: often }) => often),
     )
-    expect(with_.who).toEqual(without.who)
+    expect(with_.answers.map(({ now: often }) => often)).toEqual(
+      without.answers.map(({ now: often }) => often),
+    )
   })
 
   it('went up or down where it is no time', () => {

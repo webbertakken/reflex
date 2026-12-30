@@ -2,11 +2,11 @@ import { Course } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import type { ErrorsCame } from './errors-came.ts'
 import { Handover } from './handover.ts'
 import {
   Happenings,
   type DaysOfPage,
-  type ErrorsBeside,
   type Changed,
   type Doer,
   type HappenedGroup,
@@ -34,7 +34,7 @@ export type HappenedEverywherePage = Omit<HappenedHead, 'project'> & {
   readonly changed: readonly Changed[]
   /** Every project, as a group of one project is told. */
   readonly groups: readonly HappenedGroup[]
-  readonly beside: ErrorsBeside | null
+  readonly errors: ErrorsCame | null
   readonly wrong: readonly NamedCount[]
   readonly who: readonly Doer[]
 }
@@ -69,6 +69,8 @@ const rowOf = ({ project, its, total }: One): HappenedGroup => {
     isQuiet: Happenings.isQuiet(often),
     counts: null,
     holds: its.bySelf.map((one) => its.named(one.is.name, [one])),
+    called: null,
+    counted: [],
     silent: [],
     changed: its.changed.map(({ verdict }) => verdict),
     each: its.stretch.each(total),
@@ -168,7 +170,7 @@ export const HappenedEverywherePage = {
       each: together.stretch.each(total),
       changed,
       groups: all.map(rowOf).toSorted(Happenings.byCount),
-      beside: together.besideErrors,
+      errors: together.errors,
       wrong: all
         .flatMap(({ its }) =>
           its.bySelf

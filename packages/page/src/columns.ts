@@ -125,6 +125,6 @@ export const largeColumns = (columns: Columns & Ends, says: string): Html | null
       <text class="scale" y="${all - 5}">${ends[0]}</text>
       <text class="scale" x="100%" y="${all - 5}" text-anchor="end">${ends[1]}</text>
     </svg>
-    ${before !== null && html`<p class="key"><i></i>The same hours of the day before</p>`}
+    ${before !== null && html`<p class="was-then"><i></i>The same hours of the day before</p>`}
   </div>`
 }

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { asked, asleep, course, lost, clock, opened, sent, thereWith, today } from './ferry.ts'
+import {
+  asked,
+  asleep,
+  course,
+  event,
+  lost,
+  clock,
+  opened,
+  sent,
+  thereWith,
+  today,
+} from './ferry.ts'
 import { HappenedEverywherePage, type HappenedIn } from './happened-everywhere-page.ts'
 import type { DaysOfPage } from './happenings.ts'
 import { PageText } from './page-text.ts'
@@ -145,15 +156,26 @@ describe('what happens in all projects', () => {
     expect(PageText.ofHappenedEverywhere(page)).toContain('Tram did not answer')
   })
 
-  it('has the errors of all of them beside what people did there', () => {
-    const { beside } = pageOf([
+  it('has the errors of all of them together', () => {
+    const page = pageOf([
       named('ferry', { errors: course(4) }),
       named('tram', { errors: course(2), ...young }),
     ])
+    const worse = pageOf([named('ferry', { errors: course(4, 40, 42, 44, 21) })])
+    const { errors } = page
 
-    expect(beside).toMatchObject({ persons: { was: null }, errors: { now: 42, was: null } })
+    expect(PageText.ofHappenedEverywhere(page)).toContain('## Errors\n\n- All together: 42\n')
+    expect(PageText.ofHappenedEverywhere(worse)).toMatch(/- All together: .* often, worse\n/)
+    expect(errors).toMatchObject({ now: 42, was: null })
     // Its line is as long as that of the oldest.
-    expect(beside?.errors.each).toHaveLength(30)
+    expect(errors?.each).toHaveLength(30)
+  })
+
+  it('says at which projects nothing came', () => {
+    const gone = event(['send', 'start'], course(0, 9, ...Array.from({ length: 40 }, () => 0)))
+    const page = pageOf([named('ferry'), named('tram', { daily: [gone] })])
+
+    expect(PageText.ofHappenedEverywhere(page)).toContain('- Not in these days: tram.\n')
   })
 
   it('tells of a year without holding it against anything', () => {

@@ -11,10 +11,11 @@ import {
   type TimingTold,
 } from '@reflex/handover'
 import { largeColumns, smallColumns } from './columns.ts'
+import { answersOf } from './group-answers.ts'
 import {
   barOf,
   behind,
-  besideOf,
+  errorsOf,
   cameOf,
   groupAt,
   headOf,
@@ -215,56 +216,70 @@ export const groupsOf = (page: HeadOfAny & Pick<HappenedPage, 'groups'>): Html =
     ${named}`
 }
 
-const RATED = { good: 'good', 'could be better': 'ink', poor: 'bad' } as const
+const RATED = {
+  good: ['good', 'better'],
+  'could be better': ['fair', 'fair'],
+  poor: ['bad', 'worse'],
+} as const
+
+/** How good it is by a word behind its shape. */
+export const ratedOf = (rating: TimingTold['rating']): Html | false => {
+  if (rating === null) return false
+  const [tone, shape] = RATED[rating]
+  return html`<span class="rated ${tone}"><i class="shape ${shape}"></i>${rating}</span>`
+}
 
 /** How long it took and how good that is, beside what it was before. */
 const timingOf = (page: HappenedPage, one: TimingTold): Html =>
   html`<li>
     <a href="${groupAt(page, one.name)}"
-      ><span class="nm">${markedBy(one.verdict)}${one.name}</span
-      >${lineWithGaps(one.days) ?? html`<i></i>`}<b class="no">${one.now}</b
-      ><span class="turn"
-        >${one.rating !== null && html`<span class="${RATED[one.rating]}">${one.rating}</span>`}${
-          one.was !== null && one.was !== one.now && html`<span>was ${one.was}</span>`
-        }</span
+      ><span class="nm">${one.name}</span><b>${one.now}</b>${ratedOf(one.rating)}<span class="turn"
+        >${markedBy(one.verdict)}${one.was !== null && one.was !== one.now && html`was ${one.was}`}</span
       ></a
     >
   </li>`
 
-const timingsOf = (page: HappenedPage): Html | null =>
-  page.timings &&
-  partOf(
+const linksOf = (page: HappenedPage, names: readonly string[]): readonly Html[] =>
+  names.map((name, nth) => html`${nth > 0 && ', '}<a href="${groupAt(page, name)}">${name}</a>`)
+
+const timingsOf = (page: HappenedPage): Html | null => {
+  if (page.timings === null) return null
+  const { first, others, few, silent } = page.timings
+  const untold = [
+    ['As well', others],
+    ['Too few to tell', few],
+    ['Not in these days', silent],
+  ] as const
+  const untoldCount = others.length + few.length + silent.length
+  return partOf(
     'How long it takes',
     html`${
-      page.timings.first.length > 0 &&
-      html`<p class="rest">Three of four stayed within this.</p>
-        <ul class="rows timings">
-          ${page.timings.first.map((one) => timingOf(page, one))}
-        </ul>`
-    }
-    ${(
-      [
-        ['And', page.timings.others],
-        ['Too few to tell:', page.timings.few],
-        ['Not in these days:', page.timings.silent],
-      ] as const
-    ).map(
-      ([what, names]) =>
-        names.length > 0 &&
-        html`<p class="rest">
-          ${what}
-          ${names.map(
-            (name, nth) => html`${nth > 0 && ', '}<a href="${groupAt(page, name)}">${name}</a>`,
-          )}.
-        </p>`,
-    )}`,
+      first.length > 0
+        ? html`<ul class="timings">
+              ${first.map((one) => timingOf(page, one))}
+            </ul>
+            <p class="rest">Three of four took at most this.</p>`
+        : html`<p>Nothing came often enough to tell.</p>`
+    }${
+      untoldCount > 0 &&
+      html`<details class="fold">
+        <summary>
+          ${many(untoldCount)}
+          ${first.length > 0 ? 'more' : untoldCount === 1 ? 'is timed' : 'are timed'}
+        </summary>
+        ${untold.map(
+          ([what, names]) => names.length > 0 && html`<p>${what}: ${linksOf(page, names)}.</p>`,
+        )}
+      </details>`
+    }`,
   )
+}
 
 /** How long one thing takes. */
 export const timingPageOf = (page: HappenedTimingPage): Html => {
   const { timing, known, ranges, says: sentence } = page
   const most = Math.max(...ranges.map(({ now }) => now), 1)
-  const line = lineWithGaps(timing.days, { says: Wording.text(sentence) })
+  const line = lineWithGaps(timing.days, Wording.text(sentence))
   return html`${headOf(page, {
       over: timing.verdict && cameOf({ verdict: timing.verdict }),
     })}${line}${line && endsOf(page.ends)}
@@ -286,20 +301,18 @@ export const timingPageOf = (page: HappenedTimingPage): Html => {
     )}`
 }
 
-/** What stands beside the groups. */
+/** What else is told of these days. */
 export const restOf = (page: HappenedPage): readonly (Html | null | false)[] => [
   timingsOf(page),
-  besideOf(page.beside, page),
+  page.wrong.length > 0 && partOf('What else went wrong', rankOf(page, page.wrong)),
+  page.errors && errorsOf(page.errors, page.errors.often, page),
   freshOf(page),
-  page.most.length > 0 && partOf('What happens most', rankOf(page, page.most)),
-  page.wrong.length > 0 && partOf('What goes wrong most', rankOf(page, page.wrong)),
-  page.who.length > 0 && partOf('Who did it', whoOf(page.who)),
   measuredOf(page.project, page.measured),
 ]
 
 /** What stands beside all projects. */
 export const restOfAll = (page: HappenedEverywherePage): readonly (Html | null | false)[] => [
-  besideOf(page.beside, page),
+  errorsOf(page.errors, null, page),
   page.wrong.length > 0 && partOf('What goes wrong most', rankOf(page, page.wrong)),
   page.who.length > 0 && partOf('Who did it', whoOf(page.who)),
 ]
@@ -322,10 +335,8 @@ export const newsPageOf = (page: HappenedPage): Html =>
           over: page.lead && cameOf(page.lead),
           under: viewsOf(page, 'news'),
         })}${newsOf(page)}
-        <div class="pair">
-          ${partOf('What happens here', groupsOf(page))}
-          <div>${restOf(page)}</div>
-        </div>`
+        ${answersOf(page)}
+        <div class="others">${restOf(page)}</div>`
 
 /** All that is known of one event. */
 export const eventPageOf = (page: HappenedEventPage): Html => {
