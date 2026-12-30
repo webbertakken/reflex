@@ -234,8 +234,12 @@ describe('what a person decides', () => {
   })
 
   it.each([
-    ['/mona/harbour/1', {}, 'does has to be repair, only count, undo or choose'],
-    ['/mona/harbour/1', { does: 'yes' }, 'does has to be repair, only count, undo or choose'],
+    ['/mona/harbour/1', {}, 'does has to be repair, only count, close, undo or choose'],
+    [
+      '/mona/harbour/1',
+      { does: 'yes' },
+      'does has to be repair, only count, close, undo or choose',
+    ],
     ['/mona/harbour/1', { does: 'choose' }, 'choice has to be there'],
     [
       '/mona/harbour/1',

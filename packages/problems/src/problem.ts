@@ -12,7 +12,7 @@ export type InVersion = {
 }
 
 /** What was decided or said about a problem last. The counts tell the rest. */
-export type Handling = 'new' | 'only counted' | 'waiting' | 'in hand' | Repaired
+export type Handling = 'new' | 'only counted' | 'closed' | 'waiting' | 'in hand' | Repaired
 
 type Repaired = {
   readonly repairedIn: Version
@@ -21,7 +21,7 @@ type Repaired = {
 }
 
 export type Standing =
-  | { readonly state: 'new' | 'only counted' | 'waiting' | 'in hand' | 'repaired' }
+  | { readonly state: 'new' | 'only counted' | 'closed' | 'waiting' | 'in hand' | 'repaired' }
   | {
       readonly state: 'being proven'
       readonly expected: number
@@ -108,6 +108,7 @@ export const Problem = {
   known: {
     new: 'counted',
     'only counted': 'decided',
+    closed: 'decided',
     waiting: 'decided',
     'in hand': 'said',
     repaired: 'said',

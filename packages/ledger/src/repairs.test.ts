@@ -131,6 +131,95 @@ describe('what a person decides about a problem', () => {
 })
 
 // tasks.md, "Off the queue"
+/** Five errors in 1.0.0, then 1.0.1 without one. */
+const closed = () => {
+  const ledger = open()
+  for (let nth = 0; nth < 5; nth++) ledger.visit('1.0.0', start + nth * MINUTE, [gone(1)])
+  ledger.visit('1.0.1', start + HOUR)
+  expect(ledger.decide(1, 'close', start + 2 * HOUR)).toEqual({ done: true })
+  return ledger
+}
+
+// problems.md, "Closed by a person"
+describe('a problem that a person closed', () => {
+  it('is over, once, however often that is said', () => {
+    const ledger = closed()
+    expect(ledger.decide(1, 'close', start + 3 * HOUR)).toEqual({ done: true })
+    expect(ledger.state(1)).toBe('closed')
+    expect(ledger.whole(1, start + 3 * HOUR)?.history).toEqual([
+      { at: start + 2 * HOUR, did: { does: 'close' } },
+    ])
+  })
+
+  it('is in no list of what is open', () => {
+    const { problems } = closed().news(0, start + 3 * HOUR, 9)
+    expect(Object.values(problems).map(({ all }) => all)).toEqual(
+      Object.values(problems).map(() => 0),
+    )
+  })
+
+  it('asks again when an error comes from the last version there was, or from a later one', () => {
+    for (const version of ['1.0.1', '1.0.2']) {
+      const ledger = closed()
+      ledger.visit(version, start + 4 * HOUR, [gone(1)])
+      expect(ledger.state(1)).toBe('new')
+      expect(ledger.whole(1, start + 5 * HOUR)?.history).toEqual([
+        { at: start + 2 * HOUR, did: { does: 'close' } },
+        { at: start + 4 * HOUR, did: { does: 'come back' } },
+      ])
+    }
+  })
+
+  it('stays closed when an error comes from an older version', () => {
+    const ledger = closed()
+    ledger.visit('1.0.0', start + 4 * HOUR, [gone(1)])
+    ledger.visit('0.9.0', start + 4 * HOUR, [gone(1)])
+    expect(ledger.state(1)).toBe('closed')
+  })
+
+  it('goes by the highest version, when an old one ran for the first time after it', () => {
+    const ledger = open()
+    ledger.visit('1.0.0', start, [gone(1)])
+    ledger.visit('0.9.0', start + HOUR)
+    ledger.decide(1, 'close', start + 2 * HOUR)
+    ledger.visit('1.0.0', start + 3 * HOUR, [gone(1)])
+    expect(ledger.state(1)).toBe('new')
+  })
+
+  it('can be opened again, repaired and only counted, and closed once more after it came back', () => {
+    const ledger = closed()
+    ledger.decide(1, 'undo', start + 3 * HOUR)
+    expect(ledger.state(1)).toBe('new')
+
+    ledger.decide(1, 'close', start + 3 * HOUR)
+    ledger.decide(1, 'only count', start + 3 * HOUR)
+    expect(ledger.state(1)).toBe('only counted')
+    ledger.decide(1, 'close', start + 3 * HOUR)
+    expect(ledger.state(1)).toBe('closed')
+
+    ledger.visit('1.0.1', start + 4 * HOUR, [gone(1)])
+    ledger.decide(1, 'close', start + 5 * HOUR)
+    expect(ledger.state(1)).toBe('closed')
+
+    ledger.decide(1, 'repair', start + 6 * HOUR)
+    expect(ledger.state(1)).toBe('waiting')
+    expect(ledger.decide(1, 'close', start + 6 * HOUR)).toEqual({ refused: 'it is on the queue' })
+  })
+
+  it('is one whose repair did not hold as well, and then asks as before', () => {
+    const ledger = repaired()
+    expect(ledger.decide(1, 'close', start + 3 * HOUR)).toEqual({
+      refused: 'it is repaired in 1.0.1',
+    })
+    ledger.visit('1.0.1', start + 4 * HOUR, [gone(1)])
+    ledger.decide(1, 'close', start + 5 * HOUR)
+    expect(ledger.state(1)).toBe('closed')
+
+    ledger.visit('1.0.1', start + 6 * HOUR, [gone(1)])
+    expect(ledger.state(1)).toBe('back')
+  })
+})
+
 describe('an agent', () => {
   it('has a task alone', () => {
     const ledger = open()

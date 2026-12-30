@@ -176,7 +176,9 @@ export const News = {
           `WITH ${Rates.COUNTED}
           SELECT number, place, step, words, file, first, only_counted,
             coalesce(in_a_day, 0) AS in_a_day, coalesce(in_a_month, 0) AS in_a_month,
-            coalesce(last_began, 0) AS last_began, tasks.*
+            coalesce(last_began, 0) AS last_began,
+            EXISTS (SELECT 1 FROM closings WHERE problem = number AND came_back IS NULL) AS is_closed,
+            tasks.*
           FROM problems LEFT JOIN counted ON counted.problem = number
           LEFT JOIN tasks ON tasks.id = (SELECT max(id) FROM tasks
             WHERE tasks.problem = number AND task ->> 'state' <> 'taken back')
@@ -193,6 +195,7 @@ export const News = {
               ? measured.isListed(step, now)
               : Column.number(row, 'in_a_month') > 0
           const sentence = sentenceOf(row)
+          const isClosed = row['is_closed'] === 1
           const isForRepair = row['only_counted'] === null && Problem.isMadeBy(sentence)
           return {
             number,
@@ -204,7 +207,11 @@ export const News = {
               sentence?.means,
               sentence?.repair,
             ].join(' '),
-            state: isForRepair ? stateOf(kept, isAlive) : isAlive ? 'only counted' : null,
+            state: isForRepair
+              ? stateOf(kept, isAlive && !isClosed)
+              : isAlive
+                ? 'only counted'
+                : null,
             rate:
               row['place'] === MEASURED
                 ? NOBODY_WAITS

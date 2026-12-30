@@ -101,6 +101,13 @@ describe('a group that is over its budget', () => {
     })
   })
 
+  it('is not closed by a person, for its rounds tell when it is over', () => {
+    const { nights, decide, now } = open()
+    nights(40, 40, 40, 75, 75)
+
+    expect(decide(1, 'close', now())).toEqual({ refused: 'its rounds tell when it is over' })
+  })
+
   it('is one problem for all of its measurements, and another group has its own', () => {
     const { night, problem } = open()
     const other = (is: number) => told(is, WHOLE, 'Opening')

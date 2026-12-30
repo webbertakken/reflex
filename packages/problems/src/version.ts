@@ -47,4 +47,8 @@ export const Version = {
   holds: (version: Version, repair: Version): boolean =>
     version.name === repair.name ||
     (version.cameOut >= repair.cameOut && !isLower(version, repair)),
+
+  /** The last of them: an old one that somebody runs for the first time is not. */
+  last: (versions: readonly [Version, ...Version[]]): Version =>
+    versions.reduce((last, one) => (Version.holds(one, last) ? one : last)),
 } as const

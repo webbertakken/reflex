@@ -1,5 +1,5 @@
 import type { AboutFault, AboutProblem, ProblemInNews } from '@reflex/ledger'
-import { Silence, type Came } from '@reflex/problems'
+import { Silence, type Came, type Stop } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
 import { capital } from './capital.ts'
 import { Clock } from './clock.ts'
@@ -220,6 +220,12 @@ export const Handover = {
     return say`${itIs}, and ${fact('rate', `about ${more}`)} ${count === 1 ? 'comes' : 'come'} ${each}.`
   },
 
+  /** What happens to an error that stopped by itself when this person does nothing. */
+  stopped: (stop: Stop, place: ProblemInNews['place']): Wording =>
+    stop.is === 'silent'
+      ? say`It stays open, though none came for ${Clock.span(stop.for)}.`
+      : say`It stays open, though none came in ${InRuns.many(stop.runs, place)} of newer versions.`,
+
   /** Where a repair stands, by the errors that came after it, or did not. */
   repair: (standing: RepairStanding, clock: Clock): Wording => {
     const its = version(standing.version)
@@ -278,6 +284,7 @@ export const Handover = {
   in: (name: string): Wording => say`${version(name)}`,
 
   needsYou: say`It waits for you.`,
+  closed: say`Somebody closed it. If an error comes again, it asks you again.`,
   onlyCounted: say`Somebody chose to only count it.`,
   madeByItsUser: say`It is an error of its user.`,
   ofItsUser: say`Its makers say that they cannot mend this, so nobody is asked to repair it.`,

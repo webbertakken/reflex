@@ -123,6 +123,14 @@ const TABLES = [
   )`,
   `CREATE INDEX problems_by_first ON problems (place, first)`,
 
+  `CREATE TABLE closings (
+    problem INTEGER NOT NULL,
+    at INTEGER NOT NULL, -- when a person saw that it is over
+    version TEXT NOT NULL, -- the last one then
+    came_back INTEGER, -- when an error of that version, or of a later one, came
+    PRIMARY KEY (problem, at)
+  ) WITHOUT ROWID`,
+
   `CREATE TABLE errors (
     problem INTEGER NOT NULL,
     version TEXT NOT NULL,

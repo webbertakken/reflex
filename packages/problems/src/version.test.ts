@@ -5,6 +5,19 @@ import { Version } from './version.ts'
 const holds = (name: string, day: number, repair = '1.0.4') =>
   Version.holds({ name, cameOut: day }, { name: repair, cameOut: 10 })
 
+describe('Version.last', () => {
+  it('is the one that came out last, unless its number is lower', () => {
+    const [old, next, commit] = [
+      { name: '1.0.4', cameOut: 10 },
+      { name: '1.0.5', cameOut: 20 },
+      { name: '7c5882a', cameOut: 40 },
+    ]
+    expect(Version.last([old, next])).toBe(next)
+    expect(Version.last([old, next, { name: '0.9.1', cameOut: 30 }])).toBe(next)
+    expect(Version.last([old, next, commit])).toBe(commit)
+  })
+})
+
 describe('Version.isName', () => {
   it.each([
     '1.0.4',

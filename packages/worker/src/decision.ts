@@ -17,8 +17,8 @@ const choosing = fields({
 const aboutProblem = Reader.by(
   v.variant(
     'does',
-    [fields({ does: v.picklist(['repair', 'only count', 'undo']) }), choosing],
-    'has to be repair, only count, undo or choose',
+    [fields({ does: v.picklist(['repair', 'only count', 'close', 'undo']) }), choosing],
+    'has to be repair, only count, close, undo or choose',
   ),
   () => true,
 )

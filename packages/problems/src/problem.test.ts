@@ -27,7 +27,7 @@ describe('Problem.isMadeBy', () => {
 })
 
 describe('Problem.standing', () => {
-  it.each(['new', 'only counted', 'waiting', 'in hand'] as const)(
+  it.each(['new', 'only counted', 'closed', 'waiting', 'in hand'] as const)(
     'is %s for as long as no repair is named, whatever is counted',
     (handling) => {
       expect(Problem.standing(handling, versions([5, 100], [0, 1_000_000]))).toEqual({
@@ -181,6 +181,7 @@ describe('Problem.known', () => {
     expect(Problem.known).toEqual({
       new: 'counted',
       'only counted': 'decided',
+      closed: 'decided',
       waiting: 'decided',
       'in hand': 'said',
       repaired: 'said',
