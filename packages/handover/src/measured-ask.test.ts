@@ -123,12 +123,12 @@ describe('what is asked of an agent at a measurement', () => {
 })
 
 describe('a budget that is too close to tell', () => {
-  it('asks last on the first page, with its line and three choices', () => {
+  it('can wait on the first page, with its line and three choices', () => {
     const { kept } = open(close)
     const page = FirstPage.of([{ project: 'tram', news: kept.news(0, now, 4) }], now - 1, clock)
 
-    expect(Wording.text(page.headline)).toBe('All is well. One thing needs you.')
-    expect(PageText.of(page)).toContain(`## Decide
+    expect(Wording.text(page.headline)).toBe('All is well. Nothing needs you now.')
+    expect(PageText.of(page)).toContain(`## Can wait
 
 - tram/measured/${PATH}: Moving a stop, City map, whole is too close to its budget to tell.
   - counted: It was over its budget of 50 ms in 4 of the last 20 rounds. 60 ms would hold 19 of 20 rounds.

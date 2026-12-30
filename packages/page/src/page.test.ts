@@ -1,4 +1,12 @@
-import { FactPage, FirstPage, PageText, Wording, type RoundsLine } from '@reflex/handover'
+import {
+  FactPage,
+  FirstPage,
+  PageText,
+  Wording,
+  type Chart,
+  type RoundsLine,
+  type Thing,
+} from '@reflex/handover'
 import {
   answer,
   askedWhys,
@@ -6,7 +14,7 @@ import {
   factNow,
   ferry,
   harbour,
-  hoursOf,
+  rateOf,
   inHand,
   now,
   problem,
@@ -48,7 +56,7 @@ describe('the page and its text', () => {
   const text = PageText.of(night)
 
   it('have the same numbers', () => {
-    expect(numbersIn(readOf(drawn(night))).size).toBeGreaterThan(25)
+    expect(numbersIn(readOf(drawn(night))).size).toBeGreaterThan(20)
     expect(missingIn(text, drawn(night))).toEqual([])
   })
 
@@ -84,23 +92,23 @@ describe('the page and its text', () => {
   })
 })
 
-/** The names of all things, in their order, and whether they are open. */
+/** The names of all things to do, in their order, with how much each of them says. */
 const thingsOf = (page: string) =>
-  [...page.matchAll(/<li class="thing" id="([^"]*)"> *<details( open)?/g)].map(([, name, open]) =>
-    open === undefined ? name : `${name}, open`,
+  [...page.matchAll(/<li\s+class="thing is-([\w-]+)"\s+id="([^"]*)"/g)].map(
+    ([, looks, name]) => `${name}, ${looks}`,
   )
 
 const thing = (page: string, name: string): string =>
-  new RegExp(`<li class="[\\w ]+" id="${name}"[^>]*>[^]*?</li>`).exec(page)?.[0] ?? ''
+  new RegExp(`<li\\s+class="[\\w -]+"\\s+id="${name}"[^>]*>[^]*?</li>`).exec(page)?.[0] ?? ''
 
 // pages.md, "The first page is the handover"
 describe('the page', () => {
-  it('has what needs a person first, of which only the first is open', () => {
+  it('has one decision in full, the others small, and one line of what can wait', () => {
     expect(thingsOf(drawn(night))).toEqual([
-      'harbour-51, open',
-      'harbour-48',
-      'tram-a-picture-that-is-gone',
-      'tram-49',
+      'harbour-51, in-full',
+      'tram-49, small',
+      'harbour-48, small',
+      'tram-a-picture-that-is-gone, one-line',
     ])
   })
 
@@ -108,9 +116,11 @@ describe('the page', () => {
     const page = drawn(night)
 
     expect(page).toContain(
-      '<h1>harbour is failing. <a class="you" href="#yours">Four things</a> need you.</h1>',
+      '<h1>harbour and tram are failing. <a class="you" href="#yours">Three things</a> need you.</h1>',
     )
-    expect(page).toContain('<title>harbour is failing. Four things need you. Reflex</title>')
+    expect(page).toContain(
+      '<title>harbour and tram are failing. Three things need you. Reflex</title>',
+    )
   })
 
   it('leads to the page of each problem', () => {
@@ -130,10 +140,13 @@ describe('the page', () => {
     expect(thingsOf(page)).toEqual([])
   })
 
-  it('opens what has to be checked when there is nothing to decide', () => {
-    const back = answer('tram', { back: [problem(1), problem(2)] })
+  it('has nothing in full, and nothing that needs anybody, where all of it can wait', () => {
+    const once = answer('tram', { back: [problem(1, { rate: rateOf(1, 20 * HOUR, 19 * HOUR) })] })
+    const page = drawn(FirstPage.of([once], since, clock))
 
-    expect(thingsOf(drawn(FirstPage.of([back], since, clock)))).toEqual(['tram-1, open', 'tram-2'])
+    expect(thingsOf(page)).toEqual(['tram-1, one-line'])
+    expect(page).toContain('Nothing needs you now.')
+    expect(page).not.toContain('id="yours"')
   })
 
   it('says of a project that it told nearly all that it may', () => {
@@ -175,21 +188,32 @@ describe('the page', () => {
     )
     const page = drawn(FirstPage.of(projects, since, clock))
 
-    expect(thingsOf(page)).toHaveLength(6)
+    expect(thingsOf(page)).toHaveLength(4)
     expect(new TextEncoder().encode(page).length).toBeLessThan(64 * 1024)
   })
 })
 
 // parts.md, "A thing to decide"
 describe('a thing', () => {
-  it('says what happens without this person before it offers a choice', () => {
-    const [, open = ''] = thing(drawn(night), 'harbour-51').split('class="body"')
-    const inOrder = ['class="words"', '188 errors', 'Without you', 'Let an agent']
+  it('says how bad it is before it offers a choice, and what comes of each', () => {
+    const whole = thing(drawn(night), 'harbour-51')
+    const inOrder = [
+      'Downloads run',
+      'class="words"',
+      '188 errors',
+      'Let an agent',
+      'Best: ',
+      'Later',
+    ]
+    const places = inOrder.map((one) => whole.indexOf(one))
 
-    expect(inOrder.map((one) => open.indexOf(one))).toEqual(
-      inOrder.map((one) => open.indexOf(one)).toSorted((one, other) => one - other),
+    expect(places).not.toContain(-1)
+    expect(places).toEqual(places.toSorted((one, other) => one - other))
+    expect(whole).toContain('<span class="blank"><span class="vh">blank, </span>archive</span>')
+    expect(whole).toMatch(/<b>Best: let an agent repair it, for it goes on\.<\/b>/)
+    expect(whole).toMatch(
+      /aria-describedby="harbour-51-2"[^]*id="harbour-51-2"\s*>\s*It stays broken/,
     )
-    expect(open).toContain('<span class="blank"><span class="vh">blank, </span>archive</span>')
   })
 
   it('asks the door for each choice by a form, and fills only the first', () => {
@@ -206,23 +230,7 @@ describe('a thing', () => {
     expect(asking).toMatch(/<q>Wait and try again, or download[^<]*<\/q>/)
     expect(asking).toContain('said by mender-1, 07:52')
     expect(asking.match(/what the agent would do/g)).toHaveLength(1)
-    expect(asking).toMatch(/<a class="later" href="#tram-a-picture-that-is-gone"\s*>Later</)
-  })
-
-  it('shows its errors by the hour: small beside it, and large in it', () => {
-    const hours = hoursOf({ 20: 3 })
-    const page = drawn(
-      FirstPage.of(
-        [answer('harbour', { new: [problem(1, { hours })], waiting: [problem(2, { hours })] })],
-        since,
-        clock,
-      ),
-    )
-    const sizesOf = (id: string) =>
-      [...thing(page, id).matchAll(/class="dots (\w+)"/g)].map(([, size]) => size)
-
-    expect(sizesOf('harbour-1')).toEqual(['small', 'large'])
-    expect(sizesOf('harbour-2')).toEqual([])
+    expect(asking).toMatch(/<a class="later" href="#tram-a-picture-that-is-gone"[^>]*>Later</)
   })
 
   it('shows the repairs that held, for a kind that asks for trust', () => {
@@ -281,14 +289,14 @@ describe('a fact', () => {
     const page = drawn(night)
 
     expect(page).toContain('<a class="fact" href="/harbour/51/errors">188 errors</a>')
-    expect(page).toContain('<a class="fact" href="/tram/49/rate">about 6 more errors</a>')
+    expect(page).toContain('<a class="fact" href="/tram/49/errors">6 errors</a>')
   })
 
   it('says in place how it was counted when nobody can ask after it', () => {
     const page = drawn(night)
     const pressed = [...page.matchAll(/popovertarget="([^"]*)"/g)].map(([, name]) => name)
 
-    expect(pressed).toEqual(['how-came', 'how-proven', 'how-failed'])
+    expect(pressed).toEqual(['how-proven', 'how-failed', 'how-came'])
     for (const name of pressed)
       expect(page).toMatch(new RegExp(`<p class="sheet" id="${name}" popover`))
   })
@@ -333,9 +341,9 @@ describe('a fact', () => {
   })
 
   it('fills the first choice in orange only while an agent waits for one', () => {
-    expect(drawnOf(whys.asking)).toContain('<button class="choice first">Yes</button>')
+    expect(drawnOf(whys.asking)).toMatch(/<button class="choice first"\s*>Yes</)
     expect(drawnOf(whys.asking)).toContain('<p class="below"> harbour. Who used it in November.')
-    expect(drawnOf(whys.waiting)).toContain('<button class="choice">Take it back</button>')
+    expect(drawnOf(whys.waiting)).toMatch(/<button class="choice"\s*>Take it back</)
   })
 
   it('offers nothing where nothing can be done', () => {
@@ -383,14 +391,23 @@ const LINE: RoundsLine = {
   says: 'Over its budget in none of 9 rounds.',
 }
 
+const CHART: Chart = {
+  from: now - 23 * HOUR,
+  begins: '10:00',
+  came: Array.from({ length: 24 }, () => 1),
+  missed: Array.from({ length: 24 }, () => 0),
+  ahead: [],
+  marks: [],
+  says: [],
+}
+
 describe('a thing that goes on', () => {
   it('has its errors by the hour beside it, but for one that is measured', () => {
-    const things = night.parts.flatMap((part) => part.things).slice(0, 1)
-    const measured = things.map((one) => {
-      const { chart: _, ...others } = one
-      return { ...others, line: LINE }
-    })
-    const page = (its: typeof things) =>
+    const [one] = night.parts.flatMap((part) => part.things)
+    if (one === undefined) throw new Error('nothing is there')
+    const things = [{ ...one, chart: CHART }]
+    const measured = [{ ...one, line: LINE }]
+    const page = (its: readonly Thing[]) =>
       drawn({ ...night, parts: [{ name: 'Only counted', things: its, more: null }] })
 
     expect(page(things)).toContain('dots tiny')

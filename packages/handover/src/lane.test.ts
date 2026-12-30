@@ -10,7 +10,7 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
 const laneOf = ({ project, news }: Answer) => Lane.of(project, news, clock)
-const saysOf = (one: Answer) => Wording.text(laneOf(one).says)
+const saysOf = (one: Answer) => Wording.text(Lane.why(laneOf(one)))
 
 /** A problem of which so many errors came in these hours, and of which more come at this rate. */
 const coming = (
@@ -46,6 +46,12 @@ const measured: MeasuredCounts & Pick<NonNullable<News['measured']>, 'came' | 'a
 }
 
 const silent = answer('quay', {}, { pulse: pulseOf({}, { ran: 0 }), lastMessage: now - 30 * HOUR })
+
+const broke = 'Downloads run out of disk while they unpack.'
+const backAgain = problem(1, {
+  ...goesOn,
+  standing: { state: 'back', came: 2, expected: 4 },
+})
 
 const having = (...problems: ProblemInNews[]) => answer('tram', { new: problems })
 
@@ -97,10 +103,23 @@ describe('the health of a project', () => {
 describe('why it is so', () => {
   it.each<[string, Answer]>([
     ['Nothing of it is counted here.', { project: 'tram', news: null }],
-    ['30 errors in 24 hours, about 1 in 72 runs, and more come.', having(goesOn)],
+    [`${broke} 30 errors in 24 hours, about 1 in 72 runs, and more come.`, having(goesOn)],
+    [
+      `${broke} 30 errors in 24 hours, about 1 in 72 runs, and more come. Its repair did not hold.`,
+      answer('tram', { back: [backAgain] }),
+    ],
+    // A daily run that came 20 hours ago is not late yet.
+    [
+      'The last message came 20 hours ago.',
+      answer('quay', {}, { ...silent.news, lastMessage: now - 20 * HOUR }),
+    ],
     ['The last message came 1 day ago.', silent],
     ['No message came yet.', answer('quay', {}, { ...silent.news, lastMessage: null })],
     ['Five of 38 measurements are over budget.', answer('tram', {}, { measured })],
+    [
+      'Five of 38 measurements are over budget. One repair held.',
+      answer('tram', { proven: [once] }, { measured }),
+    ],
     ['No error.', answer('tram', {})],
     ['No error.', answer('tram', {}, { pulse: pulseOf({}, { mended: { 3: 7 } }) })],
     [
@@ -124,17 +143,19 @@ describe('why it is so', () => {
     expect(saysOf(one)).toBe(says)
   })
 
-  it('goes by what hurts most: what goes on, and of that what most of them meet', () => {
+  it('goes by what goes on and most of them meet, and else by what came last', () => {
     const stopped = coming({ 2: 900 }, { silentFor: 5 * HOUR }, met(900, 1000))
 
-    expect(saysOf(having(stopped, seldom, goesOn, once))).toMatch(/^30 errors .* 1 in 72 runs/)
-    expect(saysOf(having(stopped, seldom))).toMatch(/^30 errors .* 1 in 3,300 runs/)
-    expect(saysOf(having(once, stopped))).toMatch(/^900 errors /)
+    expect(saysOf(having(stopped, seldom, goesOn, once))).toMatch(/ 30 errors .* 1 in 72 runs/)
+    expect(saysOf(having(stopped, seldom))).toMatch(/ 30 errors .* 1 in 3,300 runs/)
+    expect(saysOf(having(once, stopped))).toMatch(/ 900 errors /)
+    const later = coming({ 20: 1 }, { silentFor: 3 * HOUR })
+    expect(saysOf(having(stopped, later))).toMatch(/ It came once .* 3 hours ago\.$/)
   })
 
   it('says beside what fails that an agent works on it', () => {
     expect(saysOf(answer('tram', { 'in hand': [{ ...goesOn, task: inHand() }] }))).toMatch(
-      /and more come\. An agent works on one problem\.$/,
+      /and more come\. An agent works on it\.$/,
     )
   })
 })
@@ -149,6 +170,55 @@ const turns = (now24: number, before: number | null): Partial<Vital> => ({
 const called = (group: string, words: readonly [string, string] | null, came: number) => ({
   counts: { group, called: words },
   lately: { now: came, before: null, isWorkedOut: false },
+})
+
+// docs/specs/004-interface-design/pages.md, "The lanes"
+describe('what the makers of a project call bad', () => {
+  const cutOff = {
+    name: 'Turns cut off',
+    count: 206,
+    event: ['turn', 'failed', 'restart'],
+    isOfVital: true,
+  } as const
+  const laneWith = (bad: Partial<News['pulse']['bad']>, problems: readonly ProblemInNews[] = []) =>
+    laneOf(
+      answer(
+        'tram',
+        { new: problems },
+        { pulse: pulseOf(turns(2086, 1500), { bad: { ...cutOff, ...bad } }) },
+      ),
+    )
+
+  it('is said with its share, beside what fails, and leads to its page', () => {
+    const lane = laneWith({}, [goesOn])
+
+    expect(lane.reasons.map(({ at }) => at)).toEqual(['1', 'happened/turn/failed/restart'])
+    expect(Wording.text(Lane.why(lane))).toMatch(
+      /and more come\. Turns cut off, 206 times in 24 hours, about one to every 10 turns\.$/,
+    )
+  })
+
+  it('is no error, so the project is as well as it was', () => {
+    expect(laneWith({})).toMatchObject({ health: 'well', says: null })
+  })
+
+  it('has no share where it is of another kind, or nearly as often as the number itself', () => {
+    const says = 'Turns cut off, 206 times in 24 hours.'
+
+    expect(Wording.text(Lane.why(laneWith({ isOfVital: false })))).toBe(says)
+    expect(Wording.text(Lane.why(laneWith({ count: 1900 })))).toBe(says.replace('206', '1,900'))
+  })
+
+  it('leads to all that happens where it is several events', () => {
+    expect(laneWith({ event: null }).reasons).toMatchObject([{ at: 'happened' }])
+  })
+
+  it('is left out where it is less than one in twenty, or hardly ever came', () => {
+    expect(laneWith({ count: 105 }).reasons).toHaveLength(1)
+    expect(laneWith({ count: 104 }).reasons).toEqual([])
+    const few = pulseOf(turns(3, null), { bad: { ...cutOff, count: 2 } })
+    expect(laneOf(answer('tram', {}, { pulse: few })).reasons).toEqual([])
+  })
 })
 
 describe('the number that a project is there for', () => {

@@ -44,6 +44,9 @@ export const Sentence = {
   /** With a large letter at its beginning. */
   capital: (says: string): string => says.slice(0, 1).toUpperCase() + says.slice(1),
 
+  /** With a small one, for in the middle of another. */
+  small: (says: string): string => says.slice(0, 1).toLowerCase() + says.slice(1),
+
   /** What a project is called. */
   name: KnownBy.name,
 

@@ -25,8 +25,9 @@ const press = (selector: string, nth = 0): void => {
   const thing = here()
   if (thing === null) return
   const details = first('details', thing)
-  if (details === null || details.hasAttribute('open')) all(selector, thing)[nth]?.click()
-  else details.setAttribute('open', '')
+  const isSaid = thing.matches('.is-in-full') || details?.hasAttribute('open') !== false
+  if (isSaid) all(selector, thing)[nth]?.click()
+  else details?.setAttribute('open', '')
 }
 
 const DOES: Readonly<Record<string, () => void>> = {

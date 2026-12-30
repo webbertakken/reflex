@@ -39,10 +39,12 @@ export const pulseOf = (
     ran,
     errors = {},
     mended = {},
+    bad = null,
   }: {
     readonly ran?: number
     readonly errors?: Record<number, number>
     readonly mended?: Record<number, number>
+    readonly bad?: Pulse['bad']
   } = {},
 ): Pulse => ({
   vital: {
@@ -55,6 +57,7 @@ export const pulseOf = (
   ran: Array.from({ length: 24 }, () => ran ?? 25),
   errors: Array.from({ length: 24 }, (_, hour) => errors[hour] ?? 0),
   mended: Array.from({ length: 24 }, (_, hour) => mended[hour] ?? 0),
+  bad,
 })
 
 export const quiet: News = {
@@ -311,6 +314,7 @@ export const harbour = answer(
           pick: 0,
         }),
         rate: rateOf(120, DAY),
+        hours: hoursOf({ 12: 120 }),
       }),
     ],
     proven: [
@@ -350,6 +354,7 @@ export const tram = answer(
         standing: { state: 'back', expected: 6.1, came: 6 },
         task: repairedIn('2.31.0'),
         rate: rateOf(6, DAY),
+        hours: hoursOf({ 20: 6 }),
       }),
     ],
     repaired: [

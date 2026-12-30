@@ -58,13 +58,13 @@ h3 code { font-size: .94em; letter-spacing: -.075em }
 
 [data-one] .its { display: none }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px }
-.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.01em; color: inherit; text-decoration: none }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 21px; letter-spacing: -.01em; color: inherit; text-decoration: none }
 .logo svg { width: 30px; height: 30px; flex: none }
 .logo .r { stroke: light-dark(#dc4434, #ff7466) } .logo .g { stroke: light-dark(#178a53, #4fd08f) } .logo .y { fill: light-dark(#c96f00, #ffb357) }
 .top nav { display: flex; align-items: center; gap: 8px }
-.bar { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 9px; color: var(--quiet); font-size: 15px; white-space: nowrap; text-decoration: none }
+.bar { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 9px; color: var(--quiet); font-size: 14px; white-space: nowrap; text-decoration: none }
 .bar:hover, .box { background: var(--raised) }
-kbd { font: 400 13px var(--mono); color: var(--faint); border: 1px solid var(--edge); border-radius: 5px; padding: 0 6px }
+kbd { font: 400 14px var(--mono); color: var(--faint); border: 1px solid var(--edge); border-radius: 5px; padding: 0 6px }
 .glass { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round }
 .bar .wide { display: contents }
 .since { position: relative }
@@ -76,8 +76,8 @@ h1 { font-size: 44px; font-weight: 600; line-height: 1.14; letter-spacing: -.024
 .below { font-size: 19px; color: var(--quiet) }
 .below a:not(.fact), .more a { color: inherit; text-underline-offset: 5px }
 .silent { margin-top: 8px; color: var(--quiet) }
-h2 { font-size: 17px; font-weight: 600; line-height: 1.2; color: var(--quiet); margin: 24px 0 7px }
-h3 { font-size: 23px; font-weight: 600; line-height: 1.28; letter-spacing: -.012em; text-wrap: pretty; overflow-wrap: anywhere }
+h2 { font-size: 16px; font-weight: 600; line-height: 1.2; color: var(--quiet); margin: 24px 0 7px }
+h3 { font-size: 21px; font-weight: 600; line-height: 1.28; letter-spacing: -.012em; text-wrap: pretty; overflow-wrap: anywhere }
 
 .fact { color: var(--key); text-decoration: underline dotted 1.5px; text-underline-offset: 5px }
 .fact:hover, .fact:focus-visible, .fact[aria-expanded] { text-decoration-style: solid }
@@ -113,10 +113,10 @@ q { quotes: "\\201C" "\\201D"; overflow-wrap: anywhere }
 .mark .full, .mark path[d$="Z"] { fill: currentColor }
 
 .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 6px }
-.choice { min-height: 44px; padding: 8px 17px; border-radius: 9px; border: 1.5px solid var(--edge); font-weight: 600; font-size: 15.5px }
+.choice { min-height: 44px; padding: 8px 17px; border-radius: 9px; border: 1.5px solid var(--edge); font-weight: 600; font-size: 16px }
 a.choice { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: inherit } .choice svg { width: 20px; height: 20px; flex: none; fill: currentColor }
 .way-in { display: grid; justify-items: start; gap: 18px; max-width: 560px; margin: 12vh auto 0; overflow-wrap: anywhere } .way-in h1 { margin: 0 }
-.foot { margin-top: 40px; font-size: 15px; color: var(--quiet) } .foot a { display: inline-block; padding: 10px 14px 10px 0; color: inherit; text-underline-offset: 5px }
+.foot { margin-top: 40px; font-size: 14px; color: var(--quiet) } .foot a { display: inline-block; padding: 10px 14px 10px 0; color: inherit; text-underline-offset: 5px }
 .choice:hover { background: var(--raised) }
 .choice.first { background: var(--you); border-color: var(--you); color: var(--on-you) }
 .choice.first:hover { filter: brightness(1.08) }
@@ -134,8 +134,8 @@ a.choice { display: inline-flex; align-items: center; gap: 9px; text-decoration:
 
 .more { border-top: 1px solid var(--line); padding: 13px 0; color: var(--quiet) }
 
-table { border-collapse: collapse; width: 100%; font-size: 16.5px } tbody th { overflow-wrap: anywhere }
-th { font-weight: 400; font-size: 15px; color: var(--quiet); text-align: right; height: 34px; padding-left: 18px }
+table { border-collapse: collapse; width: 100%; font-size: 16px } tbody th { overflow-wrap: anywhere }
+th { font-weight: 400; font-size: 14px; color: var(--quiet); text-align: right; height: 34px; padding-left: 18px }
 td { height: 36px; border-top: 1px solid var(--line); text-align: right; padding-left: 18px; color: var(--faint); white-space: nowrap }
 thead td { border: 0 } tbody th { font-size: inherit; color: var(--ink); border-top: 1px solid var(--line) }
 th:first-child { text-align: left; padding-left: 0 }
@@ -168,15 +168,14 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 }
 @media (max-width: 820px) {
   body { padding: 0 24px 40px }
-  h1 { font-size: 31px; margin-bottom: 10px }
-  .below { font-size: 17px }
+  h1 { font-size: 34px; margin-bottom: 10px }
+  .below { font-size: 16px }
   h2 { margin-top: 30px }
-  h3 { font-size: 21px }
   .story li { grid-template-columns: minmax(0, 1fr); gap: 0 }
   .bar { padding: 0 11px } .top nav { gap: 2px }
   .row { grid-template-columns: 16px minmax(0, 1fr) } .row > .dots { grid-column: 2 }
   .row .choice, .bar { min-height: 44px }
-  td { height: 46px; white-space: normal; line-height: 1.3 } td, th { padding-left: 7px } table { font-size: 14.5px } th { font-size: 14px }
+  td { height: 46px; white-space: normal; line-height: 1.3 } td, th { padding-left: 7px } table { font-size: 14px } th { font-size: 14px }
   .of, .wide, .bar .wide { display: none } .narrow { display: list-item }
   .sheet { inset: auto 0 0; position-area: none; width: 100%; max-width: none; margin: 0; border-radius: 14px 14px 0 0; padding: 22px 24px 30px; font-size: 16px }
 }

@@ -12,7 +12,13 @@ export const quote = (said: Said | undefined): string | undefined =>
 
 /** Nothing where nothing can be chosen. */
 export const choicesIn = (choices: readonly Choice[] | undefined): string | undefined =>
-  choices?.length ? choices.map(({ name }) => name).join(' | ') : undefined
+  choices?.length
+    ? choices
+        .map(({ name, because }) =>
+          because === undefined ? name : `${name} (best, for ${because})`,
+        )
+        .join(' | ')
+    : undefined
 
 export const storyIn = (done: readonly Done[]): readonly string[] =>
   section(

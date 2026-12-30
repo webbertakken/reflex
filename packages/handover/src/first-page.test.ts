@@ -28,16 +28,19 @@ const textOf = (...answers: Answer[]) => PageText.of(pageOf(...answers))
 
 describe('the first page as text', () => {
   it('tells an agent all that it tells a person, in the same order', () => {
-    expect(textOf(harbour, tram, ferry)).toBe(`# harbour is failing. Four things need you.
+    expect(textOf(harbour, tram, ferry))
+      .toBe(`# harbour and tram are failing. Three things need you.
 
-In 9½ hours 9 problems came, 6 repairs were proven, and 1 did not hold.
+Six repairs held at harbour, and one at tram did not. Nine new problems came. Agents work on one thing now.
 Since yesterday, 23:10.
 
 ## Projects in the last 24 hours
 
-- harbour, failing: 188 errors in 24 hours, about 1 in 5 runs, and more come. An agent works on one problem. One repair held.
+- harbour, failing: Downloads run out of disk while they unpack. 188 errors in 24 hours, about 1 in 5 runs, and more come.
+  - all of it: reflex show harbour/51
   - counted: about 8,204 repositories this month, last month 9,655. Errors came in 6 of 24 hours.
-- tram, well: One repair is watched.
+- tram, failing: Cannot read parentNode of null. 6 errors in 24 hours, about 1 in 5 runs, and more come. Its repair did not hold.
+  - all of it: reflex show tram/49
   - counted: about 311 visitors, the day before 204. Errors of what is repaired by now came in 2.
 - ferry, well: No error.
   - counted: 612 visits, the day before 604.
@@ -45,27 +48,27 @@ Since yesterday, 23:10.
 ## Decide
 
 - harbour/51: Downloads run out of disk while they unpack.
+  - how bad: 188 errors in 24 hours, about 1 in 5 runs, and more come.
   - words: no space left on device while unpacking [archive]
-  - counted: 188 errors since 03:12.
-  - lately: In the last 24 hours 188 errors came.
   - without you: It stays broken, and about 34 more errors come an hour.
-  - choices: repair | only count | later
+  - choices: repair (best, for it goes on) | only count | later
+- tram/49, failed: Cannot read parentNode of null.
+  - how bad: 6 errors in 24 hours, about 1 in 5 runs, and more come.
+  - stands: Its repair did not hold.
+  - without you: It stays broken, and about 6 more errors come a day.
+  - choices: repair (best, for it goes on) | only count | later
 - harbour/48: Too many requests: [registry].
-  - counted: 240 errors since 24 December.
+  - how bad: 120 errors in 24 hours, about 1 in 11 runs, and more come.
   - said: "Wait and try again, or download from the mirror instead?" by mender-1, 07:52
   - without you: The agent stands still.
   - choices: Wait (its own pick) | Use the mirror | later
+
+## Can wait
+
 - tram: Five repairs of one kind held. May the next go without you?
   - kind: a picture that is gone
   - without you: The next one waits for you.
   - choices: yes, at most 3 a day | no | later
-
-## Check
-
-- tram/49, failed: Cannot read parentNode of null.
-  - stands: The repair in 2.31.0 did not hold: 6 errors came after it, where 6 were expected without it.
-  - without you: It stays broken, and about 6 more errors come a day.
-  - choices: repair | only count | later
 
 ## Look
 
@@ -95,6 +98,13 @@ const mores = (page: ReturnType<typeof pageOf>) =>
 /** So many problems, of which four are told. */
 const many = (all: number) => ({ all, first: costing(5, 4, 3, 2) })
 
+/** A problem that goes on, and that one in so many meets. */
+const meeting = (number: number, each: number) =>
+  problem(number, {
+    versions: [{ version: { name: '1.0.4', cameOut: since }, errors: 9, runs: 9 * each }],
+    rate: rateOf(9, HOUR),
+  })
+
 /** Problems that cost so many errors an hour each. */
 const costing = (...errors: number[]) =>
   errors.map((each, nth) => problem(nth + 1, { rate: rateOf(each, HOUR) }))
@@ -104,7 +114,7 @@ describe('the first page', () => {
   it('is short when nothing needs anybody, and still tells how each project is', () => {
     expect(textOf(answer('ferry', {}))).toBe(`# All is well. Nothing needs you.
 
-In 9½ hours no problem came. The last message came 2 seconds ago.
+No new problem came. No agent works now. The last message came 2 seconds ago.
 Since yesterday, 23:10.
 
 ## Projects in the last 24 hours
@@ -196,13 +206,12 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     expect(PageText.of(page)).toContain('\nferry told 900 of the 1,000 messages')
   })
 
-  it('puts first what waiting costs most, whichever project it is of', () => {
-    const slow = answer('ferry', { new: costing(2, 1), back: costing(1) })
-    const fast = answer('tram', { asking: costing(3), back: costing(2) })
+  it('puts first what goes on and most people meet, whichever project it is of', () => {
+    const slow = answer('ferry', { new: [meeting(1, 90), meeting(2, 40)], back: [meeting(3, 60)] })
+    const fast = answer('tram', { asking: costing(0), back: [meeting(2, 50)] })
 
     expect(numbers(pageOf(slow, fast))).toEqual({
-      Decide: ['tram/1', 'ferry/1', 'ferry/2'],
-      Check: ['tram/1', 'ferry/1'],
+      Decide: ['ferry/2', 'tram/2', 'ferry/3', 'ferry/1', 'tram/1'].slice(0, 4),
     })
   })
 
@@ -220,20 +229,21 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
           'in hand': NONE,
           waiting: NONE,
         },
+        goingOn: { new: 9, back: 3 },
         trusts: [{ kind: 'x', held: 5 }],
       },
     )
     const page = pageOf(crowd)
 
-    expect(Wording.text(page.headline)).toBe('All is well. 17 things need you.')
-    expect(page.parts.map(({ things }) => things.length)).toEqual([4, 2, 4])
+    expect(Wording.text(page.headline)).toBe('All is well. Twelve things need you.')
+    expect(page.parts.map(({ things }) => things.length)).toEqual([4, 1, 4])
     expect(mores(page)).toEqual([
-      '10 more need you at harbour.',
-      '1 more needs you at harbour.',
+      '8 more need you at harbour.',
+      '4 more can wait at harbour.',
       '1 more goes on without you at harbour.',
     ])
     expect(PageText.of(page)).toContain(
-      '\n- 10 more need you at harbour.\n  - more: reflex show harbour\n',
+      '\n- 8 more need you at harbour.\n  - more: reflex show harbour\n',
     )
   })
 
@@ -245,8 +255,11 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
       answer('tram', { new: costing(6, 5) }, asked),
     )
 
-    expect(numbers(page)).toEqual({ Decide: ['harbour/1', 'harbour/2', 'ferry/1', 'tram/1'] })
-    expect(mores(page)).toEqual(['3 more need you: 1 at harbour, and 2 at tram.'])
+    expect(numbers(page)).toEqual({
+      Decide: ['harbour/1', 'harbour/2', 'ferry/1', 'tram/1'],
+      'Can wait': ['tram'],
+    })
+    expect(mores(page)).toEqual(['2 more need you: 1 at harbour, and 1 at tram.', null])
   })
 
   it('looks at one of each kind first, and then at more of them', () => {

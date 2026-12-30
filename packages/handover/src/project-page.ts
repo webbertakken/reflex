@@ -28,7 +28,7 @@ const IN_THE_CHART = 4
 const DAYS_LATELY = 7
 
 /** How many things each part shows: docs/specs/004-interface-design/pages.md, "The page of a project". */
-const MOST = { Decide: 12, Check: 6, Look: 12 } as const
+const MOST = { Decide: 12, 'Can wait': 12, Look: 12 } as const
 
 /** At a site what went badly stands beside who came, where a tool has a part for it. */
 const MOST_BAD_OF_SITE = 3

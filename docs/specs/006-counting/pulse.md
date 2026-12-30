@@ -38,6 +38,15 @@ One number says how much of a project there is, and nobody is asked for it.
 - What a person chose only to count, and what is an error of its user, is not among them.
 - What a test does is not in it.
 
+## What its makers call bad
+
+- Of the names that [its makers call bad](names.md), the one that came most in the last 24 hours.
+  First come those of the same kind as the number of the project, for only of that kind it is a share:
+  "Turns cut off by a restart, 206 times in 24 hours, about one to every 10 turns."
+- Where four in five of it or more were one event with a name of its own, it is called by that (default).
+- The lane says it from one in twenty of the number of the project on, and from three times on (default).
+- How long something took is no part of it.
+
 ## What it costs
 
 - It is worked out when somebody asks, from the counts that are there already, and nothing is written for it.

@@ -11,7 +11,7 @@ import type { FirstPage } from './first-page.ts'
 import { HappenedText } from './happened-text.ts'
 import type { HowFast } from './how-fast.ts'
 import { InHand } from './in-hand.ts'
-import type { Beat, Lane, VitalTold } from './lane.ts'
+import { Lane, type Beat, type VitalTold } from './lane.ts'
 import type { MeasuredPage } from './measured-page.ts'
 import { MeasuredText } from './measured-text.ts'
 import type { MeasurementPage } from './measurement-page.ts'
@@ -37,6 +37,7 @@ const thingIn = ({ project, number, fact, mark, says, ...thing }: Thing): string
   return [
     `- ${mark === 'needs a person' ? name : `${name}, ${mark}`}: ${text(says)}`,
     ...line('on', thing.on),
+    ...line('how bad', words(thing.harm?.says)),
     ...line('about', words(thing.about)),
     ...line('stands', words(thing.stands)),
     ...line('agent', thing.agent),
@@ -73,9 +74,12 @@ const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): read
     : [
         '## Projects in the last 24 hours',
         '',
-        ...lanes.flatMap(({ project, word, says, vital, beat }) => [
-          `- ${project}${calledIn(faces.get(project))}, ${word.toLowerCase()}: ${text(says)}`,
-          ...line('counted', countedIn(vital, beat)),
+        ...lanes.flatMap((lane) => [
+          `- ${lane.project}${calledIn(faces.get(lane.project))}, ${lane.word.toLowerCase()}: ${text(Lane.why(lane))}`,
+          ...lane.reasons.flatMap(({ at }) =>
+            line('all of it', `reflex show ${lane.project}/${at}`),
+          ),
+          ...line('counted', countedIn(lane.vital, lane.beat)),
         ]),
         '',
       ]
@@ -318,7 +322,7 @@ export const PageText = {
       `# ${text(says)}`,
       '',
       `- project: ${project}`,
-      `- how it is: ${text(top.lane.says)}`,
+      `- how it is: ${text(Lane.why(top.lane))}`,
       ...(badly?.held ? [heldIn(badly.held)] : []),
       ...[top.week, top.usual, top.saysDays, words(top.lane.beat?.says)].flatMap((one) =>
         one ? [`- ${one}`] : [],

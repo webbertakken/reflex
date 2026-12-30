@@ -105,6 +105,14 @@ _Avoid_: status, severity, uptime
 A project on the first page: its health, its vital, its beat, and why it is so.
 _Avoid_: card, row, tile
 
+**Harm**:
+How bad a problem is for whoever uses the project: how often it came, how many meet it, and whether it goes on.
+_Avoid_: severity, priority, impact
+
+**Can wait**:
+What asks something of a person and does not go on, so it does not count among what needs them.
+_Avoid_: backlog, low priority
+
 **Shared number**:
 The number from 1 to 16,384 by which a repository is counted.
 Its own machine works it out, it never changes, and thousands of repositories have the same one.

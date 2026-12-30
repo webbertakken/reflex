@@ -23,7 +23,7 @@ const SILENCE = HOUR
 /** What the things of a part do that it has no room for. */
 const MORE = {
   Decide: { one: 'needs you', many: 'need you' },
-  Check: { one: 'needs you', many: 'need you' },
+  'Can wait': { one: 'can wait', many: 'can wait' },
   Look: { one: 'goes on without you', many: 'go on without you' },
   'Only counted': { one: 'is only counted', many: 'are only counted' },
 } as const satisfies { readonly [name in PartName]: object }
@@ -32,16 +32,20 @@ const MORE = {
 export type Meanwhile = {
   /** Whether there are projects, and none of them answered. */
   readonly isSilent: boolean
-  readonly since: number
   /** When the last message of any project came, or null when there never was one. */
   readonly lastMessage: number | null
-  /** How many things stand under Decide and Check. */
+  /** How many things stand under Decide. */
   readonly needYou: number
+  /** How many need a person as well, and lose nothing by waiting. */
+  readonly canWait: number
   /** How the projects are. */
   readonly health: Wording
   readonly came: number
-  readonly proven: number
-  readonly failed: number
+  /** How many repairs of each project did. */
+  readonly proven: readonly HowMany[]
+  readonly failed: readonly HowMany[]
+  /** How many things an agent has now. */
+  readonly working: number
 }
 
 /** What was counted of a problem. */
@@ -92,16 +96,37 @@ export const listed = (sentences: readonly Wording[]): Wording =>
     index === sentences.length - 1 ? say`${list}, and ${next}` : say`${list}, ${next}`,
   )
 
-const whatWentOn = ({ came, proven, failed }: Meanwhile): Wording => {
-  const happened = [
-    came > 0 && say`${fact('came', Count.of(came, 'problem'))} came`,
-    proven > 0 &&
-      say`${fact('proven', Count.of(proven, 'repair'))} ${proven === 1 ? 'was' : 'were'} proven`,
-    failed > 0 &&
-      say`${fact('failed', proven > 0 ? Count.inDigits(failed) : Count.of(failed, 'repair'))} did not hold`,
-  ].filter((sentence) => sentence !== false)
+/** As in ` at harbour and tram`. Of more than two only their number says anything. */
+const atWhich = (repairs: readonly HowMany[]): Wording => {
+  const [one, other, third] = repairs.map(({ project }) => say`${{ is: 'name', text: project }}`)
+  if (one === undefined || third !== undefined) return say``
+  return other === undefined ? say` at ${one}` : say` at ${one} and ${other}`
+}
 
-  return happened.length === 0 ? say`no problem came` : listed(happened)
+const together = (all: readonly HowMany[]) => {
+  const there = all.filter(({ count }) => count > 0)
+  return { count: there.reduce((sum, { count }) => sum + count, 0), at: atWhich(there) }
+}
+
+const repairsOf = (count: number): string => Count.ofInWords(count, 'repair')
+
+/** What went on meanwhile, as news: what was mended for good, what came back, and what is new. */
+const newsOf = ({ came, proven, failed, working }: Meanwhile): Wording => {
+  const [held, back] = [together(proven), together(failed)]
+  const mended =
+    held.count > 0 && say`${fact('proven', capital(repairsOf(held.count)))} held${held.at}`
+  const broken = fact('failed', mended ? Count.inWords(back.count) : capital(repairsOf(back.count)))
+  const sentences = [
+    mended && (back.count > 0 ? say`${mended}, and ${broken}${back.at} did not.` : say`${mended}.`),
+    !mended && back.count > 0 && say`${broken}${back.at} did not hold.`,
+    came === 0
+      ? say`No new problem came.`
+      : say`${fact('came', capital(Count.ofInWords(came, 'new problem')))} came.`,
+    working === 0
+      ? say`No agent works now.`
+      : say`Agents work on ${Count.ofInWords(working, 'thing')} now.`,
+  ].filter((one) => one !== false)
+  return sentences.reduce((all, one) => say`${all} ${one}`)
 }
 
 const needsOf = (needYou: number): Wording => {
@@ -117,12 +142,12 @@ const lastCame = (lastMessage: number | null, clock: Clock): Wording =>
 const moreOf = (part: PartName, count: number): string =>
   `${Count.inDigits(count)} more ${count === 1 ? MORE[part].one : MORE[part].many}`
 
-const headline = ({ needYou, health }: Meanwhile, silence: number): Wording => {
+const headline = ({ needYou, canWait, health }: Meanwhile, silence: number): Wording => {
   const quiet = silence >= SILENCE ? Clock.whole(silence) : null
   const stands = quiet
     ? say`No message came for ${Count.ofInWords(quiet.count, quiet.unit)}.`
     : health
-  return say`${stands} ${needYou === 0 ? say`Nothing needs you` : needsOf(needYou)}.`
+  return say`${stands} ${needYou === 0 ? `Nothing needs you${canWait === 0 ? '' : ' now'}` : needsOf(needYou)}.`
 }
 
 const beingProven = (
@@ -158,7 +183,7 @@ export const Handover = {
     meanwhile: Meanwhile,
     clock: Clock,
   ): { readonly headline: Wording; readonly below: Wording } => {
-    const { lastMessage, since, needYou, isSilent } = meanwhile
+    const { lastMessage, needYou, canWait, isSilent } = meanwhile
     if (isSilent) {
       return {
         headline: say`No project answers.`,
@@ -166,7 +191,7 @@ export const Handover = {
       }
     }
     // What is measured can need somebody before anybody tells anything else.
-    if (lastMessage === null && needYou === 0) {
+    if (lastMessage === null && needYou + canWait === 0) {
       return {
         headline: say`No message came yet.`,
         below: say`The first one is counted here as soon as it comes.`,
@@ -174,7 +199,7 @@ export const Handover = {
     }
 
     const silence = clock.now - (lastMessage ?? clock.now)
-    const wentOn = say`In ${Clock.span(clock.now - since)} ${whatWentOn(meanwhile)}.`
+    const wentOn = newsOf(meanwhile)
     return {
       headline: headline(meanwhile, silence),
       below:

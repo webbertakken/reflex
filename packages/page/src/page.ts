@@ -158,35 +158,35 @@ const lookOf = (part: Part, { isAtHome, isFolded }: Stands): Html => {
   return isFolded ? foldOf('look', title, agentsSay(part), drawn) : inPart(part, title, drawn)
 }
 
-const isToDo = ({ name }: Part): boolean => name === 'Decide' || name === 'Check'
+const isToDo = ({ name }: Part): boolean => name === 'Decide' || name === 'Can wait'
 
 /** What needs a person, each of which opens, and what goes on without one, each a row. */
 const partsOf = (
   parts: readonly Part[],
   away: number,
   stands: Stands = { isAtHome: false, isFolded: false },
-): { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] } => {
+): Readonly<Record<'decide' | 'canWait' | 'goesOn', readonly Html[]>> => {
   const toDo = parts.filter(isToDo)
   // Later leads to the next thing, whichever part that is in, and after the last to who uses it.
   const inOrder = [...toDo.flatMap(({ things }) => things.map(ThingCard.nameOf)), 'usage']
-  const placeOf = (thing: Thing): Place => {
+  const placeOf = (thing: Thing, name: Part['name']): Place => {
     const at = inOrder.indexOf(ThingCard.nameOf(thing))
-    return {
-      away,
-      // At home its choices say enough, and the page of the problem has the rest.
-      isOpen: at === 0 && !stands.isAtHome,
-      next: String(inOrder[at + 1]),
-      isAtHome: stands.isAtHome,
-    }
+    const looks = name === 'Can wait' ? 'one line' : at === 0 ? 'in full' : 'small'
+    return { looks, next: String(inOrder[at + 1]), isAtHome: stands.isAtHome }
   }
 
+  const drawnOf = (name: Part['name']) =>
+    toDo
+      .filter((part) => part.name === name)
+      .map((part) =>
+        partOf(
+          part,
+          part.things.map((thing) => ThingCard.of(thing, placeOf(thing, name))),
+        ),
+      )
   return {
-    toDo: toDo.map((part) =>
-      partOf(
-        part,
-        part.things.map((thing) => ThingCard.of(thing, placeOf(thing))),
-      ),
-    ),
+    decide: drawnOf('Decide'),
+    canWait: drawnOf('Can wait'),
     goesOn: parts
       .filter((part) => !isToDo(part))
       .map((part) =>
@@ -283,15 +283,19 @@ export const PageHtml = {
       return shell({ title, asText, look: 'account', main }, setting)
     }
 
-    const { toDo, goesOn } = partsOf(page.parts, page.away)
+    const { decide, canWait, goesOn } = partsOf(page.parts, page.away)
 
     const main = html`<h1>${headline.map(inHeadline)}</h1>
       <p class="below">${Sentence.of(below)}</p>
       ${nearing.map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}
       <div class="board">
-        ${lanesOf(page)}${toDo.length > 0 && html`<div class="yours" id="yours">${toDo}</div>`}
-      </div>
-      <div class="goes-on" id="usage">${goesOn}</div>`
+        ${decide.length > 0 && html`<div class="yours" id="yours">${decide}</div>`}
+        <div class="all">
+          ${lanesOf(page)}
+          <div class="goes-on" id="usage">${goesOn}</div>
+        </div>
+        ${canWait.length > 0 && html`<div class="can-wait">${canWait}</div>`}
+      </div>`
     return shell(
       {
         title,

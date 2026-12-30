@@ -37,7 +37,11 @@ const open = (users: string, began = '2026-01-01T00:00', sql = memory()) => {
     users,
     ways: { action: 9 },
     steps: ['/', '/timetable'],
-    events: { ticket: { buy: ['day', 'month'], 'give back': [] } },
+    events: {
+      ticket: { buy: ['day', 'month'], 'give back': [] },
+      trip: { lost: [] },
+      refund: { paid: ['late', 'lost'] },
+    },
     sentences: [
       { words: "can't load [file]", owner: 'project' },
       { words: 'not your file: [file]', owner: 'user' },
@@ -82,7 +86,7 @@ const NAMES = {
 
 const counter = (began?: string, sql?: Sql) => {
   const ledger = open('visits', began, sql)
-  expect(ledger.takeNames(JSON.stringify(NAMES))).toMatchObject({ events: 3 })
+  expect(ledger.takeNames(JSON.stringify(NAMES))).toMatchObject({ events: 6 })
   return {
     ...ledger,
     sells: (moment: string, times: number) =>
@@ -309,5 +313,82 @@ describe('what it costs to ask for it', () => {
     expect(plans).toContainEqual(expect.stringMatching(/^SEARCH runs USING PRIMARY KEY .*began>/))
     expect(plans).toContain('SEARCH errors USING INDEX errors_by_age (began>?)')
     expect(plans.filter((plan) => /^SCAN (?:runs|events|earlier)\b/.test(plan))).toEqual([])
+  })
+})
+
+const bad = (events: readonly (readonly string[])[], name: string) => ({
+  events,
+  name,
+  means: 'It should not be.',
+  more: 'bad',
+})
+
+/** A project that counts its tickets, and calls these things as well. */
+const called = (...names: object[]) => {
+  const ledger = open('visits')
+  ledger.takeNames(
+    JSON.stringify({
+      names: [{ events: [sold], name: 'Day tickets', means: 'Somebody bought one.' }, ...names],
+      groups: [
+        { name: 'Tickets', means: 'Sold.', holds: ['Day tickets'], called: ['ticket', 'tickets'] },
+      ],
+    }),
+  )
+  const came = (moment: string, event: readonly string[], times: number) =>
+    ledger.tell(moment, { place: 'server', events: [{ event, times }] })
+  return { ...ledger, came }
+}
+
+// docs/specs/006-counting/pulse.md, "What its makers call bad"
+describe('what came most of what its makers call bad', () => {
+  const lost = ['trip', 'lost']
+  it('is nothing where nothing is called bad, or nothing of it came', () => {
+    expect(counter().pulse().bad).toBeNull()
+    expect(called(bad([givenBack], 'Tickets given back')).pulse().bad).toBeNull()
+  })
+
+  it('is of the last 24 hours, and first of the kind that the project counts', () => {
+    const { came, pulse } = called(
+      bad([givenBack], 'Tickets given back'),
+      bad([lost], 'Trips that were lost'),
+    )
+    came('2026-12-25T09:00', givenBack, 50)
+    came('2026-12-25T18:00', givenBack, 4)
+    came('2026-12-26T09:00', givenBack, 3)
+    came('2026-12-26T09:00', lost, 30)
+
+    expect(pulse().bad).toEqual({
+      name: 'Tickets given back',
+      count: 7,
+      event: givenBack,
+      isOfVital: true,
+    })
+  })
+
+  it('is any other where nothing of that kind came, and never how long something took', () => {
+    const { came, pulse } = called(bad([lost], 'Trips that were lost'))
+    came('2026-12-26T09:00', lost, 30)
+
+    expect(pulse().bad).toMatchObject({ name: 'Trips that were lost', count: 30, isOfVital: false })
+  })
+
+  it('is one type of a name where nearly all of it was that', () => {
+    const { came, pulse } = called(
+      bad([['refund', 'paid']], 'Refunds'),
+      bad([['refund', 'paid', 'late']], 'Refunds for a tram that was late'),
+    )
+    came('2026-12-26T09:00', ['refund', 'paid', 'late'], 9)
+    came('2026-12-26T09:00', ['refund', 'paid', 'lost'], 1)
+    expect(pulse().bad).toMatchObject({ name: 'Refunds for a tram that was late', count: 9 })
+
+    came('2026-12-26T09:10', ['refund', 'paid', 'lost'], 8)
+    expect(pulse().bad).toMatchObject({ name: 'Refunds', count: 18, event: null })
+  })
+
+  it('keeps its name where nobody named the type of which nearly all of it was', () => {
+    const { came, pulse } = called(bad([['refund', 'paid']], 'Refunds'))
+    came('2026-12-26T09:00', ['refund', 'paid', 'late'], 9)
+
+    expect(pulse().bad).toMatchObject({ name: 'Refunds', count: 9, event: null })
   })
 })

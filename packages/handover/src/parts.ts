@@ -1,11 +1,13 @@
-import type { News, ProblemInNews, ProblemsInState, ProblemState, WhyState } from '@reflex/ledger'
+import type { News, ProblemsInState, ProblemState, WhyState } from '@reflex/ledger'
+import { Best } from './best.ts'
 import type { Clock } from './clock.ts'
-import { Handover } from './handover.ts'
-import { Thing, type Found, type FoundWhy } from './thing.ts'
-import type { Wording } from './wording.ts'
+import { capital, Handover } from './handover.ts'
+import { Harm } from './harm.ts'
+import { Thing, type AskingThing, type Found, type FoundWhy } from './thing.ts'
+import { say, Wording } from './wording.ts'
 
 /** What a person does with the things under it: docs/specs/004-interface-design/pages.md. */
-export type PartName = 'Decide' | 'Check' | 'Look' | 'Only counted'
+export type PartName = 'Decide' | 'Can wait' | 'Look' | 'Only counted'
 
 export type Part = {
   readonly name: PartName
@@ -69,9 +71,55 @@ const sumOf = (all: readonly HowMany[]): number => all.reduce((sum, { count }) =
 
 const allOf = (states: readonly Things[]): readonly HowMany[] => states.flatMap(({ all }) => all)
 
-const costOf = ({ rate }: ProblemInNews): number => rate.errors / rate.during
+/** What people meet stands before what is only over its budget. */
+const byHarm = ({ problem: one }: Found, { problem: other }: Found): number =>
+  Number(one.measured !== null) - Number(other.measured !== null) || Harm.byWorst(one, other)
 
-const byCost = (one: Found, other: Found): number => costOf(other.problem) - costOf(one.problem)
+/** What Later leaves as it is stands beside it, as what each choice brings does. */
+const withLater = (thing: AskingThing): Thing => {
+  const brings = Wording.text(thing.withoutYou)
+  return {
+    ...thing,
+    choices: thing.choices.map((one) => (one.asks === null ? { ...one, brings } : one)),
+  }
+}
+
+const isAsking = (thing: Thing): thing is AskingThing =>
+  thing.choices !== undefined && thing.withoutYou !== undefined
+
+const harmOf = ({ problem }: Found, { line }: Thing): Pick<Thing, 'harm'> => {
+  if (!problem.measured) return { harm: Harm.of(problem) }
+  return line === undefined
+    ? {}
+    : { harm: { is: 'over budget', says: say`${capital(line.says)}. No error comes of it.` } }
+}
+
+/**
+ * A problem with what somebody goes by who decides: how bad it is, and which choice is best. What it
+ * is made of stands on its own page.
+ */
+const weighed = (found: Found, clock: Clock): Thing => {
+  const { problem } = found
+  const isBack = problem.standing.state === 'back'
+  const thing = isBack ? Thing.toCheck(found, clock) : Thing.toDecide(found, clock)
+  const { counted: _, chart: __, choices, ...rest } = thing
+  return withLater({
+    ...rest,
+    ...harmOf(found, thing),
+    ...(isBack ? { stands: say`Its repair did not hold.` } : {}),
+    choices: Best.among(choices, problem, thing.line),
+  })
+}
+
+/** How many of each project do not go on, among those that need nobody's answer. */
+const thatWait = (told: readonly Told[]): readonly HowMany[] =>
+  told.map(({ project, news: { problems, goingOn } }) => ({
+    project,
+    count: problems.new.all + problems.back.all - goingOn.new - goingOn.back,
+  }))
+
+const thatGoOn = (told: readonly Told[]): readonly HowMany[] =>
+  told.map(({ project, news: { goingOn } }) => ({ project, count: goingOn.new + goingOn.back }))
 
 /** The first of each state, then the second of each, and so on, as many as there is room for. */
 const someOfEach = (states: readonly Things[], most: number): readonly Thing[] => {
@@ -127,24 +175,29 @@ export const Parts = {
     ]
     const [wondering, trusts, close] = [whys('asking'), trustsIn(told), tooCloseIn(told, clock)]
 
-    const problems = [...fresh.first, ...asking.first].toSorted(byCost)
+    const open = [...fresh.first, ...back.first].toSorted(byHarm)
+    const pressing = [...open.filter(({ problem }) => problem.rate.goesOn), ...asking.first]
+    const waiting = open.filter(({ problem }) => !problem.rate.goesOn)
     const toDecide = [
-      ...problems.map((found) => Thing.toDecide(found, clock)),
-      ...wondering.first,
-      ...trusts.first,
-      ...close.first,
+      ...pressing.toSorted(byHarm).map((found) => weighed(found, clock)),
+      ...wondering.first.filter(isAsking).map(withLater),
     ]
-    const toCheck = back.first.toSorted(byCost).map((found) => Thing.toCheck(found, clock))
-    const [decide, goOn] = [
-      [...fresh.all, ...asking.all, ...wondering.all, ...trusts.all, ...close.all],
+    const canWait = [
+      ...waiting.map((found) => weighed(found, clock)),
+      ...[...trusts.first, ...close.first].filter(isAsking).map(withLater),
+    ]
+    const [decide, wait, goOn] = [
+      [...thatGoOn(told), ...asking.all, ...wondering.all],
+      [...thatWait(told), ...trusts.all, ...close.all],
       allOf(goesOn),
     ]
     return {
-      needYou: sumOf(decide) + sumOf(back.all),
+      needYou: sumOf(decide),
+      canWait: sumOf(wait),
       goOn: sumOf(goOn),
       parts: [
         ...partOf('Decide', toDecide.slice(0, most.Decide), decide, tellsMore),
-        ...partOf('Check', toCheck.slice(0, most.Check), back.all, tellsMore),
+        ...partOf('Can wait', canWait.slice(0, most['Can wait']), wait, tellsMore),
         ...partOf('Look', someOfEach(goesOn, most.Look), goOn, tellsMore),
       ],
     }
