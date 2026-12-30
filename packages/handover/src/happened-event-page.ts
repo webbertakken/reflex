@@ -116,7 +116,7 @@ export const HappenedEventPage = {
     if (one === undefined) return null
 
     const { event, at, course, is } = one
-    const story = Stories.of(its).find((other) => other.at === at) ?? null
+    const story = Stories.of(its).find(({ events }) => events.includes(at)) ?? null
     const path = ProjectEvent.visited(event) === null ? null : event[2]
     const counts = its.counted(course)
     const ago = lastCame(course.days)

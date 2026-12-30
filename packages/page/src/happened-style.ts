@@ -37,7 +37,7 @@ export const HAPPENED_STYLE = `
 .cols .before, .cols .floor { stroke-width: 1.5; vector-effect: non-scaling-stroke } .cols .before { stroke: var(--ink); opacity: .55 } .cols .floor { stroke: var(--line) }
 .cols.large { height: auto } svg.cols.marks { height: 49px } .marks circle { fill: var(--ahead) } .marks circle.old { opacity: .6 } .marks circle.ink { fill: var(--ink) } .marks circle.bad { fill: var(--bad) } .marks circle.good { fill: var(--good) } .cols .marks .floor, .cols.marks .floor { stroke: var(--line); stroke-dasharray: none; stroke-width: 1.5 } .cols line { stroke: var(--key); stroke-dasharray: 2 4 }
 .cols text { fill: var(--faint); font-size: 14px } .cols .v text { fill: var(--key); font-family: var(--mono) } .cols .top text { fill: var(--ink); font-weight: 650; font-size: 16px; paint-order: stroke; stroke: var(--page); stroke-width: 6px }
-.was-then { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--quiet); margin-top: 4px } .was-then i { width: 22px; border-top: 2px solid var(--ink); opacity: .55 }
+.was-then { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--quiet); margin-top: 4px } .lead { align-self: start } .came-out i { height: 14px; border-left: 2px dotted var(--ahead) } .was-then:not(.came-out) i { width: 22px; border-top: 2px solid var(--ink); opacity: .55 }
 
 .line { display: block; width: 100%; height: 34px; overflow: visible; border-bottom: 1px solid var(--line) }
 .line path { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round }

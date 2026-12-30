@@ -54,13 +54,11 @@ const changedOf = ({ project, verdict, at, says, counts, began, problems }: Chan
   ),
 ]
 
-const CAME = { 'went wrong': 'went wrong', 'went well': 'went well', 'at once': 'at once' } as const
-
 const storyOf = (story: Story): string[] => {
   const { came, at, says, counts, began } = story
   if (came === 'changed') return changedOf(story)
   return [
-    `- ${CAME[came]}: ${text(says)}`,
+    `- ${came}: ${text(says)}`,
     ...line('event', at),
     ...line('counted', counts.says),
     ...(began.length === 0 ? [] : [`  - ${text(began)}`]),

@@ -131,13 +131,26 @@ const besideVital = (its: Happenings, vital: VitalSaid): Wording => {
   return busiest === null ? says : say`${says} ${busiest}`
 }
 
+/** How bad it is that something went wrong: of how many, and whether anybody knows that to be usual. */
+const besideLead = ({ stretch }: Happenings, lead: Story, vital: VitalSaid): Wording => {
+  if (lead.came === 'changed') return vital.says
+  const isOfThose = vital.noun !== null && lead.name.toLowerCase().includes(vital.noun)
+  const often = isOfThose ? ErrorsSaid.often(lead.counts, vital) : null
+  const known = `Whether that is more than usual is known ${stretch.canBeCompared}.`
+  return say`${often === null ? '' : say`${often} `}${known} ${vital.says}`
+}
+
 /** What the numbers of the times are, and from when on what is told beside them. */
-const untilOf = ({ stretch, isEarly }: Happenings, vital: VitalSaid): Wording => {
+const untilOf = (
+  { stretch, isEarly }: Happenings,
+  vital: VitalSaid,
+  lead: Story | null,
+): Wording => {
   const isOfYear = stretch.span === 365
   const isOnceADay = vital.isWhoCame && vital.noun === 'visitors' && stretch.span > 1
   const parts = [
     `${vital.title} in each time${isOnceADay ? ', each of them once a day' : ''}.`,
-    isEarly && !isOfYear
+    isEarly && !isOfYear && lead === null
       ? `Whether ${vital.counts.was === null ? 'that' : 'anything else'} is more than usual is known ${stretch.canBeCompared}.`
       : '',
     stretch.until,
@@ -182,7 +195,7 @@ export const HappenedPage = {
       const turned = howTheyTurned(timings)
       return {
         says: lead === null ? vital.says : lead.says,
-        below: say`${lead === null ? besideVital(its, vital) : vital.says}${turned}`,
+        below: say`${lead === null ? besideVital(its, vital) : besideLead(its, lead, vital)}${turned}`,
         times: vital.times,
       }
     }
@@ -192,7 +205,7 @@ export const HappenedPage = {
       span,
       ends: its.stretch.ends,
       ...head(),
-      until: vital === null || all.length === 0 ? until : untilOf(its, vital),
+      until: vital === null || all.length === 0 ? until : untilOf(its, vital, lead),
       lead,
       also: stories.filter((one) => one !== lead),
       vital,
@@ -211,14 +224,20 @@ export const HappenedPage = {
       fresh: isYoung ? null : freshIn(its, span),
       groups,
       answers: answers.filter(({ isSeen }) => !isSeen),
-      cameFor: CameFor.of(
-        its,
-        there.names,
-        new Set(erred.filter(({ isMended }) => !isMended).flatMap(({ pages }) => pages)),
-      ),
+      // Of a program that is there for something else, which page was opened is one of its questions.
+      cameFor:
+        vital?.isWhoCame === true
+          ? CameFor.of(
+              its,
+              there.names,
+              new Set(erred.filter(({ isMended }) => !isMended).flatMap(({ pages }) => pages)),
+            )
+          : null,
       hours: its.isEarly ? FieldOfHours.ofProject(answers) : null,
       isAsked: there.names.groups.length > 0,
-      wrong: wrong.filter(({ at }) => !stories.some((one) => one.at === at)).slice(0, MOST),
+      wrong: wrong
+        .filter(({ at }) => !stories.some(({ events }) => events.includes(String(at))))
+        .slice(0, MOST),
       releases,
       measured: there.measured && MeasuredShort.says(there.measured),
     }

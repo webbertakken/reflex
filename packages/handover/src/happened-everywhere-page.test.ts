@@ -87,8 +87,8 @@ describe('what happens in all projects', () => {
     const quiet = { ...YOUNG, daily: [event(['door', 'open'], hourly(...evenly(10, 1)))] }
 
     expect(saysOf([...all(CALM, 'a'), ...all(YOUNG, 'b')], 1)).toEqual([
-      'Something stands out at b.',
-      'Nothing stands out at a.',
+      'Nothing stands out anywhere.',
+      'Each of them was about as on other days.',
       'Counted until now. b is too young to stand beside the time before.',
     ])
     expect(saysOf(all(quiet, 'a', 'b', 'c', 'd'), 1)[2]).toBe(

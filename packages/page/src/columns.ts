@@ -161,16 +161,19 @@ export const largeColumns = (columns: Columns & Ends, says: string): Html | null
       ${few ? html`<svg class="marks" y="${HEAD}" height="${height + 1}">${marksOf(columns)}</svg>` : html`<svg y="${HEAD}" height="${height}" viewBox="${boxOf(columns)}" preserveAspectRatio="none">${drawn(columns)}</svg>`}
       ${releases.map(({ ago, says: name }) => {
         const place = placeOf(each.length - 1 - ago)
-        return html`<line x1="${place}%" x2="${place}%" y1="20" y2="${HEAD + height}" /><g class="v"
-            ><text class="scale" x="${place}%" y="13" text-anchor="${anchorOf(place)}"
-              >${shortOf(name)}</text
-            ></g
-          >`
+        return html`<line x1="${place}%" x2="${place}%" y1="20" y2="${HEAD + height}" />${
+            shortOf(name) === name &&
+            html`<g class="v"
+              ><text class="scale" x="${place}%" y="13" text-anchor="${anchorOf(place)}"
+                >${name}</text
+              ></g
+            >`
+          }`
       })}
       ${most > 0 && !few && html`<g class="top"><text class="scale" x="${placeOf(highest)}%" y="${Math.round(top) - 6}" text-anchor="${anchorOf(placeOf(highest))}">${most.toLocaleString('en-GB')}</text></g>`}
       <text class="scale" y="${all - 5}">${ends[0]}</text>
       <text class="scale" x="100%" y="${all - 5}" text-anchor="end">${ends[1]}</text>
     </svg>
-    ${before !== null && !few && html`<p class="was-then"><i></i>The same hours of the day before</p>`}
+    ${releases.length > 0 && html`<p class="was-then came-out"><i></i>A new version came out</p>`}${before !== null && !few && html`<p class="was-then"><i></i>The same hours of the day before</p>`}
   </div>`
 }

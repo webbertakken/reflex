@@ -93,16 +93,16 @@ const leadOf = (page: HeadOfAny, one: Story, others: readonly Story[]): Html => 
         { each, before, span: page.span, story: one, releases, ends: page.ends },
         `${says(one)} ${Wording.text(one.began)}`,
       )}
-    </article>
-    <div>
       <ul class="known">
         ${means !== null && html`<li>${iconOf('tally')}<span>${means}</span></li>`}${beganOf(one)}${problemsOf(one)}
       </ul>
       <p class="choices">
-        ${askOf(one.project, ask)}<a class="later" href="${allAbout(page, one)}">All about it</a>
+        ${askOf(one.project, ask)}<a class="later" href="${allAbout(page, one)}"
+          >See when it came</a
+        >
       </p>
-      ${alsoTold(page, others)}
-    </div>
+    </article>
+    ${alsoTold(page, others)}
   </div>`
 }
 

@@ -100,7 +100,9 @@ describe('the news of what happens', () => {
     expect(html).toContain(
       'href="/mona/ferry/2026-11-23/happened/send/fail/asleep">Find out why</a>',
     )
-    expect(html).toContain('href="/mona/ferry/happened/send/fail/asleep?days=7">All about it</a>')
+    expect(html).toMatch(
+      /href="\/mona\/ferry\/happened\/send\/fail\/asleep\?days=7"\s*>See when it came<\/a/,
+    )
     expect(html).toContain('href="/mona/ferry/happened?days=7&amp;as=text"')
     expect(readOf(html)).toContain(
       'Changed Status ask, 4.2 times as often. 270 was 65, since 24 November',
@@ -218,9 +220,9 @@ describe('the news of what happens', () => {
     const html = htmlOf({}, 30)
 
     expect(html).toMatch(
-      /href="\/mona\/ferry\/happened\?days=30"\s+aria-current="page"\s*>The news</,
+      /href="\/mona\/ferry\/happened\?days=30"\s+aria-current="page"\s*>What stands out</,
     )
-    expect(html).toMatch(/href="\/mona\/ferry\/field\?days=30"\s*>The field</)
+    expect(html).toMatch(/href="\/mona\/ferry\/field\?days=30"\s*>Everything</)
   })
 
   it('is calm when nothing changed, and when nothing happened', () => {
@@ -290,7 +292,7 @@ describe('the field', () => {
     expect(html).toContain('href="/mona/ferry/field?days=7&amp;as=text"')
     expect(html).toContain('<h1>The receiver was asleep, 6.1 times as often.</h1>')
     expect(html).toContain('href="/mona/ferry/happened/Everything%20else?days=7"')
-    expect(html).toMatch(/href="\/mona\/ferry\/field\?days=7"\s+aria-current="page"\s*>The field</)
+    expect(html).toMatch(/href="\/mona\/ferry\/field\?days=7"\s+aria-current="page"\s*>Everything</)
   })
 
   it('stands what changed at its place, with its name towards the middle', () => {
@@ -452,7 +454,7 @@ describe('the columns', () => {
     ])
   })
 
-  it('knows a commit by its first letters, and keeps a name at its edge within it', () => {
+  it('shows when a commit came out, for nobody knows it by its name, and keeps a name within it', () => {
     const digest = '0123456789abcdef0123456789abcdef01234567'
     const { html } = eventHtml(['link', 'open'], {
       versions: [
@@ -461,8 +463,9 @@ describe('the columns', () => {
       ],
     })
 
-    expect(labelsIn(html)).toEqual(['0123456', '1.0.0'])
-    expect(html).toMatch(/x="98\.3%"\s+y="13"\s+text-anchor="end"\s*>0123456</)
+    expect(labelsIn(html)).toEqual(['1.0.0'])
+    expect(html).toContain('<line x1="98.3%"')
+    expect(html).toContain('A new version came out')
     expect(html).toMatch(/x="5%"\s+y="13"\s+text-anchor="start"\s*>1\.0\.0</)
   })
 
@@ -484,7 +487,7 @@ describe('a project that is young', () => {
 
     expect(first).not.toContain('class="times"')
     expect(readOf(first)).toContain(
-      'Files sent in each time. Whether that is more than usual is known from 10 December on. Days are in UTC.',
+      'Whether that is more than usual is known from 10 December on. Files sent, 793 times today.',
     )
     expect(later.match(/<a href="\?days=/g)).toHaveLength(2)
     expect(later).toMatch(/href="\?days=7"\s+aria-current="true"/)

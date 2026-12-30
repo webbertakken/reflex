@@ -254,20 +254,27 @@ What changed is its news, so it stands before what is large.
 
 ### The news of a young project
 
-A project has news from its first hour on. That it cannot be compared yet is a footnote, and never what stands first.
+A project has news from its first hour on.
 
 - As soon as six hours have the same ones of the day before beside them, what changed is told as everywhere else.
-  "In the last 9 hours" says so until there are 24.
-- Before that the page tells what stands out by itself:
-  1. **Went wrong**: what its makers call bad and what came 10 times at least, three at most.
-  2. **All at once**: what came 20 times at least, more than half of it in one hour, three at most.
-     What came in the same hour under several names is one thing, so it is told once.
-  3. **Went well**: what its makers call good and what came 20 times at least, two at most.
-- Each says in which hour most of it came, where that is twice as much as in the others, and what came out around then.
-- What came all at once is told of an older project as well, unless the same hour was as busy the day before.
+  "In the last 9 hours" says so until there are 24. Until then these hold:
+- It tells what went wrong and what went well, by what [its makers](../006-counting/names.md) call bad and good.
+  Of the bad that is what came 10 times at least, five at most, and of the good 20 times and two (default).
+  What only came often says nothing of good or bad, so it is not told, however sudden it was.
+- What never got done comes before what was only late, which is what its makers time. Then the most comes first.
+- The kinds of one thing are told as that thing, and what it is made of stands under it:
+  "Jobs waited for the machine, 354 times. Tests 187, Drawings 112."
+- Under the first sentence stands of how many that was, "About one to every 11 turns".
+  Behind it stands from when on it is known whether that is more than usual.
+- Whoever presses there finds out why, of yesterday where it came then, or sees when it came.
+- Each says in which hour most of it came, where that is twice as much as in the others.
 - The hour that runs is counted, so that whoever sends a first event finds it there at once.
 - In its first week nearly everything is new (default). A footnote says so once, and nothing is listed as new.
-- All of these numbers are (default).
+
+### Versions among the news
+
+A dotted line stands where a new version came out, and one line under the columns says so.
+A version with a name has that above it. Nobody knows a commit by its name, so no sentence has one.
 
 ## The field
 

@@ -1,0 +1,99 @@
+import type { EventNames } from '@reflex/messages'
+import { describe, expect, it } from 'vitest'
+import { clock, event, hourly, thereWith, today, type ThereGiven } from './ferry.ts'
+import { HappenedPage } from './happened-page.ts'
+import { Wording } from './wording.ts'
+
+const COMMIT = 'c0ffee'.padEnd(40, '0')
+
+const names: EventNames = {
+  names: [
+    {
+      events: [['job', 'wait']],
+      name: 'Jobs waited · [type]',
+      means: '[type] had to wait.',
+      more: 'bad',
+    },
+    {
+      events: [['job', 'wait']],
+      name: 'Jobs waited',
+      means: 'A job had to wait.',
+      more: 'bad',
+      lasts: 'In line',
+    },
+    { events: [['trip', 'stop']], name: 'Trips broken off: [type]', means: '[type].', more: 'bad' },
+    { events: [['trip', 'start']], name: 'Trips begun', means: 'One began.', more: 'good' },
+  ],
+  groups: [
+    { name: 'Work', means: 'Does it wait?', holds: ['Jobs waited'] },
+    { name: 'Trips', means: 'How many?', holds: ['Trips begun'], called: ['trip', 'trips'] },
+  ],
+}
+
+const since = (...counts: readonly number[]) =>
+  hourly(...Array.from({ length: 5 }, () => 0), ...counts)
+
+const pageOf = (daily: ThereGiven['daily'] = [], more: ThereGiven = {}) => {
+  const there = thereWith({ daily, names, since: today, versions: [], ...more })
+  return HappenedPage.of(
+    'ferry',
+    { ...there, counts: { group: 'Trips', called: ['trip', 'trips'] } },
+    1,
+    clock,
+  )
+}
+
+const begun = event(['trip', 'start'], since(20, 20, 20, 20, 20, 20))
+const early = event(['trip', 'stop', 'BeforeTheQuay'], since(0, 0, 0, 9, 0, 0))
+const late = event(['trip', 'stop', 'later'], since(1, 1, 1, 0, 0, 0))
+const tests = event(['job', 'wait', 'Tests'], since(9, 9, 9, 9, 9, 9))
+const drawings = event(['job', 'wait', 'Drawings'], since(3, 3, 3, 3, 3, 3))
+
+// docs/specs/004-interface-design/pages.md, "The page of what happens"
+describe('the kinds of one thing', () => {
+  it('are told as that thing, with what it is made of in words that people write', () => {
+    const { lead } = pageOf([begun, early, late])
+
+    expect(lead && [lead.says, lead.began].map(Wording.text)).toEqual([
+      'Trips broken off, 12 times.',
+      '9 of them came from 12:00 to 13:00. Before the quay 9, Later 3.',
+    ])
+    expect(lead?.events).toEqual(['trip/stop/BeforeTheQuay', 'trip/stop/later'])
+    expect(lead?.means).toBeNull()
+  })
+
+  it('that were only late come after what never got done, however often they came', () => {
+    const { lead, also, wrong } = pageOf([begun, tests, drawings, early, late])
+
+    expect(lead?.name).toBe('Trips broken off')
+    expect(also.map(({ name, at, means }) => [name, at, means])).toEqual([
+      ['Jobs waited', 'Work', 'A job had to wait.'],
+    ])
+    expect(wrong).toEqual([])
+  })
+
+  it('say of how many it went wrong, and from when on anybody knows whether that is usual', () => {
+    expect(Wording.text(pageOf([begun, early, late]).below)).toBe(
+      'About one to every 10 trips. Whether that is more than usual is known from 27 November, 06:00 on. 120 trips in the first 15 hours.',
+    )
+  })
+
+  it('that changed say since when, where only a commit could name the version', () => {
+    const cameOut = Date.parse('2026-11-23T09:00Z')
+    const there = thereWith({ versions: [{ name: COMMIT, cameOut }] })
+    const { lead } = HappenedPage.of('ferry', there, 7, clock)
+
+    expect(lead && [lead.began, lead.since].map(Wording.text)).toEqual([
+      'It began on 23 November, when a new version came out.',
+      'since 23 November',
+    ])
+  })
+
+  it('say that a version came out then, and not by which commit', () => {
+    const versions = [{ name: COMMIT, cameOut: Date.parse('2026-11-26T12:10Z') }]
+
+    expect(Wording.text(pageOf([begun, early, late], { versions }).lead?.began ?? [])).toMatch(
+      /^9 of them came from 12:00 to 13:00, around the time that a new version came out\./,
+    )
+  })
+})
