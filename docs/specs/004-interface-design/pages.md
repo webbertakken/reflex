@@ -56,6 +56,7 @@ Its **health** is one word, the first of these that holds:
 | No answer     | the project did not answer Reflex                                                                |
 | Has errors    | errors of a problem go on, whoever has it, and fewer meet them                                   |
 | Quiet again   | errors came in 24 hours of a problem that nobody mends, and none of them goes on                 |
+| Late          | what [runs by the clock](../006-counting/pulse.md#when-it-is-due) was due, and has not come      |
 | Silent        | nothing ran in 24 hours, and [what is due](../006-counting/pulse.md#when-it-is-due) did not come |
 | In repair     | an agent has a problem of it, or is to take one                                                  |
 | Being renewed | its new version is being put in place, so nobody can ask it for some seconds                     |
@@ -65,7 +66,7 @@ Its **health** is one word, the first of these that holds:
 
 - When errors go on is a rule of [the problems](../007-problems/problems.md#what-goes-on).
   One that came once and one that stopped by itself are no failure, however many came of it.
-- Only Failing and Has errors have a colour that asks for a look.
+- Only Failing, Has errors and Late have a colour that asks for a look.
   What is quiet again, or over a budget, can wait, and is grey.
 - So Failing says how it is for whoever uses the project, and not that something came (default).
   It goes by the versions that have the problem, for what broke an hour ago is broken, however good the day was before it.
@@ -90,6 +91,8 @@ Its **health** is one word, the first of these that holds:
 - whether it is [a day like the others](../006-counting/pulse.md#a-usual-day), where it is far from that.
 
 - Each of these leads to its own page.
+- Among other projects a lane has two of them at most. Where there are more it has the first one,
+  and "Two more on its page." leads to them.
 - [How many errors](parts.md#how-many-errors) there were in all follows where at least ten,
   and more than the open ones, are of what is repaired by now (default).
 - Where no problem is there: when it was last heard or is due again, and what agents do about it.

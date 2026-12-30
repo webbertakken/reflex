@@ -38,16 +38,18 @@ const comesOf = ({ says, brings, because }: Choice, id: string): Html | false =>
 const fullChoicesOf = (thing: Thing, choices: readonly Choice[], next: string): Html =>
   html`<div class="choices in-full">
     ${choices.map((choice, nth) => {
-      const { says, brings, because, isPick } = choice
+      const { says, brings, brief, because, isPick } = choice
       const best =
         because === undefined ? isPick && 'What the agent would do.' : `Best, for ${because}.`
       const comes =
         (best !== false || brings !== undefined) && html` <span>${best} ${brings}</span>`
+      const isFirst = nth === 0 && thing.presses === true
       return formOf(choice, {
         to: doorOf(thing),
-        first: nth === 0 && thing.presses === true ? 'first' : '',
+        first: isFirst ? 'first' : '',
         next,
-        inFull: html`<b>${says}</b>${comes}`,
+        inFull: html`<b>${says}</b
+          >${isFirst || brief === undefined ? comes : html` <span>${brief}</span>`}`,
       })
     })}
   </div>`
@@ -141,6 +143,7 @@ export const ThingCard = {
         </summary>
         <div class="body">
           ${isWaiting && more}
+          ${place.looks === 'in full' && thing.withoutYou && html`<p class="quiet"><b>Without you:</b> ${Sentence.plain(thing.withoutYou)}</p>`}
           ${words !== undefined && html`<p class="words">${withBlanks(words)}</p>`}
           ${line && largeRoundsOf(line)} ${held !== undefined && heldOf(held)}
           ${isWaiting && html`${choices}${moreOf(thing)}`}

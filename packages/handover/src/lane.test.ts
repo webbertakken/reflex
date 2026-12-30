@@ -392,6 +392,7 @@ const named: Readonly<Record<Health, (project: string) => Answer>> = {
   'no answer': (project) => ({ project, news: null }),
   'has errors': (project) => answer(project, { new: [seldom] }),
   'quiet again': (project) => answer(project, { new: [once] }),
+  late: (project) => ({ ...ranAgo(27), project }),
   silent: (project) => ({ ...silent, project }),
   'in repair': (project) => answer(project, { 'in hand': [once] }),
   'being renewed': (project) => ({ project, news: null, isRenewing: true }),
@@ -403,22 +404,20 @@ const named: Readonly<Record<Health, (project: string) => Answer>> = {
 const togetherOf = (...all: readonly Answer[]) => Wording.text(Lane.together(all.map(laneOf)))
 
 const ranAgo = (hours: number, each: readonly number[] = [1, 1, 0]) =>
-  laneOf(
-    answer(
-      'quay',
-      {},
-      {
-        lastMessage: now - hours * HOUR,
-        pulse: pulseOf(
-          {
-            counts: { group: 'The daily run', called: null },
-            each,
-            lately: { now: 0, before: 1, isWorkedOut: false },
-          },
-          { ran: 0 },
-        ),
-      },
-    ),
+  answer(
+    'quay',
+    {},
+    {
+      lastMessage: now - hours * HOUR,
+      pulse: pulseOf(
+        {
+          counts: { group: 'The daily run', called: null },
+          each,
+          lately: { now: 0, before: 1, isWorkedOut: false },
+        },
+        { ran: 0 },
+      ),
+    },
   )
 const told = (lane: Lane) => [
   lane.word,
@@ -429,7 +428,7 @@ const told = (lane: Lane) => [
 // docs/specs/006-counting/pulse.md, "When it is due"
 describe('what runs by the clock', () => {
   it('says when it ran last, and when it is due', () => {
-    expect(told(ranAgo(20))).toEqual([
+    expect(told(laneOf(ranAgo(20)))).toEqual([
       'Well',
       'the daily run at 12:40, yesterday',
       'It is due again about 12:40.',
@@ -437,21 +436,37 @@ describe('what runs by the clock', () => {
   })
 
   it('says that it did not come yet, before that is late enough to be wrong', () => {
-    const [word, , why] = told(ranAgo(24.5))
+    const [word, , why] = told(laneOf(ranAgo(24.5)))
 
-    expect([word, why]).toEqual(['Well', 'It was due 08:10, and did not come yet.'])
+    expect([word, why]).toEqual(['Well', 'It was due at 08:10, and has not come yet.'])
   })
 
-  it('says that it did not come, once it is more than an hour late', () => {
-    expect(told(ranAgo(26))).toEqual([
-      'Silent',
-      'the daily run at 06:40, yesterday',
-      'It was due 06:40, and did not come.',
+  it('says that it did not come, once that is late enough to be wrong', () => {
+    expect(told(laneOf(ranAgo(27)))).toEqual([
+      'Late',
+      'the daily run at 05:40, yesterday',
+      'It was due at 05:40, and has not come yet.',
     ])
   })
 
   it('goes by the days on which it came', () => {
-    expect(ranAgo(30, [1, 0, 1, 0]).word).toBe('Well')
+    expect(laneOf(ranAgo(30, [1, 0, 1, 0])).word).toBe('Well')
+  })
+})
+
+describe('a project among others', () => {
+  it('has two reasons, or the first one and how many more there are', () => {
+    const one = laneOf(having(once))
+    const [reason] = one.reasons
+    if (reason === undefined) throw new Error('it has a reason')
+    const withSo = (many: number) =>
+      Lane.inShort({ ...one, reasons: Array.from({ length: many }, () => reason) }).reasons
+
+    expect(withSo(0)).toEqual([])
+    expect(withSo(2)).toEqual([reason, reason])
+    expect(withSo(3)[0]).toBe(reason)
+    expect(withSo(3)).toMatchObject([{}, { at: null }])
+    expect(Wording.text(withSo(3)[1]?.about ?? [])).toBe('Two more')
   })
 })
 
@@ -483,6 +498,7 @@ describe('all projects', () => {
     ['No project fails.', [named.well('ferry'), named['over budget']('tram')]],
     ['tram is in repair.', [named['in repair']('tram'), named['over budget']('ferry')]],
     ['tram and ferry are in repair.', [named['in repair']('tram'), named['in repair']('ferry')]],
+    ['tram is late.', [named.late('tram'), named.silent('ferry')]],
     ['tram is silent.', [named.silent('tram'), named['in repair']('ferry')]],
     ['tram and ferry are silent.', [named.silent('tram'), named.silent('ferry')]],
     ['tram is quiet again.', [named['quiet again']('tram'), named.silent('ferry')]],

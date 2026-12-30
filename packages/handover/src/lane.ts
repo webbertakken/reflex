@@ -20,6 +20,7 @@ export type Health =
   | 'no answer'
   | 'has errors'
   | 'quiet again'
+  | 'late'
   | 'silent'
   | 'in repair'
   | 'being renewed'
@@ -32,6 +33,7 @@ const WORDS: Readonly<Record<Health, string>> = {
   'no answer': 'No answer',
   'has errors': 'Has errors',
   'quiet again': 'Quiet again',
+  late: 'Late',
   silent: 'Silent',
   'in repair': 'In repair',
   'being renewed': 'Being renewed',
@@ -74,8 +76,8 @@ export type Beat = {
 /** One reason why a project is as it is, with what it is called and where all of it stands. */
 export type Reason = {
   readonly about: Wording
-  /** Behind the address of its project, as in `27`. */
-  readonly at: string
+  /** Behind the address of its project, as in `27`, or null for the page of the project itself. */
+  readonly at: string | null
   /** What follows on that at once, with its own space or comma. */
   readonly says: Wording
   /** Where somebody asks why, in the same way, or null where its own page has what can be done. */
@@ -122,7 +124,7 @@ const healthOf = (news: News, hurting: readonly ProblemInNews[], clock: Clock): 
   const [worst] = hurting
   if (worst !== undefined && Harm.isBroken(worst, sumOf(pulse.ran))) return 'failing'
   if (worst !== undefined) return worst.rate.goesOn ? 'has errors' : 'quiet again'
-  if (isSilent(news, clock)) return 'silent'
+  if (isSilent(news, clock)) return runOf(pulse, news.lastMessage, clock) ? 'late' : 'silent'
   if (problems['in hand'].all + problems.waiting.all > 0) return 'in repair'
   return measured !== null && MeasuredShort.isOver(measured, clock.now) ? 'over budget' : 'well'
 }
@@ -277,14 +279,15 @@ const runOf = (
 }
 
 /** When the last message came, where nothing else says that all is as it should be. */
-const silenceOf = ({ pulse, lastMessage }: News, health: Health, clock: Clock): Wording | null => {
-  if (lastMessage === null || sumOf(pulse.ran) > 0) return null
-  if (runOf(pulse, lastMessage, clock) === null) return Handover.lastCame(lastMessage, clock)
+const silenceOf = ({ pulse, lastMessage }: News, clock: Clock): Wording | null => {
+  if (lastMessage === null) return null
+  if (runOf(pulse, lastMessage, clock) === null) {
+    return sumOf(pulse.ran) > 0 ? null : Handover.lastCame(lastMessage, clock)
+  }
   const due = Due.at(pulse.vital, lastMessage)
-  if (health === 'silent') return say`It was due ${clock.moment(due)}, and did not come.`
-  return due < clock.now
-    ? say`It was due ${clock.moment(due)}, and did not come yet.`
-    : say`It is due again ${clock.toCome(due)}.`
+  if (due > clock.now) return say`It is due again ${clock.toCome(due)}.`
+  const at = clock.moment(due).replace(/^(?=\d\d:)/, 'at ')
+  return say`It was due ${at}, and has not come yet.`
 }
 
 /** So many errors of what is repaired by now are told, where they are more than the open ones (default). */
@@ -382,6 +385,7 @@ const TOGETHER = {
   'no answer': { one: 'did not answer', many: 'did not answer' },
   'has errors': { one: 'has errors', many: 'have errors' },
   'quiet again': { one: 'is quiet again', many: 'are quiet again' },
+  late: { one: 'is late', many: 'are late' },
   silent: { one: 'is silent', many: 'are silent' },
   'in repair': { one: 'is in repair', many: 'are in repair' },
   'being renewed': { one: 'is being renewed', many: 'are being renewed' },
@@ -400,7 +404,23 @@ const unseen = (project: string, health: Health, says: Wording): Lane => ({
   beat: null,
 })
 
+/** So many reasons are told of a project among others. */
+const MOST_REASONS = 2
+
 export const Lane = {
+  /** As it stands among other projects: where there are more reasons the first one, and how many more there are. */
+  inShort: (lane: Lane): Lane => {
+    const [first, ...others] = lane.reasons
+    if (first === undefined || lane.reasons.length <= MOST_REASONS) return lane
+    const more: Reason = {
+      about: say`${capital(Count.inWords(others.length))} more`,
+      at: null,
+      ask: null,
+      says: say` on its page.`,
+    }
+    return { ...lane, reasons: [first, more] }
+  },
+
   /** What became of a problem, or who has it, with its own space before it. */
   after: afterOf,
 
@@ -435,7 +455,7 @@ export const Lane = {
       // What agents do stands on the page as well, and is left out beside something that hurts.
       says: allOf([
         mendedIn(news),
-        ...(worst === undefined ? [silenceOf(news, health, clock), workOf(news)] : []),
+        ...(worst === undefined ? [silenceOf(news, clock), workOf(news)] : []),
       ]),
       each,
       vital: runOf(news.pulse, news.lastMessage, clock) ?? vitalOf(news.pulse.vital),

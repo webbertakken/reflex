@@ -203,9 +203,9 @@ describe('a thing', () => {
       '188 errors',
       'Let an agent',
       'Best, for it goes on. The next agent',
-      'Nobody repairs it, and Reflex does not ask you again.',
+      'Nobody repairs or asks again.',
       'Later',
-      'It stays broken, and about 34 more errors come an hour. It stands here until you choose.',
+      'It stays here until you choose.',
     ]
     const places = inOrder.map((one) => whole.indexOf(one))
 

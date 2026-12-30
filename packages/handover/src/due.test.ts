@@ -19,9 +19,10 @@ describe('when something is to come again', () => {
     expect(Due.at({ each }, last)).toBe(last + days * DAY)
   })
 
-  it('is missed once it is more than an hour late', () => {
-    expect(Due.isMissed({ each: [1, 1] }, now - 25 * HOUR, now)).toBe(false)
-    expect(Due.isMissed({ each: [1, 1] }, now - 25 * HOUR - 1, now)).toBe(true)
-    expect(Due.isMissed({ each: [1, 0, 1] }, now - 48 * HOUR, now)).toBe(false)
+  it('is missed once it is later than a tenth of the time between two', () => {
+    expect(Due.isMissed({ each: [1, 1] }, now - 26 * HOUR, now)).toBe(false)
+    expect(Due.isMissed({ each: [1, 1] }, now - 26.5 * HOUR, now)).toBe(true)
+    expect(Due.isMissed({ each: [1, 0, 1] }, now - 52 * HOUR, now)).toBe(false)
+    expect(Due.isMissed({ each: [1, 0, 1] }, now - 53 * HOUR, now)).toBe(true)
   })
 })

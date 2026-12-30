@@ -141,7 +141,10 @@ describe('the page of a project', () => {
     expect(html).toContain('id="tram-9"')
     expect(html).toContain('<h4><a href="/tram/7">')
     expect(html).not.toMatch(/<details\s+open/)
-    const brings = page.parts[0]?.things[0]?.choices?.flatMap((one) => one.brings ?? []) ?? []
+    const brings =
+      page.parts[0]?.things[0]?.choices?.flatMap(
+        (one, nth) => (nth === 0 ? undefined : one.brief) ?? one.brings ?? [],
+      ) ?? []
     expect(brings.length).toBeGreaterThan(1)
     expect(brings.filter((one) => !html.includes(one))).toEqual([])
     // After the last of them Later leads to who uses it.
