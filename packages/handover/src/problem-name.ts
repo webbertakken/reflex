@@ -34,14 +34,17 @@ const whereOf = ({ place, step, called }: Omit<AboutProblem, 'sentence' | 'file'
   return words === '' ? `at the ${place}` : `in "${words}"`
 }
 
-const withoutItsStop = (sentence: string): string => sentence.replace(/\.$/, '')
+/** The part of a program that says it, as in `session: No answer came`. */
+const BY_ITS_PART = /^[\w-]+: (?=\S)/
+
+const asSentence = (words: string): string => capital(words.replace(/\.$/, ''))
 
 /** What went wrong, by what its makers say it means, or else by the best of its words. */
 const whatOf = ({ words, means }: KnownSentence): string => {
-  if (means !== undefined) return withoutItsStop(means)
-  return FOR_PROGRAMS.test(words)
-    ? capital(words.replaceAll(/[._:/-]+/g, ' '))
-    : capital(withoutItsStop(words))
+  if (means !== undefined) return asSentence(means)
+  return asSentence(
+    FOR_PROGRAMS.test(words) ? words.replaceAll(/[._:/-]+/g, ' ') : words.replace(BY_ITS_PART, ''),
+  )
 }
 
 /**
@@ -63,7 +66,7 @@ export const ProblemName = {
 
   /** Whether that says other words than its errors do. */
   isInOtherWords: (sentence: KnownSentence): boolean =>
-    sentence.means !== undefined || FOR_PROGRAMS.test(sentence.words),
+    whatOf(sentence) !== asSentence(sentence.words),
 
   where: whereOf,
 } as const

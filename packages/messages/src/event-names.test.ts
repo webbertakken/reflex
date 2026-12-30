@@ -196,7 +196,7 @@ const readSteps = (...steps: readonly unknown[]) =>
   EventNames.read(JSON.stringify({ names: [], steps }), {}, ['/object/Quay', '/fares'])
 
 describe('the names of steps', () => {
-  const quay = { steps: ['/object/Quay'], name: 'the page where people board' }
+  const quay = { steps: ['/object/Quay'], name: 'the hall where people wait' }
 
   it('are read beside those of events', () => {
     expect(readSteps(quay)).toEqual({ read: { names: [], groups: [], steps: [quay] } })
