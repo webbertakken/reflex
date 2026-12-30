@@ -106,9 +106,6 @@ const times = (count: number): string => {
   return count === 2 ? 'twice' : `${Count.inDigits(count)} times`
 }
 
-const ended = (heading: Wording): Wording =>
-  /[.!?]$/.test(heading.map(({ text }) => text).join('')) ? heading : say`${heading}.`
-
 const causeOf = (hurting: readonly ProblemInNews[]): Wording | null => {
   const [worst, ...others] = hurting
   if (worst === undefined) return null
@@ -122,7 +119,7 @@ const causeOf = (hurting: readonly ProblemInNews[]): Wording | null => {
     others.length === 0
       ? ''
       : ` ${capital(Count.ofInWords(others.length, 'other problem'))} came as well.`
-  return say`${ended(Handover.heading(worst))} It came ${times(lately(worst))} in 24 hours${andMore}.${beside}`
+  return say`${Handover.heading(worst)} It came ${times(lately(worst))} in 24 hours${andMore}.${beside}`
 }
 
 /** What agents do there, and what they mended. */
