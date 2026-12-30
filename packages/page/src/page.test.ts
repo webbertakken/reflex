@@ -154,7 +154,7 @@ describe('the page', () => {
     const near = { ...answer('tram', {}, { messages }), most: 1000 }
 
     expect(drawn(FirstPage.of([near], since, clock))).toContain(
-      'tram told 900 of the 1,000 messages',
+      'tram sent 900 of the 1,000 messages',
     )
   })
 

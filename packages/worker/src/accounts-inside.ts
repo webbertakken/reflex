@@ -25,7 +25,7 @@ export type CameIn = {
 export type AccountChange =
   /** After the last one that they saw, by its moment, or 0 when there was none. */
   | {
-      readonly does: 'key'
+      readonly does: 'key' | 'replace a leaked key'
       readonly of: KeyOf
       readonly digest: string
       readonly after: number
@@ -121,7 +121,11 @@ export const AccountsInside = {
           case 'take back':
             return orDone(accounts.takeBack(name, change.project, now))
           case 'key':
-            return orDone(accounts.keepKey(name, change.of, change.digest, now, change.after))
+          case 'replace a leaked key': {
+            const { of, digest, after } = change
+            const hasLeaked = change.does === 'replace a leaked key'
+            return orDone(accounts.keepKey(name, of, digest, now, { after, hasLeaked }))
+          }
           case 'let in':
             return orDone(accounts.letIn(name, change.name, now))
           case 'take out':

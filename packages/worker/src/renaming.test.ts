@@ -40,7 +40,7 @@ describe('an account that got another name', () => {
       expect(words).not.toContain('mona/harbour')
     }
     expect((await read('/mona'))[1]).toContain(
-      'It was called mona. What is sent there still comes in here.',
+      'port was called mona. Links and messages to that name still arrive here.',
     )
   })
 

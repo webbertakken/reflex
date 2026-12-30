@@ -226,11 +226,32 @@ describe('the keys of an account', () => {
     const accounts = opened()
     const newer = { refused: 'a newer one was made since you loaded this page' }
 
-    expect(accounts.keepKey('mona', 'makers', 'first', now, 0)).toEqual({ kept: true })
-    expect(accounts.keepKey('mona', 'makers', 'again', now + 1, 0)).toEqual(newer)
-    expect(accounts.keepKey('mona', 'sites', 'of a site', now + 1, 0)).toEqual({ kept: true })
-    expect(accounts.keepKey('mona', 'makers', 'second', now + 2, now)).toEqual({ kept: true })
+    expect(accounts.keepKey('mona', 'makers', 'first', now, { after: 0 })).toEqual({ kept: true })
+    expect(accounts.keepKey('mona', 'makers', 'again', now + 1, { after: 0 })).toEqual(newer)
+    expect(accounts.keepKey('mona', 'sites', 'of a site', now + 1, { after: 0 })).toEqual({
+      kept: true,
+    })
+    expect(accounts.keepKey('mona', 'makers', 'second', now + 2, { after: now })).toEqual({
+      kept: true,
+    })
     expect(accounts.openedBy('again', now + 2)).toBeNull()
+  })
+
+  it('open nothing from the moment on in which one that leaked is replaced', () => {
+    const accounts = opened()
+    for (let nth = 0; nth < 10; nth += 1) accounts.keepKey('mona', 'makers', `key ${nth}`, now)
+    accounts.keepKey('mona', 'sites', 'of a site', now)
+    const stale = { after: now - 1, hasLeaked: true }
+
+    expect(accounts.keepKey('mona', 'makers', 'stale', now + 1, stale)).toHaveProperty('refused')
+    expect(accounts.openedBy('key 9', now + 1)).not.toBeNull()
+    expect(
+      accounts.keepKey('mona', 'makers', 'new', now + 1, { after: now, hasLeaked: true }),
+    ).toEqual({ kept: true })
+    expect(accounts.openedBy('key 0', now + 1)).toBeNull()
+    expect(accounts.openedBy('key 9', now + 1)).toBeNull()
+    expect(accounts.openedBy('new', now + 1)).not.toBeNull()
+    expect(accounts.openedBy('of a site', now + 1)).not.toBeNull()
   })
 
   it('open no more at once when somebody says so, but for the last one', () => {

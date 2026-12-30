@@ -85,7 +85,7 @@ At home there are no accounts, and nothing on this page counts there.
 - A key is made on the page of the account and shown once.
   Reflex keeps its digest, so nobody who reads what it keeps can show it.
 - A new one takes the place of the old one, which works for one more day, so that nothing stands still (default).
-  One that got into other hands is ended at once, by a button of its own.
+  One that leaked opens nothing from the moment on in which it is replaced, and so do all before it.
 - The page says since when each key is there, and never what it is.
 - Reflex keeps for each key by which projects it was used and when, to within an hour, and forgets that with the key.
   A use of the list of all tasks counts by itself.
@@ -108,6 +108,7 @@ At home there are no accounts, and nothing on this page counts there.
 
 1. **The first sentence** says whether anything runs out: "All six projects of mona have room.".
    Under it stand the fullest project with its share, and that Reflex costs nothing.
+   After a day it says what the fastest one uses in a whole month, by the days in which that was there.
    From the third day of a month on it foresees which project is full before the month ends, and when.
 2. **The messages of this month**: each project with a bar of what it told of what it may, the fullest first.
    Beside it is all that is kept of it, as JSON.
@@ -115,7 +116,8 @@ At home there are no accounts, and nothing on this page counts there.
    One more begins by the same steps as [the first one](#the-first-minute).
 3. **Who and what gets in**: people, with letting somebody in or out, and the two keys.
    A key says what it lets somebody do, where it goes, when it was used last, and by which projects.
-   What happens once a new one takes its place is said before the button that makes it.
+   There are two ways to replace it, for one that leaked and for one that is lost or old.
+   Each says what stops and until when, before the button that does it.
    While the old one still opens, the page says which projects have no new one yet.
 4. **What starts an agent**: the address that hears of new tasks, with the words to hand an agent that
    [sets up agents](../../instructions/set-up-agents.md).

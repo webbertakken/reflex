@@ -36,6 +36,8 @@ pre { width: 100%; padding: 14px 16px; border-radius: 9px; background: var(--rai
 .another { border-top: 1px solid var(--line) } .part .another { border: 0 } .another[open] { padding-bottom: 14px } .another summary { min-height: 48px; display: flex; align-items: center; gap: 8px; width: fit-content; color: var(--quiet) }
 .another summary::before { content: '+'; width: 1ch } .another[open] summary::before { content: '−' }
 .another summary:hover { text-decoration: underline }
+.replace summary { padding: 8px 0; gap: 14px; flex-wrap: wrap } .replace summary::before, .replace[open] summary::before { content: none } .replace .choice { display: inline-flex; align-items: center; color: var(--ink) } .replace summary:hover { text-decoration: none } .replace summary:hover .choice { border-color: var(--ink) }
+.replace li { padding: 14px 0; border-top: 1px solid var(--line) } .replace h4 { font-size: 16px } .replace form { margin-top: 10px }
 @media (max-width: 1180px) { .account { grid-template-columns: minmax(0, 1fr) } }
 @media (max-width: 520px) {
   .part > form { grid-column: 2 } .part .choice { min-height: 44px }

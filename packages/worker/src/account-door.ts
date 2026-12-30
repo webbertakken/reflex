@@ -32,6 +32,7 @@ type Behind = {
 
 const PART = {
   key: 'keys',
+  'replace a leaked key': 'keys',
   'end old keys': 'keys',
   'let in': 'people',
   'expect no more': 'people',
@@ -52,7 +53,7 @@ const SIGNS =
 
 /** A key is of the account and of nobody in it, for releases need it when somebody leaves. */
 const STILL_OPENS =
-  'They are out. A key that they saw still opens the account, so make a new one and end the older one.'
+  'They are out. A key that they saw still opens the account, so replace each key as if it leaked.'
 
 const isIn = (account: string, maker: Maker): boolean =>
   maker.accounts.some(({ name }) => name === account)
@@ -72,10 +73,11 @@ const changeOf = async (account: string, act: AccountAct): Promise<Changing | Re
       ? { change: { does: act.does, project: what.project } }
       : { refused: `it has to be ${account}, or ${account}/ and the name of a project` }
   }
-  if (act.does === 'key') {
+  if ('after' in act) {
     const secret = Key.make(act.of)
     const change = { ...act, digest: await Key.digestOf(secret) }
-    return { change, shows: { says: words(SHOWN[act.of]), secret } }
+    const stopped = act.does === 'key' ? '' : ' The old one opens nothing any more.'
+    return { change, shows: { says: words(`${SHOWN[act.of]}${stopped}`), secret } }
   }
   if (act.does !== 'listen') return { change: act }
   if (act.address === '') return { change: { does: 'listen', listener: null } }

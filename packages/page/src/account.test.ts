@@ -85,9 +85,9 @@ describe('the page of an account', () => {
 
   it('says what it was called before, where it had another name', () => {
     expect(drawn({ formerly: ['port', 'quay'] })).toContain(
-      '<p class="more">It was called port, and before that quay. What is sent there still comes in here.</p>',
+      '<p class="more">mona was called port, and before that quay. Links and messages to that name still arrive here.</p>',
     )
-    expect(drawn()).not.toContain('It was called')
+    expect(drawn()).not.toContain('was called')
   })
 
   it('hands somebody the words for an agent, whether there is a project or not', () => {
@@ -196,7 +196,7 @@ describe('the page of an account', () => {
       .replaceAll(/<[^>]*>/g, ' ')
       .replaceAll(/\s+/g, ' ')
 
-    expect(page).toContain('Used by H mona/ harbour the list of tasks')
+    expect(page).toContain('Used by H mona/ harbour the tasks of all projects')
     expect(page).toContain('T mona/ tram used the old one in the last hour')
     expect(page).toContain('H mona/ harbour has the new one')
   })
@@ -222,10 +222,11 @@ describe('the page of an account', () => {
       '/mona does=expect no more name=octocat Take back octocat',
       '/mona does=let in Let in',
       '/mona does=end old keys of=makers Close the old one now The key for agents and releases',
-      `/mona does=key of=makers after=${now} Make the new key The key for agents and releases`,
+      `/mona does=replace a leaked key of=makers after=${now} Stop it and make a new one The key for agents and releases`,
+      `/mona does=key of=makers after=${now} Make a new one The key for agents and releases`,
       '/mona does=key of=sites after=0 Make it The key for sites',
-      '/mona does=listen address= Tell it no more',
-      '/mona does=listen Tell it',
+      '/mona does=listen address= Stop sending tasks there',
+      '/mona does=listen Send tasks there',
       '/mona does=take back what=mona/raft Restore mona/raft',
       '/mona does=end Delete it',
     ])
@@ -255,7 +256,7 @@ describe('the page of an account', () => {
 
   it('says loudly when a project has told nearly all that it may', () => {
     expect(drawn({ told: [usedBy(900_000)] })).toContain(
-      '<b class="bad">That is most of what it may tell. After that the rest is refused.</b>',
+      '<b class="bad">That is most of what it may send. After that the rest is refused.</b>',
     )
     expect(drawn()).not.toContain('class="bad"')
   })

@@ -41,10 +41,17 @@ const headOf = (...told: readonly UsesOf[]) => {
   return [Wording.text(says), Wording.text(below)]
 }
 
-const replacing = (...uses: KeyKept['uses']) =>
-  pageOf({
-    keys: { sites: null, makers: { since: 1, olderUntil: null, uses, olderUses: [] } },
-  }).keys[0]?.replacing.map(Wording.text)[1]
+/** What stands under the headline of projects that began so many days ago. */
+const paceOf = (...told: readonly (readonly [name: string, days: number, came: number])[]) => {
+  const projects = told.map(([name, days]) => ({
+    name,
+    object: name,
+    since: now - days * DAY,
+    gone: null,
+  }))
+  const uses = told.map(([name, , came]) => using(`mona/${name}`, now, came))
+  return Wording.text(pageOf({ projects }, uses).below)
+}
 
 const STEPS = {
   first: `- now: Make a key. Your agent shows it to get in here. You see it once.
@@ -95,12 +102,12 @@ ${BEGINS}
 ## Who and what gets in
 
 - mona: You, since 16 November.
-- The key for agents and releases: There is none yet. It reads everything, says what projects may tell, and takes tasks. It goes into REFLEX_KEY, where your agents and your releases run.
-- The key for sites: There is none yet. It sends what the visitors of your sites meet, and reads nothing. It goes into REFLEX_KEY of the server that hands on what your site tells.
+- The key for agents and releases: There is none yet. With it your agents read everything and take tasks, and your releases say what a project counts. It goes into REFLEX_KEY, where your agents run and among the secrets of your releases.
+- The key for sites: There is none yet. Only a site needs it: its server sends with it for all visitors at once. It reads nothing. It goes among the secrets of the server that hands on what your site sends.
 
 ## What starts an agent
 
-Nothing: Nobody is told. A task waits until an agent looks.
+Nothing: A task waits until an agent looks.
 
 ## To set up agents
 
@@ -131,7 +138,7 @@ ${AGENTS}
         },
         listener: 'https://relay.example/',
         projects: [
-          { name: 'harbour', object: 'a', since: now, gone: null },
+          { name: 'harbour', object: 'a', since: now - 40 * DAY, gone: null },
           { name: 'raft', object: 'b', since: now, gone: now + 30 * DAY },
         ],
       },
@@ -145,13 +152,15 @@ ${AGENTS}
 
     expect(PageText.ofAccount(page)).toBe(`# mona/harbour may run out of messages.
 
-As it goes now, it told all that it may about 30 December. Then the rest is refused until the next month begins.
+At this pace it has sent all that it may about 30 December. Then the rest is refused until the next month begins.
 
 ## Messages in December
 
-- mona/harbour: 85 % of what it may tell. About 850,000 of 1,000,000 messages. The last message came 2 minutes ago. That is most of what it may tell. After that the rest is refused.
-- mona/buoy: under 1 % of what it may tell. 402 of 1,000,000 messages. The last message came 3 minutes ago.
-- mona/tram: 0 % of what it may tell. It waits for its first message.
+Each project may send 1,000,000 messages a month. The rest is refused, and never billed.
+
+- mona/harbour: 85 % of what it may send. About 850,000 messages. The last message came 2 minutes ago. That is most of what it may send. After that the rest is refused.
+- mona/buoy: under 1 % of what it may send. 402 messages. The last message came 3 minutes ago.
+- mona/tram: 0 % of what it may send. It waits for its first message.
 - mona/ferry: mona/ferry did not answer, so it may have more.
 
 4 of 20 projects.
@@ -168,17 +177,18 @@ ${BEGINS}
 - mona: You, since 16 November.
 - hubot: Since 08:39.
 - octocat: Not here yet. They get in by signing in, until about 9 January 2027.
-- The key for agents and releases: Last used in the last hour. It is from 08:39. It reads everything, says what projects may tell, and takes tasks. It goes into REFLEX_KEY, where your agents and your releases run.
+- The key for agents and releases: Last used in the last hour. It is from 08:39. With it your agents read everything and take tasks, and your releases say what a project counts. It goes into REFLEX_KEY, where your agents run and among the secrets of your releases.
   - mona/harbour: in the last hour
-  - the list of tasks: in the last hour
+  - the tasks of all projects: in the last hour
   - mona/tram: in the last hour
   - The old one still opens, until tomorrow. Not everything has the new one yet:
   - mona/buoy used the old one 2 hours ago, and has no new one yet
-- The key for sites: Not used yet. It is from 23 December. It sends what the visitors of your sites meet, and reads nothing. It goes into REFLEX_KEY of the server that hands on what your site tells.
+- The key for sites: Not used yet. It is from 23 December. Only a site needs it: its server sends with it for all visitors at once. It reads nothing. It goes among the secrets of the server that hands on what your site sends.
+- Whoever is signed in can replace a key there: at once if it leaked, or within a day.
 
 ## What starts an agent
 
-https://relay.example/: It is told at once, and starts an agent.
+https://relay.example/: Each new task is sent here at once, and that starts an agent. Without it a task waits until an agent looks.
 
 ## To set up agents
 
@@ -206,19 +216,33 @@ ${AGENTS}
   it('says first whether anything runs out', () => {
     expect(headOf(using('mona/harbour', now, 20_000))).toEqual([
       'mona/harbour has room.',
-      'It told 2 % of the messages that it may in December. Reflex costs nothing.',
+      'It used 2 % of its messages for December. At this pace it uses about 2 % in a whole month. Reflex costs nothing.',
     ])
     expect(headOf(using('mona/tram', now, 3), using('mona/harbour', now, 20_000))).toEqual([
       'Both projects of mona have room.',
-      'The fullest is mona/harbour, with 2 % of the messages that it may tell in December. Reflex costs nothing.',
+      'The fullest is mona/harbour. It used 2 % of its messages for December. At this pace it uses about 2 % in a whole month. Reflex costs nothing.',
     ])
     expect(headOf(...['a', 'b', 'c'].map((one) => using(one, now)))[0]).toBe(
       'All three projects of mona have room.',
     )
     expect(headOf(using('mona/harbour', now, 1_000_000))).toEqual([
-      'mona/harbour told all that it may in December.',
+      'mona/harbour sent all that it may in December.',
       'The rest is refused until the next month begins. Reflex costs nothing.',
     ])
+  })
+
+  it('says what a whole month comes to, by the days in which a project was there', () => {
+    expect(paceOf(['harbour', 2, 30_000])).toContain('At this pace it uses about 46 % in')
+    expect(paceOf(['harbour', 40, 30_000], ['tram', 2, 20_000])).toContain(
+      'It used 3 % of its messages for December. At this pace mona/tram uses about 31 % in',
+    )
+    expect(paceOf(['harbour', 2, 3])).toContain('At this pace it uses under 1 % in a whole month.')
+    expect(paceOf(['harbour', 2, 90_000])).toContain(
+      'At this pace it sends more than it may in a whole month.',
+    )
+    expect(paceOf(['harbour', 0.9, 90_000], ['tram', 0.5, 3])).toBe(
+      'The fullest is mona/harbour. It used 9 % of its messages for December. Reflex costs nothing.',
+    )
   })
 
   it('foresees nothing in the first days of a month, and names the one that is full first', () => {
@@ -262,10 +286,11 @@ ${AGENTS}
     ])
   })
 
-  it('says where the old key is, before a new one takes its place', () => {
-    expect(replacing()).toBe('Put it wherever the old one is.')
-    expect(replacing(...['a', 'b', 'c'].map((project) => ({ project, at: now })))).toBe(
-      'Put it wherever the old one is: mona/a, mona/b and mona/c used it.',
-    )
+  it('says what stops before a key is replaced, first for one that somebody else has', () => {
+    const [leaked, old] = pageOf().keys[0]?.replacing ?? []
+
+    expect([leaked?.does, old?.does]).toEqual(['replace a leaked key', 'key'])
+    expect(leaked?.brings).toMatch(/^The old one opens nothing from now on\. Until they have/)
+    expect(old?.brings).toBe('The old one works for one more day, so that nothing stands still.')
   })
 })

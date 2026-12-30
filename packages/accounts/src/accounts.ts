@@ -487,14 +487,18 @@ export const Accounts = {
       /**
        * Keeps the digest of a new key. The one before it opens for one more day, so that nothing
        * stands still. Whoever names the moment of the last one that they saw makes none when there is
-       * a newer one, as when a browser sends the same form again.
+       * a newer one, as when a browser sends the same form again. One that got into other hands
+       * opens nothing from now on.
        */
       keepKey: (
         name: string,
         of: KeyOf,
         digest: string,
         now: number,
-        after?: number,
+        {
+          after,
+          hasLeaked = false,
+        }: { readonly after?: number; readonly hasLeaked?: boolean } = {},
       ): { readonly kept: true } | Refused => {
         const id = idOf(name)
         const [last] = sql.run(
@@ -508,16 +512,19 @@ export const Accounts = {
         sql.run(`DELETE FROM keys WHERE until <= ?`, now)
         keyUses.forget()
         const there = sql.run(`SELECT 1 FROM keys WHERE account = ? AND of = ?`, id, of).length
-        if (there >= MOST_KEYS) {
+        if (there >= MOST_KEYS && !hasLeaked) {
           return { refused: `${MOST_KEYS} of them open something already, and that is the most` }
         }
         sql.whole(() => {
-          sql.run(
-            `UPDATE keys SET until = ? WHERE account = ? AND of = ? AND until IS NULL`,
-            now + OLD_KEY_LASTS,
-            id,
-            of,
-          )
+          if (hasLeaked) sql.run(`DELETE FROM keys WHERE account = ? AND of = ?`, id, of)
+          else {
+            sql.run(
+              `UPDATE keys SET until = ? WHERE account = ? AND of = ? AND until IS NULL`,
+              now + OLD_KEY_LASTS,
+              id,
+              of,
+            )
+          }
           sql.run(
             `INSERT INTO keys (digest, account, of, made) VALUES (?, ?, ?, ?)`,
             digest,
@@ -526,6 +533,7 @@ export const Accounts = {
             now,
           )
         })
+        keyUses.forget()
         return { kept: true }
       },
 
