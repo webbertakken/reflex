@@ -123,7 +123,7 @@ const healthOf = (news: News, hurting: readonly ProblemInNews[], clock: Clock): 
   if (worst !== undefined) return worst.rate.goesOn ? 'has errors' : 'had errors'
   if (isSilent(news, clock)) return 'silent'
   if (problems['in hand'].all + problems.waiting.all > 0) return 'in repair'
-  return measured !== null && measured.over > 0 ? 'over budget' : 'well'
+  return measured !== null && MeasuredShort.isOver(measured, clock.now) ? 'over budget' : 'well'
 }
 
 /** What agents do there, and what they mended. */
@@ -311,7 +311,7 @@ export const Lane = {
     const silence =
       isQuiet || health === 'silent' ? Handover.lastCame(news.lastMessage, clock) : null
     const budget =
-      health === 'over budget' && news.measured ? MeasuredShort.says(news.measured) : null
+      health === 'over budget' && news.measured ? MeasuredShort.says(news.measured, clock) : null
     const others = [silence ?? budget, workOf(news)].filter((part) => part !== null)
     const reasons = [
       ...(worst === undefined ? [] : [problemIn(worst)]),

@@ -1,7 +1,7 @@
 import { Measured, Standing, type Budget } from '@reflex/measuring'
 import { Task, type Act } from '@reflex/tasks'
 import { FactAt, type FactOfMeasurement } from './fact-at.ts'
-import { MeasuredCounts } from './measured-counts.ts'
+import { MeasuredBriefly } from './measured-briefly.ts'
 import type { MeasuredWhen, MeasuredWish, MoveKept } from './measured-when.ts'
 import { COMMIT, Measurements, NO_COMMIT, type MeasurementKept } from './measurements.ts'
 import type { Acted, Done, Refused } from './repairs.ts'
@@ -107,7 +107,7 @@ export const MeasuredTasks = {
         const { standing, later: after, path } = one
         const isAsked =
           Standing.state(standing, now) === 'too close' &&
-          MeasuredCounts.isLately(one, now) &&
+          MeasuredBriefly.isLately(one, now) &&
           (after === null || standing.over > after) &&
           !isOpen(at(path))
         return isAsked ? standing.budget : null

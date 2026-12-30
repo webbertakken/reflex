@@ -167,10 +167,10 @@ const untilOf = (
 /** What happens in a project: docs/specs/004-interface-design/pages.md, "The page of what happens". */
 export const HappenedPage = {
   of: (project: string, there: HappenedThere, span: DaysOfPage, clock: Clock): HappenedPage =>
-    HappenedPage.told(project, there, Happenings.of(project, there, span, clock)),
+    HappenedPage.told(project, there, Happenings.of(project, there, span, clock), clock),
 
   /** The same of what was worked out already. */
-  told: (project: string, there: HappenedThere, its: Happenings): HappenedPage => {
+  told: (project: string, there: HappenedThere, its: Happenings, clock: Clock): HappenedPage => {
     const { span } = its.stretch
     const { all, changed, groups, releases, until } = its
     const stories = Stories.of(its)
@@ -239,7 +239,7 @@ export const HappenedPage = {
         .filter(({ at }) => !stories.some(({ events }) => events.includes(String(at))))
         .slice(0, MOST),
       releases,
-      measured: there.measured && MeasuredShort.says(there.measured),
+      measured: there.measured && MeasuredShort.says(there.measured, clock),
     }
   },
 } as const
