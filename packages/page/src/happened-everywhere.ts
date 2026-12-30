@@ -7,6 +7,7 @@ import {
   headOf,
   many,
   rowAt,
+  shapeOf,
   turnOf,
   unbroken,
   viewsOf,
@@ -18,6 +19,10 @@ import { Sentence } from './sentence.ts'
 
 /** So many other stories of a project stand under its first one, and the others are counted. */
 const ALSO = 2
+
+/** What went wrong has its shape alone, for a word before each of them would say the same all the way down. */
+const kindAt = (one: Story): Html =>
+  one.isWrong ? html`${shapeOf(one.verdict)}<span class="vh">Went wrong: </span>` : cameOf(one)
 
 const saysOf = (one: Story): string => unbroken(Wording.text(one.says))
 
@@ -33,7 +38,7 @@ const alsoOf = (
       ${also
         .slice(0, ALSO)
         .map(
-          (one) => html`<li>${cameOf(one)}<a href="${allAbout(page, one)}">${saysOf(one)}</a></li>`,
+          (one) => html`<li>${kindAt(one)}<a href="${allAbout(page, one)}">${saysOf(one)}</a></li>`,
         )}${
         others > 0 && html`<li><a href="${rowAt(page, its.project)}">${many(others)} more</a></li>`
       }
@@ -52,8 +57,12 @@ const talesOf = (
     ${
       first === undefined
         ? html`<p>${Sentence.plain(its.calm)}</p>`
-        : html`${cameOf(first)}
-            <p class="tale-of"><a href="${allAbout(page, first)}">${saysOf(first)}</a></p>
+        : html`${!first.isWrong && cameOf(first)}
+            <p class="tale-of">
+              ${first.isWrong && kindAt(first)}<a href="${allAbout(page, first)}"
+                >${saysOf(first)}</a
+              >
+            </p>
             ${first.brief.length > 0 && html`<p>${Sentence.plain(first.brief)}</p>`}`
     }${alsoOf(page, its, others)}${
       its.errors !== null &&

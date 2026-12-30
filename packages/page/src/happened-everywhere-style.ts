@@ -8,7 +8,7 @@ ${FACE_STYLE}
 .everywhere .face { align-self: start } .everywhere .named { align-self: start } .everywhere h2 { font-size: 21px; margin: 0; color: var(--ink) } .everywhere a { color: inherit; text-decoration: none } .everywhere a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px }
 .everywhere .vital { font-size: 15px; color: var(--quiet); margin-top: 6px; line-height: 1.3 } .everywhere .vital b { font-size: 28px; letter-spacing: -.02em; font-weight: 650; color: var(--ink) } .everywhere .vital .turn { display: block }
 .tells { color: var(--quiet); display: grid; gap: 3px } .tale-of { font-size: 21px; line-height: 1.25; font-weight: 650; color: var(--ink); overflow-wrap: anywhere }
-.and-also { display: grid; gap: 2px; margin-top: 6px } .and-also li { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: center; min-height: 28px } .and-also .kick { font-size: 14px }
+.and-also { display: grid; gap: 2px; margin-top: 6px } .and-also li { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: center; min-height: 28px } .and-also .kick { font-size: 14px } .and-also li:has(> .shape) { flex-wrap: nowrap; align-items: baseline } .and-also a { min-width: 0 }
 .everywhere .cols { height: 64px }
 .hours-of > ul { display: grid; gap: 26px } .hours-of h2 { font-size: 18px; margin: 0; color: var(--ink) } .hours-of h2 b { font-size: 21px }
 .hours-of li > a, .hours-of li > div, .hours-of h2 a { display: grid; grid-template-columns: 300px minmax(0, 1fr) 84px; gap: 0 20px; align-items: center; min-height: 30px; color: inherit; text-decoration: none } .hours-of a:hover .nm { text-decoration: underline 1.5px; text-underline-offset: 4px } .hours-of .nm { overflow-wrap: anywhere; line-height: 1.25 } .hours-of b { text-align: right }

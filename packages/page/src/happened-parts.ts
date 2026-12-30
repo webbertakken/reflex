@@ -117,7 +117,7 @@ export const viewsOf = (page: HeadOfAny, shown: 'news' | 'field'): Html => {
 /** The first sentence, and the times that the page can be about. */
 export const headOf = (
   { says, below, until, times, span: asked }: HeadOfAny,
-  { over, under }: { readonly over?: Html | null; readonly under?: Html | false } = {},
+  { over, under }: { readonly over?: Html | null | false; readonly under?: Html | false } = {},
 ): Html => {
   // A project that is younger than what was asked for is told whole by the longest time that it has.
   const span = times.some((one) => one.span === asked) ? asked : times.at(-1)?.span

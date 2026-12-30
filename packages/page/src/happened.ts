@@ -81,7 +81,7 @@ const leadOf = (page: HappenedPage, one: Story): Html => {
   const { verdict, counts, means, ask, each, before, releases } = one
   return html`<div class="news">
     <article class="lead">
-      ${
+      ${one.isWrong && html`<h2>What went wrong</h2>`}${
         counts.was !== null &&
         html`<div class="tale">
           <p class="huge ${toneOf(verdict)}">${many(counts.now)}</p>
@@ -316,7 +316,7 @@ export const newsPageOf = (page: HappenedPage): Html =>
   page.groups.length === 0
     ? html`${headOf(page)}${page.awaits && awaitedOf(page.awaits)}${measuredOf(page.project, page.measured)}`
     : html`${headOf(page, {
-          over: page.lead === null ? movedOf(page) : cameOf(page.lead),
+          over: page.lead === null ? movedOf(page) : !page.lead.isWrong && cameOf(page.lead),
           under: viewsOf(page, 'news'),
         })}${newsOf(page)}
         ${page.cameFor !== null && rankingOf(page.project, page.cameFor, true)}${answersOf(page)}

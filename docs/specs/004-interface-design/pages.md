@@ -242,7 +242,8 @@ What went wrong comes first, by how many of those it met whom the project is the
    The page is about one of these. That is 7 days once those can be compared, and 24 hours until then (default).
    `?days=` with 1, 7, 30 or 365 asks for one of them, and every way from there keeps to it.
    A time that goes back further than the first which holds everything is not offered, for it would say the same again.
-4. **What went wrong**: said once, as the heading of that part, or "What else went wrong" below a first sentence of it.
+4. **What went wrong**: said once, as the heading of that part, and never above each thing in it.
+   What stands beside the first of them is "What else went wrong".
    - Each open problem by its name with [its harm](parts.md#the-harm), and what came after a repair that did not hold.
      It leads to its own page, where it is decided.
    - What its makers call bad: how often it came, what became of it, and how that stands beside the time before.
