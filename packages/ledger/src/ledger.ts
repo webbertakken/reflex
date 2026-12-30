@@ -80,8 +80,8 @@ const weightOf = (told: Told): number => {
 export type HappenedThere = {
   readonly daily: readonly EventByDay[]
   readonly names: EventNames
-  /** The day of its first event, or null before that. */
-  readonly since: Day | null
+  /** The hour of its first event, or null before that. */
+  readonly began: number | null
   /** Every version that came out in those days, the first one first. */
   readonly versions: readonly Version[]
   /** Every problem that began in those days, the first one first. */
@@ -397,7 +397,7 @@ const keptOf = (
     ): HappenedThere => ({
       daily: dailyEvents.of(now, year),
       names: namesOfEvents.all(),
-      since: dailyEvents.since(),
+      began: dailyEvents.began(),
       versions: versions.since(now - Course.days * DAY),
       problems: problems.begunSince(now - Course.days * DAY),
       errors: problems.daily(now),

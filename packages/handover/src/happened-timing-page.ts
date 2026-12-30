@@ -1,5 +1,6 @@
 import { Day } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
+import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import { Happenings, type DaysOfPage, type HappenedHead, type InSpan } from './happenings.ts'
@@ -25,13 +26,18 @@ const RATED = {
   poor: ', which is poor',
 } as const
 
-const highestIn = ({ highest }: TimingThere, span: DaysOfPage, now: number): readonly Wording[] => {
+const highestIn = (
+  { highest }: TimingThere,
+  { stretch }: Happenings,
+  now: number,
+): readonly Wording[] => {
   if (highest === null) return []
   const { ago, says } = highest
   const today = Day.of(new Date(now))
   const when = (day: Day): string => Times.name({ day }, now)
+  if (stretch.isByHour) return [say`Its highest hour was ${stretch.during(ago)}, with ${says}.`]
   return [
-    span === 365
+    stretch.span === 365
       ? say`Its highest week began on ${when(today - 7 * ago - 6)}, with ${says}.`
       : say`Its highest day was ${when(today - ago)}, with ${says}.`,
   ]
@@ -44,9 +50,9 @@ export const HappenedTimingPage = {
     there: HappenedThere,
     name: string,
     span: DaysOfPage,
-    now: number,
+    clock: Clock,
   ): HappenedTimingPage | null => {
-    const its = Happenings.of(project, there, span, now)
+    const its = Happenings.of(project, there, span, clock)
     const timing = its.timings.find(({ told }) => told.name === name)
     if (timing === undefined) return null
 
@@ -56,6 +62,7 @@ export const HappenedTimingPage = {
     return {
       project,
       span,
+      ends: its.stretch.ends,
       timing: told,
       says:
         says === null
@@ -67,7 +74,7 @@ export const HappenedTimingPage = {
       known: [
         ...(bounds === null ? [] : [say`${bounds}.`]),
         ...saysMore.map((one) => say`${capital(one)}.`),
-        ...highestIn(timing, span, now),
+        ...highestIn(timing, its, clock.now),
         say`It was counted ${many} ${its.within}.${told.now === null ? '' : ' All of these numbers are estimates, for only the range of each is counted.'}`,
       ],
       ranges,

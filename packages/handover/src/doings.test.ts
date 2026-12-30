@@ -78,7 +78,7 @@ describe('what is done in a project', () => {
     })
     expect(doings?.doers).toEqual(['person', 'agent'])
     // What is in no group stands at the end, and one that nothing came of does not stand there.
-    expect(doings?.groups.map((group) => group.name)).toEqual(['Ships', 'In no group'])
+    expect(doings?.groups.map((group) => group.name)).toEqual(['Ships', 'Everything else'])
   })
 
   it('names nobody where all of it was done by the same', () => {

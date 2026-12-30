@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asked, asleep, course, lost, now, opened, sent, thereWith, today } from './ferry.ts'
+import { asked, asleep, course, lost, clock, opened, sent, thereWith, today } from './ferry.ts'
 import { HappenedEverywherePage, type HappenedIn } from './happened-everywhere-page.ts'
 import type { DaysOfPage } from './happenings.ts'
 import { PageText } from './page-text.ts'
@@ -14,7 +14,7 @@ const steady = { daily: [sent, lost] }
 const young = { since: today - 3 }
 
 const pageOf = (answers: readonly HappenedIn[], span: DaysOfPage = 7) =>
-  HappenedEverywherePage.of(answers, span, now)
+  HappenedEverywherePage.of(answers, span, clock)
 const belowOf = (...answers: readonly HappenedIn[]) => Wording.text(pageOf(answers).below)
 
 const eachOf = (...names: string[]) => names.map((name) => named(name))
@@ -33,7 +33,7 @@ describe('what happens in all projects', () => {
 
         ## All together
 
-        - Today: 334, was 340.5, 2 % less often
+        - 24 hours: 673, was 673, as often as before
         - 7 days: 3,559, was 2,795, 27 % more often
         - 30 days: 13,449, was 12,685, 6 % more often
         - A year: 26,349
@@ -71,9 +71,9 @@ describe('what happens in all projects', () => {
 
         ## Who did it
 
-        - Persons: 3,130, was 2,366, 32 % more often
-        - Pipelines: 390, was 390, as often as before
+        - People: 3,130, was 2,366, 32 % more often
         - Agents: 39, was 39, as often as before
+        - Automatic: 390, was 390, as often as before
         "
       `)
   })
@@ -126,7 +126,7 @@ describe('what happens in all projects', () => {
 
     expect(Wording.text(page.says)).toBe('3,276 things happened since 23 November.')
     expect(Wording.text(page.below)).toBe(
-      'It is too early to say what changed. At tram 7 days can be compared from 7 December on.',
+      'It is too early to say what changed. tram stands beside the 7 days before from 7 December on.',
     )
   })
 
@@ -145,7 +145,7 @@ describe('what happens in all projects', () => {
     expect(PageText.ofHappenedEverywhere(page)).toContain('Tram did not answer')
   })
 
-  it('has the errors of all of them beside what persons did there', () => {
+  it('has the errors of all of them beside what people did there', () => {
     const { beside } = pageOf([
       named('ferry', { errors: course(4) }),
       named('tram', { errors: course(2), ...young }),
@@ -153,7 +153,7 @@ describe('what happens in all projects', () => {
 
     expect(beside).toMatchObject({ persons: { was: null }, errors: { now: 42, was: null } })
     // Its line is as long as that of the oldest.
-    expect(beside?.errors.days).toHaveLength(30)
+    expect(beside?.errors.each).toHaveLength(30)
   })
 
   it('tells of a year without holding it against anything', () => {

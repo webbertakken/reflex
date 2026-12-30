@@ -14,9 +14,8 @@ const read = Reader.by(
   () => true,
 )
 
-/** The days that a page can be about, and those that it is about at first. */
+/** The days that a page can be about. */
 const DAYS = { 1: 1, 7: 7, 30: 30, 365: 365 } as const satisfies Record<DaysOfPage, DaysOfPage>
-const AT_FIRST = 7
 
 /** What a page is asked. */
 export type Question = {
@@ -24,8 +23,8 @@ export type Question = {
   readonly zone: string
   readonly asText: boolean
   readonly find: string | null
-  /** How many days it is about, where it tells of days. */
-  readonly days: DaysOfPage
+  /** How many days it is about, where it tells of days, or null when nobody says so. */
+  readonly days: DaysOfPage | null
 }
 
 /** Since when a page tells, and in which time zone: docs/specs/004-interface-design/parts.md. */
@@ -45,7 +44,7 @@ export const PageQuestion = {
         zone: Clock.zone(zone),
         asText: question.read.as === 'text',
         find: question.read.find ?? null,
-        days: DAYS[question.read.days ?? AT_FIRST],
+        days: question.read.days === undefined ? null : DAYS[question.read.days],
       },
     }
   },

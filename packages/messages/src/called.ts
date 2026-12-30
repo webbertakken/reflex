@@ -75,6 +75,17 @@ const inGroup = (
   called: null,
 })
 
+/** What a visit saw has two groups of its own, for a page and the part that it is in are one thing told twice. */
+const SEEN = [
+  ['page', 'Pages opened', 'Which pages did people open?'],
+  ['part', 'Parts of the site', 'Which parts of the site did they see?'],
+] as const
+
+const kindSeen = ([category, action, type]: ProjectEvent): string | null =>
+  category === 'visit' && type !== undefined && SEEN.some(([kind]) => kind === action)
+    ? action
+    : null
+
 /** What of these stands under a name, and one for each type under a name with a blank. */
 const together = (
   its: NameOfEvents,
@@ -129,13 +140,19 @@ export const Called = {
       /** The groups that the makers named, whether or not an event came of them, and what is in none. */
       groups: (all: readonly ProjectEvent[]): readonly CalledGroup[] => {
         if (groups.length === 0) {
-          return Array.from(
-            Map.groupBy(
-              all.filter((one) => !isOfTiming(one)),
-              ([category]) => category,
+          const told = all.filter((one) => !isOfTiming(one))
+          const seen = SEEN.flatMap(([kind, name, means]) => {
+            const its = told.filter((one) => kindSeen(one) === kind)
+            return its.length === 0 ? [] : [inGroup(name, means, alone(its))]
+          })
+          const others = told.filter((one) => kindSeen(one) === null)
+          return [
+            ...seen,
+            ...Array.from(
+              Map.groupBy(others, ([category]) => category),
+              ([category, events]) => inGroup(category, null, alone(events)),
             ),
-            ([category, events]) => inGroup(category, null, alone(events)),
-          )
+          ]
         }
 
         const eventsOf = byKey(all, keysOf)
@@ -164,7 +181,7 @@ export const Called = {
         const held = new Set(made.flatMap(({ holds }) => holds.flatMap(({ events }) => events)))
         const left = all.filter((one) => !held.has(one) && !isOfTiming(one))
 
-        return left.length === 0 ? made : [...made, inGroup('In no group', null, alone(left))]
+        return left.length === 0 ? made : [...made, inGroup('Everything else', null, alone(left))]
       },
     }
   },

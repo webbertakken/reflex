@@ -156,7 +156,7 @@ export const wholeOf = (
 export const nothingThere: HappenedThere = {
   daily: [],
   names: { names: [], groups: [] },
-  since: null,
+  began: null,
   versions: [],
   problems: [],
   errors: Course.sum([]),

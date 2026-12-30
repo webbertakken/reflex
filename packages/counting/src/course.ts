@@ -4,6 +4,9 @@ const DAYS = 60
 /** How many weeks a year has here. */
 const WEEKS = 52
 
+/** Twice 24, so that a day can be held against the one before it at any hour. */
+const HOURS = 48
+
 /** How often something happened over the last 60 days. */
 export type Lately = {
   /** On each of them in UTC, of which the last one is running. */
@@ -13,6 +16,8 @@ export type Lately = {
    * held against a whole one.
    */
   readonly untilHour: Readonly<Record<0 | 1 | 7 | 30, number>>
+  /** In each of the last 48 whole hours and in the running one behind them, or none where nothing came. */
+  readonly hours: readonly number[]
 }
 
 /** The same, and how often it happened within a year. */
@@ -25,6 +30,7 @@ const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) =>
 
 export const Course = {
   days: DAYS,
+  hours: HOURS,
   weeks: WEEKS,
 
   /** How often it happened in the whole year. */
@@ -41,6 +47,11 @@ export const Course = {
         Array.from({ length: DAYS }, () => 0),
       ),
       untilHour: { 0: until(0), 1: until(1), 7: until(7), 30: until(30) },
+      hours: all.reduce<readonly number[]>(
+        (sums, { hours }) =>
+          hours.length === 0 ? sums : hours.map((one, nth) => one + (sums[nth] ?? 0)),
+        [],
+      ),
       year: all.reduce<readonly number[]>(
         (sums, { year }) => sums.map((sum, nth) => sum + (year[nth] ?? 0)),
         Array.from({ length: WEEKS }, () => 0),

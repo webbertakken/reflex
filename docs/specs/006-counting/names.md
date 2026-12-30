@@ -88,6 +88,8 @@ A page of a site has the name that its makers give to its visits: a name for tha
 - `"called": ["ticket", "tickets"]` says what its number counts, for one and for more of them.
   Without it that is the name of the group in small letters.
 - A project that hands over no groups has its categories in their place.
+  What visits saw is two of them: **Pages opened** and **Parts of the site**, for a page and its part are one thing.
+- What is in no group of its makers is in one that is called **Everything else**.
 
 ## A timing
 

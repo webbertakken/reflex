@@ -1,13 +1,13 @@
 import type { HappenedThere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
-import { asleep, course, event, now, sent, thereWith, today } from './ferry.ts'
+import { asleep, course, event, clock, sent, thereWith, today, type ThereGiven } from './ferry.ts'
 import { HappenedGroupPage } from './happened-group-page.ts'
 import type { DaysOfPage } from './happenings.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
-const pageOf = (name: string, there: Partial<HappenedThere> = {}, span: DaysOfPage = 7) =>
-  HappenedGroupPage.of('ferry', thereWith(there), name, span, now)
+const pageOf = (name: string, there: ThereGiven = {}, span: DaysOfPage = 7) =>
+  HappenedGroupPage.of('ferry', thereWith(there), name, span, clock)
 
 const unnamed = { names: [], groups: [] }
 
@@ -16,7 +16,7 @@ const steady = (many: number, type = (nth: number) => `${nth}`) =>
 
 const more = (type: string) => event(['page', 'open', type], course(10, 60, 62, 58, 60, 61, 30))
 
-const saysOf = (daily: HappenedThere['daily'], there: Partial<HappenedThere> = {}) => {
+const saysOf = (daily: HappenedThere['daily'], there: ThereGiven = {}) => {
   const page = pageOf('page', { daily, names: unnamed, ...there })
   return page && Wording.text(page.says)
 }
@@ -34,7 +34,7 @@ This group alone. Days are in UTC. Today is counted until 14:00, and so is the d
 
 ## In each time
 
-- Today: 61, was 61, as often as before
+- 24 hours: 122, was 122, as often as before
 - 7 days: 793, was 793, as often as before
 - 30 days: 3,599, was 3,599, as often as before
 - A year: 7,259

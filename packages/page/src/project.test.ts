@@ -226,7 +226,7 @@ describe('the page of a project', () => {
     expect(html).toMatch(/id="to-happened"\s+href="\/mona\/ferry\/happened"/)
     expect(html).not.toContain('to-errors')
     expect(html).toContain('<th scope="col">Before</th>')
-    expect(drawn(ferry.today - 2)).not.toContain('<th scope="col">Before</th>')
+    expect(drawn(ferry.today)).not.toContain('<th scope="col">Before</th>')
   })
 
   it('begins with what is done where that is what it is there for', () => {

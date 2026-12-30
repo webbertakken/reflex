@@ -52,11 +52,18 @@ describe('the errors of the last days', () => {
     ledger.tell({ errors: [{ ...gone, step: 'pull' }] }, '2026-12-28T11:30')
     ledger.tell({ errors: [gone] }, '2026-12-29T08:00')
     ledger.tell({ errors: [gone] }, '2026-12-29T11:10')
-    const { days, untilHour } = lately(ledger, '2026-12-29T11:20')
+    const { days, untilHour, hours } = lately(ledger, '2026-12-29T11:20')
 
     expect(days.slice(-8)).toEqual([2, 0, 0, 0, 0, 0, 3, 2])
     expect(days.slice(0, -8).every((count) => count === 0)).toBe(true)
     expect(untilHour).toEqual({ 0: 1, 1: 2, 7: 2, 30: 0 })
+    expect(hours.flatMap((count, nth) => (count > 0 ? [[nth, count]] : []))).toEqual([
+      [22, 1],
+      [23, 1],
+      [24, 1],
+      [45, 1],
+      [48, 1],
+    ])
     expect(lately(ledger, '2026-12-30T00:10').untilHour).toEqual({ 0: 0, 1: 0, 7: 0, 30: 0 })
   })
 

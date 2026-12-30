@@ -49,7 +49,7 @@ describe('the way to what is measured', () => {
       `<a ${WAY}>All that is measured here</a>`,
     )
     for (const daily of [[], events]) {
-      const happened = HappenedPage.of('mona/tram', { ...there, daily, since: 1 }, 7, now)
+      const happened = HappenedPage.of('mona/tram', { ...there, daily, began: 1 }, 7, clock)
       expect(PageHtml.ofHappened(happened, setting)).toContain(WAY)
     }
     expect(PageHtml.ofFound(found, setting)).toContain(

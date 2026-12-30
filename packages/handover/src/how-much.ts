@@ -6,6 +6,9 @@ const TWICE = 1.95
 /** A share of fewer than these is no fact. */
 const FEWEST = 20
 
+/** Less than this share more or less is as many, to anybody who only looks: pulse.md, "The vital". */
+const ALIKE = 5
+
 const shareOf = (ratio: number): number => Math.min(Math.round(Math.abs(ratio - 1) * 100), 99)
 
 const roundedOf = (ratio: number): number =>
@@ -33,6 +36,23 @@ export const HowMuch = {
     const share = shareOf(ratio)
     if (share === 0) return 'as often as before'
     return `${share} % ${ratio > 1 ? 'more' : 'less'} often`
+  },
+
+  /** How it stands beside another time, as in `, 12 % more than the day before`. */
+  beside: (now: number, was: number, then: string): string => {
+    if (now === was) return `, as many as ${then}`
+    if (now + was < FEWEST) return `, and ${was === 0 ? 'none' : Count.inDigits(was)} ${then}`
+    if (was === 0) return `, and none ${then}`
+    if (now === 0) return `, and ${Count.inDigits(was)} ${then}`
+
+    const ratio = now / was
+    if (ratio >= TWICE) {
+      const rounded = roundedOf(ratio)
+      return `, ${rounded === 2 ? 'twice' : `${Count.inDigits(rounded)} times`} as many as ${then}`
+    }
+    const share = shareOf(ratio)
+    if (share < ALIKE) return `, as many as ${then}`
+    return `, ${share} % ${ratio > 1 ? 'more' : 'fewer'} than ${then}`
   },
 
   /** The same in short, for where the counts stand beside it. */
