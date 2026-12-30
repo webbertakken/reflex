@@ -197,6 +197,7 @@ const provenIn = (problem: ProblemInNews, history: readonly Happening[], clock: 
   }
   if (standing.state !== 'being proven' || measured) return ahead(name)
   const at = Proof.provenAt(standing, clock.now)
+  if (standing.isUnforeseen) return ahead(name, say`Nobody can say when yet.`)
   return at === null
     ? ahead(name, say`It is watched for as long as it stays away.`)
     : ahead(name, say``, clock.toCome(at))
@@ -205,7 +206,7 @@ const provenIn = (problem: ProblemInNews, history: readonly Happening[], clock: 
 const askedIn = (history: readonly Happening[], clock: Clock): Stage => {
   const put = lastIn(history)('put')
   const at = put ? clock.moment(put.at) : null
-  const says = put?.did.byItself ? Handover.byItself : say`A person asked for it.`
+  const says = put?.did.byItself ? Handover.byItself : Handover.byPerson
   return { name: 'Asked', is: 'done', at, says }
 }
 

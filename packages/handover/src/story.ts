@@ -26,7 +26,7 @@ const offeredBefore = (history: readonly Happening[], at: number): readonly stri
 const saysOf = (did: Did, offered: readonly string[]): Wording => {
   switch (did.does) {
     case 'put':
-      return did.byItself ? Handover.byItself : say`Somebody put it on the queue.`
+      return did.byItself ? Handover.byItself : Handover.byPerson
     case 'ask why':
       return say`Somebody asked why.`
     case 'take':

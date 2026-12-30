@@ -178,6 +178,8 @@ A part is designed when each of these is answered, or left out because it does n
   "It came once in 730 visits, 2½ hours ago."
   Where its makers said [what somebody cannot do](../006-counting/names.md#a-step) there, it begins with that:
   "Somebody could not open a room in about 1 in 72 requests: 15 errors in 24 hours, and more come."
+  That is of all that can go wrong there, so it stands with an error that nobody knows, and not with one
+  whose own words say more (default).
   Who repaired it knows better, and takes their place there: "Somebody saw an empty room, says mender-1, in …".
   On its own page the first part stands alone under its name, for the counts stand beside it.
 - **States**: [it goes on](../007-problems/problems.md#what-goes-on), it stopped, it came now and then, or once.

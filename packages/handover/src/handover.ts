@@ -71,8 +71,10 @@ export type RepairStanding = { readonly version: string } & (
       readonly state: 'being proven'
       readonly place: ProblemInNews['place']
       readonly runs: number
-      /** When it is proven if things go on like this, or null when that can never be. */
+      /** When it is proven if things go on like this, or null when nobody can say. */
       readonly provenAt: number | null
+      /** Whether it came too seldom to say when, and not only once. */
+      readonly isUnforeseen?: boolean
     }
   | { readonly state: 'proven'; readonly expected: number }
   | { readonly state: 'back'; readonly expected: number; readonly came: number }
@@ -150,11 +152,14 @@ const headline = ({ needYou, canWait, health }: Meanwhile, silence: number): Wor
 }
 
 const beingProven = (
-  { place, runs, provenAt }: Extract<RepairStanding, { state: 'being proven' }>,
+  { place, runs, provenAt, isUnforeseen }: Extract<RepairStanding, { state: 'being proven' }>,
   clock: Clock,
 ): Wording => {
   const none = say`The repair holds so far: no error came in ${fact('runs', InRuns.many(runs, place))}.`
 
+  if (isUnforeseen === true) {
+    return say`${none} It came too seldom before to say when it is proven.`
+  }
   if (provenAt === null) {
     return say`${none} It came only once before, so no count can prove it. If it comes back, you are asked again.`
   }
@@ -323,6 +328,9 @@ export const Handover = {
 
   /** What a task tells of itself that no person put on the queue. */
   byItself: say`It went onto the queue by itself.`,
+
+  /** That somebody let an agent do it. */
+  byPerson: say`A person asked for it.`,
 
   /** The question that a kind of repair has earned. */
   trust: (held: number): Wording => {

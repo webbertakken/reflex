@@ -14,6 +14,9 @@ export type Counted = Ran & {
 /** A proof is wrong once in so many times. */
 const WRONG_ONCE_IN = 20
 
+/** So few errors tell so little of how often they come that each hour more moves the proof by days. */
+const FEW = 4
+
 /** The first error only starts the clock: those after it tell how often the error comes. */
 const afterTheFirst = ({ errors }: Counted): number => Math.max(errors - 1, 0)
 
@@ -56,15 +59,27 @@ export const Proof = {
 
   lastsNeeded,
 
-  /** When a repair is proven, if it goes on running as it did since then; null when that is never. */
+  /** Whether errors that came more than once came too seldom to say when a repair of them is proven. */
+  isUnforeseen: ({ errors }: Pick<Counted, 'errors'>): boolean => errors > 1 && errors < FEW,
+
+  /** When a repair is proven, if it goes on running as it did since then; null when nobody can say. */
   provenAt: (
     {
       runs,
       needed,
       since,
       lasts = 0,
-    }: { runs: number; needed: number; since: number; lasts?: number },
+      isUnforeseen = false,
+    }: {
+      runs: number
+      needed: number
+      since: number
+      lasts?: number
+      isUnforeseen?: boolean
+    },
     now: number,
   ): number | null =>
-    Number.isFinite(needed) ? since + Math.max(((now - since) * needed) / runs, lasts) : null,
+    Number.isFinite(needed) && !isUnforeseen
+      ? since + Math.max(((now - since) * needed) / runs, lasts)
+      : null,
 } as const

@@ -11,6 +11,7 @@ const DAY = 24 * HOUR
 const met = (errors: number, runs: number, during: number, silentFor = 0, isToday = true) =>
   problem(51, {
     place: 'server',
+    sentence: null,
     errors,
     versions: [{ version: { name: '1.0.4', cameOut: now - DAY }, errors, runs }],
     hours: hoursOf(isToday ? { 3: errors } : {}),
@@ -36,6 +37,13 @@ describe('what somebody could not do', () => {
       'Somebody could not open a room once in 730 requests.',
     )
     expect(feltOf(met(15, 1086, DAY))).toBeNull()
+  })
+
+  it('is not said by the makers of an error whose words say more', () => {
+    const known = { words: 'the visitor left', owner: 'project' } as const
+
+    expect(feltOf({ ...met(15, 1086, DAY), harm, sentence: known })).toBeNull()
+    expect(feltOf({ ...met(15, 1086, DAY), harm, sentence: known, task })).toContain('saw an empty')
   })
 
   it('is said by whoever repaired it, for that is the more exact one', () => {

@@ -102,5 +102,8 @@ describe('what agents do', () => {
     expect(farOf({ ...proof, needed: Infinity, runs: 47 })).toContain(
       'It holds so far, and came too seldom to prove it.',
     )
+    expect(farOf({ ...proof, runs: 9, isUnforeseen: true })).toContain(
+      'It holds so far, and came too seldom to say when it is proven.',
+    )
   })
 })

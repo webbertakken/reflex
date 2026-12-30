@@ -85,6 +85,15 @@ describe('Proof.provenAt', () => {
     expect(Proof.provenAt({ ...enoughRuns, lasts: 20 }, 1500)).toBe(1050)
   })
 
+  it('is not foreseen after two or three errors, for the next hour moves it by days', () => {
+    const said = [1, 2, 3, 4].map((errors) => Proof.isUnforeseen({ errors }))
+
+    expect(said).toEqual([false, true, true, false])
+    expect(
+      Proof.provenAt({ runs: 50, needed: 200, since: 1000, isUnforeseen: true }, 1500),
+    ).toBeNull()
+  })
+
   it('is never, when no number of runs is enough', () => {
     expect(Proof.provenAt({ runs: 50, needed: Infinity, since: 1000 }, 1500)).toBeNull()
   })

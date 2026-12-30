@@ -117,7 +117,7 @@ describe('the page of a problem', () => {
     for (const { says: verdict, how } of [full.trend, full.inRuns ?? { says: '', how: '-' }])
       expect(read).toContain(lettersOf(verdict + how))
     expect(read).toContain('VersionCameoutRunsErrors105yesterday231090')
-    expect(read).toContain('onamachineAllofthemcameonubuntu2404')
+    expect(read).toContain('OnamachineinthestepunpackAllofthemcameonubuntu2404')
     expect(read).toContain('nospaceleftondevicewhileunpackingarchive')
     expect(read).toContain('WhatwasaskedWhyfrom3versions')
     expect(read).toContain('LineVersionErrorssrcboardts4210417')
@@ -231,7 +231,7 @@ describe('the page of a problem', () => {
   })
 
   it('says under its name what somebody could not do', () => {
-    const html = problemIn(whole({ harm: 'could not start' }))
+    const html = problemIn(whole({ harm: 'could not start', sentence: null }))
 
     expect(html).toMatch(
       /<\/h1>\s*<p class="felt">Somebody could not start in about 1 in \d+ runs\.<\/p>/,

@@ -13,6 +13,7 @@ const proofOf = (problem: ProblemInNews, now: number): string => {
   if (problem.measured) return 'Enough rounds within the budget prove it.'
   // Errors that stopped before a repair stay away with or without it.
   if (State.stopped(problem)) return 'It stopped already, so no count can prove that repair.'
+  if (Proof.isUnforeseen(problem)) return 'It came too seldom to say how long its proof takes.'
   const lasts = proofLasts(problem, now)
   return Number.isFinite(lasts)
     ? `It is proven after about ${Clock.span(lasts)} in use without an error.`

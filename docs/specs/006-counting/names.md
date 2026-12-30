@@ -90,6 +90,7 @@ export const steps = [{ steps: ['/object/Quay'], name: 'the hall where people wa
 - "in" comes before it, and "on" where it runs in a browser. So the name says neither.
 - **`harm`** may say what somebody cannot do when it goes wrong there: `harm: 'could not see when their tram goes'`.
   It goes on after "Somebody", with a small letter and without a full stop, in at most 120 characters.
+  It is said of an [unknown error](../007-problems/problems.md) alone, for a known one says itself what went wrong.
   Reflex adds [how often that was](../004-interface-design/parts.md#the-harm), for that is counted.
 - A step that is one page of a site has the name of that page, unless it has one of its own.
 - One name may be that of several steps. A step has one at most.

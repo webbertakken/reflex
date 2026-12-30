@@ -62,7 +62,7 @@ const farOf = (problem: ProblemInNews, clock: Clock): Wording => {
   if (standing.state !== 'being proven') return standsOf(problem, clock)
   const at = Proof.provenAt(standing, clock.now)
   return at === null
-    ? say`It holds so far, and came too seldom to prove it.`
+    ? say`It holds so far, and came too seldom to ${standing.isUnforeseen ? 'say when it is proven' : 'prove it'}.`
     : say`Proven ${clock.toCome(at)}, if no error comes.`
 }
 
@@ -150,8 +150,8 @@ const repairIn = (
   now: number,
 ): RepairStanding => {
   if (standing.state === 'being proven') {
-    const { state, runs } = standing
-    return { version, state, place, runs, provenAt: Proof.provenAt(standing, now) }
+    const { state, runs, isUnforeseen = false } = standing
+    return { version, state, place, runs, isUnforeseen, provenAt: Proof.provenAt(standing, now) }
   }
   return standing.state === 'proven' || standing.state === 'back'
     ? { version, ...standing }

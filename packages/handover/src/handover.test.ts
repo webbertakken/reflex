@@ -272,6 +272,9 @@ describe('where a repair stands', () => {
     expect(stands({ ...proving, provenAt: now + 366 * 24 * HOUR })).toBe(
       'The repair holds so far: no error came in 1,200 runs. As things go now, it is proven in more than a year.',
     )
+    expect(stands({ ...proving, provenAt: null, isUnforeseen: true })).toBe(
+      'The repair holds so far: no error came in 1,200 runs. It came too seldom before to say when it is proven.',
+    )
     expect(stands({ ...proving, provenAt: null })).toBe(
       'The repair holds so far: no error came in 1,200 runs. It came only once before, so no count can prove it. If it comes back, you are asked again.',
     )

@@ -80,7 +80,7 @@ describe('the page of a problem', () => {
     expect(PageText.ofProblem(page)).toBe(`# Downloads run out of disk while they unpack.
 
 - problem: harbour/51, needs a person
-- where: It goes wrong in the step "unpack", on a machine.
+- where: On a machine, in the step unpack.
 - stands: It waits for you.
 - words: no space left on device while unpacking [archive]
 - counted: 188 errors since 03:12.
@@ -110,7 +110,7 @@ describe('the page of a problem', () => {
 
 ## What was done
 
-- 08:39: Somebody put it on the queue.
+- 08:39: A person asked for it.
 - 03:12: The first error came.
 
 ## What was asked
@@ -222,13 +222,11 @@ describe('the page of a problem', () => {
   })
 
   it.each([
-    ['machine', 'on a machine'],
-    ['browser', 'in a browser'],
-    ['server', 'on a server'],
+    ['machine', 'On a machine'],
+    ['browser', 'In a browser'],
+    ['server', 'On a server'],
   ] as const)('says where it goes wrong: %s', (place, where) => {
-    expect(Wording.text(pageOf({ place }).where)).toBe(
-      `It goes wrong in the step "unpack", ${where}.`,
-    )
+    expect(Wording.text(pageOf({ place }).where)).toBe(`${where}, in the step unpack.`)
   })
 })
 
@@ -383,7 +381,7 @@ describe('what was done about a problem', () => {
       ['08:38', 'Somebody closed it.'],
       ['08:37', 'Somebody chose to only count it.'],
       ['08:36', 'Somebody took it off the queue.'],
-      ['08:35', 'Somebody put it on the queue.'],
+      ['08:35', 'A person asked for it.'],
       ['08:34', 'An error came from a version that has the repair.'],
       ['08:33', 'The repair was found proven.'],
       ['08:32', 'mender-2 said that it is repaired in 1.0.5.'],
