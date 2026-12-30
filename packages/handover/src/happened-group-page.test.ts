@@ -86,7 +86,10 @@ This group alone. Days are in UTC. Today is counted until 14:00, and so is the d
         },
       ],
     }
-    const daily = [event(['send', 'start'], course(9)), event(['link', 'open'], course(4))]
+    const daily = [
+      ...['fresh', 'again'].map((kind) => event(['send', 'start', kind], course(9))),
+      event(['link', 'open'], course(4)),
+    ]
 
     expect(pageOf('Sending', { names, daily })?.title).toBe('What came beside it')
     expect(pageOf('Sending')?.title).toBe('What is in it')
