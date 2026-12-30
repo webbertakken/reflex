@@ -67,7 +67,7 @@ describe('what happens in all projects', () => {
     const { news, field } = ofAll(ferry, tram)
 
     expect(readOf(news)).toMatch(
-      /mona\/ ferry 793 Files sent .*Got worse The receiver was asleep, 6\.1 times/,
+      /mona\/ ferry 793 files sent .*Got worse The receiver was asleep, 6\.1 times/,
     )
     expect(news).toContain('went wrong at <span class="its">mona/</span>ferry')
     expect(news).toMatch(
@@ -86,11 +86,28 @@ describe('what happens in all projects', () => {
     expect(news).toMatch(/href="\/mona\/tram\/happened\?days=7"\s*>6 more</)
   })
 
+  it('says of visitors by the hour that they are about so many', () => {
+    const people = { counts: 'visitors' as const, course: course(480) }
+    const { news } = ofAll({ project: 'mona/pier', there: thereWith({ daily: [sent], people }) })
+    const day = HappenedEverywherePage.of(
+      [{ project: 'mona/pier', there: thereWith({ daily: [sent], people }) }],
+      1,
+      clock,
+    )
+
+    expect(readOf(news)).toContain('pier 3,360 visitors')
+    expect(readOf(PageHtml.ofHappenedEverywhere(day, setting))).toContain('pier about 720 visitors')
+  })
+
   it('says how many errors came at each, beside what it is there for', () => {
     const one = { project: 'mona/pier', there: thereWith({ daily: [sent], errors: course(0, 1) }) }
     const many = {
       project: 'mona/quay',
-      there: thereWith({ daily: [sent], errors: course(600), visits: course(1200) }),
+      there: thereWith({
+        daily: [sent],
+        errors: course(600),
+        people: { counts: 'visits', course: course(1200) },
+      }),
     }
     const { news } = ofAll(one, many)
 

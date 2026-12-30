@@ -1,4 +1,4 @@
-import type { GroupAnswer } from './group-answer.ts'
+import { GroupAnswer } from './group-answer.ts'
 import type { NamedCount } from './happenings.ts'
 import type { VitalSaid } from './vital-said.ts'
 
@@ -25,12 +25,9 @@ const MOST = 4
 const placesOf = (rows: FieldOfHours['rows']): number =>
   Math.max(0, ...rows.map(({ whole }) => whole.each.length))
 
-const cameIn = (answers: readonly GroupAnswer[]): readonly GroupAnswer[] =>
-  answers.filter(({ now }) => now > 0)
-
 export const FieldOfHours = {
   ofProject: (answers: readonly GroupAnswer[]): FieldOfHours => {
-    const rows = cameIn(answers).map(({ name, now, each, most, others }) => ({
+    const rows = GroupAnswer.thatCame(answers).map(({ name, now, each, most, others }) => ({
       whole: { name, now, each },
       things: most,
       others,
@@ -47,7 +44,7 @@ export const FieldOfHours = {
     }[],
   ): FieldOfHours => {
     const rows = projects.map(({ project, vital, answers }) => {
-      const came = cameIn(answers)
+      const came = GroupAnswer.thatCame(answers)
       return {
         whole: { name: project, now: vital.now, each: vital.each },
         things: came.slice(0, MOST).map(({ name, now, each }) => ({ name, now, each, at: null })),

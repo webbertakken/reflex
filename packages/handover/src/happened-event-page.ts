@@ -97,8 +97,8 @@ const lastCame = (days: readonly number[]): number | null => {
 /** Of fewer than these in a group a share is no fact. */
 const ENOUGH = 20
 
-const shareOf = ({ name, total, now }: HappenedGroup, at: string, its: number) => {
-  const isPart = total.includes(at) && its < now && now >= ENOUGH
+const shareOf = ({ name, total, now, steps }: HappenedGroup, at: string, its: number) => {
+  const isPart = steps === null && total.includes(at) && its < now && now >= ENOUGH
   return isPart ? [{ group: name, says: Share.says(its / now) }] : []
 }
 

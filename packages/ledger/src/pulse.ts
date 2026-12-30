@@ -64,6 +64,12 @@ const byHour = (from: number, rows: readonly { began: number; count: number }[])
 /** Where a problem stands: nothing of one that is only counted is told. */
 export type StandsNow = 'open' | 'mended' | 'only counted'
 
+/** What its makers chose to be counted: who came, or the first group that says so. */
+const chosenOf = (counted: Vocabulary['users'], groups: readonly CalledGroup[]) =>
+  groups.find((group) => group.called !== null) ??
+  // A sum of steps counts whoever went on once for each.
+  (counted === 'visits' ? groups.find((group) => !group.inOrder) : undefined)
+
 export const Pulse = {
   in: (
     sql: Sql,
@@ -221,18 +227,24 @@ export const Pulse = {
       }
     }
 
+    const chosen = (): CalledGroup | undefined => {
+      const called = names.all()
+      if (counted === 'repositories' || called.groups.length === 0) return undefined
+      return chosenOf(counted, Called.by(called).groups(ProjectEvent.all(events)))
+    }
+
     const vital = (now: number): Vital => {
       if (counted === 'repositories') return ofRepositories(now)
-      const called = names.all()
-      const made =
-        called.groups.length === 0 ? [] : Called.by(called).groups(ProjectEvent.all(events))
-      // Makers who say what the number of a group counts chose it, also before their visitors.
-      const chosen =
-        made.find((group) => group.called !== null) ?? (counted === 'visits' ? made[0] : undefined)
-      return chosen === undefined ? ofDays(now) : ofGroup(chosen, now)
+      const group = chosen()
+      return group === undefined ? ofDays(now) : ofGroup(group, now)
     }
 
     return {
+      counts: (): Vital['counts'] => {
+        const group = chosen()
+        return group === undefined ? counted : { group: group.name, called: group.called }
+      },
+
       of: (now: number, standsNow: (problem: number) => StandsNow): Pulse => {
         const from = beganAt(now)
         return {

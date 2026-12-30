@@ -29,7 +29,7 @@ describe('the time that a page is about', () => {
 
   it('says from when on it can be compared, which is when it is', () => {
     const { canBeCompared, isEarly } = began(3)
-    expect(canBeCompared).toBe('stands beside the day before from 27 November, 17:00 on')
+    expect(canBeCompared).toBe('from 27 November, 17:00 on')
     expect(isEarly(1)).toBe(true)
 
     expect([began(29), began(30)].map((then) => then.isEarly(1))).toEqual([true, false])
@@ -41,9 +41,7 @@ describe('the time that a page is about', () => {
     expect(keptFor(10).isEarly(1)).toBe(true)
     expect(keptFor(10).isEarly(7)).toBe(false)
     expect(keptFor(31).within).toBe('in the last 7 hours')
-    expect(keptFor(31).canBeCompared).toBe(
-      'stands beside the day before from 26 November, 13:00 on',
-    )
+    expect(keptFor(31).canBeCompared).toBe('from 26 November, 13:00 on')
     expect(keptFor(60).within).toBe('in 24 hours')
   })
 

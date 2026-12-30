@@ -118,17 +118,34 @@ const FEW = 6
 const besideVital = (its: Happenings, vital: VitalSaid): Wording => {
   if (its.stretch.span === 365) return say`What changed is told of fewer days.`
   const busiest = Stories.busiest(its.stretch, vital.each)
-  if (its.isEarly)
-    return (
-      busiest ??
-      say`${vital.each.length < FEW ? 'It only began.' : `About as many every ${its.stretch.isByHour ? 'hour' : 'day'}.`}`
-    )
+  if (its.isEarly) {
+    const evenly = `About as many every ${its.stretch.isByHour ? 'hour' : 'day'}.`
+    const when = busiest ?? say`${vital.each.length < FEW ? '' : evenly}`
+    return vital.moved === 'as usual' ? say`That is about as usual. ${when}` : when
+  }
   const { says: went } = howItWent(its.changed)
   // How much there was stands right above, and that may well be more or less than before.
   const isMoved = vital.counts.turn !== null && vital.counts.turn.to !== null
   const says =
     its.changed.length === 0 && isMoved ? say`Nothing else changed more than usual.` : went
   return busiest === null ? says : say`${says} ${busiest}`
+}
+
+/** What the numbers of the times are, and from when on what is told beside them. */
+const untilOf = ({ stretch, isEarly }: Happenings, vital: VitalSaid): Wording => {
+  const isOfYear = stretch.span === 365
+  const isOnceADay = vital.isWhoCame && vital.noun === 'visitors' && stretch.span > 1
+  const parts = [
+    `${vital.title} in each time${isOnceADay ? ', each of them once a day' : ''}.`,
+    isEarly && !isOfYear
+      ? `Whether ${vital.counts.was === null ? 'that' : 'anything else'} is more than usual is known ${stretch.canBeCompared}.`
+      : '',
+    stretch.until,
+    stretch.isYoung && !isOfYear && !isEarly
+      ? `Most of it is new, for this project only began ${stretch.began}.`
+      : '',
+  ]
+  return say`${parts.filter((part) => part !== '').join(' ')}`
 }
 
 /** What happens in a project: docs/specs/004-interface-design/pages.md, "The page of what happens". */
@@ -166,7 +183,7 @@ export const HappenedPage = {
       return {
         says: lead === null ? vital.says : lead.says,
         below: say`${lead === null ? besideVital(its, vital) : vital.says}${turned}`,
-        times: its.times(vital.course),
+        times: vital.times,
       }
     }
 
@@ -175,10 +192,7 @@ export const HappenedPage = {
       span,
       ends: its.stretch.ends,
       ...head(),
-      until:
-        vital === null
-          ? until
-          : say`${vital.title} in each time. ${its.isEarly && span !== 365 ? say`${its.canBeCompared} ` : ''}${until}${isYoung && span !== 365 && !its.isEarly ? say` Most of it is new, for this project only began ${its.stretch.began}.` : ''}`,
+      until: vital === null || all.length === 0 ? until : untilOf(its, vital),
       lead,
       also: stories.filter((one) => one !== lead),
       vital,

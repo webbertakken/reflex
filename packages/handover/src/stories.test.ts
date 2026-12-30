@@ -179,7 +179,7 @@ describe('the news of a young project', () => {
     const once = young(3, { 'send start': [1] })
     const none = young(400, { 'send start': [...evenly(20, 1), ...evenly(28, 0)] })
 
-    expect(once.says).toEqual(['Files sent, once in the first 4 hours.', 'It only began.'])
+    expect(once.says).toEqual(['Files sent, once in the first 4 hours.', ''])
     expect(none.says).toEqual([
       'Files sent, not once.',
       'Files sent, not once in 24 hours, and 20 the day before.',

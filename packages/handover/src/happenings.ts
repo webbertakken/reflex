@@ -10,6 +10,7 @@ import { HowMuch, type Turn } from './how-much.ts'
 import { kindsOf } from './kinds.ts'
 import { PageName } from './page-name.ts'
 import { Stretch, type DaysOfPage } from './stretch.ts'
+import { throughOf } from './through.ts'
 import { Timings, type TimingThere } from './timings.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -94,6 +95,7 @@ export type Changed = {
   readonly ask: string | null
 }
 
+/** The number of steps that follow on each other is how many came to the last of them. */
 export type HappenedGroup = HeldAgainst & {
   readonly name: string
   readonly means: string | null
@@ -159,6 +161,13 @@ export type OneThere = {
 
 export type GroupThere = HappenedGroup & { readonly course: Course }
 
+/** How often something came in the time that a page is about, by the hours that are known of it. */
+export type Counting = {
+  readonly stretch: Stretch
+  readonly counted: (course: Course, days?: DaysOfPage) => HeldAgainst
+  readonly times: (course: Course) => readonly InSpan[]
+}
+
 /** Where an event is, behind the page of what happens. */
 export const addressOf = (event: ProjectEvent): string =>
   event.map((word) => encodeURIComponent(String(word))).join('/')
@@ -180,18 +189,29 @@ const byCount = (one: HeldAgainst, other: HeldAgainst): number => other.now - on
 const inOrder = (changed: readonly Changed[]): readonly Changed[] =>
   ORDER.flatMap((verdict) => changed.filter((one) => one.verdict === verdict))
 
-const heldAgainst = ({ now, was }: Pick<Compared, 'now' | 'was'>): HeldAgainst => {
+/** Visitors of some hours are worked out, and nobody is half of one. */
+const heldAgainst = (compared: Pick<Compared, 'now' | 'was'>): HeldAgainst => {
+  const [now, was] = [Math.round(compared.now), Math.round(compared.was)]
   const [counts, how] = [`${Count.inDigits(now)}, was ${Count.inDigits(was)}`, HowMuch.of(now, was)]
   const turn = HowMuch.turn(now, was)
   return { now, was, says: how === null ? counts : `${counts}, ${how}`, turn }
 }
 
-const alone = (now: number): HeldAgainst => ({
-  now,
-  was: null,
-  says: Count.inDigits(now),
-  turn: null,
-})
+const alone = (count: number): HeldAgainst => {
+  const now = Math.round(count)
+  return { now, was: null, says: Count.inDigits(now), turn: null }
+}
+
+/** How many came to the last step, beside those at the first. */
+const throughSteps = (last: HeldAgainst, steps: readonly HeldAgainst[]): HeldAgainst => {
+  const now = throughOf(steps.map((step) => step.now))
+  if (last.was === null) return { ...last, says: now }
+  const [was, how] = [
+    throughOf(steps.map((step) => Number(step.was))),
+    HowMuch.of(last.now, last.was),
+  ]
+  return { ...last, says: `${now}, was ${was}${how === null ? '' : `, ${how}`}` }
+}
 
 /** All that is said of what happens in a project in these days, for whichever page tells it. */
 export const Happenings = {
@@ -204,7 +224,8 @@ export const Happenings = {
       began,
       hoursKeptSince,
       problems,
-      visits,
+      counts: whatCounts,
+      people: whoCame,
       errors,
       erred,
     }: HappenedThere,
@@ -217,10 +238,21 @@ export const Happenings = {
     const today = Day.of(new Date(clock.now))
     const firstDay = Day.of(new Date(began ?? clock.now))
 
-    const counted = (course: Course, days = span): HeldAgainst =>
-      isEarly(days)
-        ? alone(stretch.alone(course, days))
-        : heldAgainst(stretch.compared(course, days))
+    /** A longer time than the first that holds all there ever was would only say the same again. */
+    const spans = SPANS.filter(([,], nth) => today - firstDay >= (SPANS[nth - 1]?.[0] ?? 0))
+
+    const countingBy = (by: Stretch): Counting => {
+      const counted = (course: Course, days = span): HeldAgainst =>
+        by.isEarly(days) ? alone(by.alone(course, days)) : heldAgainst(by.compared(course, days))
+      return {
+        stretch: by,
+        counted,
+        times: (course) =>
+          spans.map(([days, name]) => ({ span: days, name, ...counted(course, days) })),
+      }
+    }
+    const counting = countingBy(stretch)
+    const { counted } = counting
 
     const [partCalled, pageCalled] = [PageName.by(names), PageName.alone(names)]
     const kindCalled = PageName.ofKind(names)
@@ -375,14 +407,17 @@ export const Happenings = {
       })
       const each = itsNames.map(({ said }) => said)
       const events = [...new Set(holds.flatMap((one) => one.events).map(addressOf))]
-      const course = Course.sum(those(total).map((one) => one.course))
-      const often = counted(course)
+      const last = isInOrder ? holds.at(-1) : undefined
+      const course = Course.sum(those(last?.events ?? total).map((one) => one.course))
+      const often = last === undefined ? counted(course) : throughSteps(counted(course), each)
       const [only, ...more] = holds.filter(({ events: its }) =>
         its.every((event) => inTotal.has(addressOf(event))),
       )
       // Of a name for several events each has its own word, and those are what the number is made of.
       const kinds =
-        only !== undefined && more.length === 0 && those(only.events).length > 1
+        only !== undefined &&
+        more.length === 0 &&
+        (counts === null || those(only.events).length > 1)
           ? kindsOf(only, kindCalled).map((one) => named(one.name, those(one.events)))
           : null
       return {
@@ -394,8 +429,8 @@ export const Happenings = {
         events,
         total: total.map(addressOf),
         ...often,
-        isQuiet: isQuiet(often),
-        counts,
+        isQuiet: last === undefined ? isQuiet(often) : each.every(isQuiet),
+        counts: last === undefined ? counts : null,
         holds: each.filter((one) => one.now > 0),
         counted: (
           kinds ?? itsNames.flatMap(({ said, isCounted }) => (isCounted ? [said] : []))
@@ -427,11 +462,8 @@ export const Happenings = {
       }
     }
 
-    /** A longer time than the first that holds all there ever was would only say the same again. */
-    const spans = SPANS.filter(([,], nth) => today - firstDay >= (SPANS[nth - 1]?.[0] ?? 0))
-
     return {
-      stretch,
+      ...counting,
 
       told,
 
@@ -444,7 +476,6 @@ export const Happenings = {
       all,
       changed,
       named,
-      counted,
       isEarly: isEarly(span),
 
       groups: groups.filter(({ events }) => events.length > 0),
@@ -483,8 +514,17 @@ export const Happenings = {
       /** As in `In the last 7 days, beside the 7 before.` */
       inThese: say`${stretch.inWhole}`,
 
-      /** How often people came to a site, or null where that is not known or nobody ever did. */
-      visits: visits !== null && Course.inYear(visits) > 0 ? visits : null,
+      /** What the project is there for, in one number. */
+      counts: whatCounts,
+
+      /**
+       * Who came to a site, or null where that is not known or nobody ever did. At which hour somebody
+       * came was kept from the first one on, so that stands beside the day before earlier than all else.
+       */
+      people:
+        whoCame !== null && Course.inYear(whoCame.course) > 0
+          ? { ...whoCame, counting: countingBy(Stretch.of(began, span, clock)) }
+          : null,
 
       /** The problems of which errors came in these hours or days, the most first. */
       erred: erred
@@ -495,16 +535,15 @@ export const Happenings = {
       /** How many errors came, or null when none did lately. */
       errors: errorsCame(),
 
-      /** As in `It stands beside the 7 days before from 12 January on.` */
+      /** As in `Whether that is more than usual is known from 12 January on.` */
       canBeCompared:
-        span === YEAR ? say`A year is held against nothing.` : say`It ${stretch.canBeCompared}.`,
+        span === YEAR
+          ? say`A year is held against nothing.`
+          : say`Whether that is more than usual is known ${stretch.canBeCompared}.`,
 
       within: stretch.within,
 
       until: say`${stretch.until}`,
-
-      times: (course: Course): readonly InSpan[] =>
-        spans.map(([days, name]) => ({ span: days, name, ...counted(course, days) })),
 
       who: (events: readonly OneThere[]): readonly Doer[] =>
         WHO.map(([doer, name]) => ({

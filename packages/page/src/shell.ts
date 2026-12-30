@@ -6,6 +6,7 @@ import { hasRounds } from './rounds-line.ts'
 import { howOf } from './sentence.ts'
 import {
   styleOfAccount,
+  styleOfEverywhere,
   styleOfField,
   styleOfFirst,
   styleOfHappened,
@@ -69,6 +70,7 @@ const STYLES = {
   problem: styleOfProblem,
   account: styleOfAccount,
   happened: styleOfHappened,
+  everywhere: styleOfEverywhere,
   field: styleOfField,
   lines: styleOfLines,
   measured: styleOfMeasured,
@@ -76,6 +78,7 @@ const STYLES = {
 
 /** The pages without a thing to decide, which need no style for any. */
 const HAS_NO_THINGS: ReadonlySet<string | undefined> = new Set([
+  'everywhere',
   'happened',
   'field',
   'lines',

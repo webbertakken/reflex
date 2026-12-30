@@ -72,7 +72,8 @@ const rowOf = (page: HappenedEverywherePage, its: HappenedAt): Html => {
     <div class="named">
       <h2><a href="${rowAt(page, project)}">${Sentence.name(project)}</a></h2>
       <p class="vital">
-        <b>${many(vital.now)}</b> <span>${vital.of}</span> ${turnOf(vital.counts.turn)}
+        ${vital.isAbout && 'about '}<b>${many(vital.now)}</b>
+        <span>${vital.of}</span> ${turnOf(vital.counts.turn)}
       </p>
     </div>
     ${talesOf(page, its, first, others)}

@@ -6,6 +6,7 @@ import { capital } from './handover.ts'
 import { inALine } from './in-a-line.ts'
 import { kindsOf } from './kinds.ts'
 import { PageName } from './page-name.ts'
+import { takenOf, throughOf } from './through.ts'
 
 /** What is done is told of so many days, of which the running one is the last. */
 const DAYS = 7
@@ -88,19 +89,6 @@ const unusedIn = (
     .map(({ name }) => name)
 }
 
-/** How many came to the last step of those at the first. A step that was counted later than the next has too few. */
-const throughOf = (steps: readonly Doing[]): string => {
-  const [first = 0, last = 0] = [steps.at(0), steps.at(-1)].map((step) => step?.count)
-  return last > first ? Count.inDigits(last) : `${Count.inDigits(last)} of ${Count.inDigits(first)}`
-}
-
-/**
- * Those that somebody can have come through. A step before one to which more came was counted later
- * than that, and would say that nobody took it.
- */
-const takenOf = (steps: readonly Doing[]): readonly Doing[] =>
-  steps.filter(({ count }, nth) => nth === 0 || steps.slice(nth).every((one) => one.count <= count))
-
 const BY: Readonly<Record<DoerOf, string>> = {
   person: 'by people',
   agent: 'by agents',
@@ -168,11 +156,11 @@ export const Doings = {
             (more !== 'bad' && !events.every(called.isOfTiming) && !events.every(isVisit)),
         )
         const steps = those.map(doingOf)
-        const shown = inOrder ? takenOf(steps) : kindsIn(those)
+        const shown = inOrder ? takenOf(steps, ({ count }) => count) : kindsIn(those)
         const its = doingOf({ name, events: total })
         return {
           ...its,
-          often: inOrder ? throughOf(steps) : Count.inDigits(its.count),
+          often: inOrder ? throughOf(steps.map(({ count }) => count)) : Count.inDigits(its.count),
           // By its name it has a page, so that stays as its makers wrote it.
           name,
           means,

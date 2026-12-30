@@ -144,7 +144,9 @@ describe('the page of a timing', () => {
     const young = pageOf(opening({}, { since: today - 5 }))
 
     expect(young?.timing).toMatchObject({ was: null, verdict: null })
-    expect(Wording.text(young?.until ?? [])).toContain('It stands beside the 7 days before from')
+    expect(Wording.text(young?.until ?? [])).toContain(
+      'Whether that is more than usual is known from',
+    )
     expect(pageOf(opening(), 365)?.times.at(-1)).toMatchObject({ name: 'A year', was: null })
   })
 

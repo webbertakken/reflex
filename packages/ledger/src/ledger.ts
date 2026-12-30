@@ -29,7 +29,9 @@ import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
 import { NamesOfEvents, type Named } from './names-of-events.ts'
 import { News, type FoundHere, type ProblemWhole, type ProjectWhole } from './news.ts'
+import { PeopleCame, type YearTold } from './people-came.ts'
 import { Problems, type ErrorsOfHours, type ProblemBegun } from './problems.ts'
+import type { Vital } from './pulse.ts'
 import { Repairs, type Acted, type Decision, type Done, type Refused } from './repairs.ts'
 import { Repositories } from './repositories.ts'
 import { Rounds, type Taken } from './rounds.ts'
@@ -89,8 +91,10 @@ export type HappenedThere = {
   readonly versions: readonly Version[]
   /** Every problem that began in those days, the first one first. */
   readonly problems: readonly ProblemBegun[]
-  /** How often people came to a site, or null of a project without pages. */
-  readonly visits: Course | null
+  /** What the project is there for, in one number: docs/specs/006-counting/pulse.md, "The vital". */
+  readonly counts: Vital['counts']
+  /** Who came to a site, or null of a project without pages. */
+  readonly people: PeopleCame | null
   /** How many errors came. */
   readonly errors: Lately
   /** The same of each problem of which any came lately, that with the most in all first. */
@@ -141,6 +145,7 @@ const keptOf = (
     Events.in(sql, vocabulary.events),
   ]
   const dailyEvents = DailyEvents.in(sql, vocabulary.events)
+  const people = PeopleCame.in(sql, vocabulary)
   const faces = Faces.in(sql)
   const namesOfEvents = NamesOfEvents.in(sql, vocabulary.events, vocabulary.steps)
   const eventsFound = EventsFound.in(sql, vocabulary.events, namesOfEvents.all)
@@ -203,18 +208,6 @@ const keptOf = (
       toTell: isOnQueue.includes(true),
       unmapped: errors.some(({ isUnmapped }) => isUnmapped) ? told.version : null,
     }
-  }
-
-  /** How often people came, where it is a site that tells its pages: a visit is a run in a browser. */
-  const visitsUntil = (now: number, year: 'by the week' | 'in one number'): Course | null => {
-    if (vocabulary.events['visit']?.['page'] === undefined) return null
-    const today = Day.of(new Date(now))
-    const yearBegan = Day.begins(today + 1 - 7 * Course.weeks)
-    if (year === 'by the week') return courseOf(runs.byPeopleSince('browser', yearBegan), now)
-
-    const lately = runs.byPeopleSince('browser', Day.begins(today + 1 - Course.days))
-    const inYear = runs.during('browser', { from: yearBegan, to: Day.begins(today + 1) }).person
-    return { ...courseOf(lately, now), year: [inYear] }
   }
 
   const errorsUntil = (now: number): Pick<HappenedThere, 'errors' | 'erred'> => {
@@ -428,17 +421,15 @@ const keptOf = (
     versionsSince: (moment: number): readonly Version[] => versions.since(moment),
 
     /** What the page of what happens tells: docs/specs/004-interface-design/pages.md. */
-    happenedThere: (
-      now: number,
-      year: Parameters<typeof dailyEvents.of>[1] = 'in one number',
-    ): HappenedThere => ({
+    happenedThere: (now: number, year: YearTold = 'in one number'): HappenedThere => ({
       daily: dailyEvents.of(now, year),
       names: namesOfEvents.all(),
       began: dailyEvents.began(),
       hoursKeptSince: dailyEvents.hoursKeptSince(now),
       versions: versions.since(now - Course.days * DAY),
       problems: problems.begunSince(now - Course.days * DAY),
-      visits: visitsUntil(now, year),
+      counts: news.counts(),
+      people: people.until(now, year),
       ...errorsUntil(now),
       measured: measuredCounts.now(now),
     }),

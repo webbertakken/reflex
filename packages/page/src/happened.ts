@@ -288,12 +288,18 @@ export const restOf = (page: HappenedPage): readonly (Html | null | false)[] => 
   measuredOf(page.project, page.measured),
 ]
 
+/** Whether more or fewer people came than usual, above the sentence that says how many. */
+const movedOf = ({ vital }: HappenedPage): Html | null => {
+  if (vital?.isWhoCame !== true || vital.moved === null || vital.moved === 'as usual') return null
+  return cameOf({ verdict: vital.moved === 'more' ? 'better' : 'worse' })
+}
+
 /** The page of what happens, with what changed as its news. */
 export const newsPageOf = (page: HappenedPage): Html =>
   page.groups.length === 0
     ? html`${headOf(page)}${measuredOf(page.project, page.measured)}`
     : html`${headOf(page, {
-          over: page.lead && cameOf(page.lead),
+          over: page.lead === null ? movedOf(page) : cameOf(page.lead),
           under: viewsOf(page, 'news'),
         })}${newsOf(page)}
         ${errorsOf(page)}${page.cameFor !== null && rankingOf(page.project, page.cameFor, true)}${answersOf(page)}

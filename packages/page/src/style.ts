@@ -198,9 +198,10 @@ export const styleOfProblem = inOneLine(PROBLEM_STYLE)
 export const styleOfLines = inOneLine(LINES_STYLE)
 
 /** The same of what happens in a project. */
-export const styleOfHappened = inOneLine(
-  `${NEWS_STYLE}${HAPPENED_STYLE}${ANSWERS_STYLE}${EVERYWHERE_STYLE}`,
-)
+export const styleOfHappened = inOneLine(`${NEWS_STYLE}${HAPPENED_STYLE}${ANSWERS_STYLE}`)
+
+/** The same of all projects, of which none has its answers there. */
+export const styleOfEverywhere = inOneLine(`${NEWS_STYLE}${HAPPENED_STYLE}${EVERYWHERE_STYLE}`)
 
 /** What such a page needs besides where something takes its time, or has steps. */
 export const styleOfTimed = inOneLine(TIMED_STYLE)

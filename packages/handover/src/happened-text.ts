@@ -1,7 +1,7 @@
 import { cameForIn } from './came-for-text.ts'
 import { Count } from './count.ts'
 import type { ErrorsOf } from './errors-came.ts'
-import type { GroupAnswer, PartOfAnswer } from './group-answer.ts'
+import { GroupAnswer, type PartOfAnswer } from './group-answer.ts'
 import type { HappenedEventPage } from './happened-event-page.ts'
 import type { HappenedEverywherePage } from './happened-everywhere-page.ts'
 import type { HappenedGroupPage } from './happened-group-page.ts'
@@ -176,7 +176,7 @@ export const HappenedText = {
             storyOf({ ...one, at: `${project}/happened/${one.at}` }),
           ),
           ...saidOf(errors),
-          ...answers.filter(({ now }) => now > 0).map(({ name, says }) => `- ${name}: ${says}`),
+          ...GroupAnswer.thatCame(answers).map(({ name, says }) => `- ${name}: ${says}`),
         ]),
       ),
     ].join('\n'),

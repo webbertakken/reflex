@@ -391,7 +391,7 @@ One thing got worse, and one got better.
     const whole = wholeOf({ users: 'visitors' }, { months: [month(0)] })
 
     expect(footOf(pageWith({ since: ferry.today, daily: [ferry.sent] })).slice(1)).toEqual([
-      'What changed is told once there is enough to compare: it stands beside the day before from 27 November, 06:00 on.',
+      'What changed is told once there is enough to compare: from 27 November, 06:00 on.',
       'Nothing went badly in 24 hours.',
       'Who comes back is told once a whole month is over.',
     ])

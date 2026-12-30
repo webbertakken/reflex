@@ -287,6 +287,9 @@ export const News = {
     })
 
     return {
+      /** What the project is there for: who came, or the first group of its makers. */
+      counts: pulse.counts,
+
       /** All that the page of a project tells, with at most so many problems in each state. */
       project: (now: number, most: number): ProjectWhole => {
         const since = now - MONTH

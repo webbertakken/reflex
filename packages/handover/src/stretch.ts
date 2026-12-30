@@ -72,17 +72,19 @@ export const Stretch = {
       return Change.of(course, heldFor(days))
     }
 
+    /** So many hours of the last day are known, the running one among them. */
+    const columns = Math.min(DAY_OF_HOURS, running - firstHour + 1)
+
     const alone = (course: Course, days: DaysOfPage) => {
       const counts = () => {
         if (days === YEAR) return course.year
-        return days === 1 ? course.hours.slice(-DAY_OF_HOURS) : course.days.slice(-days)
+        return days === 1 ? course.hours.slice(-columns) : course.days.slice(-days)
       }
       return counts().reduce((sum, count) => sum + count, 0)
     }
 
     const isByHour = span === 1
     const isAlone = isEarly(span)
-    const columns = Math.min(DAY_OF_HOURS, running - firstHour + 1)
     const weeks = Math.min(Course.weeks, Math.ceil((today - firstDay + 1) / 7))
     const line = Math.min(LINE, today - firstDay + 1)
 
@@ -199,13 +201,11 @@ export const Stretch = {
 
       until: saysUntil(),
 
-      /** From when on it can be held against the time before it, as in `stands beside the day before from …`. */
+      /** When it can be held against the time before it, as in `from 30 December, 07:00 on`. */
       canBeCompared:
         span === 1
-          ? `stands beside the day before from ${clock.hour(
-              (firstHour + DAY_OF_HOURS + FEWEST_HOURS) * HOUR,
-            )} on`
-          : `stands beside ${before} from ${Times.name({ day: firstDay + 2 * span }, now)} on`,
+          ? `from ${clock.hour((firstHour + DAY_OF_HOURS + FEWEST_HOURS) * HOUR)} on`
+          : `from ${Times.name({ day: firstDay + 2 * span }, now)} on`,
     }
   },
 

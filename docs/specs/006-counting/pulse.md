@@ -13,7 +13,7 @@ One number says how much of a project there is, and nobody is asked for it.
   The first of those is the vital, whatever else the project counts.
 - Without one it is the number of its [visitors](visitors.md), or of its repositories, for a project that counts those.
   Repositories are only told apart by the month.
-- A project where nobody is told apart has its first group, for makers write first what their project is there for,
+- A project where nobody is told apart has its first group that is no steps, for makers write first what their project is there for,
   or else its visits (default).
 - It is never a sum of things that differ in kind: how many events there were says nothing.
 

@@ -304,7 +304,7 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
     expect(saysAt(today - 1)).toBe('Files sent, 17 times since 25 November.')
     expect(saysAt(today)).toBe('Files sent, 17 times today.')
     expect(Wording.text(pageOf({ daily: [sent], since: today }).until)).toBe(
-      'Files sent in each time. It stands beside the 7 days before from 10 December on. Days are in UTC.',
+      'Files sent in each time. Whether that is more than usual is known from 10 December on. Days are in UTC.',
     )
   })
 

@@ -496,6 +496,9 @@ A group of names as its makers made it: its name, its number, the question that 
   What the number is made of is one bar, in which each thing has as much as its share.
   The three largest stand under it by name with their share, and the others are counted.
   A number that is one thing alone has [columns](#columns) in the place of the bar, for then only the time says more.
+  Where that one thing has a name of its own, such as the only site that somebody came from, it has the bar after all.
+- **Steps** that follow on each other: "10 of 42", which is how many came to the last of those at the first.
+  Each step has a row with a bar, in its order. A sum would count whoever went on once for each.
 - **Names**: without what all of them begin with. "Heavy jobs started · Test" is "Test" there.
 - **Shares**: only where each thing is counted once, and of 20 in all (default). Otherwise each has its own number.
 - **Text**: a line for the group, and one for each of the three with its share and its number.

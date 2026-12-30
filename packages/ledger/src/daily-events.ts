@@ -1,5 +1,6 @@
 import { Course, Day, ProjectEvent, type EventList } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
+import type { YearTold } from './people-came.ts'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
 const HOURS = 24
@@ -102,7 +103,7 @@ export const DailyEvents = {
      * Every event that happened in the last year, in the order of the vocabulary: by the day of
      * late, and the year by its weeks or in one number.
      */
-    of: (now: number, year: 'by the week' | 'in one number'): readonly EventByDay[] => {
+    of: (now: number, year: YearTold): readonly EventByDay[] => {
       const today = Day.of(new Date(now))
       const first = today - DAYS + 1
       const counted = new Map<string, Map<number, ByDoer<number>>>()
