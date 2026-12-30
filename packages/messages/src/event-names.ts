@@ -26,6 +26,8 @@ export type NameOfEvents = {
   readonly means: string
   /** What more of it is, or nothing when it is neither. */
   readonly more?: 'good' | 'bad'
+  /** The timing that tells how long each of them lasted. */
+  readonly lasts?: string
 }
 
 export type GroupOfNames = {
@@ -84,6 +86,7 @@ const read = Reader.ofJson(
         name: shortText,
         means: sentence,
         more: v.exactOptional(v.picklist(['good', 'bad'], 'has to be good or bad')),
+        lasts: v.exactOptional(shortText),
       }),
       MOST_NAMES,
     ),
@@ -214,8 +217,12 @@ export const EventNames = {
     if (again !== undefined) return { refused: `two are called ${again}` }
 
     const isName = isAmong(called)
+    const isTiming = isAmong(timings.map(({ name }) => name))
     const refused =
       firstWrong('names', names, wrongWith(list)) ??
+      firstWrong('names', names, ({ lasts }) =>
+        lasts === undefined || isTiming(lasts) ? null : `there is no timing ${lasts}`,
+      ) ??
       firstWrong('groups', groups, (group) => wrongIn(isName, group)) ??
       firstWrong('timings', timings, wrongAt(list))
     return refused === null ? reading : { refused }

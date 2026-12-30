@@ -127,11 +127,6 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByRole('link', { name: /Three things need you\.$/ }).click()
     await isAt(page, 'harbour#yours')
     expect(new URL(page.url()).hash).toBe('#yours')
-    expect(await openThings(page)).toEqual([])
-
-    // The first press opens a thing, for nobody chooses what they did not read.
-    await page.keyboard.press('j')
-    await page.keyboard.press('2')
     expect(await openThings(page)).toEqual(['harbour-1'])
     await page.keyboard.press('2')
     await page.getByRole('link', { name: /Two things need you\.$/ }).waitFor()

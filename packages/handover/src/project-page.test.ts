@@ -305,15 +305,26 @@ One thing got worse, and one got better.
     expect(textWith([], [])).not.toContain('## What went badly')
     expect(textWith([], [])).toContain('- Nothing went badly in 24 hours.\n')
 
+    const row = {
+      name: 'Ships that waited',
+      means: 'One waited.',
+      count: 9,
+      lasted: 'about 3 hours',
+      hours: [],
+      at: null,
+      when: 'Between 03:00 and 04:00',
+    }
     const badly = {
-      rows: [],
+      rows: [row],
       more: 'Lost: 1',
       spared: null,
       versions: [],
       lastVersion: null,
       marks: [],
     }
-    expect(PageText.ofProject({ ...pageWith(), badly })).toContain('\n- Lost: 1\n')
+    const crowded = PageText.ofProject({ ...pageWith(), badly })
+    expect(crowded).toContain('\n- Lost: 1\n')
+    expect(crowded).toContain('- Ships that waited: 9, about 3 hours together. Between 03:00')
   })
 
   it('says how fast it is, and what is known of the others', () => {

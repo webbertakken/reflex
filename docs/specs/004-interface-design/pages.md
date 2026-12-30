@@ -131,7 +131,7 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
 5. **What people came for**: the [ranking](parts.md#the-ranking) of its pages, where it tells of visits.
 6. **Decide** and **Check**, on the raised block, and beside them **Look** and **Only counted**.
    The block stands beside the pages, or right under the top where the clock or a scale comes before those.
-   Decide holds twelve things, Check six and Look twelve, and none is open at first (default).
+   Decide holds twelve things, Check six and Look twelve, and the first that needs somebody is open, with its choices.
    Look goes back 30 days, for whoever comes here wants more than what is new (default).
    On a phone the raised block comes right under the top.
    Only counted is folded, for nobody is asked to repair what stands there.

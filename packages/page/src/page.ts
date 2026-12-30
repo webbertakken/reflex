@@ -220,7 +220,6 @@ const isToDo = ({ name }: Part): boolean => name === 'Decide' || name === 'Check
 const partsOf = (
   parts: readonly Part[],
   away: number,
-  opens: 'the first is open' | 'all are closed',
 ): { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] } => {
   const toDo = parts.filter(isToDo)
   // Later leads to the next thing, whichever part that is in, and after the last to who uses it.
@@ -229,7 +228,7 @@ const partsOf = (
     const at = inOrder.indexOf(nameOf(thing))
     return {
       away,
-      isOpen: at === 0 && opens === 'the first is open',
+      isOpen: at === 0,
       next: String(inOrder[at + 1]),
     }
   }
@@ -337,7 +336,7 @@ export const PageHtml = {
       return shell({ title, asText, look: 'account', main }, setting)
     }
 
-    const { toDo, goesOn } = partsOf(page.parts, page.away, 'the first is open')
+    const { toDo, goesOn } = partsOf(page.parts, page.away)
 
     const main = html`<h1>${headline.map(inHeadline)}</h1>
       <p class="below">${Sentence.of(below)}</p>
@@ -379,7 +378,7 @@ export const PageHtml = {
         asText: `/${page.project}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
         happened: `/${page.project}/happened`,
         // It tells of no time that somebody was away.
-        main: projectOf(page, partsOf(page.parts, Infinity, 'all are closed')),
+        main: projectOf(page, partsOf(page.parts, Infinity)),
       },
       setting,
     ),

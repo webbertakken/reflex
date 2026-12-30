@@ -63,6 +63,9 @@ The three words of an event tell it apart; a name says it to a person.
 - What an event is called by itself is the name that stands for it alone, or else the one with a blank for its type.
   An event with neither is called by its own words.
 
+What holds people up can say how long it lasted: `lasts` has the name of the [timing](#a-timing) that tells it.
+Then how long all of it lasted together is said before how often it came, as an estimate by the middle of each range.
+
 ## A page
 
 A page of a site has the name that its makers give to its visits: a name for that one event alone, best its own title.

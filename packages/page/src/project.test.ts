@@ -128,7 +128,7 @@ describe('the page of a project', () => {
     expect(htmlOf(pageWith({ months: nobody }))).not.toMatch(/NaN|Infinity/)
   })
 
-  it('has its problems as the first page has them, each closed at first', () => {
+  it('has its problems as the first page has them, the first of them open', () => {
     const { news } = answer('tram', { new: [problem(9)], waiting: [problem(7)] })
     const page = pageWith({ months }, 'visitors', news ?? {})
     const html = htmlOf(page)
@@ -140,7 +140,7 @@ describe('the page of a project', () => {
     expect(html).toContain('<h2 id="only-counted">Only counted</h2>')
     expect(html).toContain('id="tram-9"')
     expect(html).toContain('<h4><a href="/tram/7">')
-    expect(html).not.toMatch(/<details\s+open/)
+    expect(html.match(/<details\s+open/g)).toHaveLength(1)
     // After the last of them Later leads to who uses it.
     expect(html).toContain('<a class="later" href="#usage">')
     expect(html).toContain('<div id="usage">')

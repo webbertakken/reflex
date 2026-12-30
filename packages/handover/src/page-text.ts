@@ -94,8 +94,8 @@ const countedIn = (vital: VitalTold | null, beat: Beat | null): string | undefin
 /** What should not have happened in 24 hours, and what came out meanwhile. */
 const badlyIn = ({ rows, more, spared, versions, lastVersion }: WentBadly): readonly string[] =>
   section('What went badly in 24 hours', [
-    ...rows.flatMap(({ name, count, when, means, at }) => [
-      `- ${name}: ${Count.inDigits(count)}. ${when}. ${means}`,
+    ...rows.flatMap(({ name, count, lasted, when, means, at }) => [
+      `- ${name}: ${Count.inDigits(count)}${lasted === null ? '' : `, ${lasted} together`}. ${when}. ${means}`,
       ...line('event', at ?? undefined),
     ]),
     ...(more === null ? [] : [`- ${more}`]),

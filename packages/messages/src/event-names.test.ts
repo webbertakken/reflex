@@ -92,6 +92,12 @@ describe('what the makers call the events of a project', () => {
     expect(read([sold, back], [tickets, tickets])).toEqual({ refused: 'two are called Tickets' })
   })
 
+  it('is refused where it lasts as long as a timing that is not there', () => {
+    expect(read([sold, { ...back, lasts: 'A sale' }])).toEqual({
+      refused: 'names.1: there is no timing A sale',
+    })
+  })
+
   it('is refused with a group of names that are not there', () => {
     expect(read([sold], [tickets])).toEqual({
       refused: 'groups.0: there is no name Tickets given back',

@@ -56,6 +56,12 @@ const rowOf = (one: Doing, most: number, doers: readonly DoerOf[]): Html =>
     >${barOf(one.by, most, doers)}<b>${many(one.count)}</b>${saysWho(one.by, doers)}
   </li>`
 
+/** How many came to the last step of those at the first, as in `10 of 42`. */
+const throughOf = (steps: readonly Doing[]): string => {
+  const [first, last] = [steps[0], steps.at(-1)].map((step) => Number(step?.count))
+  return `${many(Number(last))} of ${many(Number(first))}`
+}
+
 const groupOf = (all: string, group: DoingsInGroup, doers: readonly DoerOf[]): Html => {
   const { name, means, count, holds, isInOrder, others } = group
   const most = Math.max(...holds.map((one) => one.count))
@@ -63,7 +69,7 @@ const groupOf = (all: string, group: DoingsInGroup, doers: readonly DoerOf[]): H
   return html`<section class="doing">
     <h3>
       <a href="${all}/${encodeURIComponent(name)}?days=7">${Sentence.capital(name)}</a>
-      <b>${many(count)}</b>
+      <b>${isInOrder ? throughOf(holds) : many(count)}</b>
     </h3>
     ${means !== null && html`<p>${means}</p>`}
     ${
