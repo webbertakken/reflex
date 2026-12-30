@@ -28,6 +28,16 @@ describe('the name of a page', () => {
     ])
   })
 
+  it('is that of its part where it has none and stands alone', () => {
+    const alone = PageName.alone({ names: [], groups: [] })
+
+    expect(['/news/', '/room/[code]', '/room/[code]/guests'].map(alone)).toEqual([
+      'News',
+      'Room',
+      'Guests',
+    ])
+  })
+
   it('is what its makers call it, when they mean that page alone', () => {
     const called = PageName.by({
       names: [

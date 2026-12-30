@@ -662,6 +662,10 @@ A group of names as its makers made it: its name, its number, the question that 
 - **Order**: projects, pages, problems, what happened, what is measured. With the number of a problem, problems come first.
   In a kind the nearest name comes first: that very name, one that begins so, a word of it that does, any other.
   Of names that are as near, what came most often stands first.
+  Of problems that very number comes first, then what needs somebody now, and then what costs most by waiting.
+- **A project** whose name is all that was written leads on: to what happened, to what is measured and to its problems.
+- **Since when**: how often something happened is told of 30 days, or since the first day that is known (default).
+  A problem says how many errors it has since when, and whether it needs somebody now or can wait.
 - **Looks**: a sheet of 680 px at the top of the page, with the field at its head and at most 5 of each kind (default).
   Each kind has a shape of its own, and the words that were looked for are bold and underlined in it.
 - **Choices**: the kinds that have something, and the projects that do. One kind alone shows 24.

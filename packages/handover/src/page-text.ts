@@ -300,10 +300,20 @@ export const PageText = {
       `# ${text(page.says)}`,
       '',
       ...(page.isNearly && page.projects.length > 0 ? ['Did you mean:', ''] : []),
-      ...page.projects.map(({ project, says: last }) => `- ${project}: ${text(last)}`),
+      ...page.projects.flatMap(({ project, says: last, ways }) => [
+        `- ${project}: ${text(last)}`,
+        ...ways.map(({ name, to }) => `  - ${name}: ${to}`),
+      ]),
       ...page.pages.map(eventFound),
-      ...page.problems.flatMap(({ project, number, mark, says: its, stands }) =>
-        thingIn({ project, number: Number(number), mark, says: its, ...(stands && { stands }) }),
+      ...page.problems.flatMap(({ project, number, mark, says: its, stands, counted }) =>
+        thingIn({
+          project,
+          number: Number(number),
+          mark,
+          says: its,
+          ...(stands && { stands }),
+          ...(counted && { counted }),
+        }),
       ),
       ...[...page.events, ...page.measurements].map(eventFound),
       ...page.kinds

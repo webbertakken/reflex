@@ -19,6 +19,7 @@ const found = {
   problems: { all: 9, first: [problem(51)] },
   measurements: { all: 0, first: [] },
   pages: { all: 0, first: [] },
+  since: null,
   events: {
     all: 1,
     first: [
@@ -29,6 +30,14 @@ const found = {
 
 const htmlOf = (page: FindPage, asked: Record<string, string> = {}) =>
   PageHtml.ofFound(page, { files, zone: 'UTC', asked })
+
+/** What stands of a problem that goes on, or came and stopped. */
+const stateOf = (goesOn: boolean) => {
+  const one = problem(51)
+  const first = [{ ...one, rate: { ...one.rate, goesOn } }]
+  const answers = [{ project: 'harbour', found: { ...found, problems: { all: 1, first } } }]
+  return readOf(htmlOf(FindPage.of({ words: 'disk', kind: null, project: null }, answers, clock)))
+}
 
 // docs/specs/004-interface-design/parts.md, "Find"
 describe('the page of what was found', () => {
@@ -46,6 +55,19 @@ describe('the page of what was found', () => {
     expect(html).toContain('<h3><a href="/harbour/51">')
     expect(html).toContain('<a href="/harbour/happened/build/end/%3Cb%3E">')
     expect(html).toContain('kind=problems"')
+  })
+
+  it('says of each problem whether it needs somebody now, and since when it comes', () => {
+    expect(stateOf(true)).toMatch(/problem 51\. 188 errors since .*Needs you/s)
+    expect(stateOf(false)).toContain('Can wait')
+  })
+
+  it('leads on from a project whose name is all that was written', () => {
+    const asked = { words: 'harbour', kind: null, project: null }
+    const its = htmlOf(FindPage.of(asked, [{ project: 'harbour', found }], clock))
+
+    expect(its).toMatch(/class="into"\s*><a href="\/harbour\/happened">What happened<\/a>/)
+    expect(its).toMatch(/kind=problems&amp;in=harbour">9 problems<\/a>/)
   })
 
   it('has a field that holds what was asked, and keeps the time zone', () => {

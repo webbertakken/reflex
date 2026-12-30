@@ -14,6 +14,7 @@ const foundIn = (project: string, found: Partial<FoundHere> = {}): FoundIn => ({
     pages: NONE,
     events: NONE,
     measurements: NONE,
+    since: null,
     ...found,
   },
 })
@@ -107,6 +108,17 @@ describe('what was found', () => {
     expect(page.events[2]?.at).toBe('harbour/happened/Why%20builds%20failed')
   })
 
+  it('is told since the first day that is known, where that is less than 30 days ago', () => {
+    const events = { all: 1, first: [happened(3, 'a', 'b', 'c')] }
+    const saysOf = (daysAgo: number) =>
+      pageOf('c', foundIn('tram', { events, since: now - daysAgo * 24 * HOUR })).events.map(
+        ({ says }) => Wording.text(says),
+      )
+
+    expect(saysOf(2)).toEqual(['3 times since 24 December'])
+    expect(saysOf(30)).toEqual(['3 times in 30 days'])
+  })
+
   it('stands by how near its name is, and then by how often it came', () => {
     const [near, often] = [
       { ...happened(1, 'a', 'b', 'near'), far: 0 },
@@ -136,6 +148,7 @@ describe('what was found', () => {
 - harbour: The last message came 2 seconds ago.
 - harbour/51: Downloads run out of disk while they unpack.
   - stands: It waits for you.
+  - counted: 188 errors since 03:12.
 - harbour/happened/build/end/badly: Broken (build end badly), 1,193 times in 30 days.
 - 8 more problems: add &kind=problems
 `)
@@ -149,6 +162,16 @@ describe('what was found', () => {
 
     expect(problemsOf(pageOf('disk', ...answers))).toEqual(['tram/7', 'harbour/1', 'harbour/51'])
     expect(problemsOf(pageOf('51', ...answers))).toEqual(['harbour/51', 'tram/7', 'harbour/1'])
+  })
+
+  it('stands first where somebody has to say something now', () => {
+    const quiet = problem(1, { rate: { ...rateOf(9, HOUR), goesOn: false } })
+    const now51 = problem(51, { rate: { ...rateOf(1, HOUR), goesOn: true } })
+    const answers = [foundIn('harbour', { problems: { all: 2, first: [quiet, now51] } })]
+    const page = pageOf('disk', ...answers)
+
+    expect(problemsOf(page)).toEqual(['harbour/51', 'harbour/1'])
+    expect(page.problems.map(({ presses }) => presses)).toEqual([true, false])
   })
 
   it('has the problem of that very number before anything else', () => {
@@ -204,6 +227,16 @@ describe('what was found', () => {
     const page = FindPage.of(asking('harbour.example'), answers, clock)
     expect(Wording.text(page.says)).toBe('1 project and 2 problems have "harbour.example".')
     expect(problemsOf(page)).toEqual(['mona/tram/51', 'mona/tram/3'])
+
+    expect(page.projects.map(({ ways }) => ways)).toEqual([
+      [
+        { name: 'What happened', to: '/mona/harbour/happened' },
+        { name: 'What is measured', to: '/mona/harbour/measured' },
+        { name: '2 problems', to: '/?find=harbour.example&kind=problems&in=mona%2Fharbour' },
+      ],
+    ])
+    expect(FindPage.of(asking('tram'), [foundIn('tram')], clock).projects[0]?.ways).toHaveLength(2)
+    expect(FindPage.of(asking('harbour disk'), answers, clock).projects[0]?.ways).toEqual([])
 
     const ofAccount = FindPage.of(asking('mona'), answers, clock)
     expect(Wording.text(ofAccount.says)).toBe('2 projects have "mona".')

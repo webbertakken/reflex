@@ -41,7 +41,7 @@ export const findHere = (): { readonly open: () => void } => {
 
   const look = new CSSStyleSheet()
 
-  const links = (): HTMLElement[] => all('h3 a', found)
+  const links = (): HTMLElement[] => all('h3 a, .into a', found)
 
   /** Whether what is shown is what the field asks for: an older answer can come after a newer one. */
   const find = async (): Promise<boolean> => {
