@@ -23,7 +23,7 @@ import { Facts, type FactNow } from './facts.ts'
 import { FormerWords } from './former-words.ts'
 import { KnownProblems } from './known-problems.ts'
 import { Logs, type FaultLookedAt, type FaultSeen } from './logs.ts'
-import { MeasuredCounts } from './measured-counts.ts'
+import { MeasuredBriefly } from './measured-briefly.ts'
 import { MeasuredTasks, type MeasuredDecision } from './measured-tasks.ts'
 import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
@@ -100,7 +100,7 @@ export type HappenedThere = {
   /** The same of each problem of which any came lately, that with the most in all first. */
   readonly erred: readonly ErrorsOfProblem[]
   /** How what is measured stands, or null without any. */
-  readonly measured: MeasuredCounts | null
+  readonly measured: MeasuredBriefly | null
 }
 
 /** When the errors of one problem came, and on which pages it was ever met, the most met first. */
@@ -162,7 +162,7 @@ const keptOf = (
     News.in(sql, vocabulary, users, messages, measuredTasks, namesOfEvents),
   ]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
-  const measuredCounts = MeasuredCounts.in(sql)
+  const measuredBriefly = MeasuredBriefly.in(sql)
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
   const formerWords = FormerWords.in(sql)
@@ -431,7 +431,7 @@ const keptOf = (
       counts: news.counts(),
       people: people.until(now, year),
       ...errorsUntil(now),
-      measured: measuredCounts.now(now),
+      measured: measuredBriefly.now(now),
     }),
 
     /** Keeps what the makers measured. It counts as a message, by how much that is. */

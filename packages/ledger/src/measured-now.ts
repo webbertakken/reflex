@@ -1,6 +1,6 @@
 import { Standing, type Budget, type State } from '@reflex/measuring'
 import { History, type Happening } from './history.ts'
-import { MeasuredCounts } from './measured-counts.ts'
+import { MeasuredBriefly } from './measured-briefly.ts'
 import { MeasuredProblems } from './measured-problems.ts'
 import type { MeasuredTasks } from './measured-tasks.ts'
 import {
@@ -45,7 +45,6 @@ export type AllMeasured = {
     readonly inLast: number
   } | null
   readonly measurements: readonly MeasurementListed[]
-  readonly counts: MeasuredCounts
   /** Each group that is over its budget. */
   readonly problems: readonly ProblemInNews[]
 }
@@ -110,7 +109,7 @@ export const MeasuredNow = {
       most: number,
     ): readonly MeasurementListed[] =>
       all
-        .filter((one) => MeasuredCounts.isLately(one, now))
+        .filter((one) => MeasuredBriefly.isLately(one, now))
         .map((one) => nowOf(one, now, most))
         .filter(isCounted)
 
@@ -139,7 +138,6 @@ export const MeasuredNow = {
         return {
           rounds: roundsOf(there),
           measurements: there,
-          counts: MeasuredCounts.of(there),
           problems: [...over].flatMap((group) => {
             const number = problems.numberOf(group)
             return number === null ? [] : [problemOf(number, now)]

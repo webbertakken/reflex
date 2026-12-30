@@ -320,9 +320,14 @@ No commit stands in a sentence. An agent finds the range in the text of the page
 
 ### What leads there
 
+- Every page says the same first sentence as the page of all measurements: "Moving a stop is slow."
+  It is about the worst: what is over its budget, then what is so now and then, then what got worse,
+  and of several of a kind the one that is furthest from its budget, whoever is at work on it.
+  Elsewhere a second sentence counts the others: "Two more are over their budgets."
+- Once the rounds are [old](#how-old-it-is) it is "Nobody has measured for 87 days.", and the project is not Over budget.
 - The first page says it in the [lane](../004-interface-design/pages.md#the-lanes) of a project whose health is
-  Over budget: "Five of 38 measurements are over budget."
-- The page of a project has the first sentence of its measurements under **What is measured**, and that leads there.
+  Over budget.
+- The page of a project has that sentence under **What is measured**, and it leads there.
 - [What happened](../004-interface-design/pages.md#the-page-of-what-happens) ends with that sentence.
 - Find knows each measurement by its group and its name, and shows it after the events.
 - There is no button for it in the bar.

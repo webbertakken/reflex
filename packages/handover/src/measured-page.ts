@@ -1,18 +1,20 @@
 import type { AllMeasured, MeasurementListed } from '@reflex/ledger'
-import { Budget, type State } from '@reflex/measuring'
+import type { State } from '@reflex/measuring'
 import { Begins, type Awaits } from './begins.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import { HowNear } from './how-near.ts'
+import { LoudFirst } from './loud-first.ts'
 import { MeasuredAge } from './measured-age.ts'
 import { MeasuredAsk } from './measured-ask.ts'
 import { MeasuredRow } from './measured-row.ts'
+import { MeasuredShort } from './measured-short.ts'
 import { MeasuredTurned } from './measured-turned.ts'
 import { MeasurementTold, type MeasurementRow } from './measurement-told.ts'
 import { OnRuler } from './on-ruler.ts'
 import { RoundTold } from './round-told.ts'
-import { say, type Part, type Wording } from './wording.ts'
+import { say, type Wording } from './wording.ts'
 
 /** What answers one question together. */
 export type MeasuredGroup = {
@@ -52,22 +54,6 @@ export type MeasuredPage = {
   readonly again: readonly string[]
 }
 
-const STATES = ['over', 'too close', 'over once', 'worse', 'back', 'within', 'kept'] as const
-
-const isLoud = ({ state }: MeasurementListed): boolean => STATES.indexOf(state) < 4
-
-/** How near it is to its budget by its last stretch, or beyond it from 1 on. */
-const nearness = ({ standing: { budget, stretches } }: MeasurementListed): number =>
-  budget === null
-    ? 0
-    : Math.max(...stretches.slice(-1).map(({ middle }) => Budget.share(budget, middle)))
-
-const worstFirst = (those: readonly MeasurementListed[]): readonly MeasurementListed[] =>
-  those.toSorted(
-    (one, other) =>
-      STATES.indexOf(one.state) - STATES.indexOf(other.state) || nearness(other) - nearness(one),
-  )
-
 const isOrAre = (count: number): string => (count === 1 ? 'is' : 'are')
 
 const groupOf = (
@@ -76,7 +62,7 @@ const groupOf = (
   lastRound: number,
   clock: Clock,
 ): readonly MeasuredGroup[] =>
-  worstFirst(those)
+  LoudFirst.of(those)
     .slice(0, 1)
     .map((first) => ({
       name,
@@ -91,8 +77,10 @@ const rowsBesides = (
   clock: Clock,
 ): readonly MeasuredRow[] => {
   const told = new Set(problems.map(({ step }) => step))
-  const loud = worstFirst(
-    measurements.filter((one) => isLoud(one) && !(one.state === 'over' && told.has(one.group))),
+  const loud = LoudFirst.of(
+    measurements.filter(
+      (one) => LoudFirst.is(one) && !(one.state === 'over' && told.has(one.group)),
+    ),
   )
   const alike = Map.groupBy(loud, (one) => {
     const ask = MeasuredAsk.of(one, clock)
@@ -120,7 +108,7 @@ const wellOf = (
   clock: Clock,
 ): MeasuredWell | null => {
   const groups = [...Map.groupBy(measurements, ({ group }) => group)].filter(
-    ([, those]) => !those.some(isLoud),
+    ([, those]) => !those.some(LoudFirst.is),
   )
   const all = groups.flatMap(([, those]) => those)
   if (all.length === 0) return null
@@ -145,24 +133,6 @@ const wellOf = (
   }
 }
 
-const worse = (text: string): Part => ({ is: 'verdict', text, verdict: 'worse' })
-
-const headlineOf = (
-  { measurements, rounds }: AllMeasured,
-  [first]: readonly MeasuredRow[],
-  isOld: boolean,
-  clock: Clock,
-): Wording => {
-  if (isOld && rounds !== null) {
-    const ago = clock.ago(rounds.last.at).replace(/ ago$/, '')
-    return say`Nobody has measured ${worse(`for ${ago}`)}.`
-  }
-  if (first !== undefined) return say`${first.name} is ${worse(first.verdict)}.`
-  return measurements.every(({ standing }) => standing.budget === null)
-    ? say`Nothing here has a budget yet.`
-    : say`Everything is ${HowNear.says('within', measurements)}.`
-}
-
 /** What else is as bad as the first, and what is so now and then. */
 const othersIn = (rows: readonly MeasuredRow[]): readonly string[] =>
   (['over', 'too close'] as const).flatMap((state) => {
@@ -174,6 +144,17 @@ const othersIn = (rows: readonly MeasuredRow[]): readonly string[] =>
       ? [`${other.name} is ${other.verdict}${asWell}.`]
       : [`${capital(Count.inWords(others.length))} more are ${other.verdict}${asWell}.`]
   })
+
+/** What the headline is about comes first in what stands below it, whatever has to be decided. */
+const headFirst = (
+  rows: readonly MeasuredRow[],
+  measurements: readonly MeasurementListed[],
+): readonly MeasuredRow[] => {
+  const [worst] = LoudFirst.of(measurements)
+  return rows.toSorted(
+    (one, other) => Number(other.name === worst?.group) - Number(one.name === worst?.group),
+  )
+}
 
 const belowOf = (
   rows: readonly MeasuredRow[],
@@ -244,8 +225,8 @@ export const MeasuredPage = {
     return {
       project,
       awaits: null,
-      says: headlineOf(all, rows, isOld, clock),
-      below: belowOf(rows, rounds, isOld, measurements, clock),
+      says: MeasuredShort.headline({ each: measurements, rounds }, clock),
+      below: belowOf(headFirst(rows, measurements), rounds, isOld, measurements, clock),
       isOld,
       rows,
       well,

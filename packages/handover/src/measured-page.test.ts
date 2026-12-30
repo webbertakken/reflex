@@ -239,7 +239,8 @@ describe('what has a word to say of what is measured', () => {
       ['in hand', 'Moving a stop'],
       ['leave', 'Panning'],
     ])
-    expect(Wording.text(says)).toBe('Zooming is slow.')
+    // What is worst stands in the first sentence, whoever is at it.
+    expect(Wording.text(says)).toBe('Moving a stop is slow.')
   })
 
   it('needs nobody once it is only counted', () => {

@@ -137,7 +137,7 @@ export const HappenedEverywherePage = {
     const those = answers.flatMap(({ project, there }): readonly One[] => {
       if (there === null || there.began === null) return []
       const its = Happenings.of(project, there, span, clock)
-      const told = HappenedPage.told(project, there, its)
+      const told = HappenedPage.told(project, there, its, clock)
       const { lead, also, errors, vital, below } = told
       if (vital === null) return []
       return [

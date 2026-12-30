@@ -6,7 +6,7 @@ import type { SomeFound } from './events-found.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import type { FaultOfProblem } from './logs.ts'
-import { MeasuredCounts } from './measured-counts.ts'
+import { MeasuredBriefly } from './measured-briefly.ts'
 import { MeasuredNow, type MeasurementsAsking, type MeasurementsFound } from './measured-now.ts'
 import { MEASURED, MeasuredProblems } from './measured-problems.ts'
 import type { MeasuredTasks } from './measured-tasks.ts'
@@ -59,7 +59,7 @@ export type News = Happened & {
   readonly messages: MessagesTaken
   /** How what is measured stands, and how much of it was measured since then, or null without any. */
   readonly measured:
-    | (MeasuredCounts & { readonly came: number; readonly asking: MeasurementsAsking })
+    | (MeasuredBriefly & { readonly came: number; readonly asking: MeasurementsAsking })
     | null
   readonly pulse: Pulse
 }
@@ -158,7 +158,7 @@ export const News = {
     const pulse = Pulse.in(sql, vocabulary, users, names)
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
-    const [measured, counts] = [MeasuredProblems.in(sql), MeasuredCounts.in(sql)]
+    const [measured, counts] = [MeasuredProblems.in(sql), MeasuredBriefly.in(sql)]
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
     const repositories = Repositories.in(sql, vocabulary.ways)
 

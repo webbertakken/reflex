@@ -31,7 +31,7 @@ describe('the way to what is measured', () => {
   it('is why a project is over its budgets on the first page, whose lane leads on to it', () => {
     const html = firstPage()
 
-    expect(html).toMatch(/One of one measurement <[^>]*>is over budget<\/[^>]*>\./)
+    expect(html).toMatch(/Moving a stop is <[^>]*>slow<\/[^>]*>\./)
     expect(html).toContain('<a href="/mona/tram">')
   })
 

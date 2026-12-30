@@ -1,9 +1,10 @@
-import type { MeasuredCounts, News, ProblemInNews, Vital } from '@reflex/ledger'
+import type { News, ProblemInNews, Vital } from '@reflex/ledger'
 import { Task } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
 import type { Answer } from './first-page.ts'
 import { Lane, type Health } from './lane.ts'
 import { answer, clock, hoursOf, inHand, now, problem, pulseOf } from './night.ts'
+import { measuring, nights } from './rounds-story.ts'
 import { Wording } from './wording.ts'
 
 const HOUR = 3_600_000
@@ -36,15 +37,15 @@ const seldom = { ...goesOn, ...met(30) }
 const once = coming({ 3: 1 }, { errors: 0, during: DAY, silentFor: 19 * HOUR })
 const waiting = { task: Task.put('repair', now - HOUR) }
 
-const measured: MeasuredCounts & Pick<NonNullable<News['measured']>, 'came' | 'asking'> = {
-  all: 38,
-  budgets: 38,
-  over: 5,
-  worse: 0,
-  isWorseWithin: true,
-  came: 38,
-  asking: { all: 0, first: [] },
-}
+/** Two groups that are measured each night, of which so many went over their budgets lately. */
+const measuredIn = (over: number): News['measured'] =>
+  measuring(
+    ['Moving a stop', 'Opening'].map((group, nth) => ({
+      group,
+      values: [...nights(9, 40), ...nights(3, nth < over ? 73 - nth : 40)],
+    })),
+  ).news(now - DAY, now, 4).measured
+const measured = measuredIn(1)
 
 const silent = answer('quay', {}, { pulse: pulseOf({}, { ran: 0 }), lastMessage: now - 30 * HOUR })
 
@@ -71,7 +72,7 @@ describe('the health of a project', () => {
     ['In repair', answer('tram', { 'in hand': [once] })],
     ['In repair', answer('tram', { waiting: [once] })],
     ['Over budget', answer('tram', {}, { measured })],
-    ['Well', answer('tram', {}, { measured: { ...measured, over: 0 } })],
+    ['Well', answer('tram', {}, { measured: measuredIn(0) })],
     ['Well', answer('tram', { proven: [once], repaired: [once] })],
   ])('is %s', (word, one) => {
     expect(laneOf(one).word).toBe(word)
@@ -116,11 +117,12 @@ describe('why it is so', () => {
     ],
     ['The last message came 1 day ago.', silent],
     ['It waits for its first message.', answer('quay', {}, { ...silent.news, lastMessage: null })],
-    ['Five of 38 measurements are over budget.', answer('tram', {}, { measured })],
+    ['Moving a stop is slow.', answer('tram', {}, { measured })],
     [
-      'Five of 38 measurements are over budget. One repair held.',
-      answer('tram', { proven: [once] }, { measured }),
+      'Moving a stop is slow. One more is over its budget.',
+      answer('tram', {}, { measured: measuredIn(2) }),
     ],
+    ['Moving a stop is slow. One repair held.', answer('tram', { proven: [once] }, { measured })],
     ['No error.', answer('tram', {})],
     ['No error.', answer('tram', {}, { pulse: pulseOf({}, { mended: { 3: 7 } }) })],
     [
