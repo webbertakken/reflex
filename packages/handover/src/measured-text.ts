@@ -70,7 +70,7 @@ export const MeasuredText = {
   round: roundOf,
 
   of: (
-    { project, says, below, rows, turned, groups, how, again }: MeasuredPage,
+    { project, awaits, says, below, rows, turned, groups, how, again }: MeasuredPage,
     thingIn: (thing: Thing) => readonly string[],
   ): string =>
     [
@@ -78,6 +78,7 @@ export const MeasuredText = {
       '',
       text(below),
       '',
+      ...section('To begin with it', awaits === null ? [] : [awaits.words]),
       ...(['decide', 'in hand', 'leave'] as const).flatMap((what) =>
         section(
           HEADS[what],

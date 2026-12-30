@@ -1,4 +1,5 @@
 import { ACCOUNT_STYLE } from './account-style.ts'
+import { AWAITED_STYLE } from './awaited-style.ts'
 import { FOUND_STYLE } from './found-style.ts'
 import { ANSWERS_STYLE } from './group-answers-style.ts'
 import { EVERYWHERE_STYLE } from './happened-everywhere-style.ts'
@@ -219,6 +220,7 @@ export const styleOfRounds = inOneLine(ROUNDS_STYLE)
 export const styleOfMeasured = inOneLine(`${NEWS_STYLE}${ROUNDS_STYLE}${MEASURED_STYLE}`)
 
 /** The same of an account. */
+export const styleOfAwaited = inOneLine(AWAITED_STYLE)
 export const styleOfWayIn = inOneLine(WAY_IN_STYLE)
 export const styleOfAccount = inOneLine(ACCOUNT_STYLE)
 

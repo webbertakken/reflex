@@ -1,4 +1,5 @@
 import { Fact } from '@reflex/handover'
+import { isAwaited } from './awaited.ts'
 import { html, type Html } from './html.ts'
 import { KnownBy, type KnownFaces } from './known-by.ts'
 import { Logo } from './logo.ts'
@@ -6,6 +7,7 @@ import { hasRounds } from './rounds-line.ts'
 import { howOf } from './sentence.ts'
 import {
   styleOfAccount,
+  styleOfAwaited,
   styleOfEverywhere,
   styleOfField,
   styleOfFound,
@@ -89,6 +91,7 @@ export const stylesWith = (faces: Faces): readonly string[] => [
   ...Object.values(STYLES),
   styleOfTimed,
   styleOfRounds,
+  styleOfAwaited,
 ]
 
 /** The pages without a thing to decide, which need no style for any. */
@@ -110,9 +113,9 @@ type Page = {
   /** Where that is told which happens in what the page is about. */
   readonly happened?: string | undefined
   /** Which page has a look of its own besides. */
-  readonly look?: keyof typeof STYLES
+  readonly look?: keyof typeof STYLES | undefined
   /** Whether it tells how long something takes, or of steps. */
-  readonly isTimed?: boolean
+  readonly isTimed?: boolean | undefined
   /** What it is about, beside the way home. */
   readonly whose?: Html
   readonly main: Html
@@ -168,16 +171,24 @@ const scriptOf = (look: Page['look'], files: Files): string =>
       ? files.account
       : files.script
 
+const styled = (style: string): Html => html`<style>${{ html: style }}</style>`
+
+/** The styles that a page needs besides those that all have. */
+const stylesFor = ({ look, isTimed, main }: Pick<Page, 'look' | 'isTimed' | 'main'>): Html =>
+  html`${!HAS_NO_THINGS.has(look) && styled(styleOfThings)}${look && styled(STYLES[look])}${
+    isTimed === true && styled(styleOfTimed)
+  }${look !== 'measured' && hasRounds(main) && styled(styleOfRounds)}${
+    isAwaited(main) && styled(styleOfAwaited)
+  }`
+
 const around = (
-  { title, asText, bar, happened, look, isTimed = false, whose, main }: Page,
+  { title, asText, bar, happened, look, isTimed, whose, main }: Page,
   { files, zone, signedInAs, accounts = [], mayOpen = false, hasLines = false }: Setting,
 ): Html =>
   html`<!doctype html>
     <html lang="en-GB" data-zone="${zone}" ${accounts.length === 1 && html`data-one`}>
       <head>
-        ${headOf(title, files)}${
-          !HAS_NO_THINGS.has(look) && html`<style>${{ html: styleOfThings }}</style>`
-        }${look && html`<style>${{ html: STYLES[look] }}</style>`}${isTimed && html`<style>${{ html: styleOfTimed }}</style>`}${look !== 'measured' && hasRounds(main) && html`<style>${{ html: styleOfRounds }}</style>`}
+        ${headOf(title, files)}${stylesFor({ look, isTimed, main })}
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
         <script type="module" src="${scriptOf(look, files)}"></script>
       </head>

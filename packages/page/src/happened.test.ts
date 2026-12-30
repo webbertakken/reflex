@@ -232,7 +232,10 @@ describe('the news of what happens', () => {
     expect(calm).not.toContain('What else went wrong')
 
     const nothing = htmlOf({ daily: [], since: null })
-    expect(readOf(nothing)).toContain('Nothing happened yet. No event came in the last year.')
+    expect(readOf(nothing)).toMatch(
+      /Nothing happened in mona\/ ferry yet\. .* Paste this to your agent .* See to it that/,
+    )
+    expect(calm).not.toContain('Paste this')
     expect(nothing).not.toContain('class="times"')
     const gone = htmlOf({
       daily: [event(sent.event, course(0, 9, ...Array.from({ length: 40 }, () => 0)))],
@@ -377,7 +380,7 @@ describe('the field', () => {
 
   it('is calm before anything happened', () => {
     const nothing = fieldOf({ daily: [], since: null })
-    expect(readOf(nothing)).toContain('Nothing happened yet.')
+    expect(readOf(nothing)).toContain('Nothing happened in mona/ ferry yet.')
     expect(nothing).not.toContain('class="views"')
   })
 })
