@@ -89,6 +89,6 @@ describe('what a problem is called', () => {
     expect(nameOf({ ...at, ...says('drag', 'Dragging takes twice its budget.') })).toBe(
       'Dragging takes twice its budget.',
     )
-    expect(nameOf(at)).toBe('Dragging a shape')
+    expect(nameOf(at)).toBe('Dragging a shape is over its budget.')
   })
 })
