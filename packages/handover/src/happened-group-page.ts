@@ -1,4 +1,5 @@
 import type { HappenedThere } from '@reflex/ledger'
+import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import {
   Happenings,
@@ -81,9 +82,9 @@ export const HappenedGroupPage = {
     there: HappenedThere,
     name: string,
     span: DaysOfPage,
-    now: number,
+    clock: Clock,
   ): HappenedGroupPage | null => {
-    const its = Happenings.of(project, there, span, now)
+    const its = Happenings.of(project, there, span, clock)
     const group = its.groupNamed(name)
     if (group === undefined) return null
 
@@ -96,6 +97,7 @@ export const HappenedGroupPage = {
     return {
       project,
       span,
+      ends: its.stretch.ends,
       says: its.isEarly
         ? say`${name}: ${Count.of(group.now, 'time')} ${its.within}.`
         : headline(group),

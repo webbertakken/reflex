@@ -6,13 +6,17 @@ has to look for it.
 
 ## What is compared
 
-- A day, 7 days or 30 days are held against as many days just before them.
+- 24 hours, 7 days or 30 days are held against as much time just before them.
   Both end at the same hour, for a day that runs is never held against a whole one.
+- Of 24 hours the last one is running, so it holds as much as it brought yet.
+  When a change began is worked out without it, for by itself it would look like a fall.
+- Of a project that is younger than 48 hours only those hours are compared that have the same ones of the day before.
+  With fewer than six of these nothing is (default).
 - A year is held against nothing: what changed is told of fewer days (default).
 - An event that happened fewer than 10 times in both together is left out (default).
-- One that began within the two is **new**.
+- One that began within the two is **new**, and in a project younger than three days one that did not come before.
   It has nothing to be held against, so it is told apart from what changed.
-- Nothing is compared before the project was counted on every day of both.
+- Days are not compared before the project was counted on every day of both.
   Otherwise a whole month would be held against the one day that it began on.
 - Persons, pipelines and agents can be compared apart, or all together.
 
@@ -20,7 +24,9 @@ has to look for it.
 
 - Every event has a usual swing: the middle one of its last eight steps from one span to the next, as far as they go.
   The middle one and not the average, or a fault that was mended would hide its own repair.
-- With fewer than five such steps nobody knows its swing well, so it is taken to be 1.6 times at least (default).
+- With fewer than five such steps nobody knows its swing, so it is taken to be what the others in the project swing:
+  the middle one of how far those went from the one time to the other, and 1.3 times at least (default).
+  With fewer than five others it is 1.6 times (default).
 - It is never less than what chance alone does with so few or so many.
 - Of all changes that are named, about one in twenty may be chance (default).
   The more events are compared, the further one has to swing: among 1,000 events chance alone moves some 50 far.
@@ -32,8 +38,10 @@ has to look for it.
 - A change began on the day that splits both spans best into a time before and a time after.
   Only a day after which it happened more often is asked for what grew, and the other way round.
 - The day that runs is weighed by how much of a day had come by this hour before.
-- A day against the day before it says nothing of that, so there the change began today.
+- Of 24 hours it is the hour from which on they went furthest from the same ones of the day before.
+  So the rhythm of a day is no change.
 - What came out on that day, or from noon of the day before, is named beside it.
+  Of an hour it is what came out in that one or in the one before.
   It came out when the change began, and nobody says that it is why.
 - With more than one version in that time each may be it, so their number is said in the place of a name.
 

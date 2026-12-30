@@ -1,5 +1,4 @@
 import type { Course } from '@reflex/counting'
-import type { HappenedThere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import {
   asked,
@@ -10,21 +9,22 @@ import {
   inWeeks,
   lost,
   names,
-  now,
+  clock,
   opened,
   problemsAt,
   sent,
   thereWith,
   today,
   versions,
+  type ThereGiven,
 } from './ferry.ts'
 import { HappenedPage } from './happened-page.ts'
 import type { DaysOfPage } from './happenings.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
-const pageOf = (there: Partial<HappenedThere> = {}, span: DaysOfPage = 7) =>
-  HappenedPage.of('ferry', thereWith(there), span, now)
+const pageOf = (there: ThereGiven = {}, span: DaysOfPage = 7) =>
+  HappenedPage.of('ferry', thereWith(there), span, clock)
 const saysOf = (page: HappenedPage) => [Wording.text(page.says), Wording.text(page.below)]
 
 const namesAt = (since: number) => pageOf({ since }).times.map(({ name }) => name)
@@ -35,19 +35,19 @@ describe('the page of what happens', () => {
     const paid = event(['plan', 'take'], course(0, 8, 9))
 
     expect(PageText.ofHappened(pageOf({ daily: [sent, asleep, lost, opened, asked, paid] }))).toBe(
-      `# One thing got worse, and one got better.
+      `# The receiver was asleep, 6.1 times as often.
 
-In the last 7 days, beside the 7 before. One other changed, neither good nor bad.
-All events together. Days are in UTC. Today is counted until 14:00, and so is the day that it stands beside.
+793 files sent in 7 days, as many as the 7 days before.
+Files sent in each time. Days are in UTC. Today is counted until 14:00, and so is the day that it stands beside.
 
-## All together
+## In each time
 
-- Today: 171, was 170, 1 % more often
-- 7 days: 1,655, was 1,079, 53 % more often
-- 30 days: 5,473, was 4,897, 12 % more often
-- A year: 10,453
+- 24 hours: 122, was 122, as often as before
+- 7 days: 793, was 793, as often as before
+- 30 days: 3,599, was 3,599, as often as before
+- A year: 7,259
 
-## What changed
+## What there is to tell
 
 - worse: The receiver was asleep, 6.1 times as often.
   - event: send/fail/asleep
@@ -64,14 +64,14 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
 
 ## What is new
 
-- 1 event only began in these 14 days.
+- 1 thing only began in these 14 days.
 - plan take: 17, was 0
   - event: plan/take
 
 ## What happens here
 
 - Sending: 793, was 793, as often as before. It counts Files sent only.
-- In no group: 638, was 195, 3.3 times as often.
+- Everything else: 638, was 195, 3.3 times as often.
 
 ## What happens most
 
@@ -89,30 +89,38 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
 
 ## Who did it
 
-- Persons: 1,512, was 936, 62 % more often
-- Pipelines: 130, was 130, as often as before
+- People: 1,512, was 936, 62 % more often
 - Agents: 13, was 13, as often as before
+- Automatic: 130, was 130, as often as before
 `,
     )
   })
 
-  it('says in its first sentence how many got worse and better, and in the next what else changed', () => {
-    const seven = 'In the last 7 days, beside the 7 before.'
-    const other = `${seven} One other changed, neither good nor bad.`
+  it('opens with what got worse, or else better, and says under it how much there was', () => {
+    const much = '793 files sent in 7 days, as many as the 7 days before.'
 
-    expect(saysOf(pageOf({ daily: [sent, asked] }))).toEqual([
-      'One thing changed more than usual.',
-      seven,
-    ])
     expect(saysOf(pageOf({ daily: [sent, asleep, asked] }))).toEqual([
-      'One thing got worse, and nothing got better.',
-      other,
+      'The receiver was asleep, 6.1 times as often.',
+      much,
     ])
     expect(saysOf(pageOf({ daily: [sent, opened] }))).toEqual([
-      'One thing got better, and nothing got worse.',
-      seven,
+      'Links opened, 2.7 times as often.',
+      much,
     ])
-    expect(saysOf(pageOf({ daily: [sent] }))).toEqual(['Nothing changed more than usual.', seven])
+  })
+
+  it('opens with how much there was when nothing got worse or better', () => {
+    const much = '793 files sent in 7 days, as many as the 7 days before.'
+
+    expect(saysOf(pageOf({ daily: [sent, asked] }))).toEqual([
+      much,
+      'One thing changed more than usual.',
+    ])
+    expect(pageOf({ daily: [sent, asked] })).toMatchObject({
+      lead: null,
+      also: [{ at: 'status/ask' }],
+    })
+    expect(saysOf(pageOf({ daily: [sent] }))).toEqual([much, 'Nothing changed more than usual.'])
   })
 
   it('takes something that got rarer for good or bad as its makers say', () => {
@@ -147,15 +155,15 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
     )
   })
 
-  it('is about today when that is asked for', () => {
+  it('is about the last 24 hours when that is asked for', () => {
     const page = pageOf({ daily: [sent, event(asleep.event, course(4, 60))] }, 1)
 
     expect(saysOf(page)).toEqual([
-      'One thing got worse, and nothing got better.',
-      'Today, beside yesterday.',
+      'The receiver was asleep, 16 times as often.',
+      '122 files sent in 24 hours, as many as the day before.',
     ])
     expect(page.changed.map(({ began }) => Wording.text(began))).toEqual([
-      'It began today. No version came out then.',
+      'It began at 00:00. No version came out then.',
     ])
   })
 
@@ -167,7 +175,7 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
     ]
     const { fresh } = pageOf({ daily: [sent, few, many, before] })
 
-    expect(fresh && Wording.text(fresh.says)).toBe('2 events only began in these 14 days.')
+    expect(fresh && Wording.text(fresh.says)).toBe('2 things only began in these 14 days.')
     expect(fresh?.events.map(({ name, at: address, says }) => [name, address, says])).toEqual([
       ['plan leave', 'plan/leave', '9, was 0'],
       ['plan take', 'plan/take', '2, was 0'],
@@ -176,7 +184,7 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
     expect(without.fresh).toBeNull()
     expect(PageText.ofHappened(without)).not.toContain('## What is new')
     const month = pageOf({ daily: [sent, few] }, 30).fresh
-    expect(month && Wording.text(month.says)).toBe('1 event only began in these 30 days.')
+    expect(month && Wording.text(month.says)).toBe('1 thing only began in these 30 days.')
   })
 
   it('has what came of each group, the most frequent first, and how many did not', () => {
@@ -223,18 +231,15 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
     const young = event(sent.event, course(0, ...Array.from({ length: 12 }, () => 90)))
     const page = pageOf({ daily: [young], since: today - 11 })
 
-    expect(saysOf(page)).toEqual([
-      '630 things happened in the last 7 days.',
-      'It is too early to say what changed: 7 days can be compared from 29 November on.',
-    ])
+    expect(saysOf(page)).toEqual(['630 files sent in 7 days.', 'About as many every day.'])
     expect(page).toMatchObject({ changed: [], fresh: null, groups: [{ was: null, says: '630' }] })
     expect(page.times.map(({ says }) => says)).toEqual([
-      '90, was 45, twice as often',
+      '135, was 90, 50 % more often',
       '630',
       '1,080',
     ])
     expect(pageOf({ daily: [], since: null })).toMatchObject({ times: [], groups: [], who: [] })
-    expect(pageOf({ daily: [asked] }).who.map(({ name }) => name)).toEqual(['Persons'])
+    expect(pageOf({ daily: [asked] }).who.map(({ name }) => name)).toEqual(['People'])
     expect(saysOf(pageOf({ daily: [] }))).toEqual([
       'Nothing happened yet.',
       'No event came in the last year.',
@@ -245,19 +250,16 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
     const young = event(sent.event, course(0, ...Array.from({ length: 40 }, () => 90)))
 
     const month = pageOf({ daily: [young], since: today - 39 }, 30)
-    expect(saysOf(month)).toEqual([
-      '2,700 things happened in the last 30 days.',
-      'It is too early to say what changed: 30 days can be compared from 17 December on.',
-    ])
+    expect(saysOf(month)).toEqual(['2,700 files sent in 30 days.', 'About as many every day.'])
     expect(month.changed).toEqual([])
   })
 
   it('offers no time that would only say the same as a shorter one', () => {
-    expect(namesAt(today)).toEqual(['Today'])
-    expect(namesAt(today - 1)).toEqual(['Today', '7 days'])
-    expect(namesAt(today - 6)).toEqual(['Today', '7 days'])
-    expect(namesAt(today - 7)).toEqual(['Today', '7 days', '30 days'])
-    expect(namesAt(today - 30)).toEqual(['Today', '7 days', '30 days', 'A year'])
+    expect(namesAt(today)).toEqual(['24 hours'])
+    expect(namesAt(today - 1)).toEqual(['24 hours', '7 days'])
+    expect(namesAt(today - 6)).toEqual(['24 hours', '7 days'])
+    expect(namesAt(today - 7)).toEqual(['24 hours', '7 days', '30 days'])
+    expect(namesAt(today - 30)).toEqual(['24 hours', '7 days', '30 days', 'A year'])
   })
 
   it('says in one line of which groups nothing came, unless something did before', () => {
@@ -284,10 +286,10 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
     const saysAt = (since: number) =>
       Wording.text(pageOf({ daily: [event(sent.event, course(0, 8, 9))], since }).says)
 
-    expect(saysAt(today - 1)).toBe('17 things happened since 25 November.')
-    expect(saysAt(today)).toBe('17 things happened today.')
+    expect(saysAt(today - 1)).toBe('17 files sent since 25 November.')
+    expect(saysAt(today)).toBe('17 files sent today.')
     expect(Wording.text(pageOf({ daily: [sent], since: today }).until)).toBe(
-      'All events together. Days are in UTC.',
+      'Files sent in each time. It stands beside the 7 days before from 10 December on. Days are in UTC.',
     )
   })
 
@@ -330,7 +332,7 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
       ['since 24 November', '2026-11-24/happened/status/ask'],
     ])
     const [one] = pageOf({ daily: [sent, event(asleep.event, course(4, 60))] }, 1).changed
-    expect(one && [Wording.text(one.since), one.ask]).toEqual(['since today', null])
+    expect(one && [Wording.text(one.since), one.ask]).toEqual(['since 00:00', null])
   })
 
   it('knows on which days versions came out, and how many when there were more', () => {
@@ -342,9 +344,9 @@ All events together. Days are in UTC. Today is counted until 14:00, and so is th
     ]
 
     expect(pageOf({ versions: more }).releases).toEqual([
-      { daysAgo: 25, says: '2.7.0' },
-      { daysAgo: 3, says: '2 versions' },
-      { daysAgo: 2, says: '2.8.2' },
+      { ago: 25, says: '2.7.0' },
+      { ago: 3, says: '2 versions' },
+      { ago: 2, says: '2.8.2' },
     ])
   })
 })
@@ -378,13 +380,13 @@ const besideOf = (errors: Course, span: DaysOfPage = 7) => pageOf({ errors }, sp
 
 const verdictOf = (errors: Course) => besideOf(errors)?.errors.verdict
 
-describe('errors beside what persons did', () => {
+describe('errors beside what people did', () => {
   it('are two numbers over the same days', () => {
     const text = PageText.ofHappened(pageOf({ errors: course(4) }))
 
-    expect(text).toContain(`## Errors beside what persons did
+    expect(text).toContain(`## Errors beside what people did
 
-- Things that persons did: 1,495, was 936, 60 % more often
+- Things that people did: 1,495, was 936, 60 % more often
 - Errors: 28, was 26, 8 % more often
 
 `)
@@ -423,19 +425,19 @@ describe('a year', () => {
     )
 
     expect(saysOf(page)).toEqual([
-      '36,305 things happened in the last year.',
-      'Its lines go by the week. What changed is told of fewer days.',
+      '36,300 files sent in a year.',
+      'What changed is told of fewer days.',
     ])
     expect(page).toMatchObject({ changed: [], fresh: null, releases: [] })
-    expect(page.times.at(-1)).toMatchObject({ span: 365, name: 'A year', now: 36_305, was: null })
-    expect(page.groups[0]?.days).toHaveLength(52)
-    expect(page.groups[0]?.days.slice(-3)).toEqual([700, 900, 400])
+    expect(page.times.at(-1)).toMatchObject({ span: 365, name: 'A year', now: 36_300, was: null })
+    expect(page.groups[0]?.each).toHaveLength(52)
+    expect(page.groups[0]?.each.slice(-3)).toEqual([700, 900, 400])
   })
 
   it('is as long as the project is old', () => {
     const page = pageOf({ daily: year, since: today - 15 }, 365)
 
-    expect(Wording.text(page.says)).toMatch(/things happened since 11 November\.$/)
-    expect(page.groups[0]?.days).toEqual([700, 900, 400])
+    expect(Wording.text(page.says)).toMatch(/^36,300 files sent since 11 November\.$/)
+    expect(page.groups[0]?.each).toEqual([700, 900, 400])
   })
 })

@@ -4,6 +4,9 @@ export { Begins } from './begins.ts'
 export type { Chart } from './chart.ts'
 export { Choice, type Asked, type AtFault, type Decided } from './choice.ts'
 export { Clock } from './clock.ts'
+export { Stretch } from './stretch.ts'
+export type { Came, Story } from './stories.ts'
+export type { VitalSaid } from './vital-said.ts'
 export {
   Handover,
   type CountedProblem,

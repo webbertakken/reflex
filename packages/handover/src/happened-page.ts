@@ -1,6 +1,7 @@
-import { Course } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
+import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { capital } from './handover.ts'
 import {
   Happenings,
   type DaysOfPage,
@@ -14,15 +15,22 @@ import {
 } from './happenings.ts'
 import { howItWent, howTheyTurned } from './how-it-went.ts'
 import { MeasuredShort } from './measured-short.ts'
+import { Stories, type Story } from './stories.ts'
 import type { TimingTold } from './timings.ts'
+import { VitalSaid } from './vital-said.ts'
 import { say, type Wording } from './wording.ts'
 
 /** So many of what happens most are named, and of what only began. */
 const MOST = 8
 
 export type HappenedPage = HappenedHead & {
-  /** How often everything together came on each of the last days. */
-  readonly days: readonly number[]
+  /** What the page opens with, which its first sentence tells, or null when its vital number does. */
+  readonly lead: Story | null
+  /** What else there is to tell, the worst first. */
+  readonly also: readonly Story[]
+  /** What the project is there for, in one number, or null before anything happened. */
+  readonly vital: VitalSaid | null
+  /** Those of all that changed beyond their usual swing, the worst first. */
   readonly changed: readonly Changed[]
   /** How long things take, or null when nobody tells. */
   readonly timings: {
@@ -61,7 +69,7 @@ const freshIn = (
   const days = span < 30 ? 2 * span : span
   const others = those.length - MOST
   return {
-    says: say`${Count.of(those.length, 'event')} only began in these ${String(days)} days.`,
+    says: say`${Count.of(those.length, 'thing')} only began in these ${String(days)} days.`,
     events: those
       .map((one) => named(one.is.name, [one]))
       .toSorted(Happenings.byCount)
@@ -85,12 +93,35 @@ const timingsIn = ({ timings }: Happenings): HappenedPage['timings'] => {
   }
 }
 
+/** What anybody would want to know first: what got worse or better, or went wrong. */
+const isNews = ({ came, verdict }: Story): boolean =>
+  verdict !== 'neither' && (came === 'changed' || came === 'went wrong')
+
+/** With fewer hours or days than these nobody knows which one is busy. */
+const FEW = 6
+
+/** What stands under the first sentence, when that is about how much there was. */
+const besideVital = (its: Happenings, vital: VitalSaid): Wording => {
+  if (its.stretch.span === 365) return say`What changed is told of fewer days.`
+  const busiest = Stories.busiest(its.stretch, vital.each)
+  if (its.isEarly)
+    return (
+      busiest ??
+      say`${vital.each.length < FEW ? 'It only began.' : `About as many every ${its.stretch.isByHour ? 'hour' : 'day'}.`}`
+    )
+  const { says } = howItWent(its.changed)
+  return busiest === null ? says : say`${says} ${busiest}`
+}
+
 /** What happens in a project: docs/specs/004-interface-design/pages.md, "The page of what happens". */
 export const HappenedPage = {
-  of: (project: string, there: HappenedThere, span: DaysOfPage, now: number): HappenedPage => {
-    const its = Happenings.of(project, there, span, now)
+  of: (project: string, there: HappenedThere, span: DaysOfPage, clock: Clock): HappenedPage => {
+    const its = Happenings.of(project, there, span, clock)
     const { all, changed, groups, releases, until } = its
-    const total = Course.sum(its.bySelf.map(({ course }) => course))
+    const stories = Stories.of(its)
+    const vital = VitalSaid.of(its)
+    const [first] = stories
+    const lead = first !== undefined && isNews(first) ? first : null
     const timings = its.timings.map(({ told }) => told)
     const most = its.bySelf
       .map((one) => ({ more: one.is.more, ...its.named(one.is.name, [one]), at: one.at }))
@@ -98,35 +129,34 @@ export const HappenedPage = {
       .toSorted(Happenings.byCount)
 
     const head = (): Pick<HappenedPage, 'says' | 'below' | 'times'> => {
-      if (all.length === 0) {
+      const course = VitalSaid.groupOf(its)?.course
+      if (all.length === 0 || vital === null || course === undefined) {
         return {
           says: say`Nothing happened yet.`,
           below: say`No event came in the last year.`,
           times: [],
         }
       }
-      const times = its.times(total)
-      if (its.isEarly) {
-        const many = Count.of(its.counted(total).now, 'thing')
-        return {
-          says: say`${many} happened ${its.within}.`,
-          below:
-            span === 365
-              ? say`Its lines go by the week. What changed is told of fewer days.`
-              : say`It is too early to say what changed: ${its.canBeCompared}`,
-          times,
-        }
+      const turned = howTheyTurned(timings)
+      return {
+        says: lead === null ? vital.says : lead.says,
+        below: say`${lead === null ? besideVital(its, vital) : vital.says}${turned}`,
+        times: its.times(course),
       }
-      const { says, more } = howItWent(changed)
-      return { says, below: say`${its.inThese}${more}${howTheyTurned(timings)}`, times }
     }
 
     return {
       project,
       span,
+      ends: its.stretch.ends,
       ...head(),
-      until: say`All events together. ${until}`,
-      days: its.line(total),
+      until:
+        vital === null
+          ? until
+          : say`${capital(vital.name)} in each time. ${its.isEarly && span !== 365 ? say`${its.canBeCompared} ` : ''}${until}`,
+      lead,
+      also: stories.filter((one) => one !== lead),
+      vital,
       changed,
       timings: timingsIn(its),
       beside: its.besideErrors,

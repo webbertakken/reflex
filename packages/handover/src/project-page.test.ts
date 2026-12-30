@@ -300,7 +300,7 @@ One thing got worse, and one got better.
     const whole = wholeOf({ users: 'visitors' }, { months: [month(0)] })
 
     expect(footOf(pageWith({ since: ferry.today - 2 })).slice(1)).toEqual([
-      'What changed is told once there is enough to compare: 7 days can be compared from 8 December on.',
+      'What changed is told once there is enough to compare: it stands beside the 7 days before from 8 December on.',
       'Who comes back is told once a whole month is over.',
     ])
     expect(footOf(ProjectPage.of('ferry', whole, ferry.thereWith(), at))).toEqual([

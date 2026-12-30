@@ -24,6 +24,23 @@ describe('how much more often something came', () => {
   })
 
   it.each([
+    [100, 100, ', as many as the day before'],
+    [1001, 1000, ', as many as the day before'],
+    [104, 100, ', as many as the day before'],
+    [95, 100, ', 5 % fewer than the day before'],
+    [112, 100, ', 12 % more than the day before'],
+    [88, 100, ', 12 % fewer than the day before'],
+    [200, 100, ', twice as many as the day before'],
+    [450, 100, ', 4.5 times as many as the day before'],
+    [0, 100, ', and 100 the day before'],
+    [40, 0, ', and none the day before'],
+    [5, 0, ', and none the day before'],
+    [5, 9, ', and 9 the day before'],
+  ])('stands behind a number of which there were so many: %i after %i', (now, was, says) => {
+    expect(HowMuch.beside(now, was, 'the day before')).toBe(says)
+  })
+
+  it.each([
     [100, 100, null, 'the same'],
     [0, 0, null, 'the same'],
     [1001, 1000, null, 'the same'],

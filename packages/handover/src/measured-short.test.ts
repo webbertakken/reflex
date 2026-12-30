@@ -51,7 +51,7 @@ describe('what leads to what is measured', () => {
 `
 
     expect(PageText.ofProject(ProjectPage.of('tram', whole, there, clock))).toContain(sentence)
-    expect(PageText.ofHappened(HappenedPage.of('tram', there, 7, now))).toContain(sentence)
+    expect(PageText.ofHappened(HappenedPage.of('tram', there, 7, clock))).toContain(sentence)
   })
 
   it('is nothing where nothing is measured', () => {

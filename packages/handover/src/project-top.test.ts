@@ -22,7 +22,7 @@ const topOf = (
       thisWeek,
       lastHours,
     },
-    Happenings.of('ferry', ferry.thereWith(), 7, ferry.now),
+    Happenings.of('ferry', ferry.thereWith(), 7, ferry.clock),
     Clock.at(ferry.now, 'UTC'),
   )
 

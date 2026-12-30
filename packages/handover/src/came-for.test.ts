@@ -9,7 +9,7 @@ const visits = (kind: 'part' | 'page', path: string, count: number): EventByDay 
 
 const cameFor = (daily: readonly EventByDay[], since = ferry.today - 3) => {
   const there = ferry.thereWith({ daily, since, names: { names: [], groups: [] } })
-  return CameFor.of(Happenings.of('ferry', there, 7, ferry.now), there.names)
+  return CameFor.of(Happenings.of('ferry', there, 7, ferry.clock), there.names)
 }
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"

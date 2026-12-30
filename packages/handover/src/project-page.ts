@@ -196,7 +196,7 @@ export const ProjectPage = {
     const { users, lastMessage } = news
     const { months, weeks, days } = whole.usedOverTime
     const { parts, needYou } = Parts.of([{ project, news }], { most: MOST, isAlone: true }, clock)
-    const its = Happenings.of(project, there, DAYS_LATELY, clock.now)
+    const its = Happenings.of(project, there, DAYS_LATELY, clock)
     const top = ProjectTop.of(project, whole, its, clock)
     const cameFor = CameFor.of(its, there.names)
     const happened = ShortNews.of(its)
@@ -221,7 +221,9 @@ export const ProjectPage = {
         // A silent one says so at the top.
         ...(top.lane.health === 'silent' ? [] : [Handover.lastCame(lastMessage, clock)]),
         ...(happened !== null && its.isEarly
-          ? [say`What changed is told once there is enough to compare: ${its.canBeCompared}`]
+          ? [
+              say`What changed is told once there is enough to compare: it ${its.stretch.canBeCompared}.`,
+            ]
           : []),
         ...(months.length === 0 ? [say`Who comes back is told once a whole month is over.`] : []),
       ],

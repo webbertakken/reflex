@@ -151,39 +151,44 @@ A project has a page of [what changed](../006-counting/changes.md) and of all th
 It is for who wonders how it goes, without a question yet.
 What changed is its news, so it stands before what is large.
 
-1. **The first sentence**: how many events got worse, and how many got better.
-   Whether more of one is good is said by [its makers](../006-counting/names.md), and by nobody else.
-   The line under it says which days are held against which, and how many changed without being good or bad.
-2. **The times**: how often everything together happened today, in 7 days, in 30 days and in a year.
+1. **The first sentence**: what got worse the furthest, or else what got better, as in "Turns failed, 4.5 times as often."
+   Whether more of something is good is said by [its makers](../006-counting/names.md), and by nobody else.
+   Where nothing got worse or better it says how much there was of what the project is there for:
+   "1,884 turns in 24 hours, 12 % more than the day before."
+   That is the first group of its makers of which anything came, and of a site without groups the pages that were opened.
+   Never does it add up things that differ in kind.
+2. **Under it**: how much there was, where the first sentence tells a change.
+   Otherwise whether anything else changed, and which hour or day was the busiest.
+3. **The times**: the same number in 24 hours, in 7 days, in 30 days and in a year.
    Each but the year stands beside the time before it.
-   The page is about one of these, and that is 7 days at first (default). `?days=` with 1, 30 or 365 asks for the others.
+   The page is about one of these. That is 7 days once those can be compared, and 24 hours until then (default).
+   `?days=` with 1, 7, 30 or 365 asks for one of them, and every way from there keeps to it.
    A time that goes back further than the first which holds everything is not offered, for it would say the same again.
-   So a project has none to choose from on its first day, and all four after 30.
-3. **What changed**: what got worse, then what got better, then the rest, and in each the furthest first.
-   Each says how much more or less often it came, both counts, on which day that began and what came out then.
-   - The first one is the story: its count is the largest type on the page, over a [line of its days](parts.md#a-line-of-days).
-     It names the problems whose first error came on the day on which it began, three at most, and leads to them.
+4. **What there is to tell**: what got worse, then what got better, then the rest, and in each the furthest first.
+   Each says how much more or less often it came, both counts, when that began and what came out then.
+   - The first one is the story. Its [columns](parts.md#columns) stand under the first sentence, and its count is large.
+     Beside those stand what its makers say of it, since when, and the problems that began then, three at most.
      From there somebody asks why, or goes on to [all about it](#the-page-of-one-event).
-   - Without a change the line of everything together stands in its place.
-   - Five more stand beside it, each with a small line. Twelve others are behind a press, and the rest are counted.
-4. **What happens here**: each group with its line and its number, and a shape for each of its events that changed.
-   It leads to [the page of that group](#the-page-of-a-group). What is in no group stands under **In no group**.
+   - Where nothing got worse or better, the columns are those of what the project is there for.
+   - Five more stand beside them, each with small columns. Twelve others are behind a press, and the rest are counted.
+5. **What happens here**: each group with its line and its number, and a shape for each of its events that changed.
+   It leads to [the page of that group](#the-page-of-a-group). What is in no group stands under **Everything else**.
    Fourteen have a row (default). Of more groups those with a change come first, and the others are links.
    Of which nothing came, neither in these days nor in those before them, are links as well, under **Not in these days**.
-5. **How long it takes**: each [timing](../006-counting/names.md#a-timing) with how long three of four took at most,
+6. **How long it takes**: each [timing](../006-counting/names.md#a-timing) with how long three of four took at most,
    what that was before, its line of days, and whether that is good.
    What got slower stands first, then what got faster, then what is furthest from good. Eight have a row (default).
    The others are links: those with a row's worth to tell, those with too few to tell, and those that did not come.
    It leads to [the page of that timing](#the-page-of-a-timing).
-6. **Errors beside what persons did**: two numbers, each with its line, over the same days.
-   Errors that rise while persons do as much as ever are of the makers' doing, and both together may only be more visitors.
+7. **Errors beside what people did**: two numbers, each with its line, over the same days.
+   Errors that rise while people do as much as ever are of the makers' doing, and both together may only be more visitors.
    What is only counted is not among them, and neither is it named beside a change.
    Without an error in the last 30 days it is not there.
-7. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
+8. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
    Behind a press the eight most frequent stand by name.
-8. **What happens most** and **what goes wrong most**: eight events each, the second of those of which more is bad.
-9. **Who did it**: persons, pipelines and agents, each with their number.
-10. **What is measured**: the same sentence as on the page of the project.
+9. **What happens most** and **what goes wrong most**: eight events each, the second of those of which more is bad.
+10. **Who did it**: people, agents and what runs automatically, each with their number.
+11. **What is measured**: the same sentence as on the page of the project.
 
 - An event is called what [its makers call it](../006-counting/names.md#a-name), and by its own words without that.
 - It takes over whether more is good from a name that it shares with others, as long as all such names agree.
@@ -193,16 +198,32 @@ What changed is its news, so it stands before what is large.
   Worse is a triangle, better a disc and neither a ring, for whoever does not see the colour.
 - A version is said to have come out when the change began, and never to be why.
   Neither is a problem that began on that day: nobody knows which event it belongs to.
-- When nobody says what is good, the first sentence says only how many events changed.
+- When nobody says what is good, the page says only how many things changed.
   "Nothing got worse" would be a guess.
-- Until the project is old enough to hold these days against others, the first sentence says how much happened.
-  The one under it says from which day on they can be compared, and nothing is said to have changed.
-  The counts have the running hour in them then, so that whoever sends a first event finds it there at once.
+- The 24 hours are [those of the beat](../006-counting/pulse.md#the-beat), of which the running one is the last.
+  So they are never empty after midnight, and say the same as the first page.
+  Their hours are named in that of the reader.
 - **A year** is the last 52 weeks, and its lines go by the week.
   It says how much there was and how that went, and not what changed: a year is held against nothing (default).
 - What a test does is not in it.
 - In the text each group is one line, for with all of its names a busy project would fill several pages.
   It says which names its number counts, up to twelve of them (default).
+
+### The news of a young project
+
+A project has news from its first hour on. That it cannot be compared yet is a footnote, and never what stands first.
+
+- As soon as six hours have the same ones of the day before beside them, what changed is told as everywhere else.
+  "In the last 9 hours" says so until there are 24.
+- Before that the page tells what stands out by itself:
+  1. **Went wrong**: what its makers call bad and what came 10 times at least, three at most.
+  2. **All at once**: what came 20 times at least, more than half of it in one hour, three at most.
+     What came in the same hour under several names is one thing, so it is told once.
+  3. **Went well**: what its makers call good and what came 20 times at least, two at most.
+- Each says in which hour most of it came, where that is twice as much as in the others, and what came out around then.
+- What came all at once is told of an older project as well, unless the same hour was as busy the day before.
+- The hour that runs is counted, so that whoever sends a first event finds it there at once.
+- All of these numbers are (default).
 
 ## The field
 
@@ -229,7 +250,7 @@ It answers what somebody wonders who saw it change.
 1. **The first sentence**: how much more or less often it came, or both counts when it stayed within its usual swing.
    Under it stand what its makers say of it, whether more of it is good, and its words.
 2. **The times**: as above, of this event alone.
-3. **The days**: the [line](parts.md#a-line-of-days) of the last 30, with the versions that came out.
+3. **The hours or days**: its [columns](parts.md#columns), with the versions that came out.
 4. **What is known**: since when it changed, what came out then and which problems began, the most on one whole day,
    and the average. A range of a [timing](../006-counting/names.md#a-timing) leads to that.
 5. **Find out why**: leads to [the fact](parts.md#a-fact) of the day on which it changed, where an agent is asked.

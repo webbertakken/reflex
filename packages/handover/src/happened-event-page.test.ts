@@ -1,4 +1,3 @@
-import type { HappenedThere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import {
   asleep,
@@ -6,23 +5,21 @@ import {
   event,
   inWeeks,
   lost,
-  now,
+  clock,
   opened,
   problemsAt,
   sent,
   thereWith,
   today,
+  type ThereGiven,
 } from './ferry.ts'
 import { HappenedEventPage } from './happened-event-page.ts'
 import type { DaysOfPage } from './happenings.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
-const pageOf = (
-  words: readonly string[],
-  there: Partial<HappenedThere> = {},
-  span: DaysOfPage = 7,
-) => HappenedEventPage.of('ferry', thereWith(there), words, span, now)
+const pageOf = (words: readonly string[], there: ThereGiven = {}, span: DaysOfPage = 7) =>
+  HappenedEventPage.of('ferry', thereWith(there), words, span, clock)
 
 // docs/specs/004-interface-design/pages.md, "The page of one event"
 describe('the page of one event', () => {
@@ -37,7 +34,7 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
 
 ## In each time
 
-- Today: 21, was 22, 5 % less often
+- 24 hours: 43, was 43, as often as before
 - 7 days: 159, was 26, 6.1 times as often
 - 30 days: 251, was 118, 2.1 times as often
 - A year: 371
@@ -51,7 +48,7 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
 
 ## Who did it
 
-- Persons: 159, was 26, 6.1 times as often
+- People: 159, was 26, 6.1 times as often
 
 ## What came out
 
@@ -83,11 +80,11 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
       since: today,
     })
 
-    expect(page).toMatchObject({ days: [1200], swing: null, ask: null, releases: [] })
+    expect(page).toMatchObject({ each: [1200], swing: null, ask: null, releases: [] })
     expect(page && [page.says, page.below, page.until].map(Wording.text)).toEqual([
       'Page open: 1,200 times today.',
       'Its makers say no more of it.',
-      'This event alone. 7 days can be compared from 10 December on. Days are in UTC.',
+      'This event alone. It stands beside the 7 days before from 10 December on. Days are in UTC.',
     ])
     expect(page && PageText.ofHappenedEvent(page)).not.toContain('- why')
   })
@@ -146,7 +143,7 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
     const daily = [inWeeks(sent, 700, 900, 400)]
     const page = pageOf(['send', 'start'], { daily, since: today - 800 }, 365)
 
-    expect(Wording.text(page?.says ?? [])).toBe('Files sent: 36,300 times in the last year.')
+    expect(Wording.text(page?.says ?? [])).toBe('Files sent: 36,300 times in a year.')
     expect(Wording.text(page?.swing ?? [])).toBe(
       'At most 900 in one week, from 13 November on, and 704 a week on average.',
     )
