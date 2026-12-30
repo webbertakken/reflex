@@ -1,6 +1,5 @@
 import type { ProjectPage, Table } from '@reflex/handover'
 import { doingsOf } from './doings.ts'
-import { many, markedBy } from './happened-parts.ts'
 import { fastOf } from './how-fast.ts'
 import { html, type Html } from './html.ts'
 import { measuredOf } from './measured-short.ts'
@@ -10,6 +9,7 @@ import { rankingOf } from './ranking.ts'
 import { idOf, Sentence } from './sentence.ts'
 import { section, table } from './table.ts'
 import { badlyOf } from './went-badly.ts'
+import { changedOf } from './what-changed.ts'
 
 const tableOf = (project: string, { name, heads, rows }: Table): Html =>
   section(
@@ -25,26 +25,6 @@ const tableOf = (project: string, { name, heads, rows }: Table): Html =>
       })),
     ),
   )
-
-/** What changed lately, as far as it has room here. */
-const newsOf = (project: string, { says, events }: NonNullable<ProjectPage['changed']>): Html => {
-  const all = `/${project}/happened`
-  return section(
-    'what-changed',
-    'What changed',
-    html`<p>${Sentence.plain(says)}</p>
-      ${
-        events.length > 0 &&
-        table(
-          ['', '7 days', 'Before'],
-          events.map(({ name, at, verdict, counts }) => ({
-            name: html`${markedBy(verdict)}<a href="${all}/${at}?days=7">${name}</a>`,
-            cells: [counts.now, Number(counts.was)].map((count) => html`<b>${many(count)}</b>`),
-          })),
-        )
-      }`,
-  )
-}
 
 /** Each number by itself, for whoever asks after one. */
 const numbersOf = ({ project, tables }: ProjectPage): Html | false =>
@@ -63,7 +43,6 @@ export const projectOf = (
   const pages = cameFor && rankingOf(project, cameFor)
   const done = doings && doingsOf(project, doings)
   const main = [
-    changed && newsOf(project, changed),
     ...(page.isForItsPages ? [pages, done] : [done, pages]),
     back &&
       section(
@@ -76,8 +55,8 @@ export const projectOf = (
   ].filter((part) => part !== null)
   const yours = toDo.length > 0 && html`<div class="yours" id="yours">${toDo}</div>`
   // Beside the clock is no room for it, and under that it would come too late.
-  const comesFirst = badly !== null || fast !== null
-  return html`${topOf(page)}${comesFirst && yours}${badly && badlyOf(project, badly)}${fast && fastOf(project, fast)}
+  const comesFirst = badly !== null || fast !== null || changed !== null
+  return html`${topOf(page)}${comesFirst && yours}${badly && badlyOf(project, badly)}${changed && changedOf(project, changed)}${fast && fastOf(project, fast)}
     <div class="board">
       ${!comesFirst && yours}
       <div class="lively">${main}</div>

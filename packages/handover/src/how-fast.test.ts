@@ -83,8 +83,8 @@ describe('how fast a project is', () => {
       names.map((name) => fell(name, 100)),
       all,
     )
-    expect(many?.first).toHaveLength(8)
-    expect(many?.others).toHaveLength(2)
+    expect(many?.first).toHaveLength(5)
+    expect(many?.others).toHaveLength(5)
     expect(fastOf([], all)).toBeNull()
   })
 })

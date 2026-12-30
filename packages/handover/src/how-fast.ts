@@ -2,7 +2,7 @@ import type { Happenings } from './happenings.ts'
 import { Timings, type Rating } from './timings.ts'
 
 /** So many timings have a row. */
-const MOST = 8
+const MOST = 5
 
 /** How long something takes, as a place between good and poor. */
 export type OnScale = {

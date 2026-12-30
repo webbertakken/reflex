@@ -1,6 +1,7 @@
 import { capital } from './handover.ts'
 import type { Happenings, HeldAgainst, Verdict } from './happenings.ts'
 import { howItWent } from './how-it-went.ts'
+import { HowMuch } from './how-much.ts'
 import type { Wording } from './wording.ts'
 
 const MOST = 6
@@ -14,7 +15,12 @@ export type ShortNews = {
     readonly at: string
     /** What came of it. */
     readonly verdict: Verdict
+    readonly means: string | null
     readonly counts: HeldAgainst
+    /** As in `6.1 times as often`, or what it was where there are too few for that. */
+    readonly how: string
+    /** As in `since 2.8.0` and `since 24 November`. */
+    readonly since: Wording
   }[]
 }
 
@@ -25,8 +31,14 @@ export const ShortNews = {
       ? null
       : {
           says: howItWent(changed).says,
-          events: changed
-            .slice(0, MOST)
-            .map(({ name, at, verdict, counts }) => ({ name: capital(name), at, verdict, counts })),
+          events: changed.slice(0, MOST).map(({ name, at, verdict, means, counts, since }) => ({
+            name: capital(name),
+            at,
+            verdict,
+            means,
+            counts,
+            how: capital(HowMuch.of(counts.now, Number(counts.was)) ?? counts.says),
+            since,
+          })),
         },
 } as const

@@ -367,6 +367,16 @@ The last 24 hours of several things, one under the other, so that what came toge
 - A version is a blue diamond where it came out.
 - Aloud a row says in which hour it was worst, and the versions when the last one came.
 
+## What changed
+
+What came more or less often than before, the worst first, in rows as those of the clock.
+
+- A row has its name with what it means, how often it came, and two bars by one scale: before, and now.
+- The bar of now is red where that got worse, green where it got better, and grey where nobody says which it is.
+  A shape stands before the name as well.
+- Behind it stands how much that is, as in "4 times as often", and since when: the version that came out on that day,
+  or the day where none did, or more than one.
+
 ## The scale
 
 How long one thing takes, as a place between good and poor, so that nobody has to know what 140 ms is worth.
