@@ -274,9 +274,10 @@ describe('the page of a project', () => {
   it('says on which page of a site a problem came', () => {
     const on = { pages: [{ page: '/notes/hook', errors: 1 }] }
     const { news } = answer('tram', { new: [problem(9, on)], waiting: [problem(7, on)] })
-    const read = readOf(htmlOf(ProjectPage.of('tram', wholeOf(news ?? {}), nothingThere, clock)))
+    const whole = wholeOf(news ?? {}, {}, [problem(5, on)])
+    const read = readOf(htmlOf(ProjectPage.of('tram', whole, nothingThere, clock)))
 
-    expect(read).toMatch(/On Hook 9 [^]*On Hook 7/)
+    expect(read).toMatch(/On Hook 9 [^]*On Hook 7 [^]*On Hook 5\./)
   })
 
   it('is where the first page leads for what that has no room for', () => {
