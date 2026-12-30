@@ -8,13 +8,13 @@ import type { LinesAsked } from './lines-asked.ts'
 import {
   HALF_A_DAY,
   LinesHead,
-  LinesQuery,
   listAt,
   shortSource,
   type LinesSetting,
   type Longer,
 } from './lines-head.ts'
 import { LinesAnswer, type StillAt } from './lines-now.ts'
+import { LinesQuery } from './lines-query.ts'
 import { Loudest } from './loudest.ts'
 import { StillComing, type LinesNow } from './still-coming.ts'
 import { Wording } from './wording.ts'

@@ -19,7 +19,7 @@ import type { Sql } from './sql.ts'
 
 const DAY = 86_400_000
 
-/** How many points show the course of a fault. */
+/** How many points show the course of a fault in a list. By itself it has one for each stretch of the time. */
 export const COURSE = 24
 
 /** From how many of its latest lines the parts of a fault are told. */
@@ -172,16 +172,15 @@ export type LineSeen = {
 }
 
 export type FaultLookedAt = {
-  readonly chosen: Chosen
   readonly time: Stretches
   readonly which: WhichLine
-  /** The lines around the one that is shown, or null when nobody asks for them. */
-  readonly around: AroundAsked | null
+  /** How many of the lines around the one that is shown. */
+  readonly around: AroundAsked
 }
 
 /** A fault with all that stands around it. */
 export type FaultSeen = FaultWhole & {
-  readonly counted: LinesCounted
+  /** Null without a line. */
   readonly around: LinesAround | null
   /** Where the code lies on the machine of the makers. */
   readonly code: CodeSeen
@@ -249,9 +248,10 @@ export const Logs = {
       some: readonly number[],
       asked: CountsAsked,
       { since, stretch, many }: Stretches,
+      points: number,
     ): (<One extends Fault>(fault: One) => Omit<FaultShown, 'times'> & One) => {
       const names = new Map(sources.all().map(({ number, name }) => [number, name]))
-      const inOne = (stretch * many) / COURSE
+      const inOne = (stretch * many) / points
       const all = Map.groupBy(
         counts.ofFaults(some, { ...asked, since }, inOne),
         ({ fault }) => fault,
@@ -263,7 +263,7 @@ export const Logs = {
         return {
           ...fault,
           problem: known.of(fault.row),
-          course: Array.from({ length: COURSE }, (_, nth) => sum((one) => one.nth === nth)),
+          course: Array.from({ length: points }, (_, nth) => sum((one) => one.nth === nth)),
           sources: [...new Set(its.map(({ source }) => source))]
             .map((source) => ({
               name: String(names.get(source)),
@@ -371,6 +371,7 @@ export const Logs = {
         some.map(({ number }) => number),
         which,
         time,
+        COURSE,
       )
       return { ...found, faults: some.map(shown) }
     }
@@ -422,7 +423,7 @@ export const Logs = {
       if (fault === null) return null
 
       const asked = countsOf({ levels: [], from: [], notFrom: [] }, time)
-      const shown = withCourse([number], asked, time)(fault)
+      const shown = withCourse([number], asked, time, time.many)(fault)
       const line = lineOf(number, which)
       const its = line?.fault === number ? line : null
       const latest = days.latestOfFault(
@@ -554,15 +555,14 @@ export const Logs = {
       /** One fault, with all that its page tells. */
       faultSeen: (
         number: number,
-        { chosen, time, which, around }: FaultLookedAt,
+        { time, which, around }: FaultLookedAt,
         now: number,
       ): Omit<FaultSeen, 'lookedInto'> | null => {
         const whole = faultOf(number, time, which, now)
         return (
           whole && {
             ...whole,
-            counted: counted(chosen, time, now),
-            around: around && whole.line && aroundOf(whole.line.number, around),
+            around: whole.line && aroundOf(whole.line.number, around),
             code: codeOf(whole.line?.number ?? null),
           }
         )

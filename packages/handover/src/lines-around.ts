@@ -4,11 +4,12 @@ import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { LinePieces } from './line-pieces.ts'
 import type { AroundLookedAt } from './lines-asked.ts'
-import { LinesQuery, listAt, shortSource } from './lines-head.ts'
+import { listAt, shortSource } from './lines-head.ts'
+import { LinesQuery } from './lines-query.ts'
 
 /** How many lines there are at each side at first, how many more each time, and at most. */
-const A_FEW = 25
-const OF_A_LINE = 10
+const FEW = 10
+const MORE = 25
 const MOST = 500
 
 export type LineInRow = LinePieces & {
@@ -30,7 +31,6 @@ export type AroundOne = {
   readonly later: string | null
   /** The same with every source, or with this one alone. */
   readonly other: string
-  readonly close: string
 }
 
 type Shown = {
@@ -43,15 +43,8 @@ type Shown = {
 }
 
 export const AroundOne = {
-  few: A_FEW,
+  few: FEW,
   most: MOST,
-
-  /** How many of them the page of a line shows at each side at first. */
-  ofLine: OF_A_LINE,
-
-  /** Where they are read of the line that this names. */
-  leadingTo: (own: LinesQuery, around: 'same' | 'every'): string =>
-    `${LinesQuery.written([...own, ['around', around]])}#around`,
 
   of: (
     { lines, number }: LinesAround,
@@ -85,13 +78,12 @@ export const AroundOne = {
         to: `${listAt(project, 'logs')}/${line.number}${ofLines}`,
       })),
       earlier:
-        at < earlier || earlier === MOST ? null : `${withMore(earlier + A_FEW, later)}#around`,
+        at < earlier || earlier === MOST ? null : `${withMore(earlier + MORE, later)}#around`,
       later:
         lines.length - at - 1 < later || later === MOST
           ? null
-          : `${withMore(earlier, later + A_FEW)}#later`,
-      other: AroundOne.leadingTo(own, isWide ? 'same' : 'every'),
-      close: `${LinesQuery.written(own)}#line`,
+          : `${withMore(earlier, later + MORE)}#later`,
+      other: `${LinesQuery.written([...own, ['around', isWide ? 'same' : 'every']])}#around`,
     }
   },
 

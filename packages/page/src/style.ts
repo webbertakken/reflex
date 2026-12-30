@@ -202,7 +202,7 @@ export const styleOfProject = inOneLine(LANES_STYLE + PROJECT_STYLE)
 export const styleOfProblem = inOneLine(PROBLEM_STYLE)
 
 /** The same of errors and of log lines. */
-export const styleOfLines = inOneLine(LINES_STYLE)
+export const styleOfLines = inOneLine(`${IN_FULL}${LINES_STYLE}`)
 
 /** The same of what happens in a project. */
 export const styleOfHappened = inOneLine(`${NEWS_STYLE}${HAPPENED_STYLE}${ANSWERS_STYLE}`)

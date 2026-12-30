@@ -38,8 +38,11 @@ const stretchesOf = ({ since, stretch, many }: LinesTime) => ({ since, stretch, 
 const among = (project: string | null, asked: Asked) =>
   reachedBy(asked).filter(({ name }) => project === null || name === project)
 
-const aroundIn = ({ around, earlier, later }: AroundLookedAt) =>
-  around && { isWide: around === 'every', before: earlier, after: later }
+const aroundIn = ({ around, earlier, later }: AroundLookedAt) => ({
+  isWide: around === 'every',
+  before: earlier,
+  after: later,
+})
 
 /** The pages of log lines and of what goes wrong in them. Their addresses say more than those of any other. */
 export const LinesPages = {
@@ -107,7 +110,6 @@ export const LinesPages = {
       askedFor(asked, LinesQuestion.ofOneFault, async ({ asked: read, looked }, query, clock) => {
         const time = LinesTime.of(read, clock.now)
         const seen = await reach(project, asked)?.fault(number, {
-          chosen: chosenIn(read, ErrorsPage.usual),
           time: stretchesOf(time),
           which: looked.which,
           around: aroundIn(looked),
@@ -115,15 +117,7 @@ export const LinesPages = {
         if (!seen) return null
 
         const page = FaultPage.of(
-          {
-            project,
-            projects: await projectsOf(asked, time.since),
-            list: 'errors',
-            asked: read,
-            time,
-            query: LinesQuestion.ofItsList(query),
-            clock,
-          },
+          { project, asked: read, time, query: LinesQuestion.ofItsList(query), clock },
           seen,
           looked,
         )
@@ -170,12 +164,7 @@ export const LinesPages = {
     /** One line of a project. */
     const line = (project: string, number: number, asked: Asked): Promise<Response> =>
       askedFor(asked, LinesQuestion.ofOneLine, async (looked, query, clock) => {
-        const { around, earlier, later } = looked
-        const seen = await reach(project, asked)?.line(number, {
-          isWide: around === 'every',
-          before: earlier,
-          after: later,
-        })
+        const seen = await reach(project, asked)?.line(number, aroundIn(looked))
         if (!seen) return null
 
         const page = LinePage.of(

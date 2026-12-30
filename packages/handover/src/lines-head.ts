@@ -2,31 +2,14 @@ import { Level } from '@reflex/lines'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import type { CountedAmong } from './lines-among.ts'
-import { WITHIN, type LinesAsked, type LinesTime, type Within } from './lines-asked.ts'
+import { WITHIN, type LinesAsked, type LinesTime } from './lines-asked.ts'
+import { LinesQuery } from './lines-query.ts'
+import { LinesWhen } from './lines-when.ts'
 
 const MOST_SOURCES = 50
 
 /** Lines are kept by the day of UTC, whose noon is in the same day for nearly everybody. */
 export const HALF_A_DAY = 12 * 3_600_000
-
-/** What stands in an address, in its order. */
-export type LinesQuery = readonly (readonly [name: string, value: string])[]
-
-export const LinesQuery = {
-  written: (query: LinesQuery): string => {
-    const words = new URLSearchParams(query.map(([name, value]) => [name, value])).toString()
-    return `?${words}`
-  },
-
-  without: (query: LinesQuery, ...names: readonly string[]): LinesQuery =>
-    query.filter(([name]) => !names.includes(name)),
-
-  /** With this in the place of whatever it had by that name. */
-  withOne: (query: LinesQuery, name: string, value: string): LinesQuery => [
-    ...LinesQuery.without(query, name),
-    [name, value],
-  ],
-} as const
 
 /** A choice that is made or not, and where it is turned round. */
 export type Tick<Name extends string = string> = {
@@ -67,7 +50,7 @@ export type Column = {
 }
 
 /** What stands around faults and lines, whichever of them a page is about. */
-export type LinesHead = {
+export type LinesHead = LinesWhen & {
   /** Null for all of them. */
   readonly project: string | null
   /** As in `harbour` and `all projects`. */
@@ -76,11 +59,6 @@ export type LinesHead = {
   readonly scopes: readonly Scope[]
   /** Which projects do not answer, in a sentence. */
   readonly silent: string | null
-  /** As in `the last 24 hours`. */
-  readonly time: string
-  /** As in `in the last 24 hours` and `from 08:00 to 09:00`. */
-  readonly during: string
-  readonly times: readonly { readonly name: Within; readonly isOn: boolean; readonly to: string }[]
   /** Where the other list is, of lines or of errors, with all that it can be asked as well. */
   readonly otherList: string
   /** The address of the list, which is where another choice leads. */
@@ -90,7 +68,6 @@ export type LinesHead = {
   readonly rest: LinesQuery
   readonly chips: readonly { readonly says: string; readonly to: string }[]
   readonly columns: readonly Column[]
-  readonly edges: readonly string[]
   readonly levels: readonly Tick<Level>[]
   readonly sources: readonly SourceGroup[]
   readonly quieter: string | null
@@ -122,13 +99,6 @@ export type LinesSetting = LinesWhose & {
 const CALLED: Readonly<Record<string, string>> = {
   from: 'source',
   'not-from': 'not source',
-}
-
-/** From one moment to another, with the day of each unless that is clear. */
-export const fromTo = (since: number, until: number, clock: Clock): string => {
-  const [from, to, today] = [since, until, clock.now].map(clock.day)
-  const isToday = from === to && to === today
-  return `${(isToday ? clock.time : clock.hour)(since)} to ${(from === to ? clock.time : clock.hour)(until)}`
 }
 
 /** Every choice beside the free words and the time, each with the question that is without it. */
@@ -245,15 +215,10 @@ export const LinesHead = {
     )
     const listed = sources.slice(0, MOST_SOURCES)
     const others = sources.length - listed.length
-    const range =
-      time.within === null
-        ? fromTo(time.since, Math.min(asked.until ?? clock.now, clock.now), clock)
-        : null
-    const at = (nth: number): number => time.since + nth * time.stretch
-    const isShort = time.stretch * time.many <= 86_400_000
-    const said = (moment: number): string => (isShort ? clock.time(moment) : clock.moment(moment))
+    const when = LinesWhen.of(setting)
 
     return {
+      ...when,
       project,
       whose: project ?? 'all projects',
       scopes: scopesOf(setting),
@@ -261,14 +226,6 @@ export const LinesHead = {
         counted.silent.length === 0
           ? null
           : `No answer from ${counted.silent.join(', ')}, so nothing there is counted.`,
-      time: time.within === null ? String(range) : `the last ${WITHIN[time.within].says}`,
-      during:
-        time.within === null ? `from ${String(range)}` : `in the last ${WITHIN[time.within].says}`,
-      times: (['15m', '1h', '24h', '7d', '30d'] as const).map((name) => ({
-        name,
-        isOn: time.within === name,
-        to: written(withOne(without(query, 'since', 'until'), 'within', name)),
-      })),
       list,
       otherList:
         setting.list === 'logs'
@@ -278,23 +235,21 @@ export const LinesHead = {
       words: asked.words ?? '',
       rest: without(query, 'words'),
       chips: [
-        ...(range === null
+        ...(when.range === null
           ? []
-          : [{ says: range, to: list + written(without(query, 'since', 'until')) }]),
+          : [{ says: when.range, to: list + written(without(query, 'since', 'until')) }]),
         ...chipsOf(query, list),
       ],
-      columns: counted.strip.map(({ error, warn, info, debug }, nth) => ({
-        error,
-        warn,
-        rest: info + debug,
-        says: `${isShort ? clock.time(at(nth)) : clock.hour(at(nth))}: ${Count.of(error, 'error')}, ${Count.of(warn, 'warning')}, ${Count.of(info + debug, 'other')}`,
-        to: written([
-          ...without(query, 'within', 'since', 'until'),
-          ['since', new Date(at(nth)).toISOString()],
-          ['until', new Date(at(nth + 1)).toISOString()],
-        ]),
-      })),
-      edges: [0, 1, 2, 3].map((nth) => said(at(Math.floor((nth * time.many) / 4)))),
+      columns: counted.strip.map(({ error, warn, info, debug }, nth) => {
+        const { begins, to } = LinesWhen.column(setting, nth)
+        return {
+          error,
+          warn,
+          rest: info + debug,
+          says: `${begins}: ${Count.of(error, 'error')}, ${Count.of(warn, 'warning')}, ${Count.of(info + debug, 'other')}`,
+          to,
+        }
+      }),
       levels: Level.all.toReversed().map((name) => {
         const isOn = chosen.includes(name)
         const some = isOn ? chosen.filter((one) => one !== name) : [...chosen, name]

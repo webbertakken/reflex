@@ -65,10 +65,9 @@ describe('the pages of errors and of lines in a browser', { timeout: 30_000 }, (
 
     await page.getByRole('link', { name: 'no room for' }).click()
     expect(await page.locator('h1').textContent()).toBe('no room for <num> ships')
-    await page.getByRole('link', { name: 'Lines around it' }).click()
     expect(await page.locator('#around').textContent()).toContain('moored')
-    await page.getByRole('button', { name: 'Resolve' }).click()
-    expect(await page.getByRole('button', { name: 'Unresolve' }).count()).toBe(1)
+    await page.getByRole('button', { name: /^Resolve/ }).click()
+    expect(await page.getByRole('button', { name: /^Unresolve/ }).count()).toBe(1)
   })
 
   it.each(['dark', 'light'] as const)(

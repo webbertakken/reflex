@@ -4,14 +4,8 @@ import { FaultStanding, type ProblemOfFault } from './fault-standing.ts'
 import { GoingWrong } from './going-wrong.ts'
 import { LinesAmong, type FaultsAt, type LinesAt } from './lines-among.ts'
 import type { FaultsLookedFor } from './lines-asked.ts'
-import {
-  LinesHead,
-  LinesQuery,
-  listAt,
-  shortSource,
-  type LinesSetting,
-  type Longer,
-} from './lines-head.ts'
+import { LinesHead, listAt, shortSource, type LinesSetting, type Longer } from './lines-head.ts'
+import { LinesQuery } from './lines-query.ts'
 import { State } from './state.ts'
 import { StillComing, type LinesNow } from './still-coming.ts'
 import { Wording } from './wording.ts'
@@ -53,7 +47,7 @@ export type FaultsOfLevel = {
 }
 
 export type ErrorsPage = LinesHead & {
-  /** Whether anything goes wrong now. */
+  /** Whether anything fails now. */
   readonly now: LinesNow
   /** The errors, and after them the warnings. */
   readonly groups: readonly FaultsOfLevel[]
@@ -73,10 +67,6 @@ const ORDERS = [
   ['most', 'Most lines'],
   ['newest', 'Newest'],
 ] as const
-
-/** As in `[berths] no room`, which arose at `berths`. */
-const beginsWith = (words: string, arose: string): boolean =>
-  words.startsWith(`[${arose}]`) || words.startsWith(arose)
 
 const namesOf = { error: 'error', warn: 'warning' } as const
 
@@ -116,8 +106,7 @@ export const ErrorsPage = {
           problem === null
             ? FaultWords.parts(fault.words)
             : [{ text: problem.says, isBlank: false }],
-        arose:
-          beginsWith(fault.words, fault.arose) || fault.arose === source?.name ? null : fault.arose,
+        arose: FaultStanding.arose(fault),
         source:
           others.length === 0
             ? shortSource(fault.project, source?.name ?? '')

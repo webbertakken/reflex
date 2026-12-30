@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { faultSeen } from './fault-story.ts'
 import { LinesAmong } from './lines-among.ts'
+import { linesCounted } from './lines-story.ts'
 import { Loudest } from './loudest.ts'
 
 const of = (came: readonly number[], isOfAll = false) => {
@@ -10,7 +10,7 @@ const of = (came: readonly number[], isOfAll = false) => {
     came: many,
   }))
   const counted = LinesAmong.counted(
-    [{ project: 'harbour', counted: { ...faultSeen.counted, sources } }],
+    [{ project: 'harbour', counted: { ...linesCounted, sources } }],
     1,
   )
   return Loudest.of(counted, [['within', '7d']], isOfAll)

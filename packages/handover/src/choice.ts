@@ -75,6 +75,8 @@ const choice = (name: string, says: string, asks: Asked | null): Choice => ({
   isPick: false,
 })
 
+const OPEN_AGAIN = 'It stands among the open ones again.'
+
 export const Choice = {
   isOfFault: (decided: Decided): decided is OfFault =>
     typeof decided.about === 'object' && 'fault' in decided.about,
@@ -144,8 +146,14 @@ export const Choice = {
     ...choice('why', 'Find out why', { does: 'why' }),
     brings: 'An agent looks for the reason, and its answer stands here.',
   },
-  investigate: choice('investigate', 'Investigate', { does: 'investigate' }),
-  investigateAgain: choice('investigate', 'Investigate again', { does: 'investigate' }),
+  investigate: {
+    ...choice('investigate', 'Investigate', { does: 'investigate' }),
+    brings: 'An agent finds out what it is, and repairs it or says why not.',
+  },
+  investigateAgain: {
+    ...choice('investigate', 'Investigate again', { does: 'investigate' }),
+    brings: 'An agent finds out what it is, and repairs it or says why not.',
+  },
   whyAgain: choice('why', 'Ask again', { does: 'why' }),
 
   /** Lets a problem that is only counted need a person again. */
@@ -167,10 +175,16 @@ export const Choice = {
     isPick,
   }),
 
-  resolve: choice('resolve', 'Resolve', { does: 'resolve' }),
-  unresolve: choice('unresolve', 'Unresolve', { does: 'unresolve' }),
-  ignore: choice('ignore', 'Ignore', { does: 'ignore' }),
-  unignore: choice('unignore', 'Unignore', { does: 'unignore' }),
+  resolve: {
+    ...choice('resolve', 'Resolve', { does: 'resolve' }),
+    brings: 'It is over. The next line of it brings it back.',
+  },
+  unresolve: { ...choice('unresolve', 'Unresolve', { does: 'unresolve' }), brings: OPEN_AGAIN },
+  ignore: {
+    ...choice('ignore', 'Ignore', { does: 'ignore' }),
+    brings: 'It leaves the list for 24 hours, or until 100 more came.',
+  },
+  unignore: { ...choice('unignore', 'Unignore', { does: 'unignore' }), brings: OPEN_AGAIN },
 
   /** The answers to whether the next repair of a kind may go without a person. */
   trust: (kind: string): readonly Choice[] => [

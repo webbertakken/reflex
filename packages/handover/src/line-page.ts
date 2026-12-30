@@ -5,8 +5,9 @@ import { Count } from './count.ts'
 import { FaultStanding } from './fault-standing.ts'
 import { LineRead } from './line-read.ts'
 import { AroundOne } from './lines-around.ts'
-import type { LineLookedAround } from './lines-asked.ts'
-import { LinesQuery, listAt, shortSource } from './lines-head.ts'
+import type { AroundLookedAt } from './lines-asked.ts'
+import { listAt, shortSource } from './lines-head.ts'
+import { LinesQuery } from './lines-query.ts'
 
 /** What it is one line of, how often that came, and where all of it is. */
 export type FaultOfLine = {
@@ -62,7 +63,7 @@ export const LinePage = {
   of: (
     setting: Setting,
     { line, fault, around, code }: LineSeen,
-    looked: LineLookedAround,
+    looked: AroundLookedAt,
   ): LinePage => {
     const { project, query, clock } = setting
     const { written } = LinesQuery

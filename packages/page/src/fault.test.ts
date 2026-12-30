@@ -8,6 +8,7 @@ import { missingIn, readOf } from './read-page.ts'
 const files = { sentences: '/s', mono: '/m', script: '/x', wayIn: '/w', account: '/a', lines: '/l' }
 const drawn = (page: FaultPage) => PageHtml.ofFault(page, { files, zone: 'UTC', asked: {} })
 const htmlOf = (...of: Parameters<typeof faultPageOf>) => drawn(faultPageOf(...of))
+const saying = (words: string) => htmlOf({ fault: { ...faultSeen.fault, words } })
 const lineOf = (line: string) => htmlOf({ line: { ...lineSeen, line, fields: {}, fieldsAt: null } })
 
 describe('the page of a fault', () => {
@@ -28,9 +29,11 @@ describe('the page of a fault', () => {
 
   it('has its numbers in its text', () => {
     const page = faultPageOf()
-    // The bar and the strip are of the list, and are looked at there.
+    // The other times and the edges of the strip are choices, and no facts.
     const fault = drawn(page)
-      .replace(/<div class="tools">[^]*?<section class="of-fault/, '<section class="of-fault')
+      .replace(/<nav class="times"[^]*?<\/nav>/, '')
+      .replace(/<svg\s+class="strip"[^]*?<\/svg>/, '')
+      .replace(/<p class="edges[^]*?<\/p>/, '')
       .replace(/^[^]*<h1/, '<main><h1')
 
     expect(missingIn(FaultPage.text(page), fault)).toEqual([])
@@ -40,7 +43,8 @@ describe('the page of a fault', () => {
     const html = htmlOf({}, 'within=7d')
 
     expect(html).toMatch(/<form method="post" action="\/mona\/harbour\/errors\/7"\s*>/)
-    expect(html).toContain('<button name="does" value="resolve">Resolve</button>')
+    expect(html).toContain('<input type="hidden" name="does" value="resolve" />')
+    expect(readOf(html)).toContain('Resolve. It is over. The next line of it brings it back.')
     expect(html).toContain('href="/mona/harbour/errors/7?within=7d&amp;as=text"')
     expect(html).toContain('class="back" href="/mona/harbour/errors?within=7d"')
   })
@@ -50,13 +54,43 @@ describe('the page of a fault', () => {
 
     expect(html).toContain('<a href="/mona/harbour/51">')
     expect(readOf(html)).toContain('It is problem 51:')
-    expect(html).not.toContain('<button name="does"')
+    expect(html).not.toContain('name="does"')
+  })
+
+  it('has its own columns with the time of each, and other times without them', () => {
+    const html = htmlOf()
+
+    expect(html).toContain('<title>10:45: 3 times</title>')
+    expect(html).toMatch(/<rect\s+class="came"\s+x="1\.14"\s+y="27"\s+width="\.72"\s+height="13"/)
+    expect(readOf(html)).toContain('At most 3 within 15 minutes')
+    const twice = htmlOf({ fault: { ...faultSeen.fault, times: 2 } })
+    expect(twice).toContain('aria-label="Which time"')
+    expect(twice).not.toContain('class="strip"')
+    expect(htmlOf({ fault: { ...faultSeen.fault, all: 1 } })).not.toContain(
+      'aria-label="Which time"',
+    )
+  })
+
+  it('has long words in smaller letters', () => {
+    expect(saying('a'.repeat(121))).toMatch(/class="how-now one-fault error long"/)
+    expect(saying('a'.repeat(120))).not.toMatch(/one-fault error long/)
+  })
+
+  it('says how it divides only where it does', () => {
+    expect(readOf(htmlOf())).toMatch(/Sources api 3 jobs 1/)
+    const sources = [{ name: 'harbour-api', came: 4 }]
+    expect(
+      htmlOf({ fault: { ...faultSeen.fault, sources, arose: 'harbour-api' }, parts: [] }),
+    ).not.toContain('aria-label="How it divides"')
   })
 
   it('leads to the other lines, where there are any', () => {
     expect(htmlOf()).toContain('<a href="?before=500#line">Older</a>')
     expect(htmlOf({ nth: 1 })).toContain('<span aria-disabled="true">Older</span>')
-    expect(readOf(htmlOf({ line: null }))).toContain('That line is not kept any more.')
+    expect(htmlOf({ kept: 1, nth: 1 })).not.toContain('aria-label="Which line"')
+    expect(readOf(htmlOf({ line: null, around: null }))).toContain(
+      'That line is not kept any more.',
+    )
   })
 
   it('leads from each value to the lines that have it, and to those without', () => {
@@ -76,16 +110,13 @@ const codeAt = (file: string, line: number, row: string) => ({
 })
 
 describe('a line on its page', () => {
-  it('has its fields fainter, for they stand below it as well', () => {
+  it('has what it says, then what it carries, and folded as it was written', () => {
     const html = htmlOf()
 
-    expect(html).toMatch(
-      /no room for 3 <i>\{&quot;ships&quot;:3,&quot;quay&quot;:&quot;north&quot;\}<\/i><\/pre/,
-    )
-    expect(htmlOf({ line: { ...lineSeen, fieldsAt: null } })).not.toContain('<i>{')
-    expect(htmlOf({ line: { ...lineSeen, line: 'no {"a":1}\nroom', fieldsAt: 3 } })).toMatch(
-      /<i>\{&quot;a&quot;:1\}<\/i>\nroom<\/pre/,
-    )
+    expect(html).toContain('<p class="its-words">no room for 3</p>')
+    expect(html).toMatch(/<pre tabindex="0"\s*>\[berths\] no room for 3 \{&quot;ships&quot;/)
+    const same = { ...faultSeen.fault, words: 'no room for 3' }
+    expect(htmlOf({ fault: same })).not.toContain('class="its-words"')
   })
 
   it('is a stack, whose places of others are folded', () => {
@@ -97,6 +128,9 @@ describe('a line on its page', () => {
     const many = readOf(lineOf('no\n  at src/a.ts:4:1\n  at node:fs:9:1\n  at node:fs:8:1'))
     expect(many).toContain('src/a.ts:4')
     expect(many).toContain('2 places in the runtime')
+    expect(lineOf('no\n  at src/a.ts:4:1\nfor the tide is low')).toMatch(
+      /src\/a\.ts:4[^]*<pre>for the tide is low<\/pre/,
+    )
   })
 
   it('shows the code of the first place at once, and that of each other one when it is asked for', () => {
@@ -145,7 +179,6 @@ describe('the lines around one on its page', () => {
     expect(readOf(html)).toMatch(/up .*\+2 rows/)
     expect(readOf(html)).toMatch(/no .*\+1 row/)
     expect(html).toContain('>Earlier lines</a>')
-    expect(html).not.toContain('>Lines around it</a>')
   })
 
   it('can be those of every source', () => {

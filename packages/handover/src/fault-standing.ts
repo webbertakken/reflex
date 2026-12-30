@@ -24,6 +24,12 @@ export const FaultStanding = {
   word: ({ state, problem }: Pick<FaultShown, 'state' | 'problem'>): string =>
     problem === null ? WORDS[state] : State.word(State.of(problem)),
 
+  /** Where it arose, or null where its words begin with that, or where it is what wrote it. */
+  arose: ({ words, arose, sources }: Pick<FaultShown, 'words' | 'arose' | 'sources'>) =>
+    words.startsWith(`[${arose}]`) || words.startsWith(arose) || arose === sources[0]?.name
+      ? null
+      : arose,
+
   problem: ({ problem }: Pick<FaultShown, 'problem'>, project: string): ProblemOfFault | null =>
     problem && {
       number: problem.number,

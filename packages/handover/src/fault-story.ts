@@ -50,16 +50,7 @@ export const faultSeen: FaultSeen = {
     { name: null, came: 1 },
   ],
   partsOf: 2,
-  counted: {
-    strip: Array.from({ length: 96 }, () => none),
-    levels: { ...none, error: 4 },
-    sources: [{ name: 'harbour-api', isLasting: false, came: 4 }],
-    notKept: [],
-    open: 1,
-    lastLine: now,
-    oldestDay: null,
-  },
-  around: null,
+  around: { number: 500, lines: [lineSeen] },
   lookedInto: null,
   code: { folders: [], editor: 'vscode', around: [] },
 }
@@ -81,14 +72,12 @@ export const faultPageOf = (
   return FaultPage.of(
     {
       project: 'mona/harbour',
-      projects: [{ name: 'mona/harbour', open: 1 }],
-      list: 'errors',
       asked,
       time: LinesTime.of(asked, now),
       query: [...new URLSearchParams(query)],
       clock: Clock.at(now, 'UTC'),
     },
     { ...faultSeen, ...seen },
-    { which: { is: 'latest' }, around: null, earlier: 25, later: 25, query: [], ...looked },
+    { which: { is: 'latest' }, around: 'same', earlier: 10, later: 10, query: [], ...looked },
   )
 }

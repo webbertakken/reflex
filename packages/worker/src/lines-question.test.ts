@@ -95,7 +95,7 @@ describe('a question about one fault', () => {
     ['before=7', { is: 'before', number: 7 }],
     ['after=7', { is: 'after', number: 7 }],
   ])('means one of its lines by %s', (query, which) => {
-    expect(ofOne(query)).toMatchObject({ read: { looked: { which, around: null, earlier: 25 } } })
+    expect(ofOne(query)).toMatchObject({ read: { looked: { which, around: 'same', earlier: 10 } } })
   })
 
   it('keeps what it asks of the line apart from what the list was asked', () => {

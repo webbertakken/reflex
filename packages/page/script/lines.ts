@@ -36,7 +36,9 @@ const read = (by: 1 | -1): void => {
 
 /** Decides of the fault that is open, or of the one in the row where somebody is. */
 const decide = async (...choices: readonly string[]): Promise<void> => {
-  const button = choices.flatMap((does) => first(`.acts button[value="${does}"]`) ?? [])[0]
+  const button = choices.flatMap(
+    (does) => first(`.acts form:has([name="does"][value="${does}"]) button`) ?? [],
+  )[0]
   if (button !== undefined) {
     button.click()
     return
