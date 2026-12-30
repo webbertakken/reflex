@@ -129,6 +129,18 @@ describe('the page of errors', () => {
     expect(rowsIn(usual)[0]).toMatchObject({ state: 'Ongoing', isUsual: true })
   })
 
+  it('does not call it well where no line ever came, for errors are read from lines', () => {
+    const never = { counted: { lastLine: null }, faults: [] }
+    const text = ErrorsPage.text(pageOf({}, '', never))
+
+    expect(text).toMatch(/^# No line came yet\.\n/)
+    expect(text).toContain('\n## To begin with it\n\nSee to it that the log lines of this project')
+    expect(ErrorsPage.text(pageOf({ words: 'room' }, 'words=room', never))).toMatch(
+      /^# No fault is like that\.\n/,
+    )
+    expect(ErrorsPage.text(pageOf({}, '', { faults: [] }))).toMatch(/^# Nothing went wrong in /)
+  })
+
   it('says how many sources a fault has, and how many faults it does not show', () => {
     const two = { ...fault, sources: [...fault.sources, { name: 'jobs', came: 1 }] }
     const page = pageOf({}, '', { faults: [two], many: 1201 })

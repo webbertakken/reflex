@@ -230,6 +230,8 @@ type Pace = {
   readonly project: string
   /** How much of its messages a whole month takes like that. */
   readonly ofMonth: number
+  /** From which moment on it is reckoned: the beginning of this month, or its own. */
+  readonly from: number
   /** For how long that is known. */
   readonly over: number
   /** When it has sent all that it may. */
@@ -258,6 +260,7 @@ const pacesOf = (
       if (over < DAY || nearest === 0) return []
       return {
         project,
+        from,
         over,
         ofMonth: ((nearest / most) * (ends - began)) / over,
         fullAt: from + (over * most) / nearest,
@@ -276,16 +279,23 @@ const fullFirst = (paces: readonly Pace[], clock: Clock): Pace | null => {
   return first ?? null
 }
 
+/** Of which days a pace is, as in `At its pace since the month began`. */
+const paceOf = ({ from }: Pace, clock: Clock): string =>
+  from === monthOf(clock.now).began
+    ? 'At its pace since the month began'
+    : `At its pace since it began on ${clock.day(from)}`
+
 /** What the share of today comes to in a whole month, for a project may have begun late in this one. */
-const ofWholeMonth = (paces: readonly Pace[], fullest: string): Wording => {
+const ofWholeMonth = (paces: readonly Pace[], fullest: string, clock: Clock): Wording => {
   const [fastest] = paces
   if (fastest === undefined) return []
   const { project, ofMonth } = fastest
-  const its = project === fullest ? 'it' : ({ is: 'name', text: project } as const)
+  const name = { is: 'name', text: project } as const
+  const its = project === fullest ? say` ` : say` ${name} is the fastest. `
   const percent = `${ofMonth < 0.01 ? '' : 'about '}${percentOf(ofMonth)}`
   return ofMonth >= 1
-    ? say` At this pace ${its} sends more than it may in a whole month.`
-    : say` At this pace ${its} uses ${percent} in a whole month.`
+    ? say`${its}${paceOf(fastest, clock)} it sends more than it may in a whole month.`
+    : say`${its}${paceOf(fastest, clock)} it uses ${percent} in a whole month.`
 }
 
 /** Whether anything of it runs out, which is what somebody comes to see. */
@@ -308,10 +318,10 @@ const headOf = (
     const its = { is: 'name', text: full.project } as const
     return {
       says: say`${its} may run out of messages.`,
-      below: say`At this pace it has sent all that it may ${clock.toCome(full.fullAt)}. Then the rest is refused until the next month begins.`,
+      below: say`${paceOf(full, clock)} it has sent all that it may ${clock.toCome(full.fullAt)}. Then the rest is refused until the next month begins.`,
     }
   }
-  const pace = ofWholeMonth(paces, fullest.project)
+  const pace = ofWholeMonth(paces, fullest.project, clock)
   return {
     says:
       others.length === 0
@@ -363,7 +373,7 @@ export const AccountPage = {
       ...top(),
       next,
       month,
-      bound: say`Each project may send ${Count.of(most.messages, 'message')} a month. The rest is refused, and never billed.`,
+      bound: say`Each project may send ${Count.of(most.messages, 'message')} a month. From ${MessagesOfMonth.near} on the first page warns you. After the last one new messages are refused until the next month begins. Nothing is ever billed.`,
       projects: shown,
       room: {
         has: told.length,

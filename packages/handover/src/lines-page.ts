@@ -196,6 +196,7 @@ export const LinesPage = {
       '',
       page.now.below,
       '',
+      ...(page.now.awaits ? ['## To begin with it', '', page.now.awaits.words, ''] : []),
       `Lines of ${page.whose}, ${page.time}.`,
       '',
       ...(page.reach === null ? [] : [`- ${page.reach}`]),

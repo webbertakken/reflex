@@ -183,7 +183,9 @@ describe('what happens in all projects', () => {
     const { news, field } = ofAll({ project: 'mona/tram', there: null })
 
     expect([readOf(news), readOf(field)]).toEqual([
-      expect.stringContaining(`Nothing happened yet. No event came in the last year. ${silent}`),
+      expect.stringContaining(
+        `No project has told yet what people do in it. The first message that does shows here at once. ${silent}`,
+      ),
       expect.stringContaining(silent),
     ])
     expect(news).not.toContain('<h2>')

@@ -271,6 +271,7 @@ describe('the text of it', () => {
     const text = LinesPage.text(linesPageOf([line(3)], { counted: { lastLine: null, notKept } }))
 
     expect(text).toContain('# No line came yet.\n')
+    expect(text).toContain('\n## To begin with it\n\nSee to it that the log lines')
     expect(text).toContain('- 9 lines of api on 26 December were not kept.')
     const older = linesPageOf([line(3)], { asked: { olderThan: 9 } })
     expect(LinesPage.text(older)).toContain('- newer lines: ?newerThan=3')

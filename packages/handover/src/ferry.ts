@@ -171,6 +171,7 @@ export type ThereGiven = Partial<HappenedThere> & { readonly since?: number | nu
 export const thereWith = ({ since, ...there }: ThereGiven = {}): HappenedThere => ({
   daily: [sent, asleep, lost, opened, asked],
   names,
+  lastMessage: now - 120_000,
   began: beganOn(since),
   hoursKeptSince: null,
   counts: 'visits',

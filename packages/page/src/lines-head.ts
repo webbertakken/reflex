@@ -1,4 +1,5 @@
 import type { Column, LinesHead, LinesNow, SourceGroup, Tick } from '@reflex/handover'
+import { awaitedOf } from './awaited.ts'
 import { html, type Html } from './html.ts'
 import { LevelSign } from './level.ts'
 import { Sentence } from './sentence.ts'
@@ -119,10 +120,11 @@ export const tabsOf = ({ otherList }: LinesHead, on: 'Errors' | 'Lines'): Html =
   </nav>`
 
 /** What a list answers before it shows anything. */
-export const howNowOf = ({ says, below }: LinesNow): Html =>
+export const howNowOf = ({ says, below, awaits }: LinesNow): Html =>
   html`<header class="how-now">
     <h1>${Sentence.plain(says)}</h1>
     <p>${below}</p>
+    ${awaits && awaitedOf(awaits)}
   </header>`
 
 /** What stands above and beside a list, or what is shown in its place. */

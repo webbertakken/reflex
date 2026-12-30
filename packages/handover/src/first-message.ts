@@ -14,4 +14,22 @@ export const FirstMessage = {
   /** The same where somebody asks since when. */
   since: (at: number, clock: Clock): Wording =>
     say`It has waited for its first message since ${clock.moment(at)}.`,
+
+  /** Where what people do in a project would stand, and nothing of that came. A message may tell only of errors. */
+  noDoings: (
+    project: string,
+    lastMessage: number | null,
+    clock: Clock,
+  ): { readonly says: Wording; readonly below: Wording } => {
+    const name = { is: 'name', text: project } as const
+    return lastMessage === null
+      ? {
+          says: say`${name} waits for its first message.`,
+          below: say`What people do in it stands here by the day, from then on.`,
+        }
+      : {
+          says: say`${name} has not told yet what people do in it.`,
+          below: say`The last message came ${clock.ago(lastMessage)}, and none has told of anything that somebody did. The first that does shows here at once.`,
+        }
+  },
 } as const

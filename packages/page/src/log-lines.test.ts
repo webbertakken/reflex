@@ -38,7 +38,10 @@ describe('the page of lines', () => {
 
     expect(html).toMatch(/<li class="new-day"\s*>25 December/)
     expect(html).toMatch(/<li class="not-kept"\s*>9 lines of api/)
-    expect(readOf(html)).toContain('No line came yet.')
+    expect(readOf(html)).toMatch(
+      /No line came yet\. .* Paste this to your agent .* where it is called harbour\./,
+    )
+    expect(htmlOf([lineSeen])).not.toContain('Paste this')
   })
 
   it('leads to older lines, to newer ones and to the errors', () => {

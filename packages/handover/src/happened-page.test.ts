@@ -234,8 +234,12 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
     ])
     expect(pageOf({ daily: [], since: null })).toMatchObject({ times: [], groups: [], answers: [] })
     expect(saysOf(pageOf({ daily: [] }))).toEqual([
-      'Nothing happened in ferry yet.',
-      'What people do in it stands here by the day, from its first event on.',
+      'ferry has not told yet what people do in it.',
+      'The last message came 2 minutes ago, and none has told of anything that somebody did. The first that does shows here at once.',
+    ])
+    expect(saysOf(pageOf({ daily: [], lastMessage: null }))).toEqual([
+      'ferry waits for its first message.',
+      'What people do in it stands here by the day, from then on.',
     ])
     expect(PageText.ofHappened(pageOf({ daily: [] }))).toContain(
       '\n## To begin with it\n\nSee to it that Reflex hears what people do in this project, which is ferry there.\n',

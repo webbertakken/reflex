@@ -24,11 +24,13 @@ type Told = { readonly last?: number | null; readonly longest?: number; readonly
 const toldOf = (lasting: readonly HeardAt[], { last = 0, longest, isOfAll = false }: Told = {}) => {
   const lastLine = last === null ? null : now - last
   const { says, below } = StillComing.of(
-    { lasting, longest: longest ?? null, lastLine, isOfAll },
+    { lasting, longest: longest ?? null, lastLine, project: isOfAll ? null : 'harbour' },
     Clock.at(now, 'UTC'),
   )
   return [Wording.text(says), below]
 }
+
+const wordsOf = (project: string | null) => StillComing.never(project).awaits?.words
 
 describe('whether lines still come', () => {
   it('says that they do, and that no source is missed', () => {
@@ -119,10 +121,17 @@ describe('whether lines still come', () => {
     )
   })
 
+  it('has words for an agent before any came, with the name of the project', () => {
+    expect(wordsOf('harbour')).toMatch(
+      /^See to it .* come to Reflex, where it is called harbour\.\n1\. /,
+    )
+    expect(wordsOf(null)).toMatch(/ come to Reflex\.\n1\. /)
+  })
+
   it('says how a program sends them before any came', () => {
     expect(toldOf([], { last: null })).toEqual([
       'No line came yet.',
-      'A program sends its lines with its messages, as `logs`.',
+      'What a program writes in its log stands here, and what goes wrong in it, once it is sent with its messages.',
     ])
   })
 })

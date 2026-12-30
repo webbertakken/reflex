@@ -196,6 +196,15 @@ describe('the page of an account', () => {
     expect(drawn({ told: [] })).toContain('Is it lost?')
   })
 
+  it('has the address for the computer of the agent, until the key is made', () => {
+    const keys = { makers: null, sites: null }
+    const there =
+      /class="there">\s*<p>Does your agent work on another computer\?.*https:\/\/[^/]+\/mona</s
+
+    expect(drawn({ told: [], keys })).toMatch(there)
+    expect(drawn({ told: [] })).not.toMatch(there)
+  })
+
   it('says beside the button why no key was made', () => {
     const cameOf = { at: 'keys', refused: 'a newer one was made' } as const
     const keys = { makers: null, sites: null }

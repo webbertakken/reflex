@@ -29,6 +29,12 @@ ${
     : `REFLEX_KEY: the key of ${account} for agents and releases. ${HAND_OVER}`
 }`,
 
+  /** The address at which an account goes on, for whoever holds a phone while the agent works elsewhere. */
+  there: (origin: string, account: string): Awaits => ({
+    says: 'Does your agent work on another computer? Open this address there, and go on at this very step.',
+    words: `${origin}/${account}`,
+  }),
+
   /** Where a project was set up, and no message of it comes. */
   missed: (origin: string, project: string, takesKeys: boolean): string =>
     `Reflex was set up in this repository, and no message of it has come to ${origin}/${project} yet. Find out why, and mend it:
@@ -45,6 +51,17 @@ ${STEPS}/set-up-telemetry.md`,
 1. Use it once. What does it send to Reflex, and what comes back? If nothing arrives, find out why and mend it.
 2. Offer me as one question what else can be counted here, by "What can be counted" in these steps, and set up what I choose:
 ${STEPS}/set-up-telemetry.md`,
+  }),
+
+  /** Where no line of a log came, of this project or of any. */
+  lines: (project: string | null): Awaits => ({
+    says: 'It finds where your program writes its log, and has each line sent here.',
+    words: `See to it that the log lines of this project come to Reflex${project === null ? '' : `, where it is called ${project}`}.
+1. Find where it writes its log, and send each line with its messages, as \`logs\`: when it was written, how grave it is, from what, and its words.
+2. Use it once, and ask Reflex for its lines. If none is there, find out why and mend it.
+What a message holds, and what is kept of a line:
+${DOCS}/specs/009-sending/messages.md
+${DOCS}/specs/011-logs/logs.md`,
   }),
 
   /** Where nothing has a budget yet. */

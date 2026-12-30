@@ -5,6 +5,7 @@ import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { ErrorsSaid, type ErrorsInAll } from './errors-came.ts'
 import { FieldOfHours } from './field-of-hours.ts'
+import { FirstMessage } from './first-message.ts'
 import { GroupAnswer } from './group-answer.ts'
 import {
   Happenings,
@@ -173,8 +174,7 @@ export const HappenedPage = {
     const head = (): Pick<HappenedPage, 'says' | 'below' | 'times'> => {
       if (all.length === 0 || vital === null) {
         return {
-          says: say`Nothing happened in ${{ is: 'name', text: project }} yet.`,
-          below: say`What people do in it stands here by the day, from its first event on.`,
+          ...FirstMessage.noDoings(project, there.lastMessage, clock),
           times: [],
         }
       }

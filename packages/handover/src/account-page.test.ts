@@ -153,11 +153,11 @@ ${AGENTS}
 
     expect(PageText.ofAccount(page)).toBe(`# mona/harbour may run out of messages.
 
-At this pace it has sent all that it may about 30 December. Then the rest is refused until the next month begins.
+At its pace since the month began it has sent all that it may about 30 December. Then the rest is refused until the next month begins.
 
 ## Messages in December
 
-Each project may send 1,000,000 messages a month. The rest is refused, and never billed.
+Each project may send 1,000,000 messages a month. From 80 % on the first page warns you. After the last one new messages are refused until the next month begins. Nothing is ever billed.
 
 - mona/harbour: 85 % of what it may send. About 850,000 messages. The last message came 2 minutes ago. That is most of what it may send. After that the rest is refused.
 - mona/buoy: under 1 % of what it may send. 402 messages. The last message came 3 minutes ago.
@@ -217,11 +217,11 @@ ${AGENTS}
   it('says first whether anything runs out', () => {
     expect(headOf(using('mona/harbour', now, 20_000))).toEqual([
       'mona/harbour has room.',
-      'It used 2 % of its messages for December. At this pace it uses about 2 % in a whole month. Reflex costs nothing.',
+      'It used 2 % of its messages for December. At its pace since the month began it uses about 2 % in a whole month. Reflex costs nothing.',
     ])
     expect(headOf(using('mona/tram', now, 3), using('mona/harbour', now, 20_000))).toEqual([
       'Both projects of mona have room.',
-      'The fullest is mona/harbour. It used 2 % of its messages for December. At this pace it uses about 2 % in a whole month. Reflex costs nothing.',
+      'The fullest is mona/harbour. It used 2 % of its messages for December. At its pace since the month began it uses about 2 % in a whole month. Reflex costs nothing.',
     ])
     expect(headOf(...['a', 'b', 'c'].map((one) => using(one, now)))[0]).toBe(
       'All three projects of mona have room.',
@@ -233,13 +233,17 @@ ${AGENTS}
   })
 
   it('says what a whole month comes to, by the days in which a project was there', () => {
-    expect(paceOf(['harbour', 2, 30_000])).toContain('At this pace it uses about 46 % in')
-    expect(paceOf(['harbour', 40, 30_000], ['tram', 2, 20_000])).toContain(
-      'It used 3 % of its messages for December. At this pace mona/tram uses about 31 % in',
+    expect(paceOf(['harbour', 2, 30_000])).toContain(
+      'At its pace since it began on 24 December it uses about 46 % in',
     )
-    expect(paceOf(['harbour', 2, 3])).toContain('At this pace it uses under 1 % in a whole month.')
+    expect(paceOf(['harbour', 40, 30_000], ['tram', 2, 20_000])).toContain(
+      'It used 3 % of its messages for December. mona/tram is the fastest. At its pace since it began on 24 December it uses about 31 % in',
+    )
+    expect(paceOf(['harbour', 2, 3])).toContain(
+      'At its pace since it began on 24 December it uses under 1 % in a whole month.',
+    )
     expect(paceOf(['harbour', 2, 90_000])).toContain(
-      'At this pace it sends more than it may in a whole month.',
+      'At its pace since it began on 24 December it sends more than it may in a whole month.',
     )
     expect(paceOf(['harbour', 0.9, 90_000], ['tram', 0.5, 3])).toBe(
       'The fullest is mona/harbour. It used 9 % of its messages for December. Reflex costs nothing.',

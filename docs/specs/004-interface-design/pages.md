@@ -241,6 +241,8 @@ What went wrong comes first, by how many of those it met whom the project is the
    It says so by the [word of its makers](../006-counting/names.md#a-group), for the title of a thing is no noun.
    Without such a word it is the title with "times" behind it: "Files sent, 793 times in 7 days."
    Never does it add up things that differ in kind.
+   A project whose messages told of errors alone says when the last one came, and has words for an agent.
+   Before the first message of all it waits for that.
 2. **Under it**: how much there was, where the first sentence tells a change.
    Otherwise whether that much is usual, whether anything else changed, and which hour or day was the busiest.
    Where nobody can tell anything yet, nothing stands there.
@@ -451,6 +453,7 @@ It needs nobody: whatever has to be decided stands on the first page.
   That is the last error while something goes wrong now, and once it is over the one that came most (default).
   It is quoted by its first sentence, or by its first 100 letters where that is longer (default).
   What somebody resolved or ignores is no part of that.
+  Where no line ever came it says so instead, as the page of lines does, for errors are read from lines.
   Where somebody looks for some of them, or for a time that is over, it says how many are like that.
 
 1. **The bar of the page**: what is read, over which time, what is looked for, and whether it is live.
@@ -521,6 +524,7 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
   "Two sources went silent.", "Lines stopped coming." or "No line came yet."
   Under it stand when the last one came, how long a silent source was silent at most [before](../011-logs/logs.md#silence),
   how many others still write, and which never wrote.
+  - Where no line ever came it has the words for an agent that sees to it.
   - Where the last line came more than 10 minutes ago and that may be right, it says only when: "The last line came 3 hours ago."
   - Where somebody looks for some of them it says when the last of those came, and how many did:
     "The last error came 5 minutes ago.", "The last line of ferry-jobs came 5 hours ago."
