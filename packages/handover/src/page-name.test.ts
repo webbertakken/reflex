@@ -61,6 +61,30 @@ describe('the name of a page', () => {
     expect(called('page', '/news')).toBe('Overview')
   })
 
+  it('is for a kind of event what its makers call it alone, without the name that it is of', () => {
+    const means = 'It.'
+    const called = PageName.ofKind({
+      names: [
+        { events: [['visit', 'page', '/tools/knots/']], name: 'Knots to metres', means },
+        { events: [['arrival', 'from']], name: 'Visits by source', means },
+        { events: [['arrival', 'from', 'no word of it']], name: 'Direct', means },
+        {
+          events: [['arrival', 'from', 'BigSearch']],
+          name: 'Visits by source · The search',
+          means,
+        },
+        { events: [['arrival', 'from', 'aMail']], name: 'Mail: [type]', means },
+      ],
+      groups: [],
+    })
+
+    expect(called(['arrival', 'from', 'no word of it'])).toBe('Direct')
+    expect(called(['arrival', 'from', 'BigSearch'])).toBe('The search')
+    expect(called(['arrival', 'from', 'aMail'])).toBe('a mail')
+    expect(called(['tool', 'used', 'knots'])).toBe('Knots to metres')
+    expect(called(['arrival', 'from'])).toBeUndefined()
+  })
+
   it('is that of its part for the first page of one, where nothing else says which', () => {
     const alone = PageName.alone({ names: [], groups: [] })
 

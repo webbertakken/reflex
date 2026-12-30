@@ -1,6 +1,7 @@
 import type { ProjectEvent } from '@reflex/counting'
-import { JoinedWords, type EventNames } from '@reflex/messages'
+import { BLANK as OF_EACH, JoinedWords, type EventNames } from '@reflex/messages'
 import { capital } from './capital.ts'
+import { withoutWhole } from './made-of.ts'
 import { withProperNames } from './proper-names.ts'
 
 const UNREADABLE = /^[\da-f]{16,}$/
@@ -69,7 +70,7 @@ export const PageName = {
     }
   },
 
-  /** What a kind of event is called: as the page whose path ends in it, such as that of a tool, or by its words. */
+  /** What a kind of event is called: as its makers call it alone, as the page whose path ends in it, such as that of a tool, or by its words. */
   ofKind: ({ names }: EventNames): ((event: ProjectEvent) => string | undefined) => {
     const titles = new Map(
       names.flatMap(({ events: [event, ...others], name }) => {
@@ -77,10 +78,26 @@ export const PageName = {
         return isOfOne && event[2] !== undefined ? [[wordsOf(event[2]).at(-1), name] as const] : []
       }),
     )
-    return ([, , kind]) =>
-      kind === undefined
+    const nameOf = new Map(
+      names.flatMap(({ events, name }) =>
+        events.length === 1 && !name.includes(OF_EACH)
+          ? [[JSON.stringify(events[0]), name] as const]
+          : [],
+      ),
+    )
+    const own = (event: ProjectEvent): string | undefined => {
+      const name = nameOf.get(JSON.stringify(event))
+      const whole = nameOf.get(JSON.stringify(event.slice(0, 2)))
+      return name === undefined || whole === undefined ? name : withoutWhole(whole, name)
+    }
+    return (event) => {
+      const [, , kind] = event
+      return kind === undefined
         ? undefined
-        : (titles.get(kind) ?? (SLUG.test(kind) ? inWords(kind) : JoinedWords.apart(kind)))
+        : (own(event) ??
+            titles.get(kind) ??
+            (SLUG.test(kind) ? inWords(kind) : JoinedWords.apart(kind)))
+    }
   },
 
   /** Whether a page is all that its part is, as far as its words say. */
