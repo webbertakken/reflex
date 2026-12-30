@@ -139,6 +139,7 @@ export const thereWith = ({ since, ...there }: ThereGiven = {}): HappenedThere =
   daily: [sent, asleep, lost, opened, asked],
   names,
   began: beganOn(since),
+  hoursKeptSince: null,
   versions,
   problems: [],
   errors: course(0),

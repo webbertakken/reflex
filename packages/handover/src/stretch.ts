@@ -45,13 +45,16 @@ export const Stretch = {
     began: number | null,
     span: DaysOfPage,
     clock: Clock,
+    /** From when on it is known at which hour everything came, or null when it always was. */
+    hoursKeptSince: number | null = null,
   ) => {
     const { now } = clock
     const [today, running] = [Day.of(new Date(now)), hourOf(now)]
     const first = began ?? now
     const firstDay = Day.of(new Date(first))
 
-    const age = running - hourOf(first)
+    const firstHour = Math.max(hourOf(first), hourOf(hoursKeptSince ?? first))
+    const age = running - firstHour
     /** So many hours, the running one among them, have the same ones of the day before beside them. */
     const beside = Math.max(0, Math.min(DAY_OF_HOURS, age - DAY_OF_HOURS))
 
@@ -76,7 +79,7 @@ export const Stretch = {
 
     const isByHour = span === 1
     const isAlone = isEarly(span)
-    const columns = Math.min(DAY_OF_HOURS, running - hourOf(first) + 1)
+    const columns = Math.min(DAY_OF_HOURS, running - firstHour + 1)
     const weeks = Math.min(Course.weeks, Math.ceil((today - firstDay + 1) / 7))
     const line = Math.min(LINE, today - firstDay + 1)
 
@@ -98,8 +101,10 @@ export const Stretch = {
 
     const [within, before, inWhole] = SAYS[span]
     const saysWithin = (): string => {
-      if (isByHour && isAlone && columns < DAY_OF_HOURS)
+      if (isByHour && isAlone && columns < DAY_OF_HOURS) {
+        if (firstHour > hourOf(first)) return `in the last ${columns} hours`
         return columns === 1 ? 'in the first hour' : `in the first ${columns} hours`
+      }
       if (isByHour && !isAlone && beside < DAY_OF_HOURS) return `in the last ${beside} hours`
       if (isByHour || today - firstDay + 1 >= span) return within
       return firstDay === today ? 'today' : `since ${Times.name({ day: firstDay }, now)}`
@@ -189,7 +194,7 @@ export const Stretch = {
       canBeCompared:
         span === 1
           ? `stands beside the day before from ${clock.hour(
-              (hourOf(first) + DAY_OF_HOURS + FEWEST_HOURS) * HOUR,
+              (firstHour + DAY_OF_HOURS + FEWEST_HOURS) * HOUR,
             )} on`
           : `stands beside ${before} from ${Times.name({ day: firstDay + 2 * span }, now)} on`,
     }

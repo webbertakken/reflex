@@ -27,6 +27,9 @@ const told = (moments: Readonly<Record<string, readonly unknown[]>>, whose?: str
   for (const [moment, events] of Object.entries(moments)) tell(moment, events, whose)
   return {
     tell,
+    sql,
+    keptSince: (moment = '2026-12-29T10:00') =>
+      ledger.kept()?.happenedThere(at(moment)).hoursKeptSince,
     began: () => ledger.kept()?.happenedThere(at('2026-12-29T10:00')).began,
     daily: (moment: string) => ledger.kept()?.happenedThere(at(moment)).daily ?? [],
     byWeek: (moment: string) => ledger.kept()?.happenedThere(at(moment), 'by the week').daily ?? [],
@@ -135,6 +138,27 @@ describe('what each day brought', () => {
     expect(bought?.by.pipeline.hours).toEqual([])
     expect(some(given?.by.person.hours)).toEqual([[0, 1]])
     expect(daily('2026-12-29T14:00')[1]?.by.person.hours).toEqual([])
+  })
+
+  it('knows from when on hours were kept, where a day was counted before that', () => {
+    const { tell, sql, keptSince } = told({
+      '2026-12-27T09:10': [day],
+      '2026-12-28T09:10': [day, back],
+    })
+    expect(keptSince()).toBeNull()
+
+    // A day of which only the end was kept by the hour, and one of which nothing was.
+    sql.run(
+      `UPDATE earlier SET person = 5 WHERE category = 'ticket' AND action = 'buy' AND day = ?`,
+      at('2026-12-28T00:00') / 86_400_000,
+    )
+    expect(keptSince()).toBe(at('2026-12-28T09:00'))
+    sql.run('DELETE FROM earlier')
+    expect(keptSince()).toBe(at('2026-12-29T00:00'))
+
+    tell('2026-12-29T08:10', [day])
+    expect(keptSince()).toBe(at('2026-12-29T00:00'))
+    expect(keptSince('2027-01-01T10:00')).toBeNull()
   })
 
   it('knows in which hour the first event came', () => {

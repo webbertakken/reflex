@@ -8,6 +8,10 @@ const HOUR = 3_600_000
 const began = (hoursAgo: number, span: 1 | 7 | 30 | 365 = 1, its = clock) =>
   Stretch.of(its.now - hoursAgo * HOUR, span, its)
 
+/** A project from long ago, of which hours were kept for so many. */
+const keptFor = (hours: number) =>
+  Stretch.of(now - 400 * HOUR, 1, clock, at('2026-11-26T14:00') - hours * HOUR)
+
 // docs/specs/004-interface-design/pages.md, "The news of a young project"
 describe('the time that a page is about', () => {
   it.each([
@@ -29,6 +33,18 @@ describe('the time that a page is about', () => {
     expect(isEarly(1)).toBe(true)
 
     expect([began(29), began(30)].map((then) => then.isEarly(1))).toEqual([true, false])
+  })
+
+  it('goes no further back by the hour than hours were kept', () => {
+    expect(keptFor(10).within).toBe('in the last 11 hours')
+    expect(keptFor(10).each(course(48))).toHaveLength(11)
+    expect(keptFor(10).isEarly(1)).toBe(true)
+    expect(keptFor(10).isEarly(7)).toBe(false)
+    expect(keptFor(31).within).toBe('in the last 7 hours')
+    expect(keptFor(31).canBeCompared).toBe(
+      'stands beside the day before from 26 November, 13:00 on',
+    )
+    expect(keptFor(60).within).toBe('in 24 hours')
   })
 
   it('is a day until a week can be compared', () => {

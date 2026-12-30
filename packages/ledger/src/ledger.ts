@@ -82,6 +82,8 @@ export type HappenedThere = {
   readonly names: EventNames
   /** The hour of its first event, or null before that. */
   readonly began: number | null
+  /** From when on it is known at which hour everything came, or null when it always was. */
+  readonly hoursKeptSince: number | null
   /** Every version that came out in those days, the first one first. */
   readonly versions: readonly Version[]
   /** Every problem that began in those days, the first one first. */
@@ -398,6 +400,7 @@ const keptOf = (
       daily: dailyEvents.of(now, year),
       names: namesOfEvents.all(),
       began: dailyEvents.began(),
+      hoursKeptSince: dailyEvents.hoursKeptSince(now),
       versions: versions.since(now - Course.days * DAY),
       problems: problems.begunSince(now - Course.days * DAY),
       errors: problems.daily(now),
