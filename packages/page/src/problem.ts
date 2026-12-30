@@ -25,6 +25,7 @@ const TRENDS: Readonly<Record<Trend['goes'], Icon>> = {
   worse: 'worse',
   better: 'better',
   stopped: 'tick',
+  older: 'versions',
   same: 'same',
   once: 'few',
   few: 'few',
@@ -68,12 +69,10 @@ const howBadOf = ({ thing, state, trend, inRuns }: ProblemPage): Html => {
   </div>`
 }
 
-/** A part of the page, and the way to it. */
+/** A part of the page. */
 type Told = {
   readonly id: string
   readonly icon: Icon
-  /** What its way on is called, where there is room for a word or two. */
-  readonly short: string
   readonly name: string
   readonly within: Html
 }
@@ -84,7 +83,6 @@ const moreOf = (more: Wording | null): Html | null =>
 const measuredOf = ({ thing }: ProblemPage, { rows, range, known, of }: MeasuredThere): Told => ({
   id: 'measured',
   icon: 'measured',
-  short: 'Rounds',
   name: 'What was measured',
   within: html`<p>${Sentence.of(thing.counted, `/${thing.project}/${thing.number}`)}</p>
     ${table(
@@ -103,7 +101,7 @@ const measuredOf = ({ thing }: ProblemPage, { rows, range, known, of }: Measured
     }`,
 })
 
-const ranOf = ({ place, where, platforms }: ProblemPage): Told => {
+const ranOf = ({ place, where, platforms, onAll }: ProblemPage): Told => {
   const isKnown = platforms.some(({ platform }) => hasFace(platform))
   const rows = platforms.map(({ platform, version, errors, share }) => ({
     name: html`${isKnown && faceOf(platform)}${platform}
@@ -113,22 +111,20 @@ const ranOf = ({ place, where, platforms }: ProblemPage): Told => {
   return {
     id: 'ran',
     icon: place,
-    short: 'Where',
     name: 'Where it ran',
-    within: html`<p class="quiet">${Sentence.plain(where)}</p>
-      ${rows.length > 0 && table(['Platform', 'Errors'], rows)}`,
+    within: html`<p class="quiet">${Sentence.plain(where)} ${onAll && Sentence.plain(onAll)}</p>
+      ${rows.length > 0 && onAll === null && table(['Platform', 'Errors'], rows)}`,
   }
 }
 
 const versionsOf = ({ versions, moreVersions }: ProblemPage): Told => {
-  const rows = versions.map(({ name, cameOut, runs, errors, share }): Row => ({
-    name: versionOf(name),
+  const rows = versions.map(({ name, cameOut, runs, errors, share, hasRepair }): Row => ({
+    name: html`${versionOf(name)}${hasRepair && html` <span class="faint">the repair</span>`}`,
     cells: [cameOut, runs, shareOf(errors, share)],
   }))
   return {
     id: 'versions',
     icon: 'versions',
-    short: 'Versions',
     name: 'In which versions',
     within: html`${table(['Version', 'Came out', 'Runs', 'Errors'], rows)}${moreOf(moreVersions)}`,
   }
@@ -137,7 +133,6 @@ const versionsOf = ({ versions, moreVersions }: ProblemPage): Told => {
 const codeOf = ({ spots }: ProblemPage): Told => ({
   id: 'code',
   icon: 'code',
-  short: 'Code',
   name: 'Where in the code',
   within: table(
     ['Line', 'Version', 'Errors'],
@@ -151,7 +146,6 @@ const codeOf = ({ spots }: ProblemPage): Told => ({
 const pagesOf = ({ pages, morePages }: ProblemPage): Told => ({
   id: 'pages',
   icon: 'pages',
-  short: 'Pages',
   name: 'On which pages',
   within: html`${table(
     ['Page', 'Errors'],
@@ -161,7 +155,7 @@ const pagesOf = ({ pages, morePages }: ProblemPage): Told => ({
 
 /** All that is known besides, of which a part with nothing in it is not there. */
 const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[] => {
-  const { thing, spots, pages, written, whys, done, measured } = page
+  const { thing, spots, pages, written, whys, done, hasMoreDone, measured } = page
   return [
     ...(measured === null ? [ranOf(page), versionsOf(page)] : [measuredOf(page, measured)]),
     ...(thing.words === undefined
@@ -170,7 +164,6 @@ const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[
           {
             id: 'words',
             icon: 'words',
-            short: 'Words',
             name: 'What the error said',
             within: html`<p class="words">${withBlanks(thing.words)}</p>`,
           } as const,
@@ -183,7 +176,6 @@ const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[
           {
             id: 'written',
             icon: 'lines',
-            short: 'Lines',
             name: 'What was written',
             within: html`<ul>
               ${written.map(({ says, to }) => html`<li><a class="more-of" href="${to}">${says}</a></li>`)}
@@ -196,14 +188,15 @@ const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[
           {
             id: 'asked',
             icon: 'question',
-            short: 'Asked',
             name: 'What was asked',
             within: html`<ul>
               ${whys.map(rowOf)}
             </ul>`,
           } as const,
         ]),
-    { id: 'done', icon: 'done', short: 'Done', name: 'What was done', within: storyOf(done) },
+    ...(hasMoreDone
+      ? [{ id: 'done', icon: 'done', name: 'What was done', within: storyOf(done) } as const]
+      : []),
   ]
 }
 
@@ -215,9 +208,6 @@ export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html 
     <div class="told">
       ${page.measured === null && howBadOf(page)}${page.thing.line && largeRoundsOf(page.thing.line)}
       ${page.stages && stagesOf(page.stages)}
-      <nav class="ways" aria-label="More about it">
-        ${parts.map(({ id, icon, short }) => html`<a href="#${id}">${iconOf(icon)}${short}</a>`)}
-      </nav>
       ${parts.map(
         ({ id, icon, name, within }) =>
           html`<section aria-labelledby="${id}">

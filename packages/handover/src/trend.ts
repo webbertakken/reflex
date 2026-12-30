@@ -2,6 +2,7 @@ import type { ProblemInNews } from '@reflex/ledger'
 import { Silence } from '@reflex/problems'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { State } from './state.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -19,6 +20,7 @@ const SAYS = {
   worse: 'Getting worse',
   better: 'Getting better',
   stopped: 'It stopped',
+  older: 'Only in older versions',
   same: 'It goes on',
   once: 'Once so far',
   few: 'Now and then',
@@ -58,13 +60,24 @@ const compared = (lately: number, before: number, over: number): Goes => {
   return beyond > 0 ? 'worse' : 'better'
 }
 
+/** Whether what still comes is from versions before a repair, or before those that run without it. */
+const isOfOlder = (problem: ProblemInNews): boolean =>
+  ['being proven', 'proven'].includes(problem.standing.state) ||
+  State.stopped(problem)?.is === 'only in older versions'
+
 export const Trend = {
-  of: ({ errors, hours: { from, came }, standing, rate }: ProblemInNews, clock: Clock): Trend => {
+  of: (problem: ProblemInNews, clock: Clock): Trend => {
+    const { errors, hours, standing, rate } = problem
+    const { from, came } = hours
     const [lately, before] = [sum(came.slice(-SPAN)), sum(came.slice(-2 * SPAN, -SPAN))]
     const since = from + (came.length - SPAN) * HOUR
     const isSilent = lately + before >= FEWEST && Silence.isBeyondChance(rate)
     const all = lately + before
     const hasStopped = isSilent || (standing.state === 'proven' && lately === 0)
+    if (!isSilent && lately > 0 && isOfOlder(problem)) {
+      const how = `${many(lately)} in the last ${SPAN} hours`
+      return { goes: 'older', says: SAYS.older, how }
+    }
     if (!hasStopped && all < FEWEST) {
       const last = lastOf(rate.silentFor)
       if (errors === 1) return { goes: 'once', says: SAYS.once, how: `it came ${last}` }
@@ -74,18 +87,10 @@ export const Trend = {
     }
 
     const goes = hasStopped ? 'stopped' : compared(lately, before, (clock.now - since) / HOUR)
-    const then =
-      isSilent && lately > 0
+    const how =
+      goes === 'stopped'
         ? `none since ${clock.moment(silentSince(clock.now, rate.silentFor))}`
-        : `${many(before)} in the ${SPAN} hours before`
-
-    return {
-      goes,
-      says: SAYS[goes],
-      how:
-        all === 0
-          ? `none since ${clock.moment(since - SPAN * HOUR)}`
-          : `${many(lately)} since ${clock.moment(since)}, ${then}`,
-    }
+        : `${many(lately)} in the last ${SPAN} hours, ${many(before)} in the ${SPAN} before`
+    return { goes, says: SAYS[goes], how }
   },
 } as const

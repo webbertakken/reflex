@@ -104,6 +104,8 @@ describe('the dots', () => {
   })
 })
 
+const wordsWith = (about: Partial<Chart>) => texts(dots(chart(about), 'large', from))
+
 describe('the words of a chart', () => {
   it('name the first error, the version of the repair, and now', () => {
     expect(wordsOf(mark(3, '12:12'), mark(12, '1.0.5', 'version'))).toEqual([
@@ -115,6 +117,12 @@ describe('the words of a chart', () => {
     expect(dots(chart({ marks: [mark(12, '1.0.5', 'version')] }), 'large', from).html).toMatch(
       /x="33.33%" y="162" text-anchor="middle"\s+class="v"/,
     )
+  })
+
+  it('say what a hollow dot is, where there is one', () => {
+    expect(wordsWith({})).not.toContain('to come')
+    expect(wordsWith({ ahead: hours(12, { 3: 2 }) })).toContain('to come')
+    expect(wordsWith({ missed: hours(24, { 9: 2 }) })).toContain('expected, none came')
   })
 
   it('do not touch each other', () => {

@@ -86,21 +86,25 @@ It is for who wants to judge it, and for the agent that repairs it.
    One that is only counted can be repaired after all, or ask again, and one that is closed can be opened again.
 2. **How bad**: the number of errors, [the dots](parts.md#the-dots),
    [whether it goes on](parts.md#whether-it-grows) and [how many meet it](parts.md#how-many-meet-it).
-3. **[The way of a repair](parts.md#the-way-of-a-repair)**: what comes of a go, or how far it is and since when.
-4. **The way on**: an icon and a word for each part below, which leads there.
-5. **Where it ran**: its step and its place, and the errors on each platform.
-6. **In which versions**: the errors and the runs of each version, and when it came out.
-7. **What the error said**: its known words.
-8. **Where in the code**: the [lines](../007-problems/spots.md) of the makers with the most errors, and their versions.
-9. **On which pages**: the ten [pages](../007-problems/problems.md#one-problem) of a site with the most errors.
+3. **[The way of a repair](parts.md#the-way-of-a-repair)**: how far it is and since when, once somebody asked for it.
+4. **Where it ran**: its step and its place, and the errors on each platform.
+   Where all of them came on each, a sentence says so.
+5. **In which versions**: the errors and the runs of each version, when it came out, and which one is the repair.
+   A version that had errors and told no runs says that these were not told.
+6. **What the error said**: its known words.
+7. **Where in the code**: the [lines](../007-problems/spots.md) of the makers with the most errors, and their versions.
+8. **On which pages**: the ten [pages](../007-problems/problems.md#one-problem) of a site with the most errors.
    Below them it says how many more pages had any.
-10. **What was written**: at home, how many [log lines](../011-logs/faults.md#a-fault-and-a-problem) say the same,
-    and the way to them.
-11. **What was asked**: each why at its facts, with its answer.
-12. **What was done**: every act of a person, an agent and Reflex, the last one first, each with its time.
+9. **What was written**: at home, how many [log lines](../011-logs/faults.md#a-fault-and-a-problem) say the same,
+   and the way to them.
+10. **What was asked**: each why at its facts, with its answer.
+11. **What was done**: every act of a person, an agent and Reflex, the last one first, each with its time.
+    It is there when more was done than the way of the repair tells.
 
+- A commit stands in the table of versions alone, and never in a sentence. A version with a number does.
 - Of one that waits for a go, the first two can be seen without scrolling, on a phone of 844 px high as well.
 - From 900 px on the state fills the left half and stays there, and the rest stands beside it.
+  Its colour goes down to the end of the page.
 - The text has the same facts, and names each hour in which errors came or were missed.
   It begins with what a repair needs: the code, the pages and the hours.
 - Later is not among its choices, for there is no next thing here.

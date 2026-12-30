@@ -1,5 +1,5 @@
 import type { AboutFault, AboutProblem, ProblemInNews } from '@reflex/ledger'
-import { Silence, type Came, type Stop } from '@reflex/problems'
+import { Silence, Version, type Came, type Stop } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
 import { capital } from './capital.ts'
 import { Clock } from './clock.ts'
@@ -139,9 +139,9 @@ const beingProven = (
     : say`${none} It is proven ${clock.toCome(provenAt)}, if none comes.`
 }
 
-const didNotHold = (its: Part, came: number, expected: number): Wording => {
+const didNotHold = (its: Wording, came: number, expected: number): Wording => {
   const errors = fact('after-repair', Count.of(came, 'error'))
-  const failed = say`The repair in ${its} did not hold: ${errors} came after it`
+  const failed = say`The repair${its} did not hold: ${errors} came after it`
   if (expected === 0) return say`${failed}, sooner than expected without it.`
 
   const asMany = fact('expected', Count.inDigits(expected))
@@ -228,7 +228,6 @@ export const Handover = {
 
   /** Where a repair stands, by the errors that came after it, or did not. */
   repair: (standing: RepairStanding, clock: Clock): Wording => {
-    const its = version(standing.version)
     if (standing.state === 'repaired') {
       return say`The repair is out, and ${InRuns.none(standing.place)}.`
     }
@@ -237,9 +236,14 @@ export const Handover = {
     }
 
     const expected = Math.round(standing.expected)
-    if (standing.state === 'back') return didNotHold(its, standing.came, expected)
+    const isNumber = !Version.isCommit(standing.version)
+    if (standing.state === 'back') {
+      const its = isNumber ? say` in ${version(standing.version)}` : say``
+      return didNotHold(its, standing.came, expected)
+    }
 
     const errors = fact('expected', Count.of(expected, 'error'))
+    const its = isNumber ? say`${version(standing.version)}` : say`its repair`
     return say`${errors} were expected after ${its}, and none came.`
   },
 

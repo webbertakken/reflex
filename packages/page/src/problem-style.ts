@@ -55,9 +55,6 @@ body:has(.problem) .top kbd { display: none }
 .does { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 18px } .does li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center }
 .does .choices, .does form { margin: 0; display: grid } .state .does p { font-size: 15px; line-height: 1.35 }
 @media (max-width: 560px) { .does { grid-template-columns: minmax(0, 1fr); gap: 14px } .does li { gap: 6px; justify-items: start } }
-.ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 18px -8px 0; padding-top: 8px; border-top: 1px solid var(--line) }
-.ways a { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px; font-size: 14px; line-height: 1.2; text-align: center; color: var(--quiet); text-decoration: none }
-.ways a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px }
 .told h2 { display: flex; align-items: center; gap: 10px; margin: 28px 0 8px; font-size: 20px; color: var(--ink); scroll-margin-top: 20px } .told h2 .icon { color: var(--faint) }
 .told section > .words { font-family: var(--mono); color: var(--ink) }
 .told table { font-size: 16px } .told table ~ :is(p, h3) { margin-top: 8px } .told h3 { font-size: 18px; padding-top: 14px } .told > .rounds-of { padding-bottom: 14px } .told td { color: var(--quiet) } .told td:last-child { color: var(--ink); font-weight: 600 }
@@ -69,7 +66,7 @@ body:has(.problem) .top kbd { display: none }
 @media (max-width: 480px) { .many { font-size: 64px; max-width: 146px } .many.long { font-size: 33px } .how-bad { column-gap: 18px } .pace b { font-size: 18px } }
 @media (max-width: 380px) { .told table { font-size: 14px } .told :is(td, th) + :is(td, th) { padding-left: 5px } .how-bad .pace { grid-column: 1 / -1; grid-row: 3 } }
 @media (min-width: 900px) {
-  .problem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+  .problem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; background: linear-gradient(90deg, var(--ground) 50%, transparent 50%) }
   body:has(.problem) .top { padding: 0 56px; height: 64px; width: 50% }
   .state { padding: 100px 56px 48px; min-height: 100vh; align-self: stretch }
   .emblem { position: static; width: min(170px, 24vh); margin: 0 0 auto -5px }

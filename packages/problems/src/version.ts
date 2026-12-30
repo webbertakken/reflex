@@ -13,6 +13,8 @@ const LONGEST_NAME = 64
 const NAME =
   /^(?:v?\d+(?:[.-](?:\d+|alpha|beta|rc|pre|preview|next|canary|nightly|dev))*|[\da-f]{7,})$/
 
+const COMMIT = /^[\da-f]{7,}$/
+
 /** The number in a name; a commit has none. */
 const NUMBER = /\d+(?:\.\d+)+/
 
@@ -31,6 +33,9 @@ export const Version = {
    * name has no room for a sentence.
    */
   isName: (name: string): boolean => name.length <= LONGEST_NAME && NAME.test(name),
+
+  /** Whether it is called by a commit, which nobody knows by heart. */
+  isCommit: (name: string): boolean => COMMIT.test(name),
 
   /** Those that came out on the day that began then, or from noon of the day before. */
   outBy: (dayBegan: number, versions: readonly Version[]): readonly Version[] =>

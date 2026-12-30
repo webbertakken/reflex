@@ -116,10 +116,9 @@ describe('the page of a problem', () => {
     for (const { says: verdict, how } of [full.trend, full.inRuns ?? { says: '', how: '-' }])
       expect(read).toContain(lettersOf(verdict + how))
     expect(read).toContain('VersionCameoutRunsErrors105yesterday231090')
-    expect(read).toContain('PlatformErrorsubuntu')
+    expect(read).toContain('onamachineAllofthemcameonubuntu2404')
     expect(read).toContain('nospaceleftondevicewhileunpackingarchive')
     expect(read).toContain('WhatwasaskedWhyfrom3versions')
-    expect(read).toContain('ubuntu2404188')
     expect(read).toContain('LineVersionErrorssrcboardts4210417')
     expect(read).toContain('PageErrorsnews03news13')
     expect(read).toContain('1morepagehaderrors')
@@ -224,7 +223,7 @@ describe('the page of a problem', () => {
       [
         'choice',
         'Let an agent repair it',
-        'The next agent that is free takes it, and Reflex watches whether it holds.',
+        'The next agent that is free repairs it, or asks you. It stopped already, so no count can prove that repair.',
       ],
       ['choice', 'Only count it', 'Nobody repairs it, and you are not asked again.'],
     ])
@@ -240,12 +239,11 @@ describe('the page of a problem', () => {
     expect(problemIn(proven)).toMatch(/<b class="good"><svg[^]*?<\/svg>It stopped/)
   })
 
-  it('leads to each part by an icon and a word', () => {
+  it('has all that is known besides under a heading of its own', () => {
     const html = problemIn(full)
-    const ways = [...html.matchAll(/<a href="#([a-z]+)">/g)].map(([, id]) => id)
+    const parts = [...html.matchAll(/<h2 id="([a-z]+)">/g)].map(([, id]) => id)
 
-    expect(ways).toEqual(['ran', 'versions', 'words', 'code', 'pages', 'written', 'asked', 'done'])
-    for (const id of ways) expect(html).toContain(`<h2 id="${id}">`)
+    expect(parts).toEqual(['ran', 'versions', 'words', 'code', 'pages', 'written', 'asked', 'done'])
     expect(html).toContain(
       '<a class="more-of" href="/harbour/errors/12">337 lines, the last 2 minutes ago</a>',
     )
@@ -256,7 +254,7 @@ describe('the page of a problem', () => {
     const html = problemIn(whole({ errors: 1_180_204, versions: [version] }))
 
     expect(html).toContain('<p class="many long">')
-    expect(html).not.toContain('of the versions that have it')
+    expect(html).not.toContain('in versions with this error')
   })
 
   it('shows the face of a platform, or as much room beside others that have one', () => {

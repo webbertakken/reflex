@@ -87,8 +87,8 @@ describe('the page of a problem', () => {
 - lately: In the last 24 hours 103 errors came, and about 9 that were expected did not.
 - without you: It stays broken, and about 34 more errors come an hour.
 - choices: repair | only count | later
-- trend: Getting worse, 103 since 03:00, none in the 6 hours before
-- often: About 1 in 5 runs: 188 of 900, in the versions that have it
+- trend: Getting worse, 103 in the last 6 hours, none in the 6 before
+- often: About 1 in 5 runs: 188 of 900, in versions with this error
 
 ## Where in the code
 
@@ -132,6 +132,50 @@ describe('the page of a problem', () => {
 - ubuntu 24.04: 1,180
 - docker: 8
 `)
+  })
+
+  it('says where it ran in a sentence, where all of its errors came there', () => {
+    const on = (...ranOn: ProblemWhole['problem']['ranOn']) => pageOf({ errors: 188, ranOn })
+    const bun = { platform: 'bun', version: '1.5.0', errors: 188 }
+    const linux = { platform: 'linux', version: null, errors: 188 }
+
+    expect(PageText.ofProblem(on(bun, linux))).toContain('All of them came on bun 1.5.0 and linux.')
+    expect(
+      PageText.ofProblem(
+        pageOf({ errors: 188, ranOn: [bun, linux, { ...linux, platform: 'docker' }] }),
+      ),
+    ).toContain('All of them came on bun 1.5.0, linux, and docker.')
+    expect(PageText.ofProblem(pageOf({ errors: 1, ranOn: [{ ...bun, errors: 1 }] }))).toContain(
+      'It came on bun 1.5.0.',
+    )
+    expect(on(bun, { ...linux, errors: 3 }).onAll).toBeNull()
+  })
+
+  it('says of a version whether anybody told its runs, and whether the repair came out with it', () => {
+    const versions = [
+      { version: { name: '4f9e21c', cameOut: now - 9 }, errors: 462, runs: 0 },
+      { version: { name: '58d390b', cameOut: now - 8 }, errors: 0, runs: 0 },
+    ]
+    const standing = { state: 'proven', expected: 6 } as const
+    const page = pageOf({ versions, standing, task: repairedIn('58d390b') })
+
+    expect(page.versions).toMatchObject([
+      { runs: '0', hasRepair: true },
+      { runs: 'not told', hasRepair: false },
+    ])
+    expect(PageText.ofProblem(page)).toContain('| 58d390b, the repair |')
+  })
+
+  it('tells what was done only where the way of the repair does not', () => {
+    const put = { at: now - 9, did: { does: 'put', byItself: false } } as const
+    const undo = { at: now - 8, did: { does: 'take back' } } as const
+    const task = Task.put('repair', now)
+    const waiting = { standing: { state: 'waiting' }, task } as const
+
+    expect(pageOf().hasMoreDone).toBe(false)
+    expect(pageOf(waiting, { history: [put] }).hasMoreDone).toBe(false)
+    expect(pageOf(waiting, { history: [put, undo, put] }).hasMoreDone).toBe(true)
+    expect(pageOf({}, { history: [put, undo] }).hasMoreDone).toBe(true)
   })
 
   it('leaves out what has nothing in it', () => {

@@ -26,9 +26,8 @@ describe('whether a problem grows', () => {
   })
 
   it('has the counts that it is made of', () => {
-    expect(trendOf(1200, 22).how).toBe('1,200 since 03:00, 22 in the 6 hours before')
-    expect(trendOf(0, 7).how).toBe('none since 03:00, 7 in the 6 hours before')
-    expect(trendOf(8, 0).how).toBe('8 since 03:00, none in the 6 hours before')
+    expect(trendOf(1200, 22).how).toBe('1,200 in the last 6 hours, 22 in the 6 before')
+    expect(trendOf(8, 0).how).toBe('8 in the last 6 hours, none in the 6 before')
   })
 
   it('has stopped once chance hardly explains the silence, also within the last six hours', () => {
@@ -43,9 +42,9 @@ describe('whether a problem grows', () => {
 
     expect(silent(11, 3 * HOUR)).toMatchObject({
       says: 'It stopped',
-      how: '11 since 03:00, none since 05:40',
+      how: 'none since 05:40',
     })
-    expect(silent(11, 3 * HOUR + 40).how).toBe('11 since 03:00, none since 05:40')
+    expect(silent(11, 3 * HOUR + 40).how).toBe('none since 05:40')
     expect(silent(11, HOUR).says).toBe('Getting worse')
     expect(silent(4, 5 * HOUR)).toMatchObject({
       says: 'Now and then',
@@ -76,11 +75,24 @@ describe('whether a problem grows', () => {
 
   it('has stopped once its repair is proven, however few came before', () => {
     const standing = { state: 'proven', expected: 6 } as const
+    const rate = rateOf(3, 24 * HOUR, 11 * HOUR + 40 * 60_000)
 
-    expect(Trend.of(problem(51, { standing }), clock)).toMatchObject({
+    expect(Trend.of(problem(51, { standing, rate }), clock)).toMatchObject({
       goes: 'stopped',
       how: 'none since yesterday, 21:00',
     })
-    expect(Trend.of(problem(51, { standing, hours: hoursOf({ 20: 1 }) }), clock).goes).toBe('few')
+  })
+
+  it('goes on in older versions alone, where newer ones run without it', () => {
+    const hours = hoursOf({ 20: 40 })
+    const older = { goes: 'older', says: 'Only in older versions', how: '40 in the last 6 hours' }
+    const versions = [
+      { version: { name: '1.0.4', cameOut: now - 9 }, errors: 188, runs: 900 },
+      { version: { name: '1.0.5', cameOut: now - 8 }, errors: 0, runs: 400 },
+    ]
+
+    expect(Trend.of(problem(51, { hours, versions }), clock)).toEqual(older)
+    const standing = { state: 'proven', expected: 6 } as const
+    expect(Trend.of(problem(51, { hours, standing }), clock)).toEqual(older)
   })
 })
