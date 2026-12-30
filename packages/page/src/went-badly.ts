@@ -1,7 +1,8 @@
-import type { BadHours, WentBadly } from '@reflex/handover'
+import type { BadHours, VersionOut, WentBadly } from '@reflex/handover'
 import { many } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 import { columns } from './lanes.ts'
+import { versionOf } from './to-the-letter.ts'
 
 const WIDE = 240
 const TALL = 32
@@ -21,7 +22,7 @@ const hoursOf = ({ hours, when }: BadHours): Html => {
 }
 
 const rowOf = (project: string, row: BadHours): Html => {
-  const { name, means, count, madeOf, lasted, at } = row
+  const { name, means, count, madeOf, lasted, timed, at } = row
   return html`<li class="by-hour">
     <div>
       <h3>${at === null ? name : html`<a href="/${project}/happened/${at}">${name}</a>`}</h3>
@@ -30,20 +31,28 @@ const rowOf = (project: string, row: BadHours): Html => {
     ${
       lasted === null
         ? html`<b>${many(count)}</b>`
-        : html`<p class="lasted"><b>${lasted.replace('about ', '')}</b> ${many(count)} times</p>`
+        : html`<p class="lasted">
+            <b>${lasted.replace('about ', '')}</b> ${many(count)}
+            times${timed !== null && html`, ${many(timed)} of them timed`}
+          </p>`
     }${hoursOf(row)}
   </li>`
 }
 
 /** Each version where it came out on the clock. */
-const versionsOf = ({ versions, lastVersion }: WentBadly): Html =>
+const versionsOf = (versions: readonly VersionOut[]): Html =>
   html`<li class="by-hour out">
-    <h3>New versions</h3>
+    <div>
+      <h3>New versions</h3>
+      <p>
+        ${versions.map(({ name, at }, nth) => html`${nth > 0 && ', '}${versionOf(name)} at ${at}`)}
+      </p>
+    </div>
     <b>${many(versions.length)}</b>
-    <svg role="img" aria-label="${lastVersion}" height="16">
+    <svg aria-hidden="true" height="16">
       ${versions.map(
-        (at) =>
-          html`<svg x="${(100 * at).toFixed(2)}%" overflow="visible">
+        ({ place }) =>
+          html`<svg x="${(100 * place).toFixed(2)}%" overflow="visible">
             <path d="M0 1l7 7-7 7-7-7z" />
           </svg>`,
       )}
@@ -52,11 +61,11 @@ const versionsOf = ({ versions, lastVersion }: WentBadly): Html =>
 
 /** What should not have happened, on one clock with what came out: docs/specs/004-interface-design/parts.md, "The clock". */
 export const badlyOf = (project: string, badly: WentBadly): Html => {
-  const { rows, more, spared, versions, marks } = badly
+  const { rows, more, versions, marks } = badly
   return html`<section class="badly" aria-labelledby="badly">
     <h2 id="badly">What went badly <span>in 24 hours</span></h2>
     <ul>
-      ${rows.map((row) => rowOf(project, row))} ${versions.length > 0 && versionsOf(badly)}
+      ${rows.map((row) => rowOf(project, row))} ${versions.length > 0 && versionsOf(versions)}
     </ul>
     ${
       rows.length > 0 &&
@@ -65,6 +74,5 @@ export const badlyOf = (project: string, badly: WentBadly): Html => {
       </p>`
     }
     ${more !== null && html`<p class="quiet">${more}</p>`}
-    ${spared !== null && html`<p class="spared">Nothing of ${spared}.</p>`}
   </section>`
 }

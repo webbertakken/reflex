@@ -42,7 +42,7 @@ export const projectOf = (
   const { project, badly, fast, cameFor, doings, changed, measured, months: back, foot } = page
   const { isForItsPages } = page
   const pages = cameFor && rankingOf(project, cameFor, isForItsPages)
-  const done = doings && doingsOf(project, doings, isForItsPages ? 'beside the pages' : 'folded')
+  const done = doings && doingsOf(project, doings)
   const more = html`${
     back &&
     section(
@@ -53,20 +53,21 @@ export const projectOf = (
     )
   }${measuredOf(project, measured)}`
   const yours = toDo.length > 0 && html`<div class="yours" id="yours">${toDo}</div>`
-  const howItRan = html`${badly && badlyOf(project, badly)}${changed && changedOf(project, changed)}${fast && fastOf(project, fast)}`
+  const howFast = fast && fastOf(project, fast)
+  // With nothing that is worth a look it is folded, among what is there for whoever asks.
+  const [slow, calm] = fast?.first.length === 0 ? [null, howFast] : [howFast, null]
+  const howItRan = html`${badly && badlyOf(project, badly)}${changed && changedOf(project, changed)}${slow}`
   // Whoever has a site asks who came, what for and from where. Whoever runs a tool asks what held it up.
   const main = isForItsPages
     ? html`<div class="visited">
           <div>${pages}${more}</div>
-          ${done}
+          <div class="care">${done}${goesOn}</div>
         </div>
-        <div class="broken-there">
-          ${yours}${goesOn.length > 0 && html`<div class="care">${goesOn}</div>`}
-        </div>
-        ${howItRan}`
-    : html`${yours}${howItRan}
-        <div class="folds">${done}${pages}${goesOn}${more}</div>`
-  return html`${topOf(page)}${main}
+        ${howItRan}
+        <div class="folds">${calm}</div>`
+    : html`${howItRan}${done}
+        <div class="folds">${calm}${pages}${goesOn}${more}</div>`
+  return html`${topOf(page)}${yours}${main}
     <div id="usage">${numbersOf(page)}</div>
     <footer class="foot">${foot.map((one) => html`<p>${Sentence.plain(one)}</p>`)}</footer>`
 }

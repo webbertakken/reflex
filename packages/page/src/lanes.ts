@@ -97,7 +97,7 @@ export const legendOf = (marks: readonly (keyof typeof MARKS)[]): Html | false =
   </p>`
 
 /** Of all these lanes together. */
-const marksIn = (lanes: readonly Lane[]): readonly ('wrong' | 'mended')[] => {
+export const marksIn = (lanes: readonly Lane[]): readonly ('wrong' | 'mended')[] => {
   const has = (which: 'errors' | 'mended'): boolean =>
     lanes.some(({ beat }) => beat?.[which].some((count) => count > 0))
   return [

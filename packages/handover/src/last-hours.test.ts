@@ -11,7 +11,9 @@ describe('the last 24 hours of each event', () => {
     const { from, events } = LastHours.in(daily, ferry.clock)
 
     expect(new Date(from).toISOString()).toBe('2026-11-25T15:00:00.000Z')
-    expect(events).toEqual([{ event: ['crane', 'stuck'], hours: [...inHours.slice(0, -1), 7] }])
+    expect(events).toEqual([
+      { event: ['crane', 'stuck'], hours: [...inHours.slice(0, -1), 7], byPeople: inHours },
+    ])
   })
 
   it('have nothing of what came before its hours were kept', () => {

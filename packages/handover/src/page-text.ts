@@ -1,6 +1,7 @@
 import type { Face } from '@reflex/messages'
 import type { AccountPage } from './account-page.ts'
 import { cameForIn } from './came-for-text.ts'
+import { capital } from './capital.ts'
 import { Count } from './count.ts'
 import type { Doing, Doings } from './doings.ts'
 import type { EndedAccount } from './ended-account.ts'
@@ -93,32 +94,29 @@ const countedIn = (vital: VitalTold | null, beat: Beat | null): string | undefin
 }
 
 /** For how long somebody was held up, which is the first thing to know after how it is. */
-const heldIn = ({ lasted, most, when }: HeldUp): string =>
-  `- held up in 24 hours: ${lasted}, all who waited added up.${when === null ? '' : ` ${when}.`}${most === null ? '' : ` ${most.name} took ${most.lasted} of it.`}`
+const heldIn = ({ lasted, most, when, whose }: HeldUp): string =>
+  `- held up in 24 hours: ${lasted}, all who waited added up.${when === null ? '' : ` ${when}.`}${most === null ? '' : ` ${most.name} took ${most.lasted} of it.`}${whose === null ? '' : ` ${capital(whose)}.`}`
 
 /** What should not have happened in 24 hours, and what came out meanwhile. */
-const badlyIn = ({ rows, more, spared, versions, lastVersion }: WentBadly): readonly string[] =>
+const badlyIn = ({ rows, more, versions }: WentBadly): readonly string[] =>
   section('What went badly in 24 hours', [
-    ...rows.flatMap(({ name, count, madeOf, lasted, when, means, at }) => [
-      `- ${name}: ${Count.inDigits(count)}${lasted === null ? '' : `, ${lasted} together`}.${madeOf === null ? '' : ` ${madeOf}.`} ${when}. ${means}`,
+    ...rows.flatMap(({ name, count, madeOf, lasted, timed, when, means, at }) => [
+      `- ${name}: ${Count.inDigits(count)}${lasted === null ? '' : `, ${lasted} together`}${timed === null ? '' : `, ${Count.inDigits(timed)} of them timed`}.${madeOf === null ? '' : ` ${madeOf}.`} ${when}. ${means}`,
       ...line('event', at ?? undefined),
     ]),
     ...(more === null ? [] : [`- ${more}`]),
-    ...(spared === null ? [] : [`- Nothing of ${spared}.`]),
-    ...(lastVersion === null
-      ? []
-      : [`- ${Count.of(versions.length, 'version')} came out. ${lastVersion}.`]),
+    ...versions.map(({ name, at }) => `- version: ${name}, out at ${at}`),
   ])
 
 /** What three of four stayed within, and where that stands. */
-const fastIn = ({ first, rest, few }: HowFast): readonly string[] =>
-  section('How fast it is, by what three of four stayed within', [
-    ...[...first, ...rest].map(
+const fastIn = ({ first, rest }: HowFast): readonly string[] =>
+  section(
+    'How fast it is, by what three of four stayed within',
+    [...first, ...rest].map(
       ({ name, now, was, rating, verdict, bounds: [good, poor] }) =>
         `- ${name}: ${now}, ${rating}. Good up to ${good}, poor over ${poor}.${verdict === null || was === null ? '' : ` It got ${verdict}, was ${was}.`}`,
     ),
-    ...(few.length > 0 ? [`- too few to tell: ${few.join(', ')}`] : []),
-  ])
+  )
 
 /** The pages of a site within their parts, each with the address of what counts its visits. */
 const byWhom = ({ by }: Doing, doers: Doings['doers']): string => {
@@ -129,8 +127,11 @@ const byWhom = ({ by }: Doing, doers: Doings['doers']): string => {
 }
 
 /** What is done there, by who did it where that differs. */
-const doingsIn = (project: string, { groups, others, doers, unused }: Doings): readonly string[] =>
-  section('What is done here in 7 days', [
+const doingsIn = (
+  project: string,
+  { title, groups, others, doers, unused }: Doings,
+): readonly string[] =>
+  section(`${title} in 7 days`, [
     ...groups.flatMap((group) => [
       `- ${group.name}: ${group.often}${group.isInOrder ? '' : byWhom(group, doers)}`,
       ...group.holds.map(

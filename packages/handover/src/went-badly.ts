@@ -13,8 +13,8 @@ const HOURS = 24
 /** The clock has a mark every so many hours. */
 const EVERY = 6
 
-/** So many have a row, and so many that did not come are named. */
-const MOST = { rows: 5, spared: 4 } as const
+/** So many have a row, and of more versions than these nobody sees which one did it. */
+const MOST = { rows: 5, versions: 6 } as const
 
 /** Something of which its makers say that more of it is bad, by the hour. */
 export type BadHours = {
@@ -25,6 +25,8 @@ export type BadHours = {
   readonly madeOf: string | null
   /** How long all of it lasted together, as in `about 14 hours`, or null where nobody tells. */
   readonly lasted: string | null
+  /** How many of them were timed, where that is not nearly all of them, or null. */
+  readonly timed: number | null
   /** How often it came in each hour, or how long it lasted where that is told. */
   readonly hours: readonly number[]
   /** Its address behind that of the page of what happens, or null of several events together. */
@@ -41,7 +43,12 @@ export type HeldUp = {
   readonly most: { readonly name: string; readonly lasted: string } | null
   /** As in `The most between 03:00 and 04:00`, or null until nearly all are timed. */
   readonly when: string | null
+  /** Whose work that was, as in `agents about 12 hours, people about 2 hours`, or null where one did all. */
+  readonly whose: string | null
 }
+
+/** A version, with how far on the clock it came out, from 0 to 1, and when. */
+export type VersionOut = { readonly name: string; readonly place: number; readonly at: string }
 
 /** The last 24 hours on one clock: what should not have happened, and what came out meanwhile. */
 export type WentBadly = {
@@ -51,18 +58,18 @@ export type WentBadly = {
   readonly rows: readonly BadHours[]
   /** Those that have no room, as in `Orphans: 3, Lent and lost: 1`, or null when these are all. */
   readonly more: string | null
-  /** Those that did not come, as in `Quota reached, Could not start and 7 others`, or null when each did. */
-  readonly spared: string | null
-  /** How far on the clock each version came out, from 0 to 1. */
-  readonly versions: readonly number[]
-  /** As in `The last one at 21:22`, or null when none did. */
-  readonly lastVersion: string | null
+  /** What came out meanwhile, the first one first, or none of so many that they say nothing. */
+  readonly versions: readonly VersionOut[]
   /** What stands along the clock: every six hours, as in `23:00`. */
   readonly marks: readonly string[]
 }
 
 /** How long all of something lasted. */
 type Lasted = {
+  /** How many were timed. */
+  readonly timed: number
+  /** What people waited for themselves. */
+  readonly people: number
   /** In each hour, in milliseconds. */
   readonly hours: readonly number[]
   /** Whether nearly all of it was timed. */
@@ -72,13 +79,13 @@ type Lasted = {
 }
 
 type Told = Pick<BadHours, 'count' | 'hours'> & {
+  /** How often it came to people themselves. */
+  readonly byPeople: number
   /** Null where nobody tells. */
   readonly lasted: Lasted | null
   readonly its: NameOfEvents
   readonly events: readonly ProjectEvent[]
   readonly keys: ReadonlySet<string>
-  /** Whether it only says how long something took. */
-  readonly isOfTimings: boolean
 }
 
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
@@ -105,23 +112,45 @@ const isSaidBy = (one: Told, other: Told): boolean => {
   )
 }
 
-/** As in `Quota reached, Could not start and 7 others`. */
-const someOf = (names: readonly string[]): string => {
-  const [shown, others] = [names.slice(0, MOST.spared), names.length - MOST.spared]
-  return `${shown.join(', ')}${others > 0 ? ` and ${Count.of(others, 'other')}` : ''}`
-}
-
 const MINUTE = 60_000
 
 /** This share of them has to be timed for their time to be that of all. */
 const NEARLY_ALL = 0.9
 
 /** An estimate by ranges, so in whole minutes or hours, as in `about 14 hours` and `over 3 hours`. */
-const saidOf = (those: readonly Lasted[]): string => {
-  const span = sumOf(those.flatMap(({ hours }) => hours))
-  const how = those.some(({ isOver }) => isOver) ? 'over' : 'about'
+const spanSaid = (span: number, how: 'about' | 'over'): string => {
   const [many, unit] = span < 1.5 * HOUR ? [span / MINUTE, 'minute'] : [span / HOUR, 'hour']
   return `${how} ${Count.of(Math.max(1, how === 'over' ? Math.floor(many) : Math.round(many)), unit)}`
+}
+
+const saidOf = (those: readonly Lasted[]): string =>
+  spanSaid(
+    sumOf(those.flatMap(({ hours }) => hours)),
+    those.some(({ isOver }) => isOver) ? 'over' : 'about',
+  )
+
+/** Whose work was held up, the most first, by time where nearly all of it was timed and by how often until then. */
+const whoseOf = (rows: readonly Told[], isAll: boolean): string | null => {
+  const each = rows.flatMap(({ count, byPeople, lasted }) =>
+    lasted === null
+      ? []
+      : [
+          isAll
+            ? { all: sumOf(lasted.hours), people: lasted.people }
+            : { all: count, people: byPeople },
+        ],
+  )
+  const all = sumOf(each.map((one) => one.all))
+  const people = sumOf(each.map((one) => one.people))
+  if (people === 0 || people === all) return null
+  const says = (much: number) => (isAll ? spanSaid(much, 'about') : Count.of(much, 'time'))
+  return [
+    { who: 'agents', much: all - people },
+    { who: 'people', much: people },
+  ]
+    .toSorted((one, other) => other.much - one.much)
+    .map(({ who, much }) => `${who} ${says(much)}`)
+    .join(', ')
 }
 
 /** How long something in this range took: most of it is near its shorter end, so by the geometric middle. */
@@ -153,6 +182,7 @@ const shownOf = (
     count,
     madeOf: made && MadeOf.says(made),
     lasted: lasted === null ? null : saidOf([lasted]),
+    timed: lasted === null || lasted.isAll ? null : lasted.timed,
     hours,
     at: only === undefined || others.length > 0 ? null : addressOf(only),
     when: `${count === 1 ? 'B' : 'The most b'}${betweenOf(hours, from, clock).slice(1)}`,
@@ -169,6 +199,7 @@ const heldUpBy = (rows: readonly Told[], from: number, clock: Clock): HeldUp | n
   const isAll = all.every((one) => one.isAll)
   const mostOf = sumOf(first.lasted.hours) >= NEARLY_ALL * sumOf(all.flatMap(({ hours }) => hours))
   return {
+    whose: whoseOf(rows, isAll),
     lasted: saidOf(all),
     most:
       others.length === 0
@@ -194,6 +225,10 @@ export const WentBadly = {
     const called = Called.by(names)
     const known: readonly ProjectEvent[] = daily.map(({ event }) => event)
     const hoursOf = new Map(events.map(({ event, hours }) => [JSON.stringify(event), hours]))
+    const peopleOf = new Map(
+      events.map(({ event, byPeople }) => [JSON.stringify(event), sumOf(byPeople)]),
+    )
+    const ofPeople = (key: string): number => Number(peopleOf.get(key))
     const kindsOf = (those: readonly ProjectEvent[]) =>
       those.flatMap((event) => {
         const hours = hoursOf.get(JSON.stringify(event))
@@ -207,13 +242,24 @@ export const WentBadly = {
       const each = timing.ranges.flatMap((range, nth) =>
         range.events.flatMap((event) => {
           const hours = hoursOf.get(JSON.stringify(event))
-          return hours === undefined ? [] : [{ hours, range, middle: middleOf(timing, nth) }]
+          return hours === undefined
+            ? []
+            : [
+                {
+                  hours,
+                  range,
+                  middle: middleOf(timing, nth),
+                  people: ofPeople(JSON.stringify(event)),
+                },
+              ]
         }),
       )
       const timed = inHours(each.map(({ hours }) => hours))
       if (sumOf(timed) === 0) return null
       const isOpen = each.some(({ hours, range }) => range.upTo === undefined && sumOf(hours) > 0)
       return {
+        timed: sumOf(timed),
+        people: sumOf(each.map(({ people, middle }) => people * middle)),
         hours: inHours(each.map(({ hours, middle }) => hours.map((count) => count * middle))),
         isAll: sumOf(timed) >= NEARLY_ALL * sumOf(often),
         isOver: isOpen || sumOf(timed) < NEARLY_ALL * sumOf(often),
@@ -234,18 +280,18 @@ export const WentBadly = {
         const keys = new Set(those.map((one) => JSON.stringify(one)))
         const each = [...keys].flatMap((key) => {
           const hours = hoursOf.get(key)
-          return hours === undefined ? [] : [hours]
+          return hours === undefined ? [] : [{ hours, people: ofPeople(key) }]
         })
-        const often = inHours(each)
+        const often = inHours(each.map(({ hours }) => hours))
         const long = lastingOf(its.lasts, often)
         return {
           its,
           events: those,
           keys,
-          isOfTimings: its.events.every((one) => called.isOfTiming(one)),
           // Until nearly all are timed, how often it came says more of when.
           hours: long?.isAll ? long.hours : often,
           count: sumOf(often),
+          byPeople: sumOf(each.map(({ people }) => people)),
           lasted: long,
         }
       })
@@ -258,9 +304,7 @@ export const WentBadly = {
       // What says how long it held somebody up comes first.
       .toSorted((one, other) => longOf(other) - longOf(one) || other.count - one.count)
     const others = rows.slice(MOST.rows)
-    const spared = told.filter(({ count, isOfTimings }) => count === 0 && !isOfTimings)
     const out = versions.filter(({ cameOut }) => cameOut >= from)
-    const last = out.at(-1)
     return {
       held: heldUpBy(rows, from, clock),
       rows: rows.slice(0, MOST.rows).map((one) => shownOf(one, kindsOf, from, clock)),
@@ -268,9 +312,14 @@ export const WentBadly = {
         others.length === 0
           ? null
           : others.map(({ its, count }) => `${its.name}: ${Count.inDigits(count)}`).join(', '),
-      spared: spared.length === 0 ? null : someOf(spared.map(({ its }) => its.name)),
-      versions: out.map(({ cameOut }) => (cameOut - from) / (HOURS * HOUR)),
-      lastVersion: last === undefined ? null : `The last one at ${clock.time(last.cameOut)}`,
+      versions:
+        out.length > MOST.versions
+          ? []
+          : out.map(({ name, cameOut }) => ({
+              name,
+              place: (cameOut - from) / (HOURS * HOUR),
+              at: clock.time(cameOut),
+            })),
       marks: Array.from({ length: HOURS / EVERY }, (_, nth) =>
         clock.time(from + nth * EVERY * HOUR),
       ),

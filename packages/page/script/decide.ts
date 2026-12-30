@@ -56,9 +56,6 @@ export const goOnAfter = (thing: HTMLElement): boolean => {
 
 /** Folds a thing to one line that says what follows, and lets that be undone. */
 const fold = (thing: HTMLElement, form: HTMLFormElement, fields: URLSearchParams, says: string) => {
-  const details = first('details', thing)
-  if (details === null) return
-
   const line = make('div', { className: 'done' })
   const undo = make('button', { className: 'choice', text: 'Undo' })
   undo.type = 'button'
@@ -67,7 +64,8 @@ const fold = (thing: HTMLElement, form: HTMLFormElement, fields: URLSearchParams
     make('p', { className: 'quiet', text: says, role: 'status' }),
     undo,
   )
-  details.hidden = true
+  const its = [...thing.children].filter((one) => one instanceof HTMLElement)
+  for (const one of its) one.hidden = true
   thing.dataset['decided'] = ''
   thing.append(line)
   if (!goOnAfter(thing)) undo.focus()
@@ -76,7 +74,7 @@ const fold = (thing: HTMLElement, form: HTMLFormElement, fields: URLSearchParams
     void tell(form.action, undoOf(fields)).then((told) => {
       if (!told.isDone) return refuse(line, told.says)
       line.remove()
-      details.hidden = false
+      for (const one of its) one.hidden = false
       delete thing.dataset['decided']
       first('summary', thing)?.focus()
       return countAgain()

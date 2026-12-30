@@ -9,7 +9,12 @@ const HOURS = 24
 export type LastHours = {
   /** When the first of them began. The running one is the last. */
   readonly from: number
-  readonly events: readonly { readonly event: ProjectEvent; readonly hours: readonly number[] }[]
+  /** Of what people did themselves, their hours stand beside those of all. */
+  readonly events: readonly {
+    readonly event: ProjectEvent
+    readonly hours: readonly number[]
+    readonly byPeople: readonly number[]
+  }[]
 }
 
 export const LastHours = {
@@ -18,7 +23,9 @@ export const LastHours = {
     events: daily.flatMap(({ event, by }) => {
       const { hours } = Course.sum(Object.values(by))
       // Of what came before those the hours are not kept.
-      return hours.length === 0 ? [] : [{ event, hours: hours.slice(-HOURS) }]
+      return hours.length === 0
+        ? []
+        : [{ event, hours: hours.slice(-HOURS), byPeople: by.person.hours.slice(-HOURS) }]
     }),
   }),
 } as const
