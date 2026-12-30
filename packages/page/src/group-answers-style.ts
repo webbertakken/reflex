@@ -24,4 +24,4 @@ ${RANKING_STYLE}
 .told h2 { font-size: 21px; color: var(--ink); margin: 4px 0 8px } .told section + .errors-came { margin-top: 14px } .told .errors-came + section { margin-top: 26px }
 .errors-came { color: var(--quiet) } .errors-came li { padding: 7px 0 } .errors-came li a { color: var(--ink); font-weight: 600; text-underline-offset: 4px }
 @media (max-width: 1100px) { .briefly { columns: 2 } }
-@media (max-width: 820px) { .whole { grid-template-columns: minmax(0, 1fr) } .others, .briefly { columns: 1 } .says b { font-size: 28px } .timings a { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0 } .timings .rated { grid-column: 2 } .made-of a, .made-of li > span { min-height: 32px } }`
+@media (max-width: 820px) { .told { margin-top: 28px } .whole { grid-template-columns: minmax(0, 1fr) } .others, .briefly { columns: 1 } .says b { font-size: 28px } .timings a { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0 } .timings .rated { grid-column: 2 } .made-of a, .made-of li > span { min-height: 32px } }`

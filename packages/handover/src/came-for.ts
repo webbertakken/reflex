@@ -125,11 +125,16 @@ export const CameFor = {
       }
     })
     if (parts.length === 0) return null
+    const often = parts.filter(
+      ({ visits, broken: its, pages }) =>
+        visits >= TWICE || its !== null || pages.some((page) => page.broken !== null),
+    )
+    const shown = (often.length === 0 ? parts : often).slice(0, MOST.parts)
     return {
       says: inALine(parts.map(({ name, visits }) => `${name} ${Count.inDigits(visits)}`)),
       within: there.within,
-      parts: parts.slice(0, MOST.parts),
-      more: others(parts.length - MOST.parts, 'part'),
+      parts: shown,
+      more: others(parts.length - shown.length, 'part'),
     }
   },
 } as const

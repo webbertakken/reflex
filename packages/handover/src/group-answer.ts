@@ -46,6 +46,10 @@ const FEWEST = 10
 /** Of fewer than these a share is no fact. */
 const ENOUGH = 20
 
+/** What a group counts in the word of its makers, for one or for more. */
+export const nounOf = (called: HappenedGroup['called'], count: number): string | null =>
+  called && called[count === 1 ? 0 : 1]
+
 const SEPARATORS = [' · ', ': ']
 
 /** What a name begins with, as in `Heavy jobs started · `, or nothing. */
@@ -145,7 +149,7 @@ export const GroupAnswer = {
       counts === null && parts.length === 1 && holds.some((one) => one.name === parts[0]?.name)
     const most = isOne ? [] : inOrder.slice(0, MOST)
     return {
-      of: called && called[now === 1 ? 0 : 1],
+      of: nounOf(called, now),
       byFew,
       isTelling: means !== null && !isBad && now >= FEWEST,
       name,
