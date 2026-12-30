@@ -98,11 +98,9 @@ describe('what is told by its kinds since a moment', () => {
       pageOf(waited(20, 60), 'crane', 'waited', 'Grain'),
     ]
     expect(Wording.text(whole?.says ?? [])).toBe('Cranes that waited, twice as often.')
-    expect(whole).toMatchObject({
-      ask: null,
-      each: { length: 24 },
-      until: [{ is: 'words', text: 'All of its kinds together. Counted until now.' }],
-    })
+    expect(whole?.each).toHaveLength(24)
+    expect(whole?.ask).toBeNull()
+    expect(Wording.text(whole?.until ?? [])).toBe('All of its kinds together. Counted until now.')
     expect(whole?.who).toMatchObject([{ doer: 'person', now: 980 }])
     expect(Wording.text(kind?.says ?? [])).toContain('so the day before is not known')
   })
