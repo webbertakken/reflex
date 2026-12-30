@@ -185,9 +185,9 @@ export const HappenedText = {
       ? []
       : section(`What changed ${news.within}`, [
           text(news.says),
-          ...news.events.flatMap(({ name, at, verdict, counts, since }) => [
-            `- ${verdict}: ${name}: ${counts.says}, ${text(since)}`,
-            ...line('event', at),
+          ...news.events.flatMap(({ name, at, verdict, madeOf, counts, since }) => [
+            `- ${verdict}: ${name}: ${counts.says}, ${text(since)}${madeOf === null ? '' : `. ${madeOf}.`}`,
+            ...line('event', at ?? undefined),
           ]),
           ...line('more', `reflex show ${project}/happened`),
         ]),

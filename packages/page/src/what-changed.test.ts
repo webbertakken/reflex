@@ -15,6 +15,7 @@ const late: Changed['events'][number] = {
   counts: { now: 80, was: 20, says: '80, was 20', turn: null },
   how: '4 times as often',
   since: words('since 2.8.0'),
+  madeOf: null,
 }
 
 const drawn = (its: Partial<typeof late> = {}) =>
@@ -42,5 +43,12 @@ describe('what changed', () => {
 
   it('says no more than its name where nobody told what it means', () => {
     expect(readOf(drawn({ means: null }))).toContain('Ships late 80 was 20')
+  })
+
+  it('says which kinds of it changed, of which together there is no page', () => {
+    const html = drawn({ at: null, madeOf: 'In fog 60, On ice 20' })
+
+    expect(readOf(html)).toContain('Ships late In fog 60, On ice 20. 80 was 20')
+    expect(html).not.toContain('<a ')
   })
 })

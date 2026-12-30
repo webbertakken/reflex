@@ -32,7 +32,7 @@ export const howTheyTurned = (timings: readonly TimingTold[]): string =>
 
 /** How many got worse and how many better, and behind that how many are neither. */
 export const howItWent = (
-  changed: readonly Changed[],
+  changed: readonly Pick<Changed, 'verdict'>[],
 ): { readonly says: Wording; readonly more: string } => {
   const many = (verdict: Verdict) => changed.filter((one) => one.verdict === verdict).length
   const [worse, better, neither] = [many('worse'), many('better'), many('neither')]
