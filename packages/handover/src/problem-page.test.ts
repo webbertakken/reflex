@@ -225,12 +225,33 @@ describe('the page of a problem', () => {
     expect(PageText.ofProblem(onPages(12))).toContain('\n\n2 more pages had errors.\n')
   })
 
-  it('tells of the twelve versions that came out last, and how many there are besides', () => {
+  it('tells of the twelve versions that came out last, and what came in those before them', () => {
     expect(some(12)).toMatchObject({ moreVersions: null, versions: { length: 12 } })
     const { versions, moreVersions } = some(13)
     expect([versions[0]?.name, versions.length]).toEqual(['1.0.12', 12])
-    expect(Wording.text(moreVersions ?? [])).toBe('1 version came out before those.')
-    expect(PageText.ofProblem(some(14))).toContain('\n\n2 versions came out before those.\n')
+    expect(Wording.text(moreVersions ?? [])).toBe('1 version came out before those, with 1 error.')
+    expect(PageText.ofProblem(some(14))).toContain(
+      '\n\n2 versions came out before those. 2 errors came in 2 of them.\n',
+    )
+  })
+
+  it('says how many of all versions had it, and where older ones had most of the errors', () => {
+    const those = [
+      ...Array.from({ length: 11 }, () => 0),
+      2,
+      ...Array.from({ length: 11 }, () => 0),
+    ]
+    const versions = [0, 16, ...those].map((errors, nth) => ({ ...version(nth), errors }))
+    const page = pageOf({ versions })
+
+    expect(page.inVersions).toEqual({ having: 2, all: 25 })
+    expect(Wording.text(page.moreVersions ?? [])).toBe(
+      '13 versions came out before those. 16 errors came in 1 of them.',
+    )
+    const quiet = pageOf({ versions: versions.slice(2) })
+    expect(Wording.text(quiet.moreVersions ?? [])).toBe(
+      '11 versions came out before those, with no error.',
+    )
   })
 
   it.each([

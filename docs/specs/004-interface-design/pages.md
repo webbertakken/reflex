@@ -118,7 +118,8 @@ It is for who wants to judge it, and for the agent that repairs it.
    The step by its word in the code stands in the text alone, for an agent.
 5. **In which versions**: the errors and the runs of each version, when it came out, and which one is the repair.
    A version that had errors and told no runs says that these were not told.
-   More than three stand behind a press, which says how many of them had it.
+   More than three stand behind a press, which says how many of all versions had it.
+   Of those before the last twelve it says how many there are, and how many of the errors came in them.
 6. **What the error said**: its known words.
 7. **Where in the code**: the [lines](../007-problems/spots.md) of the makers with the most errors, and their versions.
 8. **On which pages**: the ten [pages](../007-problems/problems.md#one-problem) of a site with the most errors.
