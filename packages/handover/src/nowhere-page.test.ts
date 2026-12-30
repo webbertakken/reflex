@@ -36,8 +36,8 @@ describe('the page of an address at which nothing is', () => {
     expect(Wording.text(one.says)).toBe('Nothing opens for you at this address.')
     expect(addressIn(one)).toEqual([
       ['hubot', 'wrong', 'no account of yours'],
-      ['tram', 'unread', ''],
-      ['5', 'unread', ''],
+      ['tram', 'unread', 'not looked for'],
+      ['5', 'unread', 'not looked for'],
     ])
   })
 
@@ -70,11 +70,11 @@ describe('the page of an address at which nothing is', () => {
     expect(addressIn(page)).toEqual([
       ['mona', 'there', 'an account of yours'],
       ['harbor', 'wrong', 'no project'],
-      ['5', 'unread', ''],
+      ['5', 'unread', 'not looked for'],
     ])
     expect(page.words.map((word) => word.at)).toEqual(['/mona', '/mona/harbor', '/mona/harbor/5'])
     expect(waysIn(page)).toEqual(['Did you mean', '/mona/harbour/5'])
-    expect(page.find).toBe('harbor')
+    expect(page.find).toBe('harbour')
     expect(waysIn(at('/mona/nightline'))).toEqual(['Did you mean', '/mona/tram'])
   })
 
@@ -109,6 +109,16 @@ describe('the page of an address at which nothing is', () => {
     expect(waysIn(at('/mona/harbour/happend'))).toEqual(['Did you mean', '/mona/harbour/happened'])
   })
 
+  it('says where the log is kept, for whoever looks for it where it is not', () => {
+    const page = at('/mona/harbour/errors')
+
+    expect(Wording.text(page.says)).toBe('Lines of mona/harbour are not kept here.')
+    expect(waysIn(page)[1]).toBe('/mona/harbour')
+    expect(Wording.text(at('/harbour/errors/x', { ...home, keepsLines: true }).says)).toBe(
+      'harbour has nothing called x.',
+    )
+  })
+
   it('says of what a page of a project tells that there is none by that name', () => {
     const page = at('/mona/harbour/happened/visit/page/%2Fold-page')
 
@@ -132,13 +142,13 @@ describe('the page of an address at which nothing is', () => {
   it('is a text for an agent that wrote a name wrong', () => {
     expect(PageText.ofNowhere(at('/mona/harbor'))).toBe(`# mona has no project harbor.
 
-Something is called nearly the same.
+mona/harbour is called nearly the same.
 
 Did you mean:
 
 - /mona/harbour
 
-To find it by its words: /?find=harbor
+To find it by its words: /?find=harbour
 `)
     expect(PageText.ofNowhere(at('/mona/harbour/99'))).toContain('- /mona/harbour/happened\n')
     expect(PageText.ofNowhere(at('/mona/harbour/99'))).not.toContain('To find it')

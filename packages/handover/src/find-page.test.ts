@@ -167,11 +167,12 @@ describe('what was found', () => {
   it('stands first where somebody has to say something now', () => {
     const quiet = problem(1, { rate: { ...rateOf(9, HOUR), goesOn: false } })
     const now51 = problem(51, { rate: { ...rateOf(1, HOUR), goesOn: true } })
-    const answers = [foundIn('harbour', { problems: { all: 2, first: [quiet, now51] } })]
+    const counted = problem(3, { rate: rateOf(99, HOUR), standing: { state: 'only counted' } })
+    const answers = [foundIn('harbour', { problems: { all: 3, first: [counted, quiet, now51] } })]
     const page = pageOf('disk', ...answers)
 
-    expect(problemsOf(page)).toEqual(['harbour/51', 'harbour/1'])
-    expect(page.problems.map(({ presses }) => presses)).toEqual([true, false])
+    expect(problemsOf(page)).toEqual(['harbour/51', 'harbour/1', 'harbour/3'])
+    expect(page.problems.slice(0, 2).map(({ presses }) => presses)).toEqual([true, false])
   })
 
   it('has the problem of that very number before anything else', () => {

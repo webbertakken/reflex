@@ -151,8 +151,9 @@ const meantBy =
 const costOf = ({ rate }: FoundHere['problems']['first'][number]): number =>
   rate.errors / rate.during
 
-const isPressing = ({ mark, presses }: Thing): boolean =>
-  mark === 'needs a person' && presses === true
+/** How soon it asks something of somebody: now, at some time, or never. */
+const asksOf = ({ mark, presses }: Thing): number =>
+  mark === 'needs a person' ? 1 + Number(presses) : 0
 
 /** The number itself first, after it what needs somebody now, and then what waiting for costs most. */
 const problemsIn = (told: readonly Told[], words: readonly string[], clock: Clock, most: number) =>
@@ -166,10 +167,9 @@ const problemsIn = (told: readonly Told[], words: readonly string[], clock: Cloc
     )
     .toSorted((one, other) => {
       const isIt = ({ problem }: typeof one) => Number(words.includes(String(problem.number)))
-      const isNow = ({ thing }: typeof one) => Number(isPressing(thing))
       return (
         isIt(other) - isIt(one) ||
-        isNow(other) - isNow(one) ||
+        asksOf(other.thing) - asksOf(one.thing) ||
         costOf(other.problem) - costOf(one.problem)
       )
     })

@@ -89,8 +89,8 @@ A page of a site has the name that its makers give to its visits: a name for tha
 
 - Without one it is the best that its path says: `/tools/knots-to-metres/` is "Knots to metres" (default).
 - `/` is "Home", and the first page of a part is its "Overview".
-  Where such a page stands alone it has the name of its part: "Room" for `/room/[code]`.
 - A page that differs by a word of its visitors, such as `/room/[code]`, is "One of them".
+  Where such a page or an overview stands alone it has the name of its part: "Room".
 - A page that only a number tells apart is "Number b5413d9": its makers should name it.
 - A name for many pages at once is the name of none of them.
 

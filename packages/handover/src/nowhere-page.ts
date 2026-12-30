@@ -9,6 +9,9 @@ const MOST_ALIKE = 3
 
 const NUMBER = /^\d+$/
 
+/** The pages of whole lines, which only a Reflex at home has. */
+const OF_LINES: ReadonlySet<string> = new Set(['errors', 'lines'])
+
 /** What somebody can reach, by the name of each account, which is empty at home. */
 type Reachable = {
   readonly name: string
@@ -102,7 +105,7 @@ const readIn = (
       .slice(0, at + 1)
       .map(encodeURIComponent)
       .join('/')}`,
-    says: says[at] ?? '',
+    says: says[at] ?? 'not looked for',
   }))
 
 /** What stands in the field to find by: the word that leads nowhere, as somebody would say it. */
@@ -131,7 +134,10 @@ const allIn = ({ accounts }: Asked): readonly string[] =>
   accounts.flatMap(({ name, projects }) => projects.map((one) => nameOf(name, one)))
 
 /** The projects of which one word nearly is the name, each with what the address asks of it. */
-const alikeTo = (words: readonly string[], asked: Asked): readonly WayOn[] => {
+const alikeTo = (
+  words: readonly string[],
+  asked: Asked,
+): readonly (WayOn & { readonly project: string })[] => {
   const all = allIn(asked)
   const found = words.map((word) =>
     Alike.to(word, all, (one) => [one.slice(one.indexOf('/') + 1), asked.calledBy(one) ?? '']),
@@ -166,15 +172,17 @@ const noProject = ({ asked, words, before }: Inside, its: Reachable, project: st
   const gone = its.ended.find(({ name }) => name === project)
   const inIt = its.projects.map((one) => nameOf(its.name, one))
   const alike = alikeTo(words.slice(before.length), asked)
+  const nearest = alike[0]?.project
   return {
-    find: findable(project),
+    // The word that leads nowhere would find nothing either.
+    find: findable((nearest ?? project).split('/').at(-1)),
     near: near(alike, some(its.name === '' ? 'Your projects' : `In ${its.name}`, inIt)),
     ...(gone === undefined
       ? {
           says: say`${its.name || 'This Reflex'} has no project ${project}.`,
           below:
-            alike.length > 0
-              ? say`Something is called nearly the same.`
+            nearest !== undefined
+              ? say`${{ is: 'name', text: nearest }} is called nearly the same.`
               : say`Is it new? Its page begins once an agent has handed over what the project may tell.`,
           words: readIn(words, before.length, [...before, 'no project']),
         }
@@ -197,6 +205,15 @@ const noPage = ({ asked, words, before }: Inside, project: string): Said => {
       says: say`${called} has no problem ${first}.`,
       below: say`Each project counts its problems by itself, and its first error is problem 1.`,
       words: readIn(words, before.length + 1, [...before, 'a project', 'no problem']),
+      near: { name: 'What it has', ways: pages },
+      find: '',
+    }
+  }
+  if (OF_LINES.has(first) && !asked.keepsLines) {
+    return {
+      says: say`Lines of ${called} are not kept here.`,
+      below: say`Only a Reflex on a machine of your own keeps the log. What goes wrong is on the page of the project, by problem.`,
+      words: readIn(words, before.length + 1, [...before, 'a project', 'only at home']),
       near: { name: 'What it has', ways: pages },
       find: '',
     }
