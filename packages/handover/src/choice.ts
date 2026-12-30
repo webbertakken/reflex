@@ -62,6 +62,8 @@ export type Choice = {
   readonly isPick: boolean
   /** What comes of it, where its words do not say so. */
   readonly brings?: string
+  /** The same in one line, for where it stands on its button. */
+  readonly brief?: string
   /** Why it is the best one, as in `it goes on`. Of the others nothing is said. */
   readonly because?: string
 }
@@ -108,8 +110,9 @@ export const Choice = {
   onlyCount: {
     ...choice('only count', 'Only count it', { does: 'only count' }),
     brings: 'Nobody repairs it, and Reflex does not ask you again. Its errors are still counted.',
+    brief: 'Nobody repairs or asks again.',
   },
-  later: choice('later', 'Later', null),
+  later: { ...choice('later', 'Later', null), brief: 'It stays here until you choose.' },
 
   /** Until when Later leaves it as it is, which follows on how that is. */
   untilThen: {

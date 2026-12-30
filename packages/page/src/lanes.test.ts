@@ -1,6 +1,17 @@
 import { Day } from '@reflex/counting'
 import { FirstPage, PageText, type Answer } from '@reflex/handover'
-import { answer, clock, ferry, harbour, now, pulseOf, since, tram } from '@reflex/handover/night'
+import {
+  answer,
+  clock,
+  ferry,
+  harbour,
+  hoursOf,
+  now,
+  problem,
+  pulseOf,
+  since,
+  tram,
+} from '@reflex/handover/night'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { readOf } from './read-page.ts'
@@ -23,6 +34,13 @@ const turned = (came: number, before: number | null) =>
   drawn(
     answer('ferry', {}, { pulse: pulseOf({ lately: { now: came, before, isWorkedOut: false } }) }),
   )
+
+const stopped = (number: number, hours: number, errors: number) =>
+  problem(number, {
+    errors,
+    hours: hoursOf({ 12: errors }),
+    rate: { errors, during: 6 * 3_600_000, silentFor: hours * 3_600_000, goesOn: false },
+  })
 
 // docs/specs/004-interface-design/pages.md, "The lanes"
 describe('the lanes', () => {
@@ -48,6 +66,34 @@ describe('the lanes', () => {
     const [fresh = ''] = lanesIn(drawn(awaited))
     expect(readOf(fresh)).toMatch(/New\s+It waits for its first message\./)
     expect(fresh).not.toMatch(/class="(?:vital|beat)"/)
+  })
+
+  it('lead to the page of a project for more than two reasons, on the page and in its text', () => {
+    const bad = {
+      name: 'Turns cut off',
+      count: 200,
+      event: null,
+      isOfVital: false,
+      day: Day.of(new Date(now)),
+      became: null,
+    }
+    const page = FirstPage.of(
+      [
+        answer(
+          'ferry',
+          { new: [stopped(1, 5, 9), stopped(2, 3, 1)] },
+          { pulse: pulseOf({}, { bad }) },
+        ),
+      ],
+      since,
+      clock,
+    )
+    const [lane = ''] = lanesIn(PageHtml.of(page, { files, zone: 'UTC', asked: {} }))
+
+    expect(lane).toContain('<a href="/ferry/1">')
+    expect(lane).toMatch(/<a href="\/ferry"\s*>Two more<\/a\s*> on its page\./)
+    expect(lane).not.toContain('Turns cut off')
+    expect(PageText.of(page)).toContain('  - all of it: reflex show ferry\n')
   })
 
   it('tell of what runs by the clock when it ran', () => {

@@ -18,7 +18,7 @@ h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you
 .named, .vital { grid-row: span 2 }
 .health { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 16px }
 .health svg { width: 14px; height: 14px; fill: currentColor; flex: none } .health .open { fill: none; stroke: currentColor; stroke-width: 2.4 }
-.is-failing { color: var(--bad) } .is-has-errors { color: var(--warning) } .is-in-repair { color: var(--key) } .is-well { color: var(--good) } .is-silent, .is-being-renewed, .is-no-answer, .is-quiet-again, .is-new, .is-over-budget { color: var(--quiet) }
+.is-failing { color: var(--bad) } :is(.is-has-errors, .is-late) { color: var(--warning) } .is-in-repair { color: var(--key) } .is-well { color: var(--good) } .is-silent, .is-being-renewed, .is-no-answer, .is-quiet-again, .is-new, .is-over-budget { color: var(--quiet) }
 .vital { line-height: 1.25; font-size: 14px; color: var(--quiet) }
 .vital b { display: block; font-size: 28px; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-weight: 650 }
 .vital small { display: block; font-size: 14px; color: var(--faint) } .vital svg { width: 11px; height: 11px; margin-right: 5px; fill: currentColor }

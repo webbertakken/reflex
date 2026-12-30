@@ -15,6 +15,10 @@ const SHAPES: Readonly<Record<Health, Html>> = {
   'has errors': DIAMOND,
   // As columns that die away, for that is what its own do.
   'quiet again': html`<path d="M1 2h3.4v12H1zM6.3 7h3.4v7H6.3zM11.6 11h3.4v3h-3.4z" />`,
+  late: html`<circle cx="8" cy="8" r="6.3" class="open" /><path
+      d="M8 4.4V8l2.6 1.8"
+      class="open"
+    />`,
   silent: RING,
   'in repair': html`<path d="M8 1a7 7 0 1 0 7 7h-3.4A3.6 3.6 0 1 1 8 4.4z" />`,
   'being renewed': RING,
@@ -121,7 +125,7 @@ export const whyOf = ({ project, reasons, says }: Lane): Html =>
   html`${reasons.map(
     (one) =>
       html`<span class="reason-of"
-        ><a href="/${project}/${one.at}">${Sentence.plain(one.about)}</a
+        ><a href="/${[project, one.at ?? []].flat().join('/')}">${Sentence.plain(one.about)}</a
         >${Sentence.plain(one.says)}${
           one.ask !== null && html` <a class="ask" href="/${project}/${one.ask}">Find out why</a>`
         }</span

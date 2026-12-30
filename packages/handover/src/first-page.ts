@@ -58,7 +58,7 @@ export const FirstPage = {
     const lanes = answers.map(({ project, news, isRenewing }) =>
       isRenewing
         ? Lane.renewed(project)
-        : Lane.of(project, news, clock, Parts.askedOf(parts, project)),
+        : Lane.inShort(Lane.of(project, news, clock, Parts.askedOf(parts, project))),
     )
     const begins =
       home !== null && answers.length === 0

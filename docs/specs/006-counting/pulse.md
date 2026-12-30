@@ -39,11 +39,12 @@ One number says how much of a project there is, and nobody is asked for it.
 
 - What a project tells comes again after the longest time that it stayed away before, in whole days of that fortnight.
   Until two such days are known it is held to be one day (default).
-- It is missed once it is more than an hour late (default). Then the project is silent.
+- It is missed once it is later than an hour, or than a tenth of that time where that is longer (default).
+  Then what runs by the clock is late, and any other project is silent.
 - A number whose name is of one thing, such as "The daily run", counts what runs by the clock:
   "0 times the daily run" would say nothing of whether that is wrong.
   So the lane says when it ran last, and when it is due again: "07:04, the daily run, yesterday. It is due again about 07:04."
-  Late, it says when it was due, and that it did not come yet. More than one in 24 hours is a number again.
+  From that moment on it says "It was due at 07:04, and has not come yet." More than one in 24 hours is a number again.
 
 ## The beat
 

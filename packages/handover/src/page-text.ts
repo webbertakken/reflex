@@ -77,11 +77,11 @@ const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): read
         '',
         ...lanes.flatMap((lane) => [
           `- ${lane.project}${calledIn(faces.get(lane.project))}, ${[lane.word.toLowerCase(), text(Lane.why(lane))].filter((one) => one !== '').join(': ')}`,
-          ...lane.reasons.flatMap(({ at, ask }) => [
-            ...line('all of it', `reflex show ${lane.project}/${at}`),
+          ...lane.reasons.flatMap((one) => [
+            ...line('all of it', `reflex show ${[lane.project, one.at ?? []].flat().join('/')}`),
             ...line(
               'to find out why',
-              ask === null ? undefined : `reflex why ${lane.project}/${ask}`,
+              one.ask === null ? undefined : `reflex why ${lane.project}/${one.ask}`,
             ),
           ]),
           ...line('counted', countedIn(lane.vital, lane.beat)),

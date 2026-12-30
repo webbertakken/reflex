@@ -256,7 +256,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Looks**: the project and the number of the problem, and under them the fact, the harm and the choices in one row.
 - **States**: one stands in full: the first to decide.
   It is larger, and its choices stand under each other, each a button that says what comes of it.
-  The first is filled, and says that it is the best one, and why.
+  The first is filled, and says that it is the best one, and why. The others are calm, and say it in one line each.
   Each other one is small, for the same words under each of four things say nothing.
   What comes of its choices is there on focus and under a pointer until `Escape`, for a screen reader, and once it is opened.
   What can wait is its name with why it can, such as "Stopped", and how many meet it. It has its choices once it is opened.

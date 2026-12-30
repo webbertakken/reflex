@@ -3,8 +3,8 @@ import type { Vital } from '@reflex/ledger'
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
-/** What comes by the clock may be this late before it is missed (default). */
-const LATE = HOUR
+/** What is due may be so late before it is missed: an hour, or this share of its interval (default). */
+const LATE = { least: HOUR, share: 1 / 10 } as const
 
 /**
  * In how many days it comes again: the longest time between two days on which it came, for only those
@@ -20,6 +20,8 @@ const everyOf = (each: Vital['each']): number => {
 export const Due = {
   at: ({ each }: Pick<Vital, 'each'>, last: number): number => last + everyOf(each) * DAY,
 
-  isMissed: (vital: Pick<Vital, 'each'>, last: number, now: number): boolean =>
-    now > Due.at(vital, last) + LATE,
+  isMissed: (vital: Pick<Vital, 'each'>, last: number, now: number): boolean => {
+    const due = Due.at(vital, last)
+    return now > due + Math.max(LATE.least, (due - last) * LATE.share)
+  },
 } as const
