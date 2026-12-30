@@ -153,7 +153,10 @@ describe('why it is so', () => {
     expect(saysOf(having(stopped, later))).toMatch(/ It came once .* 3 hours ago\.$/)
   })
 
-  it('says beside what fails that an agent works on it', () => {
+  it('says beside what fails who has it', () => {
+    expect(saysOf(answer('tram', { waiting: [{ ...goesOn, ...waiting }] }))).toMatch(
+      /and more come\. It waits for an agent\.$/,
+    )
     expect(saysOf(answer('tram', { 'in hand': [{ ...goesOn, task: inHand() }] }))).toMatch(
       /and more come\. An agent works on it\.$/,
     )
@@ -234,6 +237,8 @@ describe('the number that a project is there for', () => {
     ['60 turns in 24 hours, the day before 0', turns(60, 0)],
     ['1 turn in 24 hours', turns(1, null)],
     ['1 routine in 24 hours', called('Routines', null, 1)],
+    ['0 times the daily run in 24 hours', called('The daily run', null, 0)],
+    ['1 time the daily run in 24 hours', called('The daily run', null, 1)],
     ['1 searches in 24 hours', called('Searches', null, 1)],
     ['2 people in 24 hours', called('Who came', ['person', 'people'], 2)],
     [

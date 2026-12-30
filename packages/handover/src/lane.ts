@@ -142,20 +142,18 @@ const workOf = ({ problems }: News): Wording | null => {
   return all.length === 0 ? null : all.reduce((told, next) => say`${told} ${next}`)
 }
 
-const problemIn = (problem: ProblemInNews): Reason => {
-  const { standing, number, task } = problem
-  const after =
-    standing.state === 'back'
-      ? say` Its repair did not hold.`
-      : task?.state === 'in hand'
-        ? say` An agent works on it.`
-        : say``
-  return {
-    about: Handover.heading(problem),
-    at: String(number),
-    says: say` ${Harm.of(problem).says}${after}`,
-  }
+/** What became of it, or who has it. */
+const afterOf = ({ standing, task }: ProblemInNews): string => {
+  if (standing.state === 'back') return ' Its repair did not hold.'
+  if (task?.state === 'waiting') return ' It waits for an agent.'
+  return task?.state === 'in hand' ? ' An agent works on it.' : ''
 }
+
+const problemIn = (problem: ProblemInNews): Reason => ({
+  about: Handover.heading(problem),
+  at: String(problem.number),
+  says: say` ${Harm.of(problem).says}${afterOf(problem)}`,
+})
 
 /** So much of what a project is there for has to be bad before its lane says so (default). */
 const FELT = { share: 1 / 20, least: 3 } as const
@@ -199,7 +197,10 @@ const madeOne = (name: string): string => name.replace(/(?<!s|ie|[hosxz]e)s$/, '
 const namesOf = (counts: Vital['counts']): readonly [string, string] => {
   if (typeof counts === 'string') return VitalWords.who[counts]
   const name = counts.group.toLowerCase()
-  return VitalWords.ofGroup(counts.called, name) ?? [madeOne(name), name]
+  const words = VitalWords.ofGroup(counts.called, name)
+  if (words !== null) return words
+  // As in `The daily run`, of which nobody can say how many there were.
+  return /^(?:the|an?) /.test(name) ? [`time ${name}`, `times ${name}`] : [madeOne(name), name]
 }
 
 const vitalOf = ({ counts, each, lately: last24 }: Vital): VitalTold | null => {

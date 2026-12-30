@@ -73,6 +73,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByText('It is on the queue, for the next agent that is free.').waitFor()
     await page.getByRole('heading', { name: /Two things need you\.$/ }).waitFor()
     expect(await openThings(page)).toEqual(['harbour-2'])
+    expect(await page.locator('.lane').textContent()).toContain('in the step "fetch"')
 
     await page.keyboard.press('l')
     expect(await openThings(page)).toEqual(['harbour-3'])
