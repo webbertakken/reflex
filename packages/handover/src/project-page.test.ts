@@ -219,7 +219,7 @@ describe('what happened, on the page of a project', () => {
     ProjectPage.of('ferry', wholeOf({}), ferry.thereWith(there), at)
 
   it('is what changed in 7 days, the way to each event and the way to all of it', () => {
-    expect(PageText.ofProject(pageWith())).toContain(`## What happened
+    expect(PageText.ofProject(pageWith())).toContain(`## What changed
 
 One thing got worse, and one got better.
 - worse: The receiver was asleep: 159, was 26, 6.1 times as often
@@ -293,7 +293,7 @@ One thing got worse, and one got better.
 `)
     expect(text).toContain('\n  - 1 other page\n')
     expect(text).toContain('\n- 2 other parts\n')
-    expect(text).not.toContain('## What happened')
+    expect(text).not.toContain('## What is done here')
   })
 
   it('says at the end what cannot be told yet', () => {
@@ -308,37 +308,48 @@ One thing got worse, and one got better.
     ])
   })
 
-  it('is what happens most where nothing changed, or where nobody can know yet', () => {
-    const calm = pageWith({ daily: [ferry.sent, ferry.lost] })
-    const steady = calm.happened
+  it('says so when nothing changed, and nothing while nobody can know yet', () => {
+    const calm = PageText.ofProject(pageWith({ daily: [ferry.sent, ferry.lost] }))
     const early = pageWith({ since: ferry.today - 2 })
-    const young = early.happened
 
-    expect(steady?.events.map(({ name, verdict }) => [name, verdict])).toEqual([
-      ['Files sent', null],
-      ['Send fail lost', null],
-    ])
-    expect(PageText.ofProject(calm)).toContain('- Send fail lost: 65, was 65')
-    expect(
-      young?.events.every(({ counts, verdict }) => counts.was === null && verdict === null),
-    ).toBe(true)
-    expect(PageText.ofProject(early)).toContain('## What happened\n\n- Files sent: 793')
-    expect([young?.says, Wording.text(steady?.says ?? [])]).toEqual([
-      null,
-      'Nothing changed more than usual.',
-    ])
-    expect(
-      pageWith({ daily: [ferry.event(['visit', 'page', '/'], ferry.course(9))] }).happened,
-    ).toBeNull()
+    expect(calm).toContain('## What changed\n\nNothing changed more than usual.\n')
+    expect(early.changed).toBeNull()
+    expect(PageText.ofProject(early)).not.toContain('## What changed')
   })
 
-  it('has room for six, and is not there when nothing happened', () => {
+  it('stands beside what is done there, by whom and in which group', () => {
+    const text = PageText.ofProject(pageWith({ since: ferry.today - 2 }))
+
+    expect(text).toContain(`## What is done here in 7 days
+
+- Sending: 793, by person 650, agent 13, pipeline 130
+  - Files sent: 793, by person 650, agent 13, pipeline 130
+  - The receiver was asleep: 159, by person 159
+- Everything else: 621, by person 621
+`)
+    expect(text).toContain('  - more: reflex show ferry/happened\n')
+    const page = pageWith()
+    const { doings } = page
+    const crowded = doings && {
+      ...doings,
+      groups: doings.groups.map((group) => ({ ...group, others: 3 })),
+      others: ['Lights'],
+      unused: { names: ['Bells'], others: 2 },
+    }
+    const other = PageText.ofProject({ ...page, doings: crowded })
+    expect(other).toContain('\n  - 3 more\n')
+    expect(other).toContain('\n- as well: Lights\n- never done: Bells and 2 more\n')
+    const few = doings && { ...doings, unused: { names: ['Bells'], others: 0 } }
+    expect(PageText.ofProject({ ...page, doings: few })).toContain('\n- never done: Bells\n')
+  })
+
+  it('has room for six, and none where nothing happened', () => {
     const risen = Array.from({ length: 9 }, (_, nth) =>
       ferry.event(['door', 'open', `${nth}`], ferry.course(10, 60 + nth, 62, 58, 60, 61, 30)),
     )
 
-    expect(pageWith({ daily: risen }).happened?.events).toHaveLength(6)
-    expect(pageWith({ daily: [] }).happened).toBeNull()
+    expect(pageWith({ daily: risen }).changed?.events).toHaveLength(6)
+    expect(pageWith({ daily: [], since: null }).doings).toBeNull()
   })
 })
 

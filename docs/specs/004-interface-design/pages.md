@@ -125,19 +125,23 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
    Decide holds twelve things, Check six and Look twelve, and none is open at first (default).
    Look goes back 30 days, for whoever comes here wants more than what is new (default).
    On a phone the raised block comes right under the top.
+   Only counted is folded, for nobody is asked to repair what stands there.
 5. **Who comes back**: which share of a month's users came back in the next, for the last whole month.
    Under it stand the last four whole ones as [columns](parts.md#the-months).
    It is there from the first whole month on.
-6. **What happened**: up to six events of the last 7 days besides visits: what changed, the first ones first.
-   When nothing changed, or that cannot be known yet, they are what happens most.
+6. **What is done here**: [each group](parts.md#what-is-done) of its makers in the last 7 days, eight at most (default).
    It leads to [all that happens](#the-page-of-what-happens), and so does a word in the bar of the page.
-7. **What is measured**: how many of [its measurements](../015-measurements/measurements.md) are over their budget,
+   Where pages are what it is there for, those stand before it, and else behind it.
+   Under it stands, behind one press, what its makers named and nobody ever did.
+7. **What changed**: up to six events of the last 7 days that came more or less often than before, the worst first.
+   It stands before what is done, and is not there while nothing can be compared.
+8. **What is measured**: how many of [its measurements](../015-measurements/measurements.md) are over their budget,
    where it has any, and the way to all of them.
-8. **Every number by its day, week and month**: behind one press, up to twelve months, eight weeks and fourteen days.
+9. **Every number by its day, week and month**: behind one press, up to twelve months, eight weeks and fourteen days.
    Each number leads to its own fact.
    Repositories stand there by their way in too, with the month before and the folders in them.
    The first row is all of them together, for a repository with two ways in still counts once.
-9. **The foot**: when it last told something, and in a line each what cannot be told yet, and from when on it can.
+10. **The foot**: when it last told something, and in a line each what cannot be told yet, and from when on it can.
 
 - What happened is never added up into one number, for things that differ in kind have no sum.
 - A project that counts repositories has months alone, for their numbers are kept by the month.

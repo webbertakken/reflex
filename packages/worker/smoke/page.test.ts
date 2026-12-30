@@ -139,6 +139,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
 
     await page.reload()
     const counted = page.getByRole('region', { name: 'Only counted' })
+    await counted.getByText('Only counted').click()
     expect(await counted.getByRole('heading', { level: 3 }).allTextContents()).toEqual([
       'Downloads run out of disk while they unpack.',
     ])

@@ -1,4 +1,5 @@
 import type { ProjectPage, Table } from '@reflex/handover'
+import { doingsOf } from './doings.ts'
 import { many, markedBy } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 import { measuredOf } from './measured-short.ts'
@@ -24,24 +25,23 @@ const tableOf = (project: string, { name, heads, rows }: Table): Html =>
     ),
   )
 
-/** What else happened lately, as far as it has room here, and the way to all of it. */
-const newsOf = (project: string, { says, events }: NonNullable<ProjectPage['happened']>): Html => {
-  const isCompared = events.some(({ counts }) => counts.was !== null)
+/** What changed lately, as far as it has room here. */
+const newsOf = (project: string, { says, events }: NonNullable<ProjectPage['changed']>): Html => {
   const all = `/${project}/happened`
   return section(
-    'what-happened',
-    'What happened',
-    html`${says && html`<p>${Sentence.plain(says)}</p>`}
-      ${table(
-        ['', '7 days', ...(isCompared ? ['Before'] : [])],
-        events.map(({ name, at, verdict, counts }) => ({
-          name: html`${markedBy(verdict)}<a href="${all}/${at}">${name}</a>`,
-          cells: [counts.now, ...(isCompared ? [Number(counts.was)] : [])].map(
-            (count) => html`<b>${many(count)}</b>`,
-          ),
-        })),
-      )}
-      <p class="more"><a href="${all}">All that happens here</a></p>`,
+    'what-changed',
+    'What changed',
+    html`<p>${Sentence.plain(says)}</p>
+      ${
+        events.length > 0 &&
+        table(
+          ['', '7 days', 'Before'],
+          events.map(({ name, at, verdict, counts }) => ({
+            name: html`${markedBy(verdict)}<a href="${all}/${at}?days=7">${name}</a>`,
+            cells: [counts.now, Number(counts.was)].map((count) => html`<b>${many(count)}</b>`),
+          })),
+        )
+      }`,
   )
 }
 
@@ -58,9 +58,12 @@ export const projectOf = (
   page: ProjectPage,
   { toDo, goesOn }: { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] },
 ): Html => {
-  const { project, badly, cameFor, happened, measured, months: back, foot } = page
+  const { project, badly, cameFor, doings, changed, measured, months: back, foot } = page
+  const pages = cameFor && rankingOf(project, cameFor)
+  const done = doings && doingsOf(project, doings)
   const main = [
-    cameFor && rankingOf(project, cameFor),
+    changed && newsOf(project, changed),
+    ...(page.isForItsPages ? [pages, done] : [done, pages]),
     back &&
       section(
         'comes-back',
@@ -68,7 +71,6 @@ export const projectOf = (
         html`<p>${Sentence.of(back.says, `/${project}`)}</p>
           ${back.chart.length > 0 && months(back.chart)}`,
       ),
-    happened && newsOf(project, happened),
     measuredOf(project, measured),
   ].filter((part) => part !== null)
   return html`${topOf(page)} ${badly && badlyOf(project, badly)}
