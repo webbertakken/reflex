@@ -50,7 +50,7 @@ body:has(.problem) .top kbd { display: none }
 .way .is-done.proves > svg { stroke: var(--good) } .way .is-done.proves > svg circle { fill: var(--good) } .way .is-done.proves b { color: var(--good) }
 .way .is-alive > svg { stroke: var(--key); stroke-width: 3.500 } .way .is-failed > svg { fill: var(--bad); stroke: var(--bad) } .way .is-failed > svg path + path { stroke: var(--page) } .way .is-failed b { color: var(--bad) }
 .way li p:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; line-height: 24px } .way b { font-size: 16px; color: var(--ink) } .way .is-ahead b { font-weight: 500; color: inherit } .way .is-alive b { font-size: 21px } .way .when { margin-left: auto; font-size: 14px }
-.way .quiet { font-size: 15px; overflow-wrap: anywhere } .way .is-alive .quiet { font-size: 16px; color: var(--ink) }
+.way .quiet { font-size: 15px; overflow-wrap: anywhere } .way a { display: inline-block; padding: 4px 0; font-size: 15px; color: var(--key) } .way .is-alive .quiet { font-size: 16px; color: var(--ink) }
 .way .proof { display: block; width: 100%; height: 8px; margin: 8px 0 4px } .way .proof path { stroke: var(--line); stroke-width: 6 } .way .proof .there { stroke: var(--key) }
 @media (prefers-reduced-motion: no-preference) { .way .is-alive > svg { animation: way 3s linear infinite } } @keyframes way { to { rotate: 1turn } }
 .does { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 18px } .does li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center }
