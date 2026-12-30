@@ -101,17 +101,18 @@ const byHour = (
 
 /** Which events happen more or less often than before: docs/specs/006-counting/changes.md. */
 export const Change = {
+  /** Nine in ten of a sum have to have been told in both times, for no more of it than this may be new (default). */
+  mayBeToldLate: 1 / 10,
+
   /** Holds the last hours, 24 at most and the running one among them, against the same ones of the day before. */
-  ofHours: (
-    course: Lately,
-    many: number,
-    /** Whether the project is so young that everything in it began within these two days. */
-    isYoung: boolean,
-  ): Compared => {
+  ofHours: (course: Lately, many: number): Omit<Compared, 'isNew'> => {
     const each = byHour(course, many)
-    const was = sum(each.map(([, before]) => before))
-    const { isNew, steps } = Change.of(course, 1)
-    return { now: sum(each.map(([now]) => now)), was, isNew: isYoung ? was === 0 : isNew, steps }
+    const { steps } = Change.of(course, 1)
+    return {
+      now: sum(each.map(([now]) => now)),
+      was: sum(each.map(([, before]) => before)),
+      steps,
+    }
   },
 
   /**
@@ -119,7 +120,7 @@ export const Change = {
    * the same ones of the day before. So the rhythm of a day is no change.
    */
   beganHoursAgo: (course: Lately, many: number): number => {
-    const { now, was } = Change.ofHours(course, many, true)
+    const { now, was } = Change.ofHours(course, many)
     // The running hour is less than one yet, so by itself it would look like a fall.
     const each = byHour(course, many).slice(0, -1)
     const [furthest] = each

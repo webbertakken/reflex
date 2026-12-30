@@ -11,12 +11,14 @@ export type Word =
 
 type Changing = { -readonly [Field in keyof Vocabulary]: Vocabulary[Field] }
 
+/** An action may have been told without a type before it had any, and an older version still does. */
 const eventsWith = (
   events: Vocabulary['events'],
   [category, action, type]: readonly [string, string, string?],
 ): Vocabulary['events'] => {
-  const types = events[category]?.[action] ?? []
-  const all = type === undefined ? types : [...types, type]
+  const types = events[category]?.[action]
+  const added = type === undefined ? [] : [type]
+  const all = types === undefined ? added : [...(types.length === 0 ? [''] : types), type ?? '']
   return { ...events, [category]: { ...events[category], [action]: all } }
 }
 

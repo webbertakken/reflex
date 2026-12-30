@@ -1,4 +1,4 @@
-import { Course, Day, type Lately, type Period } from '@reflex/counting'
+import { Course, Day, type Lately, type Period, ProjectEvent } from '@reflex/counting'
 import type { Round } from '@reflex/measuring'
 import {
   Message,
@@ -21,6 +21,7 @@ import { Faces } from './faces.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { FormerWords } from './former-words.ts'
+import { KnownEvents } from './known-events.ts'
 import { KnownProblems } from './known-problems.ts'
 import { Logs, type FaultLookedAt, type FaultSeen } from './logs.ts'
 import { MeasuredBriefly } from './measured-briefly.ts'
@@ -541,6 +542,8 @@ export const Ledger = {
         sql.whole(() => {
           if (kept === null) Schema.create(sql)
           else FormerWords.in(sql).change(vocabularyNow(), reading.read, now)
+          const all = Words.addedTo(reading.read, FormerWords.in(sql).all())
+          KnownEvents.in(sql).keep(ProjectEvent.all(all.events), now)
           sql.run(
             `INSERT INTO about (only, vocabulary, began) VALUES (1, ?1, ?2)
             ON CONFLICT DO UPDATE SET vocabulary = excluded.vocabulary`,

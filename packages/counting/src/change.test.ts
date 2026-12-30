@@ -43,17 +43,9 @@ describe('what is held against what', () => {
   it('is so many hours against the same ones of the day before', () => {
     const hours = byHour(1, [4, 5, 6])
 
-    expect(Change.ofHours(hours, 24, false)).toMatchObject({ now: 36, was: 24, isNew: false })
-    expect(Change.ofHours(hours, 3, false)).toMatchObject({ now: 15, was: 3 })
-    expect(Change.ofHours(course(1, []), 24, false)).toMatchObject({ now: 0, was: 0 })
-  })
-
-  it('is new in a young project only when it did not come the day before', () => {
-    const young = { ...byHour(1, []), days: course(0, [9, 9]).days }
-
-    expect(Change.ofHours(young, 24, false).isNew).toBe(true)
-    expect(Change.ofHours(young, 24, true).isNew).toBe(false)
-    expect(Change.ofHours({ ...young, hours: byHour(0, [7]).hours }, 24, true).isNew).toBe(true)
+    expect(Change.ofHours(hours, 24)).toMatchObject({ now: 36, was: 24 })
+    expect(Change.ofHours(hours, 3)).toMatchObject({ now: 15, was: 3 })
+    expect(Change.ofHours(course(1, []), 24)).toMatchObject({ now: 0, was: 0 })
   })
 
   it('is one course with the hours of all that have any', () => {

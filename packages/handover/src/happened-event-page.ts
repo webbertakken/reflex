@@ -10,6 +10,7 @@ import {
   type Doer,
   type HappenedGroup,
   type HappenedHead,
+  type OneThere,
   type NamedCount,
   type Release,
 } from './happenings.ts'
@@ -96,6 +97,9 @@ const shareOf = ({ name, total, now, steps }: HappenedGroup, at: string, its: nu
   return isPart ? [{ group: name, says: Share.says(its / now) }] : []
 }
 
+const ofWhat = ({ isWhole }: OneThere): string =>
+  isWhole ? 'All of its kinds together' : 'This event alone'
+
 export const HappenedEventPage = {
   /** Null for what did not happen in the last year. */
   of: (
@@ -106,7 +110,7 @@ export const HappenedEventPage = {
     clock: Clock,
   ): HappenedEventPage | null => {
     const its = Happenings.of(project, there, span, clock)
-    const one = its.all.find(({ event }) => event.join('\n') === words.join('\n'))
+    const one = its.eventNamed(words)
     if (one === undefined) return null
 
     const { event, at, course, is } = one
@@ -132,7 +136,7 @@ export const HappenedEventPage = {
           ? story.says
           : SaidOften.times(capital(is.name), counts, its.stretch),
       below: say`${said.length > 0 ? said.join(' ') : path ? `People opened ${path}.` : ''}`,
-      until: say`This event alone. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
+      until: say`${ofWhat(one)}. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
       times: its.times(course),
       story,
       shares: its.groups.flatMap((group) => shareOf(group, at, counts.now)),

@@ -379,6 +379,8 @@ It answers what somebody wonders who saw it change.
 7. **Who did it**: people, agents and what runs automatically, each with their number.
 
 - What did not come in the last year has no such page, whatever the vocabulary says.
+- All kinds of something have one together, at `/harbour/happened/build/end`, where its makers have a name for that.
+  Nobody can ask why by it, for each day has a reason of each kind.
 
 ## The page of a group
 

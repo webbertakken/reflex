@@ -4,6 +4,7 @@ import { BLANK, Called, type NameOfEvents } from '@reflex/messages'
 import { BadTold, type After } from './bad-told.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { Courses } from './courses.ts'
 import { addressOf } from './happenings.ts'
 import { HowMuch } from './how-much.ts'
 import type { LastHours } from './last-hours.ts'
@@ -279,7 +280,7 @@ export const WentBadly = {
 
     const stretch = Stretch.of(began, 1, clock, hoursKeptSince)
     const courses = new Map(
-      daily.map(({ event, by }) => [JSON.stringify(event), Course.sum(Object.values(by))]),
+      Courses.of(daily).map(({ event, course }) => [JSON.stringify(event), course]),
     )
     const besideOf = ({ keys }: Told): string | null => {
       const course = Course.together([...keys].flatMap((key) => courses.get(key) ?? []))

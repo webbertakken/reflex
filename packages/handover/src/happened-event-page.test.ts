@@ -183,9 +183,22 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
   )
 
   it('is not there for what did not come', () => {
-    expect(pageOf(['send', 'fail'])).toBeNull()
+    expect(pageOf(['send', 'gone'])).toBeNull()
+    expect(pageOf(['link', 'open', 'twice'])).toBeNull()
     expect(pageOf(opened.event.map(String))).not.toBeNull()
     expect(pageOf(asleep.event.map(String), { daily: [] })).toBeNull()
+  })
+
+  it('is there for all kinds of something together, where its makers have a name for that', () => {
+    const page = pageOf(['send', 'fail'])
+
+    expect(page).toMatchObject({ name: 'Sends that failed', at: 'send/fail', ask: null })
+    expect(page?.times[0]?.now).toBe(
+      ['asleep', 'lost'].reduce(
+        (sum, kind) => sum + Number(pageOf(['send', 'fail', kind])?.times[0]?.now),
+        0,
+      ),
+    )
   })
 
   it('names the problems that began on the day on which it changed', () => {

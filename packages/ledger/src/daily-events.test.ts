@@ -201,6 +201,8 @@ describe('what each day brought', () => {
           pipeline: yesterday(20, 20, { 22: 20 }),
           agent: yesterday(300, 300, { 23: 300 }),
         },
+        knownSince: at('2026-01-01T00:00'),
+        leftAt: null,
       },
     ])
   })
