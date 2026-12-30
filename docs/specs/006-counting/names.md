@@ -83,6 +83,17 @@ What goes wrong can say what becomes of it, for that decides how bad it is:
 - It is said as "All but 2 of them went on by themselves.", in [every place that tells it](../004-interface-design/parts.md#what-went-wrong).
 - `says` begins with a small letter and goes on in that sentence, as the harm of a [step](#a-step) does.
 
+### What did the most harm
+
+Of all that its makers call bad each page leads with the same, by one rule:
+
+1. What never got done, by how many met it: one in so many of what the project is there for, where it is of that kind.
+   Where nobody can tell, it is taken for one in 101 (default).
+2. What was only late, however often it came, for it got done after all. That is what has `lasts`.
+3. What came fewer than 10 times (default).
+
+Of what is alike the more frequent comes first.
+
 ## A page
 
 A page of a site has the name that its makers give to its visits: a name for that one event alone, best its own title.

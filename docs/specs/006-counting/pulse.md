@@ -64,11 +64,12 @@ One number says how much of a project there is, and nobody is asked for it.
 
 ## What its makers call bad
 
-- Of the names that [its makers call bad](names.md), the one that came most in the last 24 hours.
+- Of the names that [its makers call bad](names.md), the one that [did the most harm](names.md#what-did-the-most-harm)
+  in the last 24 hours.
 - With it goes the day of which most of them are, and how many [ended well after all](names.md#a-name).
-  First come those of the same kind as the number of the project, for only of that kind it is a share:
+  Of the same kind as the number of the project it is a share of that:
   "Turns cut off by a restart, 206 times in 24 hours, about one to every 10 turns."
-- Where four in five of it or more were one event with a name of its own, it is called by that (default).
+- Where more than half of it was one event with a name of its own, it is called by that (default).
 - The lane says it from one in twenty of the number of the project on, and from three times on (default).
 - How long something took is no part of it.
 

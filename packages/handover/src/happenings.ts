@@ -256,6 +256,8 @@ export const Happenings = {
       return { event, at: addressOf(event), by, course, compared, is, isWhole: false }
     })
 
+    const lateAt = new Set(all.filter(({ event }) => called.isLate(event)).map(({ at }) => at))
+
     /** Those that say something by themselves, unlike a range of a timing. */
     const bySelf = all.filter(({ event }) => !called.isOfTiming(event))
 
@@ -577,6 +579,9 @@ export const Happenings = {
           .toSorted((one, other) => other.now - one.now),
 
       becameOf,
+
+      /** Whether all of these got done after all, only later. */
+      isLate: (events: readonly string[]): boolean => events.every((at) => lateAt.has(at)),
 
       /** As in `In the last 7 days, beside the 7 before.` */
       inThese: say`${stretch.inWhole}`,

@@ -51,7 +51,8 @@ const badlyOf = (
     versions,
     began: knownFrom,
   })
-  return WentBadly.of(LastHours.in(there, clock), there, clock, mostRows)
+  const thereFor = { count: 1000, kinds: new Set(['ship']) }
+  return WentBadly.of(LastHours.in(there, clock), { ...there, thereFor }, clock, mostRows)
 }
 
 const bad = (name: string, ...events: readonly ProjectEvent[]) =>
@@ -224,12 +225,12 @@ describe('what went badly in the last 24 hours', () => {
     const whoseOf = (people: number) =>
       heldBy([['ship', 'waited'], 1, 60, people], [soon, 1, 60, people])?.held?.whose
 
-    it('by the longest wait and never by a sum, before what is more frequent', () => {
+    it('by the longest wait and never by a sum, behind what never got done', () => {
       const badly = heldBy([['ship', 'waited'], 2, 20], [['ship', 'late'], 2, 500], [soon, 4, 20])
 
       expect(badly?.rows.map(({ name }) => name)).toEqual([
-        'Ships that waited',
         'Ships that were late',
+        'Ships that waited',
       ])
       expect(badly?.held).toEqual({
         name: 'Ships that waited',
@@ -240,10 +241,24 @@ describe('what went badly in the last 24 hours', () => {
         whose: null,
       })
       // The top of the page says it, and how often it came says when.
-      expect(badly?.rows[0]).toMatchObject({
+      expect(badly?.rows[1]).toMatchObject({
         waited: null,
         when: 'The most between 17:00 and 18:00',
       })
+    })
+
+    it('and of two that were only late that one first which took the most of their time', () => {
+      const badly = heldBy(
+        [['ship', 'waited'], 2, 30],
+        [soon, 2, 30],
+        [['crane', 'paused'], 2, 20],
+        [['pause', 'took', 'in 5 min'], 2, 20],
+      )
+
+      expect(badly?.rows.map(({ name }) => name)).toEqual([
+        'Cranes that paused',
+        'Ships that waited',
+      ])
     })
 
     it('at each row but that of which the top tells, which is the one that held the longest', () => {

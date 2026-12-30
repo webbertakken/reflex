@@ -225,13 +225,6 @@ const FELT = { share: 1 / 20, least: 3 } as const
 
 const lastDayOf = ({ lately: last24 }: Vital): number => last24?.now ?? 0
 
-/**
- * One in so many of what the project is there for was bad and did not end well after all, which says
- * whether it stands before a problem.
- */
-const eachBad = ({ pulse: { bad, vital } }: News): number =>
-  bad?.isOfVital ? lastDayOf(vital) / Math.max(0, bad.count - (bad.became?.count ?? 0)) : Infinity
-
 /** What its makers call bad is no error, so it changes nothing of how the project is. */
 const badIn = ({ pulse: { bad, vital } }: News): readonly Reason[] => {
   const all = lastDayOf(vital)
@@ -453,7 +446,7 @@ export const Lane = {
       health,
       word: WORDS[health],
       reasons: [
-        ...(eachBad(news) < each ? [...bad, ...problems] : [...problems, ...bad]),
+        ...(Number(news.pulse.bad?.among) < each ? [...bad, ...problems] : [...problems, ...bad]),
         ...(news.measured !== null && health === 'over budget' ? slowIn(news.measured, clock) : []),
         ...unusualIn(news),
       ],

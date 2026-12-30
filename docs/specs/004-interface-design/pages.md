@@ -86,7 +86,7 @@ Its **health** is one word, the first of these that holds:
 - the problem of which an error came last, where that is another one and none goes on.
   So it never leaves out the last error in its columns that nobody mends;
 - [what its makers call bad](../006-counting/pulse.md#what-its-makers-call-bad), where that is often enough to be felt.
-  It stands before a problem that fewer meet, and goes by those that did not end well after all.
+  It stands before a problem that fewer meet, and is the one with which [what happened](#the-page-of-what-happens) leads.
   It is no error, so it changes nothing of the health, and it has [a press beside it](parts.md#what-went-wrong);
 - what is over its budget, where nothing else is wrong;
 - whether it is [a day like the others](../006-counting/pulse.md#a-usual-day), where it is far from that.
@@ -259,7 +259,7 @@ What went wrong comes first, by how many of those it met whom the project is the
    - What its makers call bad: how often it came, what became of it, and how that stands beside the time before.
      What changed for the worse says by how much, what came 10 times at least is told without that, and less is not told.
    - They stand by how many meet them: one in so many of the runs in which a problem can come,
-     or of what the project is there for. Where nobody knows that, it is taken for one in 101 (default).
+     or of what the project is there for, by [the rule of every page](../006-counting/names.md#what-did-the-most-harm).
      One or two errors come after all others. Six are told (default).
    - Under them stands [how many errors](parts.md#how-many-errors) came in all, on one line,
      and behind a press what is repaired by now, four problems at most, each with where it came.

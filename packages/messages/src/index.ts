@@ -13,6 +13,7 @@ export {
   type TimingOfEvents,
 } from './event-names.ts'
 export { Face } from './face.ts'
+export { HowBad, type ThereFor } from './how-bad.ts'
 export {
   Message,
   type Batch,

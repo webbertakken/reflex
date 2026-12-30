@@ -18,6 +18,7 @@ import { Stretch } from './stretch.ts'
 import type { Thing } from './thing.ts'
 import { Times } from './times.ts'
 import { usageIn } from './usage.ts'
+import { VitalSaid } from './vital-said.ts'
 import { WentBadly } from './went-badly.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -258,7 +259,7 @@ export const ProjectPage = {
     const isForItsPages = typeof news.pulse.vital.counts === 'string'
     const badly = WentBadly.of(
       lastHours,
-      there,
+      { ...there, thereFor: VitalSaid.thereFor(its, news.pulse.vital.lately?.now ?? null) },
       clock,
       isForItsPages ? MOST_BAD_OF_SITE : undefined,
     )

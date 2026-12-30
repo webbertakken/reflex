@@ -1,9 +1,9 @@
 import { Day, ProjectEvent, type EventList } from '@reflex/counting'
-import { BLANK, Called, type EventNames } from '@reflex/messages'
+import { BLANK, Called, HowBad, type EventNames } from '@reflex/messages'
 import { EventsLately } from './events-lately.ts'
 import type { Sql } from './sql.ts'
 
-/** What came most of all that the makers call bad, in the last 24 hours: docs/specs/006-counting/pulse.md. */
+/** What did the most harm of all that the makers call bad, in the last 24 hours: docs/specs/006-counting/pulse.md. */
 export type BadLately = {
   readonly name: string
   readonly count: number
@@ -11,14 +11,16 @@ export type BadLately = {
   readonly event: ProjectEvent | null
   /** Whether it is of the same kind as the number of the project, so that it is a share of that. */
   readonly isOfVital: boolean
+  /** One in so many of that number was it, by which it stands before a problem or behind it: `HowBad`. */
+  readonly among: number
   /** The day on which most of them came, for whoever asks why. */
   readonly day: Day
   /** How many of them ended well after all, and what these did, or null where its makers do not say. */
   readonly became: { readonly count: number; readonly says: string } | null
 }
 
-/** An event with this share of a name says better what came than the name does (default). */
-const NEARLY_ALL = 0.8
+/** An event with more than this share of a name says better what came than the name does (default). */
+const MOST = 1 / 2
 
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
 
@@ -30,7 +32,11 @@ export const BadLately = {
 
     return {
       /** Null when nothing of it came, or when nothing is called bad. */
-      of: (now: number, names: EventNames, vital: readonly ProjectEvent[]): BadLately | null => {
+      of: (
+        now: number,
+        names: EventNames,
+        vital: { readonly events: readonly ProjectEvent[]; readonly count: number | null },
+      ): BadLately | null => {
         const called = Called.by(names)
         const all = ProjectEvent.all(list).filter((one) => !called.isOfTiming(one))
         const bad = names.names
@@ -59,7 +65,10 @@ export const BadLately = {
           )
         }
         const cameOf = lately(those)
-        const kinds = new Set(vital.map(([category]) => category))
+        const thereFor = {
+          count: vital.count,
+          kinds: new Set(vital.events.map(([category]) => category)),
+        }
 
         const [most] = bad
           .map(({ name, events }) => {
@@ -71,18 +80,16 @@ export const BadLately = {
               name,
               each,
               count: sumOf(each.map(({ count }) => count)),
-              isOfVital: events.every(([category]) => kinds.has(category)),
+              kinds: events.map(([category]) => category),
+              isLate: events.every(called.isLate),
             }
           })
           .filter(({ count }) => count > 0)
-          .toSorted(
-            (one, other) =>
-              Number(other.isOfVital) - Number(one.isOfVital) || other.count - one.count,
-          )
+          .toSorted((one, other) => HowBad.first(thereFor)(one, other) || other.count - one.count)
         if (most === undefined) return null
 
-        const { name, each, count, isOfVital } = most
-        const only = each.find((one) => one.count >= NEARLY_ALL * count)
+        const { name, each, count, kinds } = most
+        const only = each.find((one) => one.count > MOST * count)
         const its = only && called.event(only.event)
         const said =
           only !== undefined && its !== undefined && (each.length === 1 || its.means !== null)
@@ -97,7 +104,8 @@ export const BadLately = {
         const after = called.after(said.name)
         return {
           ...said,
-          isOfVital,
+          isOfVital: kinds.every((kind) => thereFor.kinds.has(kind)),
+          among: HowBad.among({ ...most, count: said.count }, thereFor),
           day: 2 * since >= count ? today : today - 1,
           became: after && {
             count: sumOf([...lately(all.filter(after.isIt)).values()].map((one) => one.count)),

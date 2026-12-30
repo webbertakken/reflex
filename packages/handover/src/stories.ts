@@ -1,3 +1,4 @@
+import { HowBad } from '@reflex/messages'
 import type { ChangedTogether } from './changed-together.ts'
 import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
@@ -33,17 +34,10 @@ export type Story = Changed & {
   readonly among: number
 }
 
-/** So often it has to have come before it is told by itself. */
-const FEWEST = 10
-
 /** So many that went wrong are told. */
 const MOST = 6
 
-/** Where nobody knows of how many it is one, it stands behind what is known to hit one in a hundred. */
-const UNKNOWN = Harm.MANY + 1
-
-/** What was only late got done after all, so it stands behind both, however many it was. */
-const LATE = UNKNOWN + 1
+const { FEWEST } = HowBad
 
 /** What hits one in so many is told however usual it is (default). */
 const FELT = 20
@@ -68,16 +62,14 @@ const peakOf = (each: readonly number[]): Peak | null => {
 /** How often it comes in one column when that is no busier than the others. */
 const usualOf = (each: readonly number[]): number => sumOf(each) / Math.max(1, each.length)
 
-const kindOf = (event: string): string | undefined => event.split('/')[0]
-
-/** One in so many of what the project is there for, where it is of the same kind as that. */
+/** One in so many of what the project is there for, by the one rule of every page. */
 const amongIn = (its: Happenings) => {
-  const vital = VitalSaid.of(its)
-  const kinds = new Set(VitalSaid.eventsOf(its).map(kindOf))
-  return (events: readonly string[], now: number): number =>
-    vital !== null && now > 0 && events.every((event) => kinds.has(kindOf(event)))
-      ? vital.now / now
-      : UNKNOWN
+  const thereFor = VitalSaid.thereFor(its, VitalSaid.of(its)?.now ?? null)
+  return (events: readonly string[], count: number): number =>
+    HowBad.among(
+      { count, kinds: events.map(VitalSaid.kindOf), isLate: its.isLate(events) },
+      thereFor,
+    )
 }
 
 const plainly = {
@@ -186,12 +178,10 @@ const badOf = (its: Happenings): readonly Story[] => {
       verdict: 'worse',
       isWrong: true,
       problem: null,
-      among: one.isLate
-        ? LATE
-        : amongOf(
-            one.kinds.map(({ at }) => at),
-            now,
-          ),
+      among: amongOf(
+        one.kinds.map(({ at }) => at),
+        now,
+      ),
       beganAgo: each.length - 1,
       says: say`${capital(one.name)}, ${Count.times(now)}${was === null ? '' : HowMuch.beside(now, was, stretch.than)}.`,
       began: Wording.after([when, partly, madeOf]),
