@@ -217,6 +217,7 @@ export const stylesWith = (faces: Faces): readonly string[] => [
   styleWith(faces),
   styleOfThings,
   styleOfFirst,
+  styleOfProject,
   styleOfProblem,
   styleOfAccount,
   styleOfHappened,
