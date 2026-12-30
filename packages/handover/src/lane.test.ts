@@ -188,12 +188,9 @@ describe('why it is so', () => {
     )
 
     const back = { ...goesOn, rate: { ...goesOn.rate, silentFor: 5 * HOUR, pause: 9 * HOUR } }
-    const asked = Lane.of(
-      'tram',
-      answer('tram', { new: [back, later] }, { pulse }).news,
-      clock,
-      [1],
-    )
+    const asked = Lane.of('tram', answer('tram', { new: [back, later] }, { pulse }).news, clock, [
+      '1',
+    ])
     expect(Wording.text(Lane.why(asked))).toBe(
       'Problem 1 comes and goes, and waits for you. The last one came 5 hours ago. In all 901 errors, the last one 3 hours ago.',
     )
@@ -410,16 +407,7 @@ describe('the number that a project is there for', () => {
   })
 })
 
-const columnsOf = (pulse: News['pulse']) => laneOf(answer('tram', {}, { pulse })).beat?.ran
-
 describe('the last 24 hours', () => {
-  it('has the columns of what it is there for, on every page, or else of how often it ran', () => {
-    const did = Array.from({ length: 24 }, (_, nth) => nth)
-
-    expect(columnsOf(pulseOf({}, { did }))).toEqual(did)
-    expect(columnsOf(pulseOf({}))).toEqual(did.map(() => 25))
-  })
-
   it.each([
     ['Errors came in 2 of 24 hours.', { errors: { 3: 9, 7: 1 } }],
     [

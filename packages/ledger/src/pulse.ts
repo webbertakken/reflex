@@ -262,7 +262,7 @@ export const Pulse = {
       bad: badNow,
 
       of: (now: number, standsNow: (problem: number) => StandsNow): Pulse => {
-        const from = beganAt(now)
+        const [from, group] = [beganAt(now), chosen()]
         return {
           ...badNow(now),
           from,

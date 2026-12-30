@@ -453,7 +453,7 @@ export const Lane = {
     const [problems, bad] = [problemsIn(hurting, asked), badIn(news, asked)]
     // The columns end with the last error, so that is told where the first reason is an older one.
     const last = worst === undefined ? null : Harm.lastOfAll(hurting)
-    const unsaid = last === null || last === Harm.lastOfAll(hurting.slice(0, 1)) ? null : last
+    const unsaid = worst === undefined || last === Harm.lastOfAll([worst]) ? null : last
     const isSaid = problems.length > 1
     // What agents do stands on the page as well, and is left out beside something that hurts.
     const saysWith = (since: string | null) =>
