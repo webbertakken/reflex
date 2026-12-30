@@ -1,9 +1,9 @@
 import type { Noted } from '@reflex/strangers'
 import { describe, expect, it } from 'vitest'
-import { SameCode, StillRenewing } from './same-code.ts'
+import { SameCode, StillRenewing, WorkerIsOlder } from './same-code.ts'
 
 /** An object that runs the former code until it was asked so many times, and a Worker that asks it. */
-const asking = (timesFormer: number) => {
+const asking = (timesFormer: number, former = 1) => {
   const logged: Noted[] = []
   const did: string[] = []
   const clock = { now: 0 }
@@ -11,7 +11,8 @@ const asking = (timesFormer: number) => {
   const object = {
     ask: async (version: string, method: string, asked: readonly unknown[]) => {
       asks += 1
-      const runs = asks > timesFormer ? 'new' : 'former'
+      const runs =
+        asks > timesFormer ? { version: 'new', built: 2 } : { version: 'former', built: former }
       return SameCode.answer(object, runs, { version, method, asked })
     },
     boats: async (flag: string) => {
@@ -21,7 +22,7 @@ const asking = (timesFormer: number) => {
     take: async (text: string) => `took ${text}`,
   }
   const harbour = SameCode.asking(object, {
-    version: 'new',
+    code: { version: 'new', built: 2 },
     ofAnyCode: ['take'],
     most: 7000,
     now: () => clock.now,
@@ -37,7 +38,11 @@ const asking = (timesFormer: number) => {
 describe('an object that a Worker asks something', () => {
   it('says so when it has nothing of that name', async () => {
     await expect(
-      SameCode.answer({}, 'new', { version: 'new', method: 'boats', asked: [] }),
+      SameCode.answer(
+        {},
+        { version: 'new', built: 2 },
+        { version: 'new', method: 'boats', asked: [] },
+      ),
     ).rejects.toThrow('nothing here is called boats')
   })
 
@@ -74,6 +79,21 @@ describe('an object that a Worker asks something', () => {
         level: 'warn',
         what: 'an object still runs other code than the Worker',
         why: 'boats waited 7500 ms: former, not new',
+      },
+    ])
+  })
+
+  it('is not waited for when it runs newer code, for this Worker never will', async () => {
+    const { harbour, logged, did, clock } = asking(Infinity, 3)
+
+    await expect(harbour.boats('red')).rejects.toBeInstanceOf(WorkerIsOlder)
+    expect(did).toEqual([])
+    expect(clock.now).toBe(1000)
+    expect(logged).toEqual([
+      {
+        level: 'info',
+        what: 'an object ran newer code than the Worker',
+        why: 'boats was asked after 0 ms',
       },
     ])
   })

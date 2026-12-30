@@ -8,8 +8,8 @@ import {
 import type { Sql } from '@reflex/ledger'
 import { Sessions, type Person } from '@reflex/sign-in'
 import type { Noted } from '@reflex/strangers'
-import { whyOf } from './say.ts'
 import type { SettingUp } from './setting-up.ts'
+import { whyOf } from './why-of.ts'
 
 const HOUR = 3_600_000
 

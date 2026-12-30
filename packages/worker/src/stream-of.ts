@@ -1,5 +1,5 @@
 import type { Noted } from '@reflex/strangers'
-import { whyOf } from './say.ts'
+import { whyOf } from './why-of.ts'
 
 /** Pieces of a text as bytes, each made once somebody reads that far, so that few are there at once. */
 export const streamOf = (

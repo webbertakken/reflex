@@ -99,6 +99,9 @@
 - So the Worker says with all that it asks which code of the objects came with it.
   An object that runs other code does nothing, and says only that.
   The Worker asks again until both run the same, for up to 25 seconds (default).
+- For some 45 seconds a Worker of the former code may still get a request, while the object runs the new one.
+  Each says when it was built, so such a Worker does not wait for what never comes.
+  It sends whoever asks to the same address, where the next Worker answers. A browser asks again by itself.
 - A browser is told after a second and a half that a new version is being put in its place.
   It asks again by itself, and shows the page once it is there.
   A page that is open says nothing of it.

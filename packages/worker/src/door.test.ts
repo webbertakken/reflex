@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { StillRenewing } from './same-code.ts'
+import { StillRenewing, WorkerIsOlder } from './same-code.ts'
 import { mona, now, open, visit, vocabulary } from './try-door.ts'
 
 /** What a stranger could write, which may stand in no answer and in no log. */
@@ -510,6 +510,7 @@ describe('the first page', () => {
   })
 })
 
+const older = () => Promise.reject(new WorkerIsOlder('it runs newer code'))
 const renewing = () => Promise.reject(new StillRenewing('it runs other code'))
 
 describe('the door', () => {
@@ -543,6 +544,21 @@ describe('the door', () => {
 
     expect([told.status, told.headers.get('retry-after')]).toEqual([503, '2'])
     expect(await told.text()).toMatch(/^A new version of Reflex is being put in its place\./)
+    expect(logged).toEqual([])
+  })
+
+  it('sends whoever asks an older Worker to the same address, where the next one answers', async () => {
+    const { door, logged, enlist } = open({ broken: { news: older, face: older } })
+    enlist('harbour')
+    const ask = (accept: string) =>
+      door(new Request('https://reflex.example/?as=text', { headers: { ...mona, accept } }))
+    const [agent, browser] = [await ask('*/*'), await ask('text/html')]
+
+    expect([agent.status, agent.headers.get('location')]).toEqual([
+      307,
+      'https://reflex.example/?as=text',
+    ])
+    expect([browser.status, browser.headers.get('refresh')]).toEqual([503, '2'])
     expect(logged).toEqual([])
   })
 
