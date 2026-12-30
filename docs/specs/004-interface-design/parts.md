@@ -662,7 +662,7 @@ A group of names as its makers made it: its name, its number, the question that 
 - **Order**: projects, pages, problems, what happened, what is measured. With the number of a problem, problems come first.
   In a kind the nearest name comes first: that very name, one that begins so, a word of it that does, any other.
   Of names that are as near, what came most often stands first.
-  Of problems that very number comes first, then what needs somebody now, and then what costs most by waiting.
+  Of problems that very number comes first, then what needs somebody now, what can wait, and what costs most.
 - **A project** whose name is all that was written leads on: to what happened, to what is measured and to its problems.
 - **Since when**: how often something happened is told of 30 days, or since the first day that is known (default).
   A problem says how many errors it has since when, and whether it needs somebody now or can wait.

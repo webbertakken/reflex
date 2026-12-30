@@ -585,7 +585,8 @@ An address at which nothing is, or nothing that its reader may see.
 - **What comes near** by its name, with the rest of the address behind it: "/mona/harbour/5" for "/mona/harbor/5".
   Two letters of five may be wrong, and the name that people know counts as well.
   Where nothing comes near, it shows what the account or the project has.
-- **A field to find by** holds the word that was wrong.
+- **A field to find by** holds the word that was wrong, or the name that comes near it.
+- **The log** is kept by a Reflex at home alone, so any other one says so and leads to the project.
 - **A project that was deleted** has a button to where it can be restored.
 - What is not there and what somebody may not see have the same words, so nobody learns which of them it is.
   That page has a sentence to copy, for whoever sent the link can let its reader in, and a way to use another account.
