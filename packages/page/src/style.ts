@@ -219,19 +219,3 @@ export const styleOfMeasured = inOneLine(`${NEWS_STYLE}${ROUNDS_STYLE}${MEASURED
 
 /** The same of an account. */
 export const styleOfAccount = inOneLine(ACCOUNT_STYLE)
-
-/** Every style that a page may have, for whoever says that it may have no other. */
-export const stylesWith = (faces: Faces): readonly string[] => [
-  styleWith(faces),
-  styleOfThings,
-  styleOfFirst,
-  styleOfProject,
-  styleOfProblem,
-  styleOfAccount,
-  styleOfHappened,
-  styleOfTimed,
-  styleOfField,
-  styleOfLines,
-  styleOfMeasured,
-  styleOfRounds,
-]
