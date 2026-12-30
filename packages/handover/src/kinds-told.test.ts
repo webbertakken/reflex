@@ -1,6 +1,6 @@
 import type { EventNames } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
-import { clock, event, hourly, thereWith, today, type ThereGiven } from './ferry.ts'
+import { clock, event, hourly, now, thereWith, today, type ThereGiven } from './ferry.ts'
 import { HappenedPage } from './happened-page.ts'
 import { Wording } from './wording.ts'
 
@@ -76,6 +76,16 @@ describe('the kinds of one thing', () => {
     expect(Wording.text(pageOf([begun, early, late]).below)).toBe(
       'About one to every 10 trips. Whether that is more than usual is known from 27 November, 06:00 on. 120 trips in the first 15 hours.',
     )
+  })
+
+  it('lead to why of yesterday, unless nobody saw that day from its beginning', () => {
+    const steady = hourly(...Array.from({ length: 46 }, () => 2))
+    const daily = [event(['trip', 'stop', 'later'], steady)]
+    const askOf = (age: number) =>
+      pageOf(daily, { since: today - age, hoursKeptSince: now - 10 * 3_600_000 }).lead?.ask
+
+    expect(askOf(2)).toBe('2026-11-25/happened/trip/stop/later')
+    expect(askOf(1)).toBeNull()
   })
 
   it('that changed say since when, where only a commit could name the version', () => {
