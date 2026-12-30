@@ -226,7 +226,8 @@ export const Pulse = {
       const called = names.all()
       const [first] =
         called.groups.length === 0 ? [] : Called.by(called).groups(ProjectEvent.all(events))
-      return first === undefined ? ofDays(now) : ofGroup(first, now)
+      // Who tells its visitors apart says that they are what it is there for.
+      return first === undefined || counted === 'visitors' ? ofDays(now) : ofGroup(first, now)
     }
 
     return {

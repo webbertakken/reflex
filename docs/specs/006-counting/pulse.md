@@ -9,11 +9,12 @@ Whether people stay takes a whole month to know, and stands with [the visitors](
 
 One number says how much of a project there is, and nobody is asked for it.
 
-- What its first [group](names.md#a-group) counts, such as Tickets, by the name that its makers gave it.
+- A project that counts [visitors](visitors.md) has those, for whoever tells them apart is there for them.
+- Any other has what its first [group](names.md#a-group) counts, such as Tickets, by the name that its makers gave it.
   Makers write first what their project is there for, so no word of its own is asked of them (default).
 - A project that counts repositories has those of the month, for they are only told apart by the month.
   They come before a group, as the only number of who uses a tool.
-- One without a group has its [visitors](visitors.md) of a day, or its visits where nobody is told apart.
+- One without a group has its visits.
 - It is never a sum of things that differ in kind: how many events there were says nothing.
 
 - It is that of the last 24 hours, beside the 24 before those, for all that is told by the day.

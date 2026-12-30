@@ -80,6 +80,13 @@ const NAMES = {
   ],
 }
 
+/** What the first number of a project counts, once it has a group. */
+const countsOf = (users: string) => {
+  const ledger = open(users)
+  ledger.takeNames(JSON.stringify(NAMES))
+  return ledger.pulse().vital.counts
+}
+
 const counter = (began?: string, sql?: Sql) => {
   const ledger = open('visits', began, sql)
   expect(ledger.takeNames(JSON.stringify(NAMES))).toMatchObject({ events: 3 })
@@ -143,11 +150,9 @@ describe('what a project is there for', () => {
     expect(open('visits', '2026-12-24T00:00').pulse().vital.lately?.before).toBe(0)
   })
 
-  it('is the first group of its makers before its visitors, for that they chose', () => {
-    const ledger = open('visitors')
-    ledger.takeNames(JSON.stringify(NAMES))
-
-    expect(ledger.pulse().vital.counts).toEqual({ group: 'Tickets', called: ['ticket', 'tickets'] })
+  it('is its visitors before any group, and a group before its visits', () => {
+    expect(countsOf('visitors')).toBe('visitors')
+    expect(countsOf('visits')).toEqual({ group: 'Tickets', called: ['ticket', 'tickets'] })
   })
 
   it.each([
