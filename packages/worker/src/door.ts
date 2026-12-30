@@ -110,8 +110,8 @@ const aboutTask = (within: string): AboutTask | null =>
   PROBLEM.test(within) ? Number(within) : FactAt.read(within)
 
 /** What a person can decide about, by its address within a project. */
-const aboutIn = (within: string): AboutTask | 'trust' | null =>
-  within === 'trust' ? within : aboutTask(within)
+const aboutIn = (within: string): AboutTask | 'trust' | 'autofix' | null =>
+  Decision.isSetting(within) ? within : aboutTask(within)
 
 /** What lies behind this within a project is for agents: `queue` itself, and each task on it. */
 const QUEUE = /^queue(?:\/(?<task>.+))?$/
@@ -384,7 +384,7 @@ export const Door = {
       const outcome = await reach(name, sent)?.decide(decided)
       if (!outcome) return noProject()
 
-      const what = `a person decided: ${decided.does}`
+      const what = `a person decided: ${Decision.named(decided)}`
       if ('refused' in outcome) {
         note({ level: 'warn', what, project: name, why: outcome.refused })
         return nothingChanged(outcome)
@@ -460,7 +460,7 @@ export const Door = {
       return say(405, 'A project takes a message or a vocabulary.', { allow: 'GET, POST, PUT' })
     }
 
-    /** What lies behind the name of a project: its logs, its source maps, its queue, its problems, and trust. */
+    /** What lies behind the name of a project: its logs, its source maps, its queue, its problems, trust and autofix. */
     const inProject = async (name: string, within: string, asked: Asked): Promise<Response> => {
       const { request } = asked
       const named = byWord.get(within) ?? lines?.within(within)
@@ -486,7 +486,7 @@ export const Door = {
       const about = aboutIn(within)
       if (about === null) return nothingHere()
       if (request.method === 'POST') return decision(name, about, asked)
-      if (request.method !== 'GET' || about === 'trust') {
+      if (request.method !== 'GET' || Decision.isSetting(about)) {
         return say(405, 'This takes what a person decides.', { allow: 'POST' })
       }
       return typeof about === 'number'

@@ -26,7 +26,8 @@
 - `packages/page` writes the HTML: whatever is put into it becomes words, so nothing that was sent can be a tag.
 - The browser is told to run and show nothing but what comes from this Reflex, and to put it in
   no frame but that of [who is named](../004-interface-design/embedded.md#who-may-frame-it).
-- A decision is a form, sent to `/project/number` or `/project/trust`; a program sends the same fields.
+- A decision is a form, sent to `/project/number`, `/project/trust` or `/project/autofix`.
+  A program sends the same fields.
 - A hosted Reflex has the [account](../014-accounts/accounts.md#where-it-is) before each of these: `/mona/harbour/51`.
   These pages leave it out, for all else is the same.
 - Each project is a page and a text at its own address, such as `/harbour`.

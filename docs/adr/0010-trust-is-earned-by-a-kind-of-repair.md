@@ -4,8 +4,9 @@ A person puts each repair on the queue, until five of its kind in a row were pro
 Then the page asks once whether the next may go by themselves, at most three a day; one that does not hold takes that
 back.
 
-Sending every new problem to an agent at once would repair more at night.
-But anybody can send an error, so a stranger would decide what the agents do.
-Asking for each one would leave repairs that always hold waiting until morning.
+Where a person turned [autofix](0016-autofix-sends-every-problem-once.md) on, no kind has to earn anything.
+This is for a project without it, whose people want to see each problem before an agent does.
+
+Asking them for each one would leave repairs that always hold waiting until morning.
 
 The price is that every known sentence has to name its kind, beside its owner.

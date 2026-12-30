@@ -266,6 +266,10 @@ What repairs have in common when their errors ask for the same, such as "a pictu
 Trust is given to a kind, never to an agent.
 _Avoid_: category, repair type
 
+**Autofix**:
+The switch of a project with which each problem goes to an agent by itself, once.
+_Avoid_: auto-repair, self-healing
+
 **Queue**:
 Where tasks wait until an agent takes them.
 _Avoid_: actions queue, backlog, inbox

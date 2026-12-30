@@ -1,4 +1,5 @@
 import type { ProjectPage, Table } from '@reflex/handover'
+import { autofixOf } from './autofix.ts'
 import { doingsOf } from './doings.ts'
 import { fastOf } from './how-fast.ts'
 import { html, type Html } from './html.ts'
@@ -74,7 +75,7 @@ export const projectOf = (
         <div class="folds">${calm}</div>`
     : html`${wentBadly}${howItRan}${done}
         <div class="folds">${calm}${pages}${goesOn}${more}</div>`
-  return html`${topOf(page)}${asks}${main}
+  return html`${topOf(page)}${autofixOf(project, page.autofix)}${asks}${main}
     <div id="usage">${numbersOf(page)}</div>
     <footer class="foot">${foot.map((one) => html`<p>${Sentence.plain(one)}</p>`)}</footer>`
 }

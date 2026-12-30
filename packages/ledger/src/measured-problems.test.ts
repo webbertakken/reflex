@@ -278,6 +278,26 @@ describe('the repair of what was over its budget', () => {
     expect(standing(6)).toEqual({ state: 'waiting' })
   })
 
+  it('goes onto the queue by itself with autofix, once', () => {
+    const { night, nights, now, project, standing, turnAutofix } = open()
+    turnAutofix('on', start)
+    nights(60)
+
+    expect(night([told(60)])).toBe(true)
+    expect(standing()).toEqual({ state: 'waiting' })
+    expect(night([told(60)])).toBe(false)
+    expect(project(now(), 12).autofix).toMatchObject({ open: 0 })
+  })
+
+  it('goes there as well when it was over its budget before autofix', () => {
+    const { nights, now, project, standing, turnAutofix } = open()
+    nights(60, 60)
+    expect(project(now(), 12).autofix).toMatchObject({ since: null, open: 1 })
+
+    turnAutofix('on', now())
+    expect(standing()).toEqual({ state: 'waiting' })
+  })
+
   it('says nothing more once its rounds were told again within the budget', () => {
     const { nights, repairs, standing, takeRounds, problem, now } = open()
     nights(60, 60)

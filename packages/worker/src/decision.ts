@@ -60,6 +60,11 @@ const aboutTrust = Reader.by(
   () => true,
 )
 
+const aboutAutofix = Reader.by(
+  fields({ does: v.picklist(['on', 'off'], 'has to be on or off') }),
+  () => true,
+)
+
 const withAbout = <const About, Told>(
   about: About,
   reading: Reading<Told>,
@@ -80,9 +85,17 @@ const doneBy = (outcome: object | Refused): Done | Refused =>
 
 /** What a person decided, as a form or a program tells it: docs/specs/008-tasks/tasks.md. */
 export const Decision = {
+  /** Whether that is something without a page of its own. */
+  isSetting: (about: unknown): about is 'trust' | 'autofix' =>
+    about === 'trust' || about === 'autofix',
+
+  /** As the log calls it. */
+  named: ({ about, does }: Decided): string => (about === 'autofix' ? `autofix ${does}` : does),
+
   read: (about: Decided['about'], form: string): Reading<Decided> => {
     const told = Object.fromEntries(new URLSearchParams(form))
     if (about === 'trust') return withAbout(about, aboutTrust(told))
+    if (about === 'autofix') return withAbout(about, aboutAutofix(told))
     if (typeof about === 'object' && 'fault' in about) return withAbout(about, aboutFault(told))
     if (typeof about === 'object' && 'measurement' in about) {
       return withAbout(about, aboutMeasurement(told))
@@ -100,6 +113,7 @@ export const Decision = {
       | 'decideMeasured'
       | 'act'
       | 'trust'
+      | 'turnAutofix'
       | 'askWhy'
       | 'actOnWhy'
       | 'investigate'
@@ -111,6 +125,7 @@ export const Decision = {
     now: number,
   ): Done | Refused => {
     if (decided.about === 'trust') return kept.trust(decided.kind, decided.does)
+    if (decided.about === 'autofix') return kept.turnAutofix(decided.does, now)
     if (Choice.isOfFault(decided)) {
       const { fault } = decided.about
       const task = { fault, name: 'lines' } as const

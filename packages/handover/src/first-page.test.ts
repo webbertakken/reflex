@@ -46,6 +46,8 @@ Since yesterday, 23:10.
 - ferry, well
   - counted: 612 visits, the day before 604.
 
+Autofix is off, so each problem waits for you. Turn it on at harbour, tram, and ferry.
+
 ## Decide
 
 - harbour/51: Downloads run out of disk while they unpack.
@@ -141,6 +143,8 @@ Since yesterday, 23:10.
 
 - ferry, well
   - counted: 612 visits, the day before 604.
+
+Autofix is off, so each problem waits for you. Turn it on at ferry.
 `)
   })
 

@@ -87,6 +87,7 @@ export const quiet: News = {
   pressing: { new: 0, back: 0 },
   whys: NO_WHYS,
   trusts: [],
+  isAutofixed: false,
   pulse: pulseOf(),
 }
 
@@ -169,6 +170,7 @@ export const wholeOf = (
   onlyCounted: readonly ProblemInNews[] = [],
 ): ProjectWhole => ({
   news: { ...quiet, ...news },
+  autofix: { since: null, open: 0, most: 30, isFull: false },
   onlyCounted: { all: onlyCounted.length, first: onlyCounted },
   usedOverTime: { months: [], weeks: [], days: [], ...used },
   ways: null,

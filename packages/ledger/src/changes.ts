@@ -312,6 +312,7 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
       count INTEGER NOT NULL
     ) WITHOUT ROWID`,
   ],
+  [`ALTER TABLE about ADD COLUMN autofix INTEGER`],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

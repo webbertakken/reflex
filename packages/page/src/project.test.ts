@@ -1,6 +1,15 @@
 import { Clock, FirstPage, PageText, ProjectPage, type HeldUp } from '@reflex/handover'
 import * as ferry from '@reflex/handover/ferry'
-import { answer, clock, nothingThere, problem, since, tram, wholeOf } from '@reflex/handover/night'
+import {
+  answer,
+  clock,
+  nothingThere,
+  now,
+  problem,
+  since,
+  tram,
+  wholeOf,
+} from '@reflex/handover/night'
 import type { News, ProjectWhole } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
@@ -69,6 +78,25 @@ describe('the page of a project', () => {
     expect(html).toContain(
       '<title>tram is well. 612 visits in 24 hours, the day before 604. Reflex</title>',
     )
+  })
+
+  it('has a switch that says whether each problem goes to an agent by itself', () => {
+    const whole = wholeOf({})
+    const of = (turnedOn: number | null) =>
+      htmlOf(
+        ProjectPage.of(
+          'tram',
+          { ...whole, autofix: { ...whole.autofix, since: turnedOn } },
+          nothingThere,
+          clock,
+        ),
+      )
+    const [off, on] = [of(null), of(now)]
+
+    expect(off).toMatch(/action="\/tram\/autofix">\s*<input type="hidden" name="does" value="on"/)
+    expect(off).toContain('aria-checked="false"')
+    expect(on).toContain('name="does" value="off"')
+    expect(on).toContain('aria-checked="true"')
   })
 
   it('draws a column for each month, and a band for those who came again', () => {
@@ -175,7 +203,12 @@ describe('the page of a project', () => {
       '2026-11/folders/by%20hand',
     ])
       expect(html).toContain(`<a class="fact" href="/harbour/${at}">`)
-    expect(namesIn(html)).toEqual(['comes-back', 'by-the-month', 'repositories-by-way-in'])
+    expect(namesIn(html)).toEqual([
+      'autofix-name',
+      'comes-back',
+      'by-the-month',
+      'repositories-by-way-in',
+    ])
     expect(htmlOf(pageWith({}))).not.toContain('class="numbers"')
   })
 
@@ -186,7 +219,7 @@ describe('the page of a project', () => {
     const html = htmlOf(page)
 
     expect(missingIn(PageText.ofProject(page), html)).toEqual([])
-    expect(namesIn(html)).toEqual(['doings', 'came-for', 'what-changed'])
+    expect(namesIn(html)).toEqual(['autofix-name', 'doings', 'came-for', 'what-changed'])
   })
 
   it('stands under how it is, how much came and why', () => {
@@ -246,7 +279,13 @@ describe('the page of a project', () => {
     const at = Clock.at(ferry.now, 'UTC')
     const html = htmlOf(ProjectPage.of('ferry', crowd, ferry.thereWith({ daily }), at))
 
-    expect(namesIn(html)).toEqual(['what-changed', 'doings', 'came-for', 'only-counted'])
+    expect(namesIn(html)).toEqual([
+      'autofix-name',
+      'what-changed',
+      'doings',
+      'came-for',
+      'only-counted',
+    ])
     expect(readOf(html)).toContain('19 more are only counted.')
   })
 
@@ -267,8 +306,24 @@ describe('the page of a project', () => {
     }
     const [site, tool] = [of('visitors'), of({ group: 'Sending', called: null })]
 
-    expect(namesIn(site)).toEqual(['decide', 'badly', 'doings', 'came-for', 'look', 'only-counted'])
-    expect(namesIn(tool)).toEqual(['decide', 'badly', 'doings', 'came-for', 'look', 'only-counted'])
+    expect(namesIn(site)).toEqual([
+      'autofix-name',
+      'decide',
+      'badly',
+      'doings',
+      'came-for',
+      'look',
+      'only-counted',
+    ])
+    expect(namesIn(tool)).toEqual([
+      'autofix-name',
+      'decide',
+      'badly',
+      'doings',
+      'came-for',
+      'look',
+      'only-counted',
+    ])
     expect(site).toContain('class="grown"')
     expect(tool).toContain('class="grown clocked"')
     expect(site.match(/class="folded"/g)).toHaveLength(1)
@@ -323,9 +378,7 @@ describe('the page of a project', () => {
     const badly = { rows: [], more: null, heldKnownFrom: null, versions: [], marks: [] }
     const withHeld = (its: HeldUp | null) => htmlOf({ ...page, badly: { ...badly, held: its } })
 
-    expect(readOf(withHeld(held))).toContain(
-      'The longest wait was over 4 hours. Late. What went badly',
-    )
+    expect(readOf(withHeld(held))).toContain('The longest wait was over 4 hours. Late. Autofix')
     expect(
       readOf(
         withHeld({
@@ -337,7 +390,7 @@ describe('the page of a project', () => {
         }),
       ),
     ).toContain(
-      'Late : half of them took 2 minutes or less, by 1,200 that were timed. The day before up to 1 hour. Agents 9 times, people 2 times. What went badly',
+      'Late : half of them took 2 minutes or less, by 1,200 that were timed. The day before up to 1 hour. Agents 9 times, people 2 times. Autofix',
     )
     expect(withHeld(null)).not.toContain('class="held-up"')
   })

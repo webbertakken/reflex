@@ -18,7 +18,7 @@ A line tagged `(default)` fills a silence and stands until a person confirms or 
 - ./006-counting/visitors.md - when working on visitors of a site: new, returning, month over month, three months
 - ./007-problems/problems.md - when working on what an error tells, whose it is, or when a problem is solved
 - ./007-problems/spots.md - when working on where in the code an error arose, or on the source maps of a version
-- ./008-tasks/tasks.md - when working on the queue, on how an agent takes a task and ends it, or on trust
+- ./008-tasks/tasks.md - when working on the queue, on how an agent takes a task and ends it, on autofix or on trust
 - ./009-sending/sending.md - when working on who is asked before anything is sent, or on the switch
 - ./009-sending/messages.md - when a project tells something, or Reflex takes, refuses or counts what it tells
 - ./009-sending/site.md - when a site tells something: its small address, what its pages send, or what is refused there

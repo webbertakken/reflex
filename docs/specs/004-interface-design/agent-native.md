@@ -60,12 +60,15 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 - Its answer comes back to that fact, not to another place.
 - It holds when no number is the end of the road.
 
-## 7. Trust is given to a kind of repair
+## 7. Autofix, or trust in a kind of repair
 
+- A project with [autofix](../008-tasks/tasks.md#autofix) sends each problem to an agent once, and asks nobody.
+  A person set that bound, sees it on the page and can take it back with one press.
+- Without it trust is given to a kind:
 - What has held is told by kind: five repairs of one kind, and all five proven.
 - Trust is never given to an agent, for the next one may be another.
 - After five that held, the page asks whether the next may go without a person: [trust](../008-tasks/tasks.md#trust).
-- It holds when nothing went by itself that was not proven five times and allowed once.
+- It holds when nothing went by itself without autofix that was not proven five times and allowed once.
 
 ## 8. A state is recognised before it is read
 

@@ -45,7 +45,7 @@ describe('all that is kept of a project, as JSON', () => {
       ]),
     )
     for (const table of ['maps', 'mapped', 'blocks']) expect(all).not.toHaveProperty(table)
-    expect(all['about']).toEqual([{ only: 1, vocabulary, began: now }])
+    expect(all['about']).toEqual([{ only: 1, vocabulary, began: now, autofix: null }])
     expect(all['trusts']).toEqual([])
     expect(all['problems']).toMatchObject([{ number: 1, step: 'pull', first: now }])
     const [seen] = sql.run(`SELECT seen FROM tallies`).map((row) => Column.bytes(row, 'seen'))

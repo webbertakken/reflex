@@ -1,5 +1,6 @@
 import type { Face } from '@reflex/messages'
 import type { AccountPage } from './account-page.ts'
+import { Autofix } from './autofix.ts'
 import type { Beginning } from './beginning.ts'
 import { cameForIn } from './came-for-text.ts'
 import { capital } from './capital.ts'
@@ -70,7 +71,10 @@ const partIn = ({ name, things, more, works }: Part): string[] => [
 const headIn = ({ name, at }: Head): string => (at === undefined ? name : `${name}, ${at}`)
 
 /** How each project is, with how much of it there is. */
-const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): readonly string[] =>
+const lanesIn = (
+  { lanes, autofix }: FirstPage,
+  faces: ReadonlyMap<string, Face>,
+): readonly string[] =>
   lanes.length === 0
     ? []
     : [
@@ -88,6 +92,7 @@ const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): read
           ...line('counted', countedIn(lane.vital, lane.beat)),
         ]),
         '',
+        ...(autofix === null ? [] : [text(autofix), '']),
       ]
 
 /** An agent goes by the address, and hears the name from people. */
@@ -224,7 +229,7 @@ export const PageText = {
       text(since),
       ...nearing.map(text),
       '',
-      ...lanesIn(page.lanes, faces),
+      ...lanesIn(page, faces),
       ...parts.flatMap(partIn),
     ].join('\n')
   },
@@ -357,6 +362,7 @@ export const PageText = {
     says,
     top,
     needs,
+    autofix,
     parts,
     badly,
     fast,
@@ -379,6 +385,7 @@ export const PageText = {
       ),
       ...foot.map((one) => `- ${text(one)}`),
       ...(needs === null ? [] : [`- ${text(needs)}`]),
+      `- ${Autofix.text(autofix)}`,
       '',
       ...(badly === null ? [] : badlyIn(project, badly)),
       ...(fast === null ? [] : fastIn(fast)),

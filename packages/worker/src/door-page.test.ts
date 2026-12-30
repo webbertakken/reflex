@@ -234,6 +234,27 @@ describe('what a person decides', () => {
     })
   })
 
+  it('is that each problem goes to an agent by itself, until that is turned off', async () => {
+    const { ask, decide, logged } = await withProblem()
+
+    expect(await decide('/mona/harbour/autofix', { does: 'on' })).toMatchObject({
+      status: 200,
+      says: 'Each problem goes to an agent by itself from now on.',
+    })
+    expect(logged.at(-1)).toMatchObject({
+      what: 'a person decided: autofix on',
+      project: 'mona/harbour',
+    })
+    expect((await ask('/mona/harbour', { headers: mona }))[1]).toContain('- autofix: on. ')
+    expect((await ask('/mona/harbour/1', { headers: mona }))[1]).toContain(
+      'It went onto the queue by itself.',
+    )
+    expect(await decide('/mona/harbour/autofix', { does: 'off' })).toMatchObject({
+      says: 'Each new problem waits for you again.',
+    })
+    expect((await ask('/mona/harbour', { headers: mona }))[1]).toContain('- autofix: off. ')
+  })
+
   it.each([
     ['/mona/harbour/1', {}, 'does has to be repair, only count, close, undo or choose'],
     [
@@ -255,6 +276,7 @@ describe('what a person decides', () => {
     ['/mona/harbour/1', { does: 'repair', by: 'me' }, 'it has an unknown field: by'],
     ['/mona/harbour/trust', { does: 'repair', kind }, 'does has to be yes, no or undo'],
     ['/mona/harbour/trust', { does: 'yes' }, 'kind has to be there'],
+    ['/mona/harbour/autofix', { does: 'yes' }, 'does has to be on or off'],
   ] as [string, Record<string, string>, string][])(
     'is refused at %s when it says %j',
     async (path, form, says) => {

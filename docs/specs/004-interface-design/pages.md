@@ -107,6 +107,7 @@ Its **health** is one word, the first of these that holds:
 
 - A lane leads to the page of its project as a whole.
 - The line above the lanes says that the worst stands first, where there are more than one.
+- The line under them says where [autofix](parts.md#autofix) is on.
 
 ## The page of a problem
 
@@ -166,12 +167,14 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
    - Then one or two sentences say why it is so.
      A problem that stands right under it, to be decided or as what can wait, is told there alone.
    - Where the number is that of a group, the hours are those of the group: how often a server was asked says less.
+2. **[Autofix](parts.md#autofix)**: whether each problem goes to an agent by itself, with the switch for it.
 
 Two kinds of people read it, and each asks in an order of their own.
 
 **A site**, which counts its visitors: who came, what for, from where, do the tools work, and what is broken.
 
-1. The top, and right under it what needs this person: **Decide** on the raised block, and **Can wait** beside it.
+1. The top with autofix, and right under it what needs this person: **Decide** on the raised block, with
+   **Can wait** beside it.
    Each thing has its name, its harm and its choices under each other, and alone neither is wider than 860 px.
 2. **What people came for**, the [ranking](parts.md#the-ranking) of its pages.
    Beside it stands **What went badly** where something of that came, for it is what somebody can act on.
