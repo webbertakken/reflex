@@ -58,7 +58,7 @@ export const InRuns = {
     const each = Math.max(1, roughly(runs / errors))
     return {
       says,
-      how: `${met}, in the versions that have it`,
+      how: `${met}, in versions with this error`,
       within: `${says.charAt(0).toLowerCase()}${says.slice(1)}`,
       among: Count.of(each, RUN[place]),
       each,

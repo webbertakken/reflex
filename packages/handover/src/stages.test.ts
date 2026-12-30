@@ -50,21 +50,9 @@ const acts = history([6, put], [5, take], [4, { does: 'done', agent, version: '1
 
 // docs/specs/004-interface-design/parts.md, "The way of a repair"
 describe('the way of a repair', () => {
-  it('says what a go brings about, before anybody gives it', () => {
-    const first = now - 10 * HOUR
-    const { name, isOffered } = wayOf({ first }) ?? {}
-
-    expect([name, isOffered]).toEqual(['If an agent repairs it', true])
-    expect(linesOf({ first, errors: 11 })).toEqual([
-      'Taken | ahead | The next agent that is free takes it. It asks you if it has to choose.',
-      'Repaired | ahead | It says which version has the repair.',
-      'Watched | ahead | Reflex counts on, and asks you again if it comes back.',
-      'Proven | ahead | About 3½ hours without an error prove it.',
-    ])
-    expect(linesOf({ errors: 1 }).at(-1)).toBe(
-      'Proven | ahead | It came only once, so no count can prove it. If it comes back, you are asked again.',
-    )
-    expect(linesOf({ standing: { state: 'only counted' } })).toHaveLength(4)
+  it('is not there before anybody asked for it', () => {
+    for (const state of ['new', 'only counted', 'closed'] as const)
+      expect(wayOf({ standing: { state } })).toBeNull()
   })
 
   it('waits for an agent', () => {
@@ -76,7 +64,7 @@ describe('the way of a repair', () => {
     const back = { asks: 'repair', state: 'waiting', since: now - HOUR, givenBack } as const
 
     expect(linesOf(waiting, history([1, put]))).toEqual([
-      'Asked | done | 07:40 | Somebody let an agent repair it.',
+      'Asked | done | 07:40 | A person asked for it.',
       'Waiting for an agent | alive | It has waited 1 hour for an agent that is free.',
       'Repaired | ahead',
       'Out | ahead',
@@ -117,8 +105,8 @@ describe('the way of a repair', () => {
       'Proven | ahead',
     ])
     expect(linesOf(proving, acts).slice(4)).toEqual([
-      'Being watched | alive | Since 05:40, in 300 runs.',
-      'Proven | ahead | about 11:40 | If no error comes.',
+      'Being watched | alive | Since 05:40.',
+      'Proven | ahead | about 11:40',
     ])
     expect(wayOf(proving, acts)?.all[4]?.share).toBe(0.5)
   })
@@ -132,23 +120,37 @@ describe('the way of a repair', () => {
     expect(outWith(one, two)).toBe('Out | done | 05:40 | In 1.0.4 and the 2 versions after it.')
   })
 
-  it.each([
-    [2.5, '30 minutes later'],
-    [3, 'at once'],
-  ])('is one stage where the version was out before its agent said so: %f', (hours, later) => {
-    const task = { ...repairedIn('1.0.4'), at: now - hours * HOUR }
+  it('says of commits, which nobody knows by heart, how many versions hold it', () => {
+    const its = '4f9e21c'
+    const after = [{ ...version(its, 3, 0, 300) }, version('58d390b', 1, 0, 0)]
+    const task = { ...repairedIn(its), at: now - 4 * HOUR }
+    const outIn = (count: number) =>
+      linesOf({ ...proving, versions: after.slice(0, count), task }, acts)
 
-    expect(linesOf({ ...proving, task }, acts)[2]).toBe(
-      `Repaired and out | done | 05:40 | In 1.0.4. Its agent said so ${later}.`,
+    expect(outIn(0)[2]).toBe(
+      'Repaired and out | done | 04:40 | In a version that told nothing yet.',
     )
+    expect(outIn(1)[3]).toBe('Out | done | 05:40 | In the last version.')
+    expect(outIn(2)[3]).toBe('Out | done | 05:40 | In 2 versions by now.')
   })
+
+  it.each([2.5, 3])(
+    'is one stage where the version was out before its agent said so: %f',
+    (hours) => {
+      const task = { ...repairedIn('1.0.4'), at: now - hours * HOUR }
+
+      expect(linesOf({ ...proving, task }, acts)[2]).toBe(
+        'Repaired and out | done | 05:40 | In 1.0.4.',
+      )
+    },
+  )
 
   it('begins no stage before the one above it, also where an older version holds it', () => {
     const task = { ...proving.task, at: now - HOUR }
 
     expect(linesOf({ ...proving, task }, history([2.5, put], [2, take])).slice(1, 3)).toEqual([
       'Taken | done | 06:40 | mender-1 took it.',
-      'Repaired and out | done | 06:40 | In 1.0.4. Its agent said so 1 hour later.',
+      'Repaired and out | done | 06:40 | In 1.0.4.',
     ])
   })
 
@@ -170,12 +172,12 @@ describe('the way of a repair', () => {
     } as const
 
     expect(linesOf(proven, [...acts, ...history([1, { does: 'prove' }])]).slice(4)).toEqual([
-      'Watched | done | For 2 hours.',
+      'Watched | done | For 3 hours by now, in 300 runs.',
       'Proven | done | 07:40 | Its repair came out 6 hours after the first error.',
     ])
     expect(linesOf({ ...proven, versions: [] }).slice(2)).toEqual([
-      'Repaired and out | done | 04:40 | In 1.0.4. Its agent said so at once.',
-      'Watched | done | For 4 hours.',
+      'Repaired and out | done | 04:40 | In 1.0.4.',
+      'Watched | done | For 4 hours by now.',
       'Proven | done | Nobody has to look at it any more.',
     ])
   })
@@ -186,7 +188,7 @@ describe('the way of a repair', () => {
 
     expect(wayOf(back, failed)?.name).toBe('The repair')
     expect(linesOf(back, failed).slice(4)).toEqual([
-      'Watched | done | For 1 hour.',
+      'Watched | done | For 1 hour, until an error came.',
       'Came back | failed | 06:40 | You decide whether another agent tries.',
     ])
     const again = [...failed, ...history([1, put])]
@@ -195,18 +197,13 @@ describe('the way of a repair', () => {
       task: Task.put('repair', now - HOUR),
     } as const
     expect(wayOf(waiting, again)?.name).toBe('Repair number 2')
-    expect(linesOf(waiting, again)[0]).toBe(
-      'Asked | done | 07:40 | Somebody let an agent repair it.',
-    )
+    expect(linesOf(waiting, again)[0]).toBe('Asked | done | 07:40 | A person asked for it.')
   })
 
   it('is measured again where its makers measure it, and has no version that comes out', () => {
     const measured = { over: [], isOpen: true, furthest: null }
     const about = { ...proving, place: 'measured', measured, versions: [] } as const
 
-    expect(linesOf({ ...about, standing: { state: 'new' } }).at(-1)).toBe(
-      'Proven | ahead | Enough rounds within the budget prove it.',
-    )
     const standing = { ...proving.standing, runs: 3, needed: 4 }
     expect(linesOf({ ...about, standing }).slice(2)).toEqual([
       'Repaired | done | 04:40 | Its agent said so.',

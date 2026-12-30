@@ -10,8 +10,7 @@ const stage = (is: Stage['is'], more: Partial<Stage> = {}): Stage => ({
   ...more,
 })
 
-const htmlOf = (...all: readonly Stage[]) =>
-  stagesOf({ name: 'The repair', isOffered: false, all }).html
+const htmlOf = (...all: readonly Stage[]) => stagesOf({ name: 'The repair', all }).html
 
 // docs/specs/004-interface-design/parts.md, "The way of a repair"
 describe('the way of a repair on a page', () => {

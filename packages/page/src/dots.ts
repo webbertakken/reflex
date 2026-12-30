@@ -72,6 +72,15 @@ const labelsOf = ({ from, came, marks }: Chart): readonly Label[] => {
 const inPercent = (hours: number, all: number): string =>
   `${Math.round((10_000 * hours) / all) / 100}%`
 
+/** How wide a letter of the scale is, at the least. */
+const LETTER = 7
+
+/** What a hollow dot is: an error that was to be expected and did not come, or one that may still. */
+const hollowOf = ({ missed, ahead }: Chart): string | null => {
+  if (missed.some((count) => count >= 0.5)) return 'expected, none came'
+  return ahead.some((count) => count >= 0.5) ? 'to come' : null
+}
+
 const wordsOf = (chart: Chart, scale: number, all: number): Html => {
   const labels = labelsOf(chart).map(({ at, says, isVersion }) => {
     const x = inPercent(at, all)
@@ -84,9 +93,19 @@ const wordsOf = (chart: Chart, scale: number, all: number): Html => {
         >${says}</text
       >`
   })
+  const [unit, hollow] = [scale === 1 ? '1 error' : `${scale} errors`, hollowOf(chart)]
+  const next = 27 + unit.length * LETTER
   return html`<circle class="unit" cx="5" cy="9" r="3.7" /><text class="scale" x="15" y="13.5"
-      >${scale === 1 ? '1 error' : `${scale} errors`}</text
-    >${labels}`
+      >${unit}</text
+    >${
+      hollow !== null &&
+      html`<circle class="unit hollow" cx="${next}" cy="9" r="3.2" /><text
+          class="scale"
+          x="${next + 10}"
+          y="13.5"
+          >${hollow}</text
+        >`
+    }${labels}`
 }
 
 /** Hollow dots: a smaller one, in the colour of the ground, on each. */

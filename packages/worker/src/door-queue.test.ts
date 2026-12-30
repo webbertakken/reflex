@@ -111,9 +111,7 @@ describe('a task on the queue', () => {
       project: 'mona/harbour',
     })
     expect(await act('1', { does: 'done', version: '4.8.2' })).toHaveProperty('0', 200)
-    expect((await read('/mona/harbour/1'))[1]).toContain(
-      'mender-1 said that it is repaired in 4.8.2.',
-    )
+    expect((await read('/mona/harbour/1'))[1]).toContain('- repaired in: 4.8.2\n')
   })
 
   it('answers a why where that was asked', async () => {
