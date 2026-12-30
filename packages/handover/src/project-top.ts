@@ -1,10 +1,11 @@
 import { Course, Day, Period } from '@reflex/counting'
-import type { LastHours, ProjectWhole } from '@reflex/ledger'
+import type { ProjectWhole } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import { addressOf, type Happenings } from './happenings.ts'
 import { Lane, type Health } from './lane.ts'
+import type { LastHours } from './last-hours.ts'
 import { say, type Wording } from './wording.ts'
 
 /** A chart of fewer days than these would say nothing. */
@@ -65,7 +66,13 @@ const beatingBy = (
 export const ProjectTop = {
   of: (
     project: string,
-    { news, thisWeek, lastHours }: Pick<ProjectWhole, 'news' | 'thisWeek' | 'lastHours'>,
+    {
+      news,
+      thisWeek,
+      lastHours,
+    }: Pick<ProjectWhole, 'news' | 'thisWeek'> & {
+      readonly lastHours: LastHours
+    },
     there: Happenings,
     clock: Clock,
   ): ProjectTop => {

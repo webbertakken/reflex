@@ -2,7 +2,6 @@ import { Day } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Problem } from '@reflex/problems'
 import type { Task } from '@reflex/tasks'
-import { EventHours, type LastHours } from './event-hours.ts'
 import type { EventFound } from './events-found.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
@@ -74,8 +73,6 @@ export type ProjectWhole = {
   readonly ways: WaysLately | null
   /** How many came since Monday, or null where nobody knows. */
   readonly thisWeek: number | null
-  /** What each of the last 24 hours brought of each event. */
-  readonly lastHours: LastHours
 }
 
 export type QueuedRepair = ProblemNow & { readonly task: Task; readonly rate: Rate }
@@ -299,7 +296,7 @@ export const News = {
           onlyCounted: standing.inState('only counted'),
           usedOverTime: users.overTime(vocabulary.users, now),
           ways: waysLately(now),
-          lastHours: EventHours.in(sql).last(now),
+
           thisWeek: users.soFar({ week: Day.week(Day.of(new Date(now))) }, vocabulary.users),
         }
       },

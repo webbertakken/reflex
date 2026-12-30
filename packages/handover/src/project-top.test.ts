@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
 import * as ferry from './ferry.ts'
 import { Happenings } from './happenings.ts'
+import type { LastHours } from './last-hours.ts'
 import { wholeOf } from './night.ts'
 import { ProjectTop } from './project-top.ts'
 import { Wording } from './wording.ts'
@@ -13,7 +14,7 @@ const { pulse } = wholeOf({}).news
 const topOf = (
   vital: Partial<News['pulse']['vital']>,
   thisWeek: number | null = null,
-  lastHours = wholeOf({}).lastHours,
+  lastHours: LastHours = { from: 0, events: [] },
 ) =>
   ProjectTop.of(
     'ferry',

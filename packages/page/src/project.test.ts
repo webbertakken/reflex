@@ -1,7 +1,7 @@
 import { Clock, FirstPage, PageText, ProjectPage } from '@reflex/handover'
 import * as ferry from '@reflex/handover/ferry'
 import { answer, clock, nothingThere, problem, since, tram, wholeOf } from '@reflex/handover/night'
-import type { News, ProjectWhole } from '@reflex/ledger'
+import type { HappenedThere, News, ProjectWhole } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
@@ -247,12 +247,11 @@ describe('the page of a project', () => {
   it('has what needs somebody before the hours, and beside the pages where there are none', () => {
     const { news } = answer('ferry', { new: [problem(9)] })
     const at = Clock.at(ferry.now, 'UTC')
-    const hours = Array.from({ length: 24 }, () => 1)
-    const lastHours = { from: ferry.now, events: [{ event: ferry.lost.event, hours }] }
-    const of = (its: Partial<ProjectWhole>) =>
-      htmlOf(ProjectPage.of('ferry', { ...wholeOf(news ?? {}), ...its }, young, at))
-    const young = ferry.thereWith({ since: ferry.today })
-    const [busy, calm] = [of({ lastHours }), of({})]
+    const of = (...daily: HappenedThere['daily']) => {
+      const young = ferry.thereWith({ since: ferry.today, daily })
+      return htmlOf(ProjectPage.of('ferry', wholeOf(news ?? {}), young, at))
+    }
+    const [busy, calm] = [of(ferry.lost), of(ferry.opened)]
 
     expect(busy.indexOf('id="yours"')).toBeLessThan(busy.indexOf('id="badly"'))
     expect(calm.indexOf('class="board"')).toBeLessThan(calm.indexOf('id="yours"'))
