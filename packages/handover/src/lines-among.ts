@@ -7,6 +7,7 @@ import type {
   LogLineShown,
   LogPage,
 } from '@reflex/ledger'
+import { Level } from '@reflex/lines'
 
 /** What each project says of its lines. One that does not answer says null. */
 export type LinesAt = { readonly project: string; readonly counted: LinesCounted | null }
@@ -32,6 +33,7 @@ export type FaultsAt = { readonly project: string; readonly found: FaultsFound }
 export type FaultsAmong = {
   readonly faults: readonly At<FaultShown>[]
   readonly many: number
+  readonly errors: number
 }
 
 export type PageAt = { readonly project: string; readonly page: LogPage }
@@ -105,12 +107,15 @@ export const LinesAmong = {
     }
   },
 
-  /** The first of all of them, in the order in which each of them gave its own. */
+  /** The first of all of them, the errors before the warnings, as each of them gave its own. */
   faults: (all: readonly FaultsAt[], order: FaultOrder, most: number): FaultsAmong => ({
     faults: all
       .flatMap(({ project, found }) => found.faults.map((fault) => ({ ...fault, project })))
-      .toSorted(FIRST[order])
+      .toSorted(
+        (one, other) => Level.rank(other.level) - Level.rank(one.level) || FIRST[order](one, other),
+      )
       .slice(0, most),
     many: all.reduce((sum, { found }) => sum + found.many, 0),
+    errors: all.reduce((sum, { found }) => sum + found.errors, 0),
   }),
 } as const

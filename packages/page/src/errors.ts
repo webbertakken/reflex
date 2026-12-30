@@ -4,6 +4,14 @@ import { html, type Html } from './html.ts'
 import { aroundLines, DIGITS, howNowOf, tabsOf } from './lines-head.ts'
 import { signOf } from './sign.ts'
 
+/** Where it arose, and on a narrow screen what wrote it, which has a column of its own on a wide one. */
+const aroseOf = ({ project, arose, source }: FaultRow): Html =>
+  html`<p class="arose${project === null && arose === null && ' by'}">
+    ${project !== null && html`<b>${project}</b> `}${arose}<span class="by"
+      >${(project !== null || arose !== null) && ' · '}${source}</span
+    >
+  </p>`
+
 const rowOf = (fault: FaultRow): Html =>
   html`<li class="fault ${fault.level}">
     <span class="level"
@@ -19,7 +27,7 @@ const rowOf = (fault: FaultRow): Html =>
           >${fault.words.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</a
         >
       </p>
-      <p class="arose">${fault.project !== null && html`<b>${fault.project}</b> `}${fault.arose}</p>
+      ${aroseOf(fault)}
     </div>
     <span class="source">${fault.source}</span>
     <span class="came">${DIGITS.format(fault.times)}<span class="vh"> times</span></span>
@@ -46,9 +54,15 @@ export const errorsPageOf = (page: ErrorsPage): Html =>
         >
       </div>
       ${page.longer !== null && html`<p class="none"><a href="${page.longer.to}">${page.longer.says}</a></p>`}
-      <ol>
-        ${page.faults.map(rowOf)}
-      </ol>
+      ${page.groups.map(
+        ({ level, says, faults }) =>
+          html`<section class="faults" aria-labelledby="${level}s">
+            <h2 id="${level}s">${says}</h2>
+            <ol>
+              ${faults.map(rowOf)}
+            </ol>
+          </section>`,
+      )}
       ${page.more !== null && html`<p class="none">${page.more}</p>`}
     </section>`,
     howNowOf(page.now),

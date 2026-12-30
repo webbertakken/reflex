@@ -440,8 +440,10 @@ It needs nobody: whatever has to be decided stands on the first page.
 
 - **The first sentence** says whether anything goes wrong now: "Something goes wrong now.", "Nothing goes wrong now."
   where the last error came more than 10 minutes ago (default), or "Nothing went wrong in the last 24 hours."
-  Under it stand the last error, how often it came and when, how many that differ came, how many of them are new,
-  and how many warnings came besides. What somebody resolved or ignores is no part of that.
+  Under it stand one error with how often it came and when, how many errors and warnings differ, and how many are new.
+  That is the last error while something goes wrong now, and once it is over the one that came most (default).
+  It is quoted by its first sentence, or by its first 100 letters where that is longer (default).
+  What somebody resolved or ignores is no part of that.
   Where somebody looks for some of them, or for a time that is over, it says how many are like that.
 
 1. **The bar of the page**: what is read, over which time, what is looked for, and whether it is live.
@@ -461,11 +463,15 @@ It needs nobody: whatever has to be decided stands on the first page.
    Neither they nor the strip go by words or fields, for then every line that matches has to be read.
    The page says so under the strip, once words or fields are looked for.
 4. **The list**: one row for each fault, under the two words **Errors** and **Lines**, which lead to each other.
-   - A stripe and a shape for its level; its state, unless that is ongoing; its words on one line, its blanks fainter.
-   - Under these where it arose; beside them its source, or how many it has.
+   - The errors stand before the warnings in every order, each under how many of them differ: "25 errors that differ".
+   - A shape for its level; its state, unless that is ongoing; its words on one line, its blanks fainter.
+     Where all of them are new the first sentence says so, and no row does.
+   - Under these where it arose, unless its words begin with that or it is its source; beside them its source,
+     or how many it has. A narrow screen has the source below the words, and two lines for those.
    - How many lines it has in that time, with their course, and when it last and first came.
    - A fault that is a [problem](../011-logs/faults.md#a-fault-and-a-problem) has the number and the heading of that.
    - The last seen comes first; the most lines and the newest can be asked for, and so can those set aside.
+   - On a phone the first error is on the first screen: the levels and the sources stand below the list.
 
 - Errors and warnings are ticked at first.
 - Without a fault the first sentence says so, and a press looks in the next longer time.

@@ -103,7 +103,13 @@ export type FaultShown = Fault & {
 /** A fault as the page of its problem tells of it. */
 export type FaultOfProblem = Pick<Fault, 'number' | 'all' | 'last'>
 
-export type FaultsFound = { readonly faults: readonly FaultShown[]; readonly many: number }
+export type FaultsFound = {
+  /** The errors first. */
+  readonly faults: readonly FaultShown[]
+  readonly many: number
+  /** How many of all those are errors. The others are warnings. */
+  readonly errors: number
+}
 
 /** Which line of a fault to show. */
 export type WhichLine =
@@ -360,13 +366,13 @@ export const Logs = {
       now: number,
     ): FaultsFound => {
       const which = countsOf(chosen, time)
-      const { faults: some, many } = faults.among(counts.byFault(which), asked, now)
+      const { faults: some, ...found } = faults.among(counts.byFault(which), asked, now)
       const shown = withCourse(
         some.map(({ number }) => number),
         which,
         time,
       )
-      return { faults: some.map(shown), many }
+      return { ...found, faults: some.map(shown) }
     }
 
     /** The code of a line, or only where code lies when there is no line. */
