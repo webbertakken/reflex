@@ -7,7 +7,7 @@ export const NEWS_STYLE = `
 .kick { display: flex; align-items: center; font-size: 15px; font-weight: 600 } .kick.ink { color: var(--quiet) }
 .lead h2 { font-size: 32px; line-height: 1.14; letter-spacing: -.02em; color: var(--ink); margin: 4px 0 12px; text-wrap: balance; overflow-wrap: anywhere }
 .tale { display: flex; gap: 6px 24px; align-items: center; margin-bottom: 20px }
-.huge { font-size: 104px; line-height: .95; font-weight: 700; letter-spacing: -.045em; white-space: nowrap; margin-left: -.05em }
+.huge { font-size: 64px; line-height: 1; font-weight: 700; letter-spacing: -.045em; white-space: nowrap; margin-left: -.05em }
 .was { font-size: 19px; color: var(--quiet) } .was b { color: var(--ink) } .means { color: var(--quiet); max-width: 44ch }
 .also li + li { border-top: 1px solid var(--line) } .also li:first-child a { padding-top: 0 }
 .also a { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 0 24px; padding: 14px 0 15px; color: inherit; text-decoration: none } .also a > * { grid-column: 1 }
@@ -32,17 +32,20 @@ export const HAPPENED_STYLE = `
 .turn:empty { display: none } .turn.bad { color: var(--bad); font-weight: 600 } .turn.good { color: var(--good); font-weight: 600 }
 .up::before { content: '▲ ' / 'up ' } .down::before { content: '▼ ' / 'down ' }
 
-.line { display: block; width: 100%; height: 34px; overflow: visible; border-bottom: 1px solid var(--line) } .line.large { height: auto; border: 0 } .line svg { overflow: visible }
+.cols { display: block; width: 100%; height: 40px; overflow: visible }
+.cols path { fill: none; stroke: var(--ahead); stroke-width: 7 } .cols .old { opacity: .6 } .cols .ink { stroke: var(--ink) } .cols .bad { stroke: var(--bad) } .cols .good { stroke: var(--good) }
+.cols .before, .cols .floor { stroke-width: 1.5; vector-effect: non-scaling-stroke } .cols .before { stroke: var(--ink); opacity: .55 } .cols .floor { stroke: var(--line) }
+.cols.large { height: auto } .cols line { stroke: var(--key); stroke-dasharray: 2 4 }
+.cols text { fill: var(--faint); font-size: 14px } .cols .v text { fill: var(--key); font-family: var(--mono) } .cols .top text { fill: var(--ink); font-weight: 650; font-size: 16px; paint-order: stroke; stroke: var(--page); stroke-width: 6px }
+.key { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--quiet); margin-top: 4px } .key i { width: 22px; border-top: 2px solid var(--ink); opacity: .55 }
+
+.line { display: block; width: 100%; height: 34px; overflow: visible; border-bottom: 1px solid var(--line) }
 .line path { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round }
-.line .old { stroke: var(--faint); stroke-width: 1.5 } .line .span { fill: var(--away); stroke: none } .line .run { stroke-dasharray: 3 4 }
-.line .rel { stroke: var(--key); stroke-width: 1.2; opacity: .75 }
-.line .bad { stroke: var(--bad); stroke-width: 2.6 } .line .good { stroke: var(--good); stroke-width: 2.6 }
-.line circle { fill: var(--page); stroke: var(--ink); stroke-width: 2 } .line text { fill: var(--faint); font-size: 13px } .line .v text { fill: var(--key); font-family: var(--mono) }
 
 .news, .pair, .rows.two { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 0 64px } .rows.two { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 .news > :only-child { grid-column: 1 / -1 }
 .news { border-top: 1px solid var(--line); padding-top: 20px }
-.also .when { grid-column: 2; grid-row: 1; font-size: 14px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .also .line { grid-column: 2; grid-row: 2 / 4; height: 48px; margin-top: 4px }
+.also .when { grid-column: 2; grid-row: 1; font-size: 14px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .also .cols { grid-column: 2; grid-row: 2 / 4; height: 48px; margin-top: 4px }
 
 .rows li { border-top: 1px solid var(--line) }
 .rows li > * { display: grid; grid-template-columns: minmax(0, 1fr) 150px 76px 86px; gap: 0 18px; align-items: center; min-height: 48px; padding: 8px 0; color: inherit; text-decoration: none }
@@ -54,7 +57,7 @@ export const HAPPENED_STYLE = `
 .rank small { font-size: 14px; color: var(--quiet) }
 .rank b { text-align: right } .rank svg { grid-column: 1 / -1; width: 100%; height: 4px; margin-top: 3px } .rank rect { fill: var(--faint) }
 .news .fold { border-top: 1px solid var(--line); color: var(--quiet) } .fold li { padding: 5px 0 } .fold li > b { color: var(--ink); margin-left: 6px }
-.beside { color: var(--quiet) } .beside li { padding: 6px 0 10px } .beside b { font-size: 19px; color: var(--ink) } .beside .line { height: 48px; margin-top: 6px }
+.beside { color: var(--quiet) } .beside li { padding: 6px 0 10px } .beside b { font-size: 19px; color: var(--ink) } .beside .cols { height: 48px; margin-top: 6px }
 .who-did { color: var(--quiet) } .who-did li { display: grid; grid-template-columns: 18px 90px 76px 1fr; gap: 9px; align-items: center; min-height: 34px } .who-did b { color: var(--ink); text-align: right }
 .its-words { color: var(--faint); font-size: 15px; margin-top: 8px; overflow-wrap: anywhere } .its-words code + code::before { content: ' / ' }
 
@@ -70,8 +73,8 @@ export const HAPPENED_STYLE = `
   .head { margin-bottom: 18px } @media (max-width: 480px) { .times { grid-template-columns: repeat(2, 1fr) } } .times a { padding: 9px 10px 10px } .times b { font-size: 20px }
   .lead h2 { font-size: 26px } .huge { font-size: 76px } .tale { flex-wrap: wrap }
   .top .bar { padding: 0 9px } .top kbd { display: none }
-  .also a { grid-template-columns: minmax(0, 1fr) 96px; gap: 0 14px } .also .nm { font-size: 17px } .also .when { grid-column: 1; grid-row: auto; white-space: normal; overflow-wrap: anywhere } .also .line { grid-row: 1 / 4; align-self: center }
-  .rows li > * { grid-template-columns: minmax(0, 1fr) auto 76px; gap: 4px 12px } .rows li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) auto } .rows .line { grid-column: 1 / -1; grid-row: 2; height: 26px } .rows small, .rows i { display: none } .rows .turn { font-size: 13px }
+  .also a { grid-template-columns: minmax(0, 1fr) 96px; gap: 0 14px } .also .nm { font-size: 17px } .also .when { grid-column: 1; grid-row: auto; white-space: normal; overflow-wrap: anywhere } .also .cols { grid-row: 1 / 4; align-self: center }
+  .rows li > * { grid-template-columns: minmax(0, 1fr) auto 76px; gap: 4px 12px } .rows li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) auto } .rows .cols, .rows .line { grid-column: 1 / -1; grid-row: 2; height: 26px } .rows small, .rows i { display: none } .rows .turn { font-size: 13px }
   .views a { min-height: 44px }
   .rank li > * { grid-template-columns: minmax(0, 1fr) 52px 76px; gap: 0 6px } .rank .turn { font-size: 13px }
 }`

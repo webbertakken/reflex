@@ -27,6 +27,17 @@ const forEachDoer = <Counted>(counted: (doer: Doer) => Counted): ByDoer<Counted>
 
 const countsIn = (row: Row): ByDoer<number> => forEachDoer((doer) => Column.number(row, doer))
 
+/** What one of them did in each hour, or none when that was nothing. */
+const hoursOf = (
+  each: readonly { readonly nth: number; readonly by: ByDoer<number> }[],
+  doer: Doer,
+): readonly number[] => {
+  const its = new Map(each.map(({ nth, by }) => [nth, by[doer]]))
+  return each.some(({ by }) => by[doer] > 0)
+    ? Array.from({ length: Course.hours + 1 }, (_, nth) => its.get(nth) ?? 0)
+    : []
+}
+
 /** What each day brought of each event with this list of them. */
 export const DailyEvents = {
   in: (sql: Sql, list: EventList) => ({
@@ -54,12 +65,15 @@ export const DailyEvents = {
       )
     },
 
-    /** The day of the first event of all, or null before that. */
-    since: (): Day | null => {
+    /** The hour in which the first event of all came, or the day of it once its hours are forgotten. */
+    began: (): number | null => {
       const [first] = sql.run(
-        `SELECT day FROM events WHERE person + pipeline + agent > 0 ORDER BY day LIMIT 1`,
+        `SELECT day, coalesce((SELECT min(hour) FROM earlier WHERE earlier.day = events.day), 0) AS hour
+        FROM events WHERE person + pipeline + agent > 0 ORDER BY day LIMIT 1`,
       )
-      return first === undefined ? null : Column.number(first, 'day')
+      return first === undefined
+        ? null
+        : Day.begins(Column.number(first, 'day')) + Column.number(first, 'hour') * HOUR
     },
 
     /**
@@ -116,6 +130,28 @@ export const DailyEvents = {
           ],
         ),
       )
+      const running = Math.floor(now / HOUR)
+      const inHours = new Map<string, { readonly nth: number; readonly by: ByDoer<number> }[]>()
+      for (const row of sql.run(
+        `SELECT * FROM (SELECT json_array(category, action, type) AS event,
+          day * ${HOURS} + hour - ?1 AS nth,
+          lead(earlier.person, 1, events.person) OVER its - earlier.person AS person,
+          lead(earlier.pipeline, 1, events.pipeline) OVER its - earlier.pipeline AS pipeline,
+          lead(earlier.agent, 1, events.agent) OVER its - earlier.agent AS agent
+        FROM earlier JOIN events USING (day, category, action, type)
+        WHERE day BETWEEN ?2 AND ?3
+        WINDOW its AS (PARTITION BY day, category, action, type ORDER BY hour))
+        WHERE nth BETWEEN 0 AND ${Course.hours}`,
+        running - Course.hours,
+        Day.of(new Date(now - Course.hours * HOUR)),
+        today,
+      )) {
+        const event = Column.text(row, 'event')
+        inHours.set(event, [
+          ...(inHours.get(event) ?? []),
+          { nth: Column.number(row, 'nth'), by: countsIn(row) },
+        ])
+      }
       const until = { 0: earlierOn(0), 1: earlierOn(1), 7: earlierOn(7), 30: earlierOn(LONGEST) }
 
       return ProjectEvent.all(list).flatMap((event) => {
@@ -130,6 +166,7 @@ export const DailyEvents = {
         const by = forEachDoer((doer) => ({
           days: Array.from({ length: DAYS }, (_, nth) => its?.get(first + nth)?.[doer] ?? 0),
           untilHour: { 0: at(0, doer), 1: at(1, doer), 7: at(7, doer), 30: at(30, doer) },
+          hours: hoursOf(inHours.get(key) ?? [], doer),
           year: Array.from(
             { length: weeks },
             (_, nth) => itsYear.get(weeks - 1 - nth)?.[doer] ?? 0,

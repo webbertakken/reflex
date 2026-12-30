@@ -14,6 +14,7 @@ import {
   ProblemPage,
   ProjectPage,
   QueuePage,
+  Stretch,
   type CameOf,
 } from '@reflex/handover'
 import { FactAt } from '@reflex/ledger'
@@ -311,17 +312,18 @@ export const Pages = {
         if (words === null) return null
         const found = await reach(name, asked)?.happenedThere(days === 365)
         if (!found) return null
+        const span = days ?? Stretch.atFirst(found.began, clock)
 
         const [first, ...others] = words
         if (first === undefined) {
-          const page = HappenedPage.of(name, found, days, clock.now)
+          const page = HappenedPage.of(name, found, span, clock)
           return {
             text: () => PageText.ofHappened(page),
             html: (setting) => PageHtml.ofHappened(page, setting),
           }
         }
         if (others.length > 0) {
-          const page = HappenedEventPage.of(name, found, words, days, clock.now)
+          const page = HappenedEventPage.of(name, found, words, span, clock)
           return (
             page && {
               text: () => PageText.ofHappenedEvent(page),
@@ -329,14 +331,14 @@ export const Pages = {
             }
           )
         }
-        const group = HappenedGroupPage.of(name, found, first, days, clock.now)
+        const group = HappenedGroupPage.of(name, found, first, span, clock)
         if (group !== null) {
           return {
             text: () => PageText.ofHappenedGroup(group),
             html: (setting) => PageHtml.ofHappenedGroup(group, setting),
           }
         }
-        const timing = HappenedTimingPage.of(name, found, first, days, clock.now)
+        const timing = HappenedTimingPage.of(name, found, first, span, clock)
         return (
           timing && {
             text: () => PageText.ofHappenedTiming(timing),
@@ -350,8 +352,9 @@ export const Pages = {
       inBothWays(asked, async ({ days }, clock) => {
         const found = await reach(name, asked)?.happenedThere(days === 365)
         if (!found) return null
+        const span = days ?? Stretch.atFirst(found.began, clock)
 
-        const page = HappenedPage.of(name, found, days, clock.now)
+        const page = HappenedPage.of(name, found, span, clock)
         return {
           text: () => PageText.ofHappened(page),
           html: (setting) => PageHtml.ofField(page, setting),
@@ -366,8 +369,8 @@ export const Pages = {
           const answers = await askAll(reachedBy(asked), (one) => one.happenedThere(days === 365))
           const page = HappenedEverywherePage.of(
             answers.map(({ name, said }) => ({ project: name, there: said })),
-            days,
-            clock.now,
+            days ?? 1,
+            clock,
           )
           return {
             text: () => PageText.ofHappenedEverywhere(page),

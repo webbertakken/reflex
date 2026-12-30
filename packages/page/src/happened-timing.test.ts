@@ -7,9 +7,9 @@ import {
   type DaysOfPage,
 } from '@reflex/handover'
 import {
+  clock,
   course,
   event,
-  now,
   sent,
   slower,
   taken,
@@ -41,13 +41,13 @@ const thereOf = (daily: HappenedThere['daily'], names: readonly string[] = ['Ope
   })
 
 const timingHtml = (there = thereOf(slower), span: DaysOfPage = 7) => {
-  const page = HappenedTimingPage.of('mona/ferry', there, 'Opening a file', span, now)
+  const page = HappenedTimingPage.of('mona/ferry', there, 'Opening a file', span, clock)
   if (page === null) throw new Error('there is no such timing')
   return { html: PageHtml.ofHappenedTiming(page, setting), text: PageText.ofHappenedTiming(page) }
 }
 
 const newsOf = (there = thereOf(slower)) => {
-  const page = HappenedPage.of('mona/ferry', there, 7, now)
+  const page = HappenedPage.of('mona/ferry', there, 7, clock)
   return { html: PageHtml.ofHappened(page, setting), text: PageText.ofHappened(page), page }
 }
 
@@ -90,7 +90,7 @@ describe('how long it takes, on the page of what happens', () => {
     const { html, text } = newsOf()
 
     expect(missingIn(text, html)).toEqual([])
-    expect(html).toContain('href="/mona/ferry/happened/Opening%20a%20file"')
+    expect(html).toContain('href="/mona/ferry/happened/Opening%20a%20file?days=7"')
     expect(html).toContain('<span class="ink">could be better</span><span>was 750 ms</span>')
     expect(html).toContain('.timings')
     expect(newsOf(thereWith()).html).not.toContain('.timings')
@@ -109,7 +109,7 @@ describe('how long it takes, on the page of what happens', () => {
 
   it('has a row without a line on its first day', () => {
     const today = taken('Opening a file', [course(0, 40), NONE, NONE, NONE])
-    const { html } = newsOf({ ...thereOf(today), since: day })
+    const { html } = newsOf({ ...thereOf(today), began: day * 86_400_000 })
 
     expect(html).toContain('<b class="no">500 ms</b')
     expect(html).not.toContain('gaps"')
@@ -117,7 +117,7 @@ describe('how long it takes, on the page of what happens', () => {
 
   it('is one press away from the page of one of its ranges', () => {
     const words = ['Opening a file', 'took', 'range 1']
-    const page = HappenedEventPage.of('mona/ferry', thereOf(slower), words, 7, now)
+    const page = HappenedEventPage.of('mona/ferry', thereOf(slower), words, 7, clock)
 
     expect(page && readOf(PageHtml.ofHappenedEvent(page, setting))).toContain(
       'It is a range of Opening a file',
@@ -146,13 +146,13 @@ describe('the page of steps', () => {
         groups: [{ name: 'The tour', means: 'How far?', holds: [...steps, 'gone'], inOrder: true }],
       },
     })
-    const page = HappenedGroupPage.of('mona/ferry', there, 'The tour', 7, now)
+    const page = HappenedGroupPage.of('mona/ferry', there, 'The tour', 7, clock)
     const html = page === null ? '' : PageHtml.ofHappenedGroup(page, setting)
 
     expect(page === null ? [] : missingIn(PageText.ofHappenedGroup(page), html)).toEqual([])
     expect(html).toContain('25 of 100 went on')
     expect(html).toContain('<rect width="25%"')
-    expect(html).toContain('href="/mona/ferry/happened/tour/paired"')
+    expect(html).toContain('href="/mona/ferry/happened/tour/paired?days=7"')
     expect(html).toMatch(/<li>\s*<div>\s*<span>gone</)
     expect(html).not.toContain('What is in it')
   })

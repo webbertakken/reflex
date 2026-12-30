@@ -35,6 +35,23 @@ export const HowMuch = {
     return `${share} % ${ratio > 1 ? 'more' : 'less'} often`
   },
 
+  /** How it stands beside another time, as in `, 12 % more than the day before`. */
+  beside: (now: number, was: number, then: string): string => {
+    if (now === was) return `, as many as ${then}`
+    if (now + was < FEWEST) return `, and ${was === 0 ? 'none' : Count.inDigits(was)} ${then}`
+    if (was === 0) return `, and none ${then}`
+    if (now === 0) return `, and ${Count.inDigits(was)} ${then}`
+
+    const ratio = now / was
+    if (ratio >= TWICE) {
+      const rounded = roundedOf(ratio)
+      return `, ${rounded === 2 ? 'twice' : `${Count.inDigits(rounded)} times`} as many as ${then}`
+    }
+    const share = shareOf(ratio)
+    if (share === 0) return `, as many as ${then}`
+    return `, ${share} % ${ratio > 1 ? 'more' : 'fewer'} than ${then}`
+  },
+
   /** The same in short, for where the counts stand beside it. */
   turn: (now: number, was: number): Turn => {
     if (now === was) return { to: null, says: 'the same' }

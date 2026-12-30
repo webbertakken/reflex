@@ -1,12 +1,14 @@
 import type { HappenedThere } from '@reflex/ledger'
+import type { Clock } from './clock.ts'
 import { capital } from './handover.ts'
 import { HappenedPage } from './happened-page.ts'
 import type { HeldAgainst, Verdict } from './happenings.ts'
+import { Stretch } from './stretch.ts'
 import type { Wording } from './wording.ts'
 
 const MOST = 6
 
-/** What happened in a project in the last 7 days, in short, for its own page. */
+/** What happened in a project lately, in short, for its own page. */
 export type ShortNews = {
   readonly says: Wording
   readonly below: Wording
@@ -22,10 +24,15 @@ export type ShortNews = {
 
 export const ShortNews = {
   /** Null of a project in which nothing happened. */
-  of: (project: string, there: HappenedThere, now: number): ShortNews | null => {
+  of: (project: string, there: HappenedThere, clock: Clock): ShortNews | null => {
     if (there.daily.length === 0) return null
 
-    const { says, below, changed, most } = HappenedPage.of(project, there, 7, now)
+    const { says, below, changed, most } = HappenedPage.of(
+      project,
+      there,
+      Stretch.atFirst(there.began, clock),
+      clock,
+    )
     const events: ShortNews['events'] =
       changed.length > 0 ? changed : most.map((one) => ({ ...one, counts: one }))
     return {

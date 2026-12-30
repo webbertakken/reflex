@@ -6,6 +6,7 @@ import { capital, Handover, listed } from './handover.ts'
 import { HowMuch } from './how-much.ts'
 import { MeasuredShort } from './measured-short.ts'
 import { Often } from './often.ts'
+import { nounOf } from './vital-said.ts'
 import { say, Wording } from './wording.ts'
 
 /** How a project is, in the order in which somebody wants to know it. */
@@ -101,11 +102,6 @@ const healthOf = (news: News, hurting: readonly ProblemInNews[]): Health => {
   return measured !== null && measured.over > 0 ? 'over budget' : 'well'
 }
 
-const times = (count: number): string => {
-  if (count === 1) return 'once'
-  return count === 2 ? 'twice' : `${Count.inDigits(count)} times`
-}
-
 const ended = (heading: Wording): Wording =>
   /[.!?]$/.test(heading.map(({ text }) => text).join('')) ? heading : say`${heading}.`
 
@@ -122,7 +118,7 @@ const causeOf = (hurting: readonly ProblemInNews[]): Wording | null => {
     others.length === 0
       ? ''
       : ` ${capital(Count.ofInWords(others.length, 'other problem'))} came as well.`
-  return say`${ended(Handover.heading(worst))} It came ${times(lately(worst))} in 24 hours${andMore}.${beside}`
+  return say`${ended(Handover.heading(worst))} It came ${Count.times(lately(worst))} in 24 hours${andMore}.${beside}`
 }
 
 /** What agents do there, and what they mended. */
@@ -141,12 +137,8 @@ const workOf = ({ problems }: News): Wording | null => {
   return parts.length === 0 ? null : say`${capital(Wording.text(listed(parts)))}.`
 }
 
-/** What is counted, by one where there is one. Makers may call a group by any word, so only a plain plural is undone. */
-const nameOf = (counts: Vital['counts'], count: number): string => {
-  const name = typeof counts === 'string' ? counts : counts.group.toLowerCase()
-  if (count !== 1) return name
-  return name === 'repositories' ? 'repository' : name.replace(/(?<!s|ie|[hosxz]e)s$/, '')
-}
+const nameOf = (counts: Vital['counts'], count: number): string =>
+  nounOf(typeof counts === 'string' ? counts : counts.group, count)
 
 /** Less than this share more or less is as much as before, to anybody who only looks. */
 const ALIKE = 0.05

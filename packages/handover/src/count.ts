@@ -35,6 +35,12 @@ export const Count = {
   /** As in `9 problems` and `1 problem`. */
   of: (count: number, one: string): string => `${inDigits(count)} ${noun(count, one)}`,
 
+  /** As in `once`, `twice` and `71 times`. */
+  times: (count: number): string => {
+    if (count === 1) return 'once'
+    return count === 2 ? 'twice' : `${inDigits(count)} times`
+  },
+
   /** As in `four things` and `13 things`: only a headline has numbers in words, up to twelve. */
   ofInWords: (count: number, one: string): string => `${inWords(count)} ${noun(count, one)}`,
 } as const

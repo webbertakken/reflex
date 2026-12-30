@@ -18,6 +18,8 @@ const FEWEST = 10
 
 const MOST_STEPS = 8
 
+const DAY_OF_HOURS = 24
+
 /** With fewer steps than these nobody knows well how far something swings. */
 const ENOUGH_STEPS = 5
 const SWING_OF_A_STRANGER = 0.5
@@ -37,11 +39,25 @@ const distance = (one: number, other: number): number =>
 const middle = (distances: readonly number[]): number =>
   distances.toSorted((one, other) => one - other)[Math.floor(distances.length / 2)] ?? 0
 
-const swings = ({ now, was, steps }: Compared): number => {
+const swings = ({ now, was, steps }: Compared, ofOthers = SWING_OF_A_STRANGER): number => {
   const usual = SPREAD_OF_MIDDLE * middle(steps)
-  const known = steps.length < ENOUGH_STEPS ? Math.max(usual, SWING_OF_A_STRANGER) : usual
+  const known = steps.length < ENOUGH_STEPS ? Math.max(usual, ofOthers) : usual
   const ofChance = Math.sqrt(1 / (now + 0.5) + 1 / (was + 0.5))
   return distance(now, was) / Math.max(known, ofChance)
+}
+
+/** What was compared of so many together says how far things in a project swing, and never less than this. */
+const ENOUGH_OTHERS = 5
+const LEAST_OF_OTHERS = 0.25
+
+/** How far a thing swings of which nobody knows that yet: as the others did from the one time to the other. */
+const swingOfOthers = (all: readonly Compared[]): number => {
+  const steps = all
+    .filter(({ now, was, isNew }) => now + was >= FEWEST && !isNew)
+    .map(({ now, was }) => distance(now, was))
+  return steps.length < ENOUGH_OTHERS
+    ? SWING_OF_A_STRANGER
+    : Math.max(LEAST_OF_OTHERS, SPREAD_OF_MIDDLE * middle(steps))
 }
 
 /** How likely chance alone goes so many swings or more: Abramowitz and Stegun, 26.2.17. */
@@ -73,8 +89,56 @@ const shareOfToday = ({ days, untilHour }: Lately): number => {
   return (until + 0.5) / (whole + 1)
 }
 
+/** So many whole hours, and the same hours of the day before. */
+const byHour = (
+  { hours }: Lately,
+  many: number,
+): readonly (readonly [now: number, was: number])[] =>
+  Array.from({ length: many }, (_, nth) => {
+    const at = Course.hours - many + nth
+    return [hours[at] ?? 0, hours[at - DAY_OF_HOURS] ?? 0]
+  })
+
 /** Which events happen more or less often than before: docs/specs/006-counting/changes.md. */
 export const Change = {
+  /** Holds the last whole hours, 24 at most, against the same ones of the day before. */
+  ofHours: (
+    course: Lately,
+    many: number,
+    /** Whether the project is so young that everything in it began within these two days. */
+    isYoung: boolean,
+  ): Compared => {
+    const each = byHour(course, many)
+    const was = sum(each.map(([, before]) => before))
+    const { isNew, steps } = Change.of(course, 1)
+    return { now: sum(each.map(([now]) => now)), was, isNew: isYoung ? was === 0 : isNew, steps }
+  },
+
+  /**
+   * How many of these hours it has come more often, or less: those until now that go furthest from
+   * the same ones of the day before. So the rhythm of a day is no change.
+   */
+  beganHoursAgo: (course: Lately, many: number): number => {
+    const { now, was } = Change.ofHours(course, many, true)
+    const each = byHour(course, many)
+    const [furthest] = each
+      .map((_, nth) => {
+        const until = each.slice(nth)
+        const [came, before] = [
+          sum(until.map(([its]) => its)) + 0.5,
+          sum(until.map(([, its]) => its)) + 0.5,
+        ]
+        return { hoursAgo: many - nth, came, before }
+      })
+      .filter(({ came, before }) => (came - before) * (now - was) > 0)
+      .map((one) => ({
+        ...one,
+        far: one.came * Math.log(one.came / one.before) - one.came + one.before,
+      }))
+      .toSorted((one, other) => other.far - one.far)
+    return furthest?.hoursAgo ?? many
+  },
+
   /** Holds the last days of a course against as many before them. */
   of: ({ days, untilHour }: Lately, span: SpanOfDays): Compared => {
     const today = Course.days - 1
@@ -98,8 +162,10 @@ export const Change = {
     }
   },
 
-  /** How many times its usual swing it went. */
+  /** How many times its usual swing it went, or that of others while it has none of its own. */
   swings,
+
+  swingOfOthers,
 
   /** How many days ago it began to come more often, or less: 0 is today. */
   beganDaysAgo: (course: Lately, span: SpanOfDays): number => {
@@ -125,10 +191,11 @@ export const Change = {
 
   /** Those of all that changed beyond their usual swing, the furthest first. What only began did not. */
   among: <One>(all: readonly One[], comparedOf: (one: One) => Compared): readonly One[] => {
-    const byFar = all
-      .map((one) => ({ one, compared: comparedOf(one) }))
+    const those = all.map((one) => ({ one, compared: comparedOf(one) }))
+    const ofOthers = swingOfOthers(those.map(({ compared }) => compared))
+    const byFar = those
       .filter(({ compared: { now, was, isNew } }) => now + was >= FEWEST && !isNew)
-      .map(({ one, compared }) => ({ one, far: swings(compared) }))
+      .map(({ one, compared }) => ({ one, far: swings(compared, ofOthers) }))
       .toSorted((one, other) => other.far - one.far)
     // Benjamini and Hochberg: the last one that is unlikely enough for its place takes along all before it.
     const last = byFar.findLastIndex(

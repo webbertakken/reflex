@@ -1,4 +1,4 @@
-import { Change, Ranges, type AtMost, type Course, type InRange } from '@reflex/counting'
+import { Ranges, type AtMost, type Course, type InRange, type SpanOfDays } from '@reflex/counting'
 import type { TimingOfEvents } from '@reflex/messages'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
@@ -117,13 +117,15 @@ type Counting = {
   readonly isEarly: (span: DaysOfPage) => boolean
   /** How often it came in these days. */
   readonly counted: (course: Course, span: DaysOfPage) => { readonly now: number }
+  /** How often it had come in as many before those. */
+  readonly wasOf: (course: Course, span: SpanOfDays) => number
   readonly line: (course: Course) => readonly number[]
 }
 
 /** How long one thing takes, by the ranges into which it fell. */
 export const Timings = {
   of: (project: string, timing: TimingOfEvents, counting: Counting) => {
-    const { span, courseOf, counted, isEarly, line } = counting
+    const { span, courseOf, counted, wasOf, isEarly, line } = counting
     const { unit, good } = timing
     const courses = timing.ranges.map(({ events, upTo = null }, nth) => ({
       from: timing.ranges[nth - 1]?.upTo ?? 0,
@@ -135,7 +137,7 @@ export const Timings = {
 
     const nowIn = (days: DaysOfPage) => ranges((course) => counted(course, days).now)
     const wasIn = (days: DaysOfPage) =>
-      days === 365 || isEarly(days) ? null : ranges((course) => Change.of(course, days).was)
+      days === 365 || isEarly(days) ? null : ranges((course) => wasOf(course, days))
     const mostOf = (those: readonly InRange[]): string | null => {
       const most = Ranges.atMost(those, MOST_OF_THEM)
       return most && saidOf(most, unit)

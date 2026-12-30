@@ -328,18 +328,19 @@ A part is designed when each of these is answered, or left out because it does n
 - **Text**: that table.
 - **Never**: the running month beside whole ones.
 
-## A line of days
+## Columns
 
-- **Tells**: how often something happened on each of the last 30 days, or in each of 52 weeks, or since the project began.
-- **Looks**: a line from nought to its highest day.
-  The days that the page is about lie on another ground, and the running one is dotted, for it is not over.
-  From the day on which it changed the line is thick, in the colour of what that means.
-- **Large**: the versions that came out stand over it by name, each with an upright line.
+- **Tells**: how often something happened in each of the last 24 hours, 30 days or 52 weeks, or since the project began.
+- **Looks**: a column for each, from nought to the highest one.
+  Those of a change have the colour of what that means, from the hour or the day on which it began.
+  Of days, those before the ones that the page is about are quieter.
+- **Beside the day before**: a thin outline over the hours shows what the same ones had then.
+- **Large**: the highest one has its number, and the versions that came out stand over them by name.
   Where they have no room the one that came out with the change goes first, and then the newest.
-  A line of weeks has no versions, for in a year there are too many.
-- **Aloud**: the large one says what the sentence beside it says, and a small one is silent beside its numbers.
-- **Text**: what came out on which day, and the numbers.
-- **Never**: a scale, for a number that matters is written out; and never a line of one day.
+  Weeks have no versions, for in a year there are too many.
+- **Aloud**: the large ones say what the sentence beside them says, and small ones are silent beside their numbers.
+- **Text**: what came out when, and the numbers.
+- **Never**: fewer than four, of which one is running. A sentence says more than those.
 
 ## The bar
 

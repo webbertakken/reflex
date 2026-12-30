@@ -76,6 +76,8 @@ The three words of an event tell it apart; a name says it to a person.
 - The first group is what the project is there for.
   Its number stands for the project on the first page: [the vital](pulse.md#the-vital).
 - A project that hands over no groups has its categories in their place.
+  What visits saw is two of them: **Pages opened** and **Parts of the site**, for a page and its part are one thing.
+- What is in no group of its makers is in one that is called **Everything else**.
 
 ## A timing
 

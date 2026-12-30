@@ -236,10 +236,10 @@ describe('what happened, on the page of a project', () => {
   const pageWith = (there: Parameters<typeof ferry.thereWith>[0] = {}) =>
     ProjectPage.of('ferry', wholeOf({}), ferry.thereWith(there), at)
 
-  it('is what changed in 7 days, the way to each event and the way to all of it', () => {
+  it('is what changed lately, the way to each event and the way to all of it', () => {
     expect(PageText.ofProject(pageWith())).toContain(`## What happened
 
-In the last 7 days, beside the 7 before. One other changed, neither good nor bad.
+793 files sent in 7 days, as many as the 7 days before.
 - worse: The receiver was asleep: 159, was 26, 6.1 times as often
   - event: send/fail/asleep
 - better: Links opened: 351, was 130, 2.7 times as often
@@ -255,18 +255,20 @@ In the last 7 days, beside the 7 before. One other changed, neither good nor bad
     const whole = wholeOf({ users: 'visitors' }, { months: [month(0)] })
     const later = PageText.ofProject(ProjectPage.of('ferry', whole, ferry.thereWith(), at))
 
-    expect(early).toMatch(/^# One thing got worse, and one got better\.\n/)
+    expect(early).toMatch(/^# The receiver was asleep, 6\.1 times as often\.\n/)
     expect(early).toContain('just now. Who uses it is told once a whole month is over.\n')
-    expect(early.match(/One thing got worse/g)).toHaveLength(1)
+    expect(early.match(/6.1 times as often\.\n/g)).toHaveLength(1)
     expect(later).toMatch(/^# 1,000 visitors came in November\.\n/)
-    expect(later).toContain('## What happened\n\nOne thing got worse, and one got better. In the')
+    expect(later).toContain(
+      '## What happened\n\nThe receiver was asleep, 6.1 times as often. 793 files sent in 7 days',
+    )
     expect(later).not.toContain('Who uses it is told')
   })
 
   it('is what happens most where nothing changed, or where nobody can know yet', () => {
     const calm = pageWith({ daily: [ferry.sent, ferry.lost] })
     const steady = calm.happened
-    const young = pageWith({ since: ferry.today - 2 }).happened
+    const young = pageWith({ since: ferry.today }).happened
 
     expect(steady?.events.map(({ name, verdict }) => [name, verdict])).toEqual([
       ['Files sent', null],
@@ -276,7 +278,7 @@ In the last 7 days, beside the 7 before. One other changed, neither good nor bad
     expect(
       young?.events.every(({ counts, verdict }) => counts.was === null && verdict === null),
     ).toBe(true)
-    expect(Wording.text(young?.below ?? [])).toContain('It is too early to say what changed')
+    expect(Wording.text(young?.says ?? [])).toBe('The receiver was asleep, 41 times.')
   })
 
   it('has room for six, and is not there when nothing happened', () => {

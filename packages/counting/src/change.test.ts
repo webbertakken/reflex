@@ -10,7 +10,14 @@ const course = (
 ): Course => ({
   days: [...Array.from({ length: 60 - last.length }, () => before), ...last],
   untilHour: { 0: 0, 1: 0, 7: 0, 30: 0, ...untilHour },
+  hours: [],
   year: [before, 1],
+})
+
+/** Nothing two days ago but this many each hour, and these in the last hours before the running one. */
+const byHour = (before: number, last: readonly number[]): Course => ({
+  ...course(1, []),
+  hours: [...Array.from({ length: 48 - last.length }, () => before), ...last, 99],
 })
 
 const compared = (more: Partial<Compared>): Compared => ({
@@ -31,6 +38,29 @@ describe('what is held against what', () => {
     expect(Change.of(week, 7)).toMatchObject({ now: 22, was: 17 })
     expect(Change.of(week, 1)).toMatchObject({ now: 4, was: 1 })
     expect(Change.of(course(1, [], { 0: 1, 30: 0 }), 30)).toMatchObject({ now: 30, was: 29 })
+  })
+
+  it('is so many whole hours against the same ones of the day before', () => {
+    const hours = byHour(1, [4, 5, 6])
+
+    expect(Change.ofHours(hours, 24, false)).toMatchObject({ now: 36, was: 24, isNew: false })
+    expect(Change.ofHours(hours, 3, false)).toMatchObject({ now: 15, was: 3 })
+    expect(Change.ofHours(course(1, []), 24, false)).toMatchObject({ now: 0, was: 0 })
+  })
+
+  it('is new in a young project only when it did not come the day before', () => {
+    const young = { ...byHour(1, []), days: course(0, [9, 9]).days }
+
+    expect(Change.ofHours(young, 24, false).isNew).toBe(true)
+    expect(Change.ofHours(young, 24, true).isNew).toBe(false)
+    expect(Change.ofHours({ ...young, hours: byHour(0, [7]).hours }, 24, true).isNew).toBe(true)
+  })
+
+  it('is one course with the hours of all that have any', () => {
+    const both = Course.sum([byHour(1, [2]), course(1, []), byHour(3, [4])])
+
+    expect(both.hours.slice(-3)).toEqual([4, 6, 198])
+    expect(Course.sum([course(1, [])]).hours).toEqual([])
   })
 
   it.each<[SpanOfDays, number]>([
@@ -81,6 +111,12 @@ describe('what is held against what', () => {
   ])('is new or not when it %s', (_, span, its, isNew) => {
     expect(Change.of(its, span).isNew).toBe(isNew)
   })
+})
+
+/** So many in each hour of the day before, and in each since then. */
+const twoDays = (before: readonly number[], since: readonly number[]): Course => ({
+  ...course(1, []),
+  hours: [...before, ...since, 0],
 })
 
 // docs/specs/006-counting/changes.md, "When it began"
@@ -184,5 +220,31 @@ describe('a change', () => {
 
   it('is not what only began', () => {
     expect(changedOf([compared({ now: 400, was: 0, isNew: true })])).toEqual([])
+  })
+})
+
+// docs/specs/006-counting/changes.md, "When it began"
+describe('at which hour a change began', () => {
+  const day = [1, 1, 1, 1, 2, 4, 8, 20, 30, 30, 30, 30, 30, 30, 30, 20, 10, 8, 4, 2, 1, 1, 1, 1]
+
+  it('is where it leaves the same hours of the day before', () => {
+    const more = day.map((count, nth) => (nth < 18 ? count : count + 40))
+    const less = day.map((count, nth) => (nth < 10 ? count : 0))
+
+    expect(Change.beganHoursAgo(twoDays(day, more), 24)).toBe(6)
+    expect(Change.beganHoursAgo(twoDays(day, less), 24)).toBe(14)
+  })
+
+  it('is before the first of them when it went that way all along', () => {
+    expect(
+      Change.beganHoursAgo(
+        twoDays(
+          day,
+          day.map((count) => 3 * count),
+        ),
+        24,
+      ),
+    ).toBe(24)
+    expect(Change.beganHoursAgo(twoDays(day, day), 9)).toBe(9)
   })
 })

@@ -210,7 +210,7 @@ export const ProjectPage = {
     const { users, lastMessage } = news
     const { months, weeks, days } = whole.usedOverTime
     const { parts, needYou } = Parts.of([{ project, news }], { most: MOST, isAlone: true }, clock)
-    const happened = ShortNews.of(project, there, clock.now)
+    const happened = ShortNews.of(project, there, clock)
     const isEarly = months.length === 0 && happened !== null
     const inChart = months.slice(0, IN_THE_CHART)
     return {

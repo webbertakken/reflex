@@ -92,12 +92,31 @@ describe('a group', () => {
     ])
   })
 
+  it('is one for the pages that visits saw, and one for the parts, where nobody named any', () => {
+    const [page, part, began, bare] = [
+      ['visit', 'page', '/docks'],
+      ['visit', 'part', '/docks'],
+      ['visit', 'began', 'late'],
+      ['visit', 'page'],
+    ] as const
+
+    expect(
+      calledBy([], [])
+        .groups([part, began, page, bare])
+        .map((one) => [one.name, one.total]),
+    ).toEqual([
+      ['Pages opened', [page]],
+      ['Parts of the site', [part]],
+      ['visit', [began, bare]],
+    ])
+  })
+
   it('is one for what is in no group, which comes last', () => {
     const groups = calledBy([given], [{ ...group, holds: [given.name] }]).groups(all)
 
-    expect(groups.map((one) => one.name)).toEqual(['Tickets', 'In no group'])
+    expect(groups.map((one) => one.name)).toEqual(['Tickets', 'Everything else'])
     expect(groups[1]).toEqual({
-      name: 'In no group',
+      name: 'Everything else',
       means: null,
       holds: [
         { name: 'ticket buy day', more: null, events: [buy('day')] },
@@ -155,7 +174,7 @@ describe('a group whose names are steps', () => {
   it('has them when nobody came to any', () => {
     expect(calledBy([sold, given], [steps]).groups([['page', 'open']])).toMatchObject([
       { name: 'A ticket', holds: [{ events: [] }, { events: [] }], total: [] },
-      { name: 'In no group' },
+      { name: 'Everything else' },
     ])
   })
 })

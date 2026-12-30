@@ -240,17 +240,30 @@ export const Problems = {
       daily: (now: number): Lately => {
         const today = Math.floor(now / DAY)
         const hour = now - (now % HOUR)
-        const rows = sql.run(
-          `SELECT CAST(began / ?1 AS INTEGER) AS day, sum(count) AS count,
-            sum(count) FILTER (WHERE began % ?1 < ?2 % ?1) AS until_hour
-          FROM (SELECT began, came - coalesce(
+        const each = `SELECT began, came - coalesce(
             lag(came) OVER (PARTITION BY problem, version ORDER BY began), 0) AS count FROM errors
-            WHERE problem IN (SELECT value FROM json_each(?4)))
-          WHERE began >= ?3 GROUP BY day`,
+            WHERE problem IN (SELECT value FROM json_each(?1))`
+        const those = JSON.stringify(toRepair().map((row) => Column.number(row, 'number')))
+        const rows = sql.run(
+          `SELECT CAST(began / ?2 AS INTEGER) AS day, sum(count) AS count,
+            sum(count) FILTER (WHERE began % ?2 < ?3 % ?2) AS until_hour
+          FROM (${each}) WHERE began >= ?4 GROUP BY day`,
+          those,
           DAY,
           hour,
           (today - Course.days + 1) * DAY,
-          JSON.stringify(toRepair().map((row) => Column.number(row, 'number'))),
+        )
+        const inHours = new Map(
+          sql
+            .run(
+              `SELECT CAST((began - ?2) / ?3 AS INTEGER) AS nth, sum(count) AS count
+              FROM (${each}) WHERE began BETWEEN ?2 AND ?4 GROUP BY nth`,
+              those,
+              hour - Course.hours * HOUR,
+              HOUR,
+              now,
+            )
+            .map((row) => [Column.number(row, 'nth'), Column.number(row, 'count')]),
         )
         const by = (column: string): ReadonlyMap<number, number> =>
           new Map(
@@ -268,6 +281,7 @@ export const Problems = {
             7: until.get(7) ?? 0,
             30: until.get(30) ?? 0,
           },
+          hours: Array.from({ length: Course.hours + 1 }, (_, nth) => inHours.get(nth) ?? 0),
         }
       },
 

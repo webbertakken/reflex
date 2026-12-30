@@ -1,5 +1,6 @@
 import { Day } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
+import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import {
@@ -14,6 +15,7 @@ import {
   type Release,
 } from './happenings.ts'
 import { NamesShown } from './names-shown.ts'
+import type { Stretch } from './stretch.ts'
 import { Times } from './times.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -27,7 +29,9 @@ export type HappenedEventPage = HappenedHead & {
   readonly timing: string | null
   /** What came of it, or null when it stayed within its usual swing. */
   readonly changed: Changed | null
-  readonly days: readonly number[]
+  readonly each: readonly number[]
+  /** The same hours of the day before, or null where nothing stands beside each. */
+  readonly before: readonly number[] | null
   /** The most on one whole day, and how many a day on average, or null of less than two whole days. */
   readonly swing: Wording | null
   /** The fact of which somebody can ask why, behind the project. */
@@ -62,14 +66,20 @@ const averageOf = (whole: readonly number[]): string => {
   return Count.inDigits(average < 10 ? Math.round(average * 10) / 10 : Math.round(average))
 }
 
-const swingOf = (line: readonly number[], isByWeek: boolean, now: number): Wording | null => {
+const swingOf = (
+  line: readonly number[],
+  { isByHour, span, during }: Stretch,
+  now: number,
+): Wording | null => {
   const whole = line.slice(0, -1)
   if (whole.length < 2) return null
   const most = Math.max(...whole)
   const ago = whole.length - whole.lastIndexOf(most)
   const today = Day.of(new Date(now))
   const when = (day: Day): string => Times.name({ day }, now)
-  return isByWeek
+  if (isByHour)
+    return say`At most ${Count.inDigits(most)} in one hour, ${during(ago)}, and ${averageOf(whole)} an hour on average.`
+  return span === 365
     ? say`At most ${Count.inDigits(most)} in one week, from ${when(today - 7 * ago - 6)} on, and ${averageOf(whole)} a week on average.`
     : say`At most ${Count.inDigits(most)} on one day, ${when(today - ago)}, and ${averageOf(whole)} a day on average.`
 }
@@ -87,9 +97,9 @@ export const HappenedEventPage = {
     there: HappenedThere,
     words: readonly string[],
     span: DaysOfPage,
-    now: number,
+    clock: Clock,
   ): HappenedEventPage | null => {
-    const its = Happenings.of(project, there, span, now)
+    const its = Happenings.of(project, there, span, clock)
     const one = its.all.find(({ event }) => event.join('\n') === words.join('\n'))
     if (one === undefined) return null
 
@@ -97,11 +107,12 @@ export const HappenedEventPage = {
     const changed = its.changed.find((other) => other.at === at) ?? null
     const counts = its.counted(course)
     const ago = lastCame(course.days)
-    const days = its.line(course)
+    const each = its.stretch.each(course)
     const said = [is.means, is.more && GOODNESS[is.more]].filter((part) => part !== null)
     return {
       project,
       span,
+      ends: its.stretch.ends,
       at,
       words,
       name: is.name,
@@ -118,8 +129,9 @@ export const HappenedEventPage = {
       until: say`This event alone. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
       times: its.times(course),
       changed,
-      days,
-      swing: swingOf(days, span === 365, now),
+      each,
+      before: its.stretch.before(course),
+      swing: swingOf(each, its.stretch, clock.now),
       ask: changed?.ask ?? (ago === null ? null : its.askAt(event, ago)),
       who: its.who([one]),
       beside: its.groups.filter(({ events }) => events.includes(at)).map(besideIn),

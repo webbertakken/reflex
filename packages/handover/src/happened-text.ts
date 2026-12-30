@@ -14,6 +14,7 @@ import {
 } from './happenings.ts'
 import { NamesShown } from './names-shown.ts'
 import type { ShortNews } from './short-news.ts'
+import type { Story } from './stories.ts'
 import { line, measuredIn, section } from './text-parts.ts'
 import type { TimingTold } from './timings.ts'
 import { Wording } from './wording.ts'
@@ -71,11 +72,24 @@ const changedOf = ({ project, verdict, at, says, counts, began, problems }: Chan
   ),
 ]
 
+const CAME = { 'went wrong': 'went wrong', 'went well': 'went well', 'at once': 'at once' } as const
+
+const storyOf = (story: Story): string[] => {
+  const { came, at, says, counts, began } = story
+  if (came === 'changed') return changedOf(story)
+  return [
+    `- ${CAME[came]}: ${text(says)}`,
+    ...line('event', at),
+    ...line('counted', counts.says),
+    ...(began.length === 0 ? [] : [`  - ${text(began)}`]),
+  ]
+}
+
 const besideOf = (beside: ErrorsBeside | null): readonly string[] =>
   beside === null
     ? []
-    : section('Errors beside what persons did', [
-        countOf({ ...beside.persons, name: 'Things that persons did' }),
+    : section('Errors beside what people did', [
+        countOf({ ...beside.persons, name: 'Things that people did' }),
         `${countOf({ ...beside.errors, name: 'Errors' })}${beside.errors.verdict === null ? '' : `, ${beside.errors.verdict}`}`,
       ])
 
@@ -91,19 +105,25 @@ const timedOf = ({
   return `- ${name}: ${said.filter((one) => one !== null && one !== '').join(', ')}`
 }
 
-const releasesOf = ({ releases }: Pick<HappenedEventPage, 'releases'>): readonly string[] =>
+const releasesOf = ({
+  releases,
+  span,
+}: Pick<HappenedEventPage, 'releases' | 'span'>): readonly string[] =>
   section(
     'What came out',
-    releases.map(({ daysAgo, says }) => `- ${says}: ${daysAgo} days ago`),
+    releases.map(({ ago, says }) => `- ${says}: ${Count.of(ago, span === 1 ? 'hour' : 'day')} ago`),
   )
 
 /** What happens in a project as an agent reads it: docs/specs/004-interface-design/pages.md. */
 export const HappenedText = {
   of: (page: HappenedPage): string => {
-    const { changed, timings, beside, fresh, groups, most, wrong, who } = page
+    const { lead, also, timings, beside, fresh, groups, most, wrong, who } = page
     return [
-      ...headOf(page, 'All together'),
-      ...section('What changed', changed.flatMap(changedOf)),
+      ...headOf(page, 'In each time'),
+      ...section(
+        'What there is to tell',
+        [...(lead === null ? [] : [lead]), ...also].flatMap(storyOf),
+      ),
       ...(fresh === null
         ? []
         : section('What is new', [
