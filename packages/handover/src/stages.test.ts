@@ -112,16 +112,44 @@ describe('the way of a repair', () => {
   it('comes out, is watched, and says when it is proven', () => {
     expect(linesOf({ ...proving, standing: { state: 'repaired' } }, acts).slice(2)).toEqual([
       'Repaired | done | 04:40 | Its agent said so, 1 hour after it took it.',
-      'Coming out | alive | Nobody used 1.0.4 yet.',
-      'Watched | ahead',
+      'Out | done | 05:40 | In 1.0.4.',
+      'Being watched | alive | Nobody ran it since, so nothing is known yet.',
       'Proven | ahead',
     ])
-    expect(linesOf(proving, acts).slice(3)).toEqual([
-      'Out | done | 05:40 | In 1.0.4.',
+    expect(linesOf(proving, acts).slice(4)).toEqual([
       'Being watched | alive | Since 05:40, in 300 runs.',
       'Proven | ahead | about 11:40 | If no error comes.',
     ])
     expect(wayOf(proving, acts)?.all[4]?.share).toBe(0.5)
+  })
+
+  it('says of later versions that they hold it as well', () => {
+    const [one, two] = [version('1.0.5', 2, 0, 0), version('1.0.6', 1, 0, 0)]
+    const outWith = (...later: (typeof one)[]) =>
+      linesOf({ ...proving, versions: [...versions, ...later] }, acts)[3]
+
+    expect(outWith(one)).toBe('Out | done | 05:40 | In 1.0.4 and the version after it.')
+    expect(outWith(one, two)).toBe('Out | done | 05:40 | In 1.0.4 and the 2 versions after it.')
+  })
+
+  it.each([
+    [2.5, '30 minutes later'],
+    [3, 'at once'],
+  ])('is one stage where the version was out before its agent said so: %f', (hours, later) => {
+    const task = { ...repairedIn('1.0.4'), at: now - hours * HOUR }
+
+    expect(linesOf({ ...proving, task }, acts)[2]).toBe(
+      `Repaired and out | done | 05:40 | In 1.0.4. Its agent said so ${later}.`,
+    )
+  })
+
+  it('begins no stage before the one above it, also where an older version holds it', () => {
+    const task = { ...proving.task, at: now - HOUR }
+
+    expect(linesOf({ ...proving, task }, history([2.5, put], [2, take])).slice(1, 3)).toEqual([
+      'Taken | done | 06:40 | mender-1 took it.',
+      'Repaired and out | done | 06:40 | In 1.0.4. Its agent said so 1 hour later.',
+    ])
   })
 
   it('has no bar and no moment where nothing can prove it', () => {
@@ -145,8 +173,8 @@ describe('the way of a repair', () => {
       'Watched | done | For 2 hours.',
       'Proven | done | 07:40 | Its repair came out 6 hours after the first error.',
     ])
-    expect(linesOf({ ...proven, versions: [] }).slice(3)).toEqual([
-      'Out | done | In 1.0.4.',
+    expect(linesOf({ ...proven, versions: [] }).slice(2)).toEqual([
+      'Repaired and out | done | 04:40 | In 1.0.4. Its agent said so at once.',
       'Watched | done | For 4 hours.',
       'Proven | done | Nobody has to look at it any more.',
     ])

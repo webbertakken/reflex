@@ -242,8 +242,8 @@ const stands = (standing: Parameters<typeof Handover.repair>[0]) =>
 
 describe('where a repair stands', () => {
   it('is named, until its version runs', () => {
-    expect(stands({ state: 'repaired', version: '1.0.4' })).toBe(
-      'The repair is in 1.0.4, which did not run yet.',
+    expect(stands({ state: 'repaired', place: 'browser', version: '1.0.4' })).toBe(
+      'The repair is out, and nobody visited since.',
     )
   })
 

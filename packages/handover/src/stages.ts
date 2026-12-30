@@ -1,14 +1,17 @@
 import type { Did, Happening, ProblemInNews, ProblemWhole } from '@reflex/ledger'
-import { Problem, Proof } from '@reflex/problems'
+import { Problem, Proof, Version } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
+import { capital } from './capital.ts'
 import { Clock } from './clock.ts'
+import { Count } from './count.ts'
 import { Handover } from './handover.ts'
 import { InHand } from './in-hand.ts'
 import { InRuns } from './in-runs.ts'
 import { MeasuredWords } from './measured-words.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
-const HOUR = 3_600_000
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
 
 /** One part of the way from the go to the proof. */
 export type Stage = {
@@ -98,37 +101,67 @@ const signOf = (task: Extract<Task, { state: 'in hand' }>, now: number): Wording
     : say`Its last sign came ${Clock.span(now - task.lastSign)} ago.`
 }
 
-const repairedIn = (task: Task, history: readonly Happening[], clock: Clock): Stage => {
-  const name = 'Repaired'
-  if (task.state === 'in hand') {
-    return { name: 'In repair', is: 'alive', at: null, says: signOf(task, clock.now) }
-  }
-  if (task.state !== 'repaired') return ahead(name)
+type Repaired = Extract<Task, { state: 'repaired' }>
 
-  const taken = lastTaken(history)
-  const after = taken ? `, ${Clock.span(task.at - taken.at)} after it took it` : ''
-  return { name, is: 'done', at: clock.moment(task.at), says: say`Its agent said so${after}.` }
+/** The version with the repair, and how many came out after it that hold it as well. */
+const holdingOf = ({ versions }: ProblemInNews, { version: name }: Repaired) => {
+  const all = versions.map((one) => one.version)
+  const its = all.find((one) => one.name === name)
+  return {
+    cameOut: its?.cameOut ?? null,
+    later: its ? all.filter((one) => one !== its && Version.holds(one, its)).length : 0,
+  }
 }
 
-/** When the version with the repair came out, or null when nothing was heard of it yet. */
-const cameOutOf = ({ versions }: ProblemInNews, name: string): number | null =>
-  versions.find((one) => one.version.name === name)?.version.cameOut ?? null
+/** Since when the repair is out, and never before its agent began: an older version may turn out to hold it. */
+const outSince = (problem: ProblemInNews, task: Repaired, history: readonly Happening[]): number =>
+  Math.max(holdingOf(problem, task).cameOut ?? task.at, lastTaken(history)?.at ?? 0)
 
-const outOf = (problem: ProblemInNews, clock: Clock): Stage => {
-  const { task, standing } = problem
-  const name = 'Out'
-  if (task?.state !== 'repaired') return ahead(name)
+const inVersions = (problem: ProblemInNews, task: Repaired): Wording => {
+  const { later } = holdingOf(problem, task)
   const its = version(task.version)
-  if (standing.state === 'repaired') {
-    return { name: 'Coming out', is: 'alive', at: null, says: say`Nobody used ${its} yet.` }
+  if (later === 0) return say`In ${its}.`
+  return say`In ${its} and the ${later === 1 ? 'version' : Count.of(later, 'version')} after it.`
+}
+
+/**
+ * What an agent makes of it, and when that comes out. Many an agent says so only once its version
+ * is out: then both are one stage, so that no time stands above an earlier one.
+ */
+const repairOf = (
+  problem: ProblemInNews,
+  task: Task,
+  history: readonly Happening[],
+  clock: Clock,
+): readonly Stage[] => {
+  const out = problem.measured ? [] : [ahead('Out')]
+  if (task.state === 'in hand') {
+    return [{ name: 'In repair', is: 'alive', at: null, says: signOf(task, clock.now) }, ...out]
   }
-  const cameOut = cameOutOf(problem, task.version)
-  return {
-    name,
-    is: 'done',
-    at: cameOut === null ? null : clock.moment(cameOut),
-    says: say`In ${its}.`,
+  if (task.state !== 'repaired') return [ahead('Repaired'), ...out]
+
+  const since = outSince(problem, task, history)
+  if (problem.measured || since > task.at) {
+    const taken = lastTaken(history)
+    const after = taken ? `, ${Clock.span(task.at - taken.at)} after it took it` : ''
+    return [
+      {
+        name: 'Repaired',
+        is: 'done',
+        at: clock.moment(task.at),
+        says: say`Its agent said so${after}.`,
+      },
+      ...out.map((stage) => ({
+        ...stage,
+        is: 'done' as const,
+        at: clock.moment(since),
+        says: inVersions(problem, task),
+      })),
+    ]
   }
+  const later = task.at - since < MINUTE ? 'at once' : `${Clock.span(task.at - since)} later`
+  const says = say`${inVersions(problem, task)} Its agent said so ${later}.`
+  return [{ name: 'Repaired and out', is: 'done', at: clock.moment(since), says }]
 }
 
 const watchedIn = (problem: ProblemInNews, history: readonly Happening[], clock: Clock): Stage => {
@@ -140,7 +173,10 @@ const watchedIn = (problem: ProblemInNews, history: readonly Happening[], clock:
     const share = standing.state === 'being proven' ? standing.runs / standing.needed : 0
     return { name: now, is: 'alive', at: null, says, share: Math.min(1, share) }
   }
-  if (standing.state === 'repaired') return ahead(name)
+  if (standing.state === 'repaired') {
+    const says = say`${capital(InRuns.none(place))}, so nothing is known yet.`
+    return { name: now, is: 'alive', at: null, says }
+  }
   if (standing.state === 'being proven') {
     const at = Proof.provenAt(standing, clock.now)
     const says = say`Since ${clock.moment(standing.since)}, in ${InRuns.many(standing.runs, place)}.`
@@ -149,7 +185,7 @@ const watchedIn = (problem: ProblemInNews, history: readonly Happening[], clock:
   }
   const lastOf = lastIn(history)
   const ended = (lastOf('prove') ?? lastOf('fail'))?.at ?? clock.now
-  const span = Clock.span(ended - Math.max(task.at, cameOutOf(problem, task.version) ?? 0))
+  const span = Clock.span(ended - outSince(problem, task, history))
   return { name, is: 'done', at: null, says: say`For ${span}.` }
 }
 
@@ -160,7 +196,7 @@ const provenIn = (problem: ProblemInNews, history: readonly Happening[], clock: 
   const when = (at: number | undefined) => (at === undefined ? null : clock.moment(at))
   const lastOf = lastIn(history)
   if (standing.state === 'proven') {
-    const cameOut = cameOutOf(problem, task.version)
+    const { cameOut } = holdingOf(problem, task)
     const says =
       cameOut === null
         ? say`Nobody has to look at it any more.`
@@ -188,7 +224,7 @@ const askedIn = (history: readonly Happening[], clock: Clock): Stage => {
 export const Stages = {
   /** Null where nobody is asked to repair it. */
   of: ({ problem, history }: ProblemWhole, clock: Clock): Stages | null => {
-    const { sentence, standing, task, measured } = problem
+    const { sentence, standing, task } = problem
     if (!Problem.isMadeBy(sentence) || MeasuredWords.endedByItself(problem)) return null
     const isAsked = standing.state !== 'new' && standing.state !== 'only counted'
     if (!isAsked || task === null) return offered(problem, clock)
@@ -201,8 +237,7 @@ export const Stages = {
       all: [
         askedIn(history, clock),
         takenIn(task, lastTaken(history), clock),
-        repairedIn(task, history, clock),
-        ...(measured ? [] : [outOf(problem, clock)]),
+        ...repairOf(problem, task, history, clock),
         watchedIn(problem, history, clock),
         provenIn(problem, history, clock),
       ],

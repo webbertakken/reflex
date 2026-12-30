@@ -56,7 +56,7 @@ const farOf = (problem: ProblemInNews, clock: Clock): Wording => {
   if (measured || task?.state !== 'repaired') return standsOf(problem, clock)
   if (standing.state === 'proven')
     return say`Repaired within ${Clock.span(Math.max(0, task.at - first))} of its first error, and it held.`
-  if (standing.state !== 'being proven') return say`The repair did not run yet.`
+  if (standing.state !== 'being proven') return standsOf(problem, clock)
   const at = Proof.provenAt(standing, clock.now)
   return at === null
     ? say`It holds so far, and came too seldom to prove it.`
@@ -155,7 +155,7 @@ const repairIn = (
   }
   return standing.state === 'proven' || standing.state === 'back'
     ? { version, ...standing }
-    : { version, state: 'repaired' }
+    : { version, place, state: 'repaired' }
 }
 
 const standsOf = (problem: ProblemInNews, clock: Clock): Wording => {

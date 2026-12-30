@@ -97,7 +97,7 @@ describe('what agents do', () => {
   })
 
   it('says so when a repair did not run yet, or can never be proven', () => {
-    expect(farOf({ state: 'repaired' })).toContain('The repair did not run yet.')
+    expect(farOf({ state: 'repaired' })).toContain('The repair is out, and nobody ran it since.')
     expect(farOf({ ...proof, needed: Infinity, runs: 47 })).toContain(
       'It holds so far, and came too seldom to prove it.',
     )

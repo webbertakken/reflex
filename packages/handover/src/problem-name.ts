@@ -2,6 +2,7 @@ import type { AboutProblem } from '@reflex/ledger'
 import type { KnownSentence } from '@reflex/problems'
 import { capital } from './capital.ts'
 import { PageName } from './page-name.ts'
+import { withProperNames } from './proper-names.ts'
 import { say, type Wording } from './wording.ts'
 
 /** The name of a log line, such as `worker.call.failed` or `store_unusable`: words for a program, with no space. */
@@ -37,7 +38,7 @@ const whereOf = ({ place, step, called }: Omit<AboutProblem, 'sentence' | 'file'
     return step === '/' ? 'on the home page' : `on "${byAddress(isPart ? 'part' : 'page', step)}"`
   }
   const words = wordsOfRoute(step)
-  return words === '' ? `at the ${place}` : `in "${words}"`
+  return words === '' ? `at the ${place}` : `in "${withProperNames(words)}"`
 }
 
 /** The part of a program that says it, as in `session: No answer came`. */
@@ -49,7 +50,9 @@ const asSentence = (words: string): string => capital(words.replace(/[.!?]$/, ''
 const whatOf = ({ words, means }: KnownSentence): string => {
   if (means !== undefined) return asSentence(means)
   return asSentence(
-    FOR_PROGRAMS.test(words) ? words.replaceAll(/[._:/-]+/g, ' ') : words.replace(BY_ITS_PART, ''),
+    FOR_PROGRAMS.test(words)
+      ? withProperNames(words.replaceAll(/[._:/-]+/g, ' '))
+      : words.replace(BY_ITS_PART, ''),
   )
 }
 
