@@ -6,11 +6,14 @@ import { Sentence } from './sentence.ts'
 
 const RING = html`<circle cx="8" cy="8" r="6" class="open" />`
 
+const DIAMOND = html`<path d="M8 .5L15.5 8 8 15.5.5 8z" />`
+
 /** A shape of its own for each, for whoever does not see its colour. */
 const SHAPES: Readonly<Record<Health, Html>> = {
   'no answer': RING,
   failing: html`<path d="M8 1l7.5 14H.5z" />`,
-  'had errors': html`<path d="M8 .5L15.5 8 8 15.5.5 8z" />`,
+  'has errors': DIAMOND,
+  'had errors': html`<path d="M8 .5L15.5 8 8 15.5.5 8z" class="open" />`,
   silent: RING,
   'in repair': html`<path d="M8 1a7 7 0 1 0 7 7h-3.4A3.6 3.6 0 1 1 8 4.4z" />`,
   'over budget': html`<rect x="1.5" y="1.5" width="13" height="13" rx="2" />`,

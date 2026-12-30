@@ -34,9 +34,9 @@ Since yesterday, 23:10.
 
 ## Projects in the last 24 hours
 
-- harbour, failing: Errors go on: 188 in 24 hours, and about 34 more an hour. About one in 51 times it went wrong. An agent works on one problem. One repair held.
+- harbour, failing: It goes wrong about one in 51 times, and goes on. An agent works on one problem. One repair held.
   - counted: about 8,204 repositories this month, 9,655 last month. Errors came in 6 of 24 hours, and it ran in all of them.
-- tram, well: 6 errors came of what is repaired by now. One repair is watched.
+- tram, well: One repair is watched.
   - counted: about 311 visitors, 52 % more than the day before. Errors of what is repaired by now came in 2, and it ran in all of them.
 - ferry, well: No error.
   - counted: 612 visits, as many as before.

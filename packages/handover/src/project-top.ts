@@ -33,6 +33,7 @@ export type ProjectTop = {
 const IS: Readonly<Record<Health, string>> = {
   'no answer': 'gives no answer',
   failing: 'is failing',
+  'has errors': 'has errors',
   'had errors': 'had errors',
   silent: 'is silent',
   'in repair': 'is in repair',

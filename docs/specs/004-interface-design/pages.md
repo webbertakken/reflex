@@ -43,20 +43,24 @@ A lane answers "Is everything all right?" for one project, from its [pulse](../0
 
 Its **health** is one word, the first of these that holds:
 
-| Health      | When                                                                                       |
-| ----------- | ------------------------------------------------------------------------------------------ |
-| Failing     | errors of a problem go on, whoever has it                                                  |
-| No answer   | the project did not answer Reflex                                                          |
-| Had errors  | errors came in 24 hours of a problem that nobody mends: it waits for a go, or did not hold |
-| Silent      | nothing ran in 24 hours, unless it is a project that was only ever measured                |
-| In repair   | an agent has a problem of it, or is to take one                                            |
-| Over budget | something [measured](../015-measurements/measurements.md) is over its budget               |
-| Well        | none of these                                                                              |
+| Health      | When                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------- |
+| Failing     | errors go on, and hit one in a hundred times or more, over the day or over the last two hours |
+| No answer   | the project did not answer Reflex                                                             |
+| Has errors  | errors of a problem go on, whoever has it, and hit fewer than that                            |
+| Had errors  | errors came in 24 hours of a problem that nobody mends: it waits for a go, or did not hold    |
+| Silent      | nothing ran in 24 hours, unless it is a project that was only ever measured                   |
+| In repair   | an agent has a problem of it, or is to take one                                               |
+| Over budget | something [measured](../015-measurements/measurements.md) is over its budget                  |
+| Well        | none of these                                                                                 |
 
 - Errors **go on** when three or more came in 24 hours, the next is due within six hours,
   and chance still explains how long none has come (default).
   One that came once and one that stopped by itself are no failure, however many came of it.
-- That an agent has a problem does not make it better for whoever uses the project, so it is still failing.
+- So Failing says how it is for whoever uses the project, and not that something came (default).
+  The last two hours count by themselves, for what broke an hour ago is broken, however good the day was before it.
+  Fewer than three errors within them are a slip.
+- That an agent has a problem does not make it better for whoever uses the project, so its health stays.
   Its sentence says that an agent works on it.
 - They stand in the order of the table, and those that are alike in that of their names.
 - The first sentence names the projects that are worst off, up to three, and counts more of them.
@@ -64,10 +68,9 @@ Its **health** is one word, the first of these that holds:
 
 **Why** it is so stands beside it, in one or two sentences:
 
-- first what whoever uses it noticed: how many errors came, whether they go on or when the last one came,
-  and in about how many times that it ran one went wrong;
-- then what agents do about it;
-- then how many errors came of what is repaired by now, and which repairs held or are watched.
+- first what whoever uses it noticed: in about how many times it goes wrong, and whether that goes on or when it was;
+  how many errors came is said only where it is not known how often it ran;
+- then what agents do about it, and which repairs held or are watched.
 
 - It never says what broke, for that stands beside it under Decide, where somebody chooses.
 

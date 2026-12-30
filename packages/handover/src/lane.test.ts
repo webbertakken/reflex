@@ -40,6 +40,10 @@ const measured: MeasuredCounts & Pick<NonNullable<News['measured']>, 'came' | 'a
 
 const silent = answer('quay', {}, { pulse: pulseOf({}, { ran: 0 }), lastMessage: now - 30 * HOUR })
 
+/** What came of what goes on, in a project that ran so often in each hour. */
+const share = (came: Record<number, number>, ran: number) =>
+  laneOf(answer('tram', { new: [coming(came)] }, { pulse: pulseOf({}, { ran }) })).health
+
 const among = (ran: number, ...problems: ProblemInNews[]) =>
   answer('tram', { new: problems }, { pulse: pulseOf({}, { ran }) })
 
@@ -50,6 +54,7 @@ describe('the health of a project', () => {
     ['Failing', answer('tram', { new: [goesOn] })],
     ['Failing', answer('tram', { back: [goesOn] })],
     ['Failing', answer('tram', { asking: [goesOn] })],
+    ['Has errors', answer('tram', { new: [goesOn] }, { pulse: pulseOf({}, { ran: 9000 }) })],
     ['Had errors', answer('tram', { new: [once] })],
     ['Silent', silent],
     ['Over budget', answer('quay', {}, { ...silent.news, lastMessage: null, measured })],
@@ -73,6 +78,15 @@ describe('the health of a project', () => {
     expect(laneOf(answer('tram', { new: [one] })).health).toBe('had errors')
   })
 
+  it('is failing from one in a hundred times on, over the day or over the last two hours', () => {
+    expect(share({ 3: 12, 20: 12 }, 100)).toBe('failing')
+    expect(share({ 3: 11, 20: 11 }, 100)).toBe('has errors')
+    expect(share({ 22: 2, 23: 2 }, 200)).toBe('failing')
+    expect(share({ 22: 1, 23: 2 }, 200)).toBe('has errors')
+    // Two of 40 within these hours are no more than a slip.
+    expect(share({ 3: 1, 23: 2 }, 20)).toBe('has errors')
+  })
+
   it('is failing for as long as errors keep coming, although an agent has them', () => {
     const held = { ...goesOn, task: inHand() }
 
@@ -89,31 +103,27 @@ describe('why it is so', () => {
   const failing = answer('tram', { new: [goesOn] }, { pulse: pulseOf({}, { ran: 50 }) })
   it.each<[string, Answer]>([
     ['Nothing of it is counted here.', { project: 'tram', news: null }],
+    ['It goes wrong about one in 40 times, and goes on.', failing],
+    ['It goes wrong nearly every time, and goes on.', among(1, goesOn)],
+    ['30 errors in 24 hours, and more come.', among(0, goesOn)],
+    ['It went wrong once, 19 hours ago.', among(50, once)],
     [
-      'Errors go on: 30 in 24 hours, and about 5 more an hour. About one in 40 times it went wrong.',
-      failing,
+      'It went wrong about one in 400 times, last within the last hour.',
+      among(50, once, coming({ 23: 2 })),
     ],
-    ['One error came, 19 hours ago. About one in 1,200 times it went wrong.', among(50, once)],
     [
-      '3 errors of two problems came in 24 hours, the last one within the last hour. It came nearly every time.',
+      'It went wrong nearly every time, last within the last hour.',
       among(0.125, once, coming({ 23: 2 })),
     ],
-    ['2 errors came in 24 hours, the last one within the last hour.', among(0, coming({ 23: 2 }))],
+    ['2 errors in 24 hours, the last one within the last hour.', among(0, coming({ 23: 2 }))],
     ['The last message came 1 day ago.', silent],
     ['No message came yet.', answer('quay', {}, { ...silent.news, lastMessage: null })],
     ['Five of 38 measurements are over budget.', answer('tram', {}, { measured })],
     ['No error.', answer('tram', {})],
+    ['No error.', answer('tram', {}, { pulse: pulseOf({}, { mended: { 3: 7 } }) })],
     [
-      '7 errors came of what is repaired by now.',
-      answer('tram', {}, { pulse: pulseOf({}, { mended: { 3: 7 } }) }),
-    ],
-    [
-      'An agent works on one problem. 1 error came of what is repaired by now. One repair held.',
-      answer(
-        'tram',
-        { 'in hand': [once], proven: [once] },
-        { pulse: pulseOf({}, { mended: { 3: 1 } }) },
-      ),
+      'An agent works on one problem. One repair held.',
+      answer('tram', { 'in hand': [once], proven: [once] }),
     ],
     [
       'Two wait for an agent. One repair held, and two repairs are watched.',
@@ -135,17 +145,15 @@ describe('why it is so', () => {
   it('goes by what still comes, and not by what came more often and stopped', () => {
     const stopped = coming({ 2: 900 }, { silentFor: 5 * HOUR })
 
-    expect(saysOf(answer('tram', { new: [stopped, goesOn], back: [once] }))).toMatch(
-      /^Errors go on: 931 in 24 hours, and about 5 more an hour\./,
-    )
-    expect(saysOf(answer('tram', { new: [once], asking: [stopped] }))).toMatch(
-      /^901 errors of two problems came in 24 hours, the last one 5 hours ago\./,
+    expect(saysOf(among(0, stopped, goesOn, once))).toBe('931 errors in 24 hours, and more come.')
+    expect(saysOf(among(0, once, stopped))).toBe(
+      '901 errors in 24 hours, the last one 5 hours ago.',
     )
   })
 
   it('says beside what fails that an agent works on it', () => {
     expect(saysOf(answer('tram', { 'in hand': [{ ...goesOn, task: inHand() }] }))).toMatch(
-      /5 more an hour\. .* An agent works on one problem\.$/,
+      /and goes on\. An agent works on one problem\.$/,
     )
   })
 })
@@ -224,6 +232,8 @@ describe('the last 24 hours', () => {
 const named: Readonly<Record<Health, (project: string) => Answer>> = {
   failing: (project) => answer(project, { new: [goesOn] }),
   'no answer': (project) => ({ project, news: null }),
+  'has errors': (project) =>
+    answer(project, { new: [goesOn] }, { pulse: pulseOf({}, { ran: 9000 }) }),
   'had errors': (project) => answer(project, { new: [once] }),
   silent: (project) => ({ ...silent, project }),
   'in repair': (project) => answer(project, { 'in hand': [once] }),
@@ -252,6 +262,8 @@ describe('all projects', () => {
     ['tram is silent.', [named.silent('tram'), named['in repair']('ferry')]],
     ['tram and ferry are silent.', [named.silent('tram'), named.silent('ferry')]],
     ['tram had errors.', [named['had errors']('tram'), named.silent('ferry')]],
+    ['tram has errors.', [named['has errors']('tram'), named['had errors']('ferry')]],
+    ['tram and ferry have errors.', ['tram', 'ferry'].map(named['has errors'])],
     ['tram did not answer.', [named['no answer']('tram'), named['had errors']('ferry')]],
     ['tram is failing.', [named['no answer']('ferry'), named.failing('tram')]],
     ['a, b and c are failing.', ['a', 'b', 'c'].map(named.failing)],

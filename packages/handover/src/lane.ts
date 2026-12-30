@@ -5,13 +5,13 @@ import { Count } from './count.ts'
 import { capital, Handover, listed } from './handover.ts'
 import { HowMuch } from './how-much.ts'
 import { MeasuredShort } from './measured-short.ts'
-import { Often } from './often.ts'
-import { say, Wording, type Part } from './wording.ts'
+import { say, Wording } from './wording.ts'
 
 /** How a project is, in the order in which somebody wants to know it. */
 export type Health =
   | 'failing'
   | 'no answer'
+  | 'has errors'
   | 'had errors'
   | 'silent'
   | 'in repair'
@@ -21,6 +21,7 @@ export type Health =
 const WORDS: Readonly<Record<Health, string>> = {
   failing: 'Failing',
   'no answer': 'No answer',
+  'has errors': 'Has errors',
   'had errors': 'Had errors',
   silent: 'Silent',
   'in repair': 'In repair',
@@ -30,11 +31,19 @@ const WORDS: Readonly<Record<Health, string>> = {
 
 const ORDER = Object.keys(WORDS)
 
+const HOURS = 24
+
 /** So many errors in a day are more than a slip. */
 const FEW = 3
 
 /** Errors of which the next one is due within so long go on, and rarer ones only happen. */
 const SOON = 6 * 3_600_000
+
+/** From this share of all times on, whoever uses it meets it soon enough to call it broken (default). */
+const MANY = 1 / 100
+
+/** What broke within these hours is broken, however good the day was before it. */
+const LATELY = 2
 
 /** What a project is there for, in one number. */
 export type VitalTold = {
@@ -99,10 +108,20 @@ const hurtingIn = ({ problems }: News): readonly ProblemInNews[] => {
   )
 }
 
+/** Whether what goes on hits enough of those who use it, over the whole day or just now. */
+const isFailing = (hurting: readonly ProblemInNews[], { ran }: News['pulse']): boolean =>
+  [HOURS, LATELY].some((hours) => {
+    const errors = sumOf(
+      hurting.filter(isGoingOn).flatMap(({ hours: { came } }) => came.slice(-hours)),
+    )
+    return errors >= FEW && errors >= MANY * sumOf(ran.slice(-hours))
+  })
+
 const healthOf = (news: News, hurting: readonly ProblemInNews[]): Health => {
   const { problems, measured, pulse, lastMessage } = news
   const [worst] = hurting
-  if (worst !== undefined) return isGoingOn(worst) ? 'failing' : 'had errors'
+  if (isFailing(hurting, pulse)) return 'failing'
+  if (worst !== undefined) return isGoingOn(worst) ? 'has errors' : 'had errors'
   // What is only measured never tells a message.
   const isToSpeak = lastMessage !== null || measured === null
   if (isToSpeak && sumOf(pulse.ran) === 0) return 'silent'
@@ -112,13 +131,11 @@ const healthOf = (news: News, hurting: readonly ProblemInNews[]): Health => {
 
 const DUE = 3_600_000
 
-/** How often whoever uses it met an error, where it is known how often it ran. */
-const shareOf = ({ ran }: News['pulse'], errors: number): string => {
+/** How often whoever uses it met an error, or null where it is not known how often it ran. */
+const shareOf = ({ ran }: News['pulse'], errors: number): string | null => {
   const every = Math.round(sumOf(ran) / errors)
-  if (every < 1) return ''
-  return every === 1
-    ? ' It came nearly every time.'
-    : ` About one in ${Count.inDigits(every)} times it went wrong.`
+  if (every < 1) return null
+  return every === 1 ? 'nearly every time' : `about one in ${Count.inDigits(every)} times`
 }
 
 /** What whoever uses it noticed. What broke is told where somebody decides about it. */
@@ -129,21 +146,20 @@ const causeOf = (hurting: readonly ProblemInNews[], pulse: News['pulse']): Wordi
   const count = sumOf(hurting.map(lately))
   const share = shareOf(pulse, count)
   if (isGoingOn(worst)) {
-    const often = worst.rate.errors / worst.rate.during
-    const { count: more, each } = Often.of(often)
-    return say`Errors go on: ${Count.inDigits(count)} in 24 hours, and about ${Count.inDigits(more)} more ${each}.${share}`
+    return share === null
+      ? say`${Count.of(count, 'error')} in 24 hours, and more come.`
+      : say`It goes wrong ${share}, and goes on.`
   }
   const silentFor = Math.min(...hurting.map(({ rate }) => rate.silentFor))
   const last = silentFor < DUE ? 'within the last hour' : `${Clock.span(silentFor)} ago`
-  if (count === 1) return say`One error came, ${last}.${share}`
-  const of = hurting.length === 1 ? '' : ` of ${Count.ofInWords(hurting.length, 'problem')}`
-  return say`${Count.of(count, 'error')}${of} came in 24 hours, the last one ${last}.${share}`
+  if (count === 1) return say`It went wrong once, ${last}.`
+  return share === null
+    ? say`${Count.of(count, 'error')} in 24 hours, the last one ${last}.`
+    : say`It went wrong ${share}, last ${last}.`
 }
 
-const better = (text: string): Part => ({ is: 'verdict', text, verdict: 'better' })
-
 /** What agents do there, and what they mended. */
-const workOf = ({ problems, pulse }: News): Wording | null => {
+const workOf = ({ problems }: News): Wording | null => {
   const [works, waits, watched, held] = (['in hand', 'waiting', 'repaired', 'proven'] as const).map(
     (state) => problems[state].all,
   )
@@ -157,10 +173,7 @@ const workOf = ({ problems, pulse }: News): Wording | null => {
       ? say`${Count.ofInWords(watched, 'repair')} ${watched === 1 ? 'is' : 'are'} watched`
       : null,
   ]
-  const over = sumOf(pulse.mended)
-  const before =
-    over > 0 ? say`${Count.of(over, 'error')} came of what ${better('is repaired by now')}.` : null
-  const all = [sentenceOf(now), before, sentenceOf(repairs)].filter((one) => one !== null)
+  const all = [sentenceOf(now), sentenceOf(repairs)].filter((one) => one !== null)
   return all.length === 0 ? null : all.reduce((told, next) => say`${told} ${next}`)
 }
 
@@ -231,8 +244,6 @@ const vitalOf = ({ counts, each, lately: last24 }: Vital): VitalTold | null => {
 /** In how many hours there was any. */
 const hoursWith = (each: readonly number[]): number => each.filter((count) => count > 0).length
 
-const HOURS = 24
-
 const beatOf = ({ ran, errors, mended }: News['pulse']): Beat => {
   const [wrong, over, some] = [hoursWith(errors), hoursWith(mended), hoursWith(ran)]
   const said = [
@@ -260,6 +271,7 @@ const listOf = (names: readonly string[]): Wording => {
 const TOGETHER = {
   failing: { one: 'is failing', many: 'are failing' },
   'no answer': { one: 'did not answer', many: 'did not answer' },
+  'has errors': { one: 'has errors', many: 'have errors' },
   'had errors': { one: 'had errors', many: 'had errors' },
   silent: { one: 'is silent', many: 'are silent' },
   'in repair': { one: 'is in repair', many: 'are in repair' },

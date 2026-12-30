@@ -33,7 +33,7 @@ describe('the lanes', () => {
     )
     expect(readOf(first)).toMatch(/about 8,204\s+repositories this month\s+9,655 last month/)
     expect(first).toContain('aria-label="Errors came in 6 of 24 hours, and it ran in all of them."')
-    expect(readOf(first)).toContain('Errors go on: 188 in 24 hours, and about 34 more an hour.')
+    expect(readOf(first)).toContain('It goes wrong about one in 51 times, and goes on.')
   })
 
   it('begin with one or two letters of a name, without its account', () => {
