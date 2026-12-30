@@ -21,6 +21,8 @@ export type ProblemKept = {
   readonly place: Place | typeof MEASURED
   /** What a run was doing, or the group of what the makers measured. */
   readonly step: string
+  /** What its makers call the step, or null when they do not. */
+  readonly called: string | null
   /** The file of the makers that tells an unknown error of a browser apart, or null. */
   readonly file: string | null
   /** What was measured, where no error told it; else null. */
@@ -43,7 +45,10 @@ export type ProblemKept = {
 }
 
 /** What a problem says of itself, and when it began. */
-export type ProblemBegun = Pick<ProblemKept, 'number' | 'step' | 'file' | 'sentence' | 'first'>
+export type ProblemBegun = AboutProblem & Pick<ProblemKept, 'number' | 'first'>
+
+/** What tells a problem from every other one. */
+export type AboutProblem = Pick<ProblemKept, 'place' | 'step' | 'called' | 'file' | 'sentence'>
 
 type Since = Pick<ProblemKept, 'number' | 'first'> & { readonly place: Place }
 
@@ -51,6 +56,10 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
 const PLACES = ['machine', 'browser', 'server', MEASURED] as const
+
+/** What the makers call the step of a problem, or nothing. A file or a group has no such name. */
+const CALLED = `coalesce((SELECT name FROM steps_called WHERE steps_called.step = problems.step), '')
+  AS called`
 
 /** From when until when a version told something. */
 const toldIn = (row: Row) => ({
@@ -68,6 +77,14 @@ export const Problems = {
       row['place'] === MEASURED
         ? measuredProblems.sentence(Column.text(row, 'step'))
         : sentenceOfWords(Column.text(row, 'words'))
+
+    const aboutOf = (row: Row): AboutProblem => ({
+      place: Column.oneOf(row, 'place', PLACES),
+      step: Column.text(row, 'step'),
+      called: Column.text(row, 'called') || null,
+      file: Column.text(row, 'file') || null,
+      sentence: sentenceOf(row),
+    })
 
     const versionsSince = ({ number, place, first }: Since): InVersion[] =>
       sql
@@ -123,27 +140,24 @@ export const Problems = {
     const toRepair = (): readonly Row[] =>
       sql
         .run(
-          `SELECT number, place, step, file, words, first FROM problems
+          `SELECT number, place, step, ${CALLED}, file, words, first FROM problems
           WHERE only_counted IS NULL ORDER BY first, number`,
         )
         .filter((row) => Problem.isMadeBy(sentenceOf(row)))
 
     const find = (number: number): ProblemKept | null => {
-      const [row] = sql.run(`SELECT * FROM problems WHERE number = ?`, number)
+      const [row] = sql.run(`SELECT *, ${CALLED} FROM problems WHERE number = ?`, number)
       if (row === undefined) return null
 
-      const place = Column.oneOf(row, 'place', PLACES)
+      const about = aboutOf(row)
+      const { place, step } = about
       const first = Column.number(row, 'first')
-      const step = Column.text(row, 'step')
       const measured = place === MEASURED ? measuredProblems.whole(step) : null
       const versions = place === MEASURED ? [] : versionsSince({ number, place, first })
       return {
+        ...about,
         number,
-        place,
-        step,
-        file: Column.text(row, 'file') || null,
         measured,
-        sentence: sentenceOf(row),
         first,
         onlyCounted: Column.orNull(row, 'only_counted') !== null,
         errors: versions.reduce((sum, { errors }) => sum + errors, 0),
@@ -229,10 +243,8 @@ export const Problems = {
         toRepair()
           .filter((row) => Column.number(row, 'first') >= moment)
           .map((row) => ({
+            ...aboutOf(row),
             number: Column.number(row, 'number'),
-            step: Column.text(row, 'step'),
-            file: Column.text(row, 'file') || null,
-            sentence: sentenceOf(row),
             first: Column.number(row, 'first'),
           })),
 

@@ -191,3 +191,23 @@ describe('the timings of a project', () => {
     ])
   })
 })
+
+const readSteps = (...steps: readonly unknown[]) =>
+  EventNames.read(JSON.stringify({ names: [], steps }), {}, ['/object/Quay', '/fares'])
+
+describe('the names of steps', () => {
+  const quay = { steps: ['/object/Quay'], name: 'the page where people board' }
+
+  it('are read beside those of events', () => {
+    expect(readSteps(quay)).toEqual({ read: { names: [], groups: [], steps: [quay] } })
+  })
+
+  it('are refused for a step that nobody knows, and for one that has two', () => {
+    expect(readSteps({ steps: ['/gone'], name: 'x' })).toEqual({
+      refused: 'steps.0: /gone is no step of the vocabulary',
+    })
+    expect(readSteps({ steps: ['/fares'], name: 'x' }, quay, quay)).toEqual({
+      refused: 'steps.1: /object/Quay has two names',
+    })
+  })
+})

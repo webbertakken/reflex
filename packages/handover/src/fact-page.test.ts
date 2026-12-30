@@ -48,9 +48,11 @@ describe('a fact at its own address', () => {
   })
 
   it('says of an unknown error in which step it came', () => {
-    const { about } = pageOf({ about: { step: 'unpack', file: null, sentence: null } })
+    const { about } = pageOf({
+      about: { place: 'machine', step: 'unpack', called: null, file: null, sentence: null },
+    })
 
-    expect(Wording.text(about)).toBe('An unknown error in the step "unpack".')
+    expect(Wording.text(about)).toBe('Something went wrong in the step "unpack".')
   })
 
   it.each([

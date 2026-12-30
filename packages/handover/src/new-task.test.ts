@@ -7,11 +7,10 @@ const task = { id: 7, put: now, users: 'visits' } as const
 // docs/specs/008-tasks/tasks.md, "Whoever listens"
 describe('what is told of a new task', () => {
   it('is what is asked, and where', () => {
-    const { step, file, sentence } = problem(51)
+    const { place, step, called, file, sentence } = problem(51)
+    const about = { place, step, called, file, sentence }
 
-    expect(
-      TaskTold.of('harbour', { ...task, problem: 51, about: { step, file, sentence } }, clock),
-    ).toEqual({
+    expect(TaskTold.of('harbour', { ...task, problem: 51, about }, clock)).toEqual({
       task: 'harbour/51',
       asks: 'repair',
       says: 'Downloads run out of disk while they unpack.',

@@ -88,7 +88,6 @@ export type { Rate } from './rates.ts'
 export type {
   About,
   AboutFault,
-  AboutProblem,
   WhyInNews,
   WhyInState,
   WhyNow,
@@ -96,7 +95,7 @@ export type {
   WhyOfMeasurement,
   WhyState,
 } from './whys.ts'
-export type { PageOfErrors, ProblemKept, RanOn } from './problems.ts'
+export type { AboutProblem, PageOfErrors, ProblemKept, RanOn } from './problems.ts'
 export type { CameBy, WaysLately } from './repositories.ts'
 export type { Acted, Decision, Done, Happened, ProblemNow, Refused } from './repairs.ts'
 export type { MessagesTaken, TooMany } from './messages-taken.ts'

@@ -69,7 +69,7 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
 
   reflex vocabulary <project> <file>
                                     hand over all that a project may tell
-  reflex names <project> <file>     hand over what its events are called, their groups and timings
+  reflex names <project> <file>     hand over what its events are called, their groups, timings and steps
   reflex face <project> <name> [<picture>]
                                     say what people call it, with an SVG or a PNG of at most 8 KB
   reflex measured <project> <file>  send what you measured, with the commit that it was measured at

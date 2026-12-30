@@ -16,7 +16,12 @@ export type EventNames = {
   readonly groups: readonly GroupOfNames[]
   /** What was handed over before there were timings has none. */
   readonly timings?: readonly TimingOfEvents[]
+  /** What the steps are called in which an error can come: nothing for those that say it themselves. */
+  readonly steps?: readonly NameOfSteps[]
 }
+
+/** One name for some steps, as in `a room where people play` for `/object/Room`. */
+export type NameOfSteps = { readonly steps: readonly string[]; readonly name: string }
 
 /** One name for some events, which are counted together under it. */
 export type NameOfEvents = {
@@ -122,6 +127,9 @@ const read = Reader.ofJson(
         MOST_GROUPS,
       ),
     ),
+    steps: v.exactOptional(
+      listOf(fields({ steps: some(shortText, MOST_NAMES), name: shortText }), MOST_NAMES),
+    ),
   }),
   () => true,
 )
@@ -192,6 +200,18 @@ const wrongAt = (list: EventList) => {
   }
 }
 
+/** Why a name says nothing of these steps, or null when it does. */
+const wrongOf = (known: readonly string[], all: readonly NameOfSteps[]) => {
+  const isStep = isAmong(known)
+  const again = twice(all.flatMap(({ steps }) => steps))
+
+  return ({ steps }: NameOfSteps): string | null => {
+    const unknown = steps.find((step) => !isStep(step))
+    if (unknown !== undefined) return `${unknown} is no step of the vocabulary`
+    return again !== undefined && steps.includes(again) ? `${again} has two names` : null
+  }
+}
+
 const firstWrong = <One>(
   where: string,
   all: readonly One[],
@@ -205,12 +225,12 @@ const firstWrong = <One>(
 }
 
 export const EventNames = {
-  /** Reads what the makers call the events on this list. They wrote it, so any part may be named. */
-  read: (text: string, list: EventList): Reading<EventNames> => {
+  /** Reads what the makers call these events and steps. They wrote it, so any part may be named. */
+  read: (text: string, list: EventList, known: readonly string[] = []): Reading<EventNames> => {
     const reading = read(text)
     if ('refused' in reading) return reading
 
-    const { names, groups, timings = [] } = reading.read
+    const { names, groups, timings = [], steps = [] } = reading.read
     const called = names.map(({ name }) => name)
     // A group and a timing each have a page by their name.
     const again = twice(called) ?? twice([...groups, ...timings].map(({ name }) => name))
@@ -224,7 +244,8 @@ export const EventNames = {
         lasts === undefined || isTiming(lasts) ? null : `there is no timing ${lasts}`,
       ) ??
       firstWrong('groups', groups, (group) => wrongIn(isName, group)) ??
-      firstWrong('timings', timings, wrongAt(list))
+      firstWrong('timings', timings, wrongAt(list)) ??
+      firstWrong('steps', steps, wrongOf(known, steps))
     return refused === null ? reading : { refused }
   },
 

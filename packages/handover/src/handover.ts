@@ -1,12 +1,16 @@
 import type { AboutFault, AboutProblem } from '@reflex/ledger'
-import { Silence, type Came, type KnownSentence } from '@reflex/problems'
+import { Silence, type Came } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
+import { capital } from './capital.ts'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import type { FactName } from './fact.ts'
 import { Often } from './often.ts'
 import type { HowMany, PartName } from './parts.ts'
+import { ProblemName } from './problem-name.ts'
 import { say, type Part, type Wording } from './wording.ts'
+
+export { capital }
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -37,14 +41,6 @@ export type Meanwhile = {
   readonly came: number
   readonly proven: number
   readonly failed: number
-}
-
-/** What the errors of a problem say of themselves. */
-export type SaidByErrors = {
-  readonly sentence: KnownSentence | null
-  /** The file of the makers in which an unknown error arose, where that is known. */
-  readonly file: string | null
-  readonly step: string
 }
 
 /** What was counted of a problem. */
@@ -83,8 +79,6 @@ const you = (text: string): Part => ({ is: 'you', text })
 
 /** What must be copied to the letter: a version, or a file. */
 const version = (text: string): Part => ({ is: 'version', text })
-
-export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** A project at the beginning of a sentence. One with its account is an address, and stays as it is. */
 const atStart = (project: string): string => (project.includes('/') ? project : capital(project))
@@ -195,18 +189,12 @@ export const Handover = {
     }
   },
 
-  /** What a problem is called: what its known sentence means, or where an error came that nobody knows yet. */
   /** What a why is about: a problem by its heading, or a fault by its words. */
   about: (about: AboutProblem | AboutFault): Wording =>
     'words' in about ? [{ is: 'version', text: about.words }] : Handover.heading(about),
 
-  heading: ({ sentence, file, step }: SaidByErrors): Wording => {
-    if (sentence !== null) return say`${sentence.means ?? sentence.words}`
-    const where = say`in the step "${step}"`
-    return file === null
-      ? say`An unknown error ${where}.`
-      : say`An unknown error in ${version(file)}, ${where}.`
-  },
+  /** What a problem is called, everywhere. */
+  heading: ProblemName.of,
 
   /** How often it came, where, since when and from which versions. */
   counted: ({ errors, repositories, first, versions }: CountedProblem, clock: Clock): Wording => {

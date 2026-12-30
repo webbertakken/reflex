@@ -425,7 +425,7 @@ describe('the first page', () => {
       'text/markdown; charset=utf-8',
     ])
     expect(text).toContain('# mona/harbour had errors. One thing needs you.\n')
-    expect(text).toContain('- mona/harbour/1: An unknown error in the step "pull".\n')
+    expect(text).toContain('- mona/harbour/1: Something went wrong in the step "pull".\n')
     expect(text).toMatch(
       /^- mona\/harbour, had errors: [^]*^- mona\/tram, silent: No message came yet\.$/m,
     )
