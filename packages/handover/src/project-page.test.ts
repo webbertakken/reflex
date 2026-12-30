@@ -146,7 +146,7 @@ describe('the problems on the page of a project', () => {
 - tram/3, only counted: Not your file: [file].
   - stands: 1 error since 03:12. It is an error of its user.
 - tram/5, only counted: Downloads run out of disk while they unpack.
-  - stands: 188 errors since 03:12. Somebody chose to only count it.
+  - stands: 188 errors since 03:12, none of them in the last 24 hours. Somebody chose to only count it.
 `)
   })
 

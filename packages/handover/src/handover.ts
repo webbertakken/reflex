@@ -56,6 +56,8 @@ export type CountedProblem = {
   /** Worked out from shared numbers, or null where no repositories are counted. */
   readonly repositories: number | null
   readonly first: number
+  /** How many of them came in the last 24 hours. */
+  readonly lately: number
 }
 
 export type WaitsFor =
@@ -243,15 +245,20 @@ export const Handover = {
   /** What a problem is called, everywhere. */
   heading: ProblemName.of,
 
-  /** How often it came, where and since when. */
-  counted: ({ errors, repositories, first }: CountedProblem, clock: Clock): Wording => {
+  /**
+   * How often it came, where and since when, and how many of those came in the 24 hours that its chart
+   * shows, unless those are all of them.
+   */
+  counted: ({ errors, repositories, first, lately }: CountedProblem, clock: Clock): Wording => {
     const many = fact('errors', Count.of(errors, 'error'))
     const where =
       repositories === null
         ? say``
         : say` in ${fact('repositories', `about ${Count.of(atLeastOne(repositories), 'repository')}`)}`
 
-    return say`${many}${where} since ${clock.moment(first)}.`
+    const some = lately === 0 ? 'none' : Count.inDigits(lately)
+    const ofDay = errors === 1 || lately === errors ? '' : `, ${some} of them in the last 24 hours`
+    return say`${many}${where} since ${clock.moment(first)}${ofDay}.`
   },
 
   /** What happens when this person does nothing, which stands above the buttons. */

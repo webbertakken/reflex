@@ -86,7 +86,7 @@ Its **health** is one word, the first of these that holds:
 **Why** it is so stands beside it, in a few sentences, what most of them meet first:
 
 - the problem that hurts most, by [its harm](parts.md#the-harm) in people or else by its name, and whether its repair held.
-  Where the page asks about it under Decide, that is said alone: "Problem 2 goes on, and waits for you."
+  Where the page asks about it under Decide, that is said alone: "Problem 2 goes on, and waits for you. The last one came 2 hours ago."
   Of what its makers call bad how often it came is said as well;
 - the problem of which an error came last, where that is another one and none goes on.
   So it never leaves out the last error in its columns that nobody mends;

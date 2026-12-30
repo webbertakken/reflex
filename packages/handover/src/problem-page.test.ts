@@ -95,7 +95,7 @@ describe('the page of a problem', () => {
 - where: On a machine, in the step unpack.
 - stands: It waits for you.
 - words: no space left on device while unpacking [archive]
-- counted: 188 errors since 03:12.
+- counted: 188 errors since 03:12, 103 of them in the last 24 hours.
 - lately: In the last 24 hours 103 errors came, and about 9 that were expected did not.
 - without you: It stays broken, and about 34 more errors come an hour.
 - choices: repair | only count | later

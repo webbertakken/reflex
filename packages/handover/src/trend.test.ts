@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
+import { Harm } from './harm.ts'
 import { clock, hoursOf, now, problem, rateOf } from './night.ts'
 import { Trend } from './trend.ts'
 
@@ -13,8 +14,10 @@ const old = (about: Parameters<typeof problem>[1] = {}) =>
   problem(51, { first: now - 3 * DAY, ...about })
 
 /** So many errors in the last six hours, of which the running one is two thirds over, and in the six before. */
-const trendOf = (lately: number, before: number, at = clock) =>
-  Trend.of(old({ hours: hoursOf({ 18: lately, 12: before }) }), at)
+const trendOf = (lately: number, before: number, at = clock, goesOn = true) => {
+  const hours = hoursOf({ 18: lately, 12: before })
+  return Trend.of(old({ hours, rate: { ...rateOf(187, 20 * HOUR), goesOn } }), at)
+}
 
 /** One whose first error came so many hours ago. */
 const began = (hoursAgo: number, came: Record<number, number>) =>
@@ -28,12 +31,49 @@ describe('whether a problem grows', () => {
     ['same', 'It goes on', 30, 25],
     ['same', 'It goes on', 25, 30],
     ['better', 'Getting better', 18, 36],
-    ['stopped', 'It stopped', 0, 5],
-    ['few', 'Now and then', 0, 4],
-    ['few', 'Now and then', 3, 1],
+    ['same', 'It goes on', 0, 2],
+    ['same', 'It goes on', 3, 1],
     ['quiet', 'None lately', 0, 0],
   ])('is told by its last twelve hours: %s', (goes, says, lately, before) => {
     expect(trendOf(lately, before)).toMatchObject({ goes, says })
+  })
+
+  it.each([
+    ['worse', 'Getting worse', 36, 22],
+    ['few', 'Now and then', 30, 25],
+    ['stopped', 'It stopped', 0, 5],
+    ['few', 'Now and then', 0, 4],
+    ['few', 'Now and then', 3, 1],
+  ])('is told so of what does not go on: %s', (goes, says, lately, before) => {
+    expect(trendOf(lately, before, clock, false)).toMatchObject({ goes, says })
+  })
+
+  it('never says otherwise than its harm, for both stand on the same pages', () => {
+    const words = {
+      'goes on': [] as string[],
+      'comes and goes': [] as string[],
+      stopped: [] as string[],
+    }
+    for (const errors of [2, 3, 5, 9, 40]) {
+      for (const during of [2, 8, 20, 700]) {
+        for (const silentFor of [0, 1, 3, 7, 13]) {
+          for (const pause of [0, 2, 9]) {
+            const rate = {
+              ...rateOf(errors - 1, during * HOUR, silentFor * HOUR),
+              pause: pause * HOUR,
+            }
+            const hours = hoursOf({ [23 - silentFor]: errors })
+            const one = old({ errors, rate, hours, versions: [] })
+            const { is } = Harm.of(one)
+            if (is !== 'once' && is !== 'now and then') words[is].push(Trend.of(one, clock).goes)
+          }
+        }
+      }
+    }
+
+    expect(new Set(words['goes on'])).toEqual(new Set(['same', 'worse', 'better']))
+    expect(new Set(words['comes and goes'])).toEqual(new Set(['returns']))
+    expect(new Set(words.stopped)).toEqual(new Set(['stopped']))
   })
 
   it('has the counts that it is made of', () => {
@@ -57,9 +97,10 @@ describe('whether a problem grows', () => {
     })
     expect(silent(11, 3 * HOUR + 40).how).toBe('none since 05:40')
     expect(silent(11, HOUR).says).toBe('Getting worse')
-    expect(silent(4, 5 * HOUR)).toMatchObject({
-      says: 'Now and then',
-      how: '4 in 12 hours, the last one 5 hours ago',
+    expect(silent(4, 5 * HOUR)).toMatchObject({ says: 'It stopped', how: 'none since 03:40' })
+    expect(silent(4, 2 * HOUR)).toMatchObject({
+      says: 'It goes on',
+      how: '4 in 12 hours, the last one 2 hours ago',
     })
   })
 

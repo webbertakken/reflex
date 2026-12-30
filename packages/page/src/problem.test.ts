@@ -333,7 +333,8 @@ describe('the page of a problem', () => {
     const worse = whole({ first: now - 3 * DAY })
     expect(problemIn(worse)).toMatch(/<b class="bad"><svg[^]*?<\/svg>Getting worse/)
     expect(problemIn(full)).toMatch(/<b class=""><svg[^]*?<\/svg>It began 5½ hours ago/)
-    expect(problemIn(whole({ hours, first: now - 3 * DAY }))).toMatch(
+    const silent = { errors: 9, during: 12 * 3_600_000, silentFor: 10 * 3_600_000, goesOn: false }
+    expect(problemIn(whole({ hours, first: now - 3 * DAY, rate: silent }))).toMatch(
       /<b class=""><svg[^]*?<\/svg>It stopped/,
     )
     expect(problemIn(proven)).toMatch(/<b class="good"><svg[^]*?<\/svg>It stopped/)

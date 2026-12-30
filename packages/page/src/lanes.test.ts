@@ -55,7 +55,9 @@ describe('the lanes', () => {
     expect(readOf(first)).toMatch(/about 8,204\s+repositories this month\s+,\s+last month 9,655/)
     expect(first).toContain('aria-label="Errors came in 6 of 24 hours."')
     // What the page asks beside it is told there.
-    expect(readOf(first)).toContain('Problem 51 goes on, and waits for you.')
+    expect(readOf(first)).toContain(
+      'Problem 51 goes on, and waits for you. The last one came within the last hour.',
+    )
   })
 
   it('have the shape of each health, and no sentence where its word says it all', () => {

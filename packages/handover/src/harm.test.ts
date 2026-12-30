@@ -65,10 +65,12 @@ const briefOf = (one: ProblemInNews) => {
 describe('the harm in one line', () => {
   it('is how many meet it, for where only the name of a problem stands', () => {
     expect(briefOf({ ...met(15, 1086, DAY), harm })).toBe(
-      'In about 1 in 72 requests somebody could not open a room.',
+      'In about 1 in 72 requests somebody could not open a room. The last one came within the last hour.',
     )
-    expect(briefOf(met(15, 1086, DAY))).toBe('15 errors, about 1 in 72 requests.')
-    expect(briefOf(met(15, 0, DAY))).toBe('15 errors.')
+    expect(briefOf(met(15, 1086, DAY, 5 * HOUR))).toBe(
+      '15 errors, about 1 in 72 requests. The last one came 5 hours ago.',
+    )
+    expect(briefOf(met(15, 0, DAY))).toBe('15 errors. The last one came within the last hour.')
   })
 
   it('is when it came, of what came once', () => {
@@ -104,28 +106,34 @@ describe('the harm of a problem', () => {
       Wording.text(
         Harm.of({ ...met(6, runs, DAY), hours: hoursOf({ 16: 1, 21: 5 }), rate, ...more }).says,
       )
-    const back = 'It was quiet for 4½ hours before, and came back.'
+    const back = 'The last one came 1 hour ago. It was quiet for 4½ hours before, and came back.'
 
     expect(saysOf(0)).toBe(`6 errors in 24 hours, in two bursts. ${back}`)
     expect(saysOf(0, { rate: { ...rate, silentFor: 0 } })).toBe(
-      '6 errors in 24 hours, in two bursts, and more come.',
+      '6 errors in 24 hours, in two bursts. The last one came within the last hour, and more come.',
     )
     expect(saysOf(0, { hours: hoursOf({ 20: 1, 21: 5 }) })).toBe(`6 errors in 24 hours. ${back}`)
     // One by one is no burst, and nor is one that nobody knows to have paused.
     expect(saysOf(0, { hours: hoursOf({ 3: 1, 16: 1, 21: 1 }) })).toBe(
       `3 errors in 24 hours. ${back}`,
     )
-    expect(saysOf(0, { rate: rateOf(6, 7 * HOUR) })).toBe('6 errors in 24 hours, and more come.')
+    expect(saysOf(0, { rate: rateOf(6, 7 * HOUR) })).toBe(
+      '6 errors in 24 hours. The last one came within the last hour, and more come.',
+    )
     expect(saysOf(36_000)).toBe(`6 errors in 24 hours, about 1 in 6,000 requests. ${back}`)
   })
 
   it.each([
     [
       'goes on',
-      '15 errors in 24 hours, about 1 in 72 requests, and more come.',
+      '15 errors in 24 hours, about 1 in 72 requests. The last one came within the last hour, and more come.',
       met(15, 1086, DAY),
     ],
-    ['goes on', '9 errors in 24 hours, and more come.', met(9, 0, HOUR)],
+    [
+      'goes on',
+      '9 errors in 24 hours. The last one came within the last hour, and more come.',
+      met(9, 0, HOUR),
+    ],
     [
       'stopped',
       '15 errors in 24 hours, about 1 in 72 requests. The last one came 5 hours ago.',
@@ -142,8 +150,8 @@ describe('the harm of a problem', () => {
       met(40, 41, 30 * DAY, 3 * DAY, false),
     ],
     [
-      'goes on',
-      '18 errors in 24 hours. It was quiet for 14 hours before, and came back.',
+      'comes and goes',
+      '18 errors in 24 hours. The last one came 2 hours ago. It was quiet for 14 hours before, and came back.',
       { ...met(18, 0, DAY), rate: { ...rateOf(17, DAY, 2 * HOUR), pause: 14 * HOUR } },
     ],
     ['once', 'An error came once in 730 requests, 5 hours ago.', met(1, 730, 5 * HOUR, 5 * HOUR)],
@@ -151,12 +159,12 @@ describe('the harm of a problem', () => {
     ['once', 'An error came once, within the last hour.', met(1, 1, HOUR)],
     [
       'goes on',
-      'In about 1 in 72 requests somebody could not open a room. 15 errors in 24 hours, and more come.',
+      'In about 1 in 72 requests somebody could not open a room. 15 errors in 24 hours. The last one came within the last hour, and more come.',
       { ...met(15, 1086, DAY), harm },
     ],
     [
       'goes on',
-      'Somebody could not open a room. 9 errors in 24 hours, and more come.',
+      'Somebody could not open a room. 9 errors in 24 hours. The last one came within the last hour, and more come.',
       { ...met(9, 0, HOUR), harm },
     ],
     [
@@ -166,7 +174,7 @@ describe('the harm of a problem', () => {
     ],
     [
       'goes on',
-      'Somebody saw an empty room, says mender-1. 9 errors in 24 hours, and more come.',
+      'Somebody saw an empty room, says mender-1. 9 errors in 24 hours. The last one came within the last hour, and more come.',
       { ...met(9, 0, HOUR), task },
     ],
     [

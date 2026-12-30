@@ -37,10 +37,10 @@ Since yesterday, 23:10.
 
 ## Projects, the worst first, in the last 24 hours
 
-- harbour, failing: Problem 51 goes on, and waits for you.
+- harbour, failing: Problem 51 goes on, and waits for you. The last one came within the last hour.
   - all of it: reflex show harbour/51
   - counted: about 8,204 repositories this month, last month 9,655. Errors came in 6 of 24 hours.
-- tram, failing: Problem 49 goes on, and waits for you.
+- tram, failing: Problem 49 goes on, and waits for you. The last one came within the last hour.
   - all of it: reflex show tram/49
   - counted: about 311 visitors, the day before 204. Errors of what is repaired by now came in 2.
 - ferry, well
@@ -49,17 +49,17 @@ Since yesterday, 23:10.
 ## Decide
 
 - harbour/51: Downloads run out of disk while they unpack.
-  - how bad: 188 errors in 24 hours, about 1 in 5 runs, and more come.
+  - how bad: 188 errors in 24 hours, about 1 in 5 runs. The last one came within the last hour, and more come.
   - words: no space left on device while unpacking [archive]
   - without you: It stays broken, and about 34 more errors come an hour.
   - choices: repair (best, for it goes on) | only count | later
 - tram/49, failed: Cannot read parentNode of null.
-  - how bad: 6 errors in 24 hours, about 1 in 5 runs, and more come.
+  - how bad: 6 errors in 24 hours, about 1 in 5 runs. The last one came within the last hour, and more come.
   - stands: Its repair did not hold.
   - without you: It stays broken, and about 6 more errors come a day.
   - choices: repair (best, for it goes on) | only count | later
 - harbour/48: Too many requests: [registry].
-  - how bad: 120 errors in 24 hours, about 1 in 11 runs, and more come.
+  - how bad: 120 errors in 24 hours, about 1 in 11 runs. The last one came within the last hour, and more come.
   - said: "Wait and try again, or download from the mirror instead?" by mender-1, 07:52
   - without you: The agent stands still.
   - choices: Wait (its own pick) | Use the mirror | later

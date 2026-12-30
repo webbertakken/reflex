@@ -14,9 +14,9 @@ const HOUR = 3_600_000
 
 /** How bad a problem is for whoever uses the project: docs/specs/004-interface-design/parts.md, "The harm". */
 export type Harm = {
-  readonly is: 'goes on' | 'now and then' | 'once' | 'stopped'
+  readonly is: 'goes on' | 'comes and goes' | 'now and then' | 'once' | 'stopped'
   readonly says: Wording
-  /** How many meet it in one line, for where only its name stands, and of what came once when that was. */
+  /** How many meet it and when it came last, for where only its name stands. */
   readonly brief: Wording
 }
 
@@ -33,6 +33,7 @@ const eachOf = (problem: ProblemInNews): number => InRuns.of(problem)?.each ?? H
 const isOf = (problem: ProblemInNews): Harm['is'] => {
   if (problem.errors === 1) return 'once'
   if (State.stopped(problem) !== null) return 'stopped'
+  if (Silence.isBetweenBursts(problem.rate)) return 'comes and goes'
   return problem.rate.goesOn ? 'goes on' : 'now and then'
 }
 
@@ -47,6 +48,9 @@ const whoCouldNot = ({ task, harm, sentence }: ProblemInNews): string | null => 
   }
   return harm === null || sentence !== null ? null : `somebody ${harm}`
 }
+
+/** Stands wherever a page says how errors stand, so that nobody has to guess it from that word. */
+const lastOf = (problem: ProblemInNews): Wording => say`The last one came ${agoOf(problem)}`
 
 const amongOf = (problem: ProblemInNews): string => {
   const met = InRuns.of(problem)
@@ -90,15 +94,15 @@ const inErrors = (problem: ProblemInNews): Wording | null => {
   }
 
   const share = met === null ? burstsOf(problem) : isInPeople ? '' : `, ${met.within}`
-  const lately24 = say`${fact('errors', Count.of(today, 'error'))} in 24 hours${share}`
-  if (is === 'goes on') {
-    return Silence.isBetweenBursts(problem.rate)
-      ? say`${lately24}. It was quiet for ${Clock.span(problem.rate.pause)} before, and came back.`
-      : say`${lately24}, and more come.`
-  }
   const many =
-    today > 0 ? lately24 : say`${fact('errors', Count.of(problem.errors, 'error'))}${share}`
-  return say`${many}. The last one came ${agoOf(problem)}.`
+    today > 0
+      ? say`${fact('errors', Count.of(today, 'error'))} in 24 hours${share}`
+      : say`${fact('errors', Count.of(problem.errors, 'error'))}${share}`
+  const told = say`${many}. ${lastOf(problem)}`
+  if (is === 'goes on') return say`${told}, and more come.`
+  return Silence.isBetweenBursts(problem.rate)
+    ? say`${told}. It was quiet for ${Clock.span(problem.rate.pause)} before, and came back.`
+    : say`${told}.`
 }
 
 const briefOf = (problem: ProblemInNews): Wording => {
@@ -107,14 +111,15 @@ const briefOf = (problem: ProblemInNews): Wording => {
     const who = whoCouldNot(problem)
     return say`${capital(agoOf(problem))}${who === null ? '' : ` ${who}`}.`
   }
-  return (
+  const many =
     inPeople(problem) ??
     say`${Count.of(problem.errors, 'error')}${met === null ? '' : `, ${met.within}`}.`
-  )
+  return say`${many} ${lastOf(problem)}.`
 }
 
 export const Harm = {
   each: eachOf,
+  last: lastOf,
 
   /** What somebody could not do, and how often, or null where nobody said so. */
   felt: (problem: ProblemInNews): Wording | null => {

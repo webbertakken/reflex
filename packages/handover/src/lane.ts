@@ -172,12 +172,16 @@ const problemIn = (problem: ProblemInNews): Reason => {
 }
 
 /** What the page asks beside it is told there, so that the same is not read twice. */
-const askedIn = ({ number, rate }: ProblemInNews): Reason => ({
-  about: say`Problem ${String(number)}`,
-  at: String(number),
-  ask: null,
-  says: say`${rate.goesOn ? ' goes on, and' : ''} waits for you.`,
-})
+const askedIn = (problem: ProblemInNews): Reason => {
+  const { is } = Harm.of(problem)
+  const goes = is === 'goes on' || is === 'comes and goes' ? ` ${is}, and` : ''
+  return {
+    about: say`Problem ${String(problem.number)}`,
+    at: String(problem.number),
+    ask: null,
+    says: say`${goes} waits for you. ${Harm.last(problem)}.`,
+  }
+}
 
 /**
  * What hurts most, and what came last where that is another one, for the columns end with it. What

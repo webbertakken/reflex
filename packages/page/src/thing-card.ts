@@ -67,6 +67,7 @@ const moreOf = (thing: Thing): Html | false =>
 const WAITS: Readonly<Record<NonNullable<Thing['harm']>['is'], string>> = {
   // What goes on for more than a very few is never among what can wait.
   'goes on': 'Hits very few',
+  'comes and goes': 'Comes and goes',
   'now and then': 'Came more than once',
   once: 'Came once',
   stopped: 'Stopped',
