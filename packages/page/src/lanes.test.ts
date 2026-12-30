@@ -52,7 +52,7 @@ describe('the lanes', () => {
     expect(first).toMatch(
       /class="health is-failing"\s*><svg viewBox="0 0 16 16" aria-hidden="true">/,
     )
-    expect(readOf(first)).toMatch(/about 8,204\s+repositories this month\s+last month 9,655/)
+    expect(readOf(first)).toMatch(/about 8,204\s+repositories this month\s+,\s+last month 9,655/)
     expect(first).toContain('aria-label="Errors came in 6 of 24 hours."')
     // What the page asks beside it is told there.
     expect(readOf(first)).toContain('Problem 51 goes on, and waits for you.')
@@ -141,6 +141,26 @@ describe('the lanes', () => {
     expect(PageText.of(page)).toContain(
       '  - to find out why: reflex why ferry/2026-11-29/happened/trip/stop\n',
     )
+  })
+
+  // Colours and columns say nothing to who only hears the page, and each beat says its hours in words.
+  it('leave out aloud what only explains how they look', () => {
+    const page = drawn(harbour, tram)
+
+    expect(page).toContain('<p class="legend" aria-hidden="true">')
+    expect(page).toMatch(
+      /<span aria-hidden="true"\s*>, each column an hour, taller when busier<\/span/,
+    )
+  })
+
+  it('stand between what is to decide and what can wait, and agents after those', () => {
+    const page = drawn(harbour, tram)
+    const at = ['class="yours"', 'class="lanes"', 'class="can-wait"', 'class="goes-on"'].map(
+      (part) => page.indexOf(part),
+    )
+
+    expect(at).not.toContain(-1)
+    expect(at).toEqual(at.toSorted((one, other) => one - other))
   })
 
   it('point up or down beside what there was yesterday, where that can be told', () => {

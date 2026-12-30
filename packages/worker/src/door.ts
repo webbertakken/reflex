@@ -579,7 +579,9 @@ export const Door = {
     const brokenBy =
       (request: Request) =>
       (error: unknown): Response => {
-        if (error instanceof WorkerIsOlder && !wantsHtml(request)) return askAgain(request)
+        // The next Worker is as likely a new one, and this one waited for a second already.
+        if (error instanceof WorkerIsOlder)
+          return wantsHtml(request) ? beingRenewed(0) : askAgain(request)
         if (error instanceof StillRenewing) return beingRenewed()
         note({ level: 'error', what: 'something broke', why: whyOf(error) })
         return say(500, 'Something broke here. It is written down.')
