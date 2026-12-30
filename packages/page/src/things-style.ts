@@ -4,7 +4,7 @@ td a:not(.fact) { color: inherit; text-underline-offset: 5px }
 .thing { position: relative; border-top: 1px solid var(--line); padding: 12px 0 }
 .thing summary:hover h3 { text-decoration: underline 1.5px; text-underline-offset: 5px; text-decoration-color: var(--faint) }
 .thing summary:focus-visible { outline: none }
-.thing summary:focus-visible h3 { width: fit-content; outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 3px }
+.thing summary:focus-visible h3 { width: fit-content; outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 3px }
 .thing > [hidden] { display: none } .thing h3 { font-size: 16px } .thing.is-in-full h3 { font-size: 21px }
 .how .mark { margin: 0 5px 0 0; vertical-align: -2px }
 .choose { position: relative; gap: 8px 10px; padding: 10px 0 0 } .choose p { font-size: 14px; line-height: 1.4; color: var(--quiet) } .choose a { font-size: 14px }
