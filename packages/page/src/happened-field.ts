@@ -7,19 +7,19 @@ import type {
 } from '@reflex/handover'
 import {
   behind,
+  cameOf,
   headOf,
   many,
   mostFirst,
   nameOf,
-  partOf,
   rowAt,
   shapeOf,
   turnOf,
   viewsOf,
 } from './happened-parts.ts'
-import { groupsOf, restOf, restOfAll } from './happened.ts'
 import { html, type Html } from './html.ts'
 import { toneOf } from './line.ts'
+import { fieldOfHours } from './strips.ts'
 
 /** Of fewer than so many in both together a place would say more than anybody knows. */
 const FEWEST = 10
@@ -118,7 +118,7 @@ const rowOf = (page: Field, group: HappenedGroup): Html => {
   return html`<li>
     <a class="nm" href="${to}"><b>${nameOf(page, group.name)}</b></a>
     <div class="places">
-      ${dotsOf(group, page.changed.filter(its))}${page.changed
+      ${group.was === null && html`<small class="young">too young to stand beside the time before</small>`}${dotsOf(group, page.changed.filter(its))}${page.changed
         .slice(0, OUT)
         .filter(its)
         .map((one) => outOf(page, one))}
@@ -137,38 +137,23 @@ const keyOf = (whole: string): Html =>
     <li><i class="stroke"></i>the ${whole} as a whole</li>
   </ul>`
 
-/** The other look at the page of what happens: every event by how much it changed. */
+/** The other look at the page of what happens: everything by how much it changed, or else by when it came. */
 export const fieldPageOf = (page: Field): Html => {
-  const { groups, times } = page
-  const isCompared =
-    page.project === null
-      ? groups.some(({ was }) => was !== null)
-      : times.some(({ span, was }) => span === page.span && was !== null)
-  const [here, rest] =
-    page.project === null
-      ? (['Every project', restOfAll(page)] as const)
-      : (['What happens here', restOf(page)] as const)
-  const head = headOf(page, { under: groups.length > 0 && viewsOf(page, 'field') })
+  const { groups, hours } = page
+  const head = headOf(page, {
+    over: page.project !== null && page.lead !== null ? cameOf(page.lead) : null,
+    under: groups.length > 0 && viewsOf(page, 'field'),
+  })
   if (groups.length === 0) return head
-  if (!isCompared)
-    return html`${head}
-      <p class="below">
-        ${page.span === 365 ? 'In fewer days' : 'From then on'} every event stands here by how much
-        more or less often it comes.
-      </p>
-      <div class="pair">
-        ${partOf(here, groupsOf(page))}
-        <div>${rest}</div>
-      </div>`
+  if (hours !== null) return html`${head}${fieldOfHours(page, hours)}`
 
   const { shown, named } = mostFirst(page, ROWS)
   return html`${head}
-    <section aria-label="Every event, by how much more or less often it came">
+    <section aria-label="Everything, by how much more or less often it came">
       ${AXIS}
       <ul class="field">
         ${shown.map((group) => rowOf(page, group))}
       </ul>
       ${named}${keyOf(page.project === null ? 'project' : 'group')}
-    </section>
-    <div class="pair">${rest}</div>`
+    </section>`
 }

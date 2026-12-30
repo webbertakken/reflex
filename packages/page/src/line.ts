@@ -24,11 +24,16 @@ export const endsOf = ([from, to]: readonly [string, string]): Html =>
   html`<p class="ends"><span class="scale">${from}</span><span class="scale">${to}</span></p>`
 
 /** A line that begins at nought and has a gap where nobody knows. Null of fewer than two days that are known. */
-export const lineWithGaps = (values: readonly (number | null)[], says: string): Html | null => {
+export const lineWithGaps = (
+  values: readonly (number | null)[],
+  says: string,
+  /** Up to where it is good, which has a mark, or null. */
+  good: number | null,
+): Html | null => {
   const known = values.filter((value) => value !== null)
   if (known.length < 2) return null
 
-  const most = Math.max(...known)
+  const most = Math.max(...known, good ?? 0)
   const path = runsIn(values)
     .map(
       (run) =>
@@ -42,6 +47,7 @@ export const lineWithGaps = (values: readonly (number | null)[], says: string): 
     role="img"
     aria-label="${says}"
   >
+    ${good !== null && html`<path class="good-up-to" d="M0 ${downOf(good, most)}H${values.length - 1}" />`}
     <path d="${path}" />
   </svg>`
 }

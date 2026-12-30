@@ -53,7 +53,11 @@ export {
   type Tick,
 } from './lines-head.ts'
 export { HappenedPage } from './happened-page.ts'
-export { HappenedEverywherePage, type HappenedIn } from './happened-everywhere-page.ts'
+export {
+  HappenedEverywherePage,
+  type HappenedAt,
+  type HappenedIn,
+} from './happened-everywhere-page.ts'
 export type { Beat, Health, Lane, VitalTold } from './lane.ts'
 export type { ShortNews } from './short-news.ts'
 export type { CameFor, PageSeen, PartSeen } from './came-for.ts'
@@ -63,8 +67,8 @@ export type { HowFast, OnScale } from './how-fast.ts'
 export type { DayColumn, ProjectTop } from './project-top.ts'
 export { HappenedEventPage } from './happened-event-page.ts'
 export { HappenedTimingPage, type TimingInSpan } from './happened-timing-page.ts'
-export type { TimingTold } from './timings.ts'
-export { HappenedGroupPage, type StepTold } from './happened-group-page.ts'
+export type { RangeTold, SharesTold, TimingTold } from './timings.ts'
+export { HappenedGroupPage, type InGroup, type StepTold } from './happened-group-page.ts'
 export type {
   Changed,
   DaysOfPage,
@@ -76,6 +80,7 @@ export type {
   Release,
   Verdict,
 } from './happenings.ts'
+export type { FieldOfHours, InField } from './field-of-hours.ts'
 export type { GroupAnswer, PartOfAnswer } from './group-answer.ts'
 export type { ErrorsCame } from './errors-came.ts'
 export type { Turn } from './how-much.ts'

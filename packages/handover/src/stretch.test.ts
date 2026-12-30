@@ -6,7 +6,7 @@ import { Stretch } from './stretch.ts'
 const HOUR = 3_600_000
 
 const began = (hoursAgo: number, span: 1 | 7 | 30 | 365 = 1, its = clock) =>
-  Stretch.of({ began: its.now - hoursAgo * HOUR }, span, its)
+  Stretch.of(its.now - hoursAgo * HOUR, span, its)
 
 // docs/specs/004-interface-design/pages.md, "The news of a young project"
 describe('the time that a page is about', () => {

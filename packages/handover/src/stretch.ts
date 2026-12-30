@@ -35,33 +35,30 @@ const none = (many: number): readonly number[] => Array.from({ length: many }, (
 
 const hourOf = (moment: number): number => Math.floor(moment / HOUR)
 
-/** From when on something was counted. */
-export type Counted = {
-  /** The first hour of any of it, or null of nothing. */
-  readonly began: number | null
-  /** From when on all of it was, where a part of it began later than the first. */
-  readonly wholeFrom?: number | null
-}
-
 /**
  * The time that a page is about: how much of it is known, what it is held against, and what its
  * columns stand for. A day goes by the hour, and a year by the week.
  */
 export const Stretch = {
-  of: ({ began, wholeFrom = began }: Counted, span: DaysOfPage, clock: Clock) => {
+  of: (
+    /** The first hour of anything that was counted, or null of nothing. */
+    began: number | null,
+    span: DaysOfPage,
+    clock: Clock,
+  ) => {
     const { now } = clock
     const [today, running] = [Day.of(new Date(now)), hourOf(now)]
-    const [first, whole] = [began ?? now, wholeFrom ?? now]
-    const [firstDay, wholeDay] = [Day.of(new Date(first)), Day.of(new Date(whole))]
+    const first = began ?? now
+    const firstDay = Day.of(new Date(first))
 
-    const age = running - hourOf(whole)
+    const age = running - hourOf(first)
     /** So many hours, the running one among them, have the same ones of the day before beside them. */
     const beside = Math.max(0, Math.min(DAY_OF_HOURS, age - DAY_OF_HOURS))
 
     /** What was counted from its first hour on is held against nothing before both were seen whole. */
     const isEarly = (days: DaysOfPage): boolean => {
       if (days === YEAR) return true
-      return days === 1 ? beside < FEWEST_HOURS : wholeDay > today - 2 * days
+      return days === 1 ? beside < FEWEST_HOURS : firstDay > today - 2 * days
     }
 
     const compared = (course: Course, days: DaysOfPage): Compared => {
@@ -192,15 +189,15 @@ export const Stretch = {
       canBeCompared:
         span === 1
           ? `stands beside the day before from ${clock.hour(
-              (hourOf(whole) + DAY_OF_HOURS + FEWEST_HOURS) * HOUR,
+              (hourOf(first) + DAY_OF_HOURS + FEWEST_HOURS) * HOUR,
             )} on`
-          : `stands beside ${before} from ${Times.name({ day: wholeDay + 2 * span }, now)} on`,
+          : `stands beside ${before} from ${Times.name({ day: firstDay + 2 * span }, now)} on`,
     }
   },
 
   /** What a page is about at first: 7 days once these can be compared, and the last day until then. */
   atFirst: (began: number | null, clock: Clock): DaysOfPage =>
-    Stretch.of({ began }, 7, clock).isEarly(7) ? 1 : 7,
+    Stretch.of(began, 7, clock).isEarly(7) ? 1 : 7,
 } as const
 
 export type Stretch = ReturnType<typeof Stretch.of>

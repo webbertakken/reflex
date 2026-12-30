@@ -73,9 +73,9 @@ describe('the page of a timing', () => {
     const page = pageOf()
 
     expect(page && PageText.ofHappenedTiming(page)).toMatchInlineSnapshot(`
-      "# Opening a file: three of four took at most 1.1 s, which could be better.
+      "# Opening a file: 1.1 s, which could be better.
 
-      Opening a file, from the press on.
+      Opening a file, from the press on. Three of four took at most 1.1 s.
       This timing alone. Days are in UTC. Today is counted until 14:00, and so is the day that it stands beside.
 
       ## What three of four stayed within
@@ -94,6 +94,11 @@ describe('the page of a timing', () => {
       - 19 of 20 took at most 3.4 s.
       - Its highest day was 25 November, with 2.8 s.
       - It was counted 140 times in 7 days. All of these numbers are estimates, for only the range of each is counted.
+
+      ## How good they were
+
+      - good: 74 %
+      - could be better: 26 %
 
       ## In which range
 
@@ -117,9 +122,9 @@ describe('the page of a timing', () => {
     const page = pageOf(thereOf([timing('Opening a file')], always(3)))
 
     expect(page?.timing).toMatchObject({ now: 'over 4 s', rating: 'poor', verdict: null })
-    expect(page && Wording.text(page.says)).toBe(
-      'Opening a file: more than one of four took over 4 s, which is poor.',
-    )
+    expect(page && Wording.text(page.says)).toBe('Opening a file: over 4 s, which is poor.')
+    expect(page && Wording.text(page.below)).toMatch(/ More than one of four took over 4 s\.$/)
+    expect(page?.shares).toEqual([{ rating: 'poor', share: 1, says: '100 %' }])
     expect(page?.known.map(Wording.text)).toContain('More than one of 20 took over 4 s.')
   })
 
@@ -132,6 +137,7 @@ describe('the page of a timing', () => {
       'It was counted 14 times in 7 days.',
     ])
     expect(page?.timing).toMatchObject({ now: null, rating: null, verdict: null })
+    expect(page?.shares).toEqual([])
   })
 
   it('holds nothing against a time that was not seen whole, nor in a year', () => {
@@ -148,8 +154,8 @@ describe('the page of a timing', () => {
     expect(inUnits(upTo(1000, 900_000))?.timing.now).toBe('11 min')
     expect(inUnits({ ...upTo(0.05, 0.1), unit: undefined })?.timing.now).toBe('0.088')
     expect(inUnits({ ...upTo(0.05, 0.1), unit: undefined })?.ranges).toEqual([
-      { name: 'up to 0.05', now: 0 },
-      { name: '0.05 to 0.1', now: 140 },
+      { name: 'up to 0.05', now: 0, rating: 'good' },
+      { name: '0.05 to 0.1', now: 140, rating: 'good' },
     ])
   })
 
@@ -158,15 +164,17 @@ describe('the page of a timing', () => {
       const page = pageOf(
         thereOf([timing('Opening a file', { ...upTo(0.1, 0.25), unit: undefined })], always(range)),
       )
-      return page && Wording.text(page.says)
+      return page && [page.says, page.below].map(Wording.text)
     }
 
-    expect(jumps(0)).toBe('Opening a file: three of four stayed within 0.1, which is good.')
+    expect(jumps(0)).toEqual([
+      'Opening a file: 0.1, which is good.',
+      'Opening a file, from the press on. Three of four stayed within 0.1.',
+    ])
     const open = { unit: undefined, good: undefined, poor: undefined }
     const page = pageOf(thereOf([timing('Opening a file', open)], always(3)))
-    expect(page && Wording.text(page.says)).toBe(
-      'Opening a file: more than one of four went over 4000.',
-    )
+    expect(page && Wording.text(page.below)).toMatch(/ More than one of four went over 4000\.$/)
+    expect(page).toMatchObject({ shares: [], good: null })
   })
 
   it('leaves out half of them where three of four say as much, and the highest of a single day', () => {

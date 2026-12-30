@@ -198,11 +198,9 @@ export const Happenings = {
     { daily, names, versions, began, problems, errors }: HappenedThere,
     span: DaysOfPage,
     clock: Clock,
-    /** From when on all of it was counted, where a part of it began later than the first. */
-    wholeFrom: number | null = began,
   ) => {
     const called = Called.by(names)
-    const stretch = Stretch.of({ began, wholeFrom }, span, clock)
+    const stretch = Stretch.of(began, span, clock)
     const { isEarly, isByHour, each: inLine } = stretch
     const today = Day.of(new Date(clock.now))
     const firstDay = Day.of(new Date(began ?? clock.now))

@@ -1,10 +1,11 @@
 import { Count } from './count.ts'
 import type { HappenedGroup, NamedCount } from './happenings.ts'
 import { NamesShown } from './names-shown.ts'
+import { Share } from './share.ts'
 import { Wording } from './wording.ts'
 
 /** One of the things that a number is made of. */
-export type PartOfAnswer = Pick<NamedCount, 'at' | 'now' | 'path' | 'verdict'> & {
+export type PartOfAnswer = Pick<NamedCount, 'at' | 'now' | 'path' | 'verdict' | 'each'> & {
   /** Without what all of them begin with. */
   readonly name: string
   /** How much of the whole it is, of 1, or null where they are not parts of the number. */
@@ -57,10 +58,6 @@ export const shortNames = (names: readonly string[]): ((name: string) => string)
   return (name) => further(rest(name))
 }
 
-/** As in `72 %`. One of several is never none of it, nor all. */
-const saysShare = (share: number): string =>
-  `${Math.min(99, Math.max(1, Math.round(100 * share)))} %`
-
 export const GroupAnswer = {
   of: (group: HappenedGroup): GroupAnswer => {
     const { name, means, now, was, says, turn, changed, each, isQuiet, counts, holds, counted } =
@@ -93,9 +90,10 @@ export const GroupAnswer = {
           at: one.at,
           path: one.path,
           verdict: one.verdict,
+          each: one.each,
           now: one.now,
           share,
-          says: share === null || now < ENOUGH ? Count.inDigits(one.now) : saysShare(share),
+          says: share === null || now < ENOUGH ? Count.inDigits(one.now) : Share.says(share),
         }
       }),
       others: isOne ? 0 : parts.length - most.length,

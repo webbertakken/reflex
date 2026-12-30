@@ -5,13 +5,7 @@ import type { HappenedEverywherePage } from './happened-everywhere-page.ts'
 import type { HappenedGroupPage } from './happened-group-page.ts'
 import type { HappenedPage } from './happened-page.ts'
 import type { HappenedTimingPage } from './happened-timing-page.ts'
-import {
-  type Changed,
-  type HappenedGroup,
-  type HappenedHead,
-  type HeldAgainst,
-  type NamedCount,
-} from './happenings.ts'
+import { type Changed, type HappenedHead, type HeldAgainst, type NamedCount } from './happenings.ts'
 import type { ShortNews } from './short-news.ts'
 import type { Story } from './stories.ts'
 import { line, measuredIn, section } from './text-parts.ts'
@@ -22,32 +16,26 @@ const { text } = Wording
 
 type Counted = HeldAgainst & { readonly name: string }
 
-const headOf = (
-  { says, below, until, times }: Omit<HappenedHead, 'project'>,
-  together: string,
-): string[] => [
+const aboveOf = ({
+  says,
+  below,
+  until,
+}: Pick<HappenedHead, 'says' | 'below' | 'until'>): string[] => [
   `# ${text(says)}`,
   '',
   text(below),
   text(until),
   '',
-  ...section(together, times.map(countOf)),
+]
+
+const headOf = (page: Omit<HappenedHead, 'project'>, together: string): string[] => [
+  ...aboveOf(page),
+  ...section(together, page.times.map(countOf)),
 ]
 
 const andMore = (more: Wording | null): string[] => (more === null ? [] : [`- ${text(more)}`])
 
 const countOf = ({ name, says }: Counted): string => `- ${name}: ${says}`
-
-const withQuiet = (
-  groups: readonly HappenedGroup[],
-  rowOf: (group: HappenedGroup) => string,
-): string[] => {
-  const quiet = groups.filter(({ isQuiet }) => isQuiet).map(({ name }) => name)
-  return [
-    ...groups.filter(({ isQuiet }) => !isQuiet).map(rowOf),
-    ...(quiet.length === 0 ? [] : [`- Not in these days: ${quiet.join(', ')}.`]),
-  ]
-}
 
 const namedOf = (one: NamedCount): string[] => [
   `${countOf(one)}${one.verdict === null ? '' : `, ${one.verdict}`}`,
@@ -77,12 +65,12 @@ const storyOf = (story: Story): string[] => {
   ]
 }
 
-const errorsOf = (errors: HappenedPage['errors']): readonly string[] =>
+const saidOf = (errors: HappenedPage['errors']): readonly string[] =>
   errors === null
     ? []
-    : section('Errors', [
+    : [
         `- ${[text(errors.said), errors.often && text(errors.often), errors.verdict && `It is ${errors.verdict}.`].filter((one) => one !== null).join(' ')}`,
-      ])
+      ]
 
 /** As in `- GitHub: 72 %`, below the number that it is a part of. */
 const partOf = ({ name, path, says, now, verdict }: PartOfAnswer): string =>
@@ -157,48 +145,30 @@ export const HappenedText = {
             ),
           ])),
       ...section('What else went wrong', wrong.map(countOf)),
-      ...errorsOf(errors),
+      ...section('Errors', saidOf(errors)),
       ...measuredIn(page.project, page.measured),
     ].join('\n')
   },
 
   /** The same of all projects. Each event has its whole address, for there is more than one project. */
-  everywhere: ({
-    silent,
-    changed,
-    groups,
-    errors,
-    wrong,
-    who,
-    ...page
-  }: HappenedEverywherePage): string =>
+  everywhere: ({ silent, projects, times, ...page }: HappenedEverywherePage): string =>
     [
-      ...headOf(page, 'All together'),
+      ...aboveOf(page),
       ...silent.flatMap((one) => [text(one), '']),
-      ...section(
-        'What changed',
-        changed.flatMap((one) => changedOf({ ...one, at: `${one.project}/happened/${one.at}` })),
-      ),
-      ...section(
-        'Every project',
-        withQuiet(groups, (group) =>
-          [
-            countOf(group),
-            group.means,
-            ...(group.was === null ? [] : [`${group.changed.length} changed`]),
-          ].join(', '),
-        ),
-      ),
-      ...(errors === null
+      ...(times.length < 2
         ? []
-        : section('Errors', [
-            `${countOf({ ...errors, name: 'All together' })}${errors.verdict === null ? '' : `, ${errors.verdict}`}`,
-          ])),
-      ...section(
-        'What goes wrong most',
-        wrong.map((one) => countOf({ ...one, name: `${one.project}, ${one.name}` })),
+        : [`Others: ${times.map(({ span }) => `?days=${span}`).join(', ')}.`, '']),
+      ...projects.flatMap(({ project, lead, also, vital, calm, errors, answers }) =>
+        section(project, [
+          `- ${text(vital.says)}`,
+          ...(lead === null && also.length === 0 ? [`- ${text(calm)}`] : []),
+          ...[...(lead === null ? [] : [lead]), ...also].flatMap((one) =>
+            storyOf({ ...one, at: `${project}/happened/${one.at}` }),
+          ),
+          ...saidOf(errors),
+          ...answers.filter(({ now }) => now > 0).map(({ name, says }) => `- ${name}: ${says}`),
+        ]),
       ),
-      ...section('Who did it', who.map(countOf)),
     ].join('\n'),
 
   /** What the page of a project says of it. */
@@ -215,19 +185,20 @@ export const HappenedText = {
         ]),
 
   ofEvent: (page: HappenedEventPage): string => {
-    const { project, at, timing, changed, swing, ask, beside, who } = page
+    const { project, at, timing, story, shares, swing, ask, beside, who } = page
     return [
       ...headOf(page, 'In each time'),
       ...section('What is known', [
         `- event: ${at}`,
-        ...(changed === null
+        ...(story === null
           ? []
           : [
-              `- ${changed.verdict}: ${text(changed.began)}`,
-              ...changed.problems.map(
+              `- ${story.came === 'changed' ? story.verdict : story.came}${story.began.length === 0 ? '' : `: ${text(story.began)}`}`,
+              ...story.problems.map(
                 ({ number, says }) => `- began that day: ${project}/${number}, ${text(says)}`,
               ),
             ]),
+        ...shares.map(({ group, says }) => `- ${says} of ${group}`),
         ...(timing === null ? [] : [`- a range of: ${timing}`]),
         ...(swing === null ? [] : [`- ${text(swing)}`]),
         ...(ask === null ? [] : [`- why: ${project}/${ask}`]),
@@ -246,7 +217,7 @@ export const HappenedText = {
       ...headOf(page, 'In each time'),
       ...(steps === null
         ? section('What is in it', [
-            ...holds.flatMap(namedOf),
+            ...holds.flatMap((one) => [...namedOf(one), ...line('of all', one.share ?? undefined)]),
             ...andMore(more),
             ...andMore(silent),
           ])
@@ -260,7 +231,16 @@ export const HappenedText = {
     ].join('\n')
   },
 
-  ofTiming: ({ timing, says, below, until, times, known, ranges }: HappenedTimingPage): string =>
+  ofTiming: ({
+    timing,
+    says,
+    below,
+    until,
+    times,
+    known,
+    ranges,
+    shares,
+  }: HappenedTimingPage): string =>
     [
       `# ${text(says)}`,
       '',
@@ -276,6 +256,10 @@ export const HappenedText = {
         ...(timing.verdict === null ? [] : [`- ${timing.verdict}: it was ${timing.was} before`]),
         ...known.map((one) => `- ${text(one)}`),
       ]),
+      ...section(
+        'How good they were',
+        shares.map(({ rating, says: share }) => `- ${rating}: ${share}`),
+      ),
       ...section(
         'In which range',
         ranges.map(({ name, now }) => `- ${name}: ${Count.inDigits(now)}`),

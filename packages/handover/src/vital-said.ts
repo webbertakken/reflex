@@ -1,6 +1,6 @@
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
-import type { GroupThere, Happenings } from './happenings.ts'
+import type { GroupThere, Happenings, HeldAgainst } from './happenings.ts'
 import { HowMuch } from './how-much.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -10,6 +10,10 @@ export type VitalSaid = {
   readonly says: Wording
   readonly name: string
   readonly now: number
+  /** What stands behind the number: the word for one where it is one. */
+  readonly of: string
+  /** The same beside the time before, as far as that is known. */
+  readonly counts: HeldAgainst
   readonly each: readonly number[]
   readonly before: readonly number[] | null
 }
@@ -44,7 +48,7 @@ export const VitalSaid = {
     if (group === undefined) return null
 
     const { stretch } = its
-    const { now, was, course, counts, called } = group
+    const { now, was, says, turn, course, counts, called } = group
     // A group is called by its question, such as Playing, and what its number counts by what came.
     const [only, ...others] = counts ?? []
     const name = only !== undefined && others.length === 0 ? only : calledOf(its, group)
@@ -53,6 +57,8 @@ export const VitalSaid = {
     return {
       name: many,
       now,
+      of: now === 1 ? one : many,
+      counts: { now, was, says, turn },
       says: say`${
         // What nobody named is no word for so many of it.
         group.means === null
