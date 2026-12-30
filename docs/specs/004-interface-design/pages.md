@@ -429,7 +429,8 @@ It needs nobody: whatever has to be decided stands on the first page.
 
 A fault has a page at `/harbour/errors/12`, within the same bar, strip and columns, in the place of the list.
 
-1. **What it is**: its words in full, its state, where it arose, its counts, its first and last time, and its choices.
+1. **What it is**, above the bar: its state and level, where it arose, its words large, how often it came,
+   when last and when first, and its choices. Each choice says what comes of it. An agent's work stands first.
 2. **Its course** in that time.
 3. **One line of it**, the latest first: "Line 14 of 2,434", with First, Older, Newer and Latest.
 4. **How it divides** between sources, parts and levels, at the side.

@@ -25,9 +25,7 @@ describe('the page of a fault', () => {
         { text: '<num>', isBlank: true },
       ],
       arose: 'berths.ts:41 in moor',
-      came: '4 lines in the last 24 hours, 2,434 kept',
-      first: '5 hours ago',
-      last: '1 hour ago',
+      came: 'It came 4 times in the last 24 hours, the last time 1 hour ago, and first 5 hours ago. 2,434 lines of it are kept.',
       back: '/mona/harbour/errors?',
       here: '/mona/harbour/errors/7?',
     })
@@ -179,14 +177,14 @@ describe('the text of a fault', () => {
     for (const says of [
       '# Fault 7 in mona/harbour: `no room for <num>`',
       'error, new. It arose at berths.ts:41 in moor.',
-      '4 lines in the last 24 hours, 2,434 kept. It first came 5 hours ago, and last 1 hour ago.',
+      'It came 4 times in the last 24 hours, the last time 1 hour ago, and first 5 hours ago. 2,434 lines of it are kept.',
       '- its course in the last 24 hours, in 4 parts: 0 1 3 0',
       '- sources: api 3, jobs 1',
       '## Line 14 of 2,434',
       'Number 500, 26 December, 09:00:00.123, error, from harbour-api, part berths.',
       '    [berths] no room for 3 {"ships":3,"quay":"north"}\n      at moor (src/berths.ts:41:7)',
       '- quay: north',
-      'POST to this address: `does=resolve` or `does=ignore`.',
+      'POST to this address: `does=resolve` or `does=ignore`.\n- resolve: It is over. The next line of it brings it back.\n',
     ])
       expect(text).toContain(says)
   })
