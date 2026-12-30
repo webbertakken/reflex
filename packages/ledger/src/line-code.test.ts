@@ -44,7 +44,7 @@ const open = () => {
 describe('the code of a line', () => {
   it('is what it was when the line was written, and stands on its page and on that of its fault', () => {
     const { logs, write, numbers } = open()
-    logs.sources.tell({ lasting: [], folders: ['/code'], editor: 'zed' }, now)
+    logs.sources.tell({ lasting: [], folders: ['/code'], editor: 'zed' })
     write(now - 2000, 'moor()')
     write(now - 1000, 'moorAll()')
     const code = {

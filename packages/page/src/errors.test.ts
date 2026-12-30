@@ -152,7 +152,8 @@ describe('the page of errors', () => {
   it('says so when nothing went wrong, and has no empty list of sources', () => {
     const html = htmlOf({}, '', [], [])
 
-    expect(html).toContain('Nothing went wrong in harbour in the last 24 hours.')
+    expect(readOf(html).match(/went wrong/g)).toHaveLength(1)
+    expect(html).toContain('<a href="?within=7d">Look in the last 7 days</a>')
     expect(html).not.toContain('<h2>Sources')
   })
 

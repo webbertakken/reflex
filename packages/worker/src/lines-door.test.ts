@@ -170,7 +170,7 @@ describe('the errors of a project at home', () => {
     ])
     expect(await ask('/harbour/errors?as=text&level=warn', html)).toEqual([
       200,
-      expect.stringContaining('is like that.'),
+      expect.stringContaining('# No fault is like that.'),
     ])
   })
 

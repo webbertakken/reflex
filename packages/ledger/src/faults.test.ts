@@ -255,7 +255,7 @@ describe('one fault', () => {
   it('arose in the code of the folder that its makers named', () => {
     const ledger = open()
     const stack = '\n  at moor (/code/src/berths.ts:4:1)'
-    ledger.logs.sources.tell({ lasting: [], folders: ['/code'], editor: 'zed' }, now)
+    ledger.logs.sources.tell({ lasting: [], folders: ['/code'], editor: 'zed' })
     ledger.send(`[berths] no room${stack}`)
 
     expect(ledger.fault()).toMatchObject({
@@ -268,7 +268,7 @@ describe('one fault', () => {
 describe('the page of one fault', () => {
   it('has all that stands around it, and the lines around the one it shows', () => {
     const ledger = open()
-    ledger.logs.sources.tell({ lasting: [], folders: ['/srv/harbour'], editor: 'zed' }, now)
+    ledger.logs.sources.tell({ lasting: [], folders: ['/srv/harbour'], editor: 'zed' })
     ledger.send('up', { level: 'info', at: now - HOUR })
     ledger.send('no room')
     const seen = (isAround: boolean, number = 1) =>
@@ -311,7 +311,7 @@ describe('a page of lines', () => {
 
   it('leads to the page of one, which has its fault where it is of one', () => {
     const ledger = open()
-    ledger.logs.sources.tell({ lasting: [], folders: ['/srv/harbour'], editor: 'zed' }, now)
+    ledger.logs.sources.tell({ lasting: [], folders: ['/srv/harbour'], editor: 'zed' })
     ledger.send('no room')
     ledger.send('up', { level: 'info' })
     const [grave, up] = ledger.logs.find(everyLine).lines
@@ -359,7 +359,7 @@ describe('the lines around one', () => {
 describe('what stands around the list', () => {
   it('is counted without a line, each by all other choices', () => {
     const ledger = open()
-    ledger.logs.sources.tell({ lasting: ['web'], folders: [], editor: 'zed' }, now)
+    ledger.logs.sources.tell({ lasting: ['web'], folders: [], editor: 'zed' })
     ledger.send('no room', { at: now - 30 * MINUTE }, 2)
     ledger.send('up', { level: 'info', from: 'jobs' }, 5)
     ledger.send('low', { level: 'warn', from: 'web' })

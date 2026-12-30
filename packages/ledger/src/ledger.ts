@@ -319,12 +319,12 @@ const keptOf = (
     },
 
     /** Takes what the makers say of what writes their lines. */
-    tellSources: (text: string, now: number): { readonly told: true } | Refused => {
+    tellSources: (text: string): { readonly told: true } | Refused => {
       const reading = SourcesTold.read(text)
       if ('refused' in reading) return reading
 
       sql.whole(() => {
-        logs.sources.tell(reading.read, now)
+        logs.sources.tell(reading.read)
       })
       return { told: true }
     },

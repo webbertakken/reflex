@@ -36,6 +36,8 @@ export type Tick<Name extends string = string> = {
   readonly came: number
   readonly isOn: boolean
   readonly to: string
+  /** As in `silent for 5 hours`, for a source that never was for so long. */
+  readonly silent?: string
 }
 
 /** Sources that stand together, under what they are called. */
@@ -76,6 +78,8 @@ export type LinesHead = {
   readonly silent: string | null
   /** As in `the last 24 hours`. */
   readonly time: string
+  /** As in `in the last 24 hours` and `from 08:00 to 09:00`. */
+  readonly during: string
   readonly times: readonly { readonly name: Within; readonly isOn: boolean; readonly to: string }[]
   /** Where the other list is, of lines or of errors, with all that it can be asked as well. */
   readonly otherList: string
@@ -121,7 +125,7 @@ const CALLED: Readonly<Record<string, string>> = {
 }
 
 /** From one moment to another, with the day of each unless that is clear. */
-const fromTo = (since: number, until: number, clock: Clock): string => {
+export const fromTo = (since: number, until: number, clock: Clock): string => {
   const [from, to, today] = [since, until, clock.now].map(clock.day)
   const isToday = from === to && to === today
   return `${(isToday ? clock.time : clock.hour)(since)} to ${(from === to ? clock.time : clock.hour)(until)}`
@@ -146,6 +150,12 @@ export const shortSource = (project: string, name: string): string => {
   const own = `${project.split('/').at(-1)}-`
   return name.startsWith(own) && name.length > own.length ? name.slice(own.length) : name
 }
+
+/** The same in a sentence, with its project where it is about more than one. */
+export const sourceCalled = (
+  { project, name }: { readonly project: string; readonly name: string },
+  isOfAll: boolean,
+): string => `${shortSource(project, name)}${isOfAll ? ` of ${project}` : ''}`
 
 /** What lines are found by and not counted by: docs/specs/004-interface-design/pages.md, "The page of errors". */
 const NOT_COUNTED: ReadonlySet<string> = new Set(['words', 'field', 'not-field'])
@@ -199,23 +209,40 @@ const groupsOf = (project: string | null, ticks: readonly TickAt[]): readonly So
 
 const ticked = (some: readonly Tick[]): string =>
   some
-    .map(({ name, came, isOn }) => `${name} ${Count.inDigits(came)}${isOn ? ' (asked for)' : ''}`)
+    .map(
+      ({ name, came, isOn, silent }) =>
+        `${name} ${Count.inDigits(came)}${isOn ? ' (asked for)' : ''}${silent === undefined ? '' : ` (${silent})`}`,
+    )
     .join(', ')
 
+/** Where a longer time is read, for whoever found nothing in this one. */
+export type Longer = { readonly says: string; readonly to: string }
+
 export const LinesHead = {
+  longer: ({ times }: LinesHead): Longer | null => {
+    const nth = times.findIndex(({ isOn }) => isOn)
+    const next = nth === -1 ? undefined : times[nth + 1]
+    return next === undefined
+      ? null
+      : { says: `Look in the last ${WITHIN[next.name].says}`, to: next.to }
+  },
+
   of: (setting: LinesSetting, usual: readonly Level[], counted: CountedAmong): LinesHead => {
     const { project, asked, time, query, clock } = setting
     const list = listAt(project, setting.list)
     const { written, without, withOne } = LinesQuery
     const chosen = asked.levels.length === 0 ? usual : asked.levels
-    const sources = counted.sources.map(({ project: its, name, came, isLasting }): TickAt => {
-      const isOn = asked.from.includes(name)
-      const to = isOn
-        ? query.filter(([key, value]) => !(key === 'from' && value === name))
-        : [...query, ['from', name] as const]
-      const says = shortSource(its, name)
-      return { project: its, name, says, came, isOn, isLasting, to: list + written(to) }
-    })
+    const sources = counted.sources.map(
+      ({ project: its, came, isLasting, silent, name }): TickAt => {
+        const isOn = asked.from.includes(name)
+        const to = isOn
+          ? query.filter(([key, value]) => !(key === 'from' && value === name))
+          : [...query, ['from', name] as const]
+        const says = shortSource(its, name)
+        const all = { project: its, name, says, came, isOn, isLasting, to: list + written(to) }
+        return silent === undefined ? all : { ...all, silent }
+      },
+    )
     const listed = sources.slice(0, MOST_SOURCES)
     const others = sources.length - listed.length
     const range =
@@ -235,6 +262,8 @@ export const LinesHead = {
           ? null
           : `No answer from ${counted.silent.join(', ')}, so nothing there is counted.`,
       time: time.within === null ? String(range) : `the last ${WITHIN[time.within].says}`,
+      during:
+        time.within === null ? `from ${String(range)}` : `in the last ${WITHIN[time.within].says}`,
       times: (['15m', '1h', '24h', '7d', '30d'] as const).map((name) => ({
         name,
         isOn: time.within === name,

@@ -85,7 +85,7 @@ describe('the pages of a Reflex behind another server', { timeout: 30_000 }, () 
       .poll(() => frame.locator('.stream .row-of-line .text').last().textContent(), {
         timeout: 5000,
       })
-      .toBe('the gate is open')
+      .toBe('Error the gate is open')
     expect(wrong).toEqual([])
   })
 })

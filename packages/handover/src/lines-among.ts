@@ -18,7 +18,10 @@ export type CountedAmong = Pick<
   LinesCounted,
   'strip' | 'levels' | 'open' | 'lastLine' | 'oldestDay'
 > & {
-  readonly sources: readonly At<LinesCounted['sources'][number]>[]
+  readonly sources: readonly (At<LinesCounted['sources'][number]> & {
+    /** For how long it is silent, where that is longer than ever before. */
+    readonly silent?: string
+  })[]
   readonly notKept: readonly At<LinesCounted['notKept'][number]>[]
   /** The projects that do not answer. */
   readonly silent: readonly string[]

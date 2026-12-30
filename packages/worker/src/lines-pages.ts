@@ -156,6 +156,9 @@ export const LinesPages = {
             pages: answers.flatMap(({ name, said }) =>
               said === null ? [] : [{ project: name, page: said.page }],
             ),
+            still: answers.flatMap(({ name, said }) =>
+              said === null ? [] : [{ project: name, still: said.still }],
+            ),
           },
         )
         return {

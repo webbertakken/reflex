@@ -60,6 +60,8 @@ export {
   type LogPage,
   type LogQuestion,
   type SourceCounted,
+  type SourceHeard,
+  type StillWrites,
   type Stretches,
   type WhichLine,
 } from './logs.ts'

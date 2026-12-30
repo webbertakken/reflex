@@ -80,6 +80,17 @@ Warnings and errors that say the same are one [fault](faults.md).
   `vscode`, `zed` or `webstorm` (default: the first).
 - All of this is handed over by `PUT /harbour/sources`, in the place of what was said before.
 
+## Silence
+
+- A source writes its last line when that was written, whenever the line came.
+- Of each lasting source is known how long it was silent at most in the last week, and of all sources together too.
+  It is told by the quarters in which lines came, so a silence may be told a quarter too long, and never too short.
+- A lasting source is **silent** when nothing came from it for longer than that, and for more than 10 minutes (default).
+- That is known once a source was silent 20 times in that week, however briefly (default).
+  Of one that writes seldom, nobody can say whether its silence is wrong.
+- A passing source is never missed, for it is meant to end.
+- When all sources together are silent for longer than ever, lines stopped coming, and no source is named.
+
 ## Code
 
 - The rows of code around a place come with the line, for the code is on another machine.

@@ -130,8 +130,26 @@ export type AroundAsked = {
   readonly after: number
 }
 
+/** How lately a source wrote, and how long it was silent at most before, or null when nobody can know. */
+export type SourceHeard = {
+  readonly name: string
+  readonly last: number | null
+  readonly longest: number | null
+}
+
+/** Whether lines still come: docs/specs/011-logs/logs.md, "Silence". */
+export type StillWrites = {
+  /** How long all sources together were silent at most. */
+  readonly longest: number | null
+  readonly lasting: readonly SourceHeard[]
+}
+
 /** A page of lines, with all that stands around it. */
-export type LinesFound = { readonly counted: LinesCounted; readonly page: LogPage }
+export type LinesFound = {
+  readonly counted: LinesCounted
+  readonly page: LogPage
+  readonly still: StillWrites
+}
 
 export type LineAsked = {
   readonly chosen: Chosen
@@ -327,6 +345,21 @@ export const Logs = {
       }
     }
 
+    const still = (now: number): StillWrites => {
+      const longest = counts.longestSilences(now)
+      return {
+        longest: longest.ofAll,
+        lasting: sources
+          .all()
+          .filter(({ isLasting }) => isLasting)
+          .map(({ number, name, last }) => ({
+            name,
+            last,
+            longest: longest.of.get(number) ?? null,
+          })),
+      }
+    }
+
     const faultsOf = (
       chosen: Chosen,
       time: Stretches,
@@ -439,9 +472,9 @@ export const Logs = {
         const young = sent.filter(({ at }) => LineDays.dayOf(at) * DAY > now - keptFor)
         if (young.length === 0) return
 
-        const numbers = sources.numbersOf(
-          young.map(({ from }) => from),
-          now,
+        const inTheirOrder = young.toSorted((one, other) => one.at - other.at)
+        const numbers = sources.wrote(
+          new Map(inTheirOrder.map(({ from, at }) => [from, Math.min(at, now)])),
         )
         const { folders } = sources.home()
         const code = told.map(CodeAround.withoutSecrets)
@@ -470,6 +503,7 @@ export const Logs = {
       lines: (chosen: Chosen, time: Stretches, asked: LogQuestion, now: number): LinesFound => ({
         counted: counted(chosen, time, now),
         page: find(asked),
+        still: still(now),
       }),
 
       /** One line, with all that its page tells. */
@@ -506,6 +540,8 @@ export const Logs = {
       around: aroundOf,
 
       counted,
+
+      still,
 
       faults: faultsOf,
 

@@ -47,6 +47,7 @@ export { editorLink } from './editor-link.ts'
 export { LineRead, type LineValue } from './line-read.ts'
 export { LinePage } from './line-page.ts'
 export { LinesPage, type LineRow, type LinesLookedFor, type LinesNote } from './lines-page.ts'
+export type { LinesNow } from './still-coming.ts'
 export { AroundOne, type LineInRow } from './lines-around.ts'
 export {
   LinesTime,

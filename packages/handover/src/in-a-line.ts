@@ -8,3 +8,7 @@ export const inALine = (each: readonly string[]): string => {
   const more = each.length - MOST
   return `${each.slice(0, MOST).join(', ')}${more > 0 ? ` and ${Count.inDigits(more)} more` : ''}.`
 }
+
+/** As in `the gate, the crane and the lamp`. */
+export const listed = (some: readonly string[]): string =>
+  some.length < 2 ? some.join('') : `${some.slice(0, -1).join(', ')} and ${some.at(-1)}`
