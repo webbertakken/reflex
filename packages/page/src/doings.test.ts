@@ -20,13 +20,15 @@ const ships: DoingsInGroup = {
 }
 
 const doings: Doings = {
+  says: 'Ships 1,200.',
   groups: [ships],
   others: ['Lights', 'Horns'],
   doers: ['person', 'agent'],
   unused: { names: ['Bells', 'Flags'], others: 4 },
 }
 
-const drawn = (its: Partial<Doings> = {}) => doingsOf('mona/ferry', { ...doings, ...its }).html
+const drawn = (its: Partial<Doings> = {}) =>
+  doingsOf('mona/ferry', { ...doings, ...its }, 'beside the pages').html
 
 // docs/specs/004-interface-design/parts.md, "What is done"
 describe('what is done, as bars', () => {
@@ -35,6 +37,22 @@ describe('what is done, as bars', () => {
       /Ships &amp; boats 1,200 What came in\? Loaded 1,000 : 250 people, 750 agents Greeted 200 : 200 people 3 more/,
     )
     expect(drawn()).toContain('href="/mona/ferry/happened/Ships%20%26%20boats?days=7"')
+  })
+
+  it('has three questions beside the pages of a site, and the others behind one press', () => {
+    const groups = ['A', 'B', 'C', 'D', 'E'].map((name) => ({ ...ships, name }))
+
+    expect(readOf(drawn({ groups }))).toMatch(
+      /C 1,200 [^]*2 more questions with their answers D 1,200/,
+    )
+    expect(drawn()).not.toContain('more questions')
+  })
+
+  it('is folded where somebody only asks for it, with what is in it in a line', () => {
+    const { html } = doingsOf('mona/ferry', doings, 'folded')
+
+    expect(readOf(html)).toContain('What is done here Ships 1,200. people agents')
+    expect(html).toContain('<details class="folded">')
   })
 
   it('has each bar in pieces by who did it, one behind the other', () => {

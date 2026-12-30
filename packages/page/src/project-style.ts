@@ -12,13 +12,12 @@ export const PROJECT_STYLE = `
 .lately .beat { height: 76px } .beat .today { stroke: var(--ink) }
 .lately figcaption { display: flex; justify-content: space-between; margin-top: 5px; font-size: 14px; color: var(--faint) }
 .reason { grid-column: 1 / -1; font-size: 21px; line-height: 1.35; max-width: 60ch; text-wrap: pretty } .reason .you { white-space: nowrap; text-underline-offset: 5px }
-.lively { grid-column: 1; grid-row: 1 / span 2 } .yours, .care { grid-column: 2 } .board:has(.yours):has(.care) { grid-template-rows: auto 1fr } .yours { margin-bottom: 28px }
-.lively > section + section, .care > * + * { margin-top: 34px } .care .row { grid-template-columns: 24px minmax(0, 1fr) } .care .row > svg:last-child:not(.mark) { display: none } .care h3, .yours .thing h3 { font-size: 16px } .yours .thing [open] h3 { font-size: 21px } .care .row p, .yours .who { font-size: 14px } .lively table { font-size: 16px }
-.board h2 { font-size: 21px } .board h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
+.visited section + section, .care > * + * { margin-top: 34px } .care .row { grid-template-columns: 24px minmax(0, 1fr) } .care .row > svg:last-child:not(.mark) { display: none } .care h3, .yours .thing h3 { font-size: 16px } .yours .thing [open] h3 { font-size: 21px } .care .row p, .yours .who { font-size: 14px } .lively table { font-size: 16px }
+:is(.visited, .broken-there, .folds) h2 { font-size: 21px } :is(.visited, .broken-there, .folds) h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
 ${RANKING_STYLE}
 .folded summary { display: flex; align-items: baseline; gap: 10px } .folded summary h2 { margin: 0 } .folded summary::before { content: '+'; font-size: 21px; width: 1ch; color: var(--quiet) } .folded[open] summary::before { content: '−' } .folded summary:hover h2 { text-decoration: underline 1.5px; text-underline-offset: 5px } .folded ul { margin-top: 8px }
 .doings { margin-top: 30px } .doings h2 { font-size: 21px; color: var(--ink) } .doings h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
-.doings > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 44px } .doings .seen { grid-template-columns: minmax(0, 1fr) 34% 6.4ch; min-height: 30px; gap: 12px } 
+.groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 44px } .doings .seen { grid-template-columns: minmax(0, 1fr) 34% 6.4ch; min-height: 30px; gap: 12px } 
 .doings .what { white-space: normal; line-height: 1.3 } .doings .seen b { font-weight: 500 }
 .doing { border-top: 1px solid var(--line); padding-top: 10px } .doing h3 { display: flex; justify-content: space-between; gap: 12px; font-size: 21px } .doing h3 a { color: inherit; text-decoration: none } .doing h3 a:hover { text-decoration: underline; text-underline-offset: 4px } .doing > p { font-size: 14px; color: var(--quiet); line-height: 1.35; margin-bottom: 4px } .doing .others { color: var(--faint) }
 .doing ol, .doing ul { list-style: none } .doers { display: flex; gap: 18px; font-size: 14px; color: var(--quiet); margin: -2px 0 10px } .doers svg { width: 12px; height: 12px; margin-right: 7px }
@@ -44,11 +43,17 @@ ${RANKING_STYLE}
 .marks { display: grid; grid-template-columns: repeat(4, 1fr) 0; margin-left: 592px; font-size: 14px; color: var(--faint) } .marks span:last-child { justify-self: end }
 .spared { margin-top: 10px; font-size: 14px; color: var(--quiet) } .badly { border-bottom: 1px solid var(--line); padding-bottom: 22px }
 .badly h2 { font-size: 21px; color: var(--ink) } .badly h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
+.visited, .broken-there { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 0 56px; align-items: start; margin-top: 22px } .visited > :only-child, .broken-there > :only-child { grid-column: 1 / -1 }
+.visited .doings { margin: 0 } .visited .groups { grid-template-columns: minmax(0, 1fr) } .broken-there { border-top: 1px solid var(--line); padding: 22px 0 } .broken-there:empty { display: none }
+.held-up { display: flex; align-items: center; gap: 20px; margin: 2px 0 14px } .held-up > b { font-size: 44px; line-height: 1; letter-spacing: -.03em; white-space: nowrap } .held-up span { font-size: 16px; line-height: 1.4; color: var(--quiet); max-width: 62ch } .held-up span b { color: var(--ink) }
+.folds { margin-top: 8px } .folds > section, .folds > div { border-bottom: 1px solid var(--line); padding: 12px 0; margin: 0 } .folds .folded summary { flex-wrap: wrap } .folds .folded summary p { font-size: 14px; color: var(--quiet) } .folds .folded[open] { padding-bottom: 14px } .folds .doings h2 { font-size: 21px }
 @media (max-width: 1180px) { .by-hour, .fast { grid-template-columns: minmax(0, 1fr) auto } .fast .scale-of { grid-column: 1 / -1 } .fast .word { grid-column: 1 / -1; display: flex; gap: 10px; align-items: baseline } .by-hour > svg { grid-column: 1 / -1 } .marks { margin: 0 } }
-@media (max-width: 1180px) { .doings > div { grid-template-columns: repeat(2, minmax(0, 1fr)) } .lively, .yours, .care { grid-column: 1; grid-row: auto } .yours { margin: 0 } .grown { grid-template-columns: auto minmax(0, 1fr); gap: 14px 32px } .lately { grid-column: 1 / -1 } .much { justify-self: end } }
+@media (max-width: 1180px) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)) }  .grown { grid-template-columns: auto minmax(0, 1fr); gap: 14px 32px } .lately { grid-column: 1 / -1 } .much { justify-self: end } }
+@media (max-width: 1180px) { .visited, .broken-there { grid-template-columns: minmax(0, 1fr); row-gap: 28px } }
 @media (max-width: 820px) {
+  .held-up { display: block } .held-up > b { display: block; margin-bottom: 8px }
   .grown { gap: 14px 12px; padding-top: 6px } .grown .face { width: 48px; height: 48px; font-size: 21px } .grown .who { gap: 12px; padding: 0 } .grown h1 { font-size: 21px } .grown .vital b { font-size: 44px }
   .grown .vital { text-align: right } .much p { text-align: right } .lately .beat { height: 48px } .lately { gap: 16px } .lately .days { flex: 0 1 34% } .reason { font-size: 17px }
-  .doings > div { grid-template-columns: minmax(0, 1fr) } .doings .seen { grid-template-columns: minmax(0, 1fr) 30% 6.4ch }
-  .board h2 span { display: block; margin: 2px 0 0 } .seen small { display: none } .numbers > div { grid-template-columns: minmax(0, 1fr) }
+  .groups { grid-template-columns: minmax(0, 1fr) } .doings .seen { grid-template-columns: minmax(0, 1fr) 30% 6.4ch }
+  :is(.visited, .broken-there, .folds) h2 span { display: block; margin: 2px 0 0 } .seen small { display: none } .numbers > div { grid-template-columns: minmax(0, 1fr) }
 }`

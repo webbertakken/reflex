@@ -32,11 +32,11 @@ const daysOf = ({ days, saysDays }: ProjectPage['top']): Html => {
 }
 
 /** The lane of the first page, grown: docs/specs/004-interface-design/pages.md, "The page of a project". */
-export const topOf = ({ project, top, needs, badly }: ProjectPage): Html => {
+export const topOf = ({ project, top, needs, badly, isForItsPages }: ProjectPage): Html => {
   const { lane, week, usual, days } = top
   const more = [week, usual].filter((one) => one !== null)
   // Its hours stand on one clock with those of what went badly.
-  return html`<header class="grown${badly && ' clocked'}">
+  return html`<header class="grown${badly !== null && !isForItsPages && ' clocked'}">
     <div class="who">
       ${KnownBy.face(project)}
       <div>

@@ -12,6 +12,7 @@ const page = (name: string, visits: number, within: string | null = null) => ({
 })
 
 const cameFor: CameFor = {
+  says: 'Tools 40, Home 20.',
   within: 'since 23 November',
   parts: [
     {
@@ -27,7 +28,7 @@ const cameFor: CameFor = {
 
 // docs/specs/004-interface-design/parts.md, "The ranking"
 describe('the ranking of what people came for', () => {
-  const { html } = rankingOf('mona/ferry', cameFor)
+  const { html } = rankingOf('mona/ferry', cameFor, true)
 
   it('has each page within its part, and leads to what is counted of it', () => {
     expect(readOf(html)).toContain('What people came for visits since 23 November')
@@ -50,12 +51,12 @@ describe('the ranking of what people came for', () => {
 
   it('says of a tool only which of its pages were opened', () => {
     expect(readOf(rankingOf('ferry', cameFor, false).html)).toContain(
-      'Which pages were opened visits',
+      'Which pages were opened Tools 40, Home 20. Tools',
     )
   })
 
   it('says how many parts have no room', () => {
-    expect(rankingOf('ferry', { ...cameFor, more: '2 other parts' }).html).toContain(
+    expect(rankingOf('ferry', { ...cameFor, more: '2 other parts' }, true).html).toContain(
       '2 other parts',
     )
   })

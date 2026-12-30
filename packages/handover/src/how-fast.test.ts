@@ -38,18 +38,35 @@ describe('how fast a project is', () => {
       [timing('door'), timing('lift'), timing('crane')],
     )
 
-    expect(fast?.first.map(({ name, now, rating }) => [name, now, rating])).toEqual([
+    const all = [...(fast?.first ?? []), ...(fast?.rest ?? [])]
+    expect(all.map(({ name, now, rating }) => [name, now, rating])).toEqual([
       ['crane', '700 ms', 'poor'],
       ['lift', '350 ms', 'could be better'],
       ['door', '100 ms', 'good'],
     ])
-    expect(fast?.first.map(({ place }) => place.toFixed(3))).toEqual(['0.917', '0.583', '0.167'])
+    expect(all.map(({ place }) => place.toFixed(3))).toEqual(['0.917', '0.583', '0.167'])
     expect(fast?.first[0]).toMatchObject({
       means: 'crane, told.',
       was: null,
       verdict: null,
       bounds: ['200 ms', '400 ms'],
     })
+  })
+
+  it('has only what is poor or got slower before the rest, and says how the rest is', () => {
+    const [door, lift] = [timing('door'), timing('lift')]
+    const calm = fastOf([fell('door', 100), fell('lift', 400)], [door, lift])
+    const poor = fastOf([fell('door', 100), fell('lift', 800)], [door, lift])
+    const both = fastOf([fell('door', 100), fell('lift', 100)], [door, lift])
+
+    expect(calm?.first).toEqual([])
+    expect(calm?.says).toBe(
+      'Nothing is poor, and nothing got slower. One could be better, and one is good.',
+    )
+    expect(poor?.first.map(({ name }) => name)).toEqual(['lift'])
+    expect(poor?.says).toBe('One is good.')
+    expect(both?.says).toBe('Nothing is poor, and nothing got slower. Two are good.')
+    expect(fastOf([fell('lift', 800)], [lift])?.says).toBeNull()
   })
 
   it('stays on the scale however slow it is', () => {
@@ -70,21 +87,15 @@ describe('how fast a project is', () => {
     ).toBeNull()
   })
 
-  it('names what came too rarely to tell, and what has no room', () => {
-    const names = Array.from({ length: 10 }, (_, nth) => `door ${nth}`)
-    const all = names.map((name) => timing(name))
+  it('names what came too rarely to tell', () => {
+    const all = [timing('door 0'), timing('door 1')]
 
     expect(fastOf([fell('door 0', 100, 1)], all)).toEqual({
       first: [],
-      others: [],
+      rest: [],
+      says: null,
       few: ['door 0'],
     })
-    const many = fastOf(
-      names.map((name) => fell(name, 100)),
-      all,
-    )
-    expect(many?.first).toHaveLength(5)
-    expect(many?.others).toHaveLength(5)
     expect(fastOf([], all)).toBeNull()
   })
 })

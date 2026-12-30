@@ -296,7 +296,7 @@ export const newsPageOf = (page: HappenedPage): Html =>
           over: page.lead && cameOf(page.lead),
           under: viewsOf(page, 'news'),
         })}${newsOf(page)}
-        ${errorsOf(page)}${page.cameFor !== null && rankingOf(page.project, page.cameFor)}${answersOf(page)}
+        ${errorsOf(page)}${page.cameFor !== null && rankingOf(page.project, page.cameFor, true)}${answersOf(page)}
         <div class="others">${restOf(page)}</div>`
 
 /** All that is known of one event. */

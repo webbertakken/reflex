@@ -1,8 +1,7 @@
+import { Count } from './count.ts'
+import { capital } from './handover.ts'
 import type { Happenings } from './happenings.ts'
 import { Timings, type Rating } from './timings.ts'
-
-/** So many timings have a row. */
-const MOST = 5
 
 /** How long something takes, as a place between good and poor. */
 export type OnScale = {
@@ -21,11 +20,29 @@ export type OnScale = {
 }
 
 export type HowFast = {
-  /** Those that got slower first, then what is furthest from good. */
+  /** What got slower or is poor, the worst first: only that is worth a look. */
   readonly first: readonly OnScale[]
-  /** The names of those that have no room, and of those that came too rarely to tell. */
-  readonly others: readonly string[]
+  /** The others, what is furthest from good first. */
+  readonly rest: readonly OnScale[]
+  /** What is to say of those in a line, as in `Five could be better, and two are good.`, or null without any. */
+  readonly says: string | null
+  /** The names of those that came too rarely to tell. */
   readonly few: readonly string[]
+}
+
+const countIn = (rest: readonly OnScale[], rating: Rating): number =>
+  rest.filter((one) => one.rating === rating).length
+
+/** As in `Nothing is poor, and nothing got slower. Five could be better, and two are good.` */
+const restSays = (rest: readonly OnScale[], isAnyWorse: boolean): string | null => {
+  const [between, good] = [countIn(rest, 'could be better'), countIn(rest, 'good')]
+  const parts = [
+    ...(between > 0 ? [`${Count.inWords(between)} could be better`] : []),
+    ...(good > 0 ? [`${Count.inWords(good)} ${good === 1 ? 'is' : 'are'} good`] : []),
+  ]
+  if (parts.length === 0) return null
+  const calm = isAnyWorse ? '' : 'Nothing is poor, and nothing got slower. '
+  return `${calm}${capital(parts.join(', and '))}.`
 }
 
 /** Each third holds what is within its bounds, and the last one ends at twice what is poor. */
@@ -34,6 +51,9 @@ const placeOf = (value: number, good: number, poor: number): number => {
   if (value <= poor) return 1 / 3 + (value - good) / (poor - good) / 3
   return Math.min(1, 2 / 3 + (value - poor) / poor / 3)
 }
+
+/** Only this is worth a look. */
+const isWorse = ({ rating, verdict }: OnScale): boolean => rating === 'poor' || verdict === 'worse'
 
 /** How fast a project is: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const HowFast = {
@@ -62,9 +82,11 @@ export const HowFast = {
     )
     const few = told.filter(({ its }) => its.now === null && its.many > 0)
     if (known.length + few.length === 0) return null
+    const rest = known.filter((one) => !isWorse(one))
     return {
-      first: known.slice(0, MOST),
-      others: known.slice(MOST).map(({ name }) => name),
+      first: known.filter(isWorse),
+      rest,
+      says: restSays(rest, known.length > rest.length),
       few: few.map(({ its }) => its.name),
     }
   },

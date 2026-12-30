@@ -1,7 +1,7 @@
 import { Clock, FirstPage, PageText, ProjectPage } from '@reflex/handover'
 import * as ferry from '@reflex/handover/ferry'
 import { answer, clock, nothingThere, problem, since, tram, wholeOf } from '@reflex/handover/night'
-import type { HappenedThere, News, ProjectWhole } from '@reflex/ledger'
+import type { News, ProjectWhole } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
@@ -182,7 +182,7 @@ describe('the page of a project', () => {
     const html = htmlOf(page)
 
     expect(missingIn(PageText.ofProject(page), html)).toEqual([])
-    expect(namesIn(html)).toEqual(['what-changed', 'came-for', 'doings'])
+    expect(namesIn(html)).toEqual(['came-for', 'doings', 'what-changed'])
   })
 
   it('stands under how it is, how much came and why', () => {
@@ -244,19 +244,30 @@ describe('the page of a project', () => {
     expect(readOf(html)).toContain('19 more are only counted.')
   })
 
-  it('has what needs somebody before the hours, and beside the pages where there are none', () => {
-    const { news } = answer('ferry', { new: [problem(9)] })
+  it('asks in the order of whoever reads it: of a site what for, and of a tool what held it up', () => {
+    const { news } = answer('ferry', { new: [problem(9)], waiting: [problem(7)] })
     const at = Clock.at(ferry.now, 'UTC')
-    const of = (...daily: HappenedThere['daily']) => {
-      const young = ferry.thereWith({ since: ferry.today, daily })
-      return htmlOf(ProjectPage.of('ferry', wholeOf(news ?? {}), young, at))
+    const daily = [
+      ferry.event(['visit', 'part', '/news'], ferry.course(0, 7)),
+      ferry.lost,
+      ferry.sent,
+    ]
+    const there = ferry.thereWith({ since: ferry.today, daily })
+    const { pulse } = wholeOf({}).news
+    const of = (counts: News['pulse']['vital']['counts']) => {
+      const vital = { ...pulse.vital, counts }
+      const whole = wholeOf({ ...news, pulse: { ...pulse, vital } }, {}, [problem(5)])
+      return htmlOf(ProjectPage.of('ferry', whole, there, at))
     }
-    const [busy, calm] = [of(ferry.lost), of(ferry.opened)]
+    const [site, tool] = [of('visitors'), of({ group: 'Sending', called: null })]
 
-    expect(busy.indexOf('id="yours"')).toBeLessThan(busy.indexOf('id="badly"'))
-    expect(calm.indexOf('class="board"')).toBeLessThan(calm.indexOf('id="yours"'))
-    expect(busy).toContain('class="grown clocked"')
-    expect(calm).toContain('class="grown"')
+    expect(namesIn(site)).toEqual(['came-for', 'doings', 'decide', 'look', 'only-counted', 'badly'])
+    expect(namesIn(tool)).toEqual(['decide', 'badly', 'doings', 'came-for', 'look', 'only-counted'])
+    expect(site).toContain('class="grown"')
+    expect(tool).toContain('class="grown clocked"')
+    expect(site.match(/class="folded"/g)).toHaveLength(1)
+    expect(tool.match(/class="folded"/g)).toHaveLength(4)
+    expect(readOf(tool)).toContain('What agents do One waiting for an agent.')
   })
 
   it('shows how fast it is where somebody timed it', () => {

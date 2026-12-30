@@ -1,5 +1,6 @@
 import type { CameFor, PageSeen, PartSeen } from '@reflex/handover'
 import { html, type Html } from './html.ts'
+import { foldOf } from './in-part.ts'
 
 const DIGITS = new Intl.NumberFormat('en-GB')
 
@@ -47,20 +48,22 @@ const partOf = (all: string, part: PartSeen, most: number): Html =>
 /** The pages of a site by their visits, each within its part: docs/specs/004-interface-design/parts.md, "The ranking". */
 export const rankingOf = (
   project: string,
-  { within, parts, more }: CameFor,
+  { says, within, parts, more }: CameFor,
   /** Whether the pages are what it is there for, or only where somebody presses something. */
-  isForItsPages = true,
+  isForItsPages: boolean,
 ): Html => {
   const most = Math.max(...parts.map(({ visits }) => visits))
   const all = `/${project}/happened`
-  return html`<section class="came-for" aria-labelledby="came-for">
-    <h2 id="came-for">
-      ${isForItsPages ? 'What people came for' : 'Which pages were opened'}
-      <span>visits ${within}</span>
-    </h2>
-    <ul>
+  const drawn = html`<ul>
       ${parts.map((part) => partOf(all, part, most))}
     </ul>
-    ${more !== null && html`<p class="quiet">${more}</p>`}
-  </section>`
+    ${more !== null && html`<p class="quiet">${more}</p>`}`
+  return isForItsPages
+    ? html`<section class="came-for" aria-labelledby="came-for">
+        <h2 id="came-for">What people came for <span>visits ${within}</span></h2>
+        ${drawn}
+      </section>`
+    : html`<div class="came-for">
+        ${foldOf('came-for', 'Which pages were opened', says, drawn)}
+      </div>`
 }

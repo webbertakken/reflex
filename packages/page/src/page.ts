@@ -22,6 +22,7 @@ import {
   type Thing,
 } from '@reflex/handover'
 import { accountOf, beginsAtHome, endedOf } from './account.ts'
+import { agentsSay } from './agents-say.ts'
 import { columnsOf, workOf } from './at-work.ts'
 import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
@@ -34,7 +35,7 @@ import { fieldPageOf } from './happened-field.ts'
 import { behind, groupAt } from './happened-parts.ts'
 import { eventPageOf, groupPageOf, newsPageOf, timingPageOf } from './happened.ts'
 import { html, type Html } from './html.ts'
-import { foldedOf, inPart, partOf } from './in-part.ts'
+import { foldedOf, foldOf, inPart, partOf } from './in-part.ts'
 import { KnownBy } from './known-by.ts'
 import { lanesOf } from './lanes.ts'
 import { linePageOf } from './log-line.ts'
@@ -189,7 +190,7 @@ const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
 }
 
 /** What goes on without anybody: what agents do with each problem, and what was asked at a fact. */
-const lookOf = (part: Part): Html => {
+const lookOf = (part: Part, isFolded: boolean): Html => {
   const rows = part.things.flatMap((thing) => {
     const { progress, says, project, number, on, said } = thing
     if (progress === undefined) return []
@@ -212,7 +213,9 @@ const lookOf = (part: Part): Html => {
       ${others.map((thing) => whyOf(thing, true))}
     </ul>`
   }`
-  return inPart(part, 'What agents do', drawn)
+  return isFolded
+    ? foldOf('look', 'What agents do', agentsSay(part), drawn)
+    : inPart(part, 'What agents do', drawn)
 }
 
 const isToDo = ({ name }: Part): boolean => name === 'Decide' || name === 'Check'
@@ -221,6 +224,7 @@ const isToDo = ({ name }: Part): boolean => name === 'Decide' || name === 'Check
 const partsOf = (
   parts: readonly Part[],
   away: number,
+  isFolded = false,
 ): { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] } => {
   const toDo = parts.filter(isToDo)
   // Later leads to the next thing, whichever part that is in, and after the last to who uses it.
@@ -245,7 +249,7 @@ const partsOf = (
       .filter((part) => !isToDo(part))
       .map((part) =>
         part.name === 'Look'
-          ? lookOf(part)
+          ? lookOf(part, isFolded)
           : foldedOf(
               part,
               part.things.map((thing) => rowOf(thing, away)),
@@ -379,7 +383,7 @@ export const PageHtml = {
         asText: `/${page.project}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
         happened: `/${page.project}/happened`,
         // It tells of no time that somebody was away.
-        main: projectOf(page, partsOf(page.parts, Infinity)),
+        main: projectOf(page, partsOf(page.parts, Infinity, !page.isForItsPages)),
       },
       setting,
     ),

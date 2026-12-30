@@ -15,7 +15,7 @@ const door: OnScale = {
 }
 
 const drawn = (its: Partial<HowFast> = {}) =>
-  fastOf('mona/ferry', { first: [door], others: [], few: [], ...its }).html
+  fastOf('mona/ferry', { first: [door], rest: [], says: null, few: [], ...its }).html
 
 const turned = (verdict: OnScale['verdict'], was: string | null) =>
   readOf(drawn({ first: [{ ...door, verdict, was }] }))
@@ -38,12 +38,14 @@ describe('the scale of how fast something is', () => {
     expect(turned('worse', null)).not.toContain('slower')
   })
 
-  it('names the others, and folds what came too rarely', () => {
-    const html = drawn({ first: [], others: ['A lift'], few: ['A crane', 'A gate'] })
+  it('folds what needs no look, with how that is, and what came too rarely', () => {
+    const html = drawn({ first: [], rest: [door], says: 'One could be better.', few: ['A crane'] })
 
-    expect(readOf(html)).toContain('As well: A lift.')
-    expect(readOf(html)).toContain('2 more came too rarely to tell A crane, A gate.')
-    expect(html).not.toContain('class="fast"')
+    expect(html).toMatch(
+      /<summary>\s*One could be better\.\s*<\/summary>\s*<ul>\s*<li class="fast">/,
+    )
+    expect(readOf(html)).toContain('1 more came too rarely to tell A crane.')
     expect(readOf(drawn())).not.toContain('too rarely')
+    expect(drawn()).not.toContain('<summary>')
   })
 })

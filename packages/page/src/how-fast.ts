@@ -40,17 +40,23 @@ const rowOf = (project: string, one: OnScale): Html => {
   </li>`
 }
 
-/** Each timing as a place between good and poor: docs/specs/004-interface-design/parts.md, "The scale". */
-export const fastOf = (project: string, { first, others, few }: HowFast): Html =>
+const listOf = (project: string, all: readonly OnScale[]): Html =>
+  html`<ul>
+    ${all.map((one) => rowOf(project, one))}
+  </ul>`
+
+/** Each timing that is worth a look, as a place between good and poor: docs/specs/004-interface-design/parts.md, "The scale". */
+export const fastOf = (project: string, { first, rest, says, few }: HowFast): Html =>
   html`<section class="how-fast" aria-labelledby="how-fast">
     <h2 id="how-fast">How fast it is <span>what three of four stayed within, in 7 days</span></h2>
+    ${first.length > 0 && listOf(project, first)}
     ${
-      first.length > 0 &&
-      html`<ul>
-        ${first.map((one) => rowOf(project, one))}
-      </ul>`
+      says !== null &&
+      html`<details class="unused">
+        <summary>${says}</summary>
+        ${listOf(project, rest)}
+      </details>`
     }
-    ${others.length > 0 && html`<p class="quiet">As well: ${others.join(', ')}.</p>`}
     ${
       few.length > 0 &&
       html`<details class="unused">
