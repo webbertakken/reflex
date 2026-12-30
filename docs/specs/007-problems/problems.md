@@ -119,6 +119,8 @@ This goes for a browser, and for a server that tells where in its code an error 
   and its makers named nothing that somebody could not do there (default).
 - It can wait on every page, and stands behind what goes on for more.
 - Where nobody counted the runs, or its errors come in no run, it does not hit very few: nobody knows.
+  It asks then, and says [in how many bursts](../004-interface-design/parts.md#the-harm) it came.
+- That it was quiet for a while and came back changes none of this.
 
 ## Proven
 
