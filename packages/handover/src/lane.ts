@@ -281,8 +281,9 @@ const silenceOf = ({ pulse, lastMessage }: News, health: Health, clock: Clock): 
   if (lastMessage === null || sumOf(pulse.ran) > 0) return null
   if (runOf(pulse, lastMessage, clock) === null) return Handover.lastCame(lastMessage, clock)
   const due = Due.at(pulse.vital, lastMessage)
-  return health === 'silent'
-    ? say`It was due ${clock.moment(due)}, and did not come.`
+  if (health === 'silent') return say`It was due ${clock.moment(due)}, and did not come.`
+  return due < clock.now
+    ? say`It was due ${clock.moment(due)}, and did not come yet.`
     : say`It is due again ${clock.toCome(due)}.`
 }
 

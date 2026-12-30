@@ -436,6 +436,12 @@ describe('what runs by the clock', () => {
     ])
   })
 
+  it('says that it did not come yet, before that is late enough to be wrong', () => {
+    const [word, , why] = told(ranAgo(24.5))
+
+    expect([word, why]).toEqual(['Well', 'It was due 08:10, and did not come yet.'])
+  })
+
   it('says that it did not come, once it is more than an hour late', () => {
     expect(told(ranAgo(26))).toEqual([
       'Silent',

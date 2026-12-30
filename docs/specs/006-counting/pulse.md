@@ -43,7 +43,7 @@ One number says how much of a project there is, and nobody is asked for it.
 - A number whose name is of one thing, such as "The daily run", counts what runs by the clock:
   "0 times the daily run" would say nothing of whether that is wrong.
   So the lane says when it ran last, and when it is due again: "07:04, the daily run, yesterday. It is due again about 07:04."
-  Missed, it says when it was due. More than one in 24 hours is a number again.
+  Late, it says when it was due, and that it did not come yet. More than one in 24 hours is a number again.
 
 ## The beat
 
