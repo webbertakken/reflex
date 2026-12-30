@@ -328,7 +328,7 @@ describe('what went badly in the last 24 hours', () => {
     const lateIn = from - 12 * HOUR
 
     expect(besideOf(60, 1200, from - 48 * HOUR)).toBe('the day before 1,200')
-    expect(besideOf(60, 40, lateIn)).toBe('since 04:00 50 % more often')
+    expect(besideOf(60, 40, lateIn)).toBe('50 % more often since 04:00')
     // Of so few a share is no fact, and with none before it nothing can be a share.
     expect(besideOf(6, 4, lateIn)).toBeNull()
     expect(besideOf(60, 0, lateIn)).toBeNull()

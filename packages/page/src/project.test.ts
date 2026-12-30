@@ -322,7 +322,7 @@ describe('the page of a project', () => {
     const withHeld = (its: HeldUp | null) => htmlOf({ ...page, badly: { ...badly, held: its } })
 
     expect(readOf(withHeld(held))).toContain(
-      'over 4 hours is the longest that anything was held up in 24 hours. Late. What went badly',
+      'The longest wait was over 4 hours. Late. What went badly',
     )
     expect(
       readOf(
@@ -335,7 +335,7 @@ describe('the page of a project', () => {
         }),
       ),
     ).toContain(
-      'in 24 hours, the day before up to 1 hour. Late : half of them took 2 minutes or less, by 1,200 that were timed. Agents 9 times, people 2 times. What went badly',
+      'Late : half of them took 2 minutes or less, by 1,200 that were timed. The day before up to 1 hour. Agents 9 times, people 2 times. What went badly',
     )
     expect(withHeld(null)).not.toContain('class="held-up"')
   })

@@ -361,7 +361,7 @@ One thing got worse, and one got better.
       'All of them left.\n  - to find out why: reflex why ferry/2026-11-25/happened/ship/wait\n',
     )
     expect(crowded).toContain(
-      '\n- held up the longest in 24 hours: Ships that waited, over 4 hours.\n',
+      '\n- the longest wait in 24 hours: Ships that waited, over 4 hours.\n',
     )
     const early = {
       ...badly,

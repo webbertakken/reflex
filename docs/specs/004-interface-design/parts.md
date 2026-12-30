@@ -491,7 +491,7 @@ What people came for, in order: each part of a site with its pages within it.
 
 ## Held up
 
-How long the longest wait of the last 24 hours was, at 44 px, as in "up to 1 hour".
+How long the longest wait of the last 24 hours was, as in "The longest wait was up to 1 hour." with that time at 44 px.
 
 - All who waited are never added up: that is longer than the day has hours, and nobody waited it.
 - Behind it stands what waited so long, and what half of those that waited stayed within.
@@ -515,7 +515,7 @@ The last 24 hours of several things, one under the other, so that what came toge
 - All rows stand on the hours of the top of the page, with a mark every six hours in the time of the reader.
 - Each row goes by its own scale: when it was worst says more than how it compares with something of another kind.
 - Beside how often it came stands how often it did the day before.
-  While only some hours of that day are known, it is held against those: "since 01:00 37 % more often".
+  While only some hours of that day are known, it is held against those: "37 % more often since 01:00".
   Of fewer than six such hours, and of too few to tell, nothing is said.
 - Where [its makers say](../006-counting/names.md#a-name) how long it lasted, its row says how long the longest took,
   and half of them. The one that held somebody up the longest has that in [the top](#held-up) alone.
