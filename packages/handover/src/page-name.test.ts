@@ -74,6 +74,7 @@ describe('the name of a page', () => {
           means,
         },
         { events: [['arrival', 'from', 'aMail']], name: 'Mail: [type]', means },
+        { events: [['arrival', 'from', 'OldNews']], name: 'Visits by source · Old News', means },
       ],
       groups: [],
     })
@@ -81,6 +82,8 @@ describe('the name of a page', () => {
     expect(called(['arrival', 'from', 'no word of it'])).toBe('Direct')
     expect(called(['arrival', 'from', 'BigSearch'])).toBe('The search')
     expect(called(['arrival', 'from', 'aMail'])).toBe('a mail')
+    // It says the word of the event again, so that is read as any other.
+    expect(called(['arrival', 'from', 'OldNews'])).toBe('old news')
     expect(called(['tool', 'used', 'knots'])).toBe('Knots to metres')
     expect(called(['arrival', 'from'])).toBeUndefined()
   })
