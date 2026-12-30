@@ -44,7 +44,7 @@ describe('whoever runs this Reflex', () => {
       }),
     ).toEqual([204, ''])
     expect((await ask('/', { headers: makers }))[1]).toContain(
-      '- hubot/tram, silent: No message came yet.',
+      '- hubot/tram, silent: It waits for its first message.',
     )
     expect(await put(vocabulary, makers)).toEqual([404, 'There is nothing here.'])
     expect(logged).toEqual([

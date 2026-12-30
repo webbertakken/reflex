@@ -99,7 +99,7 @@ describe('the page of a project', () => {
     expect(page.tables[0]?.rows[0]?.counts).toHaveLength(1)
   })
 
-  it('says that nothing came yet', () => {
+  it('says nothing of messages where none ever comes', () => {
     const page = pageOf({}, { lastMessage: null })
 
     expect(PageText.ofProject(page)).toBe(
@@ -108,7 +108,6 @@ describe('the page of a project', () => {
 - project: tram
 - how it is: No error.
 - Ran in all 24 hours.
-- No message came yet.
 - Who comes back is told once a whole month is over.
 `,
     )

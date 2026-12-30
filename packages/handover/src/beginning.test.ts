@@ -4,7 +4,7 @@ import { clock, now } from './night.ts'
 import { Wording } from './wording.ts'
 
 const HOUR = 3_600_000
-const known = { origin: 'https://reflex.example', account: 'mona', hasKey: true, clock }
+const known = { origin: 'https://reflex.example', account: 'mona', clock }
 const harbour = { project: 'mona/harbour', since: now - HOUR, hasTold: false }
 const tram = { project: 'mona/tram', since: now - 60 * HOUR, hasTold: true }
 
@@ -17,13 +17,13 @@ const inShort = (beginning: Beginning | null) =>
 // docs/specs/014-accounts/accounts.md, "The first minute"
 describe('the way to the first message', () => {
   it('begins with a key, and with an agent once there is one', () => {
-    expect(inShort(Beginning.next({ ...known, hasKey: false }))).toEqual([
+    expect(inShort(Beginning.next(known, false))).toEqual([
       'Your first project is three steps away.',
       'now: Make a key',
       'later: Paste some words to your agent',
       'later: Use your project once',
     ])
-    expect(inShort(Beginning.next(known))).toEqual([
+    expect(inShort(Beginning.next(known, true))).toEqual([
       'Now your agent takes over.',
       'done: The key is made',
       'now: Paste these words to your agent',
@@ -32,13 +32,15 @@ describe('the way to the first message', () => {
   })
 
   it('has no key at home', () => {
-    const atHome = { ...known, account: null, hasKey: false }
+    const atHome = { ...known, account: null }
 
-    expect(inShort(Beginning.next(atHome))).toEqual([
+    expect(inShort(Beginning.next(atHome, false))).toEqual([
       'Now your agent takes over.',
       'now: Paste these words to your agent',
       'later: Use your project once',
     ])
+    expect(Beginning.awaits(known, harbour).missed).toContain('REFLEX_KEY')
+    expect(Beginning.awaits(atHome, harbour).missed).not.toContain('REFLEX_KEY')
   })
 
   it('waits for the first message once a project was set up, and says since when', () => {
@@ -79,6 +81,8 @@ describe('the way to the first message', () => {
       'done: The first message came',
     ])
     expect(Beginning.first(known, [{ ...told, since: now - 24 * HOUR }])).toBeNull()
+    // The second one that tells something is no first one.
+    expect(Beginning.first(known, [told, { ...told, project: 'mona/ferry' }])).toBeNull()
   })
 
   it('is over where another project told something, or may have', () => {

@@ -87,6 +87,12 @@ const isInSteps = ({ cameOf }: Where, beginning: AccountPage['beginning']): bool
   cameOf?.at === 'keys' &&
   ('refused' in cameOf ? beginning?.stands === 'key' : cameOf.of === 'makers' && beginning !== null)
 
+/** The page of a project before its first message, on which nothing else could be told. */
+export const awaitedProjectOf = (page: Beginning, at: string): Html =>
+  html`<h1>${Sentence.of(page.says)}</h1>
+    <p class="below">${Sentence.plain(page.below)}</p>
+    ${beginningOf(page, at)}`
+
 /** How somebody at home begins, who needs neither an account nor a key. */
 export const beginsAtHome = (begins: Beginning): Html =>
   html`${beginningOf(begins, '/')}

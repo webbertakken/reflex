@@ -480,6 +480,7 @@ export const PageHtml = {
   },
 
   ofAccount: AccountHtml.of,
+  ofAwaited: AccountHtml.ofAwaited,
   ofEnded: AccountHtml.ofEnded,
   ofNowhere: AccountHtml.ofNowhere,
 

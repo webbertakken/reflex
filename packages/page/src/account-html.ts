@@ -1,11 +1,12 @@
 import {
   Wording,
   type AccountPage,
+  type Beginning,
   type CameOf,
   type EndedAccount,
   type NowherePage,
 } from '@reflex/handover'
-import { accountOf, endedOf } from './account.ts'
+import { accountOf, awaitedProjectOf, endedOf } from './account.ts'
 import type { Html } from './html.ts'
 import { nowhereOf } from './nowhere.ts'
 import { shell, type Setting } from './shell.ts'
@@ -30,6 +31,19 @@ export const AccountHtml = {
     pageOf(
       { says: page.says, asText: `/${page.account}?as=text`, look: 'account' },
       accountOf(page, cameOf),
+      setting,
+    ),
+
+  /** A project before its first message, which shows itself once that came. */
+  ofAwaited: (project: string, page: Beginning, setting: Setting): string =>
+    shell(
+      {
+        title: `${Wording.text(page.says)} Reflex`,
+        asText: `/${project}?as=text`,
+        look: 'account',
+        happened: `/${project}/happened`,
+        main: awaitedProjectOf(page, `/${project}`),
+      },
       setting,
     ),
 
