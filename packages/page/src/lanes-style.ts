@@ -27,7 +27,7 @@ h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you
 .yours section + section { margin-top: 18px }
 .yours .thing summary, .yours .body { display: block } .yours .thing summary { min-height: 0; padding: 13px 0 }
 .yours .thing h3 { font-size: 18px } .yours .thing [open] h3 { font-size: 23px }
-.yours .who { padding: 0; font-size: 14px; color: var(--quiet); display: flex; align-items: center } .yours .who .id { display: inline; position: static }
+.yours .who { padding: 0; font-size: 14px; color: var(--quiet); display: flex; align-items: center; gap: 0 } .yours .who .id { display: inline; position: static }
 .yours .says { gap: 4px } .yours summary .evidence, .yours .body > .chart { display: none }
 .yours .body { min-height: 0; padding: 0 0 12px }
 .goes-on ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px } .goes-on > section { margin-top: 26px }

@@ -18,6 +18,8 @@ First comes all that needs no setup, then what its makers choose.
 7. Say to their users what is counted, and where they turn it off.
 8. Put each [key](#its-keys) where it belongs.
 9. Hand over the vocabulary with `reflex vocabulary <project> <file>`, and only then release the version that speaks it.
+10. Say what people call the project, and hand over its logo: `reflex face <project> <name> <picture>`.
+    It is an SVG or a PNG of at most 8 KB, and it shows wherever a page of Reflex names the project.
 
 ## Its keys
 

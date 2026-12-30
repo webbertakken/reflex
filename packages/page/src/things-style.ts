@@ -9,7 +9,7 @@ td a:not(.fact) { color: inherit; text-underline-offset: 5px }
 .thing summary:focus-visible h3 { width: fit-content; outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 3px }
 .thing h3 .mark { margin-right: 10px; vertical-align: -1px }
 .who { font-weight: 600; padding-top: 3px; overflow-wrap: anywhere }
-.face.small { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 6px; background: var(--calm); color: var(--ink); font-size: 11px; font-weight: 750; vertical-align: -5px }
+.face.small { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 6px; background: var(--calm); color: var(--ink); font-size: 11px; font-weight: 750; line-height: 1; vertical-align: middle }
 .who .id { display: block; font-weight: 400; font-size: 14px; color: var(--faint) }
 .says { display: grid; gap: 8px }
 .evidence { min-height: 42px; display: flex; align-items: center }
