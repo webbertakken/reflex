@@ -9,6 +9,7 @@ const ships: DoingsInGroup = {
   name: 'Ships & boats',
   means: 'What came in?',
   count: 1200,
+  often: '1,200',
   by: by(300, 900),
   holds: [
     { name: 'Loaded', count: 1000, by: by(250, 750) },
@@ -63,7 +64,5 @@ describe('what is done, as bars', () => {
 
     expect(drawn({ groups: [group] })).toContain('<ol>')
     expect(readOf(drawn({ groups: [group] }))).not.toMatch(/What came in|3 more/)
-    // A sum over steps would count who went on once for each.
-    expect(readOf(drawn({ groups: [group] }))).toContain('Ships &amp; boats 200 of 1,000')
   })
 })

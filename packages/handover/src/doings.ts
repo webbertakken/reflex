@@ -1,6 +1,7 @@
 import { Course, ProjectEvent } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, type CalledTogether, type EventNames } from '@reflex/messages'
+import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import { PageName } from './page-name.ts'
 
@@ -25,6 +26,8 @@ export type Doing = {
 
 /** The names that answer one question together. */
 export type DoingsInGroup = Doing & {
+  /** As in `1,200`, or `10 of 42` of steps, of which a sum would count who went on once for each. */
+  readonly often: string
   /** The question that it answers, or null where its makers named no groups. */
   readonly means: string | null
   /** The most frequent first, or in their order where each follows on the one before it. */
@@ -81,6 +84,12 @@ const unusedIn = (
     .map(({ name }) => name)
 }
 
+/** How many came to the last step of those at the first. A step that was counted later than the next has too few. */
+const throughOf = (steps: readonly Doing[]): string => {
+  const [first = 0, last = 0] = [steps.at(0), steps.at(-1)].map((step) => step?.count)
+  return last > first ? Count.inDigits(last) : `${Count.inDigits(last)} of ${Count.inDigits(first)}`
+}
+
 /** What people, agents and the project itself do in it: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const Doings = {
   /** Null where nothing but visits came in these days. */
@@ -129,8 +138,10 @@ export const Doings = {
             (more !== 'bad' && !events.every(called.isOfTiming) && !events.every(isVisit)),
         )
         const shown = inOrder ? those.map(doingOf) : kindsIn(those)
+        const its = doingOf({ name, events: total })
         return {
-          ...doingOf({ name, events: total }),
+          ...its,
+          often: inOrder ? throughOf(shown) : Count.inDigits(its.count),
           // By its name it has a page, so that stays as its makers wrote it.
           name,
           means,

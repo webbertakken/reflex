@@ -427,6 +427,11 @@ One thing got worse, and one got better.
     }
     const other = PageText.ofProject({ ...page, doings: crowded })
     expect(other).toContain('\n  - 3 more\n')
+    const steps = doings && {
+      ...doings,
+      groups: doings.groups.map((group) => ({ ...group, isInOrder: true, often: '10 of 42' })),
+    }
+    expect(PageText.ofProject({ ...page, doings: steps })).toContain('\n- Sending: 10 of 42\n')
     expect(other).toContain('\n- as well: Lights\n- never done: Bells and 2 more\n')
     const few = doings && { ...doings, unused: { names: ['Bells'], others: 0 } }
     expect(PageText.ofProject({ ...page, doings: few })).toContain('\n- never done: Bells\n')
