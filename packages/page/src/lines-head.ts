@@ -78,7 +78,7 @@ const groupOf = ({ called, folds, ticks }: SourceGroup): Html => {
 
 const besideOf = ({ levels, sources, quieter, silent }: LinesHead): Html =>
   html`<aside aria-label="Which lines">
-    <h2>Level</h2>
+    <h2>Levels</h2>
     <ul>
       ${levels.map((level) =>
         tickOf(

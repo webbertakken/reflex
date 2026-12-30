@@ -9,7 +9,7 @@ const lineOf = (row: LineRow): Html =>
     <time>${row.at}</time><span class="level">${LevelSign.of(row.level)}</span
     ><span class="source">${row.project !== null && html`<b>${row.project}</b> `}${row.from}</span
     ><a class="text" href="${row.to}">${lineSaidOf(row)}</a
-    >${row.times > 1 && html`<b class="again"><span class="vh">came </span>× ${row.times}</b>`}
+    >${row.times > 1 && html`<b class="again"><span class="vh">came </span>${row.times}×</b>`}
   </li>`
 
 const rowOf = (row: LineRow | LinesNote): Html =>

@@ -61,10 +61,15 @@ describe('whether lines still come', () => {
 
     expect(toldOf(one)).toEqual([
       'jobs went silent.',
-      'Its last line came 5 hours ago. It was never silent for longer than 30 minutes in the week before. The other 2 still write.',
+      'Its last line came 5 hours ago, at 05:00. It was never silent for longer than 30 minutes in the week before. api and web still write.',
     ])
-    expect(toldOf(one.slice(0, 2))[1]).toMatch(/ The other one still writes\.$/)
+    expect(toldOf(one.slice(0, 2))[1]).toMatch(/ api still writes\.$/)
     expect(toldOf(one.slice(0, 1))[1]).toMatch(/ in the week before\.$/)
+    expect(toldOf([heard('jobs', 12 * HOUR), heard('api', 0)])[1]).toContain(
+      'Its last line came 12 hours ago, yesterday, 22:00.',
+    )
+    const many = ['a', 'b', 'c', 'd'].map((name) => heard(name, 0))
+    expect(toldOf([heard('jobs', 5 * HOUR), ...many])[1]).toMatch(/ The other four still write\.$/)
     expect(toldOf(one, { isOfAll: true })[0]).toBe('jobs of harbour went silent.')
   })
 

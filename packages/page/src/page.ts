@@ -18,6 +18,7 @@ import {
   type ProblemPage,
   type ProjectPage,
   type Thing,
+  FaultStanding,
 } from '@reflex/handover'
 import { AccountHtml } from './account-html.ts'
 import { beginsAtHome } from './account.ts'
@@ -379,7 +380,8 @@ export const PageHtml = {
         title: `A line of ${page.project} · Reflex`,
         asText: `${page.here}&as=text`,
         look: 'lines',
-        whose: html`<a href="/${page.project}">${page.project}</a><a href="${page.back}">Lines</a>`,
+        whose: html`<a href="/${page.project}">${page.project}</a
+          ><a class="back" href="${page.back}">Lines</a>`,
         main: linePageOf(page),
       },
       setting,
@@ -389,11 +391,11 @@ export const PageHtml = {
   ofFault: (page: FaultPage, setting: Setting): string =>
     shell(
       {
-        title: `${page.said.map(({ text }) => text).join('')} · ${page.project} · Reflex`,
+        title: `${FaultStanding.inText(page.said)} · ${page.project} · Reflex`,
         asText: `${page.here}&as=text`,
         look: 'lines',
-        whose: html`<a href="/${page.project}">${page.project}</a><a href="${page.back}">Errors</a
-          ><b>${page.number}</b>`,
+        whose: html`<a href="/${page.project}">${page.project}</a
+          ><a class="back" href="${page.back}">Errors</a>`,
         main: faultPageOf(page),
       },
       setting,

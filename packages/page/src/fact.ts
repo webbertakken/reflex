@@ -1,5 +1,5 @@
 import { Wording, type FactPage, type Said } from '@reflex/handover'
-import { formsOf, markedOf } from './choices.ts'
+import { formsOf } from './choices.ts'
 import { html, type Html } from './html.ts'
 import { markOf } from './mark.ts'
 import { Sentence } from './sentence.ts'
@@ -14,20 +14,6 @@ const choicesOf = ({ address, choices }: FactPage): Html | false =>
     next: '',
   })}
   ${choices.map(({ brings }) => brings !== undefined && html`<p class="quiet">${brings}</p>`)}`
-
-/** What came of asking an agent, and what a person can do about that. */
-export const askedOf = (page: FactPage): Html => {
-  const { stands, said, done } = page
-  return html`${stands && html`<p class="quiet">${Sentence.plain(stands)}</p>`}
-  ${said && markedOf(said)} ${choicesOf(page)}
-  ${
-    done.length > 0 &&
-    html`<details>
-      <summary>What was done</summary>
-      ${storyOf(done)}
-    </details>`
-  }`
-}
 
 /** The number of a fact stands large, wherever it is in its words, or in the question about it. */
 export const saidLarge = ({ asks, says }: FactPage): Html => {

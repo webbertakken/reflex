@@ -27,7 +27,7 @@ describe('the page of lines', () => {
   it('says how often a line came in a row, and how many rows it has', () => {
     const read = readOf(htmlOf([lineSeen, { ...lineSeen, number: 501 }]))
 
-    expect(read).toContain('came × 2')
+    expect(read).toContain('came 2×')
     expect(read).toContain('+1 row ')
   })
 
@@ -57,7 +57,7 @@ describe('the page of lines', () => {
     const lasting = [{ name: 'harbour-jobs', last: now - 5 * 3_600_000, longest: 3_600_000 }]
     const read = readOf(htmlOf([lineSeen], { still: { lasting } }))
 
-    expect(read).toMatch(/^\s*jobs went silent\. Its last line came 5 hours ago\./)
+    expect(read).toMatch(/^\s*jobs went silent\. Its last line came 5 hours ago, at \d\d:\d\d\./)
     expect(read).toContain('jobs 0 silent for 5 hours')
   })
 
@@ -79,7 +79,9 @@ describe('the page of lines', () => {
     }))
     const html = htmlOf([lineSeen], { counted: { sources }, asked: { most: 1 } })
 
-    expect(readOf(html)).toContain('The newest 1 came within 1 second. api wrote 97 of every 100')
+    expect(readOf(html)).toContain(
+      'The newest 1 line goes back 1 second. api wrote 97 of every 100',
+    )
     expect(html).toContain('<a href="?not-from=api">Without them</a>')
     expect(readOf(htmlOf([lineSeen], { asked: { most: 1 } }))).not.toContain('Without them')
   })
@@ -136,15 +138,24 @@ describe('the page of one line', () => {
   })
 
   it('leads to its fault, and has the lines around it', () => {
-    const fault = { number: 12, words: 'no <num>', state: 'new', problem: null, all: 3 } as const
+    const fault = {
+      number: 12,
+      words: 'no <num>',
+      state: 'new',
+      problem: null,
+      looked: null,
+      all: 3,
+    } as const
     const day = 86_400_000
     const before = { ...lineSeen, number: 499, at: lineSeen.at - day }
     const around = { number: 500, lines: [before, lineSeen] }
     const html = lineHtml({ fault, around })
 
-    expect(html).toMatch(/<a href="\/harbour\/errors\/12\?"\s*>See the whole error<\/a/)
+    expect(html).toMatch(
+      /<a href="\/harbour\/errors\/12\?"\s*>See this error, and what to do with it<\/a/,
+    )
     expect(html).toContain('href="/harbour/logs/499?"')
-    expect(readOf(html)).toContain('Before and after it, from the same source Every source')
+    expect(readOf(html)).toContain('Before and after it, from the same source Show every source')
     expect(html).toMatch(/<li class="new-day"\s*>25 December/)
     expect(html).not.toContain('class="source"')
     expect(html).not.toContain('>Close</a>')
@@ -153,7 +164,7 @@ describe('the page of one line', () => {
   it('names the source of each line around it once those of every source are there', () => {
     const html = lineHtml({}, '', { around: 'every' })
 
-    expect(readOf(html)).toContain('from every source Only the same source')
+    expect(readOf(html)).toContain('from every source Show only the same source')
     expect(html).toMatch(/<span class="source"\s*>api</)
   })
 

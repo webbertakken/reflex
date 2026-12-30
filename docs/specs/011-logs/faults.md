@@ -13,6 +13,7 @@ It is one row, however many lines there are.
 ### Its words
 
 - They are the first row of a line, with a blank for what changes from one line to the next.
+- A page shows what stood in each blank when it last came, cut to 32 letters (default).
 - The blanks are `<ts>`, `<uuid>`, `<url>`, `<path>`, `<ip>`, `<hex>`, `<str>` and `<num>`.
 - They have at most 300 characters (default).
 
@@ -50,6 +51,9 @@ The same thing going wrong may make both.
   Then it is new or ongoing again, and never came back: nobody said that it was over.
   **Unignore** ends it sooner, and so does Resolve.
 - **Investigate** puts it on [the queue](../008-tasks/tasks.md), once at a time.
+  From then on it stands as "Looked into", as "Waits for you" while the agent asks something, or as "Answered".
+  The list and the page of each of its lines say that as well.
+  What somebody resolved or ignores stands as that, and what came back after an answer as "Came back".
   The agent that takes it reads the page of the fault as a text.
   When it says in which version it is repaired, the fault is resolved; that is said and not proven.
   When it finds nothing to repair, it answers why, and the fault stays as it is.

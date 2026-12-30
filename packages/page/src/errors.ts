@@ -30,7 +30,10 @@ const rowOf = (fault: FaultRow): Html =>
       ${aroseOf(fault)}
     </div>
     <span class="source">${fault.source}</span>
-    <span class="came">${DIGITS.format(fault.times)}<span class="vh"> times</span></span>
+    <span class="came"
+      >${DIGITS.format(fault.times)}<span aria-hidden="true">×</span
+      ><span class="vh"> times</span></span
+    >
     ${courseOf(fault.course)}
     <p class="seen">${fault.last}<span class="since">first ${fault.first}</span></p>
   </li>`

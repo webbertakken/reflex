@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { FaultWords } from './fault-words.ts'
 
+const textOf = (parts: ReturnType<typeof FaultWords.parts>): string =>
+  parts.map(({ text }) => text).join('')
+
 describe('the words of a fault', () => {
   it.each([
     ['at 2026-12-29T02:20:01.123Z it stopped', 'at <ts> it stopped'],
@@ -20,6 +23,26 @@ describe('the words of a fault', () => {
     ['v2 of berth7 has 12 ships', 'v2 of berth7 has <num> ships'],
   ])('have a blank for what changes: %s', (row, words) => {
     expect(FaultWords.of(row)).toBe(words)
+    expect(textOf(FaultWords.filled(words, row))).toBe(row)
+  })
+
+  it('are told with what stands in each blank, whatever else that holds', () => {
+    expect(FaultWords.filled('no room for <str> at <num>', 'no room for "a at b" at 7')).toEqual([
+      { text: 'no room for ', isBlank: false },
+      { text: '"a at b"', isBlank: true },
+      { text: ' at ', isBlank: false },
+      { text: '7', isBlank: true },
+    ])
+  })
+
+  it.each([
+    ['another row', 'no room for 3'],
+    ['words that go on otherwise', 'took 3 days'],
+    ['something else in the last blank', 'took a while'],
+    ['something else in another blank', 'took a while of 3'],
+  ])('keep their blanks beside %s', (_, row) => {
+    for (const words of ['took <num> of <num>', 'took <num>'])
+      expect(FaultWords.filled(words, row)).toEqual(FaultWords.parts(words))
   })
 
   it('are 300 characters at most', () => {

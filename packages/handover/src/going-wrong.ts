@@ -1,5 +1,5 @@
 import type { FaultShown } from '@reflex/ledger'
-import type { Clock } from './clock.ts'
+import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { FaultStanding } from './fault-standing.ts'
 import { capital } from './handover.ts'
@@ -28,7 +28,7 @@ type Asked = {
 const worse = (text: string): Part => ({ is: 'verdict', text, verdict: 'worse' })
 
 const said = (fault: FaultAt): string =>
-  `"${saidShort(FaultStanding.problem(fault, fault.project)?.says ?? fault.words)}"`
+  `"${saidShort(FaultStanding.problem(fault, fault.project)?.says ?? FaultStanding.inText(FaultStanding.said(fault)))}"`
 
 const isAllNew = (faults: readonly FaultAt[]): boolean =>
   faults.length > 1 && faults.every(({ state }) => state === 'new')
@@ -46,10 +46,14 @@ const newIn = (faults: readonly FaultAt[], errors: readonly FaultAt[]): string =
 const lastOf = (faults: readonly FaultAt[]): number => Math.max(...faults.map(({ last }) => last))
 
 /** As in `"no room" came 40 times, the last time 3 minutes ago.` */
-const cameOf = (told: FaultAt, clock: Clock): string =>
-  told.times === 1
-    ? `${said(told)} came once, ${clock.ago(told.last)}.`
-    : `${said(told)} came ${Count.times(told.times)}, the last time ${clock.ago(told.last)}.`
+const cameOf = (told: FaultAt, clock: Clock): string => {
+  const { times, all, first, last } = told
+  const came = `${said(told)} came ${Count.times(times)}`
+  if (times === 1) return `${came}, ${clock.ago(last)}.`
+  return times === all && clock.ago(first) === clock.ago(last)
+    ? `${came} within ${Clock.span(last - first)}, ${clock.ago(last)}.`
+    : `${came}, the last time ${clock.ago(last)}.`
+}
 
 /** What fails now is quoted. Of what is over the list has the words, and the sentence when it ended. */
 const errorsIn = (
@@ -61,8 +65,8 @@ const errorsIn = (
   if (told === undefined) return ''
   if (many === 1) return cameOf(told, clock)
   return isNow
-    ? `${cameOf(told, clock)} ${capital(Count.ofInWords(many, 'error'))} that differ came in ${time}.`
-    : `The last error came ${clock.ago(told.last)}, one of ${Count.inWords(many)} that differ in ${time}.`
+    ? `${cameOf(told, clock)} ${capital(Count.ofInWords(many, 'different error'))} came in ${time}.`
+    : `The last error came ${clock.ago(told.last)}, one of ${Count.inWords(many)} different ones in ${time}.`
 }
 
 /** As in `refused 503 slots-full`, which its writer did on purpose: that is no fault of it. */

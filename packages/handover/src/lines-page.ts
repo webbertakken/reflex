@@ -45,7 +45,7 @@ export type LinesNote = { readonly is: 'day' | 'not kept'; readonly says: string
 export type LinesPage = LinesHead & {
   /** Whether lines still come, or what is shown. */
   readonly now: LinesNow
-  /** How far the newest lines reach back, as in `The newest 200 came within 3 seconds.` */
+  /** How far the newest lines reach back, as in `The newest 200 lines go back 3 seconds.` */
   readonly reach: string | null
   readonly loudest: Loudest | null
   readonly rows: readonly (LineRow | LinesNote)[]
@@ -165,7 +165,7 @@ export const LinesPage = {
       ),
       reach:
         isPlain && lines.length === asked.most && first !== undefined && last !== undefined
-          ? `The newest ${Count.inDigits(lines.length)} came within ${within(last.at - first.at)}.`
+          ? `The newest ${Count.of(lines.length, 'line')} ${lines.length === 1 ? 'goes' : 'go'} back ${within(last.at - first.at)}.`
           : null,
       loudest: isPlain ? Loudest.of(counted, query, head.project === null) : null,
       rows: days.flatMap(([day, some], nth) => [

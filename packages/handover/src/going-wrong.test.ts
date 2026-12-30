@@ -13,6 +13,7 @@ const faultOf = (more: Partial<FaultShown> = {}) => ({
   project: 'harbour',
   number: 7,
   problem: null,
+  looked: null,
   words: 'no room for <num>',
   row: 'no room for 3',
   arose: 'berths.ts:4 in moor',
@@ -50,15 +51,15 @@ const warning = faultOf({ level: 'warn' })
 describe('whether anything fails now', () => {
   it.each([
     [
-      'Something fails now. "no room for <num>" came 3 times, the last time 3 minutes ago.',
+      'Something fails now. "no room for 3" came 3 times, the last time 3 minutes ago.',
       [faultOf()],
     ],
     [
-      'Nothing fails now. 3 warnings came, the last one 3 minutes ago. "no room for <num>" came 3 times, the last time 1 hour ago. That error is new.',
+      'Nothing fails now. 3 warnings came, the last one 3 minutes ago. "no room for 3" came 3 times, the last time 1 hour ago. That error is new.',
       [faultOf({ ...late, state: 'new' }), warning],
     ],
     [
-      'Something fails now. "no berth" came once, 3 minutes ago. Three errors that differ came in the last 24 hours. One of the errors is new. 6 warnings came, the last one 3 minutes ago.',
+      'Something fails now. "no berth" came once, 3 minutes ago. Three different errors came in the last 24 hours. One of the errors is new. 6 warnings came, the last one 3 minutes ago.',
       [
         faultOf({ ...late, state: 'new' }),
         faultOf({ words: 'no berth', times: 1 }),
@@ -88,7 +89,7 @@ describe('whether anything fails now', () => {
     expect(saysOf([often, lately])).toContain('"lately" came twice, the last time 3 minutes ago.')
     const over = { ...lately, last: now - 38 * MINUTE }
     expect(saysOf([over, often])).toBe(
-      'Nothing fails now. The last error came 38 minutes ago, one of two that differ in the last 24 hours.',
+      'Nothing fails now. The last error came 38 minutes ago, one of two different ones in the last 24 hours.',
     )
   })
 
@@ -109,7 +110,7 @@ describe('whether anything fails now', () => {
   it('counts those that are not shown as well', () => {
     const more = { errors: 7, warnings: 2 }
     expect(saysOf([faultOf()], false, more)).toContain(
-      'Eight errors that differ came in the last 24 hours.',
+      'Eight different errors came in the last 24 hours.',
     )
     expect(saysOf([warning], false, more)).toContain(' At least 3 warnings came, ')
     expect(saysOf([faultOf()], true, more)).toMatch(/^Ten faults are like that\./)

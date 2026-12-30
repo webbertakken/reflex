@@ -460,9 +460,11 @@ It needs nobody: whatever has to be decided stands on the first page.
 
 - **The first sentence** says whether anything fails now: "Something fails now.", "Nothing fails now."
   where the last error came more than 10 minutes ago (default), or "Nothing failed in the last 24 hours."
-  - While something fails the last error stands under it, with how often it came, how many differ and how many are new.
+  - While something fails the last error stands under it, with how often it came,
+    how many different ones came and how many are new.
     It is quoted by its first sentence, or by its first 100 letters where that is longer (default).
-  - Once that is over it says when the last error came and how many differ, for the list below has their words.
+  - Once that is over it says when the last error came, and of how many different ones.
+    The list below has their words.
   - What came as a warning is told apart, by its lines and when the last came, and first where nothing fails now.
     One whose words begin with `refused` is a request that was refused, and no fault (default):
     "1,802 requests were refused, the last one 17 seconds ago."
@@ -487,7 +489,8 @@ It needs nobody: whatever has to be decided stands on the first page.
    Neither they nor the strip go by words or fields, for then every line that matches has to be read.
    The page says so under the strip, once words or fields are looked for.
 4. **The list**: one row for each fault, under the two words **Errors** and **Lines**, which lead to each other.
-   - The errors stand before the warnings in every order, each under how many of them differ: "25 errors that differ".
+   - The errors stand before the warnings in every order, each under how many there are:
+     "25 different errors".
    - A shape for its level; its state, unless that is ongoing; its words on one line, its blanks fainter.
      Where all of them are new the first sentence says so, and no row does.
    - Under these where it arose, unless its words begin with that or it is its source; beside them its source,
@@ -508,8 +511,10 @@ A fault has a page at `/harbour/errors/12`, without the bar, the levels and the 
    in this time and in all, when last and when first. What came within a short while has one moment.
    - Where it arose stands there unless its words begin with that.
    - Words of more than 120 letters stand smaller, as on the page of a line (default).
-   - How many of its lines are kept is told where that differs.
-2. **What became of it**, once somebody had it looked into: the answer of the agent, or what it asks.
+   - What differs from line to line has its value of the last time, with a dotted line under it.
+   - How many of its lines are kept is told where that is another number.
+2. **What became of it**, once somebody had it looked into: what the agent answers or asks, and that it is an agent.
+   It says that the agent goes on with what is chosen.
 3. **Its course**: how often it came in each stretch of the time, with the most at once and when each quarter begins.
    Below 3 times (default) the sentence says when each came. Another time stays on this page.
 4. **What to do with it**: each choice as a button that says what comes of it, beside all that on a wide screen.
@@ -519,7 +524,7 @@ A fault has a page at `/harbour/errors/12`, without the bar, the levels and the 
    Below it stands how the lines divide between sources, parts and levels, for each of these that has more than one.
 6. **What came before and after that line**, as on its own page.
 
-- "‹ Errors" and `Esc` go back to the list with all that was asked of it.
+- "Errors" above it and `Esc` go back to the list with all that was asked of it.
 - `line` in its address names one of its lines by number, `before` and `after` the one next to it.
   `around` has the lines around that, `same` for its source (default) and `every` for all.
 
@@ -527,7 +532,7 @@ A fault has a page at `/harbour/errors/12`, without the bar, the levels and the 
 
 - A line is read as what it is:
   - **a stack**: its message, then each place. Those of the makers are bright, and every run of others is one line,
-    such as "14 places in the runtime", which opens where it stands.
+    such as "14 calls outside your code", which opens where it stands.
     The first own place shows its [code](../011-logs/logs.md#code), with its row marked, and each other one opens.
     Once the makers told where their code lies, a place leads to it in their editor.
   - **a report of a crash**: what went wrong, the version and the platform, and the rest folded.
@@ -546,23 +551,25 @@ A fault has a page at `/harbour/errors/12`, without the bar, the levels and the 
 - **The first sentence** says whether lines still come: "Lines are coming in.", "ferry-jobs went silent.",
   "Two sources went silent.", "Lines stopped coming." or "No line came yet."
   Under it stand when the last one came, how long a silent source was silent at most [before](../011-logs/logs.md#silence),
-  how many others still write, and which never wrote.
+  which others still write, by name up to three, and which never wrote.
   - Where no line ever came it has the words for an agent that sees to it.
   - Where the last line came more than 10 minutes ago and that may be right, it says only when: "The last line came 3 hours ago."
   - Where somebody looks for some of them it says when the last of those came, and how many did:
     "The last error came 5 minutes ago.", "The last line of ferry-jobs came 5 hours ago."
     Nobody counts by words or fields.
   - A time that is over has how many came, and a page of older or newer lines from when to when they are.
-- **Above the lines** stands how far the newest reach back, once there are more: "The newest 200 came within 3 seconds."
+- **Above the lines** stands how far the newest reach back, once there are more:
+  "The newest 200 lines go back 3 seconds."
   Where three sources or fewer wrote 80 of every 100 lines, it names them, and a press leaves them out (default).
 - A source that went silent stands first beside the list, with for how long.
+  On a phone the levels and the sources stand below the list.
   It stands there even when it wrote nothing in this time.
 - A line is one row: its time, its source and its words, its part and its fields fainter.
   An error or a warning has its shape before that and its word in its colour; info has neither, for most lines are that.
   Its first six fields stand as names with their values, each cut to 32 letters, and a path keeps its end (default).
   All of them, and all of each, stand on the page of that line and in the text.
 - The newest stands at the bottom, 200 on a page (default), and the way to older ones at the top.
-- Lines of one source in a row that say the same beside their fields are one row, with how often it came: "× 42".
+- Lines of one source in a row that say the same beside their fields are one row, with how often it came: "42×".
   So are those of one fault.
   The last of them is told.
 - A line of several rows shows the first, and says how many more there are.
@@ -587,7 +594,7 @@ A fault has a page at `/harbour/errors/12`, without the bar, the levels and the 
    They are of the same source, and a press has those of every source.
    On a wide screen they stand beside the line, and on a small one below it.
 
-- "‹ Lines" and `Esc` go back to the list with all that was asked of it.
+- "Lines" above it and `Esc` go back to the list with all that was asked of it.
 
 ### Live
 
