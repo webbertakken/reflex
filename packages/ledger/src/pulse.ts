@@ -224,9 +224,12 @@ export const Pulse = {
     const vital = (now: number): Vital => {
       if (counted === 'repositories') return ofRepositories(now)
       const called = names.all()
-      const [first] =
+      const made =
         called.groups.length === 0 ? [] : Called.by(called).groups(ProjectEvent.all(events))
-      return first === undefined ? ofDays(now) : ofGroup(first, now)
+      // Makers who say what the number of a group counts chose it, also before their visitors.
+      const chosen =
+        made.find((group) => group.called !== null) ?? (counted === 'visits' ? made[0] : undefined)
+      return chosen === undefined ? ofDays(now) : ofGroup(chosen, now)
     }
 
     return {

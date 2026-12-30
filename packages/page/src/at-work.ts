@@ -31,7 +31,7 @@ const barOf = (share: number): Html =>
 const farOf = (progress: Progress, stands: Html): Html => {
   if (progress.is === 'watched')
     return html`<div class="far">
-      ${barOf(progress.share)}
+      ${progress.share !== null && barOf(progress.share)}
       <p>${stands}</p>
     </div>`
   const sign = { working: RING, held: TICK, silent: '', waiting: '' }[progress.is]
