@@ -4,6 +4,7 @@ import type {
   MeasurementKept,
   OverKept,
   ProblemInNews,
+  SpellKept,
 } from '@reflex/ledger'
 import { Budget } from '@reflex/measuring'
 import { Amount } from './amount.ts'
@@ -66,9 +67,13 @@ const rowOf = (one: OverKept): MeasuredTold => {
   }
 }
 
+/** The spells that no round ended yet. */
+const openOf = ({ over }: Pick<MeasuredProblem, 'over'>): readonly SpellKept[] =>
+  over.map(({ standing }) => standing.spell).filter(({ ended }) => ended === null)
+
 /** What its rounds tell besides: how many prove its end, whether the machine explains it, and its swing. */
 const knownOf = ({ over, furthest }: MeasuredWhole): readonly Wording[] => {
-  const open = over.map(({ standing }) => standing.spell).filter(({ ended }) => ended === null)
+  const open = openOf({ over })
   return [
     open.length === 0 ? null : MeasuredKnown.proof(open),
     furthest && MeasuredKnown.machine(furthest.standing, furthest.lately),
@@ -100,6 +105,17 @@ export const MeasuredWords = {
         ? say` It is back within its budget.`
         : say` All are back within it.`
     return say`${many} ${Commits.within(first.standing.spell)}${measured.isOpen ? '' : back}`
+  },
+
+  open: openOf,
+
+  /** How it goes on when nobody does anything about it. */
+  leftAlone: (measured: MeasuredProblem): Wording => {
+    const open = openOf(measured)
+    const { needed, within } = MeasuredKnown.toProve(open)
+    if (open.length === 0 || within === 0) return say`It stays over its budget.`
+    const last = within === 1 ? 'last round was' : `last ${Count.inWords(within)} rounds were`
+    return say`The ${last} within its budget. After ${Count.inWords(needed - within)} more in a row it closes by itself.`
   },
 
   /** Where its repair stands. */

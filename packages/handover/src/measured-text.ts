@@ -1,11 +1,11 @@
 import { capital } from './handover.ts'
 import type { MeasuredAsk } from './measured-ask.ts'
 import type { MeasuredPage } from './measured-page.ts'
-import type { MeasuredNear, MeasuredRow } from './measured-row.ts'
+import { MeasuredRow, type MeasuredNear } from './measured-row.ts'
 import type { MeasurementPage } from './measurement-page.ts'
 import type { MeasurementRow } from './measurement-told.ts'
 import type { RoundTold } from './round-told.ts'
-import { choicesIn, line, quote, section, storyIn } from './text-parts.ts'
+import { bringsIn, choicesIn, line, quote, section, storyIn } from './text-parts.ts'
 import type { Thing } from './thing.ts'
 import { Wording } from './wording.ts'
 
@@ -38,23 +38,23 @@ const askIn = (ask: MeasuredAsk | null): readonly string[] =>
         ...line('stands', ask.stands && text(ask.stands)),
         ...line('said', quote(ask.said)),
         ...line('choices', choicesIn(ask.choices)),
+        ...bringsIn(ask.choices),
       ]
 
 /** The same where it stands alone. */
 const askLines = (ask: MeasuredAsk | null): readonly string[] =>
   askIn(ask).map((one) => one.trimStart())
 
-const HEADS = {
-  decide: 'Decide',
-  'in hand': 'Agents are on it',
-  leave: 'Leave it for now',
-} as const
-
-const nearIn = ({ is, budget, times }: Pick<MeasuredNear, 'is' | 'budget' | 'times'>): string =>
-  [is, budget, times].filter((one) => one !== null).join(', ')
+const nearIn = ({
+  is,
+  of,
+  budget,
+  times,
+}: Pick<MeasuredNear, 'is' | 'of' | 'budget' | 'times'>): string =>
+  [is, of, budget, times].filter((one) => one !== null).join(', ')
 
 const loudOf = (
-  { name, worst, path, verdict, says, problem, ask, follows, ...near }: MeasuredRow,
+  { name, worst, path, verdict, says, problem, ask, ...near }: MeasuredRow,
   thingIn: (thing: Thing) => readonly string[],
 ): readonly string[] => [
   ...(problem === null ? [`- ${name}, ${worst}: ${verdict}`] : thingIn(problem)),
@@ -62,7 +62,7 @@ const loudOf = (
   ...line('known', text(says)),
   ...line('at', path),
   ...askIn(ask),
-  ...line('if so', follows === null ? undefined : text(follows)),
+  ...bringsIn(problem?.choices),
 ]
 
 /** What is measured as an agent reads it: docs/specs/015-measurements/measurements.md, "For an agent". */
@@ -79,9 +79,9 @@ export const MeasuredText = {
       text(below),
       '',
       ...section('To begin with it', awaits === null ? [] : [awaits.words]),
-      ...(['decide', 'in hand', 'leave'] as const).flatMap((what) =>
+      ...MeasuredRow.whatToDo.flatMap((what) =>
         section(
-          HEADS[what],
+          MeasuredRow.heads[what],
           rows.filter((row) => row.what === what).flatMap((row) => loudOf(row, thingIn)),
         ),
       ),
@@ -102,7 +102,7 @@ export const MeasuredText = {
     ].join('\n'),
 
   ofOne: (page: MeasurementPage, thingIn: (thing: Thing) => readonly string[]): string => {
-    const { project, near, says, below, problem, follows, known, range, how, ask, done } = page
+    const { project, near, says, below, problem, known, range, how, ask, done } = page
     const { rounds, more, line: its, whole, stretches, group } = page
     return [
       `# ${text(says)}`,
@@ -116,11 +116,11 @@ export const MeasuredText = {
         ...(how === null ? [] : [`- measure again: ${how}`]),
         `- send a round: reflex measured ${project} round.json`,
       ]),
-      ...section('What to do', [
-        ...askLines(ask),
-        ...(follows === null ? [] : [`- if so: ${text(follows)}`]),
-      ]),
-      ...section('Its problem', problem === null ? [] : thingIn(problem)),
+      ...section('What to do', askLines(ask)),
+      ...section(
+        'Its problem',
+        problem === null ? [] : [...thingIn(problem), ...bringsIn(problem.choices)],
+      ),
       ...section(
         'What it was',
         stretches.map((one) => `- ${text(one)}`),

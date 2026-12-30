@@ -78,7 +78,7 @@ export const MeasurementTold = {
       state,
       is: Amount.beside(latest.measured, latest.budget, unit),
       stands: MeasurementTold.stands(one),
-      ruler: OnRuler.of(latest.measured, standing.budget, []),
+      ruler: OnRuler.of(latest.measured, standing.budget),
       at: latest.round === lastRound ? null : clock.moment(latest.at),
     }
   },

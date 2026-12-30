@@ -134,7 +134,7 @@ describe('a budget that is too close to tell', () => {
   - counted: It was over its budget of 50 ms in 4 of the last 20 rounds. 60 ms would hold 19 of 20 rounds.
   - its last rounds: over its budget in 4 of 20 rounds
   - without you: Nobody can tell whether it got worse.
-  - choices: wider budget | make it faster | later
+  - choices: make it faster | wider budget | later
 `)
   })
 
@@ -149,22 +149,22 @@ describe('a budget that is too close to tell', () => {
     ])
   })
 
-  it('needs a person on the page of what is measured', () => {
+  it('can wait on the page of what is measured as well', () => {
     const { kept } = open(close)
     const page = MeasuredPage.of('tram', kept.measured.all(now), clock)
 
-    expect(page.rows.map(({ what }) => what)).toEqual(['decide'])
+    expect(page.rows.map(({ what }) => what)).toEqual(['can wait'])
     expect(PageText.ofMeasured(page))
       .toContain(`  - known: Slow now and then: over its budget in 4 of the last 20 rounds.
   - at: ${PATH}
-  - choices: wider budget | make it faster | later
+  - choices: make it faster | wider budget | later
 `)
   })
 
   it('asks whether what is no time can be improved', () => {
     const { ask } = open({ ...close, unit: 'KB' })
 
-    expect(ask()?.[3]).toEqual(['wider budget', 'improve it', 'later'])
+    expect(ask()?.[3]).toEqual(['improve it', 'wider budget', 'later'])
   })
 
   it('is asked of nobody any more after 90 days without a round', () => {

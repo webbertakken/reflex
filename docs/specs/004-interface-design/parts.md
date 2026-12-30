@@ -273,7 +273,8 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: what a person can do, and what follows.
 - **Words**: a verb and its object, such as "Let an agent repair it"; the consequence stands beside it.
   One of them is the best, by the harm: repair what goes on, close what stopped or came once,
-  and repair a budget that most of its rounds are over (default). It says why: "Best: close it, for it stopped."
+  and repair what is over its budget in most of its rounds since that began (default).
+  Leave it where half of the rounds that prove its end came already. It says why: "Best: close it, for it stopped."
   On the page of a problem that of a repair says how long its proof takes, or why no count can prove it.
 - **Looks**: 44 px high at least. The first is filled with orange, the others have an edge.
   One filled button on a page, at the thing that stands in full, and only where that needs somebody now:
@@ -558,6 +559,8 @@ How long one thing takes, as a place between good and poor, so that nobody has t
   Under it stands that it got slower or faster, and what it was, once it can be held against the days before.
 - A timing without a bound for good and one for poor has no scale. It has a page of its own like any other.
 - Only what got slower or is poor stands open. Five that all could be better would tell nobody where to look.
+- How long something bad lasted is told where that is. Where it is poor it is named before the word on all others:
+  "A job in line is poor, at 12 min. Nothing else is poor in 7 days, and nothing got slower."
 
 ## The ruler
 
@@ -566,10 +569,7 @@ How far something that is measured is from its budget, so that a disaster and a 
 - It ends at twice the budget. So the budget is in the middle of every ruler, and those of a page can be compared.
 - The bar goes as far as the measurement does. What is beyond the budget is red. More than twice stops at the end,
   and the words beside it say how many times.
-- Each stroke above it is one of the last 20 rounds that told a number, red where it was over.
-  So something that is over now and then has strokes on both sides.
 - What is only known as less than something has a bar of dots up to there.
-- Several that are well are dots on one ruler.
 - Its budget stands under the middle in its own unit. The page says the rest in words, so nobody has to see it.
 
 ## What is done

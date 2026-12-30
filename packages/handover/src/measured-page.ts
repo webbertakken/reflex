@@ -12,7 +12,6 @@ import { MeasuredRow } from './measured-row.ts'
 import { MeasuredShort } from './measured-short.ts'
 import { MeasuredTurned } from './measured-turned.ts'
 import { MeasurementTold, type MeasurementRow } from './measurement-told.ts'
-import { OnRuler } from './on-ruler.ts'
 import { RoundTold } from './round-told.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -28,11 +27,10 @@ export type MeasuredGroup = {
 /** What needs no word of its own, told together. */
 export type MeasuredWell = {
   readonly says: string
-  /** The one that is nearest to its budget, or null where none says how near. */
-  readonly nearest: Wording | null
-  /** Where each stands that told a number. */
-  readonly places: readonly number[]
-  readonly names: readonly string[]
+  /** What is measured there, each by the one that is nearest to its budget, and the nearest first. */
+  readonly rows: readonly MeasurementRow[]
+  /** How many more there are, or null when these are all. */
+  readonly more: string | null
 }
 
 /** What is measured in a project: docs/specs/015-measurements/measurements.md, "What is measured". */
@@ -101,10 +99,20 @@ const rowsBesides = (
   )
 }
 
+/** So many of what is well stand open. */
+const MOST_WELL = 8
+
+/** What only says that it is less than something is near to nothing. */
+const nearness = ({ ruler }: MeasurementRow): number =>
+  ruler === null || ruler.isBound ? 0 : ruler.is
+
+const byNearness = (one: MeasurementRow, other: MeasurementRow): number =>
+  nearness(other) - nearness(one)
+
 /** The groups of which nothing has a word to say. */
 const wellOf = (
-  { measurements }: AllMeasured,
-  isOld: boolean,
+  measurements: readonly MeasurementListed[],
+  { lastRound, isOld }: { readonly lastRound: number; readonly isOld: boolean },
   clock: Clock,
 ): MeasuredWell | null => {
   const groups = [...Map.groupBy(measurements, ({ group }) => group)].filter(
@@ -113,23 +121,23 @@ const wellOf = (
   const all = groups.flatMap(([, those]) => those)
   if (all.length === 0) return null
 
-  const judged = all.filter(({ standing }) => standing.budget !== null)
-  const state = judged.length === 0 ? 'kept' : 'within'
-  const places = judged.flatMap((one) => {
-    const ruler = OnRuler.of(one.latest.measured, one.standing.budget, [])
-    return ruler === null || ruler.isBound ? [] : [{ one, is: ruler.is }]
-  })
-  const [nearest] = places.toSorted((one, other) => other.is - one.is)
+  const state = all.some(({ standing }) => standing.budget !== null) ? 'within' : 'kept'
+  const rows = groups
+    .flatMap(([name, those]) =>
+      those
+        .map((one) => MeasurementTold.row(one, lastRound, clock))
+        .toSorted(byNearness)
+        .slice(0, 1)
+        .map((row) => ({ ...row, name })),
+    )
+    .toSorted(byNearness)
   const many = groups.length
+  const more = many - MOST_WELL
   const when = isOld ? (many === 1 ? 'was' : 'were') : isOrAre(many)
   return {
     says: `${capital(Count.inWords(many))} ${when} ${HowNear.says(state, all)}`,
-    nearest:
-      nearest === undefined
-        ? null
-        : say`${MeasurementTold.nameOf(nearest.one)} is nearest to its budget: ${MeasurementTold.row(nearest.one, null, clock).is}.`,
-    places: places.map(({ is }) => is),
-    names: groups.map(([name]) => name),
+    rows: rows.slice(0, MOST_WELL),
+    more: more > 0 ? `and ${Count.inDigits(more)} more` : null,
   }
 }
 
@@ -221,7 +229,7 @@ export const MeasuredPage = {
       ),
       ...rowsBesides(all, clock),
     ])
-    const well = wellOf(all, isOld, clock)
+    const well = wellOf(measurements, { lastRound: rounds.last.round, isOld }, clock)
     return {
       project,
       awaits: null,

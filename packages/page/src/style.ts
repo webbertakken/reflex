@@ -11,7 +11,7 @@ import { NOWHERE_STYLE } from './nowhere-style.ts'
 import { Palette } from './palette.ts'
 import { PROBLEM_STYLE } from './problem-style.ts'
 import { PROJECT_STYLE } from './project-style.ts'
-import { THINGS_STYLE } from './things-style.ts'
+import { IN_FULL, THINGS_STYLE } from './things-style.ts'
 import { WAY_IN_STYLE } from './way-in-style.ts'
 
 type Motif = (typeof Palette)[keyof typeof Palette]
@@ -221,7 +221,7 @@ export const styleOfField = inOneLine(
 export const styleOfRounds = inOneLine(ROUNDS_STYLE)
 
 /** The same of what is measured in a project. */
-export const styleOfMeasured = inOneLine(`${NEWS_STYLE}${ROUNDS_STYLE}${MEASURED_STYLE}`)
+export const styleOfMeasured = inOneLine(`${NEWS_STYLE}${IN_FULL}${ROUNDS_STYLE}${MEASURED_STYLE}`)
 
 /** The same of an account. */
 export const styleOfAwaited = inOneLine(AWAITED_STYLE)

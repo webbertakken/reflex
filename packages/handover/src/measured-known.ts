@@ -6,6 +6,15 @@ import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import { say, type Wording } from './wording.ts'
 
+const toProve = (
+  spells: readonly SpellKept[],
+): { readonly needed: number; readonly within: number } => ({
+  needed: Math.max(
+    ...spells.map(({ over, of, within }) => Number(OverBudget.needed({ over, of: of - within }))),
+  ),
+  within: Math.min(...spells.map((spell) => spell.within)),
+})
+
 /** What rounds tell about a measurement, or about some that are one problem, in sentences. */
 export const MeasuredKnown = {
   /** Whether the machine explains it, or null when nobody knows how fast one was. */
@@ -30,15 +39,14 @@ export const MeasuredKnown = {
       : say`From one round to the next it swings ${String(times)} times, while nothing changes.`
   },
 
-  /** How many rounds prove that all of these ended, and how many of those came. */
+  /** How many rounds in a row prove that all of these ended, and how many of those came. */
+  toProve,
+
   proof: (spells: readonly SpellKept[]): Wording => {
-    const needed = spells.map(({ over, of, within }) =>
-      Number(OverBudget.needed({ over, of: of - within })),
-    )
-    const within = Math.min(...spells.map((spell) => spell.within))
+    const { needed, within } = toProve(spells)
     const came = within === 0 ? '' : ` ${capital(Count.inWords(within))} came so far.`
     const them = spells.length === 1 ? 'within its budget' : 'with all of them within their budget'
-    return say`${Count.of(Math.max(...needed), 'round')} in a row ${them} prove it mended.${came}`
+    return say`${Count.of(needed, 'round')} in a row ${them} prove it mended.${came}`
   },
 
   /** In how many rounds it was over since it began, and what will prove that it ended. */

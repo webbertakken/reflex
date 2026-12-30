@@ -1,12 +1,12 @@
 import type { News, ProblemsInState, ProblemState, WhyState } from '@reflex/ledger'
 import { Best } from './best.ts'
-import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
 import { capital, Handover } from './handover.ts'
 import { Harm } from './harm.ts'
+import { Later } from './later.ts'
 import { Pressing } from './pressing.ts'
 import { Thing, type AskingThing, type Found, type FoundWhy } from './thing.ts'
-import { say, Wording } from './wording.ts'
+import { say, type Wording } from './wording.ts'
 
 /** What a person does with the things under it: docs/specs/004-interface-design/pages.md. */
 export type PartName = 'Decide' | 'Can wait' | 'Look' | 'Only counted'
@@ -77,23 +77,6 @@ const allOf = (states: readonly Things[]): readonly HowMany[] => states.flatMap(
 const byHarm = ({ problem: one }: Found, { problem: other }: Found): number =>
   Number(one.measured !== null) - Number(other.measured !== null) || Harm.byWorst(one, other)
 
-/** What Later leaves as it is, and until when. */
-const laterOf = ({ said, kind, presses, withoutYou }: AskingThing): string => {
-  const { asked, pressing, waiting } = Choice.untilThen
-  const stays = Wording.text(withoutYou)
-  if (kind !== undefined) return stays
-  return `${stays} ${said !== undefined ? asked : presses ? pressing : waiting}`
-}
-
-/** It stands beside Later, as what each choice brings does. */
-const withLater = (thing: AskingThing): Thing => {
-  const brings = laterOf(thing)
-  return {
-    ...thing,
-    choices: thing.choices.map((one) => (one.asks === null ? { ...one, brings } : one)),
-  }
-}
-
 const isAsking = (thing: Thing): thing is AskingThing =>
   thing.choices !== undefined && thing.withoutYou !== undefined
 
@@ -119,12 +102,13 @@ const weighed = (found: Found, clock: Clock): Thing => {
   const isBack = problem.standing.state === 'back'
   const thing = isBack ? Thing.toCheck(found, clock) : Thing.toDecide(found, clock)
   const { counted: _, chart: __, choices, ...rest } = thing
-  return withLater({
+  const told = {
     ...rest,
     ...harmOf(found, thing),
     ...(isBack ? { stands: say`Its repair did not hold.` } : {}),
-    choices: Best.among(choices, problem, thing.line),
-  })
+    choices: Best.among(choices, problem),
+  }
+  return Later.told(told, problem.measured)
 }
 
 /** How many of each project do not go on, among those that need nobody's answer. */
@@ -203,11 +187,11 @@ export const Parts = {
     const waiting = open.filter(({ problem }) => !Pressing.problem(problem))
     const toDecide = [
       ...pressing.toSorted(byHarm).map((found) => weighed(found, clock)),
-      ...wondering.first.filter(isAsking).map(withLater),
+      ...wondering.first.filter(isAsking).map((one) => Later.told(one)),
     ]
     const canWait = [
       ...waiting.map((found) => weighed(found, clock)),
-      ...[...trusts.first, ...close.first].filter(isAsking).map(withLater),
+      ...[...trusts.first, ...close.first].filter(isAsking).map((one) => Later.told(one)),
     ]
     const [decide, wait, goOn] = [
       [...thatGoOn(told), ...asking.all, ...wondering.all],

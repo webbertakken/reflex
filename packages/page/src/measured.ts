@@ -1,33 +1,35 @@
-import type {
-  MeasuredGroup,
-  MeasuredPage,
+import {
   MeasuredRow,
-  MeasuredTurned,
-  MeasuredWell,
-  WhatToDo,
+  type MeasuredGroup,
+  type MeasuredPage,
+  type MeasuredTurned,
+  type MeasuredWell,
 } from '@reflex/handover'
 import { awaitedOf } from './awaited.ts'
 import { html, type Html } from './html.ts'
 import { askOf, decisionOf, measurementsOf, muchOf } from './measured-parts.ts'
-import { largeRoundsOf } from './rounds-line.ts'
-import { allOnRuler, rulerOf } from './ruler.ts'
+import { largeRoundsOf, lowRoundsOf } from './rounds-line.ts'
 import { Sentence } from './sentence.ts'
 import { signOf } from './sign.ts'
-
-const HEADS = {
-  decide: 'Decide',
-  'in hand': 'Agents are on it',
-  leave: 'Leave it for now',
-} as const satisfies Record<WhatToDo, string>
 
 /** So many commands stand there, for a product may have one for each of its pages. */
 const COMMANDS = 3
 
-const thingOf = (project: string, row: MeasuredRow, isFirst: boolean): Html => {
-  const { name, worst, path, state, says, means, ruler, budget, line, problem, ask, follows } = row
+const idOf = ({ problem, path }: MeasuredRow): string =>
+  problem === null ? `measured-${path}` : `problem-${problem.number}`
+
+/** What Later leads to after the last of them. */
+const ALL = 'all-measured'
+
+type Place = { readonly project: string; readonly isFirst: boolean; readonly next: string }
+
+const thingOf = (row: MeasuredRow, { project, isFirst, next }: Place): Html => {
+  const { name, worst, path, state, says, means, line, problem, ask } = row
   const isToDecide = problem !== null || ask !== null
-  const id = problem === null ? `measured-${path}` : `problem-${problem.number}`
-  return html`<li class="thing-of${isFirst && ' first'}${isToDecide && ' decision'}" id="${id}">
+  return html`<li
+    class="thing-of${isFirst && ' first'}${isToDecide && ' decision'}"
+    id="${idOf(row)}"
+  >
     <div class="what">
       <h3>
         ${signOf(state)}<a href="/${project}/measured/${path}">${name}</a>${
@@ -39,52 +41,39 @@ const thingOf = (project: string, row: MeasuredRow, isFirst: boolean): Html => {
       <p class="small">${isFirst && means}<span>${worst}</span></p>
     </div>
     ${muchOf(row)}
-    <div class="shows">
-      ${ruler !== null && budget !== null && rulerOf(ruler, budget)}${
-        isFirst &&
-        ruler !== null &&
-        html`<p class="small">Each stroke is one of the last rounds.</p>`
-      }
-    </div>
+    <div class="shows">${isFirst ? largeRoundsOf(line) : lowRoundsOf(line)}</div>
     ${
       isToDecide &&
       html`<div class="to-do">
-        ${problem !== null ? decisionOf(problem) : ask && askOf(project, path, ask)}${
-          follows !== null && html`<p class="small">${Sentence.plain(follows)}</p>`
-        }
+        ${problem !== null ? decisionOf(problem, next) : ask && askOf(project, path, ask, next)}
       </div>`
     }
-    ${isFirst && html`<div class="past">${largeRoundsOf(line)}</div>`}
   </li>`
 }
 
 const rowsOf = ({ project, rows }: MeasuredPage): readonly (Html | null)[] =>
-  (['decide', 'in hand', 'leave'] as const).map((what) => {
-    const those = rows.filter((row) => row.what === what)
+  MeasuredRow.whatToDo.map((what) => {
+    const those = rows.flatMap((row, nth) => (row.what === what ? [{ row, nth }] : []))
     if (those.length === 0) return null
     const name = what.replace(' ', '-')
     return html`<section class="${what === 'decide' ? 'yours' : 'turn'}" aria-labelledby="${name}">
-      <h2 id="${name}">${HEADS[what]}</h2>
+      <h2 id="${name}">${MeasuredRow.heads[what]}</h2>
       <ul>
-        ${those.map((row) => thingOf(project, row, row === rows[0]))}
+        ${those.map(({ row, nth }) =>
+          thingOf(row, {
+            project,
+            isFirst: nth === 0,
+            next: rows.slice(nth + 1, nth + 2).map(idOf)[0] ?? ALL,
+          }),
+        )}
       </ul>
     </section>`
   })
 
-const wellOf = ({ says, nearest, places, names }: MeasuredWell, isOld: boolean): Html =>
+const wellOf = (project: string, { says, rows, more }: MeasuredWell, isOld: boolean): Html =>
   html`<section class="turn well" aria-labelledby="well">
-    <div class="thing-of">
-      <div class="what">
-        <h2 id="well">${signOf(isOld ? 'kept' : 'back')}${says}</h2>
-        <p>${names.join(' · ')}</p>
-      </div>
-      ${
-        places.length > 0 &&
-        html`<div class="shows">
-          ${allOnRuler(places)}${nearest !== null && html`<p class="small">${Sentence.plain(nearest)}</p>`}
-        </div>`
-      }
-    </div>
+    <h2 id="well">${signOf(isOld ? 'kept' : 'back')}${says}</h2>
+    ${measurementsOf(project, rows)}${more !== null && html`<p class="small">${more}</p>`}
   </section>`
 
 const turnedOf = (project: string, turned: readonly MeasuredTurned[]): Html =>
@@ -125,11 +114,11 @@ export const measuredPageOf = (page: MeasuredPage): Html => {
     ${awaits && awaitedOf(awaits)}
     <div class="${isOld ? 'measured old' : 'measured'}">
       ${isOld && again.length > 0 && html`<div class="again">${againOf(again)}</div>`}
-      ${rowsOf(page)} ${well && wellOf(well, isOld)}
+      ${rowsOf(page)} ${well && wellOf(project, well, isOld)}
       ${turned.length > 0 && turnedOf(project, turned)}
       ${
         groups.length > 0 &&
-        html`<details class="fold" ${groups.length === 1 && html`open`}>
+        html`<details class="fold" id="${ALL}" ${groups.length === 1 && html`open`}>
           <summary>${many === 1 ? 'The one measurement' : `All ${many} measurements`}</summary>
           <div class="groups">${groups.map((group) => groupOf(project, group))}</div>
         </details>`

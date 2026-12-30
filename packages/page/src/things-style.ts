@@ -1,3 +1,6 @@
+/** Choices under each other, each of which says what comes of it. */
+export const IN_FULL = `.in-full { display: grid; gap: 8px; padding-top: 12px } .choices .full { display: grid; gap: 2px; align-content: center; width: 100%; min-height: 48px; padding: 9px 14px; border: 1.5px solid var(--edge); border-radius: 9px; font-size: 16px; line-height: 1.35; text-align: left; text-decoration: none } .full b { font-weight: 600; color: var(--ink) } .full span { font-size: 14px; font-weight: 400; color: var(--quiet) } .full.later:hover { background: var(--raised) } .full.first :is(b, span) { color: inherit } .full:not(.first) { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 10px; min-height: 44px; padding: 6px 14px }`
+
 /** How things to decide, what was done and the months look: docs/specs/004-interface-design/parts.md. */
 export const THINGS_STYLE = `
 td a:not(.fact) { color: inherit; text-underline-offset: 5px }
@@ -13,7 +16,7 @@ td a:not(.fact) { color: inherit; text-underline-offset: 5px }
 :is(.is-small, .is-one-line) .choose .choice { min-height: 36px; padding: 5px 12px; font-size: 14px }
 .choose > div { flex: none } .choose > div > p { position: absolute; z-index: 2; top: 100%; left: 0; width: max-content; max-width: 100%; margin: 2px 0 0; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--edge); background: var(--page); color: var(--ink); opacity: 0; pointer-events: none }
 .choose > div:is(:hover, :focus-within) > p { opacity: 1 } [data-hushed] .choose > div > p { opacity: 0 }
-.in-full { display: grid; gap: 8px; padding-top: 12px } .choices .full { display: grid; gap: 2px; align-content: center; width: 100%; min-height: 48px; padding: 9px 14px; border: 1.5px solid var(--edge); border-radius: 9px; font-size: 16px; line-height: 1.35; text-align: left; text-decoration: none } .full b { font-weight: 600; color: var(--ink) } .full span { font-size: 14px; font-weight: 400; color: var(--quiet) } .full.later:hover { background: var(--raised) } .full.first :is(b, span) { color: inherit } .full:not(.first) { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 10px; min-height: 44px; padding: 6px 14px }
+${IN_FULL}
 .brief { font-size: 14px } .thing [open] .brief { display: none } .thing [open] ~ .choose > div > p, .body .choose > div > p { position: static; width: auto; min-width: 0; padding: 0; border: 0; background: none; color: var(--quiet); opacity: 1; pointer-events: auto }
 .thing [open] ~ .choose > div, .body .choose > div { display: flex; flex: 1 0 100%; gap: 14px; align-items: center } .thing [open] ~ .choose > div > p, .body .choose > div > p { flex: 1; margin: 0 }
 .who { display: flex; align-items: center; margin-bottom: 4px; font-size: 14px; color: var(--quiet); overflow-wrap: anywhere }

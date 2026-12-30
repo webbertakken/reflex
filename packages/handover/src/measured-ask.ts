@@ -48,6 +48,14 @@ const whyIn = (name: string, move: Move, unit: string | null): Wording => {
   return say`Why did ${name} go ${isMore(move) ? 'up' : 'down'}?`
 }
 
+/** A budget that is too close to tell, with what its rounds say of another one. */
+type TooClose = Pick<MeasurementNow, 'unit'> & {
+  readonly standing: Pick<Standing, 'over' | 'of'> &
+    Readonly<Record<'budget' | 'wouldHold', Budget>>
+}
+
+const isTooClose = (one: MeasurementNow): one is MeasurementNow & TooClose => one.asks !== null
+
 const later = (over: number): MeasuredAsk => ({
   state: 'set aside',
   presses: false,
@@ -118,23 +126,25 @@ export const MeasuredAsk = {
     return MeasurementTold.wasOver(when)
   },
 
-  /** What can become of a budget that is too close to tell. */
-  choices: (budget: Budget, unit: string | null): readonly Choice[] => [
-    Choice.widen,
+  /** What can become of a budget that is too close to tell. What is better for its users stands first. */
+  choices: ({ standing: { budget, wouldHold, over, of }, unit }: TooClose): readonly Choice[] => [
     MeasurementTold.isFaster(budget, unit) ? Choice.faster : Choice.further,
-    Choice.laterHere,
+    {
+      ...Choice.widen,
+      brings: `An agent sets the budget to ${Amount.allowed(wouldHold, unit)}, which would have held 19 of the last 20 rounds. For whoever uses it nothing changes.`,
+    },
+    {
+      ...Choice.laterHere,
+      brings: `Reflex asks again once it was over its budget in more than ${Count.inDigits(over)} of the last ${Count.of(of, 'round')}.`,
+    },
   ],
 
   /** Null for what nobody can decide anything about. */
   of: (one: MeasurementNow, clock: Clock): MeasuredAsk | null => {
     const has = inHand(one, clock)
     if (has !== null) return has
-    if (one.asks !== null) {
-      return {
-        state: 'needs a person',
-        presses: false,
-        choices: MeasuredAsk.choices(one.asks, one.unit),
-      }
+    if (isTooClose(one)) {
+      return { state: 'needs a person', presses: false, choices: MeasuredAsk.choices(one) }
     }
     if (one.state === 'too close' && one.later !== null) return later(one.later)
 

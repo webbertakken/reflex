@@ -39,7 +39,11 @@ describe('the best choice', () => {
     ],
     [
       'later, for it is within its budget in most of its rounds',
-      roundsOf([...nights(20, 20), ...nights(5, 90)]),
+      roundsOf([...nights(20, 20), ...nights(2, 90), ...nights(3, 20)]),
+    ],
+    [
+      'later, for its last rounds were within its budget',
+      roundsOf([...nights(9, 20), ...nights(5, 90), ...nights(2, 20)]),
     ],
   ])('is %s', (best, one) => {
     expect(bestOf(one)).toEqual([best])

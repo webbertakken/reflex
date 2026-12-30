@@ -199,11 +199,12 @@ const askedOf = (
     const choices = [Choice.close, Choice.repair, Choice.onlyCount, Choice.later]
     return { withoutYou: Handover.once, choices }
   }
+  const isOver = measured?.isOpen === true
   return {
-    withoutYou: measured?.isOpen
-      ? say`It stays over its budget.`
+    withoutYou: isOver
+      ? MeasuredWords.leftAlone(measured)
       : Handover.withoutYou({ waitsFor: 'a go', ...rate }),
-    choices: [Choice.repair, Choice.onlyCount, Choice.later],
+    choices: [Choice.repair, isOver ? Choice.onlyCountOver : Choice.onlyCount, Choice.later],
   }
 }
 
@@ -279,7 +280,7 @@ export const Thing = {
     counted: MeasurementTold.tooClose(one.standing, one.unit),
     line: RoundsLine.of(one, one.lately, clock),
     withoutYou: say`Nobody can tell whether it got worse.`,
-    choices: MeasuredAsk.choices(one.standing.budget, one.unit),
+    choices: MeasuredAsk.choices(one),
   }),
 
   /** Asks whether the next repair of a kind may go without a person. */

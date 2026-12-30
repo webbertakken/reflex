@@ -1,5 +1,5 @@
 import type { MeasuredAsk, MeasuredNear, MeasurementRow, Thing } from '@reflex/handover'
-import { formsOf, markedOf } from './choices.ts'
+import { fullFormsOf, markedOf } from './choices.ts'
 import { html, type Html } from './html.ts'
 import { smallRulerOf } from './ruler.ts'
 import { Sentence } from './sentence.ts'
@@ -7,34 +7,26 @@ import { signOf } from './sign.ts'
 
 const addressOf = ({ project, number }: Thing): string => `/${project}/${number}`
 
-/** A number large, with its unit beside it. */
-export const muchOf = ({ is, times, state }: MeasuredNear): Html => {
+/** A number large, with its unit beside it, and which of its rounds say so. */
+export const muchOf = ({ is, of, times, state }: MeasuredNear): Html => {
   const unit = is.replace(/^\D*[\d.,]+/, '')
   const number = is.slice(0, is.length - unit.length)
   return html`<p class="much ${state === 'over' && 'bad'}">
     <b>${number}${unit !== '' && html`<small>${unit}</small>`}</b
-    >${times && html`<span>${times}</span>`}
+    ><span>${times && html`${times}<br />`}${of}</span>
   </p>`
 }
 
 /** Where a problem stands, and what can be done about it. What somebody does here shows the page anew. */
-export const decisionOf = (thing: Thing): Html => {
-  const choices = thing.choices?.filter(({ asks }) => asks !== null) ?? []
+export const decisionOf = (thing: Thing, next: string): Html => {
+  const { mark, said, stands, choices = [], presses } = thing
   // The buttons say by themselves that it waits for this person.
-  const stands = thing.mark === 'needs a person' && !thing.said ? undefined : thing.stands
-  return html`${stands && html`<p class="quiet">${Sentence.plain(stands)}</p>`}
-  ${thing.said && markedOf(thing.said)}
-  ${
-    thing.withoutYou &&
-    html`<p class="quiet"><b>Without you:</b> ${Sentence.plain(thing.withoutYou)}</p>`
-  }
+  const waits = mark === 'needs a person' && !said
+  return html`${!waits && stands && html`<p class="quiet">${Sentence.plain(stands)}</p>`}
+  ${said && markedOf(said)}
   ${
     choices.length > 0 &&
-    formsOf(choices, {
-      to: addressOf(thing),
-      first: thing.presses === true ? 'first' : '',
-      next: '',
-    })
+    fullFormsOf(choices, { to: addressOf(thing), first: presses === true ? 'first' : '', next })
   }`
 }
 
@@ -43,13 +35,14 @@ export const askOf = (
   project: string,
   path: string,
   { presses, stands, said, choices }: MeasuredAsk,
+  next: string,
 ): Html =>
   html`${stands && html`<p class="quiet">${Sentence.plain(stands)}</p>`}${said && markedOf(said)}${
     choices.length > 0 &&
-    formsOf(choices, {
+    fullFormsOf(choices, {
       to: `/${project}/measured/${path}`,
       first: presses ? 'first' : '',
-      next: '',
+      next,
     })
   }`
 
