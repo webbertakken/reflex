@@ -413,14 +413,14 @@ const stepsOf = (page: HappenedGroupPage, steps: readonly StepTold[]): Html =>
 
 /** All that happened in one group. */
 export const groupPageOf = (page: HappenedGroupPage): Html => {
-  const { group, holds, steps, more, silent, span, ends, releases, answer } = page
+  const { group, holds, title, steps, more, silent, span, ends, releases, answer } = page
   return html`${headOf(page, { answer })}${largeColumns({ each: group.each, span, releases, ends }, `${group.name}, over time.`)}
   ${steps !== null && partOf('Step by step', stepsOf(page, steps))}
   ${
     steps === null &&
     holds.length > 0 &&
     partOf(
-      'What is in it',
+      title,
       html`<ul class="rows two">
         ${holds.map((one) =>
           rowOf(

@@ -2,11 +2,12 @@ import type {
   MeasuredProblem,
   MeasuredWhole,
   MeasurementKept,
+  MeasurementListed,
   OverKept,
   ProblemInNews,
   SpellKept,
 } from '@reflex/ledger'
-import { Budget } from '@reflex/measuring'
+import { Budget, type Measured } from '@reflex/measuring'
 import { Amount } from './amount.ts'
 import type { Clock } from './clock.ts'
 import { Commits } from './commits.ts'
@@ -53,6 +54,10 @@ const firstOf = ({ over }: MeasuredProblem): OverKept | undefined =>
 const during = ({ standing: { timesBudget, budget } }: Pick<MeasurementKept, 'standing'>) =>
   budget === null || timesBudget === null ? null : { is: timesBudget * Budget.allowed(budget) }
 
+/** What it takes: while it is over its budget by the rounds since then, for one round alone may be within it. */
+const takes = (one: MeasurementListed): Measured =>
+  (one.state === 'over' ? during(one) : null) ?? one.latest.measured
+
 const rowOf = (one: OverKept): MeasuredTold => {
   const middle = during(one)
   const { over, of, ended } = one.standing.spell
@@ -84,6 +89,7 @@ const knownOf = ({ over, furthest }: MeasuredWhole): readonly Wording[] => {
 /** The words of a problem that rounds tell: docs/specs/015-measurements/measurements.md, "One problem". */
 export const MeasuredWords = {
   during,
+  takes,
 
   /** Whether enough rounds were within the budget before anybody said that it is repaired. */
   endedByItself: ({ standing, measured }: Pick<ProblemInNews, 'standing' | 'measured'>): boolean =>

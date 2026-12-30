@@ -5,6 +5,7 @@ import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import { HowNear } from './how-near.ts'
+import { MeasuredWords } from './measured-words.ts'
 import { OnRuler } from './on-ruler.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -72,13 +73,14 @@ export const MeasurementTold = {
 
   row: (one: MeasurementListed, lastRound: number | null, clock: Clock): MeasurementRow => {
     const { name, path, state, unit, latest, standing } = one
+    const measured = MeasuredWords.takes(one)
     return {
       name,
       path,
       state,
-      is: Amount.beside(latest.measured, latest.budget, unit),
+      is: Amount.beside(measured, latest.budget, unit),
       stands: MeasurementTold.stands(one),
-      ruler: OnRuler.of(latest.measured, standing.budget),
+      ruler: OnRuler.of(measured, standing.budget),
       at: latest.round === lastRound ? null : clock.moment(latest.at),
     }
   },

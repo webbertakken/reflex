@@ -249,11 +249,11 @@ export const HappenedText = {
   },
 
   ofGroup: (page: HappenedGroupPage): string => {
-    const { holds, steps, more, silent } = page
+    const { holds, title, steps, more, silent } = page
     return [
       ...headOf(page, 'In each time'),
       ...(steps === null
-        ? section('What is in it', [
+        ? section(title, [
             ...holds.flatMap((one) => [...namedOf(one), ...line('of all', one.share ?? undefined)]),
             ...andMore(more),
             ...andMore(silent),

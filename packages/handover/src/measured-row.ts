@@ -70,10 +70,10 @@ const timesIn = (share: number): string | null => {
 
 /** What one is beside its budget: by the rounds since it went over, or else by the last one. */
 const nearOf = (one: MeasurementListed): MeasuredNear => {
-  const { state, unit, latest, standing } = one
+  const { state, unit, standing } = one
   const { budget, spell } = standing
   const during = state === 'over' ? MeasuredWords.during(one) : null
-  const measured = during ?? latest.measured
+  const measured = MeasuredWords.takes(one)
   const ruler = OnRuler.of(measured, budget)
   return {
     state,
@@ -83,7 +83,10 @@ const nearOf = (one: MeasurementListed): MeasuredNear => {
       during === null || spell === null
         ? 'in its last round'
         : `the middle of ${Count.of(spell.of - spell.within, 'round')}`,
-    budget: budget && `its budget is ${Amount.allowed(budget, unit)}`,
+    // What is slow now and then may be told by a round that was not.
+    budget:
+      budget &&
+      `${state === 'too close' && Number(ruler?.is) <= 1 ? 'within its budget of' : 'its budget is'} ${Amount.allowed(budget, unit)}`,
     // More is better there, so it falls short and is not so many times as much.
     times: ruler && budget && 'atMost' in budget ? timesIn(ruler.is) : null,
     ruler,

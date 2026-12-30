@@ -208,9 +208,11 @@ describe('the page of a project', () => {
     const html = of(vital.each, 87)
 
     expect(readOf(html)).toMatch(
-      /tram\s+Well\s+about 60 visitors in 24 hours\s+,\s+the day before 40 41 on a usual day [^]*Wed 87 this week today/,
+      /tram\s+Well\s+about 60 visitors in 24 hours\s+,\s+the day before 40 41 on a usual day [^]*Wed 87 this week, each of them once today/,
     )
-    expect(html).toContain('aria-label="Wed 41, Thu 38, Fri 44, Sat 49, 87 this week"')
+    expect(html).toContain(
+      'aria-label="Wed 41, Thu 38, Fri 44, Sat 49, 87 this week, each of them once"',
+    )
     expect(html.match(/class="today" d="M35 32v-32"/g)).toHaveLength(1)
     expect(of([0, 0, 0], null)).not.toMatch(/NaN|Infinity/)
     expect(of([44, 49], null)).not.toContain('class="days"')

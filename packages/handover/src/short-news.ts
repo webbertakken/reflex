@@ -30,7 +30,7 @@ export type ShortNews = {
     readonly was: string
     /** As in `6.1 times as often`, or what it was where there are too few for that. */
     readonly how: string
-    /** As in `since 2.8.0` and `since 24 November`. */
+    /** As in `since 2.8.0` and `since 24 November`, or `it began at 06:00` beside counts that have a since. */
     readonly since: Wording
   }[]
 }
@@ -43,6 +43,21 @@ const wasOf = ({ now, was, since }: SideBySide): string => {
 /** How much more or less, or both counts of so few that a share says nothing. */
 const howOf = ({ now, was }: SideBySide): string =>
   HowMuch.of(now, was) ?? `${Count.inDigits(now)}, was ${Count.inDigits(was)}`
+
+/** Where its counts are since an hour already, a second since beside those would read as another count of it. */
+const beganOf = (since: Wording, { since: counted }: SideBySide): Wording =>
+  counted === null
+    ? since
+    : since.map((part, nth) =>
+        nth > 0
+          ? part
+          : {
+              ...part,
+              text: part.text
+                .replace(/^since (?=\d)/, 'it began at ')
+                .replace(/^since /, 'it began with '),
+            },
+      )
 
 /** What is held against one time before says nothing of what is usual. */
 const calmIn = (span: DaysOfPage): Wording =>
@@ -69,7 +84,7 @@ export const ShortNews = {
               beside,
               was: wasOf(beside),
               how: capital(howOf(beside)),
-              since,
+              since: beganOf(since, beside),
             })),
         },
 } as const

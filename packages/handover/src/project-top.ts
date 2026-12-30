@@ -77,6 +77,10 @@ export const ProjectTop = {
       reasons: whole.reasons.filter(({ at }) => at === null || !asked.includes(at)),
     }
     const now = each.at(-1) ?? 0
+    // Who came on several days is one of the week, so its days come to more than that.
+    const isOnceEach =
+      typeof counts === 'string' &&
+      each.slice(-sinceMonday).reduce((sum, count) => sum + count, 0) > Number(week)
     const usual = UsualDay.of(news.pulse.vital, LEAST_BEFORE)
     const days =
       each.length < LEAST_DAYS
@@ -89,7 +93,9 @@ export const ProjectTop = {
       lane,
       // On the first day of a week the week is that day.
       week:
-        days.length > 0 && week !== null && week > now ? `${Count.inDigits(week)} this week` : null,
+        days.length > 0 && week !== null && week > now
+          ? `${Count.inDigits(week)} this week${isOnceEach ? ', each of them once' : ''}`
+          : null,
       usual: usual === null ? null : `${Count.inDigits(usual)} on a usual day`,
       days,
       saysDays: days.length === 0 ? null : aloud(days),

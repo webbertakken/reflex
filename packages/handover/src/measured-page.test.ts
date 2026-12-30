@@ -93,7 +93,7 @@ It takes 1.5 times its budget. Opening is slow now and then. Measured 5 hours ag
   - if repair: An agent looks for it in the 10 commits that came just before, and repairs it. 5 rounds in a row within its budget prove it mended.
   - if only count: Nobody repairs it, and Reflex does not ask you again. It is measured all the same.
 - Opening, City map, whole: slow now and then
-  - is: City map, whole: 2,500 ms, in its last round, its budget is 3,000 ms
+  - is: City map, whole: 2,500 ms, in its last round, within its budget of 3,000 ms
   - known: Slow now and then: over its budget in 4 of the last 20 rounds.
   - at: opening-city-map-whole
   - choices: make it faster | wider budget | later
@@ -120,7 +120,7 @@ It takes 1.5 times its budget. Opening is slow now and then. Measured 5 hours ag
 
 ## Moving a stop: slow
 
-- moving-a-stop-city-map-whole: City map, whole. 71 of 50 ms, slow
+- moving-a-stop-city-map-whole: City map, whole. 73 of 50 ms, slow
 - moving-a-stop-line-map: Line map. under 50 of 50 ms, fast enough
 
 ## How it is measured
@@ -230,7 +230,7 @@ All of one: reflex show tram/measured/<what stands before its name>
 
     expect(groups[0]?.rows.map(({ name, is, stands }) => [name, is, stands])).toEqual([
       ['City map', '84 ms', 'slower than before'],
-      ['Bus map', '44 of 50 ms', 'slow until lately'],
+      ['Bus map', '70 of 50 ms', 'slow until lately'],
       ['Line map', 'under 50 of 50 ms', 'fast enough'],
       ['Tunnels', '40 ms', 'without a budget'],
     ])

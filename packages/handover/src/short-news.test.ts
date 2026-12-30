@@ -1,18 +1,21 @@
+import type { HappenedThere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import * as ferry from './ferry.ts'
 import { HappenedText } from './happened-text.ts'
 import { Happenings } from './happenings.ts'
 import { ShortNews } from './short-news.ts'
+import { Wording } from './wording.ts'
 
 const HOUR = 3_600_000
 
 /** What changed in a project that began 33 hours ago, of which the last ten have the same ones of the day before. */
-const newsOf = (before: number, lately: number) =>
+const newsOf = (before: number, lately: number, more: Partial<HappenedThere> = {}) =>
   ShortNews.of(
     Happenings.of(
       'ferry',
       ferry.thereWith({
         began: ferry.now - 33 * HOUR,
+        ...more,
         daily: [
           ferry.event(
             ['send', 'fail', 'asleep'],
@@ -46,9 +49,16 @@ describe('what changed while some hours of the day before are not known', () => 
     ])
   })
 
+  it('says with which version it began, for its counts have a since of their own', () => {
+    const cameOut = ferry.now - (ferry.now % HOUR) - 8 * HOUR
+    const [asleep] = newsOf(40, 8, { versions: [{ name: '2.8.1', cameOut }] })?.events ?? []
+
+    expect(asleep && Wording.text(asleep.since)).toBe('it began with 2.8.1')
+  })
+
   it('is told to an agent with both', () => {
     expect(HappenedText.inShort('ferry', news)).toContain(
-      '- better: The receiver was asleep: 192, 72 since 06:00, was 360, 80 % less often, since 06:00',
+      '- better: The receiver was asleep: 192, 72 since 06:00, was 360, 80 % less often, it began at 06:00',
     )
   })
 })

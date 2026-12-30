@@ -13,6 +13,9 @@ describe('how many errors came', () => {
       '12 errors, the last one 2 hours ago, and 466 of what is repaired by now',
     )
     expect(told(0, 5)).toBe('5 errors of what is repaired by now')
+    expect(Wording.text(ErrorsTold.of({ open: 49, mended: 3, problems: 9 }))).toBe(
+      '49 errors of 9 problems, and 3 of what is repaired by now',
+    )
   })
 
   it.each([
