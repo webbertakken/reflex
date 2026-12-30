@@ -1,5 +1,6 @@
 import { KeyUses, type AccountWhole, type KeyKept, type KeyOf, type KeyUse } from '@reflex/accounts'
 import type { Uses } from '@reflex/ledger'
+import { Beginning } from './beginning.ts'
 import { Begins } from './begins.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -13,7 +14,12 @@ export type AccountPart = 'keys' | 'people' | 'listener' | 'ending'
 /** What came of what somebody did there: why nothing changed, or what they have to know, with a secret or none. */
 export type CameOf = { readonly at: AccountPart } & (
   | { readonly refused: string }
-  | { readonly says: Wording; readonly secret: string | null }
+  | {
+      readonly says: Wording
+      readonly secret: string | null
+      /** Which key it is that is shown, if it is one. */
+      readonly of?: KeyOf
+    }
 )
 
 /** What a project of the account uses, or null when it did not answer. */
@@ -70,8 +76,10 @@ export type AccountPage = {
   readonly room: { readonly has: number; readonly most: number; readonly says: Wording }
   /** What it was called before, or null when it always had this name. */
   readonly before: Wording | null
-  /** What somebody hands to an agent, so that a project begins to tell something. */
-  readonly begins: string
+  /** How the first project begins, or null once it did so long ago. */
+  readonly beginning: Beginning | null
+  /** How one more begins. */
+  readonly next: Beginning
   readonly keys: readonly KeyShown[]
   readonly people: readonly {
     readonly number: number
@@ -227,18 +235,11 @@ const fullAt = (told: readonly UsesOf[], most: number, clock: Clock) => {
 /** Whether anything of it runs out, which is what somebody comes to see. */
 const headOf = (
   account: string,
-  projects: readonly ProjectOfAccount[],
+  [fullest, ...others]: readonly [ProjectOfAccount, ...ProjectOfAccount[]],
   full: ReturnType<typeof fullAt>,
   { month, clock }: { readonly month: string; readonly clock: Clock },
 ): Pick<AccountPage, 'says' | 'below'> => {
-  const [fullest] = projects
   const last = say`Reflex costs nothing.`
-  if (fullest === undefined) {
-    return {
-      says: say`No project in ${account} yet.`,
-      below: say`An agent sets up the first one, with a key and a few words of yours.`,
-    }
-  }
   const name = { is: 'name', text: fullest.project } as const
   if (fullest.share === 1) {
     return {
@@ -255,11 +256,11 @@ const headOf = (
   }
   return {
     says:
-      projects.length === 1
+      others.length === 0
         ? say`${name} has room.`
-        : say`${projects.length === 2 ? 'Both projects' : `All ${Count.ofInWords(projects.length, 'project')}`} of ${account} have room.`,
+        : say`${others.length === 1 ? 'Both projects' : `All ${Count.ofInWords(others.length + 1, 'project')}`} of ${account} have room.`,
     below:
-      projects.length === 1
+      others.length === 0
         ? say`It told ${fullest.percent} of the messages that it may in ${month}. ${last}`
         : say`The fullest is ${name}, with ${fullest.percent} of the messages that it may tell in ${month}. ${last}`,
   }
@@ -277,9 +278,28 @@ export const AccountPage = {
     const shown = told
       .map((one) => projectOf(one, most.messages, clock))
       .toSorted((one, other) => fullness(other) - fullness(one))
+    const known = { origin, account, hasKey: keys.makers !== null, clock }
+    const next = Beginning.next(known)
+    const beganAt = new Map(projects.map(({ name, since }) => [`${account}/${name}`, since]))
+    const began = told.map(({ project, uses }) => ({
+      project,
+      since: beganAt.get(project) ?? 0,
+      hasTold: uses && uses.lastMessage !== null,
+    }))
+    const top = (): Pick<AccountPage, 'says' | 'below' | 'beginning'> => {
+      const [fullest, ...others] = shown
+      const beginning = fullest === undefined ? next : Beginning.first(known, began)
+      if (fullest === undefined || beginning !== null) {
+        const { says, below } = beginning ?? next
+        return { says, below, beginning }
+      }
+      const full = fullAt(told, most.messages, clock)
+      return { ...headOf(account, [fullest, ...others], full, { month, clock }), beginning }
+    }
     return {
       account,
-      ...headOf(account, shown, fullAt(told, most.messages, clock), { month, clock }),
+      ...top(),
+      next,
       month,
       projects: shown,
       room: {
@@ -291,7 +311,6 @@ export const AccountPage = {
         formerly.length === 0
           ? null
           : say`It was called ${formerly.join(', and before that ')}. What is sent there still comes in here.`,
-      begins: Begins.project(origin, account),
       keys: [
         keyOf(account, 'makers', keys.makers, clock),
         keyOf(account, 'sites', keys.sites, clock),

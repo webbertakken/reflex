@@ -165,7 +165,8 @@ const secretIn = (page: string): string =>
 // docs/specs/014-accounts/accounts.md, "Its page"
 describe('the page of an account', () => {
   it('is there for its people and its agents, and for nobody else', async () => {
-    const { browse, ask, openAccount } = await signedIn()
+    const { browse, ask, openAccount, clock } = await signedIn()
+    clock.now += 24 * 3_600_000
     openAccount('hubot')
 
     const { status, page } = await browse('/mona')
@@ -197,7 +198,7 @@ describe('the page of an account', () => {
 
     expect(await reflex.ask('/', { headers: mona })).toEqual([
       200,
-      expect.stringMatching(/^# No project in mona yet\.\n/),
+      expect.stringMatching(/^# Now your agent takes over\.\n/),
     ])
     await reflex.put(vocabulary)
     expect((await reflex.ask('/', { headers: mona }))[1]).toMatch(/^# No message came yet\.\n/)
@@ -386,7 +387,7 @@ describe('somebody who may open an account', () => {
     expect(logged).toEqual([
       { level: 'info', what: 'somebody opened an account', account: 'mona-lisa', who: 583231 },
     ])
-    expect((await browse('/')).page).toContain('<h1>No project in mona-lisa yet.</h1>')
+    expect((await browse('/')).page).toContain('<h1>Your first project is three steps away.</h1>')
   })
 
   it.each([

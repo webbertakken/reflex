@@ -48,19 +48,19 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
     expect(await failsAxe()).toEqual([])
     expect(await page.getByRole('textbox').inputValue()).toBe('mona')
     await page.getByRole('button', { name: 'Open it' }).click()
-    await page.getByRole('heading', { name: 'No project in mona yet.' }).waitFor()
+    await page.getByRole('heading', { name: 'Your first project is three steps away.' }).waitFor()
     expect(new URL(page.url()).pathname).toBe('/mona')
     expect(await failsAxe()).toEqual([])
 
-    await page.getByRole('button', { name: 'Make it The key for agents and releases' }).click()
-    const once = page.getByRole('status')
+    await page.getByRole('button', { name: 'Make the key' }).click()
+    const once = page.locator('.once')
     await once.getByRole('button', { name: 'Copy' }).click()
     await once.getByRole('button', { name: 'Copied' }).waitFor()
     const key = await copied()
     expect(key).toMatch(/^reflex-makers-[\da-f]{64}$/)
     expect(await failsAxe()).toEqual([])
 
-    await page.getByRole('button', { name: 'Copy' }).last().click()
+    await page.locator('[data-step=agent]').getByRole('button', { name: 'Copy' }).click()
     await expect.poll(copied).toContain(`Its address at Reflex: ${reflex.address}/mona/<name>`)
 
     const headers = { authorization: `Bearer ${key}` }
@@ -68,6 +68,22 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
       204,
       '',
     ])
+    // The page goes on by itself, and the key that it shows stays.
+    await page.getByRole('heading', { name: 'harbour is set up. Now use it once.' }).waitFor()
+    await once.getByText(key).waitFor()
+    expect(await failsAxe()).toEqual([])
+    await page.getByText('Nothing comes?').click()
+    await page.locator('[data-step=message]').getByRole('button', { name: 'Copy' }).click()
+    await expect
+      .poll(copied)
+      .toContain(`no message of it has come to ${reflex.address}/mona/harbour`)
+
+    const message = { place: 'server', version: '1.0.0', by: 'person', runs: 1 }
+    expect(await reflex.ask('POST', '/mona/harbour', { body: message, headers })).toEqual([204, ''])
+    await page.getByRole('heading', { name: 'The first message of harbour came.' }).waitFor()
+    await once.getByText(key).waitFor()
+    expect(await failsAxe()).toEqual([])
+
     await page.goto(`${reflex.address}/mona`)
     await page.getByText('Set up agents for the tasks').click()
     expect(await failsAxe()).toEqual([])
@@ -77,7 +93,7 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
       .click()
     await expect.poll(copied).toContain('/docs/instructions/set-up-agents.md')
     await page.getByRole('link', { name: 'harbour', exact: true }).click()
-    await page.getByText('No message came yet.').waitFor()
+    expect(new URL(page.url()).pathname).toBe('/mona/harbour')
     expect(reflex.said()).not.toContain(key)
   })
 })

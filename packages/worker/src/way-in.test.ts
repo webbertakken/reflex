@@ -5,7 +5,27 @@ import { accept, host, mona, withMona } from './try-sign-in.ts'
 const buttonIn = (page: string): string | undefined =>
   /<a class="choice first" href="([^"]*)"/.exec(page)?.[1]?.replaceAll('&amp;', '&')
 
+const waysIn = (page: string): readonly string[] =>
+  [...page.matchAll(/<a class="choice" href="([^"]*)"/g)].map(([, to = '']) =>
+    to.replaceAll('&amp;', '&'),
+  )
+
+const asksIn = (page: string): string | undefined => /<pre [^>]*>(.*?)<\/pre>/s.exec(page)?.[1]
+
 describe('a page for whoever is not signed in', () => {
+  it('says that they are back at that very address, and not whether something is there', async () => {
+    const { browse } = await withMona()
+    const [there, nowhere] = [await browse('/mona/harbour/1'), await browse('/hubot/tram')]
+
+    expect(there.page).toContain(`<b>${new URL(host).host}/mona/harbour/1</b>`)
+    expect(
+      nowhere.page
+        .replaceAll('hubot/tram', 'mona/harbour/1')
+        .replaceAll('hubot%2Ftram', 'mona%2Fharbour%2F1'),
+    ).toBe(there.page)
+    expect((await browse('/')).page).not.toContain('back at this address')
+  })
+
   it('has the way in, and tells nothing else', async () => {
     const { browse } = await withMona()
     const { status, page, headers } = await browse('/mona/harbour/1?zone=UTC')
@@ -25,7 +45,7 @@ describe('a page for whoever is not signed in', () => {
     const { status, page } = await browse('/')
 
     expect(status).toBe(401)
-    expect(page).toContain('<h1>Sign in.</h1>')
+    expect(page).toContain('<h1>Sign in to Reflex.</h1>')
     expect(page).toContain(
       'Reflex tells makers what went wrong in their software, and hands the repair to an agent.',
     )
@@ -172,11 +192,26 @@ describe('whoever is not let in', () => {
 
     expect(status).toBe(403)
     expect(page).toContain('Nobody has let mona in here yet.')
-    expect(page).toContain('with your number at GitHub: 583231.')
-    expect(buttonIn(page)).toBe('/_/sign-in?to=%2Fmona%2Fharbour%2F1&other=yes')
-    expect((await browse(String(buttonIn(page)))).to).toMatch(/prompt=select_account$/)
+    expect(page.replaceAll(/\s+/g, ' ')).toContain('your number at GitHub: 583231.')
+    const [again, other] = waysIn(page)
+    expect(again).toBe('/_/sign-in?to=%2Fmona%2Fharbour%2F1')
+    expect(other).toBe(`${again}&other=yes`)
+    expect((await browse(String(again))).to).not.toMatch(/prompt=/)
+    expect((await browse(String(other))).to).toMatch(/prompt=select_account$/)
     expect(jar.has('__Host-reflex-session')).toBe(false)
     expect(logged).toEqual([{ level: 'warn', what: 'somebody signed in whom nobody named' }])
+  })
+
+  it('has the words to send to whoever sent the address, or else to whoever runs this Reflex', async () => {
+    const { signIn, browse, goToGitHub } = await withMona({ isExpected: false })
+    const { page } = await signIn()
+    const atTheDoor = await browse(await goToGitHub('/_/sign-in?to=%2F'))
+
+    expect(asksIn(page)).toBe(
+      `I cannot open ${host}/mona/harbour/1. Please let me in: my name at GitHub is mona, and people are let in at ${host}/mona#people`,
+    )
+    expect(asksIn(atTheDoor.page)).toMatch(/^Please let me open an account at .* 583231\./)
+    expect(atTheDoor.page).toContain('Ask whoever runs this Reflex')
   })
 
   it('is let in when they may open an account, though they are in none', async () => {

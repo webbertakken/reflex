@@ -2,12 +2,14 @@ import {
   Begins,
   Wording,
   type AccountPage,
+  type Beginning,
   type CameOf,
   type EndedAccount,
   type KeyShown,
   type KeyUsed,
   type ProjectOfAccount,
 } from '@reflex/handover'
+import { beginningOf, stepsOf, toCopy } from './beginning.ts'
 import { html, type Html } from './html.ts'
 import { KnownBy } from './known-by.ts'
 import { Sentence } from './sentence.ts'
@@ -69,12 +71,6 @@ export const fieldFor = (to: string, does: Fields, field: Field): Html =>
     ${hidden(does)}
   </form>`
 
-/** Words that somebody takes along as they are. */
-const toCopy = (words: string, what: string): Html =>
-  html`<div class="copy">
-    <pre tabindex="0" aria-label="${what}">${words}</pre>
-  </div>`
-
 /** What came of the last thing that was done in this part. */
 const cameOfIn = (at: CameOf['at'], { cameOf }: Where): Html | false => {
   if (cameOf?.at !== at) return false
@@ -86,53 +82,17 @@ const cameOfIn = (at: CameOf['at'], { cameOf }: Where): Html | false => {
       </div>`
 }
 
-/** All that happens until a project tells something, and who does it: docs/instructions/set-up-telemetry.md. */
-const stepsOf = (
-  begins: string,
-  {
-    first,
-    last,
-    agents,
-  }: { readonly first: Html | false; readonly last: string; readonly agents: string },
-): Html =>
-  html`<ol class="steps">
-      ${first}
-      <li>Hand the words below to an agent that works in the repository of the project.</li>
-      <li>It sets up what needs no choice, such as the errors that nothing caught.</li>
-      <li>It shows you what more can be counted, and you choose.</li>
-      <li>
-        It hands over all that the project may tell. From then on the project stands on this page.
-      </li>
-      <li>${last} This page says when its first message came.</li>
-      <li><a href="${agents}">Set up agents</a> for its tasks, once for all projects.</li>
-    </ol>
-    ${toCopy(begins, 'The words for an agent')}`
-
-/** The same in an account, whose key the agent needs. */
-const stepsIn = ({ keys, begins }: AccountPage): Html =>
-  stepsOf(begins, {
-    first: html`<li>
-      ${
-        keys[0]?.isThere
-          ? 'Keep the key for agents and releases at hand, for the agent will ask for it.'
-          : 'Make the key for agents and releases, for the agent will ask for it.'
-      }
-    </li>`,
-    last: 'You bring out that version.',
-    agents: '#listener',
-  })
+/** Whether what came of a key stands in the step that makes it. */
+const isInSteps = ({ cameOf }: Where, beginning: AccountPage['beginning']): boolean =>
+  cameOf?.at === 'keys' &&
+  ('refused' in cameOf ? beginning?.stands === 'key' : cameOf.of === 'makers' && beginning !== null)
 
 /** How somebody at home begins, who needs neither an account nor a key. */
-export const beginsAtHome = (begins: string): Html =>
-  section(
-    'begin',
-    'How the first one begins',
-    stepsOf(begins, {
-      first: false,
-      last: 'You run that version on this machine.',
-      agents: Begins.agents,
-    }),
-  )
+export const beginsAtHome = (begins: Beginning): Html =>
+  html`${beginningOf(begins, '/')}
+    <p class="more">
+      <a href="${Begins.agents}">Set up agents</a> that do the repairs, once for all projects.
+    </p>`
 
 /** So many are still counted at a glance. */
 const PIPS = 40
@@ -165,8 +125,7 @@ const fillOf = ({ project, share, percent, says, follows }: ProjectOfAccount): H
   </li>`
 
 const projectsOf = (page: AccountPage): Html => {
-  const { projects, room, before, month } = page
-  if (projects.length === 0) return section('begin', 'How the first one begins', stepsIn(page))
+  const { projects, room, before, month, next } = page
   return section(
     'projects',
     `Messages in ${month}`,
@@ -177,7 +136,9 @@ const projectsOf = (page: AccountPage): Html => {
       ${before && html`<p class="more">${Wording.text(before)}</p>`}
       <details class="another">
         <summary>Add a project</summary>
-        ${stepsIn(page)}
+        ${stepsOf(next, {
+          key: next.stands === 'agent' && html`<p><a href="#keys">The keys</a></p>`,
+        })}
       </details>`,
   )
 }
@@ -209,10 +170,10 @@ const whereOf = ({ project }: KeyUsed): Html =>
     ? html`<span class="by">the list of tasks</span>`
     : html`<span class="by">${KnownBy.smallFace(project)}${Sentence.name(project)}</span>`
 
-const keyRow = (key: KeyShown, { projects }: AccountPage, where: Where): Html => {
+const keyRow = (key: KeyShown, where: Where): Html => {
   const { of, name, may, goesTo, says, isThere, uses, older, replacing, after } = key
-  const make = (button: string, isFirst = false): Html =>
-    press(where, { does: 'key', of, after }, button, { about: name, isFirst })
+  const make = (button: string): Html =>
+    press(where, { does: 'key', of, after }, button, { about: name })
   return one(
     KEY,
     name,
@@ -252,20 +213,33 @@ const keyRow = (key: KeyShown, { projects }: AccountPage, where: Where): Html =>
           ${make('Make the new key')}
         </details>`
       }`,
-    // Nothing can begin before there is this one.
-    !isThere && make('Make it', of === 'makers' && projects.length === 0),
+    !isThere && make('Make it'),
   )
 }
 
 const atGitHub = (name: string): Html => html`<a href="https://github.com/${name}">${name}</a>`
 
-const keysOf = (page: AccountPage, where: Where): Html =>
+const keysOf = ({ keys, beginning }: AccountPage, where: Where): Html =>
   html`<div id="keys">
-    ${cameOfIn('keys', where)}
+    ${!isInSteps(where, beginning) && cameOfIn('keys', where)}
     <ul>
-      ${page.keys.map((key) => keyRow(key, page, where))}
+      ${keys
+        // That one is the first step.
+        .filter(({ of }) => beginning?.stands !== 'key' || of !== 'makers')
+        .map((key) => keyRow(key, where))}
     </ul>
   </div>`
+
+/** The first step, in which the key is made and shown, for it is needed in the one after it. */
+const firstKeyOf = ({ beginning, keys }: AccountPage, where: Where): Html | false => {
+  const after = keys.find(({ of }) => of === 'makers')?.after ?? 0
+  const lost = html`<p><a href="#keys">Is it lost? Make another</a></p>`
+  return html`${isInSteps(where, beginning) && cameOfIn('keys', where)}${
+    beginning?.stands === 'key'
+      ? press(where, { does: 'key', of: 'makers', after }, 'Make the key', { isFirst: true })
+      : !isInSteps(where, beginning) && beginning?.stands === 'agent' && lost
+  }`
+}
 
 const peopleOf = ({ people, expected }: AccountPage, where: Where): Html =>
   html`<div id="people">
@@ -419,16 +393,16 @@ export const endedOf = ({ account, says, below }: EndedAccount, cameOf: CameOf |
 /** The page of docs/specs/014-accounts/accounts.md, "Its page". */
 export const accountOf = (page: AccountPage, cameOf: CameOf | null): Html => {
   const where = { to: `/${page.account}`, cameOf }
-  const isNew = page.projects.length === 0
+  const { beginning } = page
+  // Until something is told there is nothing to say of messages.
+  const isToldOf = beginning === null || beginning.stands === 'told'
   return html`<h1>${Sentence.of(page.says)}</h1>
     <p class="below">${Sentence.plain(page.below)}</p>
+    ${beginning && beginningOf(beginning, where.to, { key: firstKeyOf(page, where) })}
     <div class="account side">
+      <div>${isToldOf ? projectsOf(page) : accessOf(page, where)}</div>
       <div>
-        ${isNew && section('first-key', 'The keys', keysOf(page, where))}${projectsOf(page)}
-      </div>
-      <div>
-        ${isNew ? section('access', 'Who gets in', peopleOf(page, where)) : accessOf(page, where)}
-        ${listenerOf(page, where)}${endingOf(page, where)}
+        ${isToldOf && accessOf(page, where)}${listenerOf(page, where)}${endingOf(page, where)}
       </div>
     </div>`
 }

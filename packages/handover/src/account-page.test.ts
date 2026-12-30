@@ -46,6 +46,15 @@ const replacing = (...uses: KeyKept['uses']) =>
     keys: { sites: null, makers: { since: 1, olderUntil: null, uses, olderUses: [] } },
   }).keys[0]?.replacing.map(Wording.text)[1]
 
+const STEPS = {
+  first: `- now: Make a key. Your agent shows it to get in here. You see it once.
+- later: Paste some words to your agent. It sets up Reflex in the repository of your project.
+- later: Use your project once. Its first message shows here by itself.`,
+  next: `- done: The key is made. Your agent asks you for it.
+- now: Paste these words to your agent. Do it in the repository of your project. The agent sets up what needs no choice, and asks you what else to count.
+- later: Use your project once. Its first message shows here by itself.`,
+}
+
 const BEGINS = `Set up Reflex for the project in this repository, by these steps:
 https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md
 
@@ -73,11 +82,13 @@ It takes no message any more, and is gone for good tomorrow. Until then whoever 
 // docs/specs/014-accounts/accounts.md, "Its page"
 describe('the page of an account', () => {
   it('begins with a key and words for an agent where there is no project', () => {
-    expect(PageText.ofAccount(pageOf())).toBe(`# No project in mona yet.
+    expect(PageText.ofAccount(pageOf())).toBe(`# Your first project is three steps away.
 
-An agent sets up the first one, with a key and a few words of yours.
+A key, an agent that does the work, and a first message. You write no code.
 
 ## To begin a project
+
+${STEPS.first}
 
 ${BEGINS}
 
@@ -148,6 +159,8 @@ All that is kept of a project is at /mona/<name>/kept.json.
 
 ## To begin a project
 
+${STEPS.next}
+
 ${BEGINS}
 
 ## Who and what gets in
@@ -176,6 +189,18 @@ ${AGENTS}
 - mona/raft: Deleted, and gone for good about 25 January 2027.
 `)
     expect(page.people.map(({ isReader }) => isReader)).toEqual([true, false])
+  })
+
+  it('says first what it waits for, until the first project told something', () => {
+    const projects = [{ name: 'harbour', object: 'a', since: now - HOUR, gone: null }]
+    const makers = { since: now - DAY, olderUntil: null, uses: [], olderUses: [] }
+    const its = { projects, keys: { makers, sites: null } }
+    const textWith = (lastMessage: number | null) =>
+      PageText.ofAccount(pageOf(its, [using('mona/harbour', lastMessage, 0)]))
+
+    expect(textWith(null)).toMatch(/^# mona\/harbour is set up\. Now use it once\.\n/)
+    expect(textWith(null)).toContain('\n\n## When no message comes\n\nReflex was set up')
+    expect(textWith(now)).toMatch(/^# The first message of mona\/harbour came\.\n/)
   })
 
   it('says first whether anything runs out', () => {

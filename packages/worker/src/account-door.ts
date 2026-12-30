@@ -115,7 +115,12 @@ export const AccountDoor = {
       const its = 'project' in change &&
         change.project !== null && { project: Address.nameOf(account, change.project) }
       note({ level: 'info', what, account, who, ...its })
-      if (shows !== undefined) return pages.account(account, asked, { at, ...shows })
+      if (shows !== undefined)
+        return pages.account(account, asked, {
+          at,
+          ...shows,
+          ...('of' in change && { of: change.of }),
+        })
       if (change.does !== 'take out') return say(303, '', { location: `/${account}#${at}` })
       return change.number === who
         ? say(303, '', { location: '/' })

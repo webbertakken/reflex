@@ -1,4 +1,5 @@
 import { Alike } from './alike.ts'
+import { AsksIn } from './asks-in.ts'
 import type { Clock } from './clock.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -156,7 +157,7 @@ const notTheirs = ({ asked, words }: Inside): Said => {
     near: near(alikeTo(words, asked), some('Your projects', allIn(asked))),
     ...(reader !== null &&
       isAnAccount && {
-        asks: `I cannot open ${origin}${path}. Please let me in: my name at GitHub is ${reader}, and people are let in at ${origin}/${account}#people`,
+        asks: AsksIn.intoAccount({ origin, path, account, name: reader }),
       }),
   }
 }

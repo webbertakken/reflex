@@ -2,6 +2,7 @@
 // cookies of a frame apart. So a window signs in, and hands the frame a pass that works once:
 // docs/specs/013-signing-in/signing-in.md, "In a frame".
 
+import { offerToCopy } from './copying.ts'
 import { under } from './dom.ts'
 
 /** What this Reflex gave the window, which nobody but a page of this Reflex may hear. */
@@ -36,6 +37,7 @@ const showPage = async (given: string): Promise<void> => {
   }
 }
 
+offerToCopy()
 if (pass === undefined) {
   window.addEventListener('message', ({ origin, data }: MessageEvent<unknown>) => {
     if (origin === location.origin && typeof data === 'string') void showPage(data)

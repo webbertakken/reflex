@@ -1,4 +1,5 @@
 import { fieldFor } from './account.ts'
+import { toCopy } from './beginning.ts'
 import { html, type Html } from './html.ts'
 import { bareShell, type Files } from './shell.ts'
 
@@ -25,6 +26,21 @@ type SignIn = {
   readonly isFramed: boolean
   /** Whether whoever reads it may not know yet what Reflex is. */
   readonly isFrontDoor?: boolean
+  /** The address that they came to, where they are again afterwards. */
+  readonly backAt?: string
+}
+
+/** Somebody whom GitHub knows, and nobody here. */
+type Stranger = {
+  readonly name: string
+  readonly number: number
+  /** What they send to whoever can let them in. */
+  readonly asks: string
+  /** The account whose people can do that, or null where only whoever runs this Reflex can. */
+  readonly account: string | null
+  /** Where they try again, as themselves or as somebody else. */
+  readonly again: string
+  readonly other: string
 }
 
 type Opening = {
@@ -49,6 +65,11 @@ const mainOf = (says: string, below: string, rest?: Html, pass?: string): Html =
     ${rest}
   </main>`
 
+const ASKS_LITTLE = html`<p>
+  GitHub tells Reflex your name and your number there. Reflex can read and change nothing else of
+  yours.
+</p>`
+
 const choiceOf = (where: string, button: string): Html =>
   html`<form method="post" action="/_/sign-out">
     <input type="hidden" name="where" value="${where}" /><button class="choice">${button}</button>
@@ -56,15 +77,52 @@ const choiceOf = (where: string, button: string): Html =>
 
 /** The pages of docs/specs/013-signing-in/signing-in.md. */
 export const WayInHtml = {
-  ofSignIn: ({ says, below, button, to, isFramed, isFrontDoor }: SignIn, files: Files): string => {
+  ofSignIn: (
+    { says, below, button, to, isFramed, isFrontDoor, backAt }: SignIn,
+    files: Files,
+  ): string => {
     const inAWindow = isFramed && html` target="_blank" rel="opener"`
     const link = html`<a class="choice first" href="${to}" ${inAWindow}>${GITHUB}${button}</a>`
     const choices = html`<div class="choices">
       ${link}<a class="choice" href="${REPOSITORY}">What Reflex is</a>
     </div>`
     const script = isFramed ? files.wayIn : undefined
-    const main = mainOf(says, below, isFrontDoor === true ? choices : link)
-    return bareShell(`${says} Reflex`, main, files, { script })
+    const back =
+      backAt !== undefined &&
+      html`<p class="address">Then you are back at this address: <b>${backAt}</b></p>`
+    const rest = html`${isFrontDoor === true ? choices : link}${back}${ASKS_LITTLE}`
+    return bareShell(`${says} Reflex`, mainOf(says, below, rest), files, { script, look: 'wayIn' })
+  },
+
+  /** For somebody who signed in, and whom nobody let in: whom they ask, in which words, and what comes after that. */
+  ofStranger: ({ name, number, asks, account, again, other }: Stranger, files: Files): string => {
+    const says = `Nobody has let ${name} in here yet.`
+    const below = 'GitHub knows you, so one thing is left: somebody here has to let you in.'
+    const rest = html`<h2>
+        ${account === null ? 'Ask whoever runs this Reflex' : 'Did somebody send you here?'}
+      </h2>
+      <p>
+        ${
+          account === null
+            ? 'Send them this. They can let you open an account of your own.'
+            : 'Send them this back. They let you in on the page of their account.'
+        }
+      </p>
+      ${toCopy(asks, 'What to send them')}
+      <p>Did they let you in? Then try again.</p>
+      <div class="choices">
+        <a class="choice" href="${again}">Try again</a
+        ><a class="choice" href="${other}">Sign in with another account</a>
+      </div>
+      ${
+        account !== null &&
+        html`<p>
+          Do you want an account of your own? Whoever runs this Reflex can let you open one, with
+          your number at GitHub: ${number}.
+        </p>`
+      }`
+    const main = mainOf(says, below, rest)
+    return bareShell(`${says} Reflex`, main, files, { script: files.wayIn, look: 'wayIn' })
   },
 
   /** For a browser at a Reflex that knows no app at GitHub, so that only keys open anything. */
@@ -74,7 +132,7 @@ export const WayInHtml = {
     const how = html`<a class="choice" href="${HOW}" target="_blank" rel="noreferrer"
       >How that is done</a
     >`
-    return bareShell(`${says} Reflex`, mainOf(says, below, how), files)
+    return bareShell(`${says} Reflex`, mainOf(says, below, how), files, { look: 'wayIn' })
   },
 
   /** What a window shows that signed in for a frame, until its script hands this pass over. */
@@ -108,7 +166,11 @@ export const WayInHtml = {
       <p class="foot">Signed in as ${signedInAs}. <a href="/_/sign-out">Sign out</a></p>`
     return bareShell(
       'Open an account. Reflex',
-      mainOf('Open an account', 'It holds your projects. Only whom you let in can see them.', rest),
+      mainOf(
+        'Open an account',
+        'It holds your projects, and only whom you let in can see them. It costs nothing.',
+        rest,
+      ),
       files,
       { look: 'account' },
     )
