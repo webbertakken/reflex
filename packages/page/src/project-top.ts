@@ -37,11 +37,11 @@ const daysOf = ({ days, saysDays, week }: ProjectPage['top']): Html => {
 /** For how long people and agents were held up, which no number of times says. */
 const heldOf = ({ name, longest, half, timed, before, whose }: HeldUp): Html =>
   html`<p class="held-up">
-    <b>${longest}</b>
-    <span>
-      is the longest that anything was held up in 24 hours${before !== null && `, ${before}`}.
+    <span class="longest">The longest wait was <b>${longest}.</b></span>
+    <span class="for">
       <b>${name}</b
       >${half !== null && `: ${half}`}${timed !== null && `, by ${many(timed)} that were timed`}.
+      ${before !== null && `${Sentence.capital(before)}.`}
       ${whose !== null && `${Sentence.capital(whose)}.`}
     </span>
   </p>`

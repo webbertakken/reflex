@@ -28,7 +28,7 @@ export type BadHours = {
   readonly means: string
   readonly count: number
   /**
-   * What it is held against, as in `the day before 33`, or `since 01:00 37 % more often` while only
+   * What it is held against, as in `the day before 33`, or `37 % more often since 01:00` while only
    * those hours of the day before are known. Null until six of them are, and of too few.
    */
   readonly beside: string | null
@@ -300,7 +300,7 @@ export const WentBadly = {
       const since = stretch.partly(course)
       if (since === null) return `the day before ${Count.inDigits(was)}`
       const how = HowMuch.of(now, was)
-      return how && `${since} ${how}`
+      return how && `${how} ${since}`
     }
 
     const afterOf = (name: string): After | null => {

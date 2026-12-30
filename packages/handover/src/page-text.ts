@@ -113,7 +113,7 @@ const waitedIn = ({ longest, half, timed }: Waited): string =>
 
 /** For how long somebody was held up, which is the first thing to know after how it is. */
 const heldIn = ({ name, before, whose, ...waited }: HeldUp): string =>
-  `- held up the longest in 24 hours: ${name}, ${waitedIn(waited)}${before === null ? '' : `, ${before}`}.${whose === null ? '' : ` ${capital(whose)}.`}`
+  `- the longest wait in 24 hours: ${name}, ${waitedIn(waited)}${before === null ? '' : `, ${before}`}.${whose === null ? '' : ` ${capital(whose)}.`}`
 
 /** What should not have happened in 24 hours, and what came out meanwhile. */
 const badlyIn = (
