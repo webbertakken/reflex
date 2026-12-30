@@ -19,9 +19,19 @@ describe('the page of a fault', () => {
     expect(html).toContain('<title>no room for &lt;num&gt; · mona/harbour · Reflex</title>')
   })
 
+  it('says of which kind it is by a shape and a word', () => {
+    const warning = htmlOf({ fault: { ...faultSeen.fault, level: 'warn', state: 'came back' } })
+
+    expect(warning).toContain('<b>Warning, came back</b>')
+    expect(htmlOf()).toContain('<b>Error, new</b>')
+  })
+
   it('has its numbers in its text', () => {
     const page = faultPageOf()
-    const fault = drawn(page).replace(/^[^]*<h1/, '<main><h1')
+    // The bar and the strip are of the list, and are looked at there.
+    const fault = drawn(page)
+      .replace(/<div class="tools">[^]*?<section class="of-fault/, '<section class="of-fault')
+      .replace(/^[^]*<h1/, '<main><h1')
 
     expect(missingIn(FaultPage.text(page), fault)).toEqual([])
   })

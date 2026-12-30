@@ -53,7 +53,7 @@ describe('looking into a fault', () => {
 
     const ended = await page()
     expect(ended).toContain('Repaired in 1.0.5.')
-    expect(ended).toContain('<b>Resolved</b>')
+    expect(ended).toContain('<b>Error, resolved</b>')
     expect(ended).toContain('>Investigate again</button>')
   })
 

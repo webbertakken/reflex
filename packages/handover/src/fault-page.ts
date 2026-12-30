@@ -53,9 +53,7 @@ export type FaultPage = LinesHead & {
   readonly arose: string
   /** As in `43 lines in the last 24 hours, 337 are kept`. */
   readonly came: string
-  readonly first: string
-  readonly last: string
-  readonly choices: readonly Choice[]
+  readonly choices: readonly Followed[]
   /** What came of having it looked into, when somebody did. */
   readonly investigation: Investigation | null
   readonly course: readonly number[]
@@ -68,13 +66,23 @@ export type FaultPage = LinesHead & {
   readonly back: string
 }
 
+/** A choice, and what comes of it before somebody presses it. */
+type Followed = Choice & { readonly follows: string }
+
+const resolve = { ...Choice.resolve, follows: 'It is over. The next line of it brings it back.' }
+const ignore = {
+  ...Choice.ignore,
+  follows: 'It leaves the list for 24 hours, or until 100 more came.',
+}
+const OPEN_AGAIN = 'It stands among the open ones again.'
+
 const CHOICES = {
-  new: [Choice.resolve, Choice.ignore],
-  ongoing: [Choice.resolve, Choice.ignore],
-  'came back': [Choice.resolve, Choice.ignore],
-  resolved: [Choice.unresolve],
-  ignored: [Choice.resolve, Choice.unignore],
-} as const satisfies Record<FaultState, readonly Choice[]>
+  new: [resolve, ignore],
+  ongoing: [resolve, ignore],
+  'came back': [resolve, ignore],
+  resolved: [{ ...Choice.unresolve, follows: OPEN_AGAIN }],
+  ignored: [resolve, { ...Choice.unignore, follows: OPEN_AGAIN }],
+} as const satisfies Record<FaultState, readonly Followed[]>
 
 /** What puts it on the queue stands beside the other choices, and what follows from that below them. */
 const isToBegin = ({ name }: Choice): boolean => name === Choice.investigate.name
@@ -172,12 +180,16 @@ export const FaultPage = {
       problem: FaultStanding.problem(fault, project),
       said: FaultWords.parts(fault.words),
       arose: fault.arose,
-      came: `${Count.of(fault.times, 'line')} in ${head.time}, ${Count.inDigits(kept)} kept`,
-      first: clock.ago(fault.first),
-      last: clock.ago(fault.last),
+      came: `It came ${Count.times(fault.times)} in ${head.time}, the last time ${clock.ago(fault.last)}, and first ${clock.ago(fault.first)}. ${Count.of(kept, 'line')} of it ${kept === 1 ? 'is' : 'are'} kept.`,
       choices:
         fault.problem === null
-          ? [...CHOICES[fault.state], ...(looking?.choices ?? []).filter(isToBegin)]
+          ? [
+              ...(looking?.choices ?? []).filter(isToBegin).map((choice) => ({
+                ...choice,
+                follows: 'An agent finds out what it is, and repairs it or says why not.',
+              })),
+              ...CHOICES[fault.state],
+            ]
           : [],
       investigation:
         looking?.stands === undefined
@@ -207,7 +219,7 @@ export const FaultPage = {
             `It is problem ${page.problem.number}: ${page.problem.says} Read it at \`${page.problem.to}\`.`,
           ]),
       `${page.level}, ${page.state.toLowerCase()}. It arose at ${page.arose}.`,
-      `${page.came}. It first came ${page.first}, and last ${page.last}.`,
+      page.came,
       '',
       ...(page.investigation === null ? [] : investigationIn(page.investigation)),
       `- its course in ${page.time}, in ${page.course.length} parts: ${page.course.join(' ')}`,
@@ -236,6 +248,7 @@ export const FaultPage = {
             `Say what becomes of it with a POST to this address: ${page.choices
               .map(({ name }) => `\`does=${name}\``)
               .join(' or ')}.`,
+            ...page.choices.map(({ name, follows }) => `- ${name}: ${follows}`),
           ]),
       '',
     ].join('\n')

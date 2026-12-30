@@ -4,7 +4,8 @@ import { askedOf } from './fact.ts'
 import { html, type Html } from './html.ts'
 import { lineReadOf } from './line-read.ts'
 import { linesAroundOf } from './lines-around.ts'
-import { aroundLines, DIGITS, SHORT } from './lines-head.ts'
+import { aroundLines, DIGITS } from './lines-head.ts'
+import { signOf } from './sign.ts'
 
 const lineOf = ({ says, steps, read, toAround, around }: LineOfFault): Html =>
   html`<section id="line" class="one-line">
@@ -47,28 +48,6 @@ export const faultPageOf = (page: FaultPage): Html =>
   aroundLines(
     page,
     html`<section class="of-fault ${page.level}">
-        <p><a class="back" href="${page.back}">‹ Errors</a></p>
-        <h1>${page.said.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</h1>
-        <p class="facts">
-          <span class="level">${SHORT[page.level]}</span> <b>${page.state}</b>
-          <span>${page.arose}</span> <span>${page.came}</span>
-          <span>first ${page.first}, last ${page.last}</span>
-        </p>
-        ${
-          page.problem !== null &&
-          html`<p class="is-problem">
-            It is problem ${page.problem.number}:
-            <a href="${page.problem.to}">${page.problem.says}</a>
-          </p>`
-        }
-        <div class="acts">
-          ${page.choices.map(
-            ({ says, name }) =>
-              html`<form method="post" action="${page.list}/${page.number}">
-                <button name="does" value="${name}">${says}</button>
-              </form>`,
-          )}
-        </div>
         ${page.investigation !== null && investigationOf(page.investigation)}
         ${courseOf(page.course, 600, 40)}
         ${
@@ -78,4 +57,33 @@ export const faultPageOf = (page: FaultPage): Html =>
         }
       </section>
       <aside class="divided" aria-label="How it divides">${page.divided.map(dividedOf)}</aside>`,
+    html`<header class="how-now one-fault ${page.level}">
+      <p class="stands">
+        <a class="back" href="${page.back}">‹ Errors</a>
+        <span class="level">${signOf(page.level === 'error' ? 'over' : 'over once')}</span>
+        <b>${page.level === 'error' ? 'Error' : 'Warning'}, ${page.state.toLowerCase()}</b>
+        <span>${page.arose}</span>
+      </p>
+      <h1>${page.said.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</h1>
+      <p>${page.came}</p>
+      ${
+        page.problem !== null &&
+        html`<p class="is-problem">
+          It is problem ${page.problem.number}:
+          <a href="${page.problem.to}">${page.problem.says}</a>
+        </p>`
+      }
+      ${
+        page.choices.length > 0 &&
+        html`<div class="acts">
+          ${page.choices.map(
+            ({ says, name, follows }) =>
+              html`<form method="post" action="${page.list}/${page.number}">
+                <button name="does" value="${name}">${says}</button>
+                <span>${follows}</span>
+              </form>`,
+          )}
+        </div>`
+      }
+    </header>`,
   )
