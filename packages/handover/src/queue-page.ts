@@ -1,5 +1,6 @@
 import { FactAt, type Queue, type QueuedRepair, type WhyInNews } from '@reflex/ledger'
 import { Task } from '@reflex/tasks'
+import { BadAsk } from './bad-ask.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
@@ -57,13 +58,17 @@ const repairsIn = (told: readonly QueueOf[], clock: Clock): readonly OnQueue[] =
       },
     }))
 
+const isOf = (one: WhyInNews, other: WhyInNews): boolean =>
+  FactAt.address(one.fact) === FactAt.address(other.fact)
+
 const whyOnQueue = (
   project: string,
-  users: Queue['users'],
+  { users, bad }: Queue,
   why: WhyInNews,
   clock: Clock,
 ): OnQueue => {
   const about = Why.about(why, clock)
+  const its = bad?.felt.find(({ asked }) => asked !== null && isOf(asked, why))
   return {
     task: why.task,
     thing: {
@@ -71,6 +76,7 @@ const whyOnQueue = (
       fact: FactAt.address(why.fact),
       says: Why.asks(why, users, clock),
       ...(about && { about }),
+      ...(its && bad && { harm: BadAsk.harm(its, bad.vital.counts) }),
       ...howItStands(why.task, clock),
     },
   }
@@ -78,7 +84,7 @@ const whyOnQueue = (
 
 const whysIn = (told: readonly QueueOf[], clock: Clock): readonly OnQueue[] =>
   told.flatMap(({ project, queue }) =>
-    queue === null ? [] : queue.whys.map((why) => whyOnQueue(project, queue.users, why, clock)),
+    queue === null ? [] : queue.whys.map((why) => whyOnQueue(project, queue, why, clock)),
   )
 
 const toTake = ({ task, thing }: OnQueue): ToTake => ({

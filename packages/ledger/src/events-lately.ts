@@ -1,4 +1,4 @@
-import type { Day, ProjectEvent } from '@reflex/counting'
+import { Day, type ProjectEvent } from '@reflex/counting'
 import { Column, type Sql } from './sql.ts'
 
 const HOUR = 3_600_000
@@ -93,4 +93,17 @@ export const EventsLately = {
       return events.map((event) => counts.get(keyOf(event)) ?? 0)
     },
   }),
+
+  /** How often each came since this hour of yesterday, and how many of those came today. */
+  inADay: (sql: Sql, now: number, events: readonly ProjectEvent[]) => {
+    const { laterOn, on } = EventsLately.in(sql)
+    const today = Day.of(new Date(now))
+    const [late, early] = [laterOn(today - 1, now, events), on(today, events)]
+    return new Map(
+      events.map((one, nth) => {
+        const since = Number(early[nth])
+        return [one, { count: Number(late[nth]) + since, since }]
+      }),
+    )
+  },
 } as const

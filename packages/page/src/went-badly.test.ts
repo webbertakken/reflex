@@ -20,6 +20,7 @@ const badly: WentBadly = {
       at: 'ship/late',
       ask: '2026-11-25/happened/ship/late',
       became: 'All but 2 of them left after all.',
+      stands: null,
       when: 'The most between 16:00 and 17:00',
     },
     {
@@ -33,6 +34,7 @@ const badly: WentBadly = {
       at: null,
       ask: null,
       became: null,
+      stands: 'You left it at 600 a day.',
       when: 'The most between 16:00 and 17:00',
     },
   ],
@@ -50,7 +52,7 @@ const drawn = (its: Partial<WentBadly> = {}) => badlyOf('mona/ferry', { ...badly
 describe('the clock of what went badly', () => {
   it('has a row for each, with its number, its hours and what it means', () => {
     expect(readOf(drawn())).toMatch(
-      /What went badly in 24 hours Late In fog 8, On ice 2\. All but 2 of them left after all\. Find out why 10 the day before 4 The most between 16:00 and 17:00 Stuck A crane stuck\. 1,200/,
+      /What went badly in 24 hours Late In fog 8, On ice 2\. All but 2 of them left after all\. Find out why 10 the day before 4 The most between 16:00 and 17:00 Stuck A crane stuck\. You left it at 600 a day\. 1,200/,
     )
     expect(drawn()).toContain('<a href="/mona/ferry/happened/ship/late">Late</a>')
     expect(drawn()).toContain('href="/mona/ferry/2026-11-25/happened/ship/late">Find out why</a>')

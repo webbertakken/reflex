@@ -18,7 +18,7 @@ import { DailyEvents, type EventByDay } from './daily-events.ts'
 import { EventsFound } from './events-found.ts'
 import { Events } from './events.ts'
 import { Faces } from './faces.ts'
-import type { FactAt } from './fact-at.ts'
+import type { FactAt, FactOfEvent } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { FormerWords } from './former-words.ts'
 import { KnownEvents } from './known-events.ts'
@@ -392,6 +392,13 @@ const keptOf = (
           ? measuredTasks.decide(fact.measurement, 'why', now)
           : facts.ask(fact, now),
       ),
+
+    /** Lets something bad stay as it is, until it comes twice as often. */
+    leave: (fact: FactOfEvent, now: number): Done | Refused =>
+      sql.whole(() => facts.leave(fact, now)),
+
+    /** Lets it need a person again, or gives null where nobody left it. */
+    askAgain: (fact: FactOfEvent): Done | null => sql.whole(() => facts.askAgain(fact)),
 
     /** What a person decides about a measurement. */
     decideMeasured: (path: string, decision: MeasuredDecision, now: number): Done | Refused =>

@@ -24,6 +24,8 @@ export type CalledTogether = {
 export type CameAfter = {
   readonly isIt: (event: ProjectEvent) => boolean
   readonly says: string
+  /** What the others did, or null where nobody says so. */
+  readonly others: string | null
 }
 
 export type CalledGroup = {
@@ -155,7 +157,11 @@ export const Called = {
       const keys = new Set(
         nameCalled(became.name).flatMap(({ events }) => events.map((it) => JSON.stringify(it))),
       )
-      return { isIt: (one) => keysOf(one).some((key) => keys.has(key)), says: became.says }
+      return {
+        isIt: (one) => keysOf(one).some((key) => keys.has(key)),
+        says: became.says,
+        others: became.others ?? null,
+      }
     }
 
     return {

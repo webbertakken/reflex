@@ -80,7 +80,9 @@ What goes wrong can say what becomes of it, for that decides how bad it is:
 ```
 
 - `name` is the name that counts those which ended well after all, and `says` what these did.
-- It is said as "All but 2 of them went on by themselves.", in [every place that tells it](../004-interface-design/parts.md#what-went-wrong).
+- `others` says what the others did, as in `stood still until somebody wrote to them`, and may be left out.
+  It is said of one as of many, so it is best told as something that was.
+- It is said as "All but 2 of them went on by themselves. The other 2 stood still until somebody wrote to them.", in [every place that tells it](../004-interface-design/parts.md#what-went-wrong).
 - `says` begins with a small letter and goes on in that sentence, as the harm of a [step](#a-step) does.
 
 ### What did the most harm

@@ -17,6 +17,17 @@
 - They can take it back until an agent has it, or once that gave no sign for an hour.
 - [Whoever listens](#whoever-listens) is told by webhook.
 
+## Something bad
+
+What the makers of a project call bad is no error, so nothing of it can be repaired and proven.
+Once it [needs a decision](../006-counting/pulse.md#what-needs-a-decision) a person chooses:
+
+- **Find out why**: an agent looks into it, as at any other fact. It asks nothing until the answer is there.
+  Then it needs a person again, with that answer, for somebody has to say what becomes of it.
+- **It is known, leave it**: it asks nothing any more, and is still counted.
+  How often it came in the 24 hours until then is kept, and it asks again once it comes twice as often (default).
+- Whoever asks why leaves it no longer, and to leave it can be taken back at its fact.
+
 ## Whoever listens
 
 - An [account](../014-accounts/accounts.md#who-listens) of a hosted Reflex names one address, and that is told of each

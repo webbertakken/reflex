@@ -32,6 +32,12 @@ const TABLES = [
     since INTEGER NOT NULL -- by when at the latest the vocabulary had it
   ) WITHOUT ROWID`,
 
+  `CREATE TABLE left_events (
+    event TEXT PRIMARY KEY, -- in JSON
+    at INTEGER NOT NULL, -- when somebody said that it may stay as it is
+    count INTEGER NOT NULL -- how often it came in the 24 hours until then
+  ) WITHOUT ROWID`,
+
   `CREATE TABLE versions (
     place TEXT NOT NULL,
     name TEXT NOT NULL,

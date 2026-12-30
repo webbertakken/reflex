@@ -84,6 +84,8 @@ export type Queue = {
   readonly users: Vocabulary['users']
   readonly repairs: readonly QueuedRepair[]
   readonly whys: readonly WhyInNews[]
+  /** How bad it is what they ask about, where the makers call it bad, or null when none does. */
+  readonly bad: Pick<Pulse, 'vital' | 'felt'> | null
 }
 
 /** All that is known of one problem. */
@@ -157,11 +159,11 @@ export const News = {
     measuredTasks: ReturnType<typeof MeasuredTasks.in>,
     names: ReturnType<typeof NamesOfEvents.in>,
   ) => {
-    const pulse = Pulse.in(sql, vocabulary, users, names)
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
     const [measured, counts] = [MeasuredProblems.in(sql), MeasuredBriefly.in(sql)]
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
+    const pulse = Pulse.in(sql, vocabulary, users, names, whys.ofEvent)
     const repositories = Repositories.in(sql, vocabulary.ways)
 
     /** The ways in of the last month, or null when nobody can tell. */
@@ -343,12 +345,14 @@ export const News = {
 
       queue: (now: number): Queue => {
         const { asking, waiting, 'in hand': inHand } = whys.since(now, Infinity)
+        const open = [asking, waiting, inHand].flatMap(({ first }) => first)
         return {
           users: vocabulary.users,
           repairs: candidates(now, now).flatMap(({ number, rate, state, task }) =>
             task !== null && OPEN.has(state) ? [{ ...get(number), rate, task }] : [],
           ),
-          whys: [asking, waiting, inHand].flatMap(({ first }) => first),
+          whys: open,
+          bad: open.some(({ fact }) => 'event' in fact) ? pulse.bad(now) : null,
         }
       },
 

@@ -3,7 +3,10 @@ import type { FactCounted, FactOfMeasurement, FaultChoice, MeasuredDecision } fr
 /** Null takes the choice back. */
 type Chosen = { readonly does: 'choose'; readonly choice: number | null }
 
-type AtFact = { readonly about: FactCounted } & ({ readonly does: 'why' | 'undo' } | Chosen)
+type AtFact = { readonly about: FactCounted } & (
+  | { readonly does: 'why' | 'leave' | 'undo' }
+  | Chosen
+)
 
 /** A fault by its number, for problems have numbers of their own. */
 export type AtFault = { readonly fault: number }
@@ -35,6 +38,7 @@ const FOLLOWS = {
   'only count': 'It is only counted from now on.',
   close: 'It is closed. If an error comes again, Reflex asks you again.',
   why: 'It is on the queue, for the next agent that is free.',
+  leave: 'It is left as it is. Reflex asks you again once it comes twice as often.',
   budget: 'It is on the queue, for the next agent that is free.',
   later: 'Reflex asks again once it was over its budget more often.',
   investigate: 'It is on the queue, for the next agent that is free.',
@@ -95,7 +99,10 @@ export const Choice = {
         ? 'The question is open again.'
         : 'The agent reads your choice at its next sign.'
     }
-    if (decided.does === 'undo' && Choice.isOfMeasurement(decided)) return 'It is as it was before.'
+    // Of what happens it takes back a question, or that somebody left it.
+    const isAsBefore =
+      Choice.isOfMeasurement(decided) || (Choice.isAtFact(decided) && 'event' in decided.about)
+    if (decided.does === 'undo' && isAsBefore) return 'It is as it was before.'
     return decided.does === 'undo' && (Choice.isAtFact(decided) || Choice.isOfFault(decided))
       ? 'Nobody looks for it any more.'
       : FOLLOWS[decided.does]
@@ -155,6 +162,20 @@ export const Choice = {
     brings: 'An agent finds out what it is, and repairs it or says why not.',
   },
   whyAgain: choice('why', 'Ask again', { does: 'why' }),
+  /** The same of what the makers call bad, beside what an agent answered. */
+  lookAgain: {
+    ...choice('why', 'Ask again', { does: 'why' }),
+    brings: 'Another agent looks for the reason, and its answer stands here.',
+    brief: 'Another agent looks for the reason.',
+  },
+
+  /** Of what the makers call bad, at which nothing fails that could be repaired. */
+  leave: {
+    ...choice('leave it', 'It is known, leave it', { does: 'leave' }),
+    brings:
+      'Nobody looks into it. It is still counted, and Reflex asks you again once it comes twice as often.',
+    brief: 'Reflex asks again once it comes twice as often.',
+  },
 
   /** Lets a problem that is only counted need a person again. */
   askAgain: choice('undo', 'Let it ask me again', { does: 'undo' }),

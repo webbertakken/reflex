@@ -527,6 +527,18 @@ The last 24 hours of several things, one under the other, so that what came toge
 - A version is a blue diamond where it came out, and its row names it with its time.
 - Aloud a row says in which hour it was worst.
 
+## Something bad
+
+- **Tells**: what the makers call bad and what [hits enough to need a decision](../006-counting/pulse.md#what-needs-a-decision),
+  as [a thing to decide](#a-thing-to-decide).
+- **Words**: its name, how often it came in 24 hours, which share that is, and what became of it.
+- It stands in its place by harm: before the first problem that fewer meet.
+- **Choices**: "Find out why" is the best one, for nobody looked into it. Then "It is known, leave it", and "Later".
+  With the answer of an agent beside it that is "It is known, leave it", "Ask again" and "Later", and none is the best.
+- Where somebody left it and it comes twice as often, it says so: "You left it at 225 a day. It is 480 now."
+- Its lane and its row among [what went wrong](#what-went-wrong) say how it stands in the place of "Find out why":
+  "It waits for you.", "An agent looks into it." or "You left it at 225 a day."
+
 ## What went wrong
 
 - **Tells**: something of which [its makers say](../006-counting/names.md#a-name) that more is bad. It serves deciding whether to act.
@@ -534,6 +546,7 @@ The last 24 hours of several things, one under the other, so that what came toge
   As in "Turns cut off by a restart, 189 times in 24 hours, about one to every 12 turns. All but 2 of them went on by themselves."
 - What became of it is said first where there is room for one sentence alone, for it decides how bad it is.
   It is said of two and more, and only where its makers tell it.
+  They may say of the others as well what these did: "The other 2 stood still until somebody wrote to them."
 - **Press**: "Find out why" beside it leads to [the fact](#a-fact) of the day of which most of them are, the running one too.
   Several events together have no such fact, so they lead to their own page alone.
 - **Text**: `what became of it`, and `to find out why` with the command that asks.

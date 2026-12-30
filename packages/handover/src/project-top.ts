@@ -77,8 +77,8 @@ export const ProjectTop = {
     },
     there: Happenings,
     clock: Clock,
-    /** The problems that stand right below it, to be decided or as what can wait. */
-    asked: readonly number[] = [],
+    /** What stands right below it by its address, to be decided or as what can wait. */
+    asked: readonly string[] = [],
   ): ProjectTop => {
     const { counts, each: all } = news.pulse.vital
     const isByDay = counts !== 'repositories'
@@ -95,7 +95,7 @@ export const ProjectTop = {
     // What stands right under the top is told there, with all that is said of it.
     const lane: Lane = {
       ...whole,
-      reasons: whole.reasons.filter(({ at }) => !asked.some((number) => String(number) === at)),
+      reasons: whole.reasons.filter(({ at }) => at === null || !asked.includes(at)),
     }
     const now = each.at(-1) ?? 0
     const usual = UsualDay.of(news.pulse.vital, LEAST_BEFORE)

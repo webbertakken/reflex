@@ -1,6 +1,6 @@
 import { Day, ProjectEvent, type Period } from '@reflex/counting'
 import { Called, type CalledGroup, type Vocabulary } from '@reflex/messages'
-import { BadLately } from './bad-lately.ts'
+import { BadLately, type BadFelt } from './bad-lately.ts'
 import { EventsLately } from './events-lately.ts'
 import { FormerWords } from './former-words.ts'
 import { KnownEvents } from './known-events.ts'
@@ -9,6 +9,7 @@ import { Runs, type Span } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
 import { ToldSince } from './told-since.ts'
 import type { Users } from './users.ts'
+import type { Whys } from './whys.ts'
 
 const HOUR = 3_600_000
 
@@ -55,6 +56,8 @@ export type Pulse = {
   readonly mended: readonly number[]
   /** What came most of all that its makers call bad, or null when nothing of it came. */
   readonly bad: BadLately | null
+  /** What of it hits enough to need a decision, the most harm first. */
+  readonly felt: readonly BadFelt[]
 }
 
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
@@ -85,8 +88,9 @@ export const Pulse = {
     { users: counted, events }: Vocabulary,
     users: ReturnType<typeof Users.in>,
     names: ReturnType<typeof NamesOfEvents.in>,
+    askedOf: ReturnType<typeof Whys.in>['ofEvent'],
   ) => {
-    const [eventsLately, badLately] = [EventsLately.in(sql), BadLately.in(sql, events)]
+    const [eventsLately, badLately] = [EventsLately.in(sql), BadLately.in(sql, events, askedOf)]
     const [known, former] = [KnownEvents.in(sql), FormerWords.in(sql)]
 
     // Of old versions there are many, so those that were heard lately lead to their hours.
@@ -233,19 +237,26 @@ export const Pulse = {
       return group === undefined ? ofDays(now) : ofGroup(group, now)
     }
 
+    /** What it is there for, and what its makers call bad beside that. */
+    const badNow = (now: number): Pick<Pulse, 'vital' | 'bad' | 'felt'> => {
+      const group = chosen()
+      const its = vital(now, group)
+      const thereFor = { events: group?.total ?? [], count: its.lately && its.lately.now }
+      return { vital: its, ...badLately.of(now, names.all(), thereFor) }
+    }
+
     return {
       counts: (): Vital['counts'] => {
         const group = chosen()
         return group === undefined ? counted : { group: group.name, called: group.called }
       },
 
+      bad: badNow,
+
       of: (now: number, standsNow: (problem: number) => StandsNow): Pulse => {
-        const [from, group] = [beganAt(now), chosen()]
-        const its = vital(now, group)
-        const thereFor = { events: group?.total ?? [], count: its.lately && its.lately.now }
+        const from = beganAt(now)
         return {
-          vital: its,
-          bad: badLately.of(now, names.all(), thereFor),
+          ...badNow(now),
           from,
           ran: ranSince(from),
           ...errorsSince(from, standsNow),

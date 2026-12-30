@@ -22,6 +22,9 @@ const LATE = Number.MAX_SAFE_INTEGER
 /** So often it has to have come before it is told by itself (default). */
 const FEWEST = 10
 
+/** So much of what a project is there for has to be bad before its makers hear of it by itself (default). */
+const FELT = { share: 1 / 20, least: 3 } as const
+
 /** What did the most harm, by one rule for every page: docs/specs/006-counting/names.md, "What did the most harm". */
 export const HowBad = {
   MANY,
@@ -29,6 +32,9 @@ export const HowBad = {
   UNKNOWN,
 
   FEWEST,
+
+  /** Whether it hits enough of what the project is there for, of which there was so much. */
+  isFelt: (count: number, all: number): boolean => count >= Math.max(FELT.least, all * FELT.share),
 
   /** One in so many of what the project is there for was that, where it is of the same kind. */
   among: ({ count, kinds, isLate }: Bad, thereFor: ThereFor): number => {

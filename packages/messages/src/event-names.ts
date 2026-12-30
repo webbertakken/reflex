@@ -43,7 +43,12 @@ export type NameOfEvents = {
   /** The timing that tells how long each of them lasted. */
   readonly lasts?: string
   /** What became of them: the name that counts those that ended well after all, and what these did. */
-  readonly became?: { readonly name: string; readonly says: string }
+  readonly became?: {
+    readonly name: string
+    readonly says: string
+    /** What the others did, as in `stood still until somebody wrote to them`. */
+    readonly others?: string
+  }
 }
 
 export type GroupOfNames = {
@@ -112,7 +117,9 @@ const read = Reader.ofJson(
         means: sentence,
         more: v.exactOptional(v.picklist(['good', 'bad'], 'has to be good or bad')),
         lasts: v.exactOptional(shortText),
-        became: v.exactOptional(fields({ name: shortText, says: clause })),
+        became: v.exactOptional(
+          fields({ name: shortText, says: clause, others: v.exactOptional(clause) }),
+        ),
       }),
       MOST_NAMES,
     ),

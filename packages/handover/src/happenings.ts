@@ -346,7 +346,7 @@ export const Happenings = {
       const after = called.after(name)
       if (after === null) return null
       const those = all.filter(({ event }) => after.isIt(event)).map(({ course }) => course)
-      return BadTold.became(now, { count: counted(Course.together(those)).now, says: after.says })
+      return BadTold.became(now, { ...after, count: counted(Course.together(those)).now })
     }
 
     const ofOthers = Change.swingOfOthers(bySelf.map(({ compared }) => compared))

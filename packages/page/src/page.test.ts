@@ -373,6 +373,10 @@ describe('a fact', () => {
 
   it('says how it is counted first where nobody asked why', () => {
     const page = FactPage.of('harbour', factNow({ problem: 51, name: 'errors' }), clock)
+    const left = { ...page, left: [{ is: 'words', text: 'You left it at 9 a day.' } as const] }
+    expect(PageHtml.ofFact(left, { files, zone: 'UTC', asked: {} })).toContain(
+      '<p class="gist">You left it at 9 a day.</p>',
+    )
     const html = PageHtml.ofFact(page, { files, zone: 'UTC', asked: {} })
 
     expect(html).toContain('<title>188 errors. harbour. Reflex</title>')

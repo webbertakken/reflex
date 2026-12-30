@@ -545,7 +545,7 @@ describe('a fact at its address', () => {
 
     expect(await decide('/mona/harbour/1/errors', { does: 'repair' })).toMatchObject({
       status: 400,
-      says: 'does has to be why, undo or choose',
+      says: 'does has to be why, leave, undo or choose',
     })
   })
 

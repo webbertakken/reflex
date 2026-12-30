@@ -173,7 +173,7 @@ describe('why it is so', () => {
 
   it('says of what the page asks beside it that alone, and never the same twice', () => {
     const asks = [goesOn, { ...goesOn, rate: { ...goesOn.rate, goesOn: false } }]
-    const lanes = asks.map((one) => Lane.of('tram', having(one).news, clock, [1]))
+    const lanes = asks.map((one) => Lane.of('tram', having(one).news, clock, ['1']))
 
     expect(lanes.map((lane) => Wording.text(Lane.why(lane)))).toEqual([
       'Problem 1 goes on, and waits for you.',
@@ -282,7 +282,7 @@ describe('what the makers of a project call bad', () => {
   })
 
   it('says what became of it, and leads to where somebody asks why', () => {
-    const lane = laneWith({ became: { count: 204, says: 'went on by themselves' } })
+    const lane = laneWith({ became: { count: 204, says: 'went on by themselves', others: null } })
 
     expect(Wording.text(Lane.why(lane))).toMatch(
       /one to every 10 turns\. All but 2 of them went on by themselves\.$/,
@@ -310,7 +310,9 @@ describe('what the makers of a project call bad', () => {
     const says = 'Turns cut off, 206 times in 24 hours.'
 
     expect(Wording.text(Lane.why(laneWith({ isOfVital: false })))).toBe(says)
-    expect(Wording.text(Lane.why(laneWith({ count: 1900 })))).toBe(says.replace('206', '1,900'))
+    expect(Wording.text(Lane.why(laneWith({ count: 1900, among: 2086 / 1900 })))).toBe(
+      says.replace('206', '1,900'),
+    )
   })
 
   it('leads to all that happens where it is several events', () => {

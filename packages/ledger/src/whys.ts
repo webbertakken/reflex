@@ -1,3 +1,4 @@
+import type { ProjectEvent } from '@reflex/counting'
 import { Called, type Vocabulary } from '@reflex/messages'
 import type { Task } from '@reflex/tasks'
 import {
@@ -154,6 +155,18 @@ export const Whys = {
           FactAt.address(fact),
           value,
         )
+      },
+
+      /** What was asked last about an event, on whichever day, or null when nothing was. */
+      ofEvent: (event: ProjectEvent): WhyInNews | null => {
+        const [row] = sql.run(
+          `SELECT value, put, fact, measured, task FROM tasks JOIN whys USING (id)
+          WHERE id = (${LAST} AND substr(fact, instr(fact, '/') + 1) = ?)`,
+          FactAt.behind({ name: 'happened', event }),
+        )
+        if (row === undefined) return null
+        const why = whyIn(row)
+        return { ...why, about: about(why.fact) }
       },
 
       keep: tasks.done,

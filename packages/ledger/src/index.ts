@@ -86,7 +86,9 @@ export type {
   QueuedRepair,
 } from './news.ts'
 export type { PeopleCame } from './people-came.ts'
-export type { BadLately } from './bad-lately.ts'
+export type { BadFelt, BadLately } from './bad-lately.ts'
+export type { LeftEvent } from './left-events.ts'
+export type { BadNow } from './facts.ts'
 export type { Pulse, Vital } from './pulse.ts'
 export type { Rate } from './rates.ts'
 export type {

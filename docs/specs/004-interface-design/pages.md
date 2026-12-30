@@ -14,8 +14,8 @@
    The line under it is the news since they last looked: which repairs held, who works now, and how many more can wait.
    How many new problems came is not said, for most of them may be over: those that are open stand on the page.
 2. **[The lanes](#the-lanes)**: every project with how it is, how much of it there is, its last 24 hours, and why.
-3. **Decide**: what goes on for more than [very few](../007-problems/problems.md#what-hits-very-few) and what an agent asks,
-   the worst first.
+3. **Decide**: what goes on for more than [very few](../007-problems/problems.md#what-hits-very-few), what an agent asks,
+   and [what its makers call bad](parts.md#something-bad) once it hits enough of them, the worst first.
    The first one says all that is needed, and each other its name, its harm and its choices.
 4. **Look**: [what agents do](parts.md#work-in-hand), or repaired where none of them works now:
    what they work on, what is watched and what held, and what was answered.
@@ -77,12 +77,14 @@ Its **health** is one word, the first of these that holds:
 - They stand in the order of the table, and those that are alike by how many meet what hurts most there.
   Of those that are well the ones with something to say come first.
 - The first sentence names the projects that are worst off, up to three, and counts more of them.
-  With nothing worse than a budget it says "No project fails.", and "All is well." only where every one of them is.
+  With nothing worse than a budget, or than what its makers call bad, it says "No project fails.",
+  and "All is well." only where every one of them is.
 
 **Why** it is so stands beside it, in a few sentences, what most of them meet first:
 
 - the problem that hurts most, by [its harm](parts.md#the-harm) in people or else by its name, and whether its repair held.
-  Where the page asks about it under Decide, that is said alone: "Problem 2 goes on, and waits for you.";
+  Where the page asks about it under Decide, that is said alone: "Problem 2 goes on, and waits for you."
+  Of what its makers call bad how often it came is said as well;
 - the problem of which an error came last, where that is another one and none goes on.
   So it never leaves out the last error in its columns that nobody mends;
 - [what its makers call bad](../006-counting/pulse.md#what-its-makers-call-bad), where that is often enough to be felt.

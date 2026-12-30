@@ -1,4 +1,6 @@
 import type { MeasuredBriefly, News, ProblemInNews, Vital } from '@reflex/ledger'
+import { HowBad } from '@reflex/messages'
+import { BadAsk } from './bad-ask.ts'
 import { BadTold } from './bad-told.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -93,7 +95,7 @@ export type Lane = {
   readonly reasons: readonly Reason[]
   /** What else there is to say, or nothing where the reasons say it all. */
   readonly says: Wording | null
-  /** One in so many meets what hurts most there. */
+  /** One in so many meets what hurts most there, or what its makers call bad. */
   readonly each: number
   readonly vital: VitalTold | null
   readonly beat: Beat | null
@@ -181,11 +183,11 @@ const askedIn = ({ number, rate }: ProblemInNews): Reason => ({
  */
 const problemsIn = (
   hurting: readonly ProblemInNews[],
-  asked: readonly number[],
+  asked: readonly string[],
 ): readonly Reason[] => {
   const [worst] = hurting
   if (worst === undefined) return []
-  if (asked.includes(worst.number)) return [askedIn(worst)]
+  if (asked.includes(String(worst.number))) return [askedIn(worst)]
 
   const [last = worst] = hurting.toSorted((one, other) => one.rate.silentFor - other.rate.silentFor)
   const isLater = !worst.rate.goesOn && last.rate.silentFor < worst.rate.silentFor
@@ -209,7 +211,7 @@ const slowIn = (measured: MeasuredBriefly, clock: Clock): readonly Reason[] => {
 const unusualIn = ({ pulse: { vital } }: News): readonly Reason[] => {
   const far = UsualDay.farFrom(vital)
   if (far === null) return []
-  const [, more] = namesOf(vital.counts)
+  const [, more] = VitalWords.namesOf(vital.counts)
   return [
     {
       about: say`Far ${far.is} ${more} than usual`,
@@ -220,25 +222,26 @@ const unusualIn = ({ pulse: { vital } }: News): readonly Reason[] => {
   ]
 }
 
-/** So much of what a project is there for has to be bad before its lane says so (default). */
-const FELT = { share: 1 / 20, least: 3 } as const
-
 const lastDayOf = ({ lately: last24 }: Vital): number => last24?.now ?? 0
 
 /** What its makers call bad is no error, so it changes nothing of how the project is. */
-const badIn = ({ pulse: { bad, vital } }: News): readonly Reason[] => {
-  const all = lastDayOf(vital)
-  if (bad === null || bad.count < Math.max(FELT.least, all * FELT.share)) return []
-  const each = Math.round(all / bad.count)
-  const share =
-    bad.isOfVital && each > 1 ? `, about one to every ${each} ${namesOf(vital.counts)[1]}` : ''
-  const became = BadTold.became(bad.count, bad.became)
+const badIn = (
+  { pulse: { bad, felt, vital } }: News,
+  asked: readonly string[],
+): readonly Reason[] => {
+  if (bad === null || !HowBad.isFelt(bad.count, lastDayOf(vital))) return []
+  const at = bad.event === null ? 'happened' : `happened/${addressOf(bad.event)}`
+  const reason = { about: say`${bad.name}`, at }
+  const often = say`, ${BadTold.often(bad, vital.counts)}`
+  if (asked.includes(at)) return [{ ...reason, ask: null, says: say`${often}. It waits for you.` }]
+
+  const its = felt.find(({ event }) => `happened/${addressOf(event)}` === at)
+  const said = [BadTold.became(bad.count, bad.became), its && BadAsk.stands(its)]
   return [
     {
-      about: say`${bad.name}`,
-      at: bad.event === null ? 'happened' : `happened/${addressOf(bad.event)}`,
-      ask: bad.event && BadTold.askAt(bad.event, bad.day),
-      says: say`, ${Count.of(bad.count, 'time')} in 24 hours${share}.${became === null ? '' : ` ${became}`}`,
+      ...reason,
+      ask: its === undefined ? bad.event && BadTold.askAt(bad.event, bad.day) : null,
+      says: say`${often}.${said.map((one) => (one ? ` ${one}` : '')).join('')}`,
     },
   ]
 }
@@ -249,9 +252,6 @@ const sentenceOf = (parts: readonly (Wording | null)[]): Wording | null => {
   return there.length === 0 ? null : say`${capital(Wording.text(listed(there)))}.`
 }
 
-/** What is one by its name, as `The daily run`, of which nobody can say how many there were. */
-const isOne = (name: string): boolean => /^(?:the|an?) /i.test(name)
-
 /** What runs by the clock is told by when it ran, for that it did not in some hours says nothing. */
 const runOf = (
   { vital: { counts, lately: last24 } }: News['pulse'],
@@ -260,7 +260,7 @@ const runOf = (
 ): VitalTold | null => {
   if (last === null || typeof counts === 'string' || counts.called !== null) return null
   // What ran more than once in a day does not run by the clock.
-  if (!isOne(counts.group) || Number(last24?.now) > 1) return null
+  if (!VitalWords.isOne(counts.group) || Number(last24?.now) > 1) return null
   const [time = '', day = 'today'] = clock.moment(last).split(', ').toReversed()
   return {
     is: 'time',
@@ -316,19 +316,8 @@ const besideBefore = (now: number, was: number | null): Pick<VitalTold, 'to' | '
   return { to, before: `the day before ${Count.inDigits(was)}` }
 }
 
-/** A name of the makers can be any words, so only a plain plural is undone. */
-const madeOne = (name: string): string => name.replace(/(?<!s|ie|[hosxz]e)s$/, '')
-
-const namesOf = (counts: Vital['counts']): readonly [string, string] => {
-  if (typeof counts === 'string') return VitalWords.who[counts]
-  const name = counts.group.toLowerCase()
-  const words = VitalWords.ofGroup(counts.called, name)
-  if (words !== null) return words
-  return isOne(name) ? [`time ${name}`, `times ${name}`] : [madeOne(name), name]
-}
-
 const vitalOf = ({ counts, each, lately: last24 }: Vital): VitalTold | null => {
-  const [one, more] = namesOf(counts)
+  const [one, more] = VitalWords.namesOf(counts)
   const toldOf = (count: number, when: string, isAbout: boolean) => ({
     is: 'count' as const,
     count: Count.inDigits(count),
@@ -430,8 +419,8 @@ export const Lane = {
       say`Its new version is being put in place, which takes some seconds.`,
     ),
 
-  /** Of the problems that the page asks about beside it only that is said. */
-  of: (project: string, news: News | null, clock: Clock, asked: readonly number[] = []): Lane => {
+  /** Of what the page asks about beside it, by its address, only that is said. */
+  of: (project: string, news: News | null, clock: Clock, asked: readonly string[] = []): Lane => {
     if (news === null) return unseen(project, 'no answer', say`Nothing of it is counted here.`)
     if (FirstMessage.isAwaited(news) && sumOf(news.pulse.ran) === 0)
       return unseen(project, 'new', FirstMessage.checked(news, clock))
@@ -440,7 +429,8 @@ export const Lane = {
     const health = healthOf(news, hurting, clock)
     const [worst] = hurting
     const each = worst === undefined ? Infinity : Harm.each(worst)
-    const [problems, bad] = [problemsIn(hurting, asked), badIn(news)]
+    const [felt] = news.pulse.felt
+    const [problems, bad] = [problemsIn(hurting, asked), badIn(news, asked)]
     return {
       project,
       health,
@@ -455,7 +445,7 @@ export const Lane = {
         mendedIn(news),
         ...(worst === undefined ? [silenceOf(news, clock), workOf(news)] : []),
       ]),
-      each,
+      each: Math.min(each, felt?.among ?? Infinity),
       vital: runOf(news.pulse, news.lastMessage, clock) ?? vitalOf(news.pulse.vital),
       beat: beatOf(news.pulse),
     }
@@ -484,7 +474,11 @@ export const Lane = {
   /** How all of them are, by those that are worst off, as in `Tram is failing.` */
   together: (lanes: readonly Lane[]): Wording => {
     const [worst] = Lane.inOrder(lanes)
-    if (worst === undefined || worst.health === 'well') return say`All is well.`
+    if (worst === undefined) return say`All is well.`
+    // What its makers call bad is no error, and yet nobody calls that well.
+    if (worst.health === 'well') {
+      return worst.reasons.length > 0 ? say`No project fails.` : say`All is well.`
+    }
     if (worst.health === 'over budget') return say`No project fails.`
 
     const alike = lanes.filter(({ health }) => health === worst.health)

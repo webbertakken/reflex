@@ -165,8 +165,14 @@ describe('what became of an event', () => {
     expect(called.after(sold.name)).toBeNull()
     expect(called.after('Tickets lost')).toBeNull()
     expect(called.after(given.name)?.says).toBe('bought another one')
+    expect(called.after(given.name)?.others).toBeNull()
     expect(called.after(given.name)?.isIt(buy('day'))).toBe(true)
     expect(called.after(given.name)?.isIt(back)).toBe(false)
+
+    const others = { ...became, others: 'went home' }
+    expect(calledBy([sold, { ...given, became: others }]).after(given.name)?.others).toBe(
+      'went home',
+    )
   })
 })
 
