@@ -1,6 +1,6 @@
 import type { EventByDay } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
-import { CameFor } from './came-for.ts'
+import { Broken, CameFor } from './came-for.ts'
 import * as ferry from './ferry.ts'
 import { Happenings } from './happenings.ts'
 
@@ -10,7 +10,7 @@ const visits = (kind: 'part' | 'page', path: string, count: number): EventByDay 
 const cameFor = (
   daily: readonly EventByDay[],
   since = ferry.today - 3,
-  broken?: ReadonlySet<string>,
+  broken?: ReadonlyMap<string, Broken>,
 ) => {
   const there = ferry.thereWith({ daily, since, names: { names: [], groups: [] } })
   return CameFor.of(Happenings.of('ferry', there, 7, ferry.clock), there.names, broken)
@@ -34,21 +34,21 @@ describe('what people came for', () => {
         {
           name: 'Tools',
           within: null,
-          isBroken: false,
+          broken: null,
           at: 'visit/part/%2Ftools',
           visits: 9,
           pages: [
             {
               name: 'Knots',
               within: null,
-              isBroken: false,
+              broken: null,
               at: 'visit/page/%2Ftools%2Fknots',
               visits: 8,
             },
             {
               name: 'Overview',
               within: null,
-              isBroken: false,
+              broken: null,
               at: 'visit/page/%2Ftools%2F',
               visits: 1,
             },
@@ -58,7 +58,7 @@ describe('what people came for', () => {
         {
           name: 'Home',
           within: null,
-          isBroken: false,
+          broken: null,
           at: 'visit/part/%2F',
           visits: 3,
           pages: [],
@@ -111,8 +111,12 @@ describe('what people came for', () => {
       visits('page', '/help/', 3),
     ]
     const brokenWith = (...paths: readonly string[]) =>
-      cameFor(daily, ferry.today - 3, new Set(paths))?.parts.flatMap((part) =>
-        [part, ...part.pages].filter(({ isBroken }) => isBroken).map(({ name }) => name),
+      cameFor(
+        daily,
+        ferry.today - 3,
+        new Map(paths.map((path) => [path, { number: 7, says: 'Lost' }])),
+      )?.parts.flatMap((part) =>
+        [part, ...part.pages].filter(({ broken }) => broken?.number === 7).map(({ name }) => name),
       )
 
     expect(brokenWith('/news/1')).toEqual(['1'])
@@ -126,6 +130,28 @@ describe('what people came for', () => {
       '7',
     ])
     expect(brokenWith()).toEqual([])
+  })
+
+  it('says of a page what hurts most of all that broke it', () => {
+    const about = { place: 'browser', step: '/news', called: null, file: null } as const
+    const lost = {
+      ...about,
+      number: 7,
+      sentence: { words: 'news: a line got lost', owner: 'project' as const },
+    }
+    const odd = { ...about, number: 9, sentence: null }
+
+    expect(
+      Broken.by([
+        { ...lost, pages: ['/news/1'] },
+        { ...odd, pages: ['/news/1', '/news/2'] },
+      ]),
+    ).toEqual(
+      new Map([
+        ['/news/1', { number: 7, says: 'A line got lost' }],
+        ['/news/2', { number: 9, says: 'Something went wrong' }],
+      ]),
+    )
   })
 
   it('is nothing where no page was visited', () => {

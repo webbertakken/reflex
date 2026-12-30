@@ -13,8 +13,14 @@ const clock = Clock.at(ferry.now, 'UTC')
 const inHour = (nth: number, count: number): readonly number[] =>
   Array.from({ length: 24 }, (_, hour) => (hour === nth ? count : 0))
 
-/** Of those, so many came to people themselves. */
-type Came = readonly [event: ProjectEvent, nth: number, count: number, people?: number]
+/** Of those, so many came to people themselves, and so many came a day earlier. */
+type Came = readonly [
+  event: ProjectEvent,
+  nth: number,
+  count: number,
+  people?: number,
+  earlier?: number,
+]
 
 const badlyOf = (
   came: readonly Came[],
@@ -22,17 +28,23 @@ const badlyOf = (
   {
     timings,
     versions = [],
+    knownFrom = from - 24 * HOUR,
+    mostRows,
   }: Pick<EventNames, 'timings'> & {
+    readonly knownFrom?: number
+    readonly mostRows?: number
     readonly versions?: readonly { readonly name: string; readonly cameOut: number }[]
   } = {},
 ) =>
   WentBadly.of(
     {
       from,
-      events: came.map(([event, nth, count, people = 0]) => ({
+      knownFrom,
+      events: came.map(([event, nth, count, people = 0, earlier = 0]) => ({
         event,
         hours: inHour(nth, count),
         byPeople: inHour(nth, people),
+        before: inHour(nth, earlier),
       })),
     },
     {
@@ -41,6 +53,7 @@ const badlyOf = (
       versions,
     },
     clock,
+    mostRows,
   )
 
 const bad = (name: string, ...events: readonly ProjectEvent[]) =>
@@ -53,8 +66,8 @@ describe('what went badly in the last 24 hours', () => {
   it('is what its makers call bad, by the hour, the most frequent first', () => {
     const badly = badlyOf(
       [
-        [['crane', 'stuck', 'rust'], 2, 3],
-        [['crane', 'stuck', 'ice'], 12, 5],
+        [['crane', 'stuck', 'rust'], 2, 3, 0, 2],
+        [['crane', 'stuck', 'ice'], 12, 5, 0, 4],
         [['ship', 'late'], 3, 1],
         [['ship', 'left'], 3, 90],
       ],
@@ -71,6 +84,7 @@ describe('what went badly in the last 24 hours', () => {
         name: 'Cranes that stuck',
         means: 'Cranes that stuck, told.',
         count: 8,
+        before: 6,
         madeOf: 'Ice 5, Rust 3',
         lasted: null,
         timed: null,
@@ -82,6 +96,7 @@ describe('what went badly in the last 24 hours', () => {
         name: 'Ships that were late',
         means: 'Ships that were late, told.',
         count: 1,
+        before: 0,
         madeOf: null,
         lasted: null,
         timed: null,
@@ -132,6 +147,13 @@ describe('what went badly in the last 24 hours', () => {
 
     expect(badly?.rows).toHaveLength(5)
     expect(badly?.more).toBe('Late s5: 4, Late s6: 3, Late s7: 2')
+    expect(
+      badlyOf(
+        came,
+        came.map(([event]) => bad(`Late ${event[1]}`, event)),
+        { mostRows: 3 },
+      )?.rows,
+    ).toHaveLength(3)
   })
 
   it('says nothing of what did not happen', () => {
@@ -184,6 +206,7 @@ describe('what went badly in the last 24 hours', () => {
     expect(timed?.held).toEqual({
       whose: null,
       lasted: 'about 10 minutes',
+      before: 'The day before nobody was held up',
       most: null,
       when: 'The most between 19:00 and 20:00',
     })
@@ -236,6 +259,7 @@ describe('what went badly in the last 24 hours', () => {
     expect(heldBy(60)).toEqual({
       whose: null,
       lasted: 'about 8 hours',
+      before: 'The day before nobody was held up',
       most: { name: 'Ships', lasted: 'nearly all' },
       when: 'The most between 16:00 and 17:00',
     })
@@ -260,6 +284,40 @@ describe('what went badly in the last 24 hours', () => {
     expect(whoseOf(60, 20)).toBe('agents about 20 minutes, people about 10 minutes')
     expect(whoseOf(20, 40)).toBe('people 40 times, agents 20 times')
     expect([whoseOf(60, 60), whoseOf(60, 0)]).toEqual([null, null])
+  })
+
+  it('is held against the day before, once that is known', () => {
+    const soon: ProjectEvent = ['wait', 'took', 'in 1 min']
+    const timings = [
+      { name: 'A wait', means: 'How long.', ranges: [{ events: [soon], upTo: 60_000 }] },
+    ]
+    const waits = { ...bad('Ships that waited', ['ship', 'waited']), lasts: 'A wait' }
+    const besideOf = (
+      [waited, timed]: readonly [Came, Came],
+      knownFrom = from - 24 * HOUR,
+    ): readonly unknown[] => {
+      const badly = badlyOf([waited, timed], [waits], { timings, knownFrom })
+      return [badly?.rows[0]?.before, badly?.held?.before]
+    }
+    const timedToo: readonly [Came, Came] = [
+      [['ship', 'waited'], 2, 60, 0, 120],
+      [soon, 2, 60, 0, 120],
+    ]
+
+    expect(besideOf(timedToo)).toEqual([120, 'The day before it was about 60 minutes'])
+    // Of a project that is a day old there is no day before.
+    expect(besideOf(timedToo, from)).toEqual([
+      null,
+      'The day before is known from 27 November, 14:00 on',
+    ])
+    // Two days after the first hour in which nearly all were timed there are two days of them.
+    expect(besideOf([timedToo[0], [soon, 2, 60, 0, 0]])).toEqual([
+      120,
+      'The day before is known from 27 November, 16:00 on',
+    ])
+    // Where many are never timed nobody can tell.
+    expect(besideOf([timedToo[0], [soon, 2, 9]])).toEqual([120, null])
+    expect(besideOf([timedToo[0], [soon, 2, 0, 0, 9]])).toEqual([120, undefined])
   })
 
   it('has each version where it came out, and none from before', () => {

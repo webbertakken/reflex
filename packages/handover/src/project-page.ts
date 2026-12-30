@@ -1,6 +1,6 @@
 import { Period } from '@reflex/counting'
 import type { HappenedThere, News, ProblemInNews, ProjectWhole, UsedIn } from '@reflex/ledger'
-import { CameFor } from './came-for.ts'
+import { Broken, CameFor } from './came-for.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { Doings } from './doings.ts'
@@ -29,6 +29,9 @@ const DAYS_LATELY = 7
 
 /** How many things each part shows: docs/specs/004-interface-design/pages.md, "The page of a project". */
 const MOST = { Decide: 12, Check: 6, Look: 12 } as const
+
+/** At a site what went badly stands beside who came, where a tool has a part for it. */
+const MOST_BAD_OF_SITE = 3
 
 /** What stands before a row or above a column, and the time that its facts are of, as in `2026-11`. */
 export type Head = { readonly name: string; readonly at?: string }
@@ -238,14 +241,21 @@ export const ProjectPage = {
     const span = Stretch.atFirst(there.began, clock)
     const recent = span === DAYS_LATELY ? its : Happenings.of(project, there, span, clock)
     const changed = ShortNews.of(recent)
-    const lastHours = LastHours.in(there.daily, clock)
-    const badly = WentBadly.of(lastHours, there, clock)
+    const lastHours = LastHours.in(there, clock)
+    const isForItsPages = typeof news.pulse.vital.counts === 'string'
+    const badly = WentBadly.of(
+      lastHours,
+      there,
+      clock,
+      isForItsPages ? MOST_BAD_OF_SITE : undefined,
+    )
     const top = ProjectTop.of(project, { ...whole, lastHours }, its, clock)
     const problems = [...Object.values(news.problems), onlyCounted].flatMap(({ first }) => first)
-    const broken = UNREPAIRED.flatMap((state) => news.problems[state].first).flatMap(({ pages }) =>
-      pages.map(({ page }) => page),
+    const unrepaired = UNREPAIRED.flatMap((state) => news.problems[state].first)
+    const broken = Broken.by(
+      unrepaired.map((one) => ({ ...one, pages: one.pages.map(({ page }) => page) })),
     )
-    const cameFor = CameFor.of(its, there.names, new Set(broken))
+    const cameFor = CameFor.of(its, there.names, broken)
     return {
       project,
       top,
@@ -258,7 +268,7 @@ export const ProjectPage = {
       ),
       badly: badly !== null && badly.rows.length > 0 ? badly : null,
       fast: HowFast.of(its, there.names),
-      isForItsPages: typeof news.pulse.vital.counts === 'string',
+      isForItsPages,
       cameFor,
       doings: Doings.of(there),
       changed: changed !== null && changed.events.length > 0 ? changed : null,

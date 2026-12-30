@@ -421,6 +421,7 @@ What people came for, in order: each part of a site with its pages within it.
   Where it lies deeper, the words in between stand small beside it, as in "Hook" with "home port, cranes".
 - A part that is one page has no list, for it would say the same again.
 - A red triangle marks a page on which an error came that nobody repaired yet, and such a page always has its row.
+  Beside it stands what went wrong there, which leads to the problem that hurts most of those.
   Only where more than four pages of a part are broken, the part has it as well.
 - It is of the last 7 days, or of all there is where that is less, and says so. Today counts as well.
 
@@ -428,6 +429,8 @@ What people came for, in order: each part of a site with its pages within it.
 
 How long people and agents were held up in the last 24 hours: one number in hours, at 44 px.
 
+- Behind it stands how long that was the day before, for a number without its other half says neither more nor less.
+  Until nearly all of that day was timed it says from when on that is known.
 - It adds up what waited, so ten jobs that stood in line for an hour each are ten hours.
 - Beside it stands what took the most of it, and the hour in which it was worst.
   It says whose work that was, agents or people, where both waited.

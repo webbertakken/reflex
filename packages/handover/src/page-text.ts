@@ -94,14 +94,14 @@ const countedIn = (vital: VitalTold | null, beat: Beat | null): string | undefin
 }
 
 /** For how long somebody was held up, which is the first thing to know after how it is. */
-const heldIn = ({ lasted, most, when, whose }: HeldUp): string =>
-  `- held up in 24 hours: ${lasted}, all who waited added up.${when === null ? '' : ` ${when}.`}${most === null ? '' : ` ${most.name} took ${most.lasted} of it.`}${whose === null ? '' : ` ${capital(whose)}.`}`
+const heldIn = ({ lasted, before, most, when, whose }: HeldUp): string =>
+  `- held up in 24 hours: ${lasted}, all who waited added up.${before === null ? '' : ` ${before}.`}${when === null ? '' : ` ${when}.`}${most === null ? '' : ` ${most.name} took ${most.lasted} of it.`}${whose === null ? '' : ` ${capital(whose)}.`}`
 
 /** What should not have happened in 24 hours, and what came out meanwhile. */
 const badlyIn = ({ rows, more, versions }: WentBadly): readonly string[] =>
   section('What went badly in 24 hours', [
-    ...rows.flatMap(({ name, count, madeOf, lasted, timed, when, means, at }) => [
-      `- ${name}: ${Count.inDigits(count)}${lasted === null ? '' : `, ${lasted} together`}${timed === null ? '' : `, ${Count.inDigits(timed)} of them timed`}.${madeOf === null ? '' : ` ${madeOf}.`} ${when}. ${means}`,
+    ...rows.flatMap(({ name, count, before, madeOf, lasted, timed, when, means, at }) => [
+      `- ${name}: ${Count.inDigits(count)}${before === null ? '' : `, the day before ${Count.inDigits(before)}`}${lasted === null ? '' : `, ${lasted} together`}${timed === null ? '' : `, ${Count.inDigits(timed)} of them timed`}.${madeOf === null ? '' : ` ${madeOf}.`} ${when}. ${means}`,
       ...line('event', at ?? undefined),
     ]),
     ...(more === null ? [] : [`- ${more}`]),

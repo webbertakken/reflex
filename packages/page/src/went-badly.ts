@@ -22,7 +22,8 @@ const hoursOf = ({ hours, when }: BadHours): Html => {
 }
 
 const rowOf = (project: string, row: BadHours): Html => {
-  const { name, means, count, madeOf, lasted, timed, at } = row
+  const { name, means, count, before, madeOf, lasted, timed, at } = row
+  const beside = before !== null && html`<small>the day before ${many(before)}</small>`
   return html`<li class="by-hour">
     <div>
       <h3>${at === null ? name : html`<a href="/${project}/happened/${at}">${name}</a>`}</h3>
@@ -30,10 +31,10 @@ const rowOf = (project: string, row: BadHours): Html => {
     </div>
     ${
       lasted === null
-        ? html`<b>${many(count)}</b>`
+        ? html`<p class="lasted"><b>${many(count)}</b> ${beside}</p>`
         : html`<p class="lasted">
             <b>${lasted.replace('about ', '')}</b> ${many(count)}
-            times${timed !== null && html`, ${many(timed)} of them timed`}
+            times${timed !== null && html`, ${many(timed)} of them timed`} ${beside}
           </p>`
     }${hoursOf(row)}
   </li>`

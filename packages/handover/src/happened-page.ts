@@ -1,5 +1,5 @@
 import type { HappenedThere } from '@reflex/ledger'
-import { CameFor } from './came-for.ts'
+import { Broken, CameFor } from './came-for.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { ErrorsSaid, type ErrorsCame, type ErrorsOf } from './errors-came.ts'
@@ -227,11 +227,7 @@ export const HappenedPage = {
       // Of a program that is there for something else, which page was opened is one of its questions.
       cameFor:
         vital?.isWhoCame === true
-          ? CameFor.of(
-              its,
-              there.names,
-              new Set(erred.filter(({ isMended }) => !isMended).flatMap(({ pages }) => pages)),
-            )
+          ? CameFor.of(its, there.names, Broken.by(erred.filter(({ isMended }) => !isMended)))
           : null,
       hours: its.isEarly ? FieldOfHours.ofProject(answers) : null,
       isAsked: there.names.groups.length > 0,

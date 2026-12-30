@@ -84,15 +84,12 @@ const OPEN = 3
 
 /** What nobody ever did, by its first names: what is not used may go. */
 const neverOf = ({ names, others }: NonNullable<Doings['unused']>): Html =>
-  html`<p class="never">
-    <b>Nobody ever did:</b> ${names.join(', ')}${others > 0 && html` and ${many(others)} more`}.
-  </p>`
+  html`<span
+    >Nobody ever did: ${names.join(', ')}${others > 0 && html` and ${many(others)} more`}.</span
+  >`
 
 /** What is done in a project: docs/specs/004-interface-design/parts.md, "What is done". */
-export const doingsOf = (
-  project: string,
-  { title, groups, others, doers, unused }: Doings,
-): Html => {
+export const doingsOf = (project: string, { title, groups, doers, unused }: Doings): Html => {
   const all = `/${project}/happened`
   const drawn = groups.map((group) => groupOf(all, group, doers))
   return html`<section class="doings" aria-labelledby="doings">
@@ -104,7 +101,6 @@ export const doingsOf = (
       </p>`
     }
     <div class="groups">${drawn.slice(0, OPEN)}</div>
-    ${unused !== null && neverOf(unused)}
     ${
       drawn.length > OPEN &&
       html`<details class="unused">
@@ -113,8 +109,7 @@ export const doingsOf = (
       </details>`
     }
     <p class="more">
-      <a href="${all}">All that happens here</a
-      >${others.length > 0 && html`<span>With ${others.join(', ')} as well.</span>`}
+      <a href="${all}">All that happens here</a>${unused !== null && neverOf(unused)}
     </p>
   </section>`
 }

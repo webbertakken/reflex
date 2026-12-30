@@ -176,8 +176,12 @@ describe('the problems on the page of a project', () => {
     expect(text).toContain('  - on: Hook and 2 other pages\n')
     expect(text).toContain('  - on: Notes\n')
     expect(text.match(/- on: /g)).toHaveLength(2)
-    expect(text).toContain('  - Hook, broken: 5, event')
-    expect(text).toContain('  - Overview, broken: 4, event')
+    expect(text).toContain(
+      '  - Hook: 5, event visit/page/%2Fnotes%2Fhook, broken by problem 7: Downloads run out',
+    )
+    expect(text).toContain(
+      '  - Overview: 4, event visit/page/%2Fnotes%2F, broken by problem 7: Downloads',
+    )
   })
 
   it('are more than on the first page, and what has no room is counted without a name', () => {
@@ -309,7 +313,7 @@ One thing got worse, and one got better.
     ).toContain(
       `## What went badly in 24 hours
 
-- Sends that failed: 14. The receiver was asleep 7, Lost 7. The most between 18:00 and 19:00. A send failed.
+- Sends that failed: 14, the day before 0. The receiver was asleep 7, Lost 7. The most between 18:00 and 19:00. A send failed.
 - version: 2.9.0, out at 15:00
 `,
     )
@@ -320,6 +324,7 @@ One thing got worse, and one got better.
       name: 'Ships that waited',
       means: 'One waited.',
       count: 9,
+      before: null,
       madeOf: 'For the tide 6, For a pilot 3',
       lasted: 'about 3 hours',
       timed: null,
@@ -330,6 +335,7 @@ One thing got worse, and one got better.
     const held = {
       whose: null,
       lasted: 'about 3 hours',
+      before: null,
       most: null,
       when: 'The most between 03:00 and 04:00',
     }
@@ -351,11 +357,20 @@ One thing got worse, and one got better.
     const most = { name: 'Ships that waited', lasted: 'over 2 hours' }
     const early = {
       ...badly,
-      rows: [{ ...row, timed: 2 }],
-      held: { ...held, most, when: null, whose: 'agents 7 times, people 2 times' },
+      rows: [{ ...row, timed: 2, before: 1200 }],
+      held: {
+        ...held,
+        most,
+        before: 'The day before it was about 2 hours',
+        when: null,
+        whose: 'agents 7 times, people 2 times',
+      },
     }
     expect(PageText.ofProject({ ...pageWith(), badly: early })).toContain(
-      'all who waited added up. Ships that waited took over 2 hours of it. Agents 7 times, people 2 times.\n',
+      'all who waited added up. The day before it was about 2 hours. Ships that waited took over 2 hours of it. Agents 7 times, people 2 times.\n',
+    )
+    expect(PageText.ofProject({ ...pageWith(), badly: early })).toContain(
+      '- Ships that waited: 9, the day before 1,200, about 3 hours together, 2 of them timed.',
     )
     expect(crowded).toContain(
       '- Ships that waited: 9, about 3 hours together. For the tide 6, For a pilot 3. Between 03:00',

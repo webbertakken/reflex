@@ -264,7 +264,7 @@ describe('the page of a project', () => {
     }
     const [site, tool] = [of('visitors'), of({ group: 'Sending', called: null })]
 
-    expect(namesIn(site)).toEqual(['decide', 'came-for', 'doings', 'look', 'only-counted', 'badly'])
+    expect(namesIn(site)).toEqual(['decide', 'badly', 'came-for', 'doings', 'look', 'only-counted'])
     expect(namesIn(tool)).toEqual(['decide', 'badly', 'doings', 'came-for', 'look', 'only-counted'])
     expect(site).toContain('class="grown"')
     expect(tool).toContain('class="grown clocked"')
@@ -309,7 +309,7 @@ describe('the page of a project', () => {
 
   it('says at its top for how long people were held up, and what took most of it', () => {
     const page = ProjectPage.of('tram', wholeOf({}), nothingThere, clock)
-    const held = { lasted: 'over 4 hours', most: null, when: null, whose: null }
+    const held = { lasted: 'over 4 hours', before: null, most: null, when: null, whose: null }
     const most = { name: 'Late', lasted: 'nearly all' }
     const when = 'The most between 03:00 and 04:00'
     const badly = { rows: [], more: null, versions: [], marks: [] }
@@ -322,6 +322,9 @@ describe('the page of a project', () => {
       readOf(withHeld({ ...held, most, when, whose: 'agents 9 times, people 2 times' })),
     ).toContain(
       'added up. Late took nearly all of it. The most between 03:00 and 04:00. Agents 9 times, people 2 times. No error.',
+    )
+    expect(readOf(withHeld({ ...held, before: 'The day before it was about 3 hours' }))).toContain(
+      'added up. The day before it was about 3 hours. No error.',
     )
     expect(withHeld(null)).not.toContain('class="held-up"')
   })

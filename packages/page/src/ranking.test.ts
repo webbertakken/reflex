@@ -8,7 +8,7 @@ const page = (name: string, visits: number, within: string | null = null) => ({
   within,
   at: `visit/page/${name}`,
   visits,
-  isBroken: name === 'Hook',
+  broken: name === 'Hook' ? { number: 7, says: 'A crane did not load' } : null,
 })
 
 const cameFor: CameFor = {
@@ -33,7 +33,7 @@ describe('the ranking of what people came for', () => {
   it('has each page within its part, and leads to what is counted of it', () => {
     expect(readOf(html)).toContain('What people came for visits since 23 November')
     expect(readOf(html)).toMatch(
-      /Tools 40 Knots 10 Hook An error came here home port, cranes 1 3 other pages Home 20/,
+      /Tools 40 Knots 10 Hook home port, cranes A crane did not load 1 3 other pages Home 20/,
     )
     expect(html).toMatch(/<a href="\/mona\/ferry\/happened\/visit\/page\/Knots">Knots<\/a/)
   })
@@ -44,9 +44,9 @@ describe('the ranking of what people came for', () => {
     expect(wide).toEqual([100, 25, 3, 50, 1, 1])
   })
 
-  it('marks a page on which something broke, also aloud', () => {
+  it('says what broke on a page, and leads there', () => {
     expect(html.match(/class="broken"/g)).toHaveLength(1)
-    expect(html).toMatch(/>Hook<\/a\s*><svg\s+class="broken"[^>]*aria-label="An error came here"/)
+    expect(html).toMatch(/<a class="broken" href="\/mona\/ferry\/7"/)
   })
 
   it('says of a tool only which of its pages were opened', () => {

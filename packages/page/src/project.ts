@@ -56,16 +56,18 @@ export const projectOf = (
   const howFast = fast && fastOf(project, fast)
   // With nothing that is worth a look it is folded, among what is there for whoever asks.
   const [slow, calm] = fast?.first.length === 0 ? [null, howFast] : [howFast, null]
-  const howItRan = html`${badly && badlyOf(project, badly)}${changed && changedOf(project, changed)}${slow}`
+  const wentBadly = badly && badlyOf(project, badly)
+  const howItRan = html`${changed && changedOf(project, changed)}${slow}`
   // Whoever has a site asks who came, what for and from where. Whoever runs a tool asks what held it up.
   const main = isForItsPages
     ? html`<div class="visited">
+          ${wentBadly}
           <div>${pages}${more}</div>
           <div class="care">${done}${goesOn}</div>
         </div>
         ${howItRan}
         <div class="folds">${calm}</div>`
-    : html`${howItRan}${done}
+    : html`${wentBadly}${howItRan}${done}
         <div class="folds">${calm}${pages}${goesOn}${more}</div>`
   return html`${topOf(page)}${yours}${main}
     <div id="usage">${numbersOf(page)}</div>

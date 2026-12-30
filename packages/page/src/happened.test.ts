@@ -191,7 +191,7 @@ describe('the news of what happens', () => {
 
     expect(html).toContain('<h1>56 visits in 7 days, 8\u00A0% more than the 7 days before.</h1>')
     expect(html).toMatch(/What people came for\s*<span>visits in 7 days/)
-    expect(html).toContain('aria-label="An error came here"')
+    expect(html).toMatch(/<a class="broken" href="\/[a-z/]+\/\d+"/)
     expect(readOf(errorsIn(html))).toContain('About one to every 8 visits.')
   })
 

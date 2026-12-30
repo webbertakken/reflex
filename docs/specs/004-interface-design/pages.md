@@ -135,8 +135,9 @@ Two kinds of people read it, and each asks in an order of their own.
 
 1. The top, and right under it what needs this person: **Decide** and **Check** on the raised block.
 2. **What people came for**, the [ranking](parts.md#the-ranking) of its pages.
-   Beside it stands **What people do here**, and then **Repairs**, which says what agents do about its problems.
-3. What went badly, what changed and how fast it is.
+   Beside it stands **What went badly** where something of that came, for it is what somebody can act on.
+   Below that stands **What people do here**, and then **Repairs**, which says what agents do about its problems.
+3. What changed and how fast it is.
 
 **A tool or a server**, of which a [group](../006-counting/names.md#a-group) says what it is there for:
 does it run well, what held it up and for how long, and what got worse since which version.
@@ -149,7 +150,8 @@ does it run well, what held it up and for how long, and what got worse since whi
 The parts are the same for both:
 
 - **What went badly**: [the clock](parts.md#the-clock) of the last 24 hours, where its makers call something bad.
-  It has a row for each thing of which [they say](../006-counting/names.md#a-name) that more is bad, five at most.
+  It has a row for each thing of which [they say](../006-counting/names.md#a-name) that more is bad: five at most, and three at a site.
+  Beside how often it came stands how often it did the day before, once that is known.
   Under it stand the versions that came out by name, so that a bad hour and a release are seen together.
   Of more than six in a day nobody sees which one did it, so they are left out (default).
   What did not happen is not told.
@@ -169,7 +171,8 @@ The parts are the same for both:
   [each group](parts.md#what-is-done) of its makers in the last 7 days, eight at most.
   Three stand open, in the order of their makers, and the others are behind one press (default).
   It leads to [all that happens](#the-page-of-what-happens), and so does a word in the bar of the page.
-  Under them stands what its makers named and nobody ever did, by six names at most.
+  Under them stands what its makers named and nobody ever did, by three names at most.
+  Those of which more is good come first, and what only tells how long something took is not among them.
 - **Who comes back**: which share of a month's users came back in the next, for the last whole month.
   Under it stand the last four whole ones as [columns](parts.md#the-months).
   It is there from the first whole month on.
