@@ -185,7 +185,7 @@ describe('the problems on the page of a project', () => {
     const crowd = {
       ...wholeOf({
         problems: { ...problems, new: many(1), back: many(21), waiting: many(41) },
-        goingOn: { new: 20, back: 15 },
+        pressing: { new: 20, back: 15 },
         trusts: [{ kind: 'x', held: 5 }],
       }),
       onlyCounted: many(61),

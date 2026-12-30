@@ -109,8 +109,16 @@ This goes for a browser, and for a server that tells where in its code an error 
 
 - Errors **go on** when three or more came in 24 hours, the next is due within six hours,
   and chance still explains how long none has come (default).
-- What goes on needs somebody now, so it stands before all that does not.
+- What goes on needs somebody now, unless it [hits very few](#what-hits-very-few).
+  It stands before all that does not.
 - Two errors are a slip, however shortly they came after each other.
+
+## What hits very few
+
+- What goes on **hits very few** when fewer than one in 1,000 runs of the versions that have it meet it,
+  and its makers named nothing that somebody could not do there (default).
+- It can wait on every page, and stands behind what goes on for more.
+- Where nobody counted the runs, or its errors come in no run, it does not hit very few: nobody knows.
 
 ## Proven
 

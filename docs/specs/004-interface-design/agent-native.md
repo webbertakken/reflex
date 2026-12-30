@@ -18,7 +18,7 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 
 - A page is as long as what needs a person.
 - Everything on it is there to **decide**, to **look** at, or **can wait**.
-  Only what goes on, or what an agent asks, is to decide. What stopped by itself does not shout.
+  Only what goes on for more than very few, or what an agent asks, is to decide. What stopped by itself does not shout.
 - How the projects are comes before that: "Is everything all right?" is what somebody asks first.
   Until that is answered nobody can tell what may wait, and on most days it is the whole answer.
   It takes one line for each project, so it never pushes away what needs somebody by more than that.

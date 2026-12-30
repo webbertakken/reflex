@@ -1,6 +1,6 @@
 import { Day } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
-import { Problem, Stopped } from '@reflex/problems'
+import { Met, Problem, Stopped } from '@reflex/problems'
 import type { Task } from '@reflex/tasks'
 import type { EventsKnown } from './events-found.ts'
 import { History, type Happening } from './history.ts'
@@ -40,7 +40,7 @@ export type ProblemInNews = ProblemNow & { readonly rate: Rate; readonly hours: 
 
 export type ProblemsInState = {
   readonly all: number
-  /** Those that go on, and then those that cost the most by waiting; or, of the proven ones, those proven last. */
+  /** Those that go on for more than a very few, those that go on, and then those that cost the most by waiting; or, of the proven ones, those proven last. */
   readonly first: readonly ProblemInNews[]
 }
 
@@ -49,8 +49,8 @@ export type News = Happened & {
   readonly users: Vocabulary['users']
   readonly lastMessage: number | null
   readonly problems: { readonly [state in ProblemState]: ProblemsInState }
-  /** How many of those that a person decides about go on. */
-  readonly goingOn: { readonly [state in 'new' | 'back']: number }
+  /** How many of those that a person decides about go on for more than a very few, and so need somebody now. */
+  readonly pressing: { readonly [state in 'new' | 'back']: number }
   /** What was asked at its facts and is still open, or was answered since then. */
   readonly whys: { readonly [state in WhyState]: WhyInState }
   /** The kinds of repair that ask whether the next may go without a person. */
@@ -239,9 +239,12 @@ export const News = {
 
     /** The problems by their state, each with the first of them. */
     const standings = (since: number, now: number, most: number) => {
-      const those = candidates(since, now).map((one) =>
-        one.rate.goesOn ? { ...one, rate: unlessStopped(one.rate, get(one.number).versions) } : one,
-      )
+      const those = candidates(since, now).map((one) => {
+        if (!one.rate.goesOn) return { ...one, isMetOn: false }
+        const problem = get(one.number)
+        const rate = unlessStopped(one.rate, problem.versions)
+        return { ...one, rate, isMetOn: rate.goesOn && !Met.isByFew(problem) }
+      })
       const byState = Map.groupBy(those, ({ state }) => state)
       const stateNow = new Map(
         [...byState].flatMap(([state, all]) => all.map(({ number }) => [number, state] as const)),
@@ -257,6 +260,7 @@ export const News = {
         const inOrder = all.toSorted(
           (one, other) =>
             Number(other.proven) - Number(one.proven) ||
+            Number(other.isMetOn) - Number(one.isMetOn) ||
             Number(other.rate.goesOn) - Number(one.rate.goesOn) ||
             costOf(other) - costOf(one) ||
             one.number - other.number,
@@ -266,15 +270,15 @@ export const News = {
           first: inOrder.slice(0, most).map(({ number, rate }) => inNews(get(number), rate, now)),
         }
       }
-      const goingOn = (state: ProblemState): number =>
-        (byState.get(state) ?? []).filter(({ rate }) => rate.goesOn).length
+      const pressing = (state: ProblemState): number =>
+        (byState.get(state) ?? []).filter(({ isMetOn }) => isMetOn).length
       /** A problem that nobody mended yet, with how its errors come, or null once it has its repair. */
       const asOpen = (number: number): ProblemInNews | null => {
         const isOpen = standsNow(number) !== 'mended'
         const one = those.find((other) => isOpen && other.number === number)
         return one === undefined ? null : inNews(get(number), one.rate, now)
       }
-      return { inState, standsNow, asOpen, goingOn }
+      return { inState, standsNow, asOpen, pressing }
     }
 
     const measuredSince = (since: number, now: number, most: number): News['measured'] => {
@@ -289,7 +293,7 @@ export const News = {
     }
 
     const newsOf = (
-      { inState: standing, standsNow, goingOn }: ReturnType<typeof standings>,
+      { inState: standing, standsNow, pressing }: ReturnType<typeof standings>,
       since: number,
       now: number,
       most: number,
@@ -308,7 +312,7 @@ export const News = {
         'in hand': standing('in hand'),
         waiting: standing('waiting'),
       },
-      goingOn: { new: goingOn('new'), back: goingOn('back') },
+      pressing: { new: pressing('new'), back: pressing('back') },
       whys: whys.since(since, most),
       trusts: trusts(),
       pulse: pulse.of(now, standsNow),
