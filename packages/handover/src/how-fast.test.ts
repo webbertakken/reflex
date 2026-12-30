@@ -1,6 +1,5 @@
 import type { EventNames, TimingOfEvents } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
-import { Clock } from './clock.ts'
 import * as ferry from './ferry.ts'
 import { Happenings } from './happenings.ts'
 import { HowFast } from './how-fast.ts'
@@ -28,7 +27,7 @@ const fastOf = (
 ) => {
   const names: EventNames = { names: [], groups: [], timings }
   const there = ferry.thereWith({ daily, names, since })
-  return HowFast.of(Happenings.of('ferry', there, 7, Clock.at(ferry.now, 'UTC')))
+  return HowFast.of(Happenings.of('ferry', there, 7, ferry.clock))
 }
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"

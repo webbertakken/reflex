@@ -49,6 +49,7 @@ export const workOf = (
     to,
     project,
     number,
+    on,
   }: {
     readonly says: Html
     readonly stands: Html
@@ -56,15 +57,19 @@ export const workOf = (
     readonly to: string
     readonly project: string
     readonly number: string
+    /** On which pages of a site it came, where its project is known already. */
+    readonly on?: string | undefined
   },
   progress: Progress,
   more: Html,
 ): Html =>
   html`<li class="row work" id="${id}" data-state="${progress.is}">
-    ${KnownBy.smallFace(project)}
+    ${on === undefined && KnownBy.smallFace(project)}
     <div>
       <h4><a href="${to}">${says}</a></h4>
-      <p class="quiet">${KnownBy.name(project)} <span class="id">${number}</span></p>
+      <p class="quiet">
+        ${on === undefined ? KnownBy.name(project) : `On ${on}`} <span class="id">${number}</span>
+      </p>
       ${farOf(progress, stands)}${more}
     </div>
   </li>`

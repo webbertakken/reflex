@@ -73,6 +73,8 @@ export type Thing = {
   readonly fact?: string
   readonly mark: Mark
   readonly says: Wording
+  /** On which pages of a site its errors came, as in `News` and `News and 2 other pages`. */
+  readonly on?: string
   /** What somebody asked after. */
   readonly about?: Wording
   /** Where its repair stands, or the finding out. */
