@@ -1,4 +1,5 @@
 import type { SourceHeard } from '@reflex/ledger'
+import { Begins, type Awaits } from './begins.ts'
 import { capital } from './capital.ts'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -7,7 +8,12 @@ import { sourceCalled } from './lines-head.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
 /** What a page of lines says before every line, in one sentence and what stands behind it. */
-export type LinesNow = { readonly says: Wording; readonly below: string }
+export type LinesNow = {
+  readonly says: Wording
+  readonly below: string
+  /** How an agent sees to it that lines come, where none ever did. */
+  readonly awaits?: Awaits
+}
 
 /** A source that is there to stay, and where. */
 export type HeardAt = SourceHeard & { readonly project: string }
@@ -17,8 +23,8 @@ type Asked = {
   /** How long all of them together were silent at most, or null when nobody can know. */
   readonly longest: number | null
   readonly lastLine: number | null
-  /** Whether it is about more projects than one, so that each source needs the name of its own. */
-  readonly isOfAll: boolean
+  /** Which project it is about, or null for all of them, so that each source needs the name of its own. */
+  readonly project: string | null
 }
 
 type Wrote = HeardAt & { readonly last: number }
@@ -32,6 +38,9 @@ const LATELY = 10 * 60_000
 
 /** How many sources are called by their names in a sentence. */
 const NAMED = 3
+
+const LOG_STANDS_HERE =
+  'What a program writes in its log stands here, and what goes wrong in it, once it is sent with its messages.'
 
 const worse = (text: string): Part => ({ is: 'verdict', text, verdict: 'worse' })
 
@@ -94,6 +103,13 @@ const tooSeldom = (many: number, isAlone: boolean): Sentences => {
 
 /** Whether lines still come: docs/specs/011-logs/logs.md, "Silence". */
 export const StillComing = {
+  /** Before the first line of all, on the page of lines and on that of errors, which are read from them. */
+  never: (project: string | null): LinesNow => ({
+    says: say`No line came yet.`,
+    below: LOG_STANDS_HERE,
+    awaits: Begins.lines(project),
+  }),
+
   /** Those that are silent for longer than ever before, the longest first. */
   silent: (lasting: readonly HeardAt[], now: number): readonly Silent[] =>
     lasting
@@ -104,13 +120,9 @@ export const StillComing = {
       )
       .toSorted((one, other) => one.last - other.last),
 
-  of: ({ lasting, longest, lastLine, isOfAll }: Asked, clock: Clock): LinesNow => {
-    if (lastLine === null) {
-      return {
-        says: say`No line came yet.`,
-        below: 'A program sends its lines with its messages, as `logs`.',
-      }
-    }
+  of: ({ lasting, longest, lastLine, project }: Asked, clock: Clock): LinesNow => {
+    const isOfAll = project === null
+    if (lastLine === null) return StillComing.never(project)
 
     if (longest !== null && isTooLong(lastLine, longest, clock.now)) {
       return {

@@ -23,11 +23,19 @@ const CHECK = html`<svg class="glass" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 
 const STANDS = { done: 'Done: ', now: 'Now: ', later: 'Later: ' } as const
 
 const withinOf = (
-  { is, stands }: BeginningStep,
+  { is, stands, there }: BeginningStep,
   beginning: Beginning,
   { key = false, repairs }: Within,
 ) => {
-  if (is === 'key') return key
+  if (is === 'key') {
+    return html`${key}${
+      there &&
+      html`<div class="there">
+        <p>${there.says}</p>
+        ${toCopy(there.words, 'The address to open there')}
+      </div>`
+    }`
+  }
   if (stands !== 'now') return false
   if (is === 'repairs') return repairs !== undefined && toCopy(repairs, SETS_UP)
   if (is === 'agent') return toCopy(beginning.words, 'The words for an agent')

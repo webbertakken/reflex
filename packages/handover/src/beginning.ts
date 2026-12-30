@@ -1,4 +1,4 @@
-import { Begins } from './begins.ts'
+import { Begins, type Awaits } from './begins.ts'
 import type { Clock } from './clock.ts'
 import { FirstMessage } from './first-message.ts'
 import { say, type Wording } from './wording.ts'
@@ -11,6 +11,8 @@ export type BeginningStep = {
   readonly stands: 'done' | 'now' | 'later'
   readonly name: Wording
   readonly says: Wording
+  /** For whoever reads it on a phone: what to open where the agent works, or nothing where any device will do. */
+  readonly there?: Awaits
 }
 
 /** The way from nothing to the first message: docs/specs/014-accounts/accounts.md, "The first minute". */
@@ -155,7 +157,11 @@ const stepsFrom = (stands: Beginning['stands'], began: Began | null, known: Know
   return its.map((is, nth): BeginningStep => {
     const isDone = is === 'repairs' ? hasAgents === true : stands === 'told' || nth < at
     const step = isDone ? 'done' : nth === at ? 'now' : 'later'
-    if (is === 'key') return { is, stands: step, ...KEY[step === 'now' ? 'now' : 'done'] }
+    if (is === 'key') {
+      return step === 'now'
+        ? { is, stands: step, ...KEY.now, there: Begins.there(known.origin, `${account}`) }
+        : { is, stands: step, ...KEY.done }
+    }
     if (is === 'repairs') return { is, stands: step, ...repairsIn(step) }
     const said = is === 'agent' ? agentIn(step, began) : messageIn(step, began)
     return { is, stands: step, ...said }

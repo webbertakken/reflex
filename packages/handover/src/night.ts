@@ -173,6 +173,7 @@ export const wholeOf = (
 export const nothingThere: HappenedThere = {
   daily: [],
   names: { names: [], groups: [] },
+  lastMessage: null,
   began: null,
   hoursKeptSince: null,
   counts: 'visits',

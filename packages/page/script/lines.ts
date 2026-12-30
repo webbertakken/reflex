@@ -1,3 +1,4 @@
+import { offerToCopy } from './copying.ts'
 import { all, first } from './dom.ts'
 import { findHere } from './find.ts'
 import { askAgain, replace } from './fresh.ts'
@@ -8,6 +9,7 @@ import { tellZone } from './zone.ts'
 
 const { open: find } = findHere()
 closeMenus()
+offerToCopy()
 drawTime()
 const { toggle, toEnd } = goLive()
 void tellZone()

@@ -108,10 +108,12 @@ At home there are no accounts, and nothing on this page counts there.
 
 1. **The first sentence** says whether anything runs out: "All six projects of mona have room.".
    Under it stand the fullest project with its share, and that Reflex costs nothing.
-   After a day it says what the fastest one uses in a whole month, by the days in which that was there.
+   After a day it says what the fastest one uses in a whole month, by its days in this month, and since when that is.
    From the third day of a month on it foresees which project is full before the month ends, and when.
 2. **The messages of this month**: each project with a bar of what it told of what it may, the fullest first.
-   Beside it is all that is kept of it, as JSON.
+   Above them stand how many one may send, that the first page warns from four fifths on, and that the rest is refused
+   until the next month begins.
+   Beside each is all that is kept of it, as JSON.
    Below them stand how many projects there may be, and what the account was called before.
    One more begins by the same steps as [the first one](#the-first-minute).
 3. **Who and what gets in**: people, with letting somebody in or out, and the two keys.
@@ -138,6 +140,7 @@ From a new account to the first message there are three steps, and one of them i
 A fourth one leads on from there:
 
 1. **Make a key**: a button, and then the key itself, which stands there once.
+   A phone has the address of the account to copy as well, for the key belongs on the computer of the agent.
 2. **Paste some words to an agent**, in the repository of the project.
    They hold the address and no key, for what is pasted stays in a transcript.
    So the agent says where the key goes, and the person puts it there.

@@ -163,7 +163,9 @@ Others: ?days=1, ?days=7, ?days=30, ?days=365.
     ])
 
     expect(page).toMatchObject({ projects: [], groups: [], times: [], hours: null })
-    expect(PageText.ofHappenedEverywhere(page)).toContain('# Nothing happened yet.\n')
+    expect(PageText.ofHappenedEverywhere(page)).toContain(
+      '# No project has told yet what people do in it.\n',
+    )
     expect(PageText.ofHappenedEverywhere(page)).toContain('Tram did not answer')
     expect(pageOf([named('ferry', { daily: [] })]).projects).toEqual([])
   })

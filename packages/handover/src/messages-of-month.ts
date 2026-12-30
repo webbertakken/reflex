@@ -18,6 +18,9 @@ const about = (count: number): string =>
 
 /** What a project uses of the messages that it may tell: docs/specs/014-accounts/accounts.md, "What it may cost". */
 export const MessagesOfMonth = {
+  /** From which share on a page says so, as in `80 %`. */
+  near: `${100 * NEAR} %`,
+
   /** As in `About 812,000 messages.`, where the month and how many there may be are said already. */
   says: ({ came, refused }: MessagesTaken): Wording => {
     const told = say`${capital(about(came))} ${came === 1 ? 'message' : 'messages'}.`

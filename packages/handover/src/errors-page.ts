@@ -13,6 +13,7 @@ import {
   type Longer,
 } from './lines-head.ts'
 import { State } from './state.ts'
+import { StillComing, type LinesNow } from './still-coming.ts'
 import { Wording } from './wording.ts'
 
 /** Which are ticked while nobody chose any. */
@@ -53,7 +54,7 @@ export type FaultsOfLevel = {
 
 export type ErrorsPage = LinesHead & {
   /** Whether anything goes wrong now. */
-  readonly now: GoingWrong
+  readonly now: LinesNow
   /** The errors, and after them the warnings. */
   readonly groups: readonly FaultsOfLevel[]
   /** How many there are besides those that are shown. */
@@ -93,7 +94,8 @@ export const ErrorsPage = {
   ): ErrorsPage => {
     const { asked, query, time, clock } = setting
     const { written, without, withOne } = LinesQuery
-    const head = LinesHead.of(setting, GRAVE, LinesAmong.counted(all.counted, time.many))
+    const counted = LinesAmong.counted(all.counted, time.many)
+    const head = LinesHead.of(setting, GRAVE, counted)
     const { faults, many, errors } = LinesAmong.faults(all.found, asked.order, ErrorsPage.most)
     // The first sentence says it once then, for on every row it would tell none from another.
     const isAllNew = GoingWrong.isAllNew(faults)
@@ -127,19 +129,23 @@ export const ErrorsPage = {
         to: problem?.to ?? `${listAt(fault.project, 'errors')}/${fault.number}${written(query)}`,
       }
     })
-    const isNarrowed = head.words !== '' || head.chips.length > 0 || asked.levels.length > 0
+    const isNarrowed =
+      head.words !== '' || head.chips.length > 0 || asked.levels.length > 0 || asked.until !== null
     return {
       ...head,
-      now: GoingWrong.of(
-        {
-          faults,
-          besides: { errors: errors - errorsShown, warnings: more - (errors - errorsShown) },
-          whose: head.whose,
-          time: head.time,
-          isNarrowed: isNarrowed || asked.until !== null,
-        },
-        clock,
-      ),
+      now:
+        counted.lastLine === null && !isNarrowed
+          ? StillComing.never(head.project)
+          : GoingWrong.of(
+              {
+                faults,
+                besides: { errors: errors - errorsShown, warnings: more - (errors - errorsShown) },
+                whose: head.whose,
+                time: head.time,
+                isNarrowed,
+              },
+              clock,
+            ),
       groups: GRAVE.flatMap((level) => {
         const those = rows.filter((row) => row.level === level)
         const differ = level === 'error' ? errors : many - errors
@@ -168,6 +174,7 @@ export const ErrorsPage = {
       '',
       page.now.below,
       '',
+      ...(page.now.awaits ? ['## To begin with it', '', page.now.awaits.words, ''] : []),
       `Errors in ${page.whose}, ${page.time}.`,
       '',
       `${Count.of(page.open, 'fault')} ${page.open === 1 ? 'is' : 'are'} open. A fault is what warnings and errors have in common that say the same.`,

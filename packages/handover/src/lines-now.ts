@@ -66,7 +66,7 @@ export const LinesAnswer = {
       const lasting = LinesAnswer.lasting(still)
       const { lastLine } = counted
       return StillComing.of(
-        { lasting, longest: longestOf(still), lastLine, isOfAll: head.project === null },
+        { lasting, longest: longestOf(still), lastLine, project: head.project },
         clock,
       )
     }
