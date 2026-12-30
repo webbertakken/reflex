@@ -74,7 +74,7 @@ const labelsIn = (html: string) =>
     ([, name]) => name,
   )
 
-const besideIn = (page: string) => /<ul class="beside">[^]*?<\/ul>/.exec(page)?.[0] ?? ''
+const errorsIn = (page: string) => /<div class="errors-came">[^]*?<\/div>/.exec(page)?.[0] ?? ''
 
 // docs/specs/004-interface-design/pages.md, "The page of what happens"
 describe('the news of what happens', () => {
@@ -152,15 +152,17 @@ describe('the news of what happens', () => {
     expect(readOf(many)).toContain('2 more problems began then.')
   })
 
-  it('has errors beside what people did, in colour only when they changed', () => {
+  it('has the errors of these days, in colour only when they changed', () => {
     const page = pageOf({ errors: course(4) })
     const html = PageHtml.ofHappened(page, setting)
     expect(missingIn(PageText.ofHappened(page), html)).toEqual([])
-    expect(readOf(besideIn(html))).toContain('28 errors')
-    expect(besideIn(html).match(/<svg\s+class="cols"/g)).toHaveLength(2)
-    expect(besideIn(html)).not.toContain('class="shape')
-    expect(besideIn(htmlOf({ errors: course(4, 40, 42, 44, 21) }))).toContain('shape worse')
-    expect(besideIn(htmlOf())).toBe('')
+    expect(readOf(errorsIn(html))).toContain(
+      '28 errors ▲ 8 % About one to every 28 files sent.'.replace('▲ ', ''),
+    )
+    expect(errorsIn(html).match(/<svg\s+class="cols"/g)).toHaveLength(1)
+    expect(errorsIn(html)).not.toContain('class="shape')
+    expect(errorsIn(htmlOf({ errors: course(4, 40, 42, 44, 21) }))).toContain('shape worse')
+    expect(errorsIn(htmlOf())).toBe('')
   })
 
   it('goes by the week in a year, and says so under its line', () => {
@@ -199,7 +201,7 @@ describe('the news of what happens', () => {
     const calm = htmlOf({ daily: [sent] })
     expect(calm).toContain('Nothing changed more than usual.')
     expect(calm).not.toContain('class="also"')
-    expect(calm).not.toContain('What goes wrong most')
+    expect(calm).not.toContain('What else went wrong')
 
     const nothing = htmlOf({ daily: [], since: null })
     expect(readOf(nothing)).toContain('Nothing happened yet. No event came in the last year.')
@@ -207,8 +209,7 @@ describe('the news of what happens', () => {
     const gone = htmlOf({
       daily: [event(sent.event, course(0, 9, ...Array.from({ length: 40 }, () => 0)))],
     })
-    expect(gone).not.toContain('What happens most')
-    expect(gone).not.toContain('Who did it')
+    expect(gone).toContain('One of which nothing came')
   })
 
   it('draws nothing of a single day, and compares nothing yet', () => {
@@ -248,8 +249,9 @@ describe('the news of what happens', () => {
     const field = fieldOf({ daily: [...daily, ...fresh], names: { names: its, groups } })
     expect(new TextEncoder().encode(html).length).toBeLessThan(64 * 1024)
     expect(new TextEncoder().encode(field).length).toBeLessThan(64 * 1024)
-    expect(html.match(/<svg\s+class="cols"/g)?.length).toBe(5 + 14)
-    expect(readOf(html)).toContain('And 27 more: The doors of quay')
+    expect(html.match(/<svg\s+class="cols"/g)?.length).toBe(5)
+    expect(html.match(/<svg\s+class="parts"/g)).toHaveLength(8)
+    expect(html.match(/<li>\s*<a[^>]*><span\s*>The doors of quay/g)).toHaveLength(32)
   })
 })
 
@@ -309,6 +311,16 @@ describe('the field', () => {
 
     expect(html.match(/class="whole"/g)).toHaveLength(1)
     expect(readOf(html)).toContain('1 thing only began in these 14 days.')
+  })
+
+  it('names the groups of which nothing came', () => {
+    const quiet = { name: 'Naps', means: 'Who sleeps?', holds: ['the receiver was asleep'] }
+    const html = fieldOf({
+      daily: [sent, event(asleep.event, course(5, ...Array.from({ length: 20 }, () => 0)))],
+      names: { ...names, groups: [...(names.groups ?? []), quiet] },
+    })
+
+    expect(readOf(html)).toMatch(/Not in these days: Naps ?\./)
   })
 
   it('is a plain list until there is something to hold it against, and calm without any', () => {
@@ -482,25 +494,23 @@ describe('a project that is young', () => {
     expect(later).toMatch(/href="\?days=7"\s+aria-current="true"/)
   })
 
-  it('has a link in the place of a row for each group of which nothing came', () => {
+  it('has a link behind a press for each group of which nothing came', () => {
     const quiet = { name: 'Naps', means: 'Who sleeps?', holds: ['the receiver was asleep'] }
     const html = htmlOf({
       daily: [sent, event(asleep.event, course(5, ...Array.from({ length: 20 }, () => 0)))],
       names: { ...names, groups: [...(names.groups ?? []), quiet] },
     })
 
-    expect(html).toContain(
-      'Not in these days: <a href="/mona/ferry/happened/Naps?days=7">Naps</a>.',
-    )
-    expect(html).toContain('<small>Does it arrive?</small>')
+    expect(html).toContain('<a href="/mona/ferry/happened/Naps?days=7">Naps</a>')
+    expect(html).toContain('<p>Does it arrive?</p>')
+    expect(readOf(html)).toContain('One of which nothing came')
   })
 
-  it('has one error, and one thing that somebody did', () => {
-    const html = besideIn(
+  it('has one error', () => {
+    const html = errorsIn(
       htmlOf({ daily: [event(sent.event, course(0, 1))], errors: course(0, 1), since: today - 1 }),
     )
 
-    expect(readOf(html)).toContain('1 thing that people did')
     expect(readOf(html)).toMatch(/1 error(?!s)/)
   })
 })
@@ -537,7 +547,7 @@ describe('what lies behind what happens', () => {
       daily: [event(opened.event, course(0, 9, ...Array.from({ length: 40 }, () => 0)))],
     })
     expect(gone.html).not.toContain('What is in it')
-    expect(readOf(gone.html)).toContain('Not in these days: link open.')
+    expect(readOf(gone.html)).toContain('Not in these days: Open.')
   })
 
   it('names several events together without a way to them', () => {

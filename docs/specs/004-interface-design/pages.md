@@ -184,26 +184,30 @@ What changed is its news, so it stands before what is large.
      From there somebody asks why, or goes on to [all about it](#the-page-of-one-event).
    - Where nothing got worse or better, the columns are those of what the project is there for.
    - Five more stand beside them, each with small columns. Twelve others are behind a press, and the rest are counted.
-5. **What happens here**: each group with its line and its number, and a shape for each of its events that changed.
+5. **What its makers ask**: the [answer](parts.md#the-answers) of each group to its question.
    It leads to [the page of that group](#the-page-of-a-group). What is in no group stands under **Everything else**.
-   Fourteen have a row (default). Of more groups those with a change come first, and the others are links.
-   Of which nothing came, neither in these days nor in those before them, are links as well, under **Not in these days**.
+   Eight stand whole (default). Of more groups those with a change come first, and the others are names with a number.
+   Of which nothing came, neither in this time nor in the one before, are behind a press.
+   Where its makers named no group, each word of the events stands for one, under **What people did**.
 6. **How long it takes**: each [timing](../006-counting/names.md#a-timing) with how long three of four took at most,
-   what that was before, its line of days, and whether that is good.
+   whether that is good, and what it was before when it was something else.
    What got slower stands first, then what got faster, then what is furthest from good. Eight have a row (default).
-   The others are links: those with a row's worth to tell, those with too few to tell, and those that did not come.
+   The others are behind one press: those with more to tell, those with too few, and those that did not come.
    It leads to [the page of that timing](#the-page-of-a-timing).
-7. **Errors beside what people did**: two numbers, each with its line, over the same days.
-   Errors that rise while people do as much as ever are of the makers' doing, and both together may only be more visitors.
+7. **What else went wrong**: eight things of which more is bad, and which are not told above (default).
+8. **Errors**: how many came, and how seldom that is beside what the project is there for:
+   "About one to every 472 turns."
+   So errors that rise with the visitors are told from those that the makers brought.
    What is only counted is not among them, and neither is it named beside a change.
    Without an error in the last 30 days it is not there.
-8. **What is new**: one line that counts the events which only began, for a busy project has dozens of them in a week.
+9. **What is new**: one line that counts the things which only began, for a busy project has dozens of them in a week.
    Behind a press the eight most frequent stand by name.
-9. **What happens most** and **what goes wrong most**: eight events each, the second of those of which more is bad.
-10. **Who did it**: people, agents and what runs automatically, each with their number.
-11. **What is measured**: the same sentence as on the page of the project.
+10. **What is measured**: the same sentence as on the page of the project.
 
+- What happens most of all has no list, for the busiest thing is seldom what anybody asked for.
+  Neither has who did it: that is on [the page of one event](#the-page-of-one-event), where it is one kind of thing.
 - An event is called what [its makers call it](../006-counting/names.md#a-name), and by its own words without that.
+  A page of a site is called by the words of its path.
 - It takes over whether more is good from a name that it shares with others, as long as all such names agree.
 - How much more is said as people say it: "49 % less often", "twice as often", "4.5 times as often".
   Of fewer than 20 in both together only the counts are said, for a share of a few is no fact (default).
@@ -219,7 +223,7 @@ What changed is its news, so it stands before what is large.
 - **A year** is the last 52 weeks, and its lines go by the week.
   It says how much there was and how that went, and not what changed: a year is held against nothing (default).
 - What a test does is not in it.
-- In the text each group is one line, for with all of its names a busy project would fill several pages.
+- In the text each group is one line, and up to four below it for what it is made of.
   It says which names its number counts, up to twelve of them (default).
 
 ### The news of a young project
@@ -270,7 +274,7 @@ It answers what somebody wonders who saw it change.
    Without a change it is the last whole day on which it came.
 6. **Its group**: each group that it is in, in the order of [its page](#the-page-of-a-group), and the way there.
    A small one stands whole, and of a larger one the first seven (default).
-7. **Who did it**: as above.
+7. **Who did it**: people, agents and what runs automatically, each with their number.
 
 - What did not come in the last year has no such page, whatever the vocabulary says.
 

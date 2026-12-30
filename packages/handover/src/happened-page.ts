@@ -1,13 +1,13 @@
 import type { HappenedThere } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { ErrorsSaid, type ErrorsCame } from './errors-came.ts'
+import { GroupAnswer } from './group-answer.ts'
 import { capital } from './handover.ts'
 import {
   Happenings,
   type DaysOfPage,
-  type ErrorsBeside,
   type Changed,
-  type Doer,
   type HappenedGroup,
   type HappenedHead,
   type NamedCount,
@@ -40,8 +40,14 @@ export type HappenedPage = HappenedHead & {
     readonly few: readonly string[]
     readonly silent: readonly string[]
   } | null
-  /** How much persons did and how many errors came, or null without an error lately. */
-  readonly beside: ErrorsBeside | null
+  /** How many errors came, or null without one lately. */
+  readonly errors:
+    | (ErrorsCame & {
+        readonly says: string
+        readonly said: Wording
+        readonly often: Wording | null
+      })
+    | null
   /** What only began, or null when nothing did. */
   readonly fresh: {
     readonly says: Wording
@@ -51,10 +57,12 @@ export type HappenedPage = HappenedHead & {
     readonly more: Wording | null
   } | null
   readonly groups: readonly HappenedGroup[]
-  /** What came most of all, and of that which is bad. */
-  readonly most: readonly (NamedCount & { readonly at: string })[]
+  /** The same as an answer to the question of each, the busiest things in it by name. */
+  readonly answers: readonly GroupAnswer[]
+  /** Whether its makers named the groups. Otherwise each stands for a word of the events. */
+  readonly isAsked: boolean
+  /** What else its makers call bad, by how often it came. */
   readonly wrong: readonly NamedCount[]
-  readonly who: readonly Doer[]
   readonly releases: readonly Release[]
   /** How what is measured there stands, or null where nothing is. */
   readonly measured: Wording | null
@@ -123,10 +131,12 @@ export const HappenedPage = {
     const [first] = stories
     const lead = first !== undefined && isNews(first) ? first : null
     const timings = its.timings.map(({ told }) => told)
-    const most = its.bySelf
-      .map((one) => ({ more: one.is.more, ...its.named(one.is.name, [one]), at: one.at }))
+    const wrong = its.bySelf
+      .filter(({ is }) => is.more === 'bad')
+      .map((one) => its.named(one.is.name, [one]))
       .filter((one) => one.now > 0)
       .toSorted(Happenings.byCount)
+    const { errors } = its
 
     const head = (): Pick<HappenedPage, 'says' | 'below' | 'times'> => {
       const course = VitalSaid.groupOf(its)?.course
@@ -159,12 +169,19 @@ export const HappenedPage = {
       vital,
       changed,
       timings: timingsIn(its),
-      beside: its.besideErrors,
+      errors:
+        errors === null || vital === null
+          ? null
+          : {
+              ...errors,
+              said: ErrorsSaid.many(errors, its.stretch),
+              often: ErrorsSaid.often(errors, vital),
+            },
       fresh: freshIn(its, span),
       groups,
-      most: most.slice(0, MOST),
-      wrong: most.filter(({ more }) => more === 'bad').slice(0, MOST),
-      who: its.who(its.bySelf),
+      answers: groups.map(GroupAnswer.of),
+      isAsked: there.names.groups.length > 0,
+      wrong: wrong.filter(({ at }) => !stories.some((one) => one.at === at)).slice(0, MOST),
       releases,
       measured: there.measured && MeasuredShort.says(there.measured, 'measurement'),
     }

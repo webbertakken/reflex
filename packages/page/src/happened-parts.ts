@@ -1,6 +1,7 @@
 import {
   Wording,
-  type ErrorsBeside,
+  type ErrorsCame,
+  type HappenedEventPage,
   type HappenedGroup,
   type HappenedHead,
   type HappenedPage,
@@ -171,26 +172,24 @@ export const mostFirst = (
   }
 }
 
-/** How much persons did and how many errors came, one line under the other on the same days. */
-export const besideOf = (beside: ErrorsBeside | null, { span }: HeadOfAny): Html | null => {
-  if (beside === null) return null
-  const { persons, errors } = beside
-  const rowOf = (one: typeof persons, name: string, verdict: Verdict | null = null): Html =>
-    html`<li>
-      ${markedBy(verdict)}<b>${many(one.now)}</b> ${name}
-      ${turnOf(one.turn, verdict)}${smallColumns({ each: one.each, span })}
-    </li>`
-  return partOf(
-    'Errors beside what people did',
-    html`<ul class="beside">
-      ${rowOf(persons, `${persons.now === 1 ? 'thing' : 'things'} that people did`)}${rowOf(
-        errors,
-        errors.now === 1 ? 'error' : 'errors',
-        errors.verdict,
-      )}
-    </ul>`,
+/** How many errors came, over the same hours or days, and what that is beside what the project is there for. */
+export const errorsOf = (
+  errors: ErrorsCame | null,
+  often: Wording | null,
+  { span }: HeadOfAny,
+): Html | null =>
+  errors &&
+  partOf(
+    'Errors',
+    html`<div class="errors-came">
+      <p class="says">
+        <b>${many(errors.now)} ${errors.now === 1 ? 'error' : 'errors'}</b
+        >${markedBy(errors.verdict)}${turnOf(errors.turn, errors.verdict)}
+      </p>
+      ${smallColumns({ each: errors.each, span })}
+      ${often !== null && html`<p>${Wording.text(often)}</p>`}
+    </div>`,
   )
-}
 
 export const partOf = (name: string, within: Html): Html =>
   html`<section>
@@ -249,7 +248,7 @@ export const rowOf = (
 const DOERS = { person: 'person', pipeline: 'server', agent: 'code' } as const
 
 /** Who did it, each with their number. */
-export const whoOf = (who: HappenedPage['who']): Html =>
+export const whoOf = (who: HappenedEventPage['who']): Html =>
   html`<ul class="who-did">
     ${who.map(
       ({ doer, name, now, turn }) =>

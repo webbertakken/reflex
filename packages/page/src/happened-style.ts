@@ -37,7 +37,7 @@ export const HAPPENED_STYLE = `
 .cols .before, .cols .floor { stroke-width: 1.5; vector-effect: non-scaling-stroke } .cols .before { stroke: var(--ink); opacity: .55 } .cols .floor { stroke: var(--line) }
 .cols.large { height: auto } .cols line { stroke: var(--key); stroke-dasharray: 2 4 }
 .cols text { fill: var(--faint); font-size: 14px } .cols .v text { fill: var(--key); font-family: var(--mono) } .cols .top text { fill: var(--ink); font-weight: 650; font-size: 16px; paint-order: stroke; stroke: var(--page); stroke-width: 6px }
-.key { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--quiet); margin-top: 4px } .key i { width: 22px; border-top: 2px solid var(--ink); opacity: .55 }
+.was-then { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--quiet); margin-top: 4px } .was-then i { width: 22px; border-top: 2px solid var(--ink); opacity: .55 }
 
 .line { display: block; width: 100%; height: 34px; overflow: visible; border-bottom: 1px solid var(--line) }
 .line path { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round }
@@ -106,9 +106,7 @@ export const FIELD_STYLE = `
 export const TIMED_STYLE = `
 .gaps.tall { height: 128px } .gaps path { stroke-linecap: round }
 .ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--faint) }
-.timings .turn { display: grid; line-height: 1.3 } .timings .ink { color: var(--ink) } .timings li > *, .timings li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 150px 76px 100px } .timings .turn:empty { display: block }
 .steps, .ranges { max-width: 760px } .steps li > *, .steps li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 70px 130px } .steps .turn:empty { display: block }
 @media (max-width: 820px) {
   .steps li > *, .steps li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 52px 116px }
-  .timings li > *, .timings li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) auto 100px }
 }`

@@ -118,8 +118,8 @@ This group alone. Days are in UTC. Today is counted until 14:00, and so is the d
       return page?.silent && Wording.text(page.silent)
     }
 
-    expect(silentOf(1)).toBe('Not in these days: page open old 0.')
-    expect(silentOf(14)).toMatch(/^Not in these days: page open old 0, .* old 11, and 2 others\.$/)
+    expect(silentOf(1)).toBe('Not in these days: Open old 0.')
+    expect(silentOf(14)).toMatch(/^Not in these days: Open old 0, .* old 11, and 2 others\.$/)
   })
 
   it('is not there for a name that no group has', () => {

@@ -179,7 +179,7 @@ describe('the news of a young project', () => {
     expect(once.says).toEqual(['Files sent: 1 in the first 4 hours.', 'It only began.'])
     expect(none.says).toEqual([
       'Files sent, not once.',
-      'Send: 0 in 24 hours, and 20 the day before.',
+      'Files sent: 0 in 24 hours, and 20 the day before.',
     ])
   })
 

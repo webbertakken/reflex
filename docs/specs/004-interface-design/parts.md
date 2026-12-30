@@ -435,6 +435,18 @@ A group of names as its makers made it: its name, its number, the question that 
 - **Text**: what came out when, and the numbers.
 - **Never**: fewer than four, of which one is running. A sentence says more than those.
 
+## The answers
+
+- **Tells**: what a [group](../006-counting/names.md#a-group) says to the question of its makers.
+- **Looks**: its name over its question, and its number large beside them with how much more or less that is.
+  What the number is made of is one bar, in which each thing has as much as its share.
+  The three largest stand under it by name with their share, and the others are counted.
+  A number that is one thing alone has [columns](#columns) in the place of the bar, for then only the time says more.
+- **Names**: without what all of them begin with. "Heavy jobs started · Test" is "Test" there.
+- **Shares**: only where each thing is counted once, and of 20 in all (default). Otherwise each has its own number.
+- **Text**: a line for the group, and one for each of the three with its share and its number.
+- **Never**: more than three by name, or a round diagram.
+
 ## The bar
 
 - **Tells**: since when this page tells, and the way to anything else.

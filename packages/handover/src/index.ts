@@ -4,6 +4,7 @@ export { Begins } from './begins.ts'
 export type { Chart } from './chart.ts'
 export { Choice, type Asked, type AtFault, type Decided } from './choice.ts'
 export { Clock } from './clock.ts'
+export { capital } from './handover.ts'
 export { Stretch } from './stretch.ts'
 export type { Came, Story } from './stories.ts'
 export type { VitalSaid } from './vital-said.ts'
@@ -67,7 +68,6 @@ export { HappenedGroupPage, type StepTold } from './happened-group-page.ts'
 export type {
   Changed,
   DaysOfPage,
-  ErrorsBeside,
   HappenedGroup,
   HappenedHead,
   HeldAgainst,
@@ -76,6 +76,8 @@ export type {
   Release,
   Verdict,
 } from './happenings.ts'
+export type { GroupAnswer, PartOfAnswer } from './group-answer.ts'
+export type { ErrorsCame } from './errors-came.ts'
 export type { Turn } from './how-much.ts'
 export type { MeasuredLead } from './measured-lead.ts'
 export type { MeasuredNews } from './measured-news.ts'

@@ -91,28 +91,47 @@ describe('how long it takes, on the page of what happens', () => {
 
     expect(missingIn(text, html)).toEqual([])
     expect(html).toContain('href="/mona/ferry/happened/Opening%20a%20file?days=7"')
-    expect(html).toContain('<span class="ink">could be better</span><span>was 750 ms</span>')
-    expect(html).toContain('.timings')
-    expect(newsOf(thereWith()).html).not.toContain('.timings')
-    expect(PageHtml.ofField(newsOf().page, setting)).toContain('.timings')
+    expect(html).toContain('<i class="shape fair"></i>could be better</span>')
+    expect(readOf(html)).toContain('Got worse: was 750 ms')
   })
 
   it('says nothing twice, nor what nobody knows', () => {
     const steady = taken('Opening a file', [course(20), NONE, NONE, NONE])
     const few = taken('Opening a file', [course(0, 1), NONE, NONE, NONE])
 
-    expect(newsOf(thereOf(steady)).html).toMatch(/<span class="good">good<\/span>\s*<\/span/)
+    expect(newsOf(thereOf(steady)).html).toMatch(
+      /<\/i>good<\/span\s*><span class="turn"\s*><\/span/,
+    )
     expect(readOf(newsOf(thereOf(few)).html)).toMatch(/Too few to tell: Opening a file ?\./)
     expect(newsOf(thereOf(few)).html).not.toContain('Three of four')
-    expect(newsOf(thereOf(few)).html).not.toContain('gaps"')
+    expect(readOf(newsOf(thereOf(few)).html)).toContain(
+      'Nothing came often enough to tell. 1 is timed',
+    )
   })
 
-  it('has a row without a line on its first day', () => {
+  it('has no word for how good it is where its makers have none, and counts those with too few', () => {
+    const names = {
+      names: [],
+      groups: [],
+      timings: [
+        timing('Opening a file', { good: undefined, poor: undefined }),
+        timing('Closing it'),
+        timing('Printing it'),
+      ],
+    }
+    const steady = taken('Opening a file', [course(20), NONE, NONE, NONE])
+
+    expect(newsOf(thereWith({ names, daily: [sent, ...steady] })).html).not.toContain(
+      'class="rated',
+    )
+    expect(readOf(newsOf(thereWith({ names, daily: [sent] })).html)).toContain('3 are timed')
+  })
+
+  it('has a row on its first day', () => {
     const today = taken('Opening a file', [course(0, 40), NONE, NONE, NONE])
     const { html } = newsOf({ ...thereOf(today), began: day * 86_400_000 })
 
-    expect(html).toContain('<b class="no">500 ms</b')
-    expect(html).not.toContain('gaps"')
+    expect(html).toContain('<b>500 ms</b')
   })
 
   it('is one press away from the page of one of its ranges', () => {
@@ -128,7 +147,9 @@ describe('how long it takes, on the page of what happens', () => {
     const names = Array.from({ length: 10 }, (_, nth) => `Step ${nth}`)
     const daily = names.flatMap((name) => taken(name, [course(20), NONE, NONE, NONE]))
 
-    expect(readOf(newsOf(thereOf(daily, names)).html)).toMatch(/And Step 8 ?, Step 9 ?\./)
+    expect(readOf(newsOf(thereOf(daily, names)).html)).toMatch(
+      /2 more As well: Step 8 ?, Step 9 ?\./,
+    )
   })
 })
 

@@ -68,30 +68,19 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
 - plan take: 17, was 0
   - event: plan/take
 
-## What happens here
+## What its makers ask
 
-- Sending: 793, was 793, as often as before. It counts Files sent only.
+- Sending: 793, was 793, as often as before. Does it arrive? It counts Files sent only.
+  - Sends that failed: 224
+  - the receiver was asleep: 159, worse
 - Everything else: 638, was 195, 3.3 times as often.
+  - Links opened: 55 %, 351, better
+  - status ask: 42 %, 270, changed
+  - plan take: 3 %, 17
 
-## What happens most
+## What else went wrong
 
-- Files sent: 793, was 793, as often as before
-- Links opened: 351, was 130, 2.7 times as often
-- status ask: 270, was 65, 4.2 times as often
-- the receiver was asleep: 159, was 26, 6.1 times as often
 - send fail lost: 65, was 65, as often as before
-- plan take: 17, was 0
-
-## What goes wrong most
-
-- the receiver was asleep: 159, was 26, 6.1 times as often
-- send fail lost: 65, was 65, as often as before
-
-## Who did it
-
-- People: 1,512, was 936, 62 % more often
-- Agents: 13, was 13, as often as before
-- Automatic: 130, was 130, as often as before
 `,
     )
   })
@@ -238,8 +227,7 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
       '630',
       '1,080',
     ])
-    expect(pageOf({ daily: [], since: null })).toMatchObject({ times: [], groups: [], who: [] })
-    expect(pageOf({ daily: [asked] }).who.map(({ name }) => name)).toEqual(['People'])
+    expect(pageOf({ daily: [], since: null })).toMatchObject({ times: [], groups: [], answers: [] })
     expect(saysOf(pageOf({ daily: [] }))).toEqual([
       'Nothing happened yet.',
       'No event came in the last year.',
@@ -376,42 +364,41 @@ describe('what stands beside a change', () => {
   })
 })
 
-const besideOf = (errors: Course, span: DaysOfPage = 7) => pageOf({ errors }, span).beside
+const errorsOf = (errors: Course, span: DaysOfPage = 7) => pageOf({ errors }, span).errors
 
-const verdictOf = (errors: Course) => besideOf(errors)?.errors.verdict
-
-describe('errors beside what people did', () => {
-  it('are two numbers over the same days', () => {
+describe('the errors', () => {
+  it('are a number, and how seldom that is beside what the project is there for', () => {
     const text = PageText.ofHappened(pageOf({ errors: course(4) }))
 
-    expect(text).toContain(`## Errors beside what people did
+    expect(text).toContain(`## Errors
 
-- Things that people did: 1,495, was 936, 60 % more often
-- Errors: 28, was 26, 8 % more often
-
+- 28 errors in 7 days, 8 % more than the 7 days before. About one to every 28 files sent.
 `)
+    expect(PageText.ofHappened(pageOf({ errors: course(600) }))).toMatch(
+      / than the 7 days before\. It is worse\.\n$/,
+    )
+    expect(PageText.ofHappened(pageOf({ errors: course(4, 0, 0, 0, 0, 0, 0, 0) }))).toContain(
+      '- 0 errors in 7 days, and 26 the 7 days before. It is better.\n',
+    )
   })
 
   it('are worse or better only beyond their usual swing', () => {
-    expect(verdictOf(course(4))).toBeNull()
-    expect(verdictOf(course(4, 40, 42, 44, 21))).toBe('worse')
-    expect(verdictOf(course(40, 2, 1, 2, 1, 0, 1, 0))).toBe('better')
+    expect(errorsOf(course(4))?.verdict).toBeNull()
+    expect(errorsOf(course(4, 40, 42, 44, 21))?.verdict).toBe('worse')
+    expect(errorsOf(course(40, 2, 1, 2, 1, 0, 1, 0))?.verdict).toBe('better')
     expect(PageText.ofHappened(pageOf({ errors: course(4, 40, 42, 44, 21) }))).toMatch(
-      /- Errors: .* often, worse\n/,
+      /errors in 7 days, .* It is worse\.\n/,
     )
   })
 
   it('are held against nothing in 30 days, for before those nobody knows on which day one came', () => {
-    expect(besideOf(course(4), 30)).toMatchObject({
-      persons: { was: 4_248 },
-      errors: { now: 120, was: null, verdict: null },
-    })
-    expect(pageOf({ errors: course(4), since: today - 3 }).beside?.errors.was).toBeNull()
+    expect(errorsOf(course(4), 30)).toMatchObject({ now: 120, was: null, verdict: null })
+    expect(pageOf({ errors: course(4), since: today - 3 }).errors?.was).toBeNull()
   })
 
   it('are not there without any, nor in a year', () => {
-    expect(besideOf(course(0))).toBeNull()
-    expect(besideOf(course(4), 365)).toBeNull()
+    expect(errorsOf(course(0))).toBeNull()
+    expect(errorsOf(course(4), 365)).toBeNull()
   })
 })
 

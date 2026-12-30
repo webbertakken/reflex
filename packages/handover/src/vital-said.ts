@@ -9,6 +9,7 @@ export type VitalSaid = {
   /** As in `1,884 turns in 24 hours, 12 % more than the day before.` */
   readonly says: Wording
   readonly name: string
+  readonly now: number
   readonly each: readonly number[]
   readonly before: readonly number[] | null
 }
@@ -28,9 +29,9 @@ export const nounOf = (name: string, count: number): string => {
 }
 
 /** What nobody named is called as the one thing in it, where there is no other. */
-const calledOf = ({ name, means, holds }: GroupThere): string => {
-  const [first, ...others] = holds
-  return means === null && first !== undefined && others.length === 0 ? first.name : name
+const calledOf = ({ all }: Happenings, { name, means, events }: GroupThere): string => {
+  const [only, ...others] = all.filter(({ at }) => events.includes(at))
+  return means === null && only !== undefined && others.length === 0 ? only.is.name : name
 }
 
 export const VitalSaid = {
@@ -43,18 +44,20 @@ export const VitalSaid = {
     if (group === undefined) return null
 
     const { stretch } = its
-    const { now, was, course, counts } = group
+    const { now, was, course, counts, called } = group
     // A group is called by its question, such as Playing, and what its number counts by what came.
     const [only, ...others] = counts ?? []
-    const name = only !== undefined && others.length === 0 ? only : calledOf(group)
+    const name = only !== undefined && others.length === 0 ? only : calledOf(its, group)
+    const [one, many] = called ?? [nounOf(name, 1), nounOf(name, 0)]
     const beside = was === null ? '' : HowMuch.beside(now, was, stretch.than)
     return {
-      name: nounOf(name, 0),
+      name: many,
+      now,
       says: say`${
         // What nobody named is no word for so many of it.
         group.means === null
           ? `${capital(name)}: ${Count.inDigits(now)}`
-          : `${now === 0 ? 'No' : Count.inDigits(now)} ${nounOf(name, now)}`
+          : `${now === 0 ? 'No' : Count.inDigits(now)} ${now === 1 ? one : many}`
       } ${stretch.within}${beside}.`,
       each: stretch.each(course),
       before: stretch.before(course),
