@@ -87,6 +87,9 @@ export const steps = [{ steps: ['/object/Quay'], name: 'the hall where people wa
 - A name that begins with a small letter goes on in the sentence: "Something went wrong in the hall where people wait."
   One with a capital is a title, and stands in quotes.
 - "in" comes before it, and "on" where it runs in a browser. So the name says neither.
+- **`harm`** may say what somebody cannot do when it goes wrong there: `harm: 'could not see when their tram goes'`.
+  It goes on after "Somebody", with a small letter and without a full stop, in at most 120 characters.
+  Reflex adds [how often that was](../004-interface-design/parts.md#the-harm), for that is counted.
 - A step that is one page of a site has the name of that page, unless it has one of its own.
 - One name may be that of several steps. A step has one at most.
 

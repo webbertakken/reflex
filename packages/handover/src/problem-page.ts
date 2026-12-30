@@ -3,6 +3,7 @@ import type { InVersion } from '@reflex/problems'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { listed } from './handover.ts'
+import { Harm } from './harm.ts'
 import { InRuns } from './in-runs.ts'
 import { MeasuredWords, type MeasuredThere } from './measured-words.ts'
 import { Stages } from './stages.ts'
@@ -58,6 +59,8 @@ const shareOf = (errors: number, all: number): number => errors / Math.max(all, 
 export type ProblemPage = {
   readonly thing: WholeThing
   readonly state: State
+  /** What somebody could not do, and how often. Null where nobody said so. */
+  readonly felt: Wording | null
   /** What was measured, where no error told it; else null. */
   readonly measured: MeasuredThere | null
   readonly trend: Trend
@@ -116,6 +119,14 @@ const hoursOf = (
 /** What the way of a repair tells, each once. */
 const ON_THE_WAY: ReadonlySet<Did['does']> = new Set(['put', 'take', 'done', 'prove', 'fail'])
 
+/** What the repair that stands says was wrong is told on its way, so it is not told here again. */
+const storyOf = ({ problem: { task }, history }: ProblemWhole, clock: Clock): readonly Done[] => {
+  const found = task?.state === 'repaired' ? task.found?.trim() : undefined
+  return Story.of(history, clock).map(({ said, ...one }) =>
+    said === undefined || said === found ? one : { ...one, said },
+  )
+}
+
 const isMoreDone = ({ history }: ProblemWhole, stages: Stages | null): boolean => {
   const kinds = history.map(({ did }) => did.does)
   const isOnce = new Set(kinds).size === kinds.length && kinds.every((does) => ON_THE_WAY.has(does))
@@ -147,7 +158,7 @@ const versionIn = (
 
 export const ProblemPage = {
   of: (project: string, whole: ProblemWhole, clock: Clock): ProblemPage => {
-    const { problem, history, whys, users, written } = whole
+    const { problem, whys, users, written } = whole
     const { place, versions, ranOn, spots, pages, first, measured } = problem
     const newest = versions.toReversed()
     const more = newest.length - MOST_VERSIONS
@@ -161,6 +172,7 @@ export const ProblemPage = {
         to: `/${project}/errors/${number}`,
       })),
       state: State.of(problem),
+      felt: Harm.felt(problem),
       measured: measured && MeasuredWords.there(measured, clock),
       trend: Trend.of(problem, clock),
       inRuns: InRuns.of(problem),
@@ -170,7 +182,7 @@ export const ProblemPage = {
       stages,
       repairedIn: problem.task?.state === 'repaired' ? problem.task.version : null,
       hasMoreDone: measured !== null || isMoreDone(whole, stages),
-      done: [...Story.of(history, clock), Story.began(first, measured !== null, clock)],
+      done: [...storyOf(whole, clock), Story.began(first, measured !== null, clock)],
       whys: whys.map((why) => Thing.ofWhy({ project, users, why }, clock)),
       versions: newest.slice(0, MOST_VERSIONS).map((one) => versionIn(one, problem, clock)),
       moreVersions: more > 0 ? say`${Count.of(more, 'version')} came out before those.` : null,

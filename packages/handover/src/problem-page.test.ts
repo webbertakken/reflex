@@ -166,6 +166,24 @@ describe('the page of a problem', () => {
     expect(PageText.ofProblem(page)).toContain('| 58d390b, the repair |')
   })
 
+  it('says what somebody could not do, and what was wrong, each once', () => {
+    const said = { found: 'No folder\nwas made. ', noticed: 'saw an empty room' }
+    const task = { ...repairedIn('1.0.5'), ...said }
+    const done = { does: 'done', agent, version: '1.0.5', ...said } as const
+    const before = { ...done, version: '1.0.3', found: 'It was full.' }
+    const page = pageOf(
+      { harm: 'could not start', standing: { state: 'repaired' }, task },
+      { history: [before, done].map((did) => ({ at: now, did })) },
+    )
+    const text = PageText.ofProblem(page)
+
+    expect(text).toContain(
+      '- harm: Somebody saw an empty room, says mender-1, in about 1 in 5 runs.\n',
+    )
+    expect(text).toContain('What was wrong: "No folder was made."')
+    expect(page.done.map((one) => one.said)).toEqual([undefined, 'It was full.', undefined])
+  })
+
   it('tells what was done only where the way of the repair does not', () => {
     const put = { at: now - 9, did: { does: 'put', byItself: false } } as const
     const undo = { at: now - 8, did: { does: 'take back' } } as const

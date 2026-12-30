@@ -1,5 +1,5 @@
 import { ProjectEvent, type EventList } from '@reflex/counting'
-import { fields, listOf, Reader, shortText, type Reading } from '@reflex/reading'
+import { clause, fields, listOf, Reader, shortText, type Reading } from '@reflex/reading'
 import * as v from 'valibot'
 
 const MOST_NAMES = 5000
@@ -21,7 +21,12 @@ export type EventNames = {
 }
 
 /** One name for some steps, as in `a room where people play` for `/object/Room`. */
-export type NameOfSteps = { readonly steps: readonly string[]; readonly name: string }
+export type NameOfSteps = {
+  readonly steps: readonly string[]
+  readonly name: string
+  /** What somebody cannot do when it goes wrong there, as in `could not open a room`. */
+  readonly harm?: string
+}
 
 /** One name for some events, which are counted together under it. */
 export type NameOfEvents = {
@@ -128,7 +133,14 @@ const read = Reader.ofJson(
       ),
     ),
     steps: v.exactOptional(
-      listOf(fields({ steps: some(shortText, MOST_NAMES), name: shortText }), MOST_NAMES),
+      listOf(
+        fields({
+          steps: some(shortText, MOST_NAMES),
+          name: shortText,
+          harm: v.exactOptional(clause),
+        }),
+        MOST_NAMES,
+      ),
     ),
   }),
   () => true,

@@ -20,6 +20,7 @@ import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
 import type { Head, ProjectPage } from './project-page.ts'
 import type { QueuePage } from './queue-page.ts'
+import type { Stage } from './stages.ts'
 import { choicesIn, line, measuredIn, quote, section, storyIn } from './text-parts.ts'
 import type { Thing } from './thing.ts'
 import type { HeldUp, WentBadly } from './went-badly.ts'
@@ -150,12 +151,22 @@ const doingsIn = (
 
 const keyUsedBy = (project: string | null): string => project ?? 'the list of tasks'
 
+const stageIn = ({ name, is, at, says, found }: Stage): string => {
+  const when = at === null ? '' : `, ${at}`
+  const told = says.length === 0 ? '' : `: ${text(says)}`
+  const wrong = found === undefined ? '' : ` What was wrong: "${InHand.onOneLine(found)}"`
+  return `- ${name}, ${is}${when}${told}${wrong}`
+}
+
 /** What is not known is not told. */
 const known = (name: string, what: string | null): readonly string[] =>
   what === null ? [] : [`- ${name}: ${what}`]
 
 const eventFound = ({ at, name, words: own, says }: FindPage['pages'][number]): string =>
   `- ${at}: ${name}${own === null ? '' : ` (${own})`}, ${text(says)}.`
+
+const harmIn = ({ felt }: Pick<ProblemPage, 'felt'>): readonly string[] =>
+  known('harm', felt && text(felt))
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
@@ -365,6 +376,7 @@ export const PageText = {
       '',
       `- problem: ${thing.project}/${thing.number}, ${thing.mark}`,
       `- where: ${text(where)}`,
+      ...harmIn(page),
       ...about.map((one) => one.trimStart()),
       ...(measured
         ? [
@@ -377,15 +389,7 @@ export const PageText = {
       ...known('often', page.inRuns && `${page.inRuns.says}: ${page.inRuns.how}`),
       ...known('repaired in', page.repairedIn),
       '',
-      ...(stages === null
-        ? []
-        : section(
-            stages.name,
-            stages.all.map(
-              ({ name, is, at, says }) =>
-                `- ${name}, ${is}${at === null ? '' : `, ${at}`}${says.length === 0 ? '' : `: ${text(says)}`}`,
-            ),
-          )),
+      ...(stages === null ? [] : section(stages.name, stages.all.map(stageIn))),
       ...section(
         'What was measured',
         (measured?.rows ?? []).map(

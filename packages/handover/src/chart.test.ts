@@ -19,6 +19,7 @@ const problem: ProblemInNews = {
   place: 'machine',
   step: 'unpack',
   called: null,
+  harm: null,
   file: null,
   measured: null,
   sentence: null,

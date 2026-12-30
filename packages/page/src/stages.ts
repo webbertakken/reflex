@@ -14,7 +14,7 @@ const SHAPES: Readonly<Record<Stage['is'], Html>> = {
 /** For who does not see the shape. What is ahead or alive says so in its words too, and what is done has its time. */
 const ALOUD = { done: 'done', alive: 'now', ahead: 'to come', failed: 'failed' } as const
 
-const stageOf = ({ name, is, at, says, share }: Stage): Html =>
+const stageOf = ({ name, is, at, says, found, share }: Stage): Html =>
   html`<li
     class="is-${is}${name === 'Proven' && ' proves'}"
     ${is === 'alive' && html` aria-current="step"`}
@@ -27,6 +27,7 @@ const stageOf = ({ name, is, at, says, share }: Stage): Html =>
         >${at !== null && html` <span class="when">${at}</span>`}
       </p>
       ${says.length > 0 && html`<p class="quiet">${Sentence.plain(says)}</p>`}
+      ${found !== undefined && html`<p class="found">What was wrong: <q>${found}</q></p>`}
       ${share !== undefined && proofBar(share)}
     </div>
   </li>`

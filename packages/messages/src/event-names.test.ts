@@ -198,6 +198,23 @@ const readSteps = (...steps: readonly unknown[]) =>
 describe('the names of steps', () => {
   const quay = { steps: ['/object/Quay'], name: 'the hall where people wait' }
 
+  it('may say what somebody cannot do there, as a part of a sentence', () => {
+    const harm = 'could not see when their tram goes'
+
+    expect(readSteps({ ...quay, harm })).toMatchObject({ read: { steps: [{ harm }] } })
+    for (const wrong of [
+      '',
+      'People saw nothing',
+      'saw nothing.',
+      'saw\nnothing',
+      `s${'o'.repeat(120)}`,
+    ])
+      expect(readSteps({ ...quay, harm: wrong })).toHaveProperty(
+        'refused',
+        expect.stringMatching(/^steps\.0\.harm has to go on after "Somebody", as in "could/),
+      )
+  })
+
   it('are read beside those of events', () => {
     expect(readSteps(quay)).toEqual({ read: { names: [], groups: [], steps: [quay] } })
   })

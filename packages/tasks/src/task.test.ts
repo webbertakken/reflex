@@ -244,6 +244,32 @@ describe('how a task ends', () => {
     })
   })
 
+  it('may say what was wrong with it, and what somebody could not do', () => {
+    const said = { found: 'A folder was never made.', noticed: 'could not open a room' }
+    const told = { ...done, ...said }
+    const other = { ...done, version: '1.0.6' }
+
+    expect(after(repair, [1, take], [9, told])).toMatchObject(said)
+    expect(after(repair, [1, take], [2, told], [3, done])).toMatchObject({
+      ...said,
+      at: 2 * MINUTE,
+    })
+    expect(after(repair, [1, take], [2, told], [3, other])).toMatchObject({
+      ...said,
+      version: '1.0.6',
+    })
+    expect(after(repair, [1, take], [2, done], [3, told])).toMatchObject(said)
+    expect(
+      after(repair, [1, take], [2, told], [3, { ...done, noticed: 'saw nothing' }]),
+    ).toMatchObject({
+      ...said,
+      noticed: 'saw nothing',
+    })
+    expect(after(repair, [1, take], [9, { ...done, found: ' ' }])).toEqual({
+      refused: 'it needs words, and at most 4,000 characters of them',
+    })
+  })
+
   it('is with an answer, for one that asks why', () => {
     expect(after(why, [1, take], [9, answer])).toEqual({
       asks: 'why',

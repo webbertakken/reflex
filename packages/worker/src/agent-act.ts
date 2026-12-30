@@ -1,5 +1,5 @@
 import type { Acted, Kept, Refused } from '@reflex/ledger'
-import { fields, listOf, Reader, wholeNumber } from '@reflex/reading'
+import { clause, fields, listOf, Reader, wholeNumber } from '@reflex/reading'
 import type { ActOfAgent } from '@reflex/tasks'
 import * as v from 'valibot'
 import type { AboutTask } from './project-inside.ts'
@@ -32,7 +32,13 @@ export const AgentAct = {
       [
         fields({ does: v.picklist(['take', 'alive']), agent }),
         ask,
-        fields({ does: v.literal('done'), agent, version: words }),
+        fields({
+          does: v.literal('done'),
+          agent,
+          version: words,
+          found: v.exactOptional(words),
+          noticed: v.exactOptional(clause),
+        }),
         fields({ does: v.literal('answer'), agent, words }),
         fields({ does: v.literal('give back'), agent, why: words }),
       ],

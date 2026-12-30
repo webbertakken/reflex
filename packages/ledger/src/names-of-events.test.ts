@@ -55,8 +55,8 @@ describe('the name of a step', () => {
     steps: ['/', '/fares', '/times', '/object/Quay'],
   }
 
-  /** What the step of an error is called, once its makers handed over these names. */
-  const calledAt = (step: string, names: object) => {
+  /** The problem of an error in this step, once its makers handed over these names. */
+  const problemAt = (step: string, names: object) => {
     const ledger = Ledger.open(memory(), { atHome: false })
     ledger.publish(JSON.stringify(site), now)
     const kept = ledger.kept()
@@ -65,14 +65,26 @@ describe('the name of a step', () => {
       JSON.stringify({ place: 'browser', version: '1.0.0', by: 'person', errors: [{ step }] }),
       now,
     )
-    return kept?.problem(1)?.called
+    return kept?.problem(1)
   }
+  const calledAt = (step: string, names: object) => problemAt(step, names)?.called
 
   it('is what its makers call it', () => {
     const quay = { steps: ['/object/Quay'], name: 'the hall where people wait' }
 
     expect(calledAt('/object/Quay', { steps: [quay] })).toBe('the hall where people wait')
     expect(calledAt('/object/Quay', {})).toBeNull()
+  })
+
+  it('has beside it what somebody cannot do there, where its makers said so', () => {
+    const quay = { steps: ['/object/Quay'], name: 'the hall where people wait' }
+    const harm = 'could not see when their tram goes'
+
+    expect(problemAt('/object/Quay', { steps: [{ ...quay, harm }] })).toMatchObject({ harm })
+    expect(problemAt('/object/Quay', { steps: [quay] })).toMatchObject({ harm: null })
+    expect(problemAt('/fares', { names: [pageCalled('/fares/', 'Fares')] })).toMatchObject({
+      harm: null,
+    })
   })
 
   it('is that of its page, unless the step has one', () => {

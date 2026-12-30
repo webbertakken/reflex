@@ -161,6 +161,19 @@ describe('what an agent does', () => {
     [['alive', 'harbour/51'], '51', '{"agent":"mender-1","does":"alive"}'],
     [['done', 'harbour/51', '1.0.5'], '51', '{"agent":"mender-1","does":"done","version":"1.0.5"}'],
     [
+      [
+        'done',
+        'harbour/51',
+        '1.0.5',
+        '--found',
+        'No folder.',
+        '--noticed',
+        'could not open a room',
+      ],
+      '51',
+      '{"agent":"mender-1","does":"done","version":"1.0.5","found":"No folder.","noticed":"could not open a room"}',
+    ],
+    [
       ['answer', 'harbour/51/errors', 'It', 'grew.'],
       '51/errors',
       '{"agent":"mender-1","does":"answer","words":"It grew."}',
@@ -381,6 +394,8 @@ describe('what does not work', () => {
     [['done', 'harbour/51', '1.0.5', '--wait'], 'Only ask and list have --wait.'],
     [['show', 'harbour', '--wait'], 'Only ask and list have --wait.'],
     [['alive', 'harbour/51', '--choice', 'Ours'], 'Only ask has --choice.'],
+    [['back', 'harbour/51', 'No.', '--found', 'It'], 'Only done has --found and --noticed.'],
+    [['take', 'harbour/51', '--noticed', 'saw it'], 'Only done has --found and --noticed.'],
     [['show', 'http://'], 'http:// is no address.'],
     [
       ['take', 'https://reflex.example/harbour/51'],

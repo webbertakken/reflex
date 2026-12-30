@@ -11,6 +11,13 @@ describe('what an agent says', () => {
     { agent, does: 'take' },
     { agent, does: 'alive' },
     { agent, does: 'done', version: '1.0.5' },
+    {
+      agent,
+      does: 'done',
+      version: '1.0.5',
+      found: 'No folder.',
+      noticed: 'could not open a room',
+    },
     { agent, does: 'answer', words: 'It grew.' },
     { agent, does: 'give back', why: 'I may not read the logs.' },
   ])('can be that it does %j', (act) => {
@@ -34,6 +41,10 @@ describe('what an agent says', () => {
     [{ agent: 'two words', does: 'take' }, 'agent has to be 1 to 60 letters'],
     [{ agent: 'a'.repeat(61), does: 'take' }, 'agent has to be 1 to 60 letters'],
     [{ agent, does: 'done' }, 'version has to be there'],
+    [
+      { agent, does: 'done', version: '1.0.5', noticed: 'No room.' },
+      'noticed has to go on after "Somebody"',
+    ],
     [{ agent, does: 'take', version: '1.0.5' }, 'it has an unknown field: version'],
     [
       { agent, does: 'ask', words: 'Which?', choices: ['1', '2', '3', '4'], pick: 0 },

@@ -172,12 +172,16 @@ A part is designed when each of these is answered, or left out because it does n
   "15 errors in 24 hours, about 1 in 72 requests, and more come."
   "15 errors in 24 hours, about 1 in 72 requests. The last one came 5 hours ago."
   "It came once in 730 visits, 2½ hours ago."
+  Where its makers said [what somebody cannot do](../006-counting/names.md#a-step) there, it begins with that:
+  "Somebody could not open a room in about 1 in 72 requests: 15 errors in 24 hours, and more come."
+  Who repaired it knows better, and takes their place there: "Somebody saw an empty room, says mender-1, in …".
+  On its own page the first part stands alone under its name, for the counts stand beside it.
 - **States**: [it goes on](../007-problems/problems.md#what-goes-on), it stopped, it came now and then, or once.
 - What goes on hurts more than what does not, and among those the one that more people meet.
   Where nobody knows how often it ran, it comes after what is broken,
   and is called that only when nothing ran in 24 hours.
 - The lane of a project says that of the problem that hurts most there, and never a share of all that it ran.
-- **Never**: "times" without saying of what.
+- **Never**: "times" without saying of what, or a number of people from anybody's words: only what is counted has one.
 
 ## The dots
 
@@ -319,7 +323,7 @@ A part is designed when each of these is answered, or left out because it does n
 | -------- | -------------------- | ---------------------------------------------------------------- |
 | Asked    |                      | somebody let an agent repair it, or it went by itself            |
 | Taken    | Waiting for an agent | an agent took it, by its name                                    |
-| Repaired | In repair            | its agent said so                                                |
+| Repaired | In repair            | its agent said so, and what was wrong where it told that         |
 | Out      |                      | somebody used that version, or it told that it runs              |
 | Watched  | Being watched        | enough runs came without the error, or it came back              |
 | Proven   |                      | chance is no explanation any more, or else **Came back** ends it |

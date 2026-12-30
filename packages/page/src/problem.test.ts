@@ -229,6 +229,15 @@ describe('the page of a problem', () => {
     ])
   })
 
+  it('says under its name what somebody could not do', () => {
+    const html = problemIn(whole({ harm: 'could not start' }))
+
+    expect(html).toMatch(
+      /<\/h1>\s*<p class="felt">Somebody could not start in about 1 in \d+ runs\.<\/p>/,
+    )
+    expect(problemIn(full)).not.toContain('class="felt"')
+  })
+
   it('has red for what gets worse alone, and green for what stopped once that is proven', () => {
     const hours = hoursOf({ 12: 9 })
     const standing = { state: 'proven', expected: 6 } as const

@@ -1,6 +1,7 @@
 import type { ProblemInNews } from '@reflex/ledger'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { InHand } from './in-hand.ts'
 import { InRuns } from './in-runs.ts'
 import { State } from './state.ts'
 import { say, type Wording } from './wording.ts'
@@ -32,24 +33,52 @@ const isOf = (problem: ProblemInNews): Harm['is'] => {
   return problem.rate.goesOn ? 'goes on' : 'now and then'
 }
 
+/**
+ * What somebody could not do, as in `Somebody could not open a room`: by the word of whoever repaired
+ * it, for that is the more exact one, or else of its makers. How many it hit is always counted.
+ */
+const whoCouldNot = ({ task, harm }: ProblemInNews): string | null => {
+  if (task?.state === 'repaired' && task.noticed !== undefined) {
+    return `Somebody ${task.noticed}, says ${InHand.shortName(task.agent)},`
+  }
+  return harm === null ? null : `Somebody ${harm}`
+}
+
+const amongOf = (problem: ProblemInNews): string => {
+  const met = InRuns.of(problem)
+  return met === null || met.each === 1 ? '' : ` in ${met.among}`
+}
+
 export const Harm = {
   each: eachOf,
+
+  /** What somebody could not do, and how often, or null where nobody said so. */
+  felt: (problem: ProblemInNews): Wording | null => {
+    const [who, met] = [whoCouldNot(problem), InRuns.of(problem)]
+    if (who === null) return null
+    if (problem.errors === 1) return say`${who} once${amongOf(problem)}.`
+    return say`${who} ${met ? `in ${met.within}` : Count.of(problem.errors, 'time')}.`
+  },
 
   /** One sentence for all pages: how often it came, how many meet it, and whether it goes on. */
   of: (problem: ProblemInNews): Harm => {
     const [is, met, today] = [isOf(problem), InRuns.of(problem), lately(problem)]
     if (is === 'once') {
-      const among = met === null || met.each === 1 ? '' : ` in ${met.among}`
-      return { is, says: say`It came once${among}, ${agoOf(problem)}.` }
+      const who = whoCouldNot(problem) ?? 'It came'
+      return { is, says: say`${who} once${amongOf(problem)}, ${agoOf(problem)}.` }
     }
 
-    const share = met === null ? '' : `, ${met.within}`
+    const felt = whoCouldNot(problem)
+    const often = met === null ? '' : ` in ${met.within}`
+    const begin = felt === null ? '' : `${often === '' ? felt.replace(/,$/, '') : felt}${often}: `
+    const share = met === null || felt !== null ? '' : `, ${met.within}`
     if (is === 'goes on') {
-      return { is, says: say`${Count.of(today, 'error')} in 24 hours${share}, and more come.` }
+      const more = say`${Count.of(today, 'error')} in 24 hours${share}, and more come.`
+      return { is, says: say`${begin}${more}` }
     }
     const many =
       today > 0 ? `${Count.of(today, 'error')} in 24 hours` : Count.of(problem.errors, 'error')
-    return { is, says: say`${many}${share}. The last one came ${agoOf(problem)}.` }
+    return { is, says: say`${begin}${many}${share}. The last one came ${agoOf(problem)}.` }
   },
 
   /**

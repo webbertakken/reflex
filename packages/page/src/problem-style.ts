@@ -23,6 +23,7 @@ body:has(.problem) .top kbd { display: none }
 .word { font-size: clamp(40px, calc((82vw - 62px) / 4.8), 78px); line-height: 1; font-weight: 800; letter-spacing: -.045em; white-space: nowrap }
 .state h1 { font-size: 25px; line-height: 1.2; letter-spacing: -.012em; margin: 0; max-width: 18em }
 .state p:not(.word) { max-width: 38em; overflow-wrap: anywhere }
+.state .felt { font-size: 18px; line-height: 1.35; font-weight: 600; text-wrap: balance }
 .state .choice { border-color: currentColor }
 .state .choice:hover { background: none; text-decoration: underline 1.5px; text-underline-offset: 4px }
 .state .choice.first { background: var(--on); border-color: var(--on); color: var(--ground) }
@@ -71,7 +72,7 @@ body:has(.problem) .top kbd { display: none }
   .state { padding: 100px 56px 48px; min-height: 100vh; align-self: stretch }
   .emblem { position: static; width: min(170px, 24vh); margin: 0 0 auto -5px }
   .word { font-size: clamp(64px, calc((50vw - 112px) / 4.8), 150px); margin: 24px 0 8px }
-  .state h1 { font-size: 38px; margin-bottom: 6px } .state p:not(.word) { font-size: 18px }
+  .state h1 { font-size: 38px; margin-bottom: 6px } .state p:not(.word) { font-size: 18px } .state .felt { font-size: 21px }
   .told { padding: 36px 56px 48px; max-width: 860px } .many { font-size: 112px; max-width: 250px } .many.long { font-size: 52px }
 }
 @media (min-width: 900px) and (max-width: 1240px) { .many { font-size: 84px; max-width: 160px } .many.long { font-size: 36px } }

@@ -73,7 +73,7 @@
 | `take`      |                               | it has the task from now on                       |
 | `alive`     |                               | it is still at work                               |
 | `ask`       | `words`, `choices` and `pick` | it needs a person to choose; `pick` counts from 0 |
-| `done`      | `version`                     | which version holds the repair, of a fault too    |
+| `done`      | `version`, `found`, `noticed` | which version holds the repair, of a fault too    |
 | `answer`    | `words`                       | why the fact is as it is                          |
 | `give back` | `why`                         | it does not go on, and why                        |
 
@@ -86,6 +86,9 @@
 ## How a task ends
 
 - The agent resolves it, and names the version that holds the repair; Reflex then proves it.
+- With it the agent may say what was wrong, as `found`, and what somebody could not do because of it, as `noticed`.
+  `noticed` goes on after "Somebody", as in `could not open a room`, and holds no number of people: those are counted.
+  Both stay with the task when it names another version, and neither tells something about a person.
 - That is best the version that runs, as the project itself tells it: Reflex knows the order of commits only by when it
   heard of each.
   When nobody told it of that version yet, and another one came out since the agent took the task,

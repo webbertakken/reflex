@@ -38,8 +38,16 @@ type InHand = {
   readonly question: AskedQuestion | null
 }
 
+/** What an agent may say with its repair. */
+export type Findings = {
+  /** What was wrong. */
+  readonly found?: string
+  /** What somebody could not do because of it, as in `could not open a room`. */
+  readonly noticed?: string
+}
+
 type Ended = { readonly at: number } & (
-  | { readonly state: 'repaired'; readonly agent: string; readonly version: string }
+  | ({ readonly state: 'repaired'; readonly agent: string; readonly version: string } & Findings)
   | { readonly state: 'answered'; readonly agent: string; readonly answer: string }
   | { readonly state: 'taken back' }
 )
@@ -54,7 +62,7 @@ export type ActOfAgent = { readonly agent: string } & (
   | { readonly does: 'take' }
   | { readonly does: 'alive' }
   | { readonly does: 'ask'; readonly question: Question }
-  | { readonly does: 'done'; readonly version: string }
+  | ({ readonly does: 'done'; readonly version: string } & Findings)
   | { readonly does: 'answer'; readonly words: string }
   | { readonly does: 'give back'; readonly why: string }
 )
@@ -139,15 +147,25 @@ const giveBack = ({ asks, agent }: Asks & InHand, why: string, now: number): Out
     ? { task: { asks, state: 'waiting', since: now, givenBack: { agent, why } } }
     : refuse(NOT_READABLE)
 
+const findingsIn = ({ found, noticed }: Findings): Findings => ({
+  ...(found === undefined ? {} : { found }),
+  ...(noticed === undefined ? {} : { noticed }),
+})
+
+/** What was found stays with the task when its agent only names another version. */
 const repaired = (
-  { asks, agent }: Asks & { readonly agent: string },
-  version: string,
+  { asks, agent, ...before }: Asks & Findings & { readonly agent: string },
+  { version, ...said }: { readonly version: string } & Findings,
   now: number,
 ): Outcome => {
   if (asks !== 'repair') return refuse('it asks for an answer')
   if (!Version.isName(version)) return refuse('a version is a number like 1.0.4, or a commit')
 
-  return { task: { asks, state: 'repaired', agent, version, at: now } }
+  if (![said.found, said.noticed].every((words = 'none') => isReadable(words)))
+    return refuse(NOT_READABLE)
+
+  const findings = { ...findingsIn(before), ...findingsIn(said) }
+  return { task: { asks, state: 'repaired', agent, version, at: now, ...findings } }
 }
 
 const answered = ({ asks, agent }: Asks & InHand, answer: string, now: number): Outcome => {
@@ -162,7 +180,7 @@ const byItsAgent = (task: Asks & InHand, act: ActOfAgent, now: number): Outcome 
   if (act.does === 'ask') return ask(task, act.question, now)
   if (act.does === 'give back') return giveBack(task, act.why, now)
 
-  return act.does === 'done' ? repaired(task, act.version, now) : answered(task, act.words, now)
+  return act.does === 'done' ? repaired(task, act, now) : answered(task, act.words, now)
 }
 
 const whileWaiting = (task: Asks & Waiting, act: Act, now: number): Outcome => {
@@ -190,7 +208,9 @@ const whileInHand = (task: Asks & InHand, act: Act, now: number): Outcome => {
 const isSameEnd = (task: Ended, act: Act): boolean => {
   if (act.does === 'take back') return task.state === 'taken back'
   if (act.does === 'done') {
-    return task.state === 'repaired' && task.agent === act.agent && task.version === act.version
+    if (task.state !== 'repaired' || task.agent !== act.agent) return false
+    const { version, found, noticed } = { ...task, ...findingsIn(act) }
+    return version === act.version && found === task.found && noticed === task.noticed
   }
   if (act.does === 'answer') {
     return task.state === 'answered' && task.agent === act.agent && task.answer === act.words
@@ -214,6 +234,6 @@ export const Task = {
     if (isSameEnd(task, act)) return { task }
     // What it named may have been the wrong one, such as one that never came out.
     const isCorrected = task.state === 'repaired' && act.does === 'done' && act.agent === task.agent
-    return isCorrected ? repaired(task, act.version, now) : refuse('it has ended')
+    return isCorrected ? repaired(task, act, now) : refuse('it has ended')
   },
 } as const
