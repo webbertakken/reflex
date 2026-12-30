@@ -1,4 +1,4 @@
-import type { News, ProjectWhole, UsedIn } from '@reflex/ledger'
+import type { EventByDay, HappenedThere, News, ProjectWhole, UsedIn } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
 import * as ferry from './ferry.ts'
@@ -230,6 +230,50 @@ One thing got worse, and one got better.
   - event: status/ask
   - more: reflex show ferry/happened
 `)
+  })
+
+  it('stands under what went badly in 24 hours, with what came out meanwhile', () => {
+    const hours = Array.from({ length: 24 }, (_, nth) => (nth === 3 ? 7 : 0))
+    const from = ferry.at('2026-11-25T15:00')
+    const textWith = (
+      events: readonly EventByDay['event'][],
+      versions: HappenedThere['versions'],
+    ) =>
+      PageText.ofProject(
+        ProjectPage.of(
+          'ferry',
+          {
+            ...wholeOf({}),
+            lastHours: { from, events: events.map((event) => ({ event, hours })) },
+          },
+          ferry.thereWith({
+            versions,
+            names: {
+              groups: [],
+              names: [
+                ...ferry.names.names,
+                { name: 'Sunk', events: [['ship', 'sunk']], means: 'One sank.', more: 'bad' },
+              ],
+            },
+          }),
+          at,
+        ),
+      )
+    expect(
+      textWith([ferry.asleep.event, ferry.lost.event], [{ name: '2.9.0', cameOut: from }]),
+    ).toContain(
+      `## What went badly in 24 hours
+
+- Sends that failed: 14. The most between 18:00 and 19:00. A send failed.
+- Nothing of Sunk.
+- 1 version came out. The last one at 15:00.
+`,
+    )
+    expect(textWith([], [])).toContain('## What went badly in 24 hours\n\n- Nothing did.\n')
+
+    const page = pageWith()
+    const crowded = page.badly && { ...page.badly, more: 'Lost: 1', spared: null }
+    expect(PageText.ofProject({ ...page, badly: crowded })).toContain('\n- Lost: 1\n')
   })
 
   it('leaves the visits to what people came for', () => {

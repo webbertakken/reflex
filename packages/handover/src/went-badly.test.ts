@@ -1,0 +1,153 @@
+import type { ProjectEvent } from '@reflex/counting'
+import type { EventNames } from '@reflex/messages'
+import { describe, expect, it } from 'vitest'
+import { Clock } from './clock.ts'
+import * as ferry from './ferry.ts'
+import { WentBadly } from './went-badly.ts'
+
+const HOUR = 3_600_000
+const from = ferry.at('2026-11-25T15:00')
+const clock = Clock.at(ferry.now, 'UTC')
+
+/** So many in the hour that is so many after the first. */
+const inHour = (nth: number, count: number): readonly number[] =>
+  Array.from({ length: 24 }, (_, hour) => (hour === nth ? count : 0))
+
+type Came = readonly [event: ProjectEvent, nth: number, count: number]
+
+const badlyOf = (
+  came: readonly Came[],
+  names: EventNames['names'],
+  {
+    timings,
+    versions = [],
+  }: Pick<EventNames, 'timings'> & {
+    readonly versions?: readonly { readonly name: string; readonly cameOut: number }[]
+  } = {},
+) =>
+  WentBadly.of(
+    { from, events: came.map(([event, nth, count]) => ({ event, hours: inHour(nth, count) })) },
+    {
+      daily: came.map(([event]) => ferry.event(event, ferry.course(1))),
+      names: { names, groups: [], ...(timings && { timings }) },
+      versions,
+    },
+    clock,
+  )
+
+const bad = (name: string, ...events: readonly ProjectEvent[]) =>
+  ({ name, events, means: `${name}, told.`, more: 'bad' }) as const
+
+const rowsOf = (badly: WentBadly | null) => badly?.rows.map(({ name, count }) => [name, count])
+
+// docs/specs/004-interface-design/pages.md, "The page of a project"
+describe('what went badly in the last 24 hours', () => {
+  it('is what its makers call bad, by the hour, the most frequent first', () => {
+    const badly = badlyOf(
+      [
+        [['crane', 'stuck', 'rust'], 2, 3],
+        [['crane', 'stuck', 'ice'], 12, 5],
+        [['ship', 'late'], 3, 1],
+        [['ship', 'left'], 3, 90],
+      ],
+      [
+        bad('Ships that were late', ['ship', 'late']),
+        bad('Cranes that stuck', ['crane', 'stuck']),
+        { name: 'Ships that left', events: [['ship', 'left']], means: 'One left.', more: 'good' },
+      ],
+    )
+
+    expect(badly?.rows).toEqual([
+      {
+        name: 'Cranes that stuck',
+        means: 'Cranes that stuck, told.',
+        count: 8,
+        hours: inHour(2, 3).map((count, nth) => (nth === 12 ? 5 : count)),
+        at: null,
+        when: 'The most between 03:00 and 04:00',
+      },
+      {
+        name: 'Ships that were late',
+        means: 'Ships that were late, told.',
+        count: 1,
+        hours: inHour(3, 1),
+        at: 'ship/late',
+        when: 'Between 18:00 and 19:00',
+      },
+    ])
+    expect(badly?.marks).toEqual(['15:00', '21:00', '03:00', '09:00'])
+    expect([badly?.more, badly?.spared, badly?.lastVersion]).toEqual([null, null, null])
+  })
+
+  it('is nothing where the makers call nothing bad', () => {
+    expect(badlyOf([[['ship', 'late'], 3, 1]], [])).toBeNull()
+  })
+
+  it('counts nothing twice under two names', () => {
+    const rust: Came = [['crane', 'stuck', 'rust'], 2, 3]
+    const ice: Came = [['crane', 'stuck', 'ice'], 2, 4]
+    const all = bad('Cranes that stuck', ['crane', 'stuck'])
+    const byRust = bad('Rusty cranes', ['crane', 'stuck', 'rust'])
+    const child = bad('Cranes that stuck · Rust', ['crane', 'stuck', 'rust'])
+    const both = bad('Rust or ice', ['crane', 'stuck', 'rust'], ['crane', 'stuck', 'ice'])
+    const each = bad('Cranes: [type]', ['crane', 'stuck'])
+
+    // The one for all of them has more to tell.
+    expect(rowsOf(badlyOf([rust, ice], [all, byRust, child, each]))).toEqual([
+      ['Cranes that stuck', 7],
+    ])
+    // The one for fewer types says better what it was, once it was all of it.
+    expect(rowsOf(badlyOf([rust], [all, byRust]))).toEqual([['Rusty cranes', 3]])
+    expect(rowsOf(badlyOf([rust], [both, byRust]))).toEqual([['Rusty cranes', 3]])
+    expect(rowsOf(badlyOf([rust], [all, child]))).toEqual([['Cranes that stuck', 3]])
+    expect(
+      rowsOf(badlyOf([rust, [['ship', 'late'], 1, 3]], [all, bad('Late', ['ship', 'late'])])),
+    ).toEqual([
+      ['Cranes that stuck', 3],
+      ['Late', 3],
+    ])
+  })
+
+  it('has room for six, and says of the others how many there were', () => {
+    const came = Array.from({ length: 8 }, (_, nth): Came => [['late', `s${nth}`], 1, 9 - nth])
+    const badly = badlyOf(
+      came,
+      came.map(([event]) => bad(`Late ${event[1]}`, event)),
+    )
+
+    expect(badly?.rows).toHaveLength(6)
+    expect(badly?.more).toBe('Late s6: 3, Late s7: 2')
+  })
+
+  it('names what did not happen, for that is good to know', () => {
+    const none = ['Sunk', 'Lost', 'On fire', 'Aground', 'Adrift'].map((name) =>
+      bad(name, ['ship', name]),
+    )
+
+    expect(badlyOf([], none)?.spared).toBe('Sunk, Lost, On fire, Aground and 1 other')
+    expect(badlyOf([], none.slice(0, 2))).toMatchObject({ rows: [], spared: 'Sunk, Lost' })
+  })
+
+  it('leaves how long something took to the timings', () => {
+    const slow: ProjectEvent = ['door', 'opened', 'over 5 s']
+    const timings = [{ name: 'Doors', means: 'How long.', ranges: [{ events: [slow] }] }]
+
+    expect(badlyOf([[slow, 1, 9]], [bad('Slow doors', slow)], { timings })).toMatchObject({
+      rows: [],
+      spared: null,
+    })
+  })
+
+  it('has each version where it came out, and none from before', () => {
+    const versions = [
+      { name: '1', cameOut: from - 1 },
+      { name: '2', cameOut: from + 6 * HOUR },
+      { name: '3', cameOut: from + 12 * HOUR },
+    ]
+
+    expect(badlyOf([], [bad('Sunk', ['ship', 'sunk'])], { versions })).toMatchObject({
+      versions: [0.25, 0.5],
+      lastVersion: 'The last one at 03:00',
+    })
+  })
+})

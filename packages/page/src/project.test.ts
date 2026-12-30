@@ -180,7 +180,7 @@ describe('the page of a project', () => {
     const html = htmlOf(page)
 
     expect(missingIn(PageText.ofProject(page), html)).toEqual([])
-    expect(namesIn(html)).toEqual(['came-for', 'what-happened'])
+    expect(namesIn(html)).toEqual(['badly', 'came-for', 'what-happened'])
   })
 
   it('stands under how it is, how much came and why', () => {

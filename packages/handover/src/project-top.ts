@@ -1,8 +1,8 @@
 import { Course, Day, Period } from '@reflex/counting'
-import type { News } from '@reflex/ledger'
+import type { LastHours, ProjectWhole } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
-import type { Happenings } from './happenings.ts'
+import { addressOf, type Happenings } from './happenings.ts'
 import { Lane, type Health } from './lane.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -47,25 +47,39 @@ const middleOf = (counts: readonly number[]): number =>
 const aloud = (days: readonly DayColumn[]): string =>
   days.map(({ name, count }) => `${name} ${Count.inDigits(count)}`).join(', ')
 
+/** The beat is that of the number above it: how often a server was asked says less than what it did. */
+const beatingBy = (
+  lane: Lane,
+  total: readonly string[] | undefined,
+  { events }: LastHours,
+): Lane => {
+  if (lane.beat === null || total === undefined) return lane
+  const those = events.filter(({ event }) => total.includes(addressOf(event)))
+  const ran = lane.beat.ran.map((_, nth) =>
+    those.reduce((sum, { hours }) => sum + Number(hours[nth]), 0),
+  )
+  return { ...lane, beat: { ...lane.beat, ran } }
+}
+
 export const ProjectTop = {
   of: (
     project: string,
-    { news, thisWeek }: { readonly news: News; readonly thisWeek: number | null },
+    { news, thisWeek, lastHours }: Pick<ProjectWhole, 'news' | 'thisWeek' | 'lastHours'>,
     there: Happenings,
     clock: Clock,
   ): ProjectTop => {
-    const lane = Lane.of(project, news, clock)
     const { counts, each: all } = news.pulse.vital
     const isByDay = counts !== 'repositories'
     // Only of repositories a month can be too full to tell.
     const each = isByDay ? all.filter((count) => count !== null) : []
     const today = Day.of(new Date(clock.now))
     const sinceMonday = today - Period.days({ week: Day.week(today) }).from + 1
-    const inGroup = (name: string): number =>
-      (there.groupNamed(name)?.course ?? Course.sum([])).days
-        .slice(-sinceMonday)
-        .reduce((sum, count) => sum + count, 0)
-    const week = typeof counts === 'string' ? thisWeek : inGroup(counts.group)
+    const group = typeof counts === 'string' ? undefined : there.groupNamed(counts.group)
+    const inGroup = (group?.course ?? Course.sum([])).days
+      .slice(-sinceMonday)
+      .reduce((sum, count) => sum + count, 0)
+    const week = typeof counts === 'string' ? thisWeek : inGroup
+    const lane = beatingBy(Lane.of(project, news, clock), group && group.total, lastHours)
     const [now = 0, ...before] = each.toReversed()
     const days =
       each.length < LEAST_DAYS

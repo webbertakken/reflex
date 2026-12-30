@@ -7,6 +7,7 @@ import { topOf } from './project-top.ts'
 import { rankingOf } from './ranking.ts'
 import { idOf, Sentence } from './sentence.ts'
 import { section, table } from './table.ts'
+import { badlyOf } from './went-badly.ts'
 
 const tableOf = (project: string, { name, heads, rows }: Table): Html =>
   section(
@@ -57,7 +58,7 @@ export const projectOf = (
   page: ProjectPage,
   { toDo, goesOn }: { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] },
 ): Html => {
-  const { project, cameFor, happened, measured, months: back, foot } = page
+  const { project, badly, cameFor, happened, measured, months: back, foot } = page
   const main = [
     cameFor && rankingOf(project, cameFor),
     back &&
@@ -70,7 +71,7 @@ export const projectOf = (
     happened && newsOf(project, happened),
     measuredOf(project, measured),
   ].filter((part) => part !== null)
-  return html`${topOf(page)}
+  return html`${topOf(page)} ${badly && badlyOf(project, badly)}
     <div class="board">
       ${toDo.length > 0 && html`<div class="yours" id="yours">${toDo}</div>`}
       <div class="lively">${main}</div>

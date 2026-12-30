@@ -115,24 +115,29 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
    - The days are columns once there are three of them, and the running one is the brightest, for it is not over.
      Beside them stand the last 24 hours, with the hours in which errors came.
    - Under it one or two sentences say why it is so, and how many things need this person.
-2. **What people came for**: the [ranking](parts.md#the-ranking) of its pages, where it tells of visits.
-3. **Decide** and **Check**, on the raised block, and beside them **Look** and **Only counted**.
+   - Where the number is that of a group, the hours are those of the group: how often a server was asked says less.
+2. **What went badly**: [the clock](parts.md#the-clock) of the last 24 hours, where its makers call something bad.
+   It has a row for each thing of which [they say](../006-counting/names.md#a-name) that more is bad, six at most (default).
+   Under it stand the versions that came out, so that a bad hour and a release are seen together.
+   What did not happen is named in one line, for that is good to know.
+3. **What people came for**: the [ranking](parts.md#the-ranking) of its pages, where it tells of visits.
+4. **Decide** and **Check**, on the raised block, and beside them **Look** and **Only counted**.
    Decide holds twelve things, Check six and Look twelve, and none is open at first (default).
    Look goes back 30 days, for whoever comes here wants more than what is new (default).
    On a phone the raised block comes right under the top.
-4. **Who comes back**: which share of a month's users came back in the next, for the last whole month.
+5. **Who comes back**: which share of a month's users came back in the next, for the last whole month.
    Under it stand the last four whole ones as [columns](parts.md#the-months).
    It is there from the first whole month on.
-5. **What happened**: up to six events of the last 7 days besides visits: what changed, the first ones first.
+6. **What happened**: up to six events of the last 7 days besides visits: what changed, the first ones first.
    When nothing changed, or that cannot be known yet, they are what happens most.
    It leads to [all that happens](#the-page-of-what-happens), and so does a word in the bar of the page.
-6. **What is measured**: how many of [its measurements](../015-measurements/measurements.md) are over their budget,
+7. **What is measured**: how many of [its measurements](../015-measurements/measurements.md) are over their budget,
    where it has any, and the way to all of them.
-7. **Every number by its day, week and month**: behind one press, up to twelve months, eight weeks and fourteen days.
+8. **Every number by its day, week and month**: behind one press, up to twelve months, eight weeks and fourteen days.
    Each number leads to its own fact.
    Repositories stand there by their way in too, with the month before and the folders in them.
    The first row is all of them together, for a repository with two ways in still counts once.
-8. **The foot**: when it last told something, and in a line each what cannot be told yet, and from when on it can.
+9. **The foot**: when it last told something, and in a line each what cannot be told yet, and from when on it can.
 
 - What happened is never added up into one number, for things that differ in kind have no sum.
 - A project that counts repositories has months alone, for their numbers are kept by the month.

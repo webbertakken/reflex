@@ -17,6 +17,7 @@ import type { Head, ProjectPage } from './project-page.ts'
 import type { QueuePage } from './queue-page.ts'
 import { choicesIn, line, measuredIn, quote, section, storyIn } from './text-parts.ts'
 import type { Thing } from './thing.ts'
+import type { WentBadly } from './went-badly.ts'
 import { Wording } from './wording.ts'
 
 const { text } = Wording
@@ -77,6 +78,21 @@ const vitalIn = (vital: VitalTold | null): string => {
   const { count, of, before } = vital
   return `${count} ${of}${before === null ? '' : `, ${before}`}. `
 }
+
+/** What should not have happened in 24 hours, and what came out meanwhile. */
+const badlyIn = ({ rows, more, spared, versions, lastVersion }: WentBadly): readonly string[] =>
+  section('What went badly in 24 hours', [
+    ...rows.flatMap(({ name, count, when, means, at }) => [
+      `- ${name}: ${Count.inDigits(count)}. ${when}. ${means}`,
+      ...line('event', at ?? undefined),
+    ]),
+    ...(more === null ? [] : [`- ${more}`]),
+    ...(rows.length === 0 ? ['- Nothing did.'] : []),
+    ...(spared === null ? [] : [`- Nothing of ${spared}.`]),
+    ...(lastVersion === null
+      ? []
+      : [`- ${Count.of(versions.length, 'version')} came out. ${lastVersion}.`]),
+  ])
 
 /** The pages of a site within their parts, each with the address of what counts its visits. */
 const cameForIn = ({ within, parts, more }: CameFor): readonly string[] =>
@@ -206,6 +222,7 @@ export const PageText = {
     top,
     needs,
     parts,
+    badly,
     cameFor,
     happened,
     measured,
@@ -224,6 +241,7 @@ export const PageText = {
       ...foot.map((one) => `- ${text(one)}`),
       ...(needs === null ? [] : [`- ${text(needs)}`]),
       '',
+      ...(badly === null ? [] : badlyIn(badly)),
       ...parts.flatMap(partIn),
       ...(cameFor === null ? [] : cameForIn(cameFor)),
       ...HappenedText.inShort(project, happened),

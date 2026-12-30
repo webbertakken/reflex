@@ -105,6 +105,8 @@ export type HappenedGroup = HeldAgainst & {
   readonly means: string | null
   /** The addresses of all events in it. */
   readonly events: readonly string[]
+  /** The addresses of those that its number counts. */
+  readonly total: readonly string[]
   /** Which of its names the number counts, or null when that is all of them. */
   readonly counts: readonly string[] | null
   /** Those of which something came, in the order of their makers. */
@@ -348,6 +350,7 @@ export const Happenings = {
         means,
         course,
         events,
+        total: total.map(addressOf),
         ...often,
         isQuiet: isQuiet(often),
         counts,
