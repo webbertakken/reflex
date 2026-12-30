@@ -37,7 +37,7 @@ const whereOf = ({ place, step, called }: Omit<AboutProblem, 'sentence' | 'file'
 /** The part of a program that says it, as in `session: No answer came`. */
 const BY_ITS_PART = /^[\w-]+: (?=\S)/
 
-const asSentence = (words: string): string => capital(words.replace(/\.$/, ''))
+const asSentence = (words: string): string => capital(words.replace(/[.!?]$/, ''))
 
 /** What went wrong, by what its makers say it means, or else by the best of its words. */
 const whatOf = ({ words, means }: KnownSentence): string => {
@@ -54,7 +54,7 @@ const whatOf = ({ words, means }: KnownSentence): string => {
 export const ProblemName = {
   of: (about: AboutProblem): Wording => {
     const { place, step, called, file, sentence } = about
-    if (place === 'measured') return say`${sentence?.means ?? step}`
+    if (place === 'measured') return say`${sentence?.means ?? `${step} is over its budget.`}`
     if (sentence === null) {
       const arose = file === null ? '' : say`, from ${{ is: 'version', text: file }}`
       return say`Something went wrong ${whereOf(about)}${arose}.`
