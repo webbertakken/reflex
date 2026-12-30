@@ -53,6 +53,8 @@ const amongOf = (problem: ProblemInNews): string => {
 }
 
 export const Harm = {
+  MANY,
+
   each: eachOf,
 
   /** What somebody could not do, and how often, or null where nobody said so. */

@@ -3,6 +3,7 @@ import {
   at,
   clock,
   course,
+  erredAt,
   event,
   hourly,
   lost,
@@ -45,6 +46,15 @@ const doorCalled = (name: string, action: string) => ({
   means: 'It moved.',
 })
 
+const errorsAt = (project: string, open: number, mended: number) => ({
+  project,
+  there: thereWith({
+    daily: [sent],
+    errors: course(0, 1),
+    erred: [erredAt(37, course(0, open)), erredAt(38, course(0, mended), { isMended: true })],
+  }),
+})
+
 // docs/specs/004-interface-design/pages.md, "What happens in all projects"
 describe('what happens in all projects', () => {
   const ferry = { project: 'mona/ferry', there: thereWith() }
@@ -81,7 +91,7 @@ describe('what happens in all projects', () => {
   })
 
   it('has room for three stories of a project, and counts the others', () => {
-    const { news } = ofAll(ferry, { ...tram, there: { ...tram.there, daily: risen(9) } })
+    const { news } = ofAll(ferry, { ...tram, there: { ...tram.there, daily: [sent, ...risen(9)] } })
 
     expect(news).toMatch(/href="\/mona\/tram\/happened\?days=7"\s*>6 more</)
   })
@@ -99,21 +109,13 @@ describe('what happens in all projects', () => {
     expect(readOf(PageHtml.ofHappenedEverywhere(day, setting))).toContain('pier about 720 visitors')
   })
 
-  it('says how many errors came at each, beside what it is there for', () => {
-    const one = { project: 'mona/pier', there: thereWith({ daily: [sent], errors: course(0, 1) }) }
-    const many = {
-      project: 'mona/quay',
-      there: thereWith({
-        daily: [sent],
-        errors: course(600),
-        people: { counts: 'visits', course: course(1200) },
-      }),
-    }
-    const { news } = ofAll(one, many)
+  it('says how many errors came at each, with what is repaired by now apart, and leads to its problems', () => {
+    const { news } = ofAll(errorsAt('mona/pier', 1, 0), errorsAt('mona/quay', 2, 588))
 
-    expect(readOf(news)).toMatch(/1 error\. ?(?!About)/)
-    expect(readOf(news)).toMatch(/4,200 errors\. About one to every 2 visits\./)
-    expect(news).toContain('Nothing changed more than usual.')
+    expect(readOf(news)).toContain('In 7 days: 1 error.')
+    expect(readOf(news)).toContain('In 7 days: 2 errors, and 588 of what is repaired by now.')
+    expect(news).toMatch(/<a href="\/mona\/quay">In 7 days: 2 errors/)
+    expect(news).toMatch(/<a href="\/mona\/pier\/37"/)
   })
 
   it('stands a young project over the same hours as the others', () => {

@@ -300,6 +300,9 @@ const unseen = (project: string, health: Health, says: string): Lane => ({
 })
 
 export const Lane = {
+  /** What became of a problem, or who has it, with its own space before it. */
+  after: afterOf,
+
   /** Of a project whose new version is being put in place, which says nothing of how it is. */
   renewed: (project: string): Lane =>
     unseen(

@@ -144,7 +144,8 @@ Others: ?days=1, ?days=7, ?days=30, ?days=365.
   - event: ferry/happened/send/fail/asleep
   - counted: 159, was 26, 6.1 times as often
   - It began on 23 November, when 2.8.0 came out.
-- 28 errors in 7 days, 8 % more than the 7 days before.
+  - to find out why: reflex why ferry/2026-11-23/happened/send/fail/asleep
+- No error in 7 days. The 7 days before it was 26.
 - Sending: 793, was 793, as often as before
 
 ## tram

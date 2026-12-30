@@ -23,7 +23,10 @@ const NAMED = 3
 export type HappenedIn = { readonly project: string; readonly there: HappenedThere | null }
 
 /** What there is to tell of one project among others. */
-export type HappenedAt = Pick<HappenedPage, 'project' | 'lead' | 'also' | 'errors' | 'answers'> & {
+export type HappenedAt = Pick<
+  HappenedPage,
+  'project' | 'lead' | 'wrong' | 'also' | 'errors' | 'answers'
+> & {
   readonly vital: VitalSaid
   /** What stands there when it has no story: how much there was, and when it was busiest. */
   readonly calm: Wording
@@ -68,9 +71,9 @@ const namesOf = (all: readonly One[]): Wording => {
 /** What somebody has to look at first, by the story that a project opens with. */
 const RANKS = ['worse', 'stands out', 'better', 'calm'] as const
 
-const rankOf = ({ at: { lead, also } }: One): (typeof RANKS)[number] => {
+const rankOf = ({ at: { lead, wrong, also } }: One): (typeof RANKS)[number] => {
   if (lead !== null) return lead.verdict === 'worse' ? 'worse' : 'better'
-  return also.some(({ came }) => came !== 'went well') ? 'stands out' : 'calm'
+  return wrong.length + also.length > 0 ? 'stands out' : 'calm'
 }
 
 const groupOf = ({ its, at }: One): HappenedGroup => {
@@ -138,12 +141,12 @@ export const HappenedEverywherePage = {
       if (there === null || there.began === null) return []
       const its = Happenings.of(project, there, span, clock)
       const told = HappenedPage.told(project, there, its, clock)
-      const { lead, also, errors, vital, below } = told
+      const { lead, wrong, also, errors, vital, below } = told
       if (vital === null) return []
       return [
         {
           its,
-          at: { project, lead, also, errors, answers: told.answers, vital, calm: below },
+          at: { project, lead, wrong, also, errors, answers: told.answers, vital, calm: below },
           began: there.began,
         },
       ]

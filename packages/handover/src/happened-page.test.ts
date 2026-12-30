@@ -11,6 +11,7 @@ import {
   names,
   clock,
   opened,
+  erredAt,
   problemsAt,
   sent,
   thereWith,
@@ -47,12 +48,20 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
 - 30 days: 3,599, was 3,599, as often as before
 - A year: 7,259
 
-## What there is to tell
+## What went wrong
 
 - worse: The receiver was asleep, 6.1 times as often.
   - event: send/fail/asleep
   - counted: 159, was 26, 6.1 times as often
   - It began on 23 November, when 2.8.0 came out.
+  - to find out why: reflex why ferry/2026-11-23/happened/send/fail/asleep
+- went wrong: Send fail lost, 65 times, as many as the 7 days before.
+  - event: send/fail/lost
+  - counted: 65, was 65, as often as before
+  - to find out why: reflex why ferry/2026-11-25/happened/send/fail/lost
+
+## What changed
+
 - better: Links opened, 2.7 times as often.
   - event: link/open
   - counted: 351, was 130, 2.7 times as often
@@ -77,10 +86,6 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
   - Links opened: 55 %, 351, better
   - status ask: 42 %, 270, changed
   - plan take: 3 %, 17
-
-## What else went wrong
-
-- send fail lost: 65, was 65, as often as before
 `,
     )
   })
@@ -400,59 +405,73 @@ describe('what stands beside a change', () => {
 
 const errorsOf = (errors: Course, span: DaysOfPage = 7) => pageOf({ errors }, span).errors
 
-const calledFiles = {
-  ...names,
-  groups: names.groups.map((one) => ({ ...one, called: ['file', 'files'] as const })),
+const saidOf = (errors: Course, span?: DaysOfPage) => {
+  const page = pageOf({ errors, erred: [erredAt(37, errors)] }, span)
+  return page.errors && Wording.text(page.errors.said)
+}
+
+/** What such a page opens with where such errors came, and what stands below that. */
+const leadWith = (came: Course, runs: number) => {
+  const { lead, wrong } = pageOf({ daily: [sent, lost], erred: [erredAt(37, came, { runs })] })
+  return { lead: lead?.problem ?? lead?.name, wrong: wrong.map((one) => one.at) }
 }
 
 describe('the errors', () => {
-  it('are a number, and how seldom that is beside what the project is there for', () => {
-    const text = PageText.ofHappened(pageOf({ errors: course(4), names: calledFiles }))
+  it('are said in one line, what is open apart from what is repaired by now', () => {
+    const [open, mended] = [erredAt(37, course(1)), erredAt(38, course(3), { isMended: true })]
+    const said = pageOf({ errors: course(4), erred: [open, mended] }).errors?.said ?? []
 
-    expect(text).toContain(`## Errors
-
-- 28 errors in 7 days, 8 % more than the 7 days before. About one to every 28 files.
-`)
-    expect(PageText.ofHappened(pageOf({ errors: course(600) }))).toMatch(
-      / than the 7 days before\. It is worse\.\n\n/,
+    expect(Wording.text(said)).toBe(
+      'In 7 days: 7 errors, and 21 of what is repaired by now. The 7 days before it was 26.',
     )
-    expect(PageText.ofHappened(pageOf({ errors: course(4, 0, 0, 0, 0, 0, 0, 0) }))).toContain(
-      '- 0 errors in 7 days, and 26 the 7 days before. It is better.\n',
-    )
-  })
-
-  it('are worse or better only beyond their usual swing', () => {
-    expect(errorsOf(course(4))?.verdict).toBeNull()
-    expect(errorsOf(course(4, 40, 42, 44, 21))?.verdict).toBe('worse')
-    expect(errorsOf(course(40, 2, 1, 2, 1, 0, 1, 0))?.verdict).toBe('better')
-    expect(PageText.ofHappened(pageOf({ errors: course(4, 40, 42, 44, 21) }))).toMatch(
-      /errors in 7 days, .* It is worse\.\n/,
+    expect(saidOf(course(4, 0, 0, 0, 0, 0, 0, 0))).toBe(
+      'No error in 7 days. The 7 days before it was 26.',
     )
   })
 
   it('are held against nothing in 30 days, for before those nobody knows on which day one came', () => {
-    expect(errorsOf(course(4), 30)).toMatchObject({ now: 120, was: null, verdict: null })
-    expect(pageOf({ errors: course(4), since: today - 3 }).errors?.was).toBeNull()
+    expect(saidOf(course(4), 30)).toBe('In 30 days: 120 errors.')
+    const young = pageOf({ errors: course(4), since: today - 3 }).errors?.said ?? []
+    expect(Wording.text(young)).not.toContain('before')
   })
 
-  it('say what went wrong and on which pages, that with the most first', () => {
-    const [one, other] = problemsAt('2026-11-23T10:00', '2026-11-23T10:00')
-    const erred = [
-      ...(one
-        ? [{ ...one, pages: ['/news/a-storm/', '/', '/tools'], came: course(1), isMended: false }]
-        : []),
-      ...(other ? [{ ...other, pages: [], came: course(3), isMended: true }] : []),
-    ]
-    const page = pageOf({ errors: course(4), erred })
+  it('of what is repaired by now say what went wrong and on which pages', () => {
+    const pages = ['/news/a-storm/', '/', '/tools']
+    const page = pageOf({
+      errors: course(1),
+      erred: [erredAt(37, course(1), { isMended: true, pages })],
+    })
 
-    expect(page.errors?.problems.map(({ number, now, pages }) => [number, now, pages])).toEqual([
-      [38, 21, []],
-      [37, 7, ['A storm', 'Home']],
-    ])
-    expect(PageText.ofHappened(page)).toContain(`
-- ferry/38: The other machine does not answer. 21 errors, repaired by now.
-- ferry/37: The other machine does not answer. 7 errors on A storm and Home.
-`)
+    expect(page.errors?.repaired).toMatchObject([{ now: 7, pages: ['A storm', 'Home'] }])
+    expect(PageText.ofHappened(page)).toContain(
+      '- ferry/37: The other machine does not answer. 7 errors on A storm and Home, repaired by now.\n',
+    )
+    const nowhere = pageOf({
+      errors: course(1),
+      erred: [erredAt(37, course(1), { isMended: true })],
+    })
+    expect(PageText.ofHappened(nowhere)).toContain('answer. 7 errors, repaired by now.\n')
+  })
+
+  it('open the page where they hit many, and stand first in what went wrong otherwise', () => {
+    // One in ten runs, where sends are lost in one of thirteen.
+    expect(leadWith(course(4), 30).lead).toBe(37)
+    expect(leadWith(course(4), 900)).toEqual({ lead: 'send fail lost', wrong: ['37'] })
+    // One or two of them are no news, however few ran it.
+    expect(leadWith(course(0, 1), 2)).toEqual({ lead: 'send fail lost', wrong: ['37'] })
+  })
+
+  it('say how many meet it, and what came after a repair that did not hold', () => {
+    const erred = [erredAt(37, course(4), { standing: { state: 'back', expected: 4, came: 2 } })]
+    const of = (span: DaysOfPage) =>
+      Wording.text(pageOf({ daily: [sent], erred }, span).lead?.began ?? [])
+
+    expect(of(7)).toBe(
+      '28 errors in 7 days, about 1 in 300 runs. 2 errors came after its repair, so that did not hold.',
+    )
+    const alone = pageOf({ daily: [sent], erred: [erredAt(37, course(4), { runs: 0 })] })
+    expect(Wording.text(alone.lead?.began ?? [])).toBe('28 errors in 7 days.')
+    expect(of(1)).toMatch(/errors.*\. 2 errors came after its repair, so that did not hold\.$/)
   })
 
   it('are not there without any, nor in a year', () => {

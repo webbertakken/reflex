@@ -33,14 +33,9 @@ export const shapeOf = (verdict: Verdict): Html => html`<i class="shape ${verdic
 
 const CAME = { worse: 'Got worse', better: 'Got better', neither: 'Changed' } as const
 
-const CAME_TO_BE = {
-  'went wrong': 'Went wrong',
-  'went well': 'Went well',
-} as const
-
 /** What is said above a story, in a word or two. */
 const kindOf = ({ came, verdict }: Pick<Story, 'came' | 'verdict'>): string =>
-  came === 'changed' ? CAME[verdict] : CAME_TO_BE[came]
+  came === 'changed' ? CAME[verdict] : 'Went wrong'
 
 /** What came of it, in words behind its shape. */
 export const cameOf = ({
@@ -84,6 +79,12 @@ const inTime = (one: TimeOfPage): Html | false => {
 type InDays = Pick<HappenedHead, 'project' | 'span'>
 
 const ofDays = ({ span }: Pick<HappenedHead, 'span'>): string => `?days=${span}`
+
+/** Where all of a story stands: a problem has its own page, with what can be done about it. */
+export const allAbout = (
+  { span }: Pick<HappenedHead, 'span'>,
+  { project, at, problem }: Story,
+): string => (problem === null ? behind({ project, span }, at) : `/${project}/${problem}`)
 
 /** Where something behind the page of what happens is, in the same days. */
 export const behind = (page: InDays, at: string): string =>

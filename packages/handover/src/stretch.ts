@@ -110,7 +110,6 @@ export const Stretch = {
         if (firstHour > hourOf(first)) return `in the last ${columns} hours`
         return columns === 1 ? 'in the first hour' : `in the first ${columns} hours`
       }
-      if (isByHour && !isAlone && beside < DAY_OF_HOURS) return `in the last ${beside} hours`
       if (isByHour || today - firstDay + 1 >= span) return within
       return firstDay === today ? 'today' : `since ${Times.name({ day: firstDay }, now)}`
     }
@@ -141,12 +140,21 @@ export const Stretch = {
       compared,
       alone,
 
+      /**
+       * Since when the hours of the day before are known, while that is not all of them, as in
+       * `since 01:00`. The number is of 24 hours all the same, and what it is held against of those alone.
+       */
+      partly:
+        isByHour && !isAlone && beside < DAY_OF_HOURS
+          ? `since ${timeOf(begins(beside - 1))}`
+          : null,
+
       /** How often it came in each column, of which the last one is now. */
       each,
 
       /** The same of the day before, or null where nothing stands beside it. */
       before: ({ hours }: Pick<Course, 'hours'>): readonly number[] | null => {
-        if (!isByHour || isAlone) return null
+        if (!isByHour || isAlone || beside < DAY_OF_HOURS) return null
         return hours.length === 0
           ? none(columns)
           : hours.slice(-DAY_OF_HOURS - columns, -DAY_OF_HOURS)
@@ -194,7 +202,7 @@ export const Stretch = {
       ends: saysEnds(),
 
       /** What it is held against, as in `the day before`. */
-      than: isByHour && beside < DAY_OF_HOURS ? 'in the same hours of the day before' : before,
+      than: before,
 
       /** As in `In the last 7 days, beside the 7 before.` */
       inWhole: `${inWhole}.`,

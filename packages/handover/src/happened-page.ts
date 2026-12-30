@@ -3,7 +3,7 @@ import { Begins, type Awaits } from './begins.ts'
 import { Broken, CameFor } from './came-for.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
-import { ErrorsSaid, type ErrorsCame, type ErrorsOf } from './errors-came.ts'
+import { ErrorsSaid, type ErrorsInAll } from './errors-came.ts'
 import { FieldOfHours } from './field-of-hours.ts'
 import { GroupAnswer } from './group-answer.ts'
 import {
@@ -30,7 +30,9 @@ export type HappenedPage = HappenedHead & {
   readonly awaits: Awaits | null
   /** What the page opens with, which its first sentence tells, or null when its vital number does. */
   readonly lead: Story | null
-  /** What else there is to tell, the worst first. */
+  /** What else went wrong, by how many of them met it. */
+  readonly wrong: readonly Story[]
+  /** What else changed. */
   readonly also: readonly Story[]
   /** What the project is there for, in one number, or null before anything happened. */
   readonly vital: VitalSaid | null
@@ -45,14 +47,7 @@ export type HappenedPage = HappenedHead & {
     readonly silent: readonly string[]
   } | null
   /** How many errors came, or null without one lately. */
-  readonly errors:
-    | (ErrorsCame & {
-        readonly said: Wording
-        readonly often: Wording | null
-        /** What went wrong and where, the most of it first. */
-        readonly problems: readonly ErrorsOf[]
-      })
-    | null
+  readonly errors: ErrorsInAll | null
   /** What only began, or null when nothing did. */
   readonly fresh: {
     readonly says: Wording
@@ -70,8 +65,6 @@ export type HappenedPage = HappenedHead & {
   readonly hours: FieldOfHours | null
   /** Whether its makers named the groups. Otherwise each stands for a word of the events. */
   readonly isAsked: boolean
-  /** What else its makers call bad, by how often it came. */
-  readonly wrong: readonly NamedCount[]
   readonly releases: readonly Release[]
   /** How what is measured there stands, or null where nothing is. */
   readonly measured: Wording | null
@@ -110,10 +103,6 @@ const timingsIn = ({ timings }: Happenings): HappenedPage['timings'] => {
   }
 }
 
-/** What anybody would want to know first: what got worse or better, or went wrong. */
-const isNews = ({ came, verdict }: Story): boolean =>
-  verdict !== 'neither' && (came === 'changed' || came === 'went wrong')
-
 /** With fewer hours or days than these nobody knows which one is busy. */
 const FEW = 6
 
@@ -126,22 +115,23 @@ const besideVital = (its: Happenings, vital: VitalSaid): Wording => {
     const when = busiest ?? say`${vital.each.length < FEW ? '' : evenly}`
     return vital.moved === 'as usual' ? say`That is about as usual. ${when}` : when
   }
-  const { says: went } = howItWent(its.changed)
   // How much there was stands right above, and that may well be more or less than before.
   const isMoved = vital.counts.turn !== null && vital.counts.turn.to !== null
-  const says =
-    its.changed.length === 0 && isMoved ? say`Nothing else changed more than usual.` : went
+  const others = Stories.of(its).filter(({ came }) => came === 'changed')
+  const { says: went } = howItWent(others)
+  const says = others.length === 0 && isMoved ? say`Nothing else changed more than usual.` : went
   return busiest === null ? says : say`${says} ${busiest}`
 }
 
 /** How bad it is that something went wrong: of how many, and whether anybody knows that to be usual. */
-const besideLead = ({ stretch }: Happenings, lead: Story, vital: VitalSaid): Wording => {
+const besideLead = ({ stretch, isEarly }: Happenings, lead: Story, vital: VitalSaid): Wording => {
+  if (lead.problem !== null) return say`${lead.began} ${vital.says}`
   const became = lead.became === null ? '' : `${lead.became} `
   if (lead.came === 'changed') return say`${became}${vital.says}`
   const isOfThose = vital.noun !== null && lead.name.toLowerCase().includes(vital.noun)
   const often = isOfThose ? ErrorsSaid.often(lead.counts, vital) : null
-  const known = `Whether that is more than usual is known ${stretch.canBeCompared}.`
-  return say`${became}${often === null ? '' : say`${often} `}${known} ${vital.says}`
+  const known = isEarly ? `Whether that is more than usual is known ${stretch.canBeCompared}. ` : ''
+  return say`${became}${often === null ? '' : say`${often} `}${known}${vital.says}`
 }
 
 /** What the numbers of the times are, and from when on what is told beside them. */
@@ -177,14 +167,8 @@ export const HappenedPage = {
     const stories = Stories.of(its)
     const answers = groups.map(GroupAnswer.of)
     const vital = VitalSaid.of(its)
-    const [first] = stories
-    const lead = first !== undefined && isNews(first) ? first : null
+    const lead = stories.find(Stories.isNews) ?? null
     const timings = its.timings.map(({ told }) => told)
-    const wrong = its.bySelf
-      .filter(({ is }) => is.more === 'bad')
-      .map((one) => its.named(one.is.name, [one]))
-      .filter((one) => one.now > 0)
-      .toSorted(Happenings.byCount)
     const { errors, erred } = its
     const isYoung = its.stretch.isYoung
 
@@ -212,19 +196,15 @@ export const HappenedPage = {
       ...head(),
       until: vital === null || all.length === 0 ? until : untilOf(its, vital, lead),
       lead,
-      also: stories.filter((one) => one !== lead),
+      wrong: stories.filter((one) => one !== lead && one.isWrong),
+      also: stories.filter((one) => one !== lead && !one.isWrong),
       vital,
       changed,
       timings: timingsIn(its),
       errors:
         errors === null || vital === null
           ? null
-          : {
-              ...errors,
-              said: ErrorsSaid.many(errors, its.stretch),
-              often: ErrorsSaid.often(errors, vital),
-              problems: ErrorsSaid.problems(erred, there.names),
-            },
+          : ErrorsSaid.inAll(errors, erred, its.stretch, there.names),
       // While a project is young nearly everything is new, so that is said once, as a footnote.
       fresh: isYoung ? null : freshIn(its, span),
       groups,
@@ -232,13 +212,10 @@ export const HappenedPage = {
       // Of a program that is there for something else, which page was opened is one of its questions.
       cameFor:
         vital?.isWhoCame === true
-          ? CameFor.of(its, there.names, Broken.by(erred.filter(({ isMended }) => !isMended)))
+          ? CameFor.of(its, there.names, Broken.by(erred.filter(({ open }) => open !== null)))
           : null,
       hours: its.isEarly ? FieldOfHours.ofProject(answers) : null,
       isAsked: there.names.groups.length > 0,
-      wrong: wrong
-        .filter(({ at }) => !stories.some(({ events }) => events.includes(String(at))))
-        .slice(0, MOST),
       releases,
       measured: there.measured && MeasuredShort.says(there.measured, clock),
     }

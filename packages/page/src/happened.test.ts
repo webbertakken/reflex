@@ -16,6 +16,7 @@ import {
   lost,
   names,
   opened,
+  erredAt,
   problemsAt,
   sent,
   thereWith,
@@ -75,8 +76,7 @@ const labelsIn = (html: string) =>
     ([, name]) => name,
   )
 
-const errorsIn = (page: string) =>
-  /<section\s+class="errors-came[^]*?<\/section>/.exec(page)?.[0] ?? ''
+const errorsIn = (page: string) => /<div\s+class="errors-came[^]*?<\/div>/.exec(page)?.[0] ?? ''
 
 // docs/specs/004-interface-design/pages.md, "The page of what happens"
 describe('the news of what happens', () => {
@@ -107,6 +107,13 @@ describe('the news of what happens', () => {
     expect(readOf(html)).toContain(
       'Changed Status ask, 4.2 times as often. 270 was 65, since 24 November',
     )
+  })
+
+  it('says of what else changed that it is that, below something that got better', () => {
+    const html = htmlOf({ daily: [sent, opened, ...risen(1)] })
+
+    expect(html).toContain('<h1>Links opened, 2.7 times as often.</h1>')
+    expect(readOf(html)).toMatch(/What else changed Changed Door open 0/)
   })
 
   it('shows five changes with their line, and folds the others away', () => {
@@ -156,34 +163,41 @@ describe('the news of what happens', () => {
     expect(readOf(many)).toContain('2 more problems began then.')
   })
 
-  it('has the errors of these days in red, with what went wrong and on which page', () => {
-    const [one, other] = problemsAt('2026-11-23T10:00', '2026-11-23T10:00')
-    const open = one
-      ? [{ ...one, pages: ['/news/a-storm/'], came: course(1), isMended: false }]
-      : []
-    const mended = other ? [{ ...other, pages: [], came: course(0, 1), isMended: true }] : []
-    const page = pageOf({ errors: course(4), erred: [...open, ...mended] })
+  it('opens with a problem that is open, and leads to what can be done about it', () => {
+    const erred = [erredAt(37, course(4), { runs: 30 }), erredAt(38, course(2), { runs: 900 })]
+    const page = pageOf({ daily: [sent], errors: course(6), erred })
     const html = PageHtml.ofHappened(page, setting)
 
     expect(missingIn(PageText.ofHappened(page), html)).toEqual([])
-    expect(errorsIn(html)).toContain('class="errors-came are-open"')
-    expect(errorsIn(html)).toMatch(/<circle\s+class="bad"/)
-    expect(errorsIn(html)).toMatch(/<a href="\/mona\/ferry\/37"/)
-    expect(readOf(errorsIn(html))).toMatch(/7 times ?, on A storm .* Once ?Repaired by now/)
-    const over = errorsIn(htmlOf({ errors: course(4), erred: mended }))
-    expect(over).not.toContain('are-open')
-    expect(over).not.toContain('class="bad"')
+    expect(html).toContain('<h1>The other machine does not answer.</h1>')
+    expect(html).toContain('<a class="choice" href="/mona/ferry/37">See what can be done</a>')
+    expect(readOf(html)).toMatch(
+      /What else went wrong The other machine does not answer\. 14 errors in 7 days, about 1 in 300 runs\./,
+    )
+    expect(html).toMatch(/<a href="\/mona\/ferry\/38"/)
+    expect(errorsIn(html)).not.toContain('<summary>')
+  })
+
+  it('folds away what is repaired by now, with where it came', () => {
+    const mended = [
+      erredAt(37, course(1), { isMended: true, pages: ['/news/a-storm/'] }),
+      erredAt(38, course(0, 1), { isMended: true }),
+    ]
+    const errors = errorsIn(htmlOf({ daily: [sent], errors: course(1), erred: mended }))
+
+    expect(readOf(errors)).toMatch(/In 7 days: 8 errors of what is repaired by now\./)
+    expect(readOf(errors)).toMatch(/7 times ?, on A storm .* Once/)
+    expect(errors).toContain('<summary>What is repaired by now</summary>')
+    expect(htmlOf({ daily: [sent], erred: mended })).not.toContain('What went wrong')
     expect(errorsIn(htmlOf())).toBe('')
-    expect(errorsIn(htmlOf({ errors: course(4, ...Array.from({ length: 10 }, () => 0)) }))).toBe('')
   })
 
   it('has the pages of a site by their visits, and marks the one on which an error came', () => {
-    const [one] = problemsAt('2026-11-23T10:00')
     const page = pageOf({
       daily: [sent, seen('part', '/news'), seen('page', '/news/a-storm/')],
       people: { counts: 'visits', course: course(8) },
       errors: course(1),
-      erred: one ? [{ ...one, pages: ['/news/a-storm/'], came: course(1), isMended: false }] : [],
+      erred: [erredAt(37, course(0, 1), { pages: ['/news/a-storm/'] })],
     })
     const html = PageHtml.ofHappened(page, setting)
 
@@ -192,7 +206,6 @@ describe('the news of what happens', () => {
     expect(html).toContain('<h1>56 visits in 7 days, 8\u00A0% more than the 7 days before.</h1>')
     expect(html).toMatch(/What people came for\s*<span>visits in 7 days/)
     expect(html).toMatch(/<a class="broken" href="\/[a-z/]+\/\d+"/)
-    expect(readOf(errorsIn(html))).toContain('About one to every 8 visits.')
   })
 
   it('goes by the week in a year, and says so under its line', () => {
@@ -209,11 +222,13 @@ describe('the news of what happens', () => {
 
   it('has the columns of what it is there for where nothing changed', () => {
     const says = 'aria-label="Files sent, 793 times in 7 days, as many as the 7 days before."'
-    const calm = { daily: [sent, lost] }
+    const calm = { daily: [sent] }
 
     expect(htmlOf(calm)).toContain(says)
     expect(labelsIn(htmlOf(calm))).toEqual(['2.8.0', '2.7.0'])
     expect(htmlOf()).not.toContain(says)
+    // What fails as often as ever is still what many meet.
+    expect(htmlOf({ daily: [sent, lost] })).toContain('<h1>Send fail lost, 65 times,')
   })
 
   it('is one press away from the field, in the same days', () => {
@@ -509,81 +524,9 @@ describe('a project that is young', () => {
   })
 
   it('has one error', () => {
-    const html = errorsIn(
-      htmlOf({ daily: [event(sent.event, course(0, 1))], errors: course(0, 1), since: today - 1 }),
-    )
+    const erred = [erredAt(37, course(0, 1), { isMended: true })]
+    const html = htmlOf({ daily: [sent], errors: course(0, 1), erred, since: today - 1 })
 
-    expect(readOf(html)).toMatch(/1 error(?!s)/)
-  })
-})
-
-// docs/specs/004-interface-design/pages.md, "The page of one event" and "The page of a group"
-describe('what lies behind what happens', () => {
-  it('tells of one event, and leads to the others of its group', () => {
-    const { html } = eventHtml(['send', 'fail', 'asleep'])
-
-    expect(html).toContain('<a href="/mona/ferry/happened">What happened</a>')
-    expect(html).toContain('<code>send</code><code>fail</code><code>asleep</code>')
-    expect(html).toContain('href="/mona/ferry/happened/Sending?days=7">All of Sending</a>')
-    expect(html).toContain('href="/mona/ferry/happened/send/fail/asleep?days=7&amp;as=text"')
-    const rare = eventHtml(['send', 'fail', 'lost'], {
-      daily: [event(lost.event, course(0, 1))],
-      since: today,
-    })
-    expect(rare.html).toContain('/happened/send/fail/lost">Find out why</a>')
-    const gone = eventHtml(['link', 'open'], {
-      daily: [event(opened.event, course(9, ...Array.from({ length: 60 }, () => 0)))],
-    })
-    expect(gone.html).not.toContain('Find out why')
-    expect(gone.html).not.toContain('Who did it')
-  })
-
-  it('tells of a group, where a name of several events leads nowhere', () => {
-    const { html } = groupHtml('Sending')
-
-    expect(html).toContain('href="/mona/ferry/happened/send/start?days=7"')
-    expect(html).toMatch(/<li>\s*<div>\s*<span class="nm"><b>Sends that failed</)
-    expect(readOf(html)).toContain('Got worse: the receiver was asleep')
-    expect(readOf(htmlOf({ names: { ...names, groups: [] } }))).toContain('send')
-    const gone = groupHtml('link', {
-      names: { names: [], groups: [] },
-      daily: [event(opened.event, course(0, 9, ...Array.from({ length: 40 }, () => 0)))],
-    })
-    expect(gone.html).not.toContain('What is in it')
-    expect(readOf(gone.html)).toContain('Not in these days: Open.')
-  })
-
-  it('says how much of its group each thing is', () => {
-    const { html, text } = groupHtml('link', {
-      names: { names: [], groups: [] },
-      daily: [opened, event(['link', 'copy'], course(5))],
-    })
-
-    expect(html).toMatch(/<small>\d+ % of all<\/small>/)
-    expect(missingIn(text, html)).toEqual([])
-  })
-
-  it('names several events together without a way to them', () => {
-    const wrong = {
-      name: 'All that failed',
-      means: 'A send failed.',
-      events: [['send', 'fail'] as const],
-      more: 'bad' as const,
-    }
-    const html = groupHtml('Sending', {
-      names: {
-        names: [wrong],
-        groups: [{ name: 'Sending', means: 'Does it arrive?', holds: [wrong.name] }],
-      },
-    }).html
-
-    expect(html).toMatch(/<div>\s*<span class="nm"><b>All that failed</)
-    const { html: its } = eventHtml(['send', 'fail', 'lost'], {
-      names: {
-        names: [wrong],
-        groups: [{ name: 'Sending', means: 'Does it arrive?', holds: [wrong.name] }],
-      },
-    })
-    expect(its).toMatch(/<li>\s*<div>\s*<span\s*>All that failed</)
+    expect(readOf(errorsIn(html))).toMatch(/1 error(?!s)/)
   })
 })

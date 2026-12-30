@@ -55,4 +55,10 @@ export const say = (
 export const Wording = {
   /** The sentence as an agent reads it, and as it is read aloud. */
   text: (wording: Wording): string => wording.map(({ text }) => text).join(''),
+
+  /** One sentence after the other, of those that there are. */
+  after: (sentences: readonly (Wording | null)[]): Wording =>
+    sentences
+      .filter((one) => one !== null)
+      .flatMap((one, nth): Wording => (nth === 0 ? one : say` ${one}`)),
 } as const

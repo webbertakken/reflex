@@ -6,7 +6,6 @@ import { BadTold } from './bad-told.ts'
 import { ChangedTogether } from './changed-together.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
-import type { ErrorsCame } from './errors-came.ts'
 import { capital, Handover } from './handover.ts'
 import { HowMuch, type Turn } from './how-much.ts'
 import { kindsOf } from './kinds.ts'
@@ -40,8 +39,13 @@ export type Verdict = 'worse' | 'better' | 'neither'
 /** How often something came in the span and in the one before it. */
 export type HeldAgainst = {
   readonly now: number
-  /** Null while nothing was counted yet at that time. */
+  /** Null while nothing was counted yet at that time, or not in all of its hours. */
   readonly was: number | null
+  /**
+   * What is known of it by some hours of the day before, as in `Since 01:00 it is 882, 42 % more than
+   * in the same hours of the day before.`, or null where all or none of them are known.
+   */
+  readonly partly: string | null
   /** As in `150, was 33, 4.5 times as often`. */
   readonly says: string
   /** The same in a word or two, or null while there is nothing to hold it against. */
@@ -205,12 +209,24 @@ const heldAgainst = (compared: Pick<Compared, 'now' | 'was'>): HeldAgainst => {
   const [now, was] = [Math.round(compared.now), Math.round(compared.was)]
   const [counts, how] = [`${Count.inDigits(now)}, was ${Count.inDigits(was)}`, HowMuch.of(now, was)]
   const turn = HowMuch.turn(now, was)
-  return { now, was, says: how === null ? counts : `${counts}, ${how}`, turn }
+  return { now, was, partly: null, says: how === null ? counts : `${counts}, ${how}`, turn }
+}
+
+/** The number of 24 hours, beside what is known of the hours that the day before has as well. */
+const heldInPart = (count: number, compared: Compared, since: string): HeldAgainst => {
+  const [now, was] = [Math.round(compared.now), Math.round(compared.was)]
+  if (now + was === 0) return alone(count)
+  const beside = HowMuch.beside(now, was, 'in the same hours of the day before')
+  return {
+    ...alone(count),
+    turn: HowMuch.turn(now, was),
+    partly: `${capital(since)} ${now === 0 ? 'not one came' : `it is ${Count.inDigits(now)}`}${beside}.`,
+  }
 }
 
 const alone = (count: number): HeldAgainst => {
   const now = Math.round(count)
-  return { now, was: null, says: Count.inDigits(now), turn: null }
+  return { now, was: null, partly: null, says: Count.inDigits(now), turn: null }
 }
 
 /** How many came to the last step, beside those at the first. */
@@ -253,8 +269,13 @@ export const Happenings = {
     const spans = SPANS.filter(([,], nth) => today - firstDay >= (SPANS[nth - 1]?.[0] ?? 0))
 
     const countingBy = (by: Stretch): Counting => {
-      const counted = (course: Course, days = span): HeldAgainst =>
-        by.isEarly(days) ? alone(by.alone(course, days)) : heldAgainst(by.compared(course, days))
+      const counted = (course: Course, days = span): HeldAgainst => {
+        if (by.isEarly(days)) return alone(by.alone(course, days))
+        const compared = by.compared(course, days)
+        return days === 1 && by.partly !== null
+          ? heldInPart(by.alone(course, days), compared, by.partly)
+          : heldAgainst(compared)
+      }
       return {
         stretch: by,
         counted,
@@ -508,24 +529,16 @@ export const Happenings = {
 
     const groups = called.groups(all.map(({ event }) => event)).map(groupOf)
 
-    const errorsCame = (): ErrorsCame | null => {
+    const errorsCame = (): HeldAgainst | null => {
       const its: Course = { ...errors, year: [] }
       if (span === YEAR || !inLine(its).some((count) => count > 0)) return null
       // On which day an error came is forgotten after 30.
-      const counts =
-        isEarly(span) || span === 30
-          ? alone(stretch.alone(its, span))
-          : heldAgainst(stretch.compared(its, span))
-      const [turned] =
-        counts.was === null ? [] : Change.among([stretch.compared(its, span)], (one) => one)
-      return {
-        ...counts,
-        each: inLine(its),
-        verdict: turned === undefined ? null : verdictOf('bad', turned),
-      }
+      return isEarly(span) || span === 30 ? alone(stretch.alone(its, span)) : counted(its)
     }
 
     return {
+      project,
+
       ...counting,
 
       told,

@@ -1,7 +1,8 @@
 import { Course } from '@reflex/counting'
-import type { EventByDay, HappenedThere } from '@reflex/ledger'
+import type { EventByDay, HappenedThere, ProblemInNews } from '@reflex/ledger'
 import type { EventNames } from '@reflex/messages'
 import { Clock } from './clock.ts'
+import { problem } from './night.ts'
 
 // What happened in a made-up project, for the tests of whatever tells of it.
 
@@ -66,20 +67,52 @@ export const opened = event(['link', 'open'], course(20, 60, 62, 58, 60, 61, 30)
 export const asked = event(['status', 'ask'], course(10, 90, 95, 45))
 
 /** Problems whose first error came at these moments, each with a number of its own from 37 on. */
+const problemOf = (number: number, first: number): HappenedThere['problems'][number] => ({
+  number,
+  place: 'machine',
+  step: 'send',
+  called: null,
+  file: null,
+  sentence: {
+    words: 'no answer from [machine]',
+    owner: 'project',
+    means: 'The other machine does not answer.',
+  },
+  first,
+})
+
+/**
+ * What came of one of those problems, by its number: so many errors, in one of so many runs. One
+ * that has its repair is not open any more.
+ */
+export const erredAt = (
+  number: number,
+  came: Course,
+  {
+    isMended = false,
+    errors = 3,
+    runs = 900,
+    pages = [],
+    ...about
+  }: Omit<Partial<ProblemInNews>, 'pages'> & {
+    readonly isMended?: boolean
+    readonly runs?: number
+    readonly pages?: readonly string[]
+  } = {},
+): HappenedThere['erred'][number] => {
+  const { first, ...its } = problemOf(number, at('2026-11-23T10:00'))
+  const open = problem(number, {
+    ...its,
+    first,
+    errors,
+    versions: [{ version: { name: '2.8.0', cameOut: first }, errors, runs }],
+    ...about,
+  })
+  return { ...its, pages, came, open: isMended ? null : open }
+}
+
 export const problemsAt = (...moments: readonly string[]): HappenedThere['problems'] =>
-  moments.map((moment, nth) => ({
-    number: 37 + nth,
-    place: 'machine',
-    step: 'send',
-    called: null,
-    file: null,
-    sentence: {
-      words: 'no answer from [machine]',
-      owner: 'project',
-      means: 'The other machine does not answer.',
-    },
-    first: at(moment),
-  }))
+  moments.map((moment, nth) => problemOf(37 + nth, at(moment)))
 
 const weeks = (many: number, ends: readonly number[] = []): readonly number[] => [
   ...Array.from({ length: Course.weeks - ends.length }, () => many),

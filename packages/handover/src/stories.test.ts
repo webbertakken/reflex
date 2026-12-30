@@ -49,6 +49,9 @@ const young = (
 const wrong = (each: readonly number[]) => young(each.length, { 'send fail asleep': each }).told
 
 // docs/specs/004-interface-design/pages.md, "The news of a young project"
+/** The first sentence on so many files in each hour. */
+const sentIn = (...counts: readonly number[]) => young(32, { 'send start': counts }).says[0]
+
 describe('the news of a young project', () => {
   it('begins with what went wrong, and says in which hour most of that came and what came out then', () => {
     const { page, says, told } = young(10, {
@@ -68,12 +71,13 @@ describe('the news of a young project', () => {
       ],
     ])
     expect(page.lead).toMatchObject({ verdict: 'worse', counts: { now: 70, was: null } })
-    expect(PageText.ofHappened(page)).toContain(`## What there is to tell
+    expect(PageText.ofHappened(page)).toContain(`## What went wrong
 
 - went wrong: The receiver was asleep, 70 times.
   - event: send/fail/asleep
   - counted: 70
   - 60 of them came from 09:00 to 10:00, around the time that 2.9.0 came out.
+  - to find out why: reflex why ferry/2026-11-26/happened/send/fail/asleep
 `)
   })
 
@@ -95,17 +99,10 @@ describe('the news of a young project', () => {
     expect(told).toEqual([])
   })
 
-  it('tells what went well, but not how much there was a second time', () => {
-    const { told, page } = young(10, {
-      'send start': evenly(10, 9),
-      'link open': evenly(10, 2),
-      'plan take': evenly(10, 2),
-    })
+  it('calls nothing good news for coming often, for that alone says nothing', () => {
+    const { told } = young(10, { 'send start': evenly(10, 9), 'link open': evenly(10, 2) })
 
-    expect(told).toEqual([['went well', 'Links opened, 20 times.', '']])
-    expect(PageText.ofHappened(page)).toContain(
-      '20 times.\n  - event: link/open\n  - counted: 20\n\n',
-    )
+    expect(told).toEqual([])
   })
 
   it('stands beside the day before as soon as six hours have the same ones there', () => {
@@ -118,13 +115,13 @@ describe('the news of a young project', () => {
 
     expect(says).toEqual([
       'The receiver was asleep, 6.3 times as often.',
-      'Send: 212 in the last 8 hours, 2.1 times as many as in the same hours of the day before.',
+      'Send: 420 in 24 hours. Since 07:00 it is 212, 2.1 times as many as in the same hours of the day before.',
     ])
     expect(told).toEqual([
       [
         'changed',
         'The receiver was asleep, 6.3 times as often.',
-        'It began at 11:00. No version came out then.',
+        'It began at 11:00. No version came out then. Since 07:00 it is 132, 6.3 times as many as in the same hours of the day before.',
       ],
     ])
     expect(page.lead).toMatchObject({
@@ -133,7 +130,16 @@ describe('the news of a young project', () => {
       became: null,
     })
     expect(page.lead?.each).toHaveLength(24)
-    expect(page.lead?.before).toHaveLength(24)
+    expect(page.lead?.before).toBeNull()
+  })
+
+  it('says nothing of the hours of the day before where nothing came in these', () => {
+    expect(sentIn(...evenly(10, 0), ...evenly(10, 5), ...evenly(12, 0))).toMatch(
+      /^[^.]*, \d+ times in 24 hours\.$/,
+    )
+    expect(sentIn(...evenly(20, 5), ...evenly(12, 0))).toMatch(
+      / in 24 hours\. Since 07:00 not one came, and \d+ in the same hours of the day before\.$/,
+    )
   })
 
   it('names a problem and a version that came with the hour in which it began', () => {
@@ -162,8 +168,8 @@ describe('the news of a young project', () => {
 
     expect(once.says).toEqual(['Files sent, once in the first 4 hours.', ''])
     expect(none.says).toEqual([
-      'Files sent, not once.',
       'Files sent, not once in 24 hours, and 20 the day before.',
+      'Nothing else changed more than usual.',
     ])
   })
 

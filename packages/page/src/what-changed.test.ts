@@ -12,7 +12,7 @@ const late: Changed['events'][number] = {
   at: 'ship/late',
   verdict: 'worse',
   means: 'A ship came late.',
-  counts: { now: 80, was: 20, says: '80, was 20', turn: null },
+  counts: { now: 80, was: 20, says: '80, was 20', partly: null, turn: null },
   how: '4 times as often',
   since: words('since 2.8.0'),
   madeOf: null,
@@ -38,7 +38,9 @@ describe('what changed', () => {
   it('has both counts as bars that can be held against each other', () => {
     expect(drawn()).toContain('class="was" width="25.0"')
     expect(drawn()).toMatch(/class="is-now worse"\s+y="13"\s+width="100.0"/)
-    expect(drawn({ counts: { now: 0, was: 0, says: '', turn: null } })).not.toMatch(/NaN|Infinity/)
+    expect(drawn({ counts: { now: 0, was: 0, says: '', partly: null, turn: null } })).not.toMatch(
+      /NaN|Infinity/,
+    )
   })
 
   it('says no more than its name where nobody told what it means', () => {

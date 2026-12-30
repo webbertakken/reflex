@@ -209,9 +209,12 @@ The parts are the same for both:
 
 A project has a page of [what changed](../006-counting/changes.md) and of all that happens there, at `/harbour/happened`.
 It is for who wonders how it goes, without a question yet.
-What changed is its news, so it stands before what is large.
+What went wrong comes first, by how many of those it met whom the project is there for.
 
-1. **The first sentence**: what got worse the furthest, or else what got better, as in "Turns failed, 4.5 times as often."
+1. **The first sentence**: what hits the most of them, whether that is [a problem](../007-problems/problems.md) that is open
+   or [what its makers call bad](parts.md#what-went-wrong). Without that it is what got worse or better.
+   One or two errors are told below, and do not open the page (default).
+   What came as often as the time before opens it only while one in 20 meets it (default).
    Whether more of something is good is said by [its makers](../006-counting/names.md), and by nobody else.
    Where nothing got worse or better it says how much there was of what the project is there for:
    "1,884 turns in 24 hours, 12 % more than the day before."
@@ -227,18 +230,28 @@ What changed is its news, so it stands before what is large.
    The page is about one of these. That is 7 days once those can be compared, and 24 hours until then (default).
    `?days=` with 1, 7, 30 or 365 asks for one of them, and every way from there keeps to it.
    A time that goes back further than the first which holds everything is not offered, for it would say the same again.
-4. **What there is to tell**: what got worse, then what got better, then the rest, and in each the furthest first.
+4. **What went wrong**: said once, as the heading of that part, or "What else went wrong" below a first sentence of it.
+   - Each open problem by its name with [its harm](parts.md#the-harm), and what came after a repair that did not hold.
+     It leads to its own page, where it is decided.
+   - What its makers call bad: how often it came, what became of it, and how that stands beside the time before.
+     What changed for the worse says by how much, what came 10 times at least is told without that, and less is not told.
+   - They stand by how many meet them: one in so many of the runs in which a problem can come,
+     or of what the project is there for. Where nobody knows that, it is taken for one in 101 (default).
+     One or two errors come after all others. Six are told (default).
+   - Under them stands [how many errors](parts.md#how-many-errors) came in all, on one line,
+     and behind a press what is repaired by now, four problems at most, each with where it came.
+     Red is for what is open. What is only counted is not among them.
+5. **What changed**: under its own heading what got better, and then the rest, the furthest first.
    Each says how much more or less often it came, both counts, when that began and what came out then.
-   - The first one is the story. Its [columns](parts.md#columns) stand under the first sentence, and its count is large.
+   The number that the project is there for is not among them, for the page says that by itself.
+   - The first story of all has the room. Its [columns](parts.md#columns) stand under the first sentence, and its count is large.
      Beside those stand what its makers say of it, since when, and the problems that began then, three at most.
      From there somebody asks why, or goes on to [all about it](#the-page-of-one-event).
    - Where nothing got worse or better, the columns are those of what the project is there for.
-   - Five more stand beside them, each with small columns. Twelve others are behind a press, and the rest are counted.
-5. **Errors**: how many came, what went wrong and on which pages, four problems at most (default), each with its way there.
-   They are red while one of them has no repair, and what is repaired by now says so.
-   Behind them stands how seldom that is: "About one to every 34 visits."
-   So errors that rise with the visitors are told from those that the makers brought.
-   What is only counted is not among them, and neither is it named beside a change. Without an error it is not there.
+     Of a problem that is what can be done about it.
+   - Of each part five stand beside it, each with small columns and one line: what became of it, or how it stands
+     beside the time before. Twelve others are behind a press, and the rest are counted.
+   - That something good came often is no news, for a count alone says nothing of good or bad.
 6. **What people came for**: of a site [the ranking](parts.md#the-ranking) of its pages, as on the page of the project.
 7. **Your questions**: the [answer](parts.md#the-answers) of each group to its question.
    It leads to [the page of that group](#the-page-of-a-group). What is in no group stands under **Everything else**.
@@ -250,10 +263,9 @@ What changed is its news, so it stands before what is large.
    What got slower stands first, then what got faster, then what is furthest from good. Eight have a row (default).
    The others are behind one press: those with more to tell, those with too few, and those that did not come.
    It leads to [the page of that timing](#the-page-of-a-timing).
-9. **What else went wrong**: eight things of which more is bad, and which are not told above (default).
-10. **What is new**: one line that counts the things which only began, for a busy project has dozens of them in a week.
-    Behind a press the eight most frequent stand by name.
-11. **What is measured**: the same sentence as on the page of the project.
+9. **What is new**: one line that counts the things which only began, for a busy project has dozens of them in a week.
+   Behind a press the eight most frequent stand by name.
+10. **What is measured**: the same sentence as on the page of the project.
 
 - What happens most of all has no list, for the busiest thing is seldom what anybody asked for.
   Neither has who did it: that is on [the page of one event](#the-page-of-one-event), where it is one kind of thing.
@@ -282,11 +294,11 @@ What changed is its news, so it stands before what is large.
 A project has news from its first hour on.
 
 - As soon as six hours have the same ones of the day before beside them, what changed is told as everywhere else.
-  "In the last 9 hours" says so until there are 24. Until then these hold:
-- It tells what went wrong and what went well, by what [its makers](../006-counting/names.md) call bad and good.
-  Of the bad that is what came 10 times at least, five at most, and of the good 20 times and two (default).
+  The numbers stay those of 24 hours, so that a page has one period. What is known of the day before stands behind:
+  "2,237 turns in 24 hours. Since 02:00 it is 882, 42 % more than in the same hours of the day before."
+  Once all of its hours are known that is said as everywhere else.
+- Until then it tells what went wrong, as above.
   What only came often says nothing of good or bad, so it is not told, however sudden it was.
-- What never got done comes before what was only late, which is what its makers time. Then the most comes first.
 - The kinds of one thing are told as that thing, and what it is made of stands under it:
   "Jobs waited for the machine, 354 times. Tests 187, Drawings 112."
 - Under the first sentence stands of how many that was, "About one to every 11 turns".

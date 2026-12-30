@@ -104,7 +104,7 @@ export type {
 } from './happenings.ts'
 export type { FieldOfHours, InField } from './field-of-hours.ts'
 export type { GroupAnswer, PartOfAnswer } from './group-answer.ts'
-export type { ErrorsCame, ErrorsOf } from './errors-came.ts'
+export type { ErrorsInAll, ErrorsOf } from './errors-came.ts'
 export type { Turn } from './how-much.ts'
 export type { MeasuredNear, MeasuredRow, WhatToDo } from './measured-row.ts'
 export type { MeasuredTurned } from './measured-turned.ts'
