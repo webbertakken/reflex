@@ -23,6 +23,7 @@ const asking = (timesFormer: number) => {
   const harbour = SameCode.asking(object, {
     version: 'new',
     ofAnyCode: ['take'],
+    most: 7000,
     now: () => clock.now,
     wait: async (time) => {
       clock.now += time

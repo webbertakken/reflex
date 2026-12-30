@@ -29,6 +29,7 @@ import { MeasuredPages } from './measured-pages.ts'
 import { PageQuestion, type Question } from './page-question.ts'
 import type { ProjectInside } from './project-inside.ts'
 import { ReaderZone } from './reader-zone.ts'
+import { StillRenewing } from './same-code.ts'
 import { noProject, nothingHere, say, wantsHtml, whyOf } from './say.ts'
 import type { Maker } from './way-in.ts'
 
@@ -143,6 +144,7 @@ export const Pages = {
             }
             return { name, most, said }
           } catch (error) {
+            if (error instanceof StillRenewing) throw error
             const why = whyOf(error)
             note({ level: 'error', what: 'a project did not answer', project: name, why })
             return { name, most, said: null }
@@ -160,6 +162,7 @@ export const Pages = {
             try {
               return [name, await project(object).face()] as const
             } catch (error) {
+              if (error instanceof StillRenewing) throw error
               const what = 'a project did not say what it is called'
               note({ level: 'warn', what, project: name, why: whyOf(error) })
               return [name, null] as const
