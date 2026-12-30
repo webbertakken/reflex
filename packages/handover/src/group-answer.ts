@@ -18,8 +18,12 @@ export type PartOfAnswer = Pick<NamedCount, 'at' | 'now' | 'path' | 'verdict' | 
 /** What a group says to the question of its makers: a number, and what that is made of most. */
 export type GroupAnswer = Pick<
   HappenedGroup,
-  'name' | 'now' | 'was' | 'says' | 'turn' | 'changed' | 'each' | 'isQuiet' | 'isSeen'
+  'name' | 'now' | 'was' | 'says' | 'turn' | 'changed' | 'each' | 'isQuiet' | 'isSeen' | 'byFew'
 > & {
+  /** What its number counts, as in `games`, or null where nobody says. */
+  readonly of: string | null
+  /** Whether it says something to whoever reads it, or stands behind a press with its number alone. */
+  readonly isTelling: boolean
   /** As in `1,200`, or `10 of 42` of steps that follow on each other. */
   readonly often: string
   /** Whether what it is made of are such steps, which stand in their order. */
@@ -35,6 +39,9 @@ export type GroupAnswer = Pick<
 }
 
 const MOST = 3
+
+/** What came less often says nothing of what people do (default). */
+const FEWEST = 10
 
 /** Of fewer than these a share is no fact. */
 const ENOUGH = 20
@@ -64,9 +71,12 @@ export const shortNames = (names: readonly string[]): ((name: string) => string)
 }
 
 const ofSteps = (group: HappenedGroup, steps: readonly NamedCount[]): GroupAnswer => {
-  const { name, means, now, was, says, turn, changed, each, isQuiet, isSeen } = group
+  const { name, means, now, was, says, turn, changed, each, isQuiet, isSeen, byFew } = group
   const most = Math.max(1, ...steps.map((step) => step.now))
   return {
+    of: null,
+    byFew,
+    isTelling: means !== null && most >= FEWEST,
     name,
     now,
     was,
@@ -117,13 +127,16 @@ export const GroupAnswer = {
       holds,
       counted,
       steps,
+      called,
+      byFew,
+      isBad,
     } = group
     if (steps !== null) return ofSteps(group, steps)
     // A number that is one name alone is made of nothing, so the others stand beside it.
     const parts =
       counted.length > 1 || counts === null
         ? counted
-        : holds.filter((one) => !counted.includes(one))
+        : holds.filter(({ name: its }) => !counted.some((one) => one.name === its))
     const isWhole = parts === counted && parts.reduce((sum, one) => sum + one.now, 0) === now
     const inOrder = parts.toSorted((one, other) => other.now - one.now)
     const shorten = shortNames(parts.map((one) => one.name))
@@ -132,6 +145,9 @@ export const GroupAnswer = {
       counts === null && parts.length === 1 && holds.some((one) => one.name === parts[0]?.name)
     const most = isOne ? [] : inOrder.slice(0, MOST)
     return {
+      of: called && called[now === 1 ? 0 : 1],
+      byFew,
+      isTelling: means !== null && !isBad && now >= FEWEST,
       name,
       often: Count.inDigits(now),
       isInOrder: false,

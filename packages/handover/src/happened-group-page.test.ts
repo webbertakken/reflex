@@ -23,6 +23,27 @@ const saidOf = (daily: HappenedThere['daily'], there: ThereGiven = {}) => {
 
 // docs/specs/004-interface-design/pages.md, "The page of a group"
 describe('the page of a group', () => {
+  it('says what its number counts, where its makers have a word for that', () => {
+    const names = {
+      names: [{ events: [sent.event], name: 'Files sent', means: 'One was sent.' }],
+      groups: [
+        {
+          name: 'Sending',
+          means: 'Any?',
+          holds: ['Files sent'],
+          called: ['file', 'files'] as const,
+        },
+      ],
+    }
+    const sentTimes = (many: number) => {
+      const page = pageOf('Sending', { names, daily: [event(sent.event, course(0, many))] })
+      return page && Wording.text(page.says)
+    }
+
+    expect(sentTimes(1)).toMatch(/^Sending: 1 file in 7 days/)
+    expect(sentTimes(30)).toMatch(/^Sending: 30 files in 7 days/)
+  })
+
   it('tells an agent what is in it, as its makers wrote it', () => {
     const page = pageOf('Sending')
 

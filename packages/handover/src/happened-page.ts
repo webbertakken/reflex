@@ -63,8 +63,6 @@ export type HappenedPage = HappenedHead & {
   readonly cameFor: CameFor | null
   /** Everything by when it came, or null once it can be held against the time before. */
   readonly hours: FieldOfHours | null
-  /** Whether its makers named the groups. Otherwise each stands for a word of the events. */
-  readonly isAsked: boolean
   readonly releases: readonly Release[]
   /** How what is measured there stands, or null where nothing is. */
   readonly measured: Wording | null
@@ -215,7 +213,6 @@ export const HappenedPage = {
           ? CameFor.of(its, there.names, Broken.by(erred.filter(({ open }) => open !== null)))
           : null,
       hours: its.isEarly ? FieldOfHours.ofProject(answers) : null,
-      isAsked: there.names.groups.length > 0,
       releases,
       measured: there.measured && MeasuredShort.says(there.measured, clock),
     }

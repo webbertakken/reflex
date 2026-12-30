@@ -7,6 +7,9 @@ import { inALine } from './in-a-line.ts'
 import { PageName } from './page-name.ts'
 import { ProblemName } from './problem-name.ts'
 
+/** One visit to a page says nothing of what people come for, so with others beside it only two have a row. */
+const TWICE = 2
+
 /** So many pages of a part have a row, and so many parts. */
 const MOST = { pages: 4, parts: 8 } as const
 
@@ -70,11 +73,11 @@ const byVisits = (one: PageSeen, other: PageSeen): number => other.visits - one.
 
 /** The most visited ones, and any that is broken: where to look is the first thing to know of a part. */
 const shownOf = (pages: readonly Seen[]): readonly Seen[] => {
+  const often = pages.filter(({ visits }) => visits >= TWICE).slice(0, MOST.pages)
   const broken = pages
-    .slice(MOST.pages)
-    .filter((page) => page.broken !== null)
+    .filter((page) => page.broken !== null && !often.includes(page))
     .slice(0, MOST.pages)
-  return [...pages.slice(0, MOST.pages - broken.length), ...broken]
+  return [...often.slice(0, MOST.pages - broken.length), ...broken]
 }
 
 const partOf = (path: string): string => path.split('/').find(Boolean) ?? ''

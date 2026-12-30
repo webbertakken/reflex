@@ -3,8 +3,11 @@ import { smallColumns } from './columns.ts'
 import { behind, groupAt, many, markedBy, shapeOf, turnOf } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 
-/** So many answers stand whole, and of more groups the others are a list of names with their numbers. */
-const WHOLE = 8
+/** So many answers stand whole, the first of its makers. The others are behind a press, each with its number. */
+const WHOLE = 4
+
+/** So many of those are named before that press. */
+const NAMED = 3
 
 type Within = Pick<HappenedPage, 'project' | 'span'>
 
@@ -72,17 +75,19 @@ const stepsOf = (page: Within, { most }: GroupAnswer): Html =>
 
 /** What a group says to its question: the number, how it went, and what it is made of. */
 const answerOf = (page: Within, one: GroupAnswer): Html => {
-  const { name, question, often, turn, changed, each, isInOrder } = one
+  const { name, question, often, turn, changed, each, isInOrder, of, byFew } = one
   const isInBar = areParts(one)
   return html`<li>
     <div class="asked">
       <h3>
         <a href="${groupAt(page, name)}">${capital(name)}</a>${changed.slice(0, 1).map(shapeOf)}
       </h3>
-      ${question !== null && html`<p>${question}</p>`}
+      ${question !== null && html`<p>${question.replace(/(?<=[.?!])\s.*$/s, '')}</p>`}
     </div>
-    <p class="says"><b>${often}</b>${turnOf(turn)}</p>
-    ${isInOrder ? stepsOf(page, one) : html`${isInBar ? '' : smallColumns({ each, span: page.span })}${madeOf(page, one)}`}
+    <p class="says">
+      <b>${often}</b>${of !== null && html`<span class="of">${of}</span>`}${turnOf(turn)}
+    </p>
+    ${isInOrder ? stepsOf(page, one) : html`${isInBar ? '' : smallColumns({ each, span: page.span })}${madeOf(page, one)}`}${byFew !== null && html`<p class="by-few">${byFew}</p>`}
   </li>`
 }
 
@@ -101,26 +106,31 @@ const listOf = (page: Within, all: readonly GroupAnswer[]): Html =>
 
 /** What each group of the makers says to its question: docs/specs/004-interface-design/parts.md, "The answers". */
 export const answersOf = (page: HappenedPage): Html | false => {
-  const [came, quiet] = [
-    page.answers.filter(({ isQuiet }) => !isQuiet),
-    page.answers.filter(({ isQuiet }) => isQuiet),
-  ]
-  // Of many groups those with a change come first, and otherwise all stand as their makers wrote them.
-  const isAll = came.length <= WHOLE + 1
-  const inOrder = isAll
-    ? came
-    : came.toSorted(
-        (one, other) => Number(other.changed.length > 0) - Number(one.changed.length > 0),
-      )
-  const [whole, others] = isAll ? [came, []] : [inOrder.slice(0, WHOLE), inOrder.slice(WHOLE)]
+  // Where nobody named a group none of them has a question, and then what is there says it all the same.
+  const isAnyTelling = page.answers.some(({ isTelling }) => isTelling)
+  const whole = page.answers
+    .filter(({ isTelling, isQuiet }) => (isAnyTelling ? isTelling : !isQuiet))
+    .slice(0, WHOLE)
+  const others = page.answers.filter((one) => !whole.includes(one) && !one.isQuiet)
+  const quiet = page.answers.filter(({ isQuiet }) => isQuiet)
+  const more = others.slice(0, NAMED).map(({ name }) => capital(name))
   return (
     page.answers.length > 0 &&
     html`<section class="answers">
-      <h2>${page.isAsked ? 'Your questions' : 'What people did'}</h2>
+      <h2>How it is used</h2>
       <ul class="whole">
         ${whole.map((one) => answerOf(page, one))}
       </ul>
-      ${others.length > 0 && listOf(page, others)}${
+      ${
+        others.length > 0 &&
+        html`<details class="fold">
+          <summary>
+            ${others.length > NAMED ? `${many(others.length)} more, such as` : 'Also counted:'}
+            ${more.join(', ')}
+          </summary>
+          ${listOf(page, others)}
+        </details>`
+      }${
         quiet.length > 0 &&
         html`<details class="fold">
           <summary>

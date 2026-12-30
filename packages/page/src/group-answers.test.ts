@@ -1,5 +1,14 @@
-import { HappenedPage, PageText } from '@reflex/handover'
-import { asleep, clock, course, event, sent, thereWith } from '@reflex/handover/ferry'
+import { HappenedPage, PageText, type DaysOfPage } from '@reflex/handover'
+import {
+  asleep,
+  clock,
+  course,
+  event,
+  hourly,
+  sent,
+  thereWith,
+  today,
+} from '@reflex/handover/ferry'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
@@ -35,10 +44,20 @@ const groupsOf = (many: number, quietFrom = many) => {
   return { daily, names: { names, groups } }
 }
 
-const pageOf = (there: Parameters<typeof thereWith>[0]) => {
-  const page = HappenedPage.of('mona/ferry', thereWith(there), 7, clock)
+const pageOf = (there: Parameters<typeof thereWith>[0], span: DaysOfPage = 7) => {
+  const page = HappenedPage.of('mona/ferry', thereWith(there), span, clock)
   return { html: PageHtml.ofHappened(page, setting), text: PageText.ofHappened(page) }
 }
+
+const quay = (name: string, more = {}) => ({
+  events: [['quay', name]] as const,
+  name: `Quay ${name}`,
+  means: 'It was seen.',
+  ...more,
+})
+
+const played = (...hours: readonly number[]) =>
+  hourly(...hours, ...Array.from({ length: 9 }, () => 1))
 
 // docs/specs/004-interface-design/parts.md, "The answers"
 describe('the answers', () => {
@@ -56,28 +75,67 @@ describe('the answers', () => {
 
     expect(missingIn(text, html)).toEqual([])
     expect(html.match(/<rect class="p\d"/g)).toHaveLength(3)
-    expect(html).toContain('<h2>Your questions</h2>')
+    expect(html).toContain('<h2>How it is used</h2>')
     expect(html).toMatch(
       /<li title="\/a\/">\s*<a href="\/mona\/ferry\/happened\/visit\/page\/%2Fa%2F\?days=7"/,
     )
     expect(readOf(html)).toMatch(/At \/a\/ 31 %.*and 2 more/)
   })
 
-  it('stand whole up to nine, and of more the others are a name with a number', () => {
-    const [nine, ten] = [pageOf(groupsOf(9)).html, pageOf(groupsOf(10)).html]
+  it('stand whole for the first four of its makers, and the others are a press away', () => {
+    const [four, five, eight] = [4, 5, 8].map((many) => pageOf(groupsOf(many)).html)
 
-    expect(nine.match(/class="asked"/g)).toHaveLength(9)
-    expect(nine).not.toContain('class="briefly"')
-    expect(ten.match(/class="asked"/g)).toHaveLength(8)
-    expect(ten).toContain('class="briefly"')
+    expect(four?.match(/class="asked"/g)).toHaveLength(4)
+    expect(four).not.toContain('class="briefly"')
+    expect(eight?.match(/class="asked"/g)).toHaveLength(4)
+    expect(readOf(String(five))).toContain('Also counted: Quay 4')
+    expect(readOf(String(eight))).toContain('4 more, such as Quay 4, Quay 5, Quay 6')
   })
 
-  it('have what changed first when there are many', () => {
-    const { daily, names } = groupsOf(12)
-    const risen = event(['door', 'open', '11'], course(9, 60, 62, 58, 60, 61, 30))
-    const { html } = pageOf({ daily: [...daily.slice(0, -1), risen], names })
+  it('leave to that press what is called bad, came hardly or has no question', () => {
+    const names = [quay('left'), quay('shut', { more: 'bad' }), quay('rare')]
+    const { html } = pageOf({
+      daily: [
+        event(['quay', 'left'], course(9)),
+        event(['quay', 'shut'], course(9)),
+        event(['quay', 'rare'], course(0, 9)),
+        event(['door', 'open'], course(9)),
+      ],
+      names: {
+        names,
+        groups: names.map(({ name }) => ({ name, means: 'How many? By day.', holds: [name] })),
+      },
+    })
 
-    expect(/class="asked">\s*<h3>\s*<a[^>]*>([^<]*)/.exec(html)?.[1]).toBe('Quay 11')
+    expect(html.match(/class="asked"/g)).toHaveLength(1)
+    expect(readOf(html)).toContain('Quay left How many? 63')
+    expect(readOf(html)).toContain('Also counted: Quay shut, Quay rare, Everything else')
+  })
+
+  it('say what they count, and what one or two did over and over', () => {
+    const games = ['chess', 'go', 'poker', 'binary'].map((game) => ['game', 'start', game] as const)
+    const { html, text } = pageOf(
+      {
+        since: today - 3,
+        daily: games.map((game) =>
+          event(game, game[2] === 'binary' ? played(90, 25) : played(4, 5)),
+        ),
+        people: { counts: 'visitors', course: played(2, 3) },
+        names: {
+          names: [{ events: [['game', 'start']], name: 'Games started', means: 'One began.' }],
+          groups: [
+            { name: 'Games', means: 'Which?', holds: ['Games started'], called: ['game', 'games'] },
+          ],
+        },
+      },
+      1,
+    )
+
+    expect(readOf(html)).toMatch(/Games Which\? 54 ?games/)
+    expect(readOf(html)).toMatch(
+      /Without binary, 124 times: 90 of those came in one hour, from 2 visitors at most\./,
+    )
+    expect(missingIn(text, html)).toEqual([])
   })
 
   it('fold away those of which nothing came', () => {

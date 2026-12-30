@@ -265,11 +265,13 @@ What went wrong comes first, by how many of those it met whom the project is the
      beside the time before. Twelve others are behind a press, and the rest are counted.
    - That something good came often is no news, for a count alone says nothing of good or bad.
 6. **What people came for**: of a site [the ranking](parts.md#the-ranking) of its pages, as on the page of the project.
-7. **Your questions**: the [answer](parts.md#the-answers) of each group to its question.
-   It leads to [the page of that group](#the-page-of-a-group). What is in no group stands under **Everything else**.
-   Eight stand whole (default). Of more groups those with a change come first, and the others are names with a number.
-   Of which nothing came, neither in this time nor in the one before, are behind a press.
-   Where its makers named no group, each word of the events stands for one, under **What people did**.
+7. **How it is used**: the [answer](parts.md#the-answers) of each group to its question.
+   It leads to [the page of that group](#the-page-of-a-group).
+   The first four of its makers stand whole (default), so what matters most to them is what they write first.
+   Not among those is a group of which hardly anything came, 10 at least, or whose number is all bad:
+   that stands under what went wrong. All others are behind a press, by name with their number,
+   and so are those of which nothing came. What is in no group is there as **Everything else**.
+   Where its makers named no group, each word of the events stands for one.
 8. **How long it takes**: each [timing](../006-counting/names.md#a-timing) with how long three of four took at most,
    whether that is good, and what it was before when it was something else.
    What got slower stands first, then what got faster, then what is furthest from good. Eight have a row (default).

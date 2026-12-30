@@ -18,12 +18,31 @@ const cameFor = (
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"
 describe('what people came for', () => {
+  it('has no row for a page with one visit, but for one that is broken', () => {
+    const daily = [
+      visits('part', '/tools', 9),
+      visits('page', '/tools/knots', 8),
+      visits('page', '/tools/miles', 1),
+      visits('page', '/tools/tides', 1),
+    ]
+    const broken = new Map([['/tools/tides', { number: 3, says: 'It broke.' }]])
+
+    expect(cameFor(daily)?.parts[0]).toMatchObject({
+      pages: [{ name: 'Knots' }],
+      more: '2 other pages',
+    })
+    expect(cameFor(daily, undefined, broken)?.parts[0]).toMatchObject({
+      pages: [{ name: 'Knots' }, { name: 'Tides' }],
+      more: '1 other page',
+    })
+  })
+
   it('is each part by its visits, with its pages within it, for both are one visit', () => {
     const its = cameFor([
       visits('part', '/', 3),
       visits('part', '/tools', 9),
       visits('page', '/', 3),
-      visits('page', '/tools/', 1),
+      visits('page', '/tools/', 2),
       visits('page', '/tools/knots', 8),
     ])
 
@@ -50,7 +69,7 @@ describe('what people came for', () => {
               within: null,
               broken: null,
               at: 'visit/page/%2Ftools%2F',
-              visits: 1,
+              visits: 2,
             },
           ],
           more: null,

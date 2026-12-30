@@ -1,6 +1,6 @@
 import type { EventNames } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
-import { clock, course, event, sent, thereWith, today } from './ferry.ts'
+import { clock, course, event, thereWith, today } from './ferry.ts'
 import { GroupAnswer } from './group-answer.ts'
 import { HappenedPage } from './happened-page.ts'
 import { PageText } from './page-text.ts'
@@ -163,7 +163,6 @@ describe('what a group says to its question', () => {
     const names = { names: [], groups: [] }
     const its = HappenedPage.of('ferry', thereWith({ daily, names }), 7, clock)
 
-    expect(its.isAsked).toBe(false)
     expect(its.answers.map(({ most }) => most.map(({ name, path }) => [name, path]))).toEqual([
       [
         ['Used knots', null],
@@ -171,11 +170,10 @@ describe('what a group says to its question', () => {
       ],
     ])
     const text = PageText.ofHappened(its)
-    expect(text).toContain('## What people did\n')
+    expect(text).toContain('## How it is used\n')
     expect(text).not.toContain('- Pages opened')
     // Among other things, such as in the field, a page has its path beside its name.
     expect(its.hours).toBeNull()
-    expect(HappenedPage.of('ferry', thereWith({ daily: [sent] }), 7, clock).isAsked).toBe(true)
   })
 
   it('is how many came to the last of its steps, each of which stands in its order', () => {
