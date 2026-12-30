@@ -1,6 +1,7 @@
 import { Wording, type MeasuredPage, type MeasurementPage } from '@reflex/handover'
 import { html, type Html } from './html.ts'
-import { measuredPageOf, measurementPageOf } from './measured.ts'
+import { measuredPageOf } from './measured.ts'
+import { measurementPageOf } from './measurement.ts'
 import { Sentence } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
 

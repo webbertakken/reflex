@@ -243,23 +243,42 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 
 - A project has one more page, `/tram/measured`, and each measurement one behind that:
   `/tram/measured/moving-a-stop-city-map-whole`.
-- **The first sentence**: how many are over budget, of how many, and how many got worse within it.
-  The next one says how many need this person, and when, at which commit and on what machine was measured last.
-- **Over their budget**: the problem of each group, with what can be done about it.
-  Those that need a person stand first, and the first of all is large:
-  the middle of the measurement that is furthest over, what it was before, its line and what is known.
-  What somebody decides there shows the page as it is then.
-- **Look**: what needs nobody, and is worth a word. A budget that was too close to tell or broken once comes first,
-  then what moved the wrong way, what moved, what got better, and what is back within its budget.
-  Six of these stand there with their line, and the others are behind a press (default).
-  What can be decided about each stands under it, or who has its task and what an agent said of it.
-- **All of them**, in their groups: what each was last, beside its budget, and how it stands.
-  A group is folded, and has the line of the one that is nearest to its budget, and how many are over.
-  Where there are more than twelve groups, those with something to say stand there,
-  and the ones within their budget are behind a press: "28 more, none of them over budget" (default).
-  One that was within its budget last, and not often enough yet to prove it, is "over its budget until lately".
+- **The first sentence** says what somebody notices who uses it: "Dragging a shape is slow."
+  It names what is worst, and never how many of how many. The next one says by how much, what else is slow,
+  and when it was measured last.
+- What takes its time is slow or fast enough. Anything else is over budget or within budget,
+  and where more is better it is short of budget.
+
+  | It is                    | What the page says |
+  | ------------------------ | ------------------ |
+  | over its budget          | slow               |
+  | too close to tell        | slow now and then  |
+  | over once                | slow the last time |
+  | worse, within its budget | slower than before |
+  | within its budget        | fast enough        |
+
+- What has a word to say stands by what somebody does about it, and not by its state:
+  - **Decide**: what needs this person, raised, with its choices there and what comes of the first one.
+  - **Agents are on it**: what an agent has, or is to have.
+  - **Leave it for now**: what was over once, what is only counted, and what got slower within its budget.
+- Each of these has the number of its worst measurement, and [a ruler](../004-interface-design/parts.md#the-ruler).
+  Measurements of one group that stand alike are told as one: "in 2 of its 4 measurements".
+  The first of all is large, and has the line of its last rounds since when it is so.
+- **What is well** is one line with one ruler, on which each of them is a dot, and it names the nearest to its budget.
+- **What changed besides**: what is back within its budget, what got better, and what moved
+  where nobody said which way is good. Nobody has to do anything about those.
+- Every measurement in its groups stands behind a press, and so does how it is measured: the rounds, the machine
+  and the commands. Those are for whoever makes it, and answer nothing for who uses it.
+- What somebody decides there shows the page as it is then.
 - What was never measured has the command that sends the first round, and nothing else.
 - With one round there is no swing, no move and no problem.
+
+### How old it is
+
+- Rounds that are old say nothing of today. Then the first sentence is "Nobody has measured for 87 days.",
+  what is known is told in the past, its dots are grey, and the commands that measure it again stand at the top.
+- It is old after four times the usual time between two rounds, and never before 3 days or after 14 (default).
+  With fewer than three rounds nobody knows what is usual, and it is old after 14 days.
 
 ### One measurement
 
@@ -268,7 +287,7 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 2. **The line**: a dot for each of the last 32 rounds, the middle of each stretch as a line, and the budget as dashes.
    A dot over the budget is larger and red. One that is only known as under something is small.
    One that is not pushed is hollow. No line joins the dots, for between two rounds nobody measured.
-   Where it went over its budget, or moved lately, its commit stands above it.
+   Where it went over its budget, or moved lately, the day of that stands above it.
    Its scale begins at nought. It counts in times where the largest is over five times the budget (default),
    for a mended one may have been twenty times as much.
    Without a budget the middle of its rounds stands in for that.

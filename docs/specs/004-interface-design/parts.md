@@ -454,6 +454,19 @@ How long one thing takes, as a place between good and poor, so that nobody has t
 - Only what got slower or is poor stands open. Five that all could be better would tell nobody where to look.
 - What came too rarely to tell is folded, by name.
 
+## The ruler
+
+How far something that is measured is from its budget, so that a disaster and a nuisance look different.
+
+- It ends at twice the budget. So the budget is in the middle of every ruler, and those of a page can be compared.
+- The bar goes as far as the measurement does. What is beyond the budget is red. More than twice stops at the end,
+  and the words beside it say how many times.
+- Each stroke above it is one of the last 20 rounds that told a number, red where it was over.
+  So something that is over now and then has strokes on both sides.
+- What is only known as less than something has a bar of dots up to there.
+- Several that are well are dots on one ruler.
+- Its budget stands under the middle in its own unit. The page says the rest in words, so nobody has to see it.
+
 ## What is done
 
 A group of names as its makers made it: its name, its number, the question that it answers, and a bar for each answer.

@@ -2,7 +2,6 @@ import type { InRoundKept, MeasurementNow } from '@reflex/ledger'
 import { Budget, Measured, Standing } from '@reflex/measuring'
 import { Amount } from './amount.ts'
 import type { Clock } from './clock.ts'
-import { Commits } from './commits.ts'
 import { Count } from './count.ts'
 
 /** What a round is on its line. One that is not pushed is apart, for it counts for nothing. */
@@ -23,8 +22,8 @@ export type RoundsLine = {
   readonly budgets: readonly Level[]
   /** What is allowed now, in the two halves of its name, or null without a budget. */
   readonly budget: readonly [string, string] | null
-  /** The dot with which it went over its budget, or moved lately, and the commit of that. */
-  readonly began: { readonly at: number; readonly commit: string } | null
+  /** The dot with which it went over its budget, or moved lately, and when that was. */
+  readonly began: { readonly at: number; readonly since: string } | null
   /** When the first and the last of them were measured. */
   readonly ends: readonly [string, string]
   /** Whether what is twice as much is as far away everywhere, so that a wild one leaves room for the others. */
@@ -108,9 +107,7 @@ export const RoundsLine = {
       .slice(isTold ? -1 : middles.length)
       .filter(({ from, isWhole }) => from > 0 && isWhole)
       .flatMap(({ from }) =>
-        rounds
-          .slice(from, from + 1)
-          .map(({ commit }) => ({ at: from, commit: Commits.short(commit) })),
+        rounds.slice(from, from + 1).map(({ at }) => ({ at: from, since: clock.moment(at) })),
       )
 
     const over = rounds.filter((round) => round.isPushed && isOver(round)).length

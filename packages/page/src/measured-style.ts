@@ -21,23 +21,26 @@ export const MEASURED_STYLE = `
 .kick { gap: 9px } .kick .id { margin-left: auto; font-weight: 400; font-size: 14px; color: var(--faint) } main > .kick { margin-top: 14px; justify-content: flex-start } main > .kick .id { margin-left: 6px } main > .kick + h1 { margin-top: 4px }
 .below { text-wrap: pretty; overflow-wrap: anywhere } .kick.faint { color: var(--quiet) }
 
-.news { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 0 64px; margin-top: 26px } .news > :only-child { grid-column: 1 / -1 }
-.lead h2 a { color: inherit; text-decoration: none } .lead h2 a:hover { text-decoration: underline 2px; text-underline-offset: 5px }
-.huge { font-size: 84px } .huge small { font-size: 30px; letter-spacing: 0; margin-left: -.1em }
-.was { font-size: 17px } .was a { color: inherit; text-underline-offset: 4px; display: inline-block; padding: 2px 0 }
-.decision > .quiet { margin-top: 12px } .decision b { color: var(--ink) } .decision .huge { color: var(--bad) }
-
-.also .decision { padding-bottom: 16px } .also .decision > a { padding-bottom: 10px } .also .decision > .choices { margin-top: 4px }
-.also .rounds { grid-column: 2; grid-row: 1 / 4; height: 62px; align-self: center }
-
-.groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; align-items: start } .group { border-top: 1px solid var(--line) }
-.group summary { display: grid; grid-template-columns: 14px 150px minmax(0, 1fr) 116px; gap: 14px; align-items: center; min-height: 56px } .group summary > :last-child { text-align: right; font-size: 15px } .group .rounds { height: 34px } .group summary:hover .nm { text-decoration: underline; text-underline-offset: 4px }
-.of-group { padding-bottom: 14px } .of-group a { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 6px 0; color: inherit; text-decoration: none } .of-group .nm { overflow-wrap: anywhere } .of-group small { margin-left: 9px; font-size: 14px; color: var(--quiet) } .of-group .no { font-weight: 400; text-align: right; white-space: nowrap }
+main:has(.measured) h1 { font-size: 56px; letter-spacing: -.03em; line-height: 1.04 } main:has(.measured) .below { font-size: 21px }
+.measured { margin-top: 26px } .measured > * + * { margin-top: 26px }
+.measured h2 { font-size: 21px; margin: 0; color: var(--ink) } .yours { border-radius: 16px; background: var(--raised); padding: 18px 20px 4px } .turn { padding: 0 20px } .yours h2 { color: var(--you) }
+.thing-of { display: grid; grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1.25fr); gap: 0 28px; padding: 18px 0 } .turn .thing-of { border-top: 1px solid var(--line) } .thing-of + .thing-of { border-top: 1px solid var(--edge) } .turn h2 + ul { margin-top: 8px }
+.what h3 { font-size: 21px; line-height: 1.2; color: var(--ink) } .what h3 a { color: inherit; text-decoration: none; padding: 2px 0 } .what h3 a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px } .what .sign, .what .dot { margin-right: 9px } .what h3 .id { margin-left: 10px; font: 400 14px Figtree, system-ui, sans-serif; color: var(--quiet); white-space: nowrap } .what > p { margin-top: 5px; text-wrap: pretty }
+.small { font-size: 14px; color: var(--quiet); line-height: 1.4 } .what .small span { display: block } .shows .small { margin-top: 8px }
+.much b { display: block; font-size: 34px; line-height: 1; letter-spacing: -.02em; font-weight: 650 } .much small { font-size: 16px; letter-spacing: 0; font-weight: 600 } .much span { display: block; margin-top: 6px; font-size: 14px; color: var(--quiet) } .first .much b { font-size: 64px; letter-spacing: -.04em } .first .much small { font-size: 21px }
+.first .what h3 { font-size: 26px } .to-do { grid-column: 1 / 3; margin-top: 14px } .past { grid-column: 3 } .past .rounds-of { margin-top: 14px } .to-do .choices { margin: 0 } .to-do .small { margin-top: 8px } .to-do .quiet { font-size: 14px; margin-bottom: 8px }
+.ruler svg { display: block; width: 100%; height: 40px; overflow: visible } .ruler path { fill: none; vector-effect: non-scaling-stroke } .ruler .track { stroke: var(--line); stroke-width: 14 } .ruler .far { stroke: var(--quiet); stroke-width: 14 } .ruler .at-most { stroke: var(--faint); stroke-width: 14; stroke-dasharray: 2 4 } .ruler .beyond { stroke: var(--bad); stroke-width: 14 }
+.ruler .stroke { stroke: var(--quiet); stroke-width: 2 } .ruler .stroke.over { stroke: var(--bad) } .ruler .limit { stroke: var(--ink); stroke-width: 2.5 } .ruler .dots-of { stroke: var(--good); stroke-width: 12; stroke-linecap: round } .ruler p { font-size: 14px; color: var(--quiet); text-align: center; line-height: 1.3; margin-top: 3px }
+.yours .ruler .track { stroke: var(--edge) } .old .dots-of { stroke: var(--faint) } .well h2 { display: flex; align-items: center } .well .shows { grid-column: 3 }
+.turned li { display: flex; padding: 6px 0 } .turned .sign { margin: 4px 10px 0 0 } .turned a { color: inherit; font-weight: 600; text-underline-offset: 4px }
+.again { padding: 0 20px } .again li, .fold li { padding: 3px 0 } .fold { padding: 0 20px } .fold > p { margin: 8px 0; max-width: 80ch }
+.groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 64px; align-items: start; margin-top: 14px } .groups h3 { font-size: 16px; display: flex; align-items: center; gap: 9px; border-bottom: 1px solid var(--line); padding-bottom: 6px } .groups h3 small { font-size: 14px; font-weight: 400; color: var(--quiet) }
+.of-group { padding-bottom: 8px } .of-group a { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 6px 0; color: inherit; text-decoration: none } .of-group a:hover .nm { text-decoration: underline; text-underline-offset: 4px } .of-group .nm { overflow-wrap: anywhere } .of-group small { margin-left: 9px; font-size: 14px; color: var(--quiet) } .of-group .no { font-weight: 400; text-align: right; white-space: nowrap }
 
 .one { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 0 64px; margin-top: 14px; align-items: start } .one > :only-child { grid-column: 1 / -1 } .one td small { display: block; font-size: 13px } .one > section > h2, .one > div > section:first-child > h2 { margin-top: 18px }
-@media (max-width: 1100px) { .news, .one { grid-template-columns: minmax(0, 1fr) } .also { margin-top: 22px } .also li:first-child { border-top: 1px solid var(--line) } .also li:first-child a { padding-top: 14px } }
+@media (max-width: 1100px) { .one { grid-template-columns: minmax(0, 1fr) } .thing-of { grid-template-columns: minmax(0, 1fr) auto; row-gap: 14px } .shows, .well .shows, .past, .to-do { grid-column: 1 / -1 } }
 @media (max-width: 820px) {
   .top .bar { padding: 0 9px } .top kbd { display: none }
-  .lead h2 { font-size: 26px } .tale { flex-wrap: wrap } .huge { font-size: 58px } .huge small { font-size: 22px } .also a { grid-template-columns: minmax(0, 1fr) } .also .rounds { grid-column: 1; grid-row: auto; height: 44px; margin-top: 10px }
-  .groups { grid-template-columns: minmax(0, 1fr) } .group summary { grid-template-columns: 14px 108px minmax(0, 1fr) 72px; gap: 10px } .of-group a { padding: 10px 0 } .of-group small { display: block; margin: 0 }
+  main:has(.measured) h1 { font-size: 40px } main:has(.measured) .below { font-size: 17px } .groups { grid-template-columns: minmax(0, 1fr) } .of-group a { padding: 10px 0 } .of-group small { display: block; margin: 0 }
+  .yours, .turn, .again, .fold { padding-left: 14px; padding-right: 14px; margin-left: -14px; margin-right: -14px } .thing-of { grid-template-columns: minmax(0, 1fr) } .much { display: flex; align-items: baseline; gap: 12px } .much span { margin: 0 }
 }`

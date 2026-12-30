@@ -153,9 +153,9 @@ describe('a budget that is too close to tell', () => {
     const { kept } = open(close)
     const page = MeasuredPage.of('tram', kept.measured.all(now), clock)
 
-    expect(Wording.text(page.below)).toMatch(/^One thing needs you\. /)
+    expect(page.rows.map(({ what }) => what)).toEqual(['decide'])
     expect(PageText.ofMeasured(page))
-      .toContain(`- too close: Moving a stop, City map, whole is too close to its budget to tell. It was over its budget of 50 ms in 4 of the last 20 rounds. 60 ms would hold 19 of 20 rounds.
+      .toContain(`  - known: Slow now and then: over its budget in 4 of the last 20 rounds.
   - at: ${PATH}
   - choices: wider budget | make it faster | later
 `)
@@ -260,6 +260,18 @@ describe('a budget that is too close to tell', () => {
 
 // docs/specs/015-measurements/measurements.md, "When it moved"
 describe('a move', () => {
+  it.each<[string, Partial<Nightly>]>([
+    ['takes longer', {}],
+    ['takes less long', { values: slower.values.toReversed() }],
+    ['went up', { unit: 'KB' }],
+    ['went down', { unit: 'KB', values: slower.values.toReversed() }],
+  ])('is asked after by what it did: it %s', (did, more) => {
+    const { decide, ask } = open({ ...slower, ...more })
+    decide('why')
+
+    expect(ask()?.[1]).toMatch(`Asked why it ${did}, `)
+  })
+
   it('can be asked after, and has its answer until it is asked again', () => {
     const { decide, agentSays, ask, page } = open(slower)
     expect(ask()).toEqual(['can be asked', '', null, ['why']])

@@ -20,11 +20,18 @@ const counts: MeasuredCounts = { all: 38, budgets: 38, over: 5, worse: 0, isWors
 // docs/specs/015-measurements/measurements.md, "What leads there"
 describe('what is measured, in a sentence', () => {
   it.each<[string, Partial<MeasuredCounts>]>([
-    ['5 of 38 over', {}],
-    ['38 within', { over: 0 }],
-    ['38 without a budget', { over: 0, budgets: 0 }],
-  ])('is as short as %j for a table', (says, more) => {
-    expect(MeasuredShort.count({ ...counts, ...more })).toBe(says)
+    ['Five of 38 measurements are over budget.', {}],
+    [
+      'None of 38 measurements is over budget, and four got worse within it.',
+      { over: 0, worse: 4 },
+    ],
+    ['38 measurements without a budget.', { over: 0, budgets: 0 }],
+    [
+      'One measurement without a budget, and one got worse.',
+      { all: 1, over: 0, budgets: 0, worse: 1, isWorseWithin: false },
+    ],
+  ])('is: %s', (says, more) => {
+    expect(Wording.text(MeasuredShort.says({ ...counts, ...more }))).toBe(says)
   })
 })
 

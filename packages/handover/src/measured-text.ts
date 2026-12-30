@@ -1,7 +1,7 @@
 import { capital } from './handover.ts'
 import type { MeasuredAsk } from './measured-ask.ts'
-import type { MeasuredLead } from './measured-lead.ts'
 import type { MeasuredPage } from './measured-page.ts'
+import type { MeasuredRow } from './measured-row.ts'
 import type { MeasurementPage } from './measurement-page.ts'
 import type { MeasurementRow } from './measurement-told.ts'
 import type { RoundTold } from './round-told.ts'
@@ -30,16 +30,6 @@ const roundOf = (
   ...line('more', nth < WITH_LINK ? (link ?? undefined) : undefined),
 ]
 
-const worstOf = ({ worst, known }: MeasuredLead): readonly string[] => {
-  const { name, is, budget, was } = worst
-  const allowed = budget === null ? '' : `, of ${budget}`
-  const before = was === null ? '' : ` It was ${was}.`
-  return [
-    ...line('furthest over', `${name}: ${is}${allowed}.${before}`),
-    ...known.flatMap((one) => line('known', text(one))),
-  ]
-}
-
 /** What was asked of an agent about it, and what a person can decide. */
 const askIn = (ask: MeasuredAsk | null): readonly string[] =>
   ask === null
@@ -54,12 +44,30 @@ const askIn = (ask: MeasuredAsk | null): readonly string[] =>
 const askLines = (ask: MeasuredAsk | null): readonly string[] =>
   askIn(ask).map((one) => one.trimStart())
 
+const HEADS = {
+  decide: 'Decide',
+  'in hand': 'Agents are on it',
+  leave: 'Leave it for now',
+} as const
+
+const loudOf = (
+  { name, worst, path, verdict, is, budget, times, says, problem, ask, follows }: MeasuredRow,
+  thingIn: (thing: Thing) => readonly string[],
+): readonly string[] => [
+  ...(problem === null ? [`- ${name}, ${worst}: ${verdict}`] : thingIn(problem)),
+  ...line('is', [`${worst}: ${is}`, budget, times].filter((one) => one !== null).join(', ')),
+  ...line('known', text(says)),
+  ...line('at', path),
+  ...askIn(ask),
+  ...line('if so', follows === null ? undefined : text(follows)),
+]
+
 /** What is measured as an agent reads it: docs/specs/015-measurements/measurements.md, "For an agent". */
 export const MeasuredText = {
   round: roundOf,
 
   of: (
-    { project, says, below, problems, news, groups }: MeasuredPage,
+    { project, says, below, rows, turned, groups, how, again }: MeasuredPage,
     thingIn: (thing: Thing) => readonly string[],
   ): string =>
     [
@@ -67,19 +75,23 @@ export const MeasuredText = {
       '',
       text(below),
       '',
-      ...section(
-        'Over their budget',
-        problems.flatMap((one) => [...thingIn(one.thing), ...worstOf(one)]),
+      ...(['decide', 'in hand', 'leave'] as const).flatMap((what) =>
+        section(
+          HEADS[what],
+          rows.filter((row) => row.what === what).flatMap((row) => loudOf(row, thingIn)),
+        ),
       ),
       ...section(
-        'Look',
-        news.flatMap(({ mark, says: its, below: more, path, ask }) => [
-          `- ${mark}: ${text(its)} ${text(more)}`,
-          ...line('at', path),
-          ...askIn(ask),
-        ]),
+        'What changed besides',
+        turned.map(({ mark, name, says: its }) => `- ${mark}: ${name}. ${text(its)}`),
       ),
-      ...groups.flatMap(({ name, count, rows }) => section(`${name}: ${count}`, rows.map(rowOf))),
+      ...groups.flatMap(({ name, verdict, rows: its }) =>
+        section(`${name}: ${verdict}`, its.map(rowOf)),
+      ),
+      ...section('How it is measured', [
+        ...(how === null ? [] : [`- ${text(how)}`]),
+        ...again.map((one) => `- measure again: ${one}`),
+      ]),
       ...(groups.length === 0
         ? []
         : [`All of one: reflex show ${project}/measured/<what stands before its name>`, '']),

@@ -47,7 +47,7 @@ describe('the line of rounds', () => {
       ],
       budgets: [{ from: 0, to: 5, value: 50 }],
       budget: ['budget', '50 ms'],
-      began: { at: 3, commit: '03eaaab' },
+      began: { at: 3, since: '24 December' },
       ends: ['21 December', '03:40'],
       isInTimes: false,
       says: 'over its budget in 3 of 6 rounds',
@@ -97,7 +97,7 @@ describe('the line of rounds', () => {
   it('says where it moved within its budget, for as long as that is told', () => {
     const moved = [...nights(8, 20), ...nights(5, 45)]
 
-    expect(lineOf({ values: moved }).began).toEqual({ at: 8, commit: '03ecaab' })
+    expect(lineOf({ values: moved }).began).toEqual({ at: 8, since: '22 December' })
     expect(lineOf({ values: [...moved, ...nights(12, 45)] }).began).toBeNull()
   })
 

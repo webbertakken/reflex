@@ -1,8 +1,8 @@
-import type { MeasuredNews, MeasurementRow } from '@reflex/handover'
+import type { MeasuredTurned, MeasurementRow } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 
 /** How a measurement stands, or what it did. */
-export type Sign = MeasurementRow['state'] | MeasuredNews['mark']
+export type Sign = MeasurementRow['state'] | MeasuredTurned['mark']
 
 /** Each has a shape of its own, so that nobody has to tell them by their colour. */
 const SIGNS: Readonly<Record<Sign, readonly [tone: string, shape: Html | 'full' | 'hollow']>> = {

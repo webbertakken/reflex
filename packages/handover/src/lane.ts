@@ -297,9 +297,7 @@ export const Lane = {
     const [cause, work] = [causeOf(hurting, news.pulse), workOf(news)]
     const silence = health === 'silent' ? Handover.lastCame(news.lastMessage, clock) : null
     const budget =
-      health === 'over budget' && news.measured
-        ? MeasuredShort.says(news.measured, 'measurement')
-        : null
+      health === 'over budget' && news.measured ? MeasuredShort.says(news.measured) : null
     const parts = [cause ?? silence ?? budget, work].filter((part) => part !== null)
     return {
       ...told,

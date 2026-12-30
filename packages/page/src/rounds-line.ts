@@ -4,7 +4,7 @@ import { html, type Html } from './html.ts'
 /** How wide the place of a line is counted, whatever it is on a screen. */
 const WIDTH = 1000
 
-/** The place above the line, where the commit stands, and the line itself. */
+/** The place above the line, where it says since when, and the line itself. */
 const [HEAD, HEIGHT] = [22, 200]
 
 /** From so many rounds on their dots are smaller. */
@@ -80,7 +80,7 @@ const inTimes = ({ isInTimes }: RoundsLine): Html | false =>
   isInTimes &&
   html`<p class="rest">Upwards it counts in times, so that the highest and the lowest both fit.</p>`
 
-/** The same large, with its budget, the commit where it began and what each dot means. */
+/** The same large, with its budget, when it began and what each dot means. */
 export const largeRoundsOf = (line: RoundsLine): Html => {
   const { dots, budgets, budget, began, ends, says } = line
   const last = budgets.at(-1)
@@ -102,7 +102,7 @@ export const largeRoundsOf = (line: RoundsLine): Html => {
           x="${place}%"
           y="14"
           text-anchor="${place < 10 ? 'start' : place > 90 ? 'end' : 'middle'}"
-          >${began.commit}</text
+          >${began.since}</text
         >`
       }
       <svg
