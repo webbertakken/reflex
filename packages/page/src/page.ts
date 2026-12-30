@@ -296,12 +296,9 @@ export const PageHtml = {
       <p class="below">${Sentence.of(below)}</p>
       ${nearing.map((says) => html`<p class="silent">${Wording.text(says)}</p>`)}
       <div class="board">
-        ${decide.length > 0 && html`<div class="yours" id="yours">${decide}</div>`}
-        <div class="all">
-          ${lanesOf(page)}
-          <div class="goes-on" id="usage">${goesOn}</div>
-        </div>
+        ${decide.length > 0 && html`<div class="yours" id="yours">${decide}</div>`} ${lanesOf(page)}
         ${canWait.length > 0 && html`<div class="can-wait">${canWait}</div>`}
+        <div class="goes-on" id="usage">${goesOn}</div>
       </div>`
     return shell(
       {

@@ -44,7 +44,7 @@ export const vitalOf = (
     <b>${isAbout && html`<i>about</i> `}${count}</b>
     <span
       >${of}${isAmongLanes && when === 'in 24 hours' ? html`<span class="vh"> in 24 hours</span>` : `${is === 'time' ? ', ' : ' '}${when}`}</span
-    >
+    >${before !== null && html`<span class="vh">,</span>`}
     <small
       >${to && html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROWS[to]}" /></svg>`}${before}</small
     >
@@ -96,10 +96,10 @@ const MARKS = {
   now: 'the last one, until now',
 } as const
 
-/** What the colours of the first columns of a page mean, in one line: those that are there. */
+/** What the colours of the first columns of a page mean, in one line: those that are there. Aloud each beat says it in words. */
 export const legendOf = (marks: readonly (keyof typeof MARKS)[]): Html | false =>
   marks.length > 0 &&
-  html`<p class="legend">
+  html`<p class="legend" aria-hidden="true">
     ${marks.map(
       (mark) =>
         html`<span
@@ -150,7 +150,12 @@ export const lanesOf = ({ lanes }: FirstPage): Html | false =>
   lanes.length > 0 &&
   html`<section class="lanes" aria-labelledby="projects">
     <h2 id="projects">
-      Projects <small>in the last 24 hours, each column an hour, taller when busier</small>
+      Projects
+      <small
+        >in the last 24 hours<span aria-hidden="true"
+          >, each column an hour, taller when busier</span
+        ></small
+      >
     </h2>
     ${legendOf(marksIn(lanes))}
     <ul>

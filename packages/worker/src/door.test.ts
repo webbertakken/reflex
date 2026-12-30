@@ -532,7 +532,7 @@ describe('the door', () => {
       307,
       'https://reflex.example/?as=text',
     ])
-    expect([browser.status, browser.headers.get('refresh')]).toEqual([503, '2'])
+    expect([browser.status, browser.headers.get('refresh')]).toEqual([503, '0'])
     expect(logged).toEqual([])
   })
 

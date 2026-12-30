@@ -3,8 +3,11 @@ import { FACE_STYLE } from './face-style.ts'
 /** How the first page looks: docs/specs/004-interface-design/pages.md, "The lanes". */
 export const LANES_STYLE = `
 .below { font-size: 21px } h2 { color: var(--ink) }
-.board { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: auto 1fr; gap: 28px 56px; align-items: start; margin-top: 26px }
-.board > * { grid-column: 2 } .board > .all { grid-column: 1; grid-row: 1 / span 2 } .board > :only-child { grid-column: 1 / -1 }
+.board { display: flow-root; margin-top: 26px } .board > * + * { margin-top: 28px }
+@media (min-width: 1241px) {
+  .board > :is(.yours, .can-wait) { float: right; clear: right; width: 440px } .board > :is(.lanes, .goes-on) { float: left; clear: left; width: calc(100% - 496px) }
+  .board > .yours + .lanes { margin-top: 0 } .board > .lanes:first-child + .can-wait { margin-top: 0 } .board:not(:has(> :is(.yours, .can-wait))) > * { width: 100% }
+}
 .board h2 { margin: 0 0 10px }
 .lanes h2 { position: relative }
 .lanes h2 small { font-size: 14px; font-weight: 400; color: var(--quiet) } .vital i { font-size: 14px; font-style: normal; font-weight: 400; letter-spacing: 0; color: var(--quiet) }
@@ -26,7 +29,7 @@ h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you
 .beat path { stroke: var(--ahead); stroke-width: 7; fill: none } .beat .floor { stroke: var(--line); stroke-width: 2 } .beat .wrong { stroke: var(--bad) } .beat .mended { stroke: var(--good); stroke-dasharray: 3 2 }
 .beat .now { stroke: var(--ink) }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; color: var(--quiet) } .legend .beat { display: inline-block; width: 10px; height: 12px; margin-right: 7px; vertical-align: -1px }
-.lanes { position: relative } @media (min-width: 821px) { .lanes .legend { position: absolute; top: 3px; right: 0 } }
+.lanes { position: relative } @media (min-width: 900px) and (max-width: 1240px), (min-width: 1400px) { .lanes .legend { position: absolute; top: 3px; right: 0 } }
 .why { font-size: 16px; line-height: 1.36; color: var(--quiet) }
 .why .ask { color: var(--key); white-space: nowrap }
 .why b { white-space: nowrap } .why a { position: relative; z-index: 1; color: var(--ink); font-weight: 600; text-underline-offset: 4px; text-decoration-color: var(--faint) } .reason-of { display: block } .reason-of + .reason-of { margin-top: 4px }
@@ -35,9 +38,6 @@ h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you
 .can-wait { padding: 0 20px }
 .goes-on section > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px } .goes-on > section { margin-top: 26px }
 .goes-on .more { grid-column: 1 / -1 }
-@media (max-width: 1180px) {
-  .board { grid-template-columns: minmax(0, 1fr) } .board > *, .board > .all { grid-column: 1; grid-row: auto }
-}
 @media (max-width: 820px) {
   .lane { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px 12px } .face { width: 44px; height: 44px; grid-row: auto }
   .named, .vital { grid-row: auto } .vital { text-align: right }

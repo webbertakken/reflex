@@ -104,7 +104,12 @@
   The Worker asks again until both run the same, for up to 25 seconds (default).
 - For some 45 seconds a Worker of the former code may still get a request, while the object runs the new one.
   Each says when it was built, so such a Worker does not wait for what never comes.
-  It sends whoever asks to the same address, where the next Worker answers. A browser asks again by itself.
+  It sends whoever asks to the same address, where the next Worker answers.
+  A browser asks again by itself after that second, and not two more, for the next Worker is new as often as not.
+- A deploy that changed an object was measured second by second. For 46 seconds some Workers were of the former code,
+  and for 29 of them one busy object was, so that each page of that project said that its new version was coming.
+  No message was lost. An object does not draw the page meanwhile, though it could:
+  that is much code for some seconds, a few times a month.
 - One project that is late shuts no page that tells of several.
   It is waited for a second and a half there, and its lane says that its new version is being put in place.
   What it is called is the same in any code, so it goes by its own name meanwhile.

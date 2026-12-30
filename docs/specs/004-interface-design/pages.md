@@ -26,9 +26,9 @@
 - **What happened** stands in its bar, and leads to [that of all projects](#what-happens-in-all-projects),
   or to that of the only one.
 
-- They stand in this order from top to bottom, on one page without tabs.
-- From 1,180 px on Decide and Can wait stand at the right, and the lanes with what agents do at the left.
-  On less Decide comes before the lanes, for what fails and needs somebody is read first on a phone.
+- On a phone, by keyboard and aloud they come in one order: the first sentence, Decide, the lanes, Can wait, Look.
+  What fails and needs somebody is read first there, and all that asks something comes before what asks nothing.
+- From 1,240 px on Decide and Can wait stand at the right, and the lanes with what agents do at the left.
   The orange words of the first sentence lead there, and "Ten more" under it to what can wait.
 - A repair that did not hold is no part of its own: it is a reason, and stands in the sentence of its problem.
 - A part with nothing in it is not there, so the page gets shorter as things go well.
