@@ -1,6 +1,7 @@
 import { listed } from './in-a-line.ts'
 import type { CountedAmong } from './lines-among.ts'
-import { LinesQuery, sourceCalled } from './lines-head.ts'
+import { sourceCalled } from './lines-head.ts'
+import { LinesQuery } from './lines-query.ts'
 
 /** Who wrote nearly all lines, and where they are left out. */
 export type Loudest = { readonly says: string; readonly to: string }

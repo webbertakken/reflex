@@ -1,19 +1,22 @@
-import type { FaultSeen, FaultState } from '@reflex/ledger'
+import type { FaultSeen, FaultShown, FaultState } from '@reflex/ledger'
 import { FaultWords, type Level } from '@reflex/lines'
 import { Choice } from './choice.ts'
+import { Clock } from './clock.ts'
 import { Count } from './count.ts'
-import { ErrorsPage } from './errors-page.ts'
 import { FactPage } from './fact-page.ts'
 import { FaultStanding, type ProblemOfFault } from './fault-standing.ts'
 import { LineRead } from './line-read.ts'
-import { LinesAmong } from './lines-among.ts'
 import { AroundOne } from './lines-around.ts'
 import type { LineLookedAt } from './lines-asked.ts'
-import { LinesHead, LinesQuery, listAt, shortSource, type LinesSetting } from './lines-head.ts'
+import { listAt, shortSource, type LinesSetting } from './lines-head.ts'
+import { LinesQuery } from './lines-query.ts'
+import { LinesWhen } from './lines-when.ts'
 import { Wording } from './wording.ts'
 
 /** What the page of one fault is made from. */
-export type FaultSetting = LinesSetting & { readonly project: string }
+export type FaultSetting = Pick<LinesSetting, 'asked' | 'time' | 'query' | 'clock'> & {
+  readonly project: string
+}
 
 /** How the lines of a fault divide between things of one kind. */
 export type Divided = {
@@ -29,19 +32,34 @@ export type Divided = {
 export type LineOfFault = {
   /** As in `Line 14 of 2,434`. */
   readonly says: string
-  /** Where the others are. The one that is not there leads nowhere. */
+  /** What it says, or null where the words of the fault say all of that. */
+  readonly said: string | null
+  /** Where the others are, if there are any. The one that is not there leads nowhere. */
   readonly steps: readonly { readonly says: string; readonly to: string | null }[]
   readonly read: LineRead
-  /** Where the lines around it are read, for as long as they are not here. */
-  readonly toAround: string
-  readonly around: AroundOne | null
+}
+
+/** How often it came in one stretch of the time. */
+export type ColumnOfFault = {
+  readonly came: number
+  /** As in `03:15: twice`. */
+  readonly says: string
+  readonly to: string
+}
+
+/** When it came, for one that came often enough to have a course. */
+export type CourseOfFault = LinesWhen & {
+  /** None where the sentence above it says every time that it came. */
+  readonly columns: readonly ColumnOfFault[]
+  /** As in `At most 5 within 15 minutes`. */
+  readonly most: string | null
 }
 
 /** What somebody asked an agent to look into, and how that stands. */
 export type Investigation = FactPage & { readonly stands: Wording }
 
-/** One fault, within all that stands around the list of them. */
-export type FaultPage = LinesHead & {
+/** One fault by itself: docs/specs/004-interface-design/pages.md, "The page of a fault". */
+export type FaultPage = {
   readonly project: string
   readonly number: number
   readonly level: Level
@@ -50,41 +68,41 @@ export type FaultPage = LinesHead & {
   /** The problem that it is, which has choices of its own. */
   readonly problem: ProblemOfFault | null
   readonly said: ReturnType<typeof FaultWords.parts>
-  readonly arose: string
-  /** As in `43 lines in the last 24 hours, 337 are kept`. */
+  /** The one that wrote it, or how many. */
+  readonly source: string
+  /** Null where its words say it, or its source. */
+  readonly arose: string | null
+  /** How often it came, and when last and first. */
   readonly came: string
-  readonly choices: readonly Followed[]
+  readonly choices: readonly Choice[]
   /** What came of having it looked into, when somebody did. */
   readonly investigation: Investigation | null
-  readonly course: readonly number[]
+  readonly course: CourseOfFault | null
   /** Null when the one that was asked for is not kept any more. */
   readonly line: LineOfFault | null
+  /** What came before and after that line. */
+  readonly around: AroundOne | null
   readonly divided: readonly Divided[]
+  /** Where a choice is told. */
+  readonly address: string
   /** Where it is, with all that was asked. */
   readonly here: string
   /** The list that it came from. */
   readonly back: string
 }
 
-/** A choice, and what comes of it before somebody presses it. */
-type Followed = Choice & { readonly follows: string }
-
-const resolve = { ...Choice.resolve, follows: 'It is over. The next line of it brings it back.' }
-const ignore = {
-  ...Choice.ignore,
-  follows: 'It leaves the list for 24 hours, or until 100 more came.',
-}
-const OPEN_AGAIN = 'It stands among the open ones again.'
-
 const CHOICES = {
-  new: [resolve, ignore],
-  ongoing: [resolve, ignore],
-  'came back': [resolve, ignore],
-  resolved: [{ ...Choice.unresolve, follows: OPEN_AGAIN }],
-  ignored: [resolve, { ...Choice.unignore, follows: OPEN_AGAIN }],
-} as const satisfies Record<FaultState, readonly Followed[]>
+  new: [Choice.resolve, Choice.ignore],
+  ongoing: [Choice.resolve, Choice.ignore],
+  'came back': [Choice.resolve, Choice.ignore],
+  resolved: [Choice.unresolve],
+  ignored: [Choice.resolve, Choice.unignore],
+} as const satisfies Record<FaultState, readonly Choice[]>
 
-/** What puts it on the queue stands beside the other choices, and what follows from that below them. */
+/** With fewer than these the sentence says when each of them came. */
+const FEWEST = 3
+
+/** What puts it on the queue stands beside the other choices, and what follows from that with the answer. */
 const isToBegin = ({ name }: Choice): boolean => name === Choice.investigate.name
 
 const investigationIn = ({ stands, said, choices }: Investigation): readonly string[] => [
@@ -94,102 +112,142 @@ const investigationIn = ({ stands, said, choices }: Investigation): readonly str
   '',
 ]
 
+/** What all of them have in common divides nothing, and stands with the line. */
 const dividedBetween = (
   called: string,
   some: readonly { readonly name: string; readonly came: number }[],
 ): readonly Divided[] => {
   const there = some.filter(({ came }) => came > 0)
   const all = there.reduce((sum, { came }) => sum + came, 0)
-  return all === 0
+  return there.length < 2
     ? []
     : [{ called, between: there.map((one) => ({ ...one, share: (one.came / all) * 100 })) }]
 }
 
-const dividedOf = (project: string, { fault, parts, partsOf }: FaultSeen): readonly Divided[] => {
-  const hasParts = parts.some(({ name }) => name !== null)
-  const isLatest = partsOf < fault.times
+const dividedOf = (project: string, { fault, parts, partsOf }: FaultSeen): readonly Divided[] => [
+  ...dividedBetween(
+    'Sources',
+    fault.sources.map(({ name, came }) => ({ name: shortSource(project, name), came })),
+  ),
+  ...dividedBetween(
+    partsOf < fault.times ? `Parts of the latest ${Count.inDigits(partsOf)}` : 'Parts',
+    parts.map(({ name, came }) => ({ name: name ?? 'without one', came })),
+  ),
+  ...dividedBetween('Levels', [
+    { name: 'error', came: fault.levels.error },
+    { name: 'warning', came: fault.levels.warn },
+  ]),
+]
+
+/** As in `It came 4 times in the last 24 hours, and 2,434 times in all. The last time was 1 hour ago, the first 5 hours ago.` */
+const cameOf = (
+  { times, all, last, first }: FaultShown,
+  kept: number,
+  during: string,
+  clock: Clock,
+): string => {
+  if (all === 1) return `It came once, ${clock.ago(last)}.`
+
+  const inAll = `${Count.times(all)} in all`
+  const within =
+    times === 0
+      ? `It did not come ${during}, and came ${inAll}.`
+      : `It came ${Count.times(times)} ${during}${times === all ? '' : `, and ${inAll}`}.`
+  const isKept = `${Count.of(kept, 'line')} of it ${kept === 1 ? 'is' : 'are'} kept.`
   return [
-    ...dividedBetween(
-      'Sources',
-      fault.sources.map(({ name, came }) => ({ name: shortSource(project, name), came })),
-    ),
-    ...(hasParts
-      ? dividedBetween(
-          isLatest ? `Parts of the latest ${Count.inDigits(partsOf)}` : 'Parts',
-          parts.map(({ name, came }) => ({ name: name ?? 'without one', came })),
-        )
-      : []),
-    ...dividedBetween('Levels', [
-      { name: 'error', came: fault.levels.error },
-      { name: 'warn', came: fault.levels.warn },
-    ]),
-  ]
+    within,
+    clock.ago(first) === clock.ago(last)
+      ? `All of them came within ${Clock.span(last - first)}, ${clock.ago(last)}.`
+      : `The last time was ${clock.ago(last)}, the first ${clock.ago(first)}.`,
+    ...(kept === all ? [] : [isKept]),
+  ].join(' ')
 }
 
-/** The lines of a fault, one at a time: docs/specs/004-interface-design/pages.md, "The page of a fault". */
+const courseOf = (
+  setting: FaultSetting,
+  { course, times, all }: FaultShown,
+): CourseOfFault | null => {
+  if (all < FEWEST) return null
+
+  const most = Math.max(...course)
+  return {
+    ...LinesWhen.of(setting),
+    columns:
+      times < FEWEST
+        ? []
+        : course.map((came, nth) => {
+            const { begins, to } = LinesWhen.column(setting, nth)
+            return { came, says: `${begins}: ${came === 0 ? 'none' : Count.times(came)}`, to }
+          }),
+    most:
+      times < FEWEST || most === 1
+        ? null
+        : `At most ${Count.inDigits(most)} within ${Clock.span(setting.time.stretch)}`,
+  }
+}
+
+const textOf = (said: FaultPage['said']): string => said.map(({ text }) => text).join('')
+
+/** The lines of a fault, one at a time. */
 const lineOf = (
   { project, query, clock }: FaultSetting,
-  { line, nth, kept, around, code }: FaultSeen,
-  looked: LineLookedAt,
+  { fault, line, nth, kept, code }: FaultSeen,
+  { around }: LineLookedAt,
 ): LineOfFault | null => {
   if (line === null) return null
 
-  const { written } = LinesQuery
-  const goingOn: LinesQuery = looked.around === null ? query : [...query, ['around', looked.around]]
-  const own: LinesQuery = [...query, ['line', `${line.number}`]]
+  const goingOn: LinesQuery = around === 'every' ? [...query, ['around', around]] : query
   const step = (says: string, isThere: boolean, ...which: LinesQuery) => ({
     says,
-    to: isThere ? `${written([...goingOn, ...which])}#line` : null,
+    to: isThere ? `${LinesQuery.written([...goingOn, ...which])}#line` : null,
   })
   const links = {
     list: listAt(project, 'errors'),
     lines: listAt(project, 'logs'),
     query: LinesQuery.without(query, 'order', 'all'),
   }
+  const read = LineRead.of(line, code, links, clock)
+  const said = LineRead.said(read)
   return {
-    says: `Line ${Count.inDigits(nth)} of ${Count.inDigits(kept)}`,
-    steps: [
-      step('First', nth > 1, ['line', 'first']),
-      step('Older', nth > 1, ['before', `${line.number}`]),
-      step('Newer', nth < kept, ['after', `${line.number}`]),
-      step('Latest', nth < kept),
-    ],
-    read: LineRead.of(line, code, links, clock),
-    toAround: AroundOne.leadingTo(own, 'same'),
-    around: around && AroundOne.of(around, looked, { project, own, query, clock }),
+    says: kept === 1 ? 'Its only line' : `Line ${Count.inDigits(nth)} of ${Count.inDigits(kept)}`,
+    said: textOf(FaultWords.parts(fault.words)).endsWith(said) ? null : said,
+    steps:
+      kept === 1
+        ? []
+        : [
+            step('First', nth > 1, ['line', 'first']),
+            step('Older', nth > 1, ['before', `${line.number}`]),
+            step('Newer', nth < kept, ['after', `${line.number}`]),
+            step('Latest', nth < kept),
+          ],
+    read,
   }
 }
 
 export const FaultPage = {
   of: (setting: FaultSetting, seen: FaultSeen, looked: LineLookedAt): FaultPage => {
-    const { project, query, time, clock } = setting
+    const { project, query, clock } = setting
     const list = listAt(project, 'errors')
-    const { fault, kept, lookedInto } = seen
+    const { fault, kept, line, around, lookedInto } = seen
     const looking = lookedInto && FactPage.of(project, lookedInto, clock)
-    const head = LinesHead.of(
-      setting,
-      ErrorsPage.usual,
-      LinesAmong.counted([{ project, counted: seen.counted }], time.many),
-    )
+    const [source, ...others] = fault.sources
+    const address = `${list}/${fault.number}`
     return {
-      ...head,
       project,
       number: fault.number,
       level: fault.level,
       state: FaultStanding.word(fault),
       problem: FaultStanding.problem(fault, project),
       said: FaultWords.parts(fault.words),
-      arose: fault.arose,
-      came: `It came ${Count.times(fault.times)} in ${head.time}, the last time ${clock.ago(fault.last)}, and first ${clock.ago(fault.first)}. ${Count.of(kept, 'line')} of it ${kept === 1 ? 'is' : 'are'} kept.`,
+      source:
+        others.length === 0
+          ? shortSource(project, source?.name ?? line?.from ?? '')
+          : Count.of(fault.sources.length, 'source'),
+      arose: FaultStanding.arose(fault),
+      came: cameOf(fault, kept, LinesWhen.of(setting).during, clock),
       choices:
         fault.problem === null
-          ? [
-              ...(looking?.choices ?? []).filter(isToBegin).map((choice) => ({
-                ...choice,
-                follows: 'An agent finds out what it is, and repairs it or says why not.',
-              })),
-              ...CHOICES[fault.state],
-            ]
+          ? [...(looking?.choices ?? []).filter(isToBegin), ...CHOICES[fault.state]]
           : [],
       investigation:
         looking?.stands === undefined
@@ -199,30 +257,47 @@ export const FaultPage = {
               stands: looking.stands,
               choices: looking.choices.filter((choice) => !isToBegin(choice)),
             },
-      course: fault.course,
+      course: courseOf(setting, fault),
       line: lineOf(setting, seen, looked),
+      around:
+        around &&
+        AroundOne.of(around, looked, {
+          project,
+          own: [...query, ['line', `${around.number}`]],
+          query,
+          clock,
+        }),
       divided: dividedOf(project, seen),
-      here: `${list}/${fault.number}${LinesQuery.written([...query, ...looked.query])}`,
+      address,
+      here: `${address}${LinesQuery.written([...query, ...looked.query])}`,
       back: `${list}${LinesQuery.written(query)}`,
     }
   },
 
   /** The same for an agent. */
   text: (page: FaultPage): string => {
-    const { line } = page
+    const { line, around, course } = page
     return [
-      `# Fault ${page.number} in ${page.project}: \`${page.said.map(({ text }) => text).join('')}\``,
+      `# Fault ${page.number} in ${page.project}: \`${textOf(page.said)}\``,
       '',
       ...(page.problem === null
         ? []
         : [
             `It is problem ${page.problem.number}: ${page.problem.says} Read it at \`${page.problem.to}\`.`,
           ]),
-      `${page.level}, ${page.state.toLowerCase()}. It arose at ${page.arose}.`,
+      `${page.level}, ${page.state.toLowerCase()}, from ${page.source}.${page.arose === null ? '' : ` It arose at ${page.arose}.`}`,
       page.came,
       '',
       ...(page.investigation === null ? [] : investigationIn(page.investigation)),
-      `- its course in ${page.time}, in ${page.course.length} parts: ${page.course.join(' ')}`,
+      ...(course === null || course.columns.length === 0
+        ? []
+        : [
+            `- when it came ${course.during}: ${course.columns
+              .filter(({ came }) => came > 0)
+              .map(({ says }) => says)
+              .join(', ')}`,
+          ]),
+      ...(course === null || course.most === null ? [] : [`- ${course.most.toLowerCase()}`]),
       ...page.divided.map(
         ({ called, between }) =>
           `- ${called.toLowerCase()}: ${between.map(({ name, came }) => `${name} ${Count.inDigits(came)}`).join(', ')}`,
@@ -237,18 +312,19 @@ export const FaultPage = {
             '',
             ...LineRead.text(line.read),
             '',
-            ...(line.around === null ? [] : AroundOne.text(line.around)),
           ]),
+      ...(around === null ? [] : AroundOne.text(around)),
       'Read another of its lines with `line=first`, or with `before` or `after` and the number of a line.',
       'Read the lines around one with `around=same` for its source or `around=every` for all of them,',
       '`earlier` and `later` for how many, and `line` with the number of the one that is meant.',
+      'Read another time with `within` (15m, 1h, 24h, 7d, 30d), or with `since` and `until`.',
       ...(page.choices.length === 0
         ? []
         : [
             `Say what becomes of it with a POST to this address: ${page.choices
               .map(({ name }) => `\`does=${name}\``)
               .join(' or ')}.`,
-            ...page.choices.map(({ name, follows }) => `- ${name}: ${follows}`),
+            ...page.choices.map(({ name, brings }) => `- ${name}: ${brings}`),
           ]),
       '',
     ].join('\n')

@@ -21,14 +21,14 @@ const start = async () => {
 describe('looking into a fault', () => {
   it('goes from a press on its page to an agent, and back', async () => {
     const { ask, say, act, page } = await start()
-    expect(await page()).toContain('>Investigate</button>')
+    expect(await page()).toContain('<b>Investigate<')
 
     expect(await say('does=investigate')).toEqual([
       200,
       'It is on the queue, for the next agent that is free.',
     ])
     expect(await page()).toContain('Asked just now. It waits for an agent.')
-    expect(await page()).not.toContain('>Investigate</button>')
+    expect(await page()).not.toContain('<b>Investigate<')
     expect((await ask(at))[1]).toContain(
       'Somebody asked an agent to look into it. Asked just now. It waits for an agent.\n- Take it back: `does=undo`',
     )
@@ -54,7 +54,7 @@ describe('looking into a fault', () => {
     const ended = await page()
     expect(ended).toContain('Repaired in 1.0.5.')
     expect(ended).toContain('<b>Error, resolved</b>')
-    expect(ended).toContain('>Investigate again</button>')
+    expect(ended).toContain('<b>Investigate again<')
   })
 
   it('can be taken back', async () => {
@@ -62,6 +62,6 @@ describe('looking into a fault', () => {
     await say('does=investigate')
 
     expect(await say('does=undo')).toEqual([200, 'Nobody looks for it any more.'])
-    expect(await page()).toContain('>Investigate</button>')
+    expect(await page()).toContain('<b>Investigate<')
   })
 })

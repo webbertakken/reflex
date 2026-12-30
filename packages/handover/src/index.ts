@@ -46,7 +46,14 @@ export { Fact, type FactName } from './fact.ts'
 export { FactPage } from './fact-page.ts'
 export { ErrorsPage, type FaultRow } from './errors-page.ts'
 export type { ProblemOfFault } from './fault-standing.ts'
-export { FaultPage, type Divided, type FaultSetting, type LineOfFault } from './fault-page.ts'
+export {
+  FaultPage,
+  type CourseOfFault,
+  type Divided,
+  type FaultSetting,
+  type LineOfFault,
+} from './fault-page.ts'
+export type { LinesWhen } from './lines-when.ts'
 export { editorLink } from './editor-link.ts'
 export { LineRead, type LineValue } from './line-read.ts'
 export { LinePage } from './line-page.ts'
@@ -59,14 +66,12 @@ export {
   WITHIN,
   type FaultsLookedFor,
   type AroundLookedAt,
-  type LineLookedAround,
   type LineLookedAt,
   type LinesAsked,
   type Within,
 } from './lines-asked.ts'
 export {
   LinesHead,
-  LinesQuery,
   type Column,
   type LinesSetting,
   type LinesWhose,
@@ -74,6 +79,7 @@ export {
   type SourceGroup,
   type Tick,
 } from './lines-head.ts'
+export { LinesQuery } from './lines-query.ts'
 export { HappenedPage } from './happened-page.ts'
 export {
   HappenedEverywherePage,

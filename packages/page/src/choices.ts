@@ -51,6 +51,13 @@ export const formOf = (
 /** Aloud a button says its choice, and then what comes of it: two sentences. */
 const PAUSE = html`<span class="vh">.</span>`
 
+/** The one that stands out, if any may: what the agent would do, or else the first. */
+const brightIn = (choices: readonly Choice[]): number =>
+  Math.max(
+    0,
+    choices.findIndex(({ isPick }) => isPick),
+  )
+
 /** Each choice as a button that says what comes of it, one under the other. Beside a bright one the others are brief. */
 export const fullFormsOf = (choices: readonly Choice[], { to, first, next }: Forms): Html =>
   html`<div class="choices in-full">
@@ -60,7 +67,7 @@ export const fullFormsOf = (choices: readonly Choice[], { to, first, next }: For
         because === undefined ? isPick && 'What the agent would do.' : `Best, for ${because}.`
       const comes =
         (best !== false || brings !== undefined) && html`${PAUSE} <span>${best} ${brings}</span>`
-      const isFirst = nth === 0 && first === 'first'
+      const isFirst = nth === brightIn(choices) && first === 'first'
       const inFull = html`<b>${says}</b
         >${isFirst || brief === undefined ? comes : html`${PAUSE} <span>${brief}</span>`}`
       return formOf(choice, { to, first: isFirst ? 'first' : '', next, inFull })
@@ -70,5 +77,7 @@ export const fullFormsOf = (choices: readonly Choice[], { to, first, next }: For
 /** What can be done, one choice beside the other. */
 export const formsOf = (choices: readonly Choice[], { to, first, next }: Forms): Html =>
   html`<div class="choices">
-    ${choices.map((choice, nth) => formOf(choice, { to, first: nth === 0 ? first : '', next }))}
+    ${choices.map((choice, nth) =>
+      formOf(choice, { to, first: nth === brightIn(choices) ? first : '', next }),
+    )}
   </div>`

@@ -447,14 +447,17 @@ It is for who wonders what is going wrong, where, and since when.
 The first page and that of a project lead there, beside the way to what happens.
 It needs nobody: whatever has to be decided stands on the first page.
 
-- **The first sentence** says whether anything goes wrong now: "Something goes wrong now.", "Nothing goes wrong now."
-  where the last error came more than 10 minutes ago (default), or "Nothing went wrong in the last 24 hours."
-  Under it stand one error with how often it came and when, how many errors and warnings differ, and how many are new.
-  That is the last error while something goes wrong now, and once it is over the one that came most (default).
-  It is quoted by its first sentence, or by its first 100 letters where that is longer (default).
-  What somebody resolved or ignores is no part of that.
-  Where no line ever came it says so instead, as the page of lines does, for errors are read from lines.
-  Where somebody looks for some of them, or for a time that is over, it says how many are like that.
+- **The first sentence** says whether anything fails now: "Something fails now.", "Nothing fails now."
+  where the last error came more than 10 minutes ago (default), or "Nothing failed in the last 24 hours."
+  - While something fails the last error stands under it, with how often it came, how many differ and how many are new.
+    It is quoted by its first sentence, or by its first 100 letters where that is longer (default).
+  - Once that is over it says when the last error came and how many differ, for the list below has their words.
+  - What came as a warning is told apart, by its lines and when the last came, and first where nothing fails now.
+    One whose words begin with `refused` is a request that was refused, and no fault (default):
+    "1,802 requests were refused, the last one 17 seconds ago."
+    What somebody resolved or ignores is no part of that.
+    Where no line ever came it says so instead, as the page of lines does, for errors are read from lines.
+    Where somebody looks for some of them, or for a time that is over, it says how many are like that.
 
 1. **The bar of the page**: what is read, over which time, what is looked for, and whether it is live.
    - What is read is one project, or all of them. The list has the number of open faults of each, the most first.
@@ -488,17 +491,26 @@ It needs nobody: whatever has to be decided stands on the first page.
 
 ## The page of a fault
 
-A fault has a page at `/harbour/errors/12`, within the same bar, strip and columns, in the place of the list.
+A fault has a page at `/harbour/errors/12`, without the bar, the levels and the sources, for these are of a list.
 
-1. **What it is**, above the bar: its state and level, where it arose, its words large, how often it came,
-   when last and when first, and its choices. Each choice says what comes of it. An agent's work stands first.
-2. **Its course** in that time.
-3. **One line of it**, the latest first: "Line 14 of 2,434", with First, Older, Newer and Latest.
-4. **How it divides** between sources, parts and levels, at the side.
+1. **What it is**: its shape, its level and its state, who wrote it, its words large, and how often it came,
+   in this time and in all, when last and when first. What came within a short while has one moment.
+   - Where it arose stands there unless its words begin with that.
+   - Words of more than 120 letters stand smaller, as on the page of a line (default).
+   - How many of its lines are kept is told where that differs.
+2. **What became of it**, once somebody had it looked into: the answer of the agent, or what it asks.
+3. **Its course**: how often it came in each stretch of the time, with the most at once and when each quarter begins.
+   Below 3 times (default) the sentence says when each came. Another time stays on this page.
+4. **What to do with it**: each choice as a button that says what comes of it, beside all that on a wide screen.
+   None is bright, for a fault asks for nobody. Of what an agent asks, the one that it would choose is bright.
+5. **One line of it**, the latest first: "Line 14 of 2,434", with First, Older, Newer and Latest.
+   It has what that line says where the words above do not say it, and [what it carries](#the-page-of-a-line).
+   Below it stands how the lines divide between sources, parts and levels, for each of these that has more than one.
+6. **What came before and after that line**, as on its own page.
 
-- Another choice beside it or in the bar leads back to the list, and another time stays here.
+- "‹ Errors" and `Esc` go back to the list with all that was asked of it.
 - `line` in its address names one of its lines by number, `before` and `after` the one next to it.
-  `around` has the lines around that, `same` for its source and `every` for all.
+  `around` has the lines around that, `same` for its source (default) and `every` for all.
 
 ### A line
 
@@ -513,7 +525,7 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 - Below stand its fields. The source, the part and each field have **Only**, which looks for it,
   and **Without**, which leaves it out.
   A source leads to the list that the page belongs to. A field and a part lead to the lines, for no fault has any.
-- **The lines around it** open below, with this one marked, and more at each end.
+- **The lines around it** stand beside it, with this one marked, and more at each end.
   Each is one row as on the page of lines, and each day has its name once there is more than one.
 
 ## The page of lines

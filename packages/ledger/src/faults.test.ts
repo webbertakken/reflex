@@ -228,6 +228,17 @@ describe('one fault', () => {
     expect(ledger.fault({ is: 'latest' }, lastMonth)?.fault.times).toBe(3)
   })
 
+  it('has how often it came in each stretch of the time, and in a list in 24 points', () => {
+    const ledger = open()
+    ledger.send('no room', { at: now - HOUR })
+    ledger.send('no room', { at: now - HOUR })
+
+    const { course = [] } = ledger.fault()?.fault ?? {}
+    expect(course).toHaveLength(lastDay.many)
+    expect(course[Math.floor((now - HOUR - lastDay.since) / lastDay.stretch)]).toBe(2)
+    expect(ledger.faults().faults[0]?.course).toHaveLength(24)
+  })
+
   it('shows no line of another one, and is not there without a line', () => {
     const ledger = open()
     expect(ledger.fault()).toBeNull()
@@ -282,26 +293,20 @@ describe('the page of one fault', () => {
     ledger.logs.sources.tell({ lasting: [], folders: ['/srv/harbour'], editor: 'zed' })
     ledger.send('up', { level: 'info', at: now - HOUR })
     ledger.send('no room')
-    const seen = (isAround: boolean, number = 1) =>
+    const seen = (which: WhichLine = { is: 'latest' }, number = 1) =>
       ledger.logs.faultSeen(
         number,
-        {
-          chosen: { ...all, levels: ['error'] },
-          time: lastDay,
-          which: { is: 'latest' },
-          around: isAround ? { isWide: false, before: 5, after: 5 } : null,
-        },
+        { time: lastDay, which, around: { isWide: false, before: 5, after: 5 } },
         now,
       )
 
-    expect(seen(true)).toMatchObject({
+    expect(seen()).toMatchObject({
       fault: { words: 'no room', times: 1 },
-      counted: { levels: { info: 1, error: 1 }, open: 1 },
       around: { lines: [{ line: 'up' }, { line: 'no room' }] },
       code: { folders: ['/srv/harbour'], editor: 'zed', around: [] },
     })
-    expect(seen(false)?.around).toBeNull()
-    expect(seen(true, 2)).toBeNull()
+    expect(seen({ is: 'this', number: 7 })?.around).toBeNull()
+    expect(seen({ is: 'latest' }, 2)).toBeNull()
   })
 })
 

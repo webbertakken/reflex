@@ -2,7 +2,7 @@ import type { CodeHome, CodeSeen, LogLineShown } from '@reflex/ledger'
 import { ReadLine, Sections, type Level, type PlaceWithCode, type Section } from '@reflex/lines'
 import type { Clock } from './clock.ts'
 import { LinePieces } from './line-pieces.ts'
-import { LinesQuery } from './lines-head.ts'
+import { LinesQuery } from './lines-query.ts'
 
 /** Something that a line says of itself, and where the lines are that say it too, or do not. */
 export type LineValue = {

@@ -167,10 +167,15 @@ describe('the page of errors', () => {
     expect(html).toContain('Leave out </span>Resolved and ignored')
   })
 
+  it('says when each quarter of its strip begins, by the clock or by the day', () => {
+    expect(htmlOf()).toMatch(/<p class="edges " /)
+    expect(htmlOf({ within: '7d' })).toMatch(/<p class="edges of-days" /)
+  })
+
   it('says so when nothing went wrong, and has no empty list of sources', () => {
     const html = htmlOf({}, '', [], [])
 
-    expect(readOf(html).match(/went wrong/g)).toHaveLength(1)
+    expect(readOf(html).match(/Nothing failed/g)).toHaveLength(1)
     expect(html).toContain('<a href="?within=7d">Look in the last 7 days</a>')
     expect(html).not.toContain('<h2>Sources')
   })

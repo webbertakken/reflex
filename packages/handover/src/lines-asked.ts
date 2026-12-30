@@ -1,5 +1,5 @@
 import type { Chosen, FaultOrder, Stretches, WhichLine } from '@reflex/ledger'
-import type { LinesQuery } from './lines-head.ts'
+import type { LinesQuery } from './lines-query.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -44,15 +44,12 @@ export type FaultsLookedFor = LinesAsked & {
 
 /** How many of the lines around one to show. */
 export type AroundLookedAt = {
-  readonly around: 'same' | 'every' | null
+  readonly around: 'same' | 'every'
   readonly earlier: number
   readonly later: number
   /** All of that, as it stands in the address. */
   readonly query: LinesQuery
 }
-
-/** The same of the page of a line, which always shows some. */
-export type LineLookedAround = AroundLookedAt & { readonly around: 'same' | 'every' }
 
 /** The same, and which line of a fault to show. */
 export type LineLookedAt = AroundLookedAt & { readonly which: WhichLine }

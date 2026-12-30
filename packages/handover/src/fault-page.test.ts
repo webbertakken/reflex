@@ -1,4 +1,4 @@
-import type { FaultSeen, FaultState, LogLineShown } from '@reflex/ledger'
+import type { FaultSeen, FaultShown, FaultState, LogLineShown } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { FaultPage } from './fault-page.ts'
 import { faultSeen, lineSeen, faultPageOf } from './fault-story.ts'
@@ -9,6 +9,9 @@ const steps = (seen: Partial<FaultSeen>, query = '') =>
 
 const choices = (state: FaultState) =>
   faultPageOf({ fault: { ...faultSeen.fault, state } }).choices.map(({ name }) => name)
+
+const pageOf = (fault: Partial<FaultShown>) =>
+  faultPageOf({ fault: { ...faultSeen.fault, ...fault } })
 
 const called = (seen: Partial<FaultSeen>) =>
   faultPageOf(seen).divided.map(({ called: name }) => name)
@@ -24,11 +27,66 @@ describe('the page of a fault', () => {
         { text: 'no room for ', isBlank: false },
         { text: '<num>', isBlank: true },
       ],
+      source: '2 sources',
       arose: 'berths.ts:41 in moor',
-      came: 'It came 4 times in the last 24 hours, the last time 1 hour ago, and first 5 hours ago. 2,434 lines of it are kept.',
+      came: 'It came 4 times in the last 24 hours, and 2,434 times in all. The last time was 1 hour ago, the first 5 hours ago.',
+      address: '/mona/harbour/errors/7',
       back: '/mona/harbour/errors?',
       here: '/mona/harbour/errors/7?',
     })
+  })
+
+  it.each([
+    ['It came once, 1 hour ago.', { times: 0, all: 1 }, 1],
+    [
+      'It came twice in the last 24 hours. The last time was 1 hour ago, the first 5 hours ago.',
+      { times: 2, all: 2 },
+      2,
+    ],
+    [
+      'It did not come in the last 24 hours, and came 9 times in all. The last time was 1 hour ago, the first 5 hours ago. 1 line of it is kept.',
+      { times: 0, all: 9 },
+      1,
+    ],
+    [
+      'It came 9 times in the last 24 hours. All of them came within 3 minutes, 1 hour ago. 8 lines of it are kept.',
+      { times: 9, all: 9, first: faultSeen.fault.last - 3 * 60_000 },
+      8,
+    ],
+  ])('says how often it came, and each thing once: %s', (came, more, kept) => {
+    expect(faultPageOf({ fault: { ...faultSeen.fault, ...more }, kept }).came).toBe(came)
+  })
+
+  it('names the one source that wrote it, and where it arose only where its words do not', () => {
+    const sources = [{ name: 'harbour-api', came: 4 }]
+
+    expect(pageOf({ sources })).toMatchObject({ source: 'api', arose: 'berths.ts:41 in moor' })
+    expect(pageOf({ sources, arose: 'harbour-api' })).toMatchObject({ source: 'api', arose: null })
+    expect(pageOf({ sources: [], words: '[berths] no room', arose: 'berths' })).toMatchObject({
+      source: 'api',
+      arose: null,
+    })
+    expect(faultPageOf({ fault: { ...faultSeen.fault, sources: [] }, line: null }).source).toBe('')
+  })
+
+  it('has a course by its time, with the most of it', () => {
+    const { course } = faultPageOf()
+
+    expect(course?.columns[2]).toEqual({
+      came: 3,
+      says: '10:45: 3 times',
+      to: '?since=2026-12-25T10%3A45%3A00.000Z&until=2026-12-25T11%3A00%3A00.000Z',
+    })
+    expect(course).toMatchObject({
+      most: 'At most 3 within 15 minutes',
+      edges: ['10:15', '16:15', '22:15', '04:15', 'now'],
+    })
+  })
+
+  it('has no columns where the sentence says each time, and no other time where it came less than 3 times', () => {
+    expect(pageOf({ times: 2, all: 3 }).course).toMatchObject({ columns: [], most: null })
+    expect(pageOf({ times: 3, course: [1, 1, 1] }).course).toMatchObject({ most: null })
+    expect(pageOf({ times: 2, all: 2 }).course).toBeNull()
   })
 
   it('takes the choices that go with its state', () => {
@@ -61,6 +119,15 @@ describe('the page of a fault', () => {
     ])
     expect(steps({ nth: 1 })?.slice(0, 2)).toEqual([null, null])
     expect(steps({ nth: 2434 })?.slice(2)).toEqual([null, null])
+    expect(faultPageOf({ nth: 1, kept: 1 }).line).toMatchObject({
+      says: 'Its only line',
+      steps: [],
+    })
+  })
+
+  it('has what a line says, unless the words of the fault say it', () => {
+    expect(pageOf({ words: '[berths] no room for <num>' }).line?.said).toBe('no room for 3')
+    expect(pageOf({ words: '[berths] no room for 3' }).line?.said).toBeNull()
   })
 
   it('leads from what a line says to those that say it too, and to those that do not', () => {
@@ -96,26 +163,27 @@ describe('the page of a fault', () => {
           { name: 'without one', came: 1, share: 50 },
         ],
       },
-      { called: 'Levels', between: [{ name: 'error', came: 4, share: 100 }] },
     ])
+    const levels = { ...faultSeen.fault.levels, warn: 1, error: 3 }
+    expect(faultPageOf({ fault: { ...faultSeen.fault, levels } }).divided.at(-1)).toMatchObject({
+      called: 'Levels',
+      between: [{ name: 'error' }, { name: 'warning', share: 25 }],
+    })
   })
 
-  it('names no parts where a line has none, and says so of all where all were read', () => {
-    expect(called({ parts: [{ name: null, came: 4 }] })).toEqual(['Sources', 'Levels'])
-    expect(called({ partsOf: 4 })).toContain('Parts')
-    const quiet = {
-      ...faultSeen.fault,
-      sources: [],
-      levels: { debug: 0, info: 0, warn: 0, error: 0 },
-    }
-    expect(called({ fault: quiet, parts: [] })).toEqual([])
+  it('leaves out what all of its lines have, and says so of all parts where all were read', () => {
+    expect(called({ parts: [{ name: 'berths', came: 4 }] })).toEqual(['Sources'])
+    expect(called({ partsOf: 4 })).toEqual(['Sources', 'Parts'])
+    const one = { ...faultSeen.fault, sources: [{ name: 'harbour-api', came: 4 }] }
+    expect(called({ fault: one, parts: [] })).toEqual([])
   })
 
   it('goes on without a line that is not kept any more', () => {
-    const page = faultPageOf({ line: null })
+    const page = faultPageOf({ line: null, around: null })
 
-    expect(page.line).toBeNull()
+    expect([page.line, page.around]).toEqual([null, null])
     expect(FaultPage.text(page)).toContain('The line that was asked for is not kept any more.')
+    expect(FaultPage.text(page)).not.toContain('## The lines around it')
   })
 })
 
@@ -132,7 +200,7 @@ describe('the lines around one of a fault', () => {
   it('have that one marked, and more at each end', () => {
     const page = faultPageOf({ around }, 'within=7d', looked)
 
-    expect(page.line?.around).toMatchObject({
+    expect(page.around).toMatchObject({
       isWide: false,
       lines: [
         { number: 499, from: 'api', said: 'line 499', more: 0, isThis: false },
@@ -142,21 +210,21 @@ describe('the lines around one of a fault', () => {
       earlier: '?within=7d&line=500&around=same&earlier=26&later=1#around',
       later: '?within=7d&line=500&around=same&earlier=1&later=26#later',
       other: '?within=7d&line=500&around=every#around',
-      close: '?within=7d&line=500#line',
     })
-    expect(page.line?.steps[1]?.to).toBe('?within=7d&around=same&before=500#line')
-    expect(page.line?.toAround).toBe('?within=7d&line=500&around=same#around')
+    expect(page.line?.steps[1]?.to).toBe('?within=7d&before=500#line')
+    const wide = faultPageOf({ around }, 'within=7d', { ...looked, around: 'every' })
+    expect(wide.line?.steps[1]?.to).toBe('?within=7d&around=every&before=500#line')
   })
 
   it('end where there are no more, and at 500', () => {
     const short = faultPageOf({ around }, '', { around: 'every', earlier: 2, later: 2 })
-    expect([short.line?.around?.earlier, short.line?.around?.later]).toEqual([null, null])
+    expect([short.around?.earlier, short.around?.later]).toEqual([null, null])
     const many = { number: 0, lines: Array.from({ length: 1001 }, (_, nth) => line(nth - 500)) }
     const page = faultPageOf({ around: many }, '', { around: 'every', earlier: 500, later: 500 })
-    expect([page.line?.around?.earlier, page.line?.around?.later]).toEqual([null, null])
+    expect([page.around?.earlier, page.around?.later]).toEqual([null, null])
     const nearly = faultPageOf({ around: many }, '', { around: 'every', earlier: 490, later: 490 })
-    expect(nearly.line?.around?.earlier).toContain('earlier=500&later=490')
-    expect(nearly.line?.around?.other).toContain('around=same')
+    expect(nearly.around?.earlier).toContain('earlier=500&later=490')
+    expect(nearly.around?.other).toContain('around=same')
   })
 
   it('stand in the text as well', () => {
@@ -176,9 +244,10 @@ describe('the text of a fault', () => {
 
     for (const says of [
       '# Fault 7 in mona/harbour: `no room for <num>`',
-      'error, new. It arose at berths.ts:41 in moor.',
-      'It came 4 times in the last 24 hours, the last time 1 hour ago, and first 5 hours ago. 2,434 lines of it are kept.',
-      '- its course in the last 24 hours, in 4 parts: 0 1 3 0',
+      'error, new, from 2 sources. It arose at berths.ts:41 in moor.',
+      'It came 4 times in the last 24 hours, and 2,434 times in all. The last time was 1 hour ago, the first 5 hours ago.',
+      '- when it came in the last 24 hours: 10:30: once, 10:45: 3 times',
+      '- at most 3 within 15 minutes',
       '- sources: api 3, jobs 1',
       '## Line 14 of 2,434',
       'Number 500, 26 December, 09:00:00.123, error, from harbour-api, part berths.',

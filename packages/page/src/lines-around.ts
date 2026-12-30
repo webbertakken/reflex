@@ -16,13 +16,12 @@ const rowOf = (row: LineInRow, isWide: boolean): Html =>
 const edgeOf = (to: string | null, says: string): Html | false =>
   to !== null && html`<p class="edge"><a href="${to}">${says}</a></p>`
 
-/** The lines before and after one, with that one marked. On a page that is about more they can be closed. */
-export const linesAroundOf = (around: AroundOne, canClose: boolean): Html =>
+/** The lines before and after one, with that one marked. */
+export const linesAroundOf = (around: AroundOne): Html =>
   html`<section id="around" class="around ${around.isWide && 'wide'}">
     <header>
       <h2>Before and after it, from ${around.isWide ? 'every source' : 'the same source'}</h2>
       <a href="${around.other}">${around.isWide ? 'Only the same source' : 'Every source'}</a>
-      ${canClose && html`<a href="${around.close}">Close</a>`}
     </header>
     ${edgeOf(around.earlier, 'Earlier lines')}
     <ol>

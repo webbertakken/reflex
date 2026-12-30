@@ -3,7 +3,7 @@ import { Clock } from './clock.ts'
 import { faultSeen, lineSeen } from './fault-story.ts'
 import { LinePage } from './line-page.ts'
 import type { PageAt } from './lines-among.ts'
-import { LinesTime, type LineLookedAround } from './lines-asked.ts'
+import { LinesTime, type AroundLookedAt } from './lines-asked.ts'
 import type { StillAt } from './lines-now.ts'
 import { LinesPage, type LinesLookedFor } from './lines-page.ts'
 
@@ -23,6 +23,18 @@ const nothing: LinesLookedFor = {
   olderThan: null,
   newerThan: null,
   most: 200,
+}
+
+const none = { debug: 0, info: 0, warn: 0, error: 0 }
+
+export const linesCounted: LinesCounted = {
+  strip: Array.from({ length: 96 }, () => none),
+  levels: { ...none, error: 4 },
+  sources: [{ name: 'harbour-api', isLasting: false, came: 4 }],
+  notKept: [],
+  open: 1,
+  lastLine: now,
+  oldestDay: null,
 }
 
 export type LinesOf = {
@@ -64,7 +76,7 @@ export const linesPageOf = (
       clock,
     },
     {
-      counted: [{ project: 'harbour', counted: { ...faultSeen.counted, ...counted } }],
+      counted: [{ project: 'harbour', counted: { ...linesCounted, ...counted } }],
       pages: pages ?? [{ project: 'harbour', page: { lines, olderThan } }],
       still: stills ?? [{ project: 'harbour', still: { longest: null, lasting: [], ...still } }],
     },
@@ -74,7 +86,7 @@ export const linesPageOf = (
 export const linePageOf = (
   seen: Partial<LineSeen> = {},
   query = '',
-  looked: Partial<LineLookedAround> = {},
+  looked: Partial<AroundLookedAt> = {},
 ): LinePage =>
   LinePage.of(
     { project: 'harbour', query: [...new URLSearchParams(query)], clock },

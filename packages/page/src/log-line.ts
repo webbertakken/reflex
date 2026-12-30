@@ -1,11 +1,9 @@
 import type { LinePage } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { LevelSign } from './level.ts'
-import { lineBelowOf, valuesOf } from './line-read.ts'
+import { whatItCarriesOf } from './line-read.ts'
 import { linesAroundOf } from './lines-around.ts'
-
-/** Words that are longer than this stand in smaller letters, so that all of them can be read at once. */
-const LONG = 120
+import { isLong } from './lines-head.ts'
 
 /** What it says, what it carries, and what came around it: pages.md, "The page of a line". */
 export const linePageOf = ({
@@ -19,7 +17,7 @@ export const linePageOf = ({
   back,
 }: LinePage): Html =>
   html`<div class="lines">
-    <header class="how-now one-fault ${level} ${said.length > LONG && 'long'}">
+    <header class="how-now one-fault ${level} ${isLong(said) && 'long'}">
       <p class="stands">
         <a class="back" href="${back}">‹ Lines</a>
         <span class="level">${LevelSign.of(level)}</span>
@@ -38,13 +36,7 @@ export const linePageOf = ({
       }
     </header>
     <div class="one-seen">
-      <section id="line" class="one-line ${level}">
-        ${lineBelowOf(read)} ${valuesOf(read)}
-        <details class="as-written">
-          <summary>As it was written</summary>
-          <pre tabindex="0">${read.line}</pre>
-        </details>
-      </section>
-      ${linesAroundOf(around, false)}
+      <section id="line" class="one-line ${level}">${whatItCarriesOf(read)}</section>
+      ${linesAroundOf(around)}
     </div>
   </div>`

@@ -1,8 +1,8 @@
 import {
   AroundOne,
+  type AroundLookedAt,
   type FaultsLookedFor,
   type LineLookedAt,
-  type LineLookedAround,
   type LinesAsked,
   type LinesLookedFor,
 } from '@reflex/handover'
@@ -95,8 +95,8 @@ const ofOneLine = Reader.by(
   fields({
     ...OF_LINES,
     around: v.optional(sameOrEvery, 'same'),
-    earlier: howMany(AroundOne.ofLine),
-    later: howMany(AroundOne.ofLine),
+    earlier: howMany(AroundOne.few),
+    later: howMany(AroundOne.few),
   }),
   () => true,
 )
@@ -113,7 +113,7 @@ const ofOneFault = Reader.by(
       ),
       before: aNumber(A_LINE),
       after: aNumber(A_LINE),
-      around: orNull(sameOrEvery),
+      around: v.optional(sameOrEvery, 'same'),
       earlier: howMany(AroundOne.few),
       later: howMany(AroundOne.few),
     }),
@@ -209,7 +209,7 @@ export const LinesQuestion = {
     [...query].filter(([name]) => !OF_ONE_LINE.has(name)),
 
   /** What it asks of the page of one line. */
-  ofOneLine: (query: URLSearchParams): Reading<LineLookedAround> => {
+  ofOneLine: (query: URLSearchParams): Reading<AroundLookedAt> => {
     const reading = ofOneLine(toldIn(query))
     if ('refused' in reading) return reading
 

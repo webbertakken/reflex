@@ -1,32 +1,88 @@
-import type { Divided, FactPage, FaultPage, LineOfFault } from '@reflex/handover'
-import { courseOf } from './course.ts'
+import type {
+  CourseOfFault,
+  Divided,
+  FactPage,
+  FaultPage,
+  LineOfFault,
+  ProblemOfFault,
+} from '@reflex/handover'
+import { fullFormsOf } from './choices.ts'
 import { askedOf } from './fact.ts'
 import { html, type Html } from './html.ts'
-import { lineReadOf } from './line-read.ts'
+import { LevelSign } from './level.ts'
+import { whatItCarriesOf } from './line-read.ts'
 import { linesAroundOf } from './lines-around.ts'
-import { aroundLines, DIGITS } from './lines-head.ts'
-import { signOf } from './sign.ts'
+import { DIGITS, edgesOf, isLong, timesOf } from './lines-head.ts'
 
-const lineOf = ({ says, steps, read, toAround, around }: LineOfFault): Html =>
+const HIGH = 40
+
+/** The least that is seen of a column: one time beside many. */
+const LOWEST = 3
+
+/** How often it came in each stretch of the time. Each column leads to that time alone. */
+const stripOf = ({ columns }: CourseOfFault): Html => {
+  const most = Math.max(...columns.map(({ came }) => came))
+  return html`<svg
+      class="strip"
+      viewBox="0 0 ${columns.length} ${HIGH}"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      ${columns.map(({ came, says, to }, nth) => {
+        const high = Math.max(LOWEST, Math.round((came / most) * HIGH))
+        return html`<a href="${to}" tabindex="-1">
+          <title>${says}</title>
+          <rect class="hit" x="${nth}" y="0" width="1" height="${HIGH}" />
+          ${
+            came > 0 &&
+            html`<rect
+              class="came"
+              x="${nth}.14"
+              y="${HIGH - high}"
+              width=".72"
+              height="${high}"
+            />`
+          }</a
+        >`
+      })}
+    </svg>
+    <ul class="vh" aria-label="When it came">
+      ${columns.filter(({ came }) => came > 0).map(({ says }) => html`<li>${says}</li>`)}
+    </ul>`
+}
+
+const courseOf = (course: CourseOfFault): Html =>
+  html`<section class="its-course" aria-label="When it came">
+    <div>
+      ${timesOf(course)} ${course.most !== null && html`<p class="note">${course.most}</p>`}
+    </div>
+    ${course.columns.length > 0 && html`${stripOf(course)} ${edgesOf(course)}`}
+  </section>`
+
+const investigationOf = (page: FactPage): Html =>
+  html`<section class="investigation" aria-label="Its investigation">${askedOf(page)}</section>`
+
+const problemOf = ({ number, says, to }: ProblemOfFault): Html =>
+  html`<p class="is-problem">It is problem ${number}: <a href="${to}">${says}</a></p>`
+
+const lineOf = ({ says, said, steps, read }: LineOfFault): Html =>
   html`<section id="line" class="one-line">
-      <header>
-        <h2>${says}</h2>
-        <time>${read.at}</time>
-        <nav aria-label="Which line">
+    <header>
+      <h2>${says}</h2>
+      <time>${read.at}</time>
+      ${
+        steps.length > 0 &&
+        html`<nav aria-label="Which line">
           ${steps.map(({ says: step, to }) =>
             to === null
               ? html`<span aria-disabled="true">${step}</span>`
               : html`<a href="${to}">${step}</a>`,
           )}
-        </nav>
-        ${around === null && html`<a class="to-around" href="${toAround}">Lines around it</a>`}
-      </header>
-      ${lineReadOf(read)}
-    </section>
-    ${around !== null && linesAroundOf(around, true)}`
-
-const investigationOf = (page: FactPage): Html =>
-  html`<section class="investigation" aria-label="Its investigation">${askedOf(page)}</section>`
+        </nav>`
+      }
+    </header>
+    ${said !== null && html`<p class="its-words">${said}</p>`} ${whatItCarriesOf(read)}
+  </section>`
 
 const dividedOf = ({ called, between }: Divided): Html =>
   html`<h2>${called}</h2>
@@ -43,47 +99,50 @@ const dividedOf = ({ called, between }: Divided): Html =>
       )}
     </ul>`
 
-/** One fault in the place of the list: docs/specs/004-interface-design/pages.md, "The page of a fault". */
-export const faultPageOf = (page: FaultPage): Html =>
-  aroundLines(
-    page,
-    html`<section class="of-fault ${page.level}">
-        ${page.investigation !== null && investigationOf(page.investigation)}
-        ${courseOf(page.course, 600, 40)}
+/** One fault by itself: docs/specs/004-interface-design/pages.md, "The page of a fault". */
+export const faultPageOf = (page: FaultPage): Html => {
+  const { level, state, said, source, arose, came, problem, investigation, course, choices } = page
+  const { line, around, divided } = page
+  return html`<div class="lines">
+    <header
+      class="how-now one-fault ${level} ${isLong(said.map(({ text }) => text).join('')) && 'long'}"
+    >
+      <div>
+        <p class="stands">
+          <a class="back" href="${page.back}">‹ Errors</a>
+          <span class="level">${LevelSign.of(level)}</span>
+          <b>${LevelSign.called(level)}, ${state.toLowerCase()}</b>
+          <span>from ${source}</span>
+          ${arose !== null && html`<span>${arose}</span>`}
+        </p>
+        <h1>${said.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</h1>
+        <p>${came}</p>
+        ${problem !== null && problemOf(problem)}
+        ${investigation !== null && investigationOf(investigation)}
+        ${course !== null && courseOf(course)}
+      </div>
+      ${
+        choices.length > 0 &&
+        html`<section class="acts" aria-label="What to do with it">
+          ${fullFormsOf(choices, { to: page.address, first: '', next: '' })}
+        </section>`
+      }
+    </header>
+    <div class="one-seen">
+      <div>
         ${
-          page.line === null
-            ? html`<p class="none">That line is not kept any more.</p>`
-            : lineOf(page.line)
+          line === null
+            ? html`<p id="line" class="none">That line is not kept any more.</p>`
+            : lineOf(line)
         }
-      </section>
-      <aside class="divided" aria-label="How it divides">${page.divided.map(dividedOf)}</aside>`,
-    html`<header class="how-now one-fault ${page.level}">
-      <p class="stands">
-        <a class="back" href="${page.back}">‹ Errors</a>
-        <span class="level">${signOf(page.level === 'error' ? 'over' : 'over once')}</span>
-        <b>${page.level === 'error' ? 'Error' : 'Warning'}, ${page.state.toLowerCase()}</b>
-        <span>${page.arose}</span>
-      </p>
-      <h1>${page.said.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</h1>
-      <p>${page.came}</p>
-      ${
-        page.problem !== null &&
-        html`<p class="is-problem">
-          It is problem ${page.problem.number}:
-          <a href="${page.problem.to}">${page.problem.says}</a>
-        </p>`
-      }
-      ${
-        page.choices.length > 0 &&
-        html`<div class="acts">
-          ${page.choices.map(
-            ({ says, name, follows }) =>
-              html`<form method="post" action="${page.list}/${page.number}">
-                <button name="does" value="${name}">${says}</button>
-                <span>${follows}</span>
-              </form>`,
-          )}
-        </div>`
-      }
-    </header>`,
-  )
+        ${
+          divided.length > 0 &&
+          html`<section class="divided" aria-label="How it divides">
+            ${divided.map(dividedOf)}
+          </section>`
+        }
+      </div>
+      ${around !== null && linesAroundOf(around)}
+    </div>
+  </div>`
+}

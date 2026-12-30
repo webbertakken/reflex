@@ -138,7 +138,7 @@ describe('the page of errors', () => {
     expect(ErrorsPage.text(pageOf({ words: 'room' }, 'words=room', never))).toMatch(
       /^# No fault is like that\.\n/,
     )
-    expect(ErrorsPage.text(pageOf({}, '', { faults: [] }))).toMatch(/^# Nothing went wrong in /)
+    expect(ErrorsPage.text(pageOf({}, '', { faults: [] }))).toMatch(/^# Nothing failed in /)
   })
 
   it('says how many sources a fault has, and how many faults it does not show', () => {
@@ -189,7 +189,7 @@ describe('the page of errors', () => {
     const said = (...of: Parameters<typeof pageOf>) => Wording.text(pageOf(...of).now.says)
 
     expect(pageOf().longer).toBeNull()
-    expect(said({}, '', empty)).toBe('Nothing went wrong in the last 24 hours.')
+    expect(said({}, '', empty)).toBe('Nothing failed in the last 24 hours.')
     expect(pageOf({}, '', empty).longer).toEqual({
       says: 'Look in the last 7 days',
       to: '?within=7d',
@@ -228,7 +228,7 @@ describe('the page of errors', () => {
       to: '?from=api&since=2026-12-25T10%3A15%3A00.000Z&until=2026-12-25T10%3A30%3A00.000Z',
     })
     expect(second?.says).toBe('10:30: 0 errors, 0 warnings, 0 others')
-    expect(pageOf().edges).toEqual(['10:15', '16:15', '22:15', '04:15'])
+    expect(pageOf().edges).toEqual(['10:15', '16:15', '22:15', '04:15', 'now'])
   })
 
   it('has errors and warnings ticked at first, and each tick turns one round', () => {

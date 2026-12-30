@@ -8,7 +8,7 @@ const now = Date.parse('2026-12-26T10:00:00Z')
 const looked = {
   chosen: { levels: [], from: [], notFrom: [] },
   time: { since: now - DAY, stretch: DAY / 24, many: 24 },
-  around: null,
+  around: { isWide: false, before: 1, after: 1 },
 }
 
 const open = () => {

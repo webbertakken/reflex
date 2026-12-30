@@ -4,16 +4,9 @@ import { html, type Html } from './html.ts'
 import { painted } from './painted.ts'
 
 /** What the pieces of a line are drawn with: where its code lies, and which place shows that at once. */
-type Drawn = Pick<LineRead, 'tail' | 'home'> & { readonly open: PlaceWithCode | undefined }
+type Drawn = Pick<LineRead, 'home'> & { readonly open: PlaceWithCode | undefined }
 
-/** The rows as they were written, the fields at the end of the first one fainter, for they stand below as well. */
-const rowsOf = (rows: readonly string[], tail: string | null): Html => {
-  const [first = '', ...others] = rows
-  const after = others.map((row) => `\n${row}`).join('')
-  return tail !== null && first.endsWith(tail)
-    ? html`<pre>${first.slice(0, -tail.length)}<i>${tail}</i>${after}</pre>`
-    : html`<pre>${rows.join('\n')}</pre>`
-}
+const rowsOf = (rows: readonly string[]): Html => html`<pre>${rows.join('\n')}</pre>`
 
 const codeOf = (rows: readonly CodeRow[], file = ''): Html =>
   html`<ol class="code" tabindex="0" aria-label="Rows of code">
@@ -57,7 +50,7 @@ const runOf = (run: StackRun, drawn: Drawn): Html =>
       </details>`
 
 const sectionOf = (section: Section, drawn: Drawn): Html => {
-  if (section.is === 'said') return rowsOf(section.rows, drawn.tail)
+  if (section.is === 'said') return rowsOf(section.rows)
   if (section.is === 'stack') return html`${section.runs.map((run) => runOf(run, drawn))}`
   if (section.is === 'code') return codeOf(section.rows)
   if (section.is === 'steps') {
@@ -65,8 +58,7 @@ const sectionOf = (section: Section, drawn: Drawn): Html => {
       ${section.steps.map((step) => html`<li>${step}</li>`)}
     </ol>`
   }
-  return html`<pre>${section.said}</pre>
-    ${crashedOf(section)}`
+  return crashedOf(section)
 }
 
 const crashedOf = (section: Extract<Section, { readonly is: 'crash' }>): Html =>
@@ -76,8 +68,8 @@ const crashedOf = (section: Extract<Section, { readonly is: 'crash' }>): Html =>
       <pre>${section.rest.join('\n')}</pre>
     </details>`
 
-/** What a line says of itself, with the way to those that say it too and to those that do not. */
-export const valueOf = ({ name, value, only, without }: LineValue): Html =>
+/** One value of a line, with the way to those that say it too and to those that do not. */
+const valueOf = ({ name, value, only, without }: LineValue): Html =>
   html`<div class="value">
     <dt>${name}</dt>
     <dd>
@@ -86,36 +78,33 @@ export const valueOf = ({ name, value, only, without }: LineValue): Html =>
     </dd>
   </div>`
 
-export const valuesOf = ({ from, part, fields }: LineRead): Html =>
+const valuesOf = ({ from, part, fields }: LineRead): Html =>
   html`<dl class="values">${[from, ...(part === null ? [] : [part]), ...fields].map(valueOf)}</dl>`
 
-const drawnOf = ({ tail, home, sections }: LineRead): Drawn => ({
-  tail,
+const drawnOf = ({ home, sections }: LineRead): Drawn => ({
   home,
   open: LineRead.placesWithCode(sections)[0],
 })
 
-/** A line read as what it is: docs/specs/004-interface-design/pages.md, "A line". */
-export const lineReadOf = (read: LineRead): Html => {
-  const drawn = drawnOf(read)
-  return html`<div class="said-there">
-      ${read.sections.map((section) => sectionOf(section, drawn))}
-    </div>
-    ${valuesOf(read)}`
-}
-
 /** The same without what its page says above it: the first row, or what broke in a report of a crash. */
 const withoutItsWords = (first: Section, drawn: Drawn): readonly Html[] => {
-  if (first.is === 'crash') return [crashedOf(first)]
   if (first.is !== 'said') return [sectionOf(first, drawn)]
-  return first.rows.length > 1 ? [rowsOf(first.rows.slice(1), null)] : []
+  return first.rows.length > 1 ? [rowsOf(first.rows.slice(1))] : []
 }
 
 /** What is left of a line below what it says. Of one row that is nothing. */
-export const lineBelowOf = (read: LineRead): Html | false => {
+const lineBelowOf = (read: LineRead): Html | false => {
   const drawn = drawnOf(read)
   const all = read.sections.flatMap((section, nth) =>
     nth === 0 ? withoutItsWords(section, drawn) : [sectionOf(section, drawn)],
   )
   return all.length > 0 && html`<div class="said-there">${all}</div>`
 }
+
+/** All of a line but what it says, read as what it is: docs/specs/004-interface-design/pages.md, "A line". */
+export const whatItCarriesOf = (read: LineRead): Html =>
+  html`${lineBelowOf(read)} ${valuesOf(read)}
+    <details class="as-written">
+      <summary>As it was written</summary>
+      <pre tabindex="0">${read.line}</pre>
+    </details>`

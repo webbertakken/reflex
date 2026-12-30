@@ -251,11 +251,11 @@ describe('one thing that goes wrong in a project at home', () => {
   it('has a page and a text, with the lines around the one it shows', async () => {
     const { ask } = await opened()
 
-    const [status, text] = await ask(`${at}?within=7d&around=same`)
+    const [status, text] = await ask(`${at}?within=7d`)
     expect(status).toBe(200)
     expect(text).toContain('# Fault 1 in harbour: `no room for <num> ships`')
     expect(text).toMatch(/ info api: up\n/)
-    expect((await ask(at, html))[1]).toContain('Lines around it')
+    expect((await ask(at, html))[1]).toContain('Before and after it, from the same source')
     expect((await ask(`${at}?line=first&around=every`))[1]).toContain('of every source')
   })
 
@@ -266,7 +266,7 @@ describe('one thing that goes wrong in a project at home', () => {
       200,
       'It is over, until a line of it comes again.',
     ])
-    expect((await ask(at))[1]).toContain('error, resolved.')
+    expect((await ask(at))[1]).toContain('error, resolved, from api.')
     expect(await ask(at, does('ignore'))).toEqual([
       409,
       'Nothing changed: it is resolved, so nobody can ignore it.',

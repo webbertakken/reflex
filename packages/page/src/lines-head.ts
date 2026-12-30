@@ -1,8 +1,13 @@
-import type { Column, LinesHead, LinesNow, SourceGroup, Tick } from '@reflex/handover'
+import type { Column, LinesHead, LinesNow, LinesWhen, SourceGroup, Tick } from '@reflex/handover'
 import { awaitedOf } from './awaited.ts'
 import { html, type Html } from './html.ts'
 import { LevelSign } from './level.ts'
 import { Sentence } from './sentence.ts'
+
+/** Words that are longer than this stand in smaller letters, so that all of them can be read at once. */
+const LONG = 120
+
+export const isLong = (words: string): boolean => words.length > LONG
 
 export const DIGITS = new Intl.NumberFormat('en-GB')
 
@@ -26,14 +31,9 @@ const barsOf = (columns: readonly Column[]): Html => {
       return html`<a href="${to}" tabindex="-1">
         <title>${says}</title>
         <rect class="hit" x="${nth}" y="0" width="1" height="${STRIP}" />
-        <rect class="rest" x="${nth + 0.14}" y="${STRIP - pale}" width=".72" height="${pale}" />
-        <rect class="warn" x="${nth + 0.14}" y="${STRIP - yellow}" width=".72" height="${yellow}" />
-        <rect
-          class="error"
-          x="${nth + 0.14}"
-          y="${STRIP - yellow - red}"
-          width=".72"
-          height="${red}"
+        <rect class="rest" x="${nth}.14" y="${STRIP - pale}" width=".72" height="${pale}" />
+        <rect class="warn" x="${nth}.14" y="${STRIP - yellow}" width=".72" height="${yellow}" />
+        <rect class="error" x="${nth}.14" y="${STRIP - yellow - red}" width=".72" height="${red}"
       /></a>`
     })}
   </svg>`
@@ -127,18 +127,27 @@ export const howNowOf = ({ says, below, awaits }: LinesNow): Html =>
     ${awaits && awaitedOf(awaits)}
   </header>`
 
-/** What stands above and beside a list, or what is shown in its place. */
-export const aroundLines = (head: LinesHead, within: Html, first: Html | null = null): Html =>
+/** Which time is read, with the way to each other one. */
+export const timesOf = ({ times }: LinesWhen): Html =>
+  html`<nav class="times" aria-label="Which time">
+    ${times.map(
+      ({ name, isOn, to }) =>
+        html`<a href="${to}" ${isOn && html`aria-current="true"`}>${name}</a>`,
+    )}
+  </nav>`
+
+/** When each quarter of a strip begins, by the clock or by the day. */
+export const edgesOf = ({ edges }: LinesWhen): Html =>
+  html`<p class="edges ${edges.some((edge) => edge.includes(' ')) && 'of-days'}" aria-hidden="true">
+    ${edges.map((edge) => html`<span>${edge}</span>`)}
+  </p>`
+
+/** What stands above and beside a list. */
+export const aroundLines = (head: LinesHead, within: Html, first: Html): Html =>
   html`${first}
     <div class="lines">
       <div class="tools">
-        ${scopeOf(head)}
-        <nav class="times" aria-label="Which time">
-          ${head.times.map(
-            ({ name, isOn, to }) =>
-              html`<a href="${to}" ${isOn && html`aria-current="true"`}>${name}</a>`,
-          )}
-        </nav>
+        ${scopeOf(head)} ${timesOf(head)}
         ${head.chips.map(
           ({ says, to }) =>
             html`<a class="chip" href="${to}"
@@ -160,10 +169,7 @@ export const aroundLines = (head: LinesHead, within: Html, first: Html | null = 
         </form>
       </div>
       <div class="when">
-        ${barsOf(head.columns)} ${readOut(head.columns)}
-        <p class="edges" aria-hidden="true">
-          ${head.edges.map((edge) => html`<span>${edge}</span>`)}
-        </p>
+        ${barsOf(head.columns)} ${readOut(head.columns)} ${edgesOf(head)}
         ${head.notes.map((note) => html`<p class="note">${note}</p>`)}
       </div>
       <div class="both">${besideOf(head)} ${within}</div>

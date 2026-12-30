@@ -7,10 +7,9 @@ const DAY = 86_400_000
 const now = Date.parse('2026-12-26T10:00:00Z')
 const fault = { fault: 1, name: 'lines' } as const
 const looked: FaultLookedAt = {
-  chosen: { levels: [], from: [], notFrom: [] },
   time: { since: now - DAY, stretch: DAY / 24, many: 24 },
   which: { is: 'latest' },
-  around: null,
+  around: { isWide: false, before: 1, after: 1 },
 }
 const vocabulary = {
   users: 'visits',

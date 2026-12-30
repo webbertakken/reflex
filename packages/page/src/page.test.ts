@@ -351,8 +351,9 @@ describe('a fact', () => {
       expect(html).toContain(number)
   })
 
-  it('fills the first choice in orange only while an agent waits for one', () => {
-    expect(drawnOf(whys.asking)).toMatch(/<button class="choice first"\s*>Yes</)
+  it('fills what the agent would do in orange, only while it waits for a choice', () => {
+    expect(drawnOf(whys.asking)).toMatch(/<button class="choice"\s*>Yes</)
+    expect(drawnOf(whys.asking)).toMatch(/<button class="choice first"\s*>No</)
     expect(readOf(drawnOf(whys.asking))).toMatch(/Why did 95 % come back in November\?\s+harbour\./)
     expect(drawnOf(whys.waiting)).toMatch(/<button class="choice"\s*>Take it back</)
   })
