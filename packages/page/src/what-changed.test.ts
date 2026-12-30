@@ -18,14 +18,18 @@ const late: Changed['events'][number] = {
 }
 
 const drawn = (its: Partial<typeof late> = {}) =>
-  changedOf('mona/ferry', { says: words('One thing got worse.'), events: [{ ...late, ...its }] })
-    .html
+  changedOf('mona/ferry', {
+    span: 7,
+    within: 'in 7 days, beside the 7 days before',
+    says: words('One thing got worse.'),
+    events: [{ ...late, ...its }],
+  }).html
 
 // docs/specs/004-interface-design/parts.md, "What changed"
 describe('what changed', () => {
   it('has what it is, how much of it there is, and since when', () => {
     expect(readOf(drawn())).toMatch(
-      /What changed One thing got worse\. Got worse: Ships late A ship came late\. 80 was 20 4 times as often since 2\.8\.0/,
+      /What changed in 7 days, beside the 7 days before Got worse: Ships late A ship came late\. 80 was 20 4 times as often since 2\.8\.0/,
     )
     expect(drawn()).toMatch(/href="\/mona\/ferry\/happened\/ship\/late\?days=7"/)
   })

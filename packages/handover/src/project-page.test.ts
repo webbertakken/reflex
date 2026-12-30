@@ -251,7 +251,8 @@ describe('what happened, on the page of a project', () => {
     ProjectPage.of('ferry', wholeOf({}), ferry.thereWith(there), at)
 
   it('is what changed in 7 days, the way to each event and the way to all of it', () => {
-    expect(PageText.ofProject(pageWith())).toContain(`## What changed
+    expect(PageText.ofProject(pageWith()))
+      .toContain(`## What changed in 7 days, beside the 7 days before
 
 One thing got worse, and one got better.
 - worse: The receiver was asleep: 159, was 26, 6.1 times as often, since 2.8.0
@@ -351,9 +352,9 @@ One thing got worse, and one got better.
       ),
       ...Array.from({ length: 9 }, (_, nth) => visit('part', `/part-${nth}`, 8)),
     ]
-    const text = PageText.ofProject(pageWith({ daily, since: ferry.today - 2 }))
+    const text = PageText.ofProject(pageWith({ daily, since: ferry.today }))
 
-    expect(text).toContain(`## What people came for, by their visits since 24 November
+    expect(text).toContain(`## What people came for, by their visits today
 
 - Notes: 9, event visit/part/%2Fnotes
   - Hook (cranes): 9, event visit/page/%2Fnotes%2Fcranes%2Fhook
@@ -366,8 +367,8 @@ One thing got worse, and one got better.
   it('says at the end what cannot be told yet', () => {
     const whole = wholeOf({ users: 'visitors' }, { months: [month(0)] })
 
-    expect(footOf(pageWith({ since: ferry.today - 2 })).slice(1)).toEqual([
-      'What changed is told once there is enough to compare: it stands beside the 7 days before from 8 December on.',
+    expect(footOf(pageWith({ since: ferry.today })).slice(1)).toEqual([
+      'What changed is told once there is enough to compare: it stands beside the day before from 27 November, 06:00 on.',
       'Nothing went badly in 24 hours.',
       'Who comes back is told once a whole month is over.',
     ])
@@ -377,9 +378,19 @@ One thing got worse, and one got better.
     ])
   })
 
+  it('stands beside the day before until two weeks can be held against each other', () => {
+    const each = Array.from({ length: 48 }, (_, nth) => (nth < 24 ? 1 : 9))
+    const { hours } = ferry.hourly(...each)
+    const daily = [ferry.event(['send', 'fail', 'asleep'], { ...ferry.course(24, 216), hours })]
+    const { changed } = pageWith({ since: ferry.today - 3, daily })
+
+    expect(changed).toMatchObject({ span: 1, within: 'in 24 hours, beside the day before' })
+    expect(pageWith().changed).toMatchObject({ span: 7 })
+  })
+
   it('says so when nothing changed, and nothing while nobody can know yet', () => {
     const calm = PageText.ofProject(pageWith({ daily: [ferry.sent, ferry.lost] }))
-    const early = pageWith({ since: ferry.today - 2 })
+    const early = pageWith({ since: ferry.today })
 
     expect(calm).toContain('- Nothing changed more than usual.\n')
     expect(calm).not.toContain('## What changed')
@@ -388,7 +399,7 @@ One thing got worse, and one got better.
   })
 
   it('stands beside what is done there, by whom and in which group', () => {
-    const text = PageText.ofProject(pageWith({ since: ferry.today - 2 }))
+    const text = PageText.ofProject(pageWith({ since: ferry.today }))
 
     expect(text).toContain(`## What is done here in 7 days
 
