@@ -1,9 +1,10 @@
 import type {
-  Changed,
+  ChangedBeside,
   HappenedEverywherePage,
   HappenedGroup,
   HappenedPage,
   HeldAgainst,
+  SideBySide,
 } from '@reflex/handover'
 import {
   behind,
@@ -43,14 +44,14 @@ const SIZES = [
 ] as const
 
 /** Where something lies between less often and more often, in tenths of a percent. */
-const placeOf = (now: number, was: number): number => {
+const placeOf = ({ now, was }: SideBySide): number => {
   const doublings = Math.log2((now + 0.5) / (was + 0.5))
   const within = Math.min(Math.max(doublings, -DOUBLINGS), DOUBLINGS)
   return Math.round(500 + (within / DOUBLINGS) * 10 * REACH)
 }
 
-const isKnown = <One extends HeldAgainst>(one: One): one is One & { readonly was: number } =>
-  one.was !== null
+const isKnown = <One extends HeldAgainst>(one: One): one is One & { readonly beside: SideBySide } =>
+  one.beside !== null
 
 const AXIS = html`<div class="axis" aria-hidden="true">
   <span>less often</span>
@@ -67,36 +68,39 @@ type Field = HappenedPage | HappenedEverywherePage
 /** Whether something that changed belongs into this row. */
 const isIn =
   (page: Field, group: HappenedGroup) =>
-  ({ project, at }: Changed): boolean =>
+  ({ project, at }: ChangedBeside): boolean =>
     page.project === null ? project === group.name : group.events.includes(at)
 
 /** What stayed within its usual swing, each a dot, and a stroke for the group as a whole. */
-const dotsOf = (group: HappenedGroup, changes: readonly Changed[]): Html => {
+const dotsOf = (group: HappenedGroup, changes: readonly ChangedBeside[]): Html => {
   const changed = new Set(changes.map(({ at }) => at))
   const dots = group.holds
     .filter(isKnown)
-    .filter(({ at, now, was }) => was > 0 && now + was >= FEWEST && !changed.has(String(at)))
+    .filter(
+      ({ at, beside: { now, was } }) => was > 0 && now + was >= FEWEST && !changed.has(String(at)),
+    )
   return html`<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
     ${SIZES.map(([upTo, size], nth) => {
       const from = SIZES[nth - 1]?.[0] ?? 0
       const its = dots.filter(({ now }) => now >= from && now < upTo)
-      const at = its.map(({ now, was }) => `M${placeOf(now, was)} 50h0`).join('')
+      const at = its.map(({ beside }) => `M${placeOf(beside)} 50h0`).join('')
       return its.length > 0 && html`<path class="dot" stroke-width="${size}" d="${at}" />`
     })}${
       isKnown(group) &&
-      group.was > 0 &&
-      html`<path class="whole" d="M${placeOf(group.now, group.was)} 12V88" />`
+      group.beside.was > 0 &&
+      html`<path class="whole" d="M${placeOf(group.beside)} 12V88" />`
     }
   </svg>`
 }
 
 /** What changed, at its place and with its name on the side of the middle, where there is room. */
-const outOf = ({ span }: Field, one: Changed): Html => {
-  const { now, was } = one.counts
-  const place = placeOf(now, Number(was)) / 10
+const outOf = ({ span }: Field, one: ChangedBeside): Html => {
+  const { now, was, since } = one.beside
+  const place = placeOf(one.beside) / 10
   const isMore = place > 50
   const says = html`<span
-    >${one.name} <small><b>${many(now)}</b>, was ${many(Number(was))}</small></span
+    >${one.name}
+    <small><b>${many(now)}</b>${since !== null && ` ${since}`}, was ${many(was)}</small></span
   >`
   // The rules for what a page may do forbid a style in a tag, so an empty picture keeps the distance.
   const free = html`<svg width="${(isMore ? 100 - place : place).toFixed(1)}%" height="1"></svg>`
@@ -118,7 +122,7 @@ const rowOf = (page: Field, group: HappenedGroup): Html => {
   return html`<li>
     <a class="nm" href="${to}"><b>${nameOf(page, group.name)}</b></a>
     <div class="places">
-      ${group.was === null && html`<small class="young">too young to stand beside the time before</small>`}${dotsOf(group, page.changed.filter(its))}${page.changed
+      ${group.beside === null && html`<small class="young">too young to stand beside the time before</small>`}${dotsOf(group, page.changed.filter(its))}${page.changed
         .slice(0, OUT)
         .filter(its)
         .map((one) => outOf(page, one))}

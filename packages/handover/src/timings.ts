@@ -1,4 +1,4 @@
-import { Ranges, type AtMost, type Course, type InRange, type SpanOfDays } from '@reflex/counting'
+import { Ranges, type AtMost, type Course, type InRange } from '@reflex/counting'
 import type { TimingOfEvents } from '@reflex/messages'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
@@ -147,11 +147,10 @@ const highestOf = (
 type Counting = {
   readonly span: DaysOfPage
   readonly courseOf: (events: TimingOfEvents['ranges'][number]['events']) => Course
-  readonly isEarly: (span: DaysOfPage) => boolean
   /** How often it came in these days. */
   readonly counted: (course: Course, span: DaysOfPage) => { readonly now: number }
-  /** How often it had come in as many before those. */
-  readonly wasOf: (course: Course, span: SpanOfDays) => number
+  /** How often each had come in as many before those, or null while nobody knows. */
+  readonly eachBefore: (courses: readonly Course[], span: DaysOfPage) => readonly number[] | null
   readonly line: (course: Course) => readonly number[]
 }
 
@@ -161,7 +160,7 @@ export const Timings = {
   says: told,
 
   of: (project: string, timing: TimingOfEvents, counting: Counting) => {
-    const { span, courseOf, counted, wasOf, isEarly, line } = counting
+    const { span, courseOf, counted, eachBefore, line } = counting
     const { unit, good } = timing
     const courses = timing.ranges.map(({ events, upTo = null }, nth) => ({
       from: timing.ranges[nth - 1]?.upTo ?? 0,
@@ -172,8 +171,15 @@ export const Timings = {
       courses.map(({ course, ...range }) => ({ ...range, count: countOf(course) }))
 
     const nowIn = (days: DaysOfPage) => ranges((course) => counted(course, days).now)
-    const wasIn = (days: DaysOfPage) =>
-      days === 365 || isEarly(days) ? null : ranges((course) => wasOf(course, days))
+    const wasIn = (days: DaysOfPage): readonly InRange[] | null => {
+      const counts = eachBefore(
+        courses.map(({ course }) => course),
+        days,
+      )
+      return (
+        counts && courses.map(({ from, upTo }, nth) => ({ from, upTo, count: Number(counts[nth]) }))
+      )
+    }
     const mostOf = (those: readonly InRange[]): string | null => {
       const most = Ranges.atMost(those, MOST_OF_THEM)
       return most && saidOf(most, unit)

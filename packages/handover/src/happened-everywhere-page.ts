@@ -6,7 +6,7 @@ import { Handover } from './handover.ts'
 import { HappenedPage } from './happened-page.ts'
 import {
   Happenings,
-  type Changed,
+  type ChangedBeside,
   type DaysOfPage,
   type HappenedGroup,
   type HappenedHead,
@@ -44,7 +44,7 @@ export type HappenedEverywherePage = Omit<HappenedHead, 'project' | 'times'> & {
   readonly places: number
   /** Everything by when it came, or null once most of them can be held against the time before. */
   readonly hours: FieldOfHours | null
-  readonly changed: readonly Changed[]
+  readonly changed: readonly ChangedBeside[]
   /** Every project, as a group of one project is told. */
   readonly groups: readonly HappenedGroup[]
 }

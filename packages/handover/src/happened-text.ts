@@ -1,4 +1,5 @@
 import { cameForIn } from './came-for-text.ts'
+import { uncapital } from './capital.ts'
 import { Count } from './count.ts'
 import type { ErrorsOf } from './errors-came.ts'
 import { GroupAnswer, type PartOfAnswer } from './group-answer.ts'
@@ -201,8 +202,8 @@ export const HappenedText = {
       ? []
       : section(`What changed ${news.within}`, [
           text(news.says),
-          ...news.events.flatMap(({ name, at, verdict, madeOf, counts, since }) => [
-            `- ${verdict}: ${name}: ${counts.says}, ${text(since)}${madeOf === null ? '' : `. ${madeOf}.`}`,
+          ...news.events.flatMap(({ name, at, verdict, madeOf, now, was, how, since }) => [
+            `- ${verdict}: ${name}: ${Count.inDigits(now)}, ${was}, ${uncapital(how)}, ${text(since)}${madeOf === null ? '' : `. ${madeOf}.`}`,
             ...line('event', at ?? undefined),
           ]),
           ...line('more', `reflex show ${project}/happened`),

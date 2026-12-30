@@ -17,8 +17,16 @@ has to look for it.
   What a version began to tell this night did not come "none" yesterday, for nobody knows whether it did.
   With fewer than six such hours beside those of the day before, its page says since when it is told, and no change.
   Nothing opens a page because it is new.
-- A sum, such as the number of a group, is held against the time before only where all that is
-  more than one in 20 of it (default) was told then.
+- A sum, such as the number of a group or the one that a project is there for, is held against the time before
+  where at least nine in ten of it (default) could be told then.
+- The ranges of a timing are told by one thing.
+  So they are known from the first message of any of them on, and one that was never reached came "none" with truth.
+  How long something took stands beside the day before only once all hours of that are known.
+- Errors are told from the first message of a project on, whether any came or not.
+- Where only some hours of the time before are known, a number is held against those, and says since when.
+  What is not known is never told or drawn as none.
+- All of this has one place in the code, `Stretch`, and `HeldAgainst` says it.
+  Whatever holds a time against the one before it goes through both.
 - An event that happened fewer than 10 times in both together is left out (default).
 - One that began within the two is **new**, and in a project younger than three days one that did not come before.
   It has nothing to be held against, so it is told apart from what changed.
