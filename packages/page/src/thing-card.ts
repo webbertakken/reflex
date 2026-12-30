@@ -39,10 +39,8 @@ const comesOf = ({ says, brings, because }: Choice, id: string): Html | false =>
  * whoever is about to press it, hears it, or opened the thing.
  */
 const choicesOf = (thing: Thing, choices: readonly Choice[], { looks, next }: Place): Html => {
-  if (looks === 'in full') {
-    const first = thing.presses === true ? 'first' : ''
-    return fullFormsOf(choices, { to: doorOf(thing), first, next })
-  }
+  // Only the first thing to decide stands in full, and that needs somebody now.
+  if (looks === 'in full') return fullFormsOf(choices, { to: doorOf(thing), first: 'first', next })
   return html`<div class="choices choose">
     ${choices.map((choice, nth) => {
       const id = `${ThingCard.nameOf(thing)}-${nth}`
