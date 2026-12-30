@@ -42,6 +42,13 @@ describe('the pages on which errors came', () => {
     expect(problem(2)).toBeNull()
   })
 
+  it('are told with what happened as well, the most common first', () => {
+    const { breaks, happenedThere } = open()
+    for (const page of ['/news', '/', '/']) breaks(page)
+
+    expect(happenedThere(now).erred.map(({ pages }) => pages)).toEqual([['/', '/news']])
+  })
+
   it('are none of an error that a test caused', () => {
     const { breaks, pages } = open()
     breaks('/')
