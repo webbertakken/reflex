@@ -65,7 +65,9 @@ docker run --detach --name reflex --publish 8443:8443 --volume reflex:/reflex/da
 - Unraid makes the folder of the data by itself, and gives it to the right user.
 - "Check for Updates" and "Apply Update" on the page of Docker bring the newest image.
 - `denied: denied` as it fetches the image means that this server still sends an old login to GHCR.
-  `docker logout ghcr.io` in its terminal takes that away, for the image needs none.
+  The image needs none: `DOCKER_CONFIG=/tmp/no-login docker pull ghcr.io/webbertakken/reflex:latest` in its terminal
+  fetches it without that login, and "Edit" and "Apply" at the container then start it.
+  Keep the login: `docker logout` takes it from every other container whose image is private.
 - The field of the key is hidden, and nothing can be copied out of it.
   `docker inspect reflex | grep REFLEX_KEY` in the terminal shows the key that it runs with.
 
