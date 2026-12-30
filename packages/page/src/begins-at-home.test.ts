@@ -19,7 +19,7 @@ describe('the first page before the first project', () => {
   const page = drawn(FirstPage.of([], since, clock, 'http://localhost:8787'))
 
   it('hands somebody at home the words for an agent, with a button that copies them', () => {
-    expect(page).toContain('<title>Now your agent takes over. Reflex</title>')
+    expect(page).toContain('<title>Now hand it to your agent. Reflex</title>')
     expect(page).toMatch(/aria-label="The words for an agent">Set up Reflex for the project/)
     expect(page).toContain('src="/_/account.js"')
   })

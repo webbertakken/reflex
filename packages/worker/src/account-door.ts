@@ -44,8 +44,9 @@ const PART = {
 
 const SHOWN = {
   makers:
-    'This is the key for agents and releases. It is shown this once, so put it where you keep secrets.',
-  sites: 'This is the key for sites. It is shown this once, so put it where the site finds it.',
+    'This is the key for agents and releases. Put it where you keep secrets: once you leave this page, nobody can show it again.',
+  sites:
+    'This is the key for sites. Put it where the site finds it: once you leave this page, nobody can show it again.',
 } as const satisfies Record<KeyOf, string>
 
 const SIGNS =

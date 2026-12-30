@@ -16,7 +16,7 @@ An agent can do these steps, and asks its person what is theirs to say.
    - a clone of the repository in which its tests pass;
    - the right to push a branch and open a pull request there, and no more than step 2 asks for.
 4. Put `REFLEX_URL` and `REFLEX_KEY` in the environment of the agent.
-   The person makes the key on the page of their account, under "Keys"; a Reflex at home needs none.
+   The person makes the key on the page of their account, and puts it there themselves; a Reflex at home needs none.
    It can do all that an agent can do in every project of the account, so give it to no machine that strangers use.
 5. Check: `reflex list` answers there.
 6. Write in the agent file of the repository, such as `AGENTS.md`, [how far an agent goes](#how-far-an-agent-goes).

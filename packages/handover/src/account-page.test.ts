@@ -54,12 +54,13 @@ const paceOf = (...told: readonly (readonly [name: string, days: number, came: n
 }
 
 const STEPS = {
-  first: `- now: Make a key. Your agent shows it to get in here. You see it once.
+  first: `- now: Make a key. Your agent needs it to get in here. You see it once, so make it on the computer on which your agent works.
 - later: Paste some words to your agent. It sets up Reflex in the repository of your project.
-- later: Use your project once. Its first message shows here by itself.`,
-  next: `- done: The key is made. Your agent asks you for it.
-- now: Paste these words to your agent. Do it in the repository of your project. The agent sets up what needs no choice, and asks you what else to count.
-- later: Use your project once. Its first message shows here by itself.`,
+- later: Use your project once. Opening it is enough, for a visit is a message too. It shows here by itself.
+- later: Let agents do the repairs. Once for all your projects, whenever you like.`,
+  next: `- done: The key is made. Your agent tells you where to put it. It never belongs in a chat.
+- now: Paste these words to your agent. Do it in the repository of your project. The agent has errors and use counted first, and then asks you what else is worth counting.
+- later: Use your project once. Opening it is enough, for a visit is a message too. It shows here by itself.`,
 }
 
 const BEGINS = `Set up Reflex for the project in this repository, by these steps:
@@ -68,13 +69,13 @@ https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-teleme
 Its address at Reflex: https://reflex.example/mona/<name>
 That name is short and plain, such as harbour.
 REFLEX_URL: https://reflex.example
-REFLEX_KEY: the key of mona for agents and releases. Ask me for it once you need it, and write it in no file here.`
+REFLEX_KEY: the key of mona for agents and releases. Once you need it, tell me the command or the page with which I put it there myself. It never stands in this chat, nor in a file of a repository.`
 
 const AGENTS = `Set up agents that do the tasks of mona at Reflex, by these steps:
 https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-agents.md
 
 REFLEX_URL: https://reflex.example
-REFLEX_KEY: the key of mona for agents and releases. Ask me for it once you need it, and write it in no file of a repository.`
+REFLEX_KEY: the key of mona for agents and releases. Once you need it, tell me the command or the page with which I put it there myself. It never stands in this chat, nor in a file of a repository.`
 
 // docs/specs/014-accounts/accounts.md, "When it ends"
 describe('the page of an account that was ended', () => {

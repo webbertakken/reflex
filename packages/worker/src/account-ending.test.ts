@@ -87,7 +87,7 @@ describe('whoever ends something', () => {
 
     const { page } = await does({ does: 'end', what: 'mona/tram' })
 
-    expect(page).toContain('<h1>Now your agent takes over.</h1>')
+    expect(page).toContain('<h1>Now hand it to your agent.</h1>')
   })
 
   it('gives its name to nobody before it is gone', async () => {

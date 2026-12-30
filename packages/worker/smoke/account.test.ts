@@ -47,7 +47,7 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
     await page.goto(reflex.address)
     expect(await failsAxe()).toEqual([])
     expect(await page.getByRole('textbox').inputValue()).toBe('mona')
-    await page.getByRole('button', { name: 'Open it' }).click()
+    await page.getByRole('button', { name: 'Open this account' }).click()
     await page.getByRole('heading', { name: 'Your first project is three steps away.' }).waitFor()
     expect(new URL(page.url()).pathname).toBe('/mona')
     expect(await failsAxe()).toEqual([])
@@ -88,6 +88,9 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
     expect(await reflex.ask('POST', '/mona/harbour', { body: message, headers })).toEqual([204, ''])
     await page.getByRole('heading', { name: 'The first message of harbour came.' }).waitFor()
     await once.getByText(key).waitFor()
+    await page.getByRole('heading', { name: 'Now: Let agents do the repairs' }).waitFor()
+    // What stands below the steps goes on with them.
+    await page.getByRole('heading', { name: 'Messages in' }).waitFor()
     expect(await failsAxe()).toEqual([])
 
     await ofProject.bringToFront()
@@ -96,12 +99,8 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
     await ofProject.close()
 
     await page.goto(`${reflex.address}/mona`)
-    await page.getByText('Set up agents for the tasks').click()
     expect(await failsAxe()).toEqual([])
-    await page
-      .getByRole('region', { name: 'What starts an agent' })
-      .getByRole('button', { name: 'Copy' })
-      .click()
+    await page.locator('[data-step=repairs]').getByRole('button', { name: 'Copy' }).click()
     await expect.poll(copied).toContain('/docs/instructions/set-up-agents.md')
     await page.getByRole('link', { name: 'harbour', exact: true }).click()
     expect(new URL(page.url()).pathname).toBe('/mona/harbour')

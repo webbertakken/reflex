@@ -9,7 +9,7 @@ import {
   type KeyUsed,
   type ProjectOfAccount,
 } from '@reflex/handover'
-import { beginningOf, stepsOf, toCopy } from './beginning.ts'
+import { beginningOf, SETS_UP, stepsOf, toCopy } from './beginning.ts'
 import { html, type Html } from './html.ts'
 import { KnownBy } from './known-by.ts'
 import { Sentence } from './sentence.ts'
@@ -47,6 +47,8 @@ type Field = {
   readonly holds?: string
   readonly most: number
   readonly before?: string
+  /** Whether it is the one thing to do there. */
+  readonly isFirst?: boolean
 }
 
 /** Something to write down, with what is done with it beside it. */
@@ -66,7 +68,7 @@ export const fieldFor = (to: string, does: Fields, field: Field): Html =>
         spellcheck="false"
         required
       />
-      <button class="choice">${field.button}</button>
+      <button class="choice${field.isFirst === true && ' first'}">${field.button}</button>
     </div>
     ${hidden(does)}
   </form>`
@@ -246,13 +248,15 @@ const keysOf = ({ keys, beginning }: AccountPage, where: Where): Html =>
   </div>`
 
 /** The first step, in which the key is made and shown, for it is needed in the one after it. */
-const firstKeyOf = ({ beginning }: AccountPage, where: Where): Html => {
-  // There was none before it.
-  const makes = { does: 'key', of: 'makers', after: 0 }
-  const lost = html`<p><a href="#keys">Is it lost? Make another</a></p>`
+const firstKeyOf = ({ beginning, keys }: AccountPage, where: Where): Html => {
+  const make = (button: string, isFirst = false) =>
+    keys
+      .filter(({ of }) => of === 'makers')
+      .map(({ of, after }) => press(where, { does: 'key', of, after }, button, { isFirst }))
+  const lost = html`<div class="lost"><span>Is it lost?</span>${make('Make another')}</div>`
   return html`${isInSteps(where, beginning) && cameOfIn('keys', where)}${
     beginning?.stands === 'key'
-      ? press(where, makes, 'Make the key', { isFirst: true })
+      ? make('Make the key', true)
       : !isInSteps(where, beginning) && beginning?.stands === 'agent' && lost
   }`
 }
@@ -309,8 +313,23 @@ const BELL = html`<span class="face key-face" aria-hidden="true"
   ><svg class="glass" viewBox="0 0 16 16"><path d="M9 1L3 9h5l-1 6 6-8H8z" /></svg
 ></span>`
 
-const listenerOf = ({ listener, setsUpAgents }: AccountPage, where: Where): Html =>
-  section(
+/** Whether the way to the first message holds those words now. */
+const hasThemAbove = ({ beginning }: AccountPage): boolean =>
+  beginning?.steps.some(({ is, stands }) => is === 'repairs' && stands === 'now') === true
+
+const listenerOf = (page: AccountPage, where: Where): Html => {
+  const { listener, setsUpAgents } = page
+  const setsUp = html`<details class="another">
+    <summary>Set up agents for the tasks</summary>
+    <ol class="steps">
+      <li>Hand the words below to an agent on the machine where the work is to be done.</li>
+      <li>It asks you which agent does the work, how far that may go, and what starts it.</li>
+      <li>It does a first task with you, which changes nothing.</li>
+      <li>It lets the work start by itself, and tries what can go wrong.</li>
+    </ol>
+    ${toCopy(setsUpAgents, SETS_UP)}
+  </details>`
+  return section(
     'listener',
     'What starts an agent',
     html`${cameOfIn('listener', where)}
@@ -341,17 +360,9 @@ const listenerOf = ({ listener, setsUpAgents }: AccountPage, where: Where): Html
           },
         )}
       </details>
-      <details class="another">
-        <summary>Set up agents for the tasks</summary>
-        <ol class="steps">
-          <li>Hand the words below to an agent on the machine where the work is to be done.</li>
-          <li>It asks you which agent does the work, how far that may go, and what starts it.</li>
-          <li>It does a first task with you, which changes nothing.</li>
-          <li>It lets the work start by itself, and tries what can go wrong.</li>
-        </ol>
-        ${toCopy(setsUpAgents, 'The words that set up agents')}
-      </details>`,
+      ${!hasThemAbove(page) && setsUp}`,
   )
+}
 
 const endingOf = ({ account, projects, ended }: AccountPage, where: Where): Html =>
   section(
@@ -406,6 +417,24 @@ export const endedOf = ({ account, says, below }: EndedAccount, cameOf: CameOf |
     </div>`
 }
 
+/** Who gets in and all else that can wait, folded away while a first message is waited for. */
+const laterOf = (page: AccountPage, where: Where): Html => {
+  const isAsked = where.cameOf !== null && !isInSteps(where, page.beginning)
+  return html`<details class="another later" ${isAsked && 'open'}>
+    <summary>Who and what gets in, and deleting</summary>
+    <div class="account side">
+      <div>${accessOf(page, where)}</div>
+      <div>${listenerOf(page, where)}${endingOf(page, where)}</div>
+    </div>
+  </details>`
+}
+
+const wholeOf = (page: AccountPage, where: Where): Html =>
+  html`<div class="account side">
+    <div>${projectsOf(page)}</div>
+    <div>${accessOf(page, where)}${listenerOf(page, where)}${endingOf(page, where)}</div>
+  </div>`
+
 /** The page of docs/specs/014-accounts/accounts.md, "Its page". */
 export const accountOf = (page: AccountPage, cameOf: CameOf | null): Html => {
   const where = { to: `/${page.account}`, cameOf }
@@ -413,12 +442,10 @@ export const accountOf = (page: AccountPage, cameOf: CameOf | null): Html => {
   // Until something is told there is nothing to say of messages.
   const isToldOf = beginning === null || beginning.stands === 'told'
   return html`<h1>${Sentence.of(page.says)}</h1>
-    <p class="below">${Sentence.plain(page.below)}</p>
-    ${beginning && beginningOf(beginning, where.to, { key: firstKeyOf(page, where) })}
-    <div class="account side">
-      <div>${isToldOf ? projectsOf(page) : accessOf(page, where)}</div>
-      <div>
-        ${isToldOf && accessOf(page, where)}${listenerOf(page, where)}${endingOf(page, where)}
-      </div>
-    </div>`
+    <p class="below">
+      ${Sentence.plain(page.below)}
+      ${beginning === null && html` <a href="/">See what goes wrong</a>`}
+    </p>
+    ${beginning && beginningOf(beginning, where.to, { key: firstKeyOf(page, where), repairs: page.setsUpAgents })}
+    <div id="rest">${isToldOf ? wholeOf(page, where) : laterOf(page, where)}</div>`
 }

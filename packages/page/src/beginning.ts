@@ -8,16 +8,28 @@ export const toCopy = (words: string, what: string): Html =>
     <pre tabindex="0" aria-label="${what}">${words}</pre>
   </div>`
 
-/** What stands in the first step: the button that makes a key, or the key that was made. */
-type Within = { readonly key?: Html | false }
+type Within = {
+  /** What stands in the first step: the button that makes a key, or the key that was made. */
+  readonly key?: Html | false
+  /** What somebody hands to an agent, so that agents do the repairs. */
+  readonly repairs?: string
+}
+
+/** What the words are called that set up agents, wherever they stand. */
+export const SETS_UP = 'The words that set up agents'
 
 const CHECK = html`<svg class="glass" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>`
 
 const STANDS = { done: 'Done: ', now: 'Now: ', later: 'Later: ' } as const
 
-const withinOf = ({ is, stands }: BeginningStep, beginning: Beginning, { key = false }: Within) => {
+const withinOf = (
+  { is, stands }: BeginningStep,
+  beginning: Beginning,
+  { key = false, repairs }: Within,
+) => {
   if (is === 'key') return key
   if (stands !== 'now') return false
+  if (is === 'repairs') return repairs !== undefined && toCopy(repairs, SETS_UP)
   if (is === 'agent') return toCopy(beginning.words, 'The words for an agent')
   return (
     beginning.missed !== null &&
@@ -66,7 +78,7 @@ export const beginningOf = (beginning: Beginning, at: string, within: Within = {
         beginning.stands === 'told' &&
         beginning.project !== null &&
         html`<a class="choice first" href="/${beginning.project}"
-          >Open ${Sentence.name(beginning.project)}</a
+          >Open the page of ${Sentence.name(beginning.project)}</a
         >`
       }
     </div>

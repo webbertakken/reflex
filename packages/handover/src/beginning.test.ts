@@ -24,7 +24,7 @@ describe('the way to the first message', () => {
       'later: Use your project once',
     ])
     expect(inShort(Beginning.next(known, true))).toEqual([
-      'Now your agent takes over.',
+      'Now hand it to your agent.',
       'done: The key is made',
       'now: Paste these words to your agent',
       'later: Use your project once',
@@ -35,7 +35,7 @@ describe('the way to the first message', () => {
     const atHome = { ...known, account: null }
 
     expect(inShort(Beginning.next(atHome, false))).toEqual([
-      'Now your agent takes over.',
+      'Now hand it to your agent.',
       'now: Paste these words to your agent',
       'later: Use your project once',
     ])
@@ -88,5 +88,21 @@ describe('the way to the first message', () => {
   it('is over where another project told something, or may have', () => {
     expect(Beginning.first(known, [tram, harbour])).toBeNull()
     expect(Beginning.first(known, [{ ...harbour, hasTold: null }])).toBeNull()
+  })
+
+  it('leads on to the repairs, once for all projects', () => {
+    const told = { ...harbour, hasTold: true }
+    const lastOf = (hasAgents: boolean, began: typeof told) =>
+      inShort(Beginning.first({ ...known, hasAgents }, [began]))?.slice(1)
+
+    expect(lastOf(false, harbour)?.at(-1)).toBe('later: Let agents do the repairs')
+    expect(lastOf(false, told)).toEqual([
+      'done: The key is made',
+      'done: Your agent set up mona/harbour',
+      'done: The first message came',
+      'now: Let agents do the repairs',
+    ])
+    expect(lastOf(true, harbour)?.at(-1)).toBe('done: Agents do the repairs')
+    expect(lastOf(true, told)?.at(-1)).toBe('done: Agents do the repairs')
   })
 })

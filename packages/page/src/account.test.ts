@@ -61,6 +61,9 @@ const stepsIn = (page: string): readonly string[] =>
     ([, stands, is]) => `${stands} ${is}`,
   )
 
+/** How often the words that set up agents stand on it. */
+const wordsIn = (page: string) => page.match(/aria-label="The words that set up agents"/g)
+
 /** What each button does, and what it says, also to whoever does not see it. */
 const buttonsIn = (page: string): readonly string[] =>
   [...page.matchAll(/<form method="post" action="(.*?)".*?<\/form>/gs)].map(([form, to]) => {
@@ -104,19 +107,58 @@ describe('the page of an account', () => {
       'now key',
       'yet agent',
       'yet message',
+      'yet repairs',
     ])
-    expect(stepsIn(drawn({ told: [] }))).toEqual(['done key', 'now agent', 'yet message'])
-    expect(stepsIn(drawn({ told: [waiting] }))).toEqual(['done key', 'done agent', 'now message'])
+    expect(stepsIn(drawn({ told: [] }))).toEqual([
+      'done key',
+      'now agent',
+      'yet message',
+      'yet repairs',
+    ])
+    expect(stepsIn(drawn({ told: [waiting] })).slice(0, 4)).toEqual([
+      'done key',
+      'done agent',
+      'now message',
+      'yet repairs',
+    ])
     expect(stepsIn(drawn({ told: [harbour], ...begun }))).toEqual([
       'done key',
       'done agent',
       'done message',
+      'now repairs',
       // One more begins below.
       'done key',
       'now agent',
       'yet message',
     ])
     expect(stepsIn(drawn())).toEqual(['done key', 'now agent', 'yet message'])
+  })
+
+  it('folds away who gets in while a first message is waited for, but for whoever just asked for it', () => {
+    const later = /<details class="another later"\s*>.*id="people".*id="ending"/s
+    const refused = 'hubot is in it already'
+
+    expect(drawn({ told: [] })).toMatch(later)
+    expect(drawn({ told: [waiting] })).toMatch(later)
+    expect(drawn()).not.toContain('another later')
+    expect(drawn({ told: [], cameOf: { at: 'people', refused } })).toMatch(
+      /<details class="another later"\s+open>/,
+    )
+  })
+
+  it('has the words that set up agents once on the page, in the step that needs them', () => {
+    const greeted = drawn({ told: [harbour], ...begun })
+
+    expect(greeted).toMatch(/data-step="repairs".*The words that set up agents.*id="rest"/s)
+    expect(wordsIn(greeted)).toHaveLength(1)
+    expect(wordsIn(drawn({ ...begun, listener: 'https://relay.example/' }))).toHaveLength(1)
+    expect(wordsIn(drawn())).toHaveLength(1)
+  })
+
+  it('makes another key where the first one was lost', () => {
+    expect(buttonsIn(drawn({ told: [] }))[0]).toBe(
+      `/mona does=key of=makers after=${now} Make another`,
+    )
   })
 
   it('is watched for as long as the first message is waited for, and leads on once it came', () => {
@@ -128,6 +170,11 @@ describe('the page of an account', () => {
       /data-stands="told" .*<a class="choice first" href="\/mona\/harbour"/s,
     )
     expect(drawn()).not.toContain('data-stands="')
+  })
+
+  it('leads to what goes wrong, for whoever came for that', () => {
+    expect(drawn()).toContain('<a href="/">See what goes wrong</a>')
+    expect(drawn({ told: [waiting] })).not.toContain('See what goes wrong')
   })
 
   it('tells of no messages before the first one', () => {
@@ -300,7 +347,7 @@ describe('the page of an account', () => {
     expect(one).toContain('<a href="/mona">Account mona</a>')
     expect(one).not.toContain('Open an account')
     expect(two).toContain('<a href="/hubot">Account hubot</a>')
-    expect(two).toContain('<a href="/_/account">Open an account</a>')
+    expect(two).toContain('<a href="/_/account">Open an account of your own</a>')
   })
 })
 

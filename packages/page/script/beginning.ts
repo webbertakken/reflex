@@ -13,15 +13,20 @@ const pauseAfter = (waited: number): number => Math.min(LATE, Math.max(SOON, wai
 const standsIn = (page: Document): string | undefined =>
   first('[data-stands]', page)?.dataset['stands']
 
+/** Pieces that hold nothing to copy. */
+const NO_WORDS = new Set(['h1', '.below', '#begun'])
+
 /** Takes each piece by itself, but for the step that shows a secret, which no page has twice. */
 const goOn = (page: Document): void => {
-  const steps = ['key', 'agent', 'message'].map((step) => `[data-step=${step}]`)
+  const steps = ['key', 'agent', 'message', 'repairs'].map((step) => `[data-step=${step}]`)
   const [begins, stands] = [first('[data-stands]'), standsIn(page)]
   if (begins !== null && stands !== undefined) begins.dataset['stands'] = stands
-  for (const piece of ['h1', '.below', '#begun', ...steps]) {
+  for (const piece of ['h1', '.below', '#begun', ...steps, '#rest']) {
     if (first(`${piece} .once`) !== null) continue
+    // What somebody opened below is not closed under their hands.
+    if (piece === '#rest' && first('#rest [open]') !== null) continue
     replace(piece, page)
-    if (piece.startsWith('[')) offerToCopy(first(piece) ?? undefined)
+    if (!NO_WORDS.has(piece)) offerToCopy(first(piece) ?? undefined)
   }
   document.title = page.title
 }

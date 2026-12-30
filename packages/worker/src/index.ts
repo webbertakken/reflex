@@ -75,6 +75,7 @@ const signIn = (env: Env): SignIn | null => {
     note({ level: 'warn', what, why: wrong.join(' ') })
   }
   return {
+    isForEverybody: env.REFLEX_OPEN === 'yes',
     mayOpen: (number) => env.REFLEX_OPEN === 'yes' || numbers.has(number),
     github: GitHub.as({ id, secret, ask: (address, init) => fetch(address, init) }),
   }

@@ -225,7 +225,7 @@ const around = (
           html`<footer class="foot">
             Signed in as ${signedInAs}.
             ${accounts.map((name) => html`<a href="/${name}">Account ${name}</a> `)}
-            ${mayOpen && html`<a href="/_/account">Open an account</a>`}
+            ${mayOpen && html`<a href="/_/account">Open an account of your own</a>`}
             <a href="/_/sign-out">Sign out</a>
           </footer>`
         }
