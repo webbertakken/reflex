@@ -197,6 +197,22 @@ describe('what was found', () => {
     expect([page.problems, page.events]).toEqual([[], []])
   })
 
+  it('is a project without all of its problems once its name is all that was written', () => {
+    const its = { problems: { all: 2, first: [problem(51), problem(3)] } }
+    const answers = [foundIn('mona/harbour', its), foundIn('mona/tram', its)]
+
+    const page = FindPage.of(asking('harbour.example'), answers, clock)
+    expect(Wording.text(page.says)).toBe('1 project and 2 problems have "harbour.example".')
+    expect(problemsOf(page)).toEqual(['mona/tram/51', 'mona/tram/3'])
+
+    const ofAccount = FindPage.of(asking('mona'), answers, clock)
+    expect(Wording.text(ofAccount.says)).toBe('2 projects have "mona".')
+    expect(ofAccount.problems).toEqual([])
+
+    const chosen = FindPage.of(asking('mona', { kind: 'problems' }), answers, clock)
+    expect(problemsOf(chosen)).toHaveLength(4)
+  })
+
   it('says so when it is nothing, and which project has nearly that name', () => {
     expect(PageText.ofFound(pageOf(' disk ', { project: 'tram', found: null }))).toBe(
       '# Nothing has "disk" in it.\n\n- Tram did not answer, so it may have more.\n',

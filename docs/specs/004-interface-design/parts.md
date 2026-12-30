@@ -580,8 +580,10 @@ A group of names as its makers made it: its name, its number, the question that 
 - **Words**: a field, and under it each that was found, by its own name and with where it stands.
   All words have to be in a thing, in any order: "harbour disk", "51", "harbour/51", "end badly".
   A project is found by the address of its site as well, as "harbour.example".
+  Its name alone finds the project, and its problems once somebody asks for that kind.
   A problem is found by its number, its step, its known words, what it means and its kind of repair.
-  A page is found by its name and its path. An event is found by its words, by
+  A page is found by its name and its path. One name with a blank for all pages is the name of none.
+  An event is found by its words, by
   [what its makers call it](../006-counting/names.md) and by its groups.
   Both count when they happened in the last 30 days, today among them, and lead to their own page.
   A group and a timing are found by their own names, and stand among the events.
