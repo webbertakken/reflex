@@ -223,6 +223,8 @@ ${AGENTS}
       'Both projects of mona have messages left.',
       'The fullest is mona/harbour. It used 2 % of its messages for December. At its pace since the month began it uses about 2 % in a whole month. Reflex costs nothing.',
     ])
+    // Somebody who reckons it from the count that stands beside it comes to the same.
+    expect(headOf(using('mona/harbour', now, 36_500))[1]).toContain('It used 3.7 % of its messages')
     expect(headOf(...['a', 'b', 'c'].map((one) => using(one, now)))[0]).toBe(
       'All three projects of mona have messages left.',
     )

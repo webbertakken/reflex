@@ -91,7 +91,7 @@ describe('what a group says to its question', () => {
       named('south', 'South'),
     ])
 
-    expect(answer?.most.map(({ says }) => says)).toEqual(['99 %', '1 %'])
+    expect(answer?.most.map(({ says }) => says)).toEqual(['over 99 %', 'under 1 %'])
   })
 
   it('is made of those that its number counts, or has the others beside it when that is one', () => {

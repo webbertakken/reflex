@@ -170,10 +170,24 @@ export const Called = {
       }
     }
 
+    /** What counts how those of a name ended, or none where its makers do not say so. */
+    const endsOf = (
+      name: string,
+      all: readonly ProjectEvent[],
+    ): readonly { readonly name: string; readonly events: readonly ProjectEvent[] }[] => {
+      const eventsOf = byKey(all, keysOf)
+      return nameCalled(name)
+        .flatMap(({ ends = [] }) => ends)
+        .flatMap((one) => nameCalled(one))
+        .flatMap((one) => together(one, eventsOf))
+    }
+
     return {
       event,
 
       after,
+
+      endsOf,
 
       /** Whether it says how long something took, and nothing by itself. */
       isOfTiming,

@@ -16,7 +16,7 @@ import { NamesShown } from './names-shown.ts'
 import { SaidOften } from './said-often.ts'
 import { Share } from './share.ts'
 import type { Stretch } from './stretch.ts'
-import { throughOf } from './through.ts'
+import { takenOf, throughOf } from './through.ts'
 import { say, Wording } from './wording.ts'
 
 /** So many names of a group have a row of their own, and so many are named that did not come. */
@@ -43,16 +43,19 @@ const wentOnFrom = (before: number, now: number): string | null => {
   return before < ENOUGH ? null : `${Math.round((100 * now) / before)} of 100 went on`
 }
 
-const stepsIn = (steps: readonly NamedCount[]): readonly StepTold[] =>
-  steps.map((step, nth) => {
+const stepsIn = (steps: readonly NamedCount[]): readonly StepTold[] => {
+  const taken = takenOf(steps, ({ now }) => now)
+  return steps.map((step) => {
     const [first = step] = steps
-    const before = steps[nth - 1]?.now ?? 0
+    const nth = taken.indexOf(step)
     return {
       ...step,
       ofFirst: first.now === 0 ? 0 : Math.min(1, step.now / first.now),
-      wentOn: wentOnFrom(before, step.now),
+      // To hold a step against one that was counted later says nothing of either.
+      wentOn: nth < 0 ? 'counted later' : wentOnFrom(taken[nth - 1]?.now ?? 0, step.now),
     }
   })
+}
 
 /** What happened in one group: docs/specs/004-interface-design/pages.md, "The page of a group". */
 export type HappenedGroupPage = HappenedHead & {

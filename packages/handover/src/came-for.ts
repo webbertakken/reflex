@@ -63,6 +63,8 @@ export type CameFor = {
   /** The most visited first. */
   readonly parts: readonly PartSeen[]
   readonly more: string | null
+  /** Why the pages of a part come to more than the part, or null where they do not. */
+  readonly several: string | null
 }
 
 type Seen = PageSeen & { readonly path: string }
@@ -110,6 +112,8 @@ export const CameFor = {
         .toSorted(byVisits)
 
     const pagesOf = Map.groupBy(seen('page'), ({ path }) => partOf(path))
+    const isMoreThan = ({ path, visits }: Seen): boolean =>
+      (pagesOf.get(partOf(path)) ?? []).reduce((sum, page) => sum + page.visits, 0) > visits
     const parts = seen('part').map((part): PartSeen => {
       const its = pagesOf.get(partOf(part.path)) ?? []
       // One page right at the part, or of which each has a word of its own, says no more than the part.
@@ -135,6 +139,9 @@ export const CameFor = {
       within: there.within,
       parts: shown,
       more: others(parts.length - shown.length, 'part'),
+      several: seen('part').some(isMoreThan)
+        ? 'A visit that opened several pages of a part is counted at each of them, and once at the part.'
+        : null,
     }
   },
 } as const

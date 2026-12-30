@@ -64,7 +64,10 @@ const bad = (name: string, ...events: readonly ProjectEvent[]) =>
 
 const rowsOf = (badly: WentBadly | null) => badly?.rows.map(({ name, count }) => [name, count])
 
-const known = (when: string) => [null, `How long it was the day before is known from ${when} on.`]
+const known = (when: string) => [
+  null,
+  `How long anybody waited the day before is not known yet. It is from ${when} on.`,
+]
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"
 describe('what went badly in the last 24 hours', () => {

@@ -254,13 +254,19 @@ export const ProjectPage = {
       clock,
       isForItsPages ? MOST_BAD_OF_SITE : undefined,
     )
-    const top = ProjectTop.of(project, { ...whole, lastHours }, its, clock, Parts.shownOf(parts))
+    const top = ProjectTop.of(project, whole, its, clock, Parts.shownOf(parts))
     const problems = [...Object.values(news.problems), onlyCounted].flatMap(({ first }) => first)
     const unrepaired = UNREPAIRED.flatMap((state) => news.problems[state].first)
     const broken = Broken.by(
       unrepaired.map((one) => ({ ...one, pages: one.pages.map(({ page }) => page) })),
     )
-    const cameFor = CameFor.of(its, there.names, broken)
+    // Of what has visits or repositories too little comes in one day.
+    const said = isForItsPages ? DAYS_LATELY : 1
+    const cameFor = CameFor.of(
+      said === DAYS_LATELY ? its : Happenings.of(project, there, said, clock),
+      there.names,
+      broken,
+    )
     return {
       project,
       top,
@@ -275,8 +281,7 @@ export const ProjectPage = {
       fast: HowFast.of(its, there.names),
       isForItsPages,
       cameFor,
-      // Of what has visits or repositories too little comes in one day.
-      doings: Doings.of(there, clock, isForItsPages ? DAYS_LATELY : 1),
+      doings: Doings.of(there, clock, said),
       changed,
       measured: news.measured && MeasuredShort.says(news.measured, clock),
       months: monthsIn(months, users, clock.now),

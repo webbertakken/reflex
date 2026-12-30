@@ -86,7 +86,8 @@ describe('the clock of what went badly', () => {
   })
 
   it('says from when on it is known how long that was the day before', () => {
-    const heldKnownFrom = 'How long it was the day before is known from 27 November on.'
+    const heldKnownFrom =
+      'How long anybody waited the day before is not known yet. It is from 27 November on.'
 
     expect(readOf(drawn({ heldKnownFrom }))).toContain(`Lost: 1 ${heldKnownFrom}`)
   })

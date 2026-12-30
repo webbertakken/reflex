@@ -94,6 +94,8 @@ describe('what is done in a project', () => {
       // Of so few a share is no fact.
       shares: [],
       byFew: null,
+      ended: null,
+      late: ['The first of them came on 25 November, so those before it are not told.'],
       by: { person: 12, agent: 6, pipeline: 0 },
       holds: [
         { name: 'Grain', count: 7, by: { person: 2, agent: 5, pipeline: 0 } },
@@ -153,6 +155,43 @@ describe('what is done in a project', () => {
     // Where agents do the work nobody has to come for it.
     const counts = { group: 'Lamps', called: null }
     expect(of(daily, lampsLit, { counts, people })?.groups[0]?.count).toBe(99)
+  })
+
+  it('says how those that began have ended, and of how many nobody told', () => {
+    const voyages = {
+      names: [
+        { ...name('Trips begun', ['trip', 'begun']), ends: ['Trips done', 'Trips that sank'] },
+        name('Trips done', ['trip', 'done'], 'good'),
+        name('Trips that sank', ['trip', 'sank'], 'bad'),
+      ],
+      groups: [
+        {
+          name: 'Trips',
+          means: 'Who sailed?',
+          holds: ['Trips begun', 'Trips done', 'Trips that sank'],
+          total: ['Trips begun'],
+        },
+      ],
+    }
+    const endedOf = (begun: number, done: number, sank: number) =>
+      of(
+        [
+          did(['trip', 'begun'], { agent: begun }),
+          did(['trip', 'done'], { agent: done }),
+          did(['trip', 'sank'], { agent: sank }),
+        ],
+        voyages,
+      )?.groups[0]?.ended
+
+    expect(endedOf(2700, 1800, 270)).toBe(
+      'How they ended: Trips done 1,800, Trips that sank 270. The other 630 run still, or told no end.',
+    )
+    expect(endedOf(10, 9, 0)).toBe(
+      'How they ended: Trips done 9. The other one runs still, or told no end.',
+    )
+    // Some that ended began before.
+    expect(endedOf(10, 9, 2)).toBe('How they ended: Trips done 9, Trips that sank 2.')
+    expect(endedOf(10, 0, 0)).toBeNull()
   })
 
   it('says who does something there', () => {

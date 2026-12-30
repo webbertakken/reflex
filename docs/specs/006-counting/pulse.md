@@ -54,7 +54,8 @@ One number says how much of a project there is, and nobody is asked for it.
 
 ## The beat
 
-- The last 24 hours, each with how often the project ran and how many errors came.
+- The last 24 hours, each with how much came of the vital and how many errors.
+  Together its hours are the vital of 24 hours. Of who came it is how often the project ran.
   The last one is the hour that runs.
 - Its errors are those of problems that are open: nobody has repaired those yet.
 - The errors of problems that have their repair by now are told apart from them.

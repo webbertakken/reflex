@@ -195,8 +195,9 @@ describe('the page of a group in order', () => {
 
     expect(page?.steps?.map(({ now: many, ofFirst, wentOn }) => [many, ofFirst, wentOn])).toEqual([
       [140, 1, null],
-      [35, 0.25, '25 of 100 went on'],
-      [70, 0.5, 'more came here'],
+      // More came to the one after it, so it was counted later.
+      [35, 0.25, 'counted later'],
+      [70, 0.5, '50 of 100 went on'],
     ])
     expect(page && Wording.text(page.says)).toBe('The tour: 70 of 140 in 7 days.')
     expect(page && PageText.ofHappenedGroup(page)).toContain(`## Step by step
@@ -205,7 +206,7 @@ describe('the page of a group in order', () => {
   - event: tour/opened
 - It was paired: 35, was 33, 6 % more often
   - event: tour/paired
-  - from the step before: 25 of 100 went on
+  - from the step before: counted later
 `)
   })
 

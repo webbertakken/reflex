@@ -24,7 +24,7 @@ const lately = ({ hours }: ProblemInNews): number =>
   hours.came.reduce((sum, count) => sum + count, 0)
 
 /** As in `2½ hours ago`. By the hour nothing shorter is known. */
-const agoOf = ({ rate: { silentFor } }: ProblemInNews): string =>
+const agoOf = ({ rate: { silentFor } }: Pick<ProblemInNews, 'rate'>): string =>
   silentFor < HOUR ? 'within the last hour' : `${Clock.span(silentFor)} ago`
 
 /** One in so many meets it. Where nobody knows of how many, it is not called broken, and else the worst. */
@@ -120,6 +120,12 @@ const briefOf = (problem: ProblemInNews): Wording => {
 export const Harm = {
   each: eachOf,
   last: lastOf,
+
+  /** When the last error of all of these came, as in `2½ hours ago`, or null of none. */
+  lastOfAll: (problems: readonly ProblemInNews[]): string | null => {
+    const [last] = problems.toSorted((one, other) => one.rate.silentFor - other.rate.silentFor)
+    return last === undefined ? null : agoOf(last)
+  },
 
   /** What somebody could not do, and how often, or null where nobody said so. */
   felt: (problem: ProblemInNews): Wording | null => {

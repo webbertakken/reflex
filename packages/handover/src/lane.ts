@@ -68,6 +68,7 @@ export type VitalTold = {
 
 /** The last 24 hours of a project. */
 export type Beat = {
+  /** How much came of what it is there for, or how often it ran where nobody knows that by the hour. */
   readonly ran: readonly number[]
   readonly errors: readonly number[]
   /** The errors of what is repaired by now. */
@@ -97,6 +98,8 @@ export type Lane = {
   readonly reasons: readonly Reason[]
   /** What else there is to say, or nothing where the reasons say it all. */
   readonly says: Wording | null
+  /** What takes its place where only the first reason is told, or null where that is the same. */
+  readonly saysInShort: Wording | null
   /** One in so many meets what hurts most there, or what its makers call bad. */
   readonly each: number
   readonly vital: VitalTold | null
@@ -298,11 +301,14 @@ const silenceOf = ({ pulse, lastMessage }: News, clock: Clock): Wording | null =
 /** So many errors of what is repaired by now are told, where they are more than the open ones (default). */
 const MENDED_TOLD = 10
 
-/** That there were more errors than those that are open, for the columns show them. */
-const mendedIn = ({ pulse }: News): Wording | null => {
+/**
+ * What the columns show and the reasons leave out: more errors than those that are open, and when the
+ * last one came, where that is not told of any reason.
+ */
+const inAllOf = ({ pulse }: News, last: string | null): Wording | null => {
   const [open, mended] = [sumOf(pulse.errors), sumOf(pulse.mended)]
-  if (mended < Math.max(MENDED_TOLD, open)) return null
-  const told = ErrorsTold.of({ open, mended })
+  if (last === null && mended < Math.max(MENDED_TOLD, open)) return null
+  const told = ErrorsTold.of({ open, mended, last })
   // Those that are open are told before it, by how many of them each problem had.
   return open === 0 ? say`${told}.` : say`In all ${told}.`
 }
@@ -355,7 +361,7 @@ const vitalOf = ({ counts, each, lately: last24, more: isMore }: Vital): VitalTo
 /** In how many hours there was any. */
 const hoursWith = (each: readonly number[]): number => each.filter((count) => count > 0).length
 
-const beatOf = ({ ran, errors, mended }: News['pulse']): Beat => {
+const beatOf = ({ ran, did, errors, mended }: News['pulse']): Beat => {
   const [wrong, over, some] = [hoursWith(errors), hoursWith(mended), hoursWith(ran)]
   const said = [
     wrong ? `errors came in ${wrong} of 24 hours` : null,
@@ -367,7 +373,8 @@ const beatOf = ({ ran, errors, mended }: News['pulse']): Beat => {
       ? listed(said.map((part) => say`${part}`))
       : say`Ran in ${some === HOURS ? 'all' : `${some} of`} 24 hours`
   const isPlain = some === HOURS && wrong + over === 0
-  return { ran, errors, mended, isPlain, says: say`${capital(Wording.text(says))}.` }
+  // How often a server was asked says less than what it did, and stands beside no number.
+  return { ran: did ?? ran, errors, mended, isPlain, says: say`${capital(Wording.text(says))}.` }
 }
 
 const listOf = (names: readonly string[]): Wording => {
@@ -398,6 +405,7 @@ const unseen = (project: string, health: Health, says: Wording): Lane => ({
   word: WORDS[health],
   reasons: [],
   says,
+  saysInShort: null,
   each: Infinity,
   vital: null,
   beat: null,
@@ -417,7 +425,7 @@ export const Lane = {
       ask: null,
       says: say` on its page.`,
     }
-    return { ...lane, reasons: [first, more] }
+    return { ...lane, reasons: [first, more], says: lane.saysInShort ?? lane.says }
   },
 
   /** What became of a problem, or who has it, with its own space before it. */
@@ -443,6 +451,16 @@ export const Lane = {
     const each = worst === undefined ? Infinity : Harm.each(worst)
     const [felt] = news.pulse.felt
     const [problems, bad] = [problemsIn(hurting, asked), badIn(news, asked)]
+    // The columns end with the last error, so that is told where the first reason is an older one.
+    const last = worst === undefined ? null : Harm.lastOfAll(hurting)
+    const unsaid = last === null || last === Harm.lastOfAll(hurting.slice(0, 1)) ? null : last
+    const isSaid = problems.length > 1
+    // What agents do stands on the page as well, and is left out beside something that hurts.
+    const saysWith = (since: string | null) =>
+      allOf([
+        inAllOf(news, since),
+        ...(worst === undefined ? [silenceOf(news, clock), workOf(news)] : []),
+      ])
     return {
       project,
       health,
@@ -452,11 +470,8 @@ export const Lane = {
         ...(news.measured !== null && health === 'over budget' ? slowIn(news.measured, clock) : []),
         ...unusualIn(news),
       ],
-      // What agents do stands on the page as well, and is left out beside something that hurts.
-      says: allOf([
-        mendedIn(news),
-        ...(worst === undefined ? [silenceOf(news, clock), workOf(news)] : []),
-      ]),
+      says: saysWith(isSaid ? null : unsaid),
+      saysInShort: isSaid ? saysWith(unsaid) : null,
       each: Math.min(each, felt?.among ?? Infinity),
       vital: runOf(news.pulse, news.lastMessage, clock) ?? vitalOf(news.pulse.vital),
       beat: beatOf(news.pulse),

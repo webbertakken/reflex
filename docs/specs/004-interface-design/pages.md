@@ -413,6 +413,7 @@ A group has a page as well, by its name: `/harbour/happened/Why%20builds%20faile
 - A name of several events has no page of its own, so it leads nowhere.
 - A group [in order](../006-counting/names.md#a-group) has its steps as its makers wrote them, all of them.
   Each has a bar as long as its share of the first one, and says how many of 100 went on from the step before.
+  One to which fewer came than to the next was counted later, and says that instead.
   Those that did not come stand there as well, so they are not named again.
 - A group of which nothing came in the last year has a page as well, once its makers named it.
 

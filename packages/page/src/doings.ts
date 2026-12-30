@@ -57,7 +57,7 @@ const rowOf = (one: Doing, most: number, doers: readonly DoerOf[]): Html =>
   </li>`
 
 const groupOf = (all: string, group: DoingsInGroup, { doers, days }: Doings): Html => {
-  const { name, means, often, of, shares, holds, isInOrder, others, byFew } = group
+  const { name, means, often, of, shares, holds, isInOrder, others, byFew, ended, late } = group
   const most = Math.max(...holds.map((one) => one.count))
   const rows = holds.map((one) => rowOf(one, most, doers))
   return html`<section class="doing">
@@ -76,6 +76,8 @@ const groupOf = (all: string, group: DoingsInGroup, { doers, days }: Doings): Ht
           </ul>`
     }
     ${others > 0 && html`<p class="others">${many(others)} more</p>`}
+    ${ended !== null && html`<p class="others">${ended}</p>`}
+    ${late.map((one) => html`<p class="others">${one}</p>`)}
     ${byFew !== null && html`<p class="others">${byFew}</p>`}
   </section>`
 }

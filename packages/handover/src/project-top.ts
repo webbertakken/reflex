@@ -3,9 +3,8 @@ import type { ProjectWhole } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
-import { addressOf, type Happenings } from './happenings.ts'
+import type { Happenings } from './happenings.ts'
 import { Lane, type Health } from './lane.ts'
-import type { LastHours } from './last-hours.ts'
 import { UsualDay } from './usual-day.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -51,30 +50,10 @@ const WEEKDAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: '
 const aloud = (days: readonly DayColumn[]): string =>
   days.map(({ name, count }) => `${name} ${Count.inDigits(count)}`).join(', ')
 
-/** The beat is that of the number above it: how often a server was asked says less than what it did. */
-const beatingBy = (
-  lane: Lane,
-  total: readonly string[] | undefined,
-  { events }: LastHours,
-): Lane => {
-  if (lane.beat === null || total === undefined) return lane
-  const those = events.filter(({ event }) => total.includes(addressOf(event)))
-  const ran = lane.beat.ran.map((_, nth) =>
-    those.reduce((sum, { hours }) => sum + Number(hours[nth]), 0),
-  )
-  return { ...lane, beat: { ...lane.beat, ran } }
-}
-
 export const ProjectTop = {
   of: (
     project: string,
-    {
-      news,
-      thisWeek,
-      lastHours,
-    }: Pick<ProjectWhole, 'news' | 'thisWeek'> & {
-      readonly lastHours: LastHours
-    },
+    { news, thisWeek }: Pick<ProjectWhole, 'news' | 'thisWeek'>,
     there: Happenings,
     clock: Clock,
     /** What stands right below it by its address, to be decided or as what can wait. */
@@ -91,7 +70,7 @@ export const ProjectTop = {
       .slice(-sinceMonday)
       .reduce((sum, count) => sum + count, 0)
     const week = typeof counts === 'string' ? thisWeek : inGroup
-    const whole = beatingBy(Lane.of(project, news, clock), group && group.total, lastHours)
+    const whole = Lane.of(project, news, clock)
     // What stands right under the top is told there, with all that is said of it.
     const lane: Lane = {
       ...whole,
