@@ -61,6 +61,16 @@ describe('an error that stopped', () => {
     })
   })
 
+  it('is gone from the first version that ran without it, and not from one that never ran', () => {
+    const those = versions([3, 50], [8, 50], [0, 0], [0, 60], [0, 40])
+
+    expect(Stopped.of({ versions: those, rate: goesOn })).toEqual({
+      is: 'only in older versions',
+      runs: 100,
+      since: { name: '1.0.3', cameOut: 3 },
+    })
+  })
+
   it('is none that newer versions ran without for no longer than it stayed away before', () => {
     const those = [
       { from: 0, to: 18, errors: 18 },
@@ -79,6 +89,7 @@ describe('an error that stopped', () => {
 
   it.each([
     ['whose newer versions hardly ran yet', versions([11, 100], [0, 5])],
+    ['whose newer versions never ran', versions([11, 100], [0, 0])],
     ['that the newest version has', versions([5, 100], [0, 900], [1, 900])],
     ['of which no version is known', []],
   ])('is none %s', (_, those) => {

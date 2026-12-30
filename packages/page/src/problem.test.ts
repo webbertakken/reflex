@@ -300,8 +300,10 @@ describe('the page of a problem', () => {
     })
     const to = 'https://code.example/tram/compare/1.0.0...1.0.1'
 
-    expect(problemIn(page)).toContain(`<a href="${to}" rel="noreferrer">See what changed in it</a>`)
-    expect(PageText.ofProblem(page)).toContain(` See what changed in it: ${to}\n`)
+    expect(problemIn(page)).toContain(
+      `<a href="${to}" rel="noreferrer">See what changed by then</a>`,
+    )
+    expect(PageText.ofProblem(page)).toContain(` See what changed by then: ${to}\n`)
   })
 
   it('has more than three versions behind a press, which says how many had it', () => {
