@@ -9,7 +9,7 @@ import { say, type Wording } from './wording.ts'
 const FOR_PROGRAMS = /^[a-z\d]+(?:[._:/-]+[a-z\d]+)+$/i
 
 /** What people read of a page by its address alone, for the makers gave it no name. */
-const byAddress = PageName.by({ names: [], groups: [] })
+const byAddress = PageName.alone({ names: [], groups: [] })
 
 const wordsOfRoute = (step: string): string =>
   step
@@ -33,10 +33,7 @@ const whereOf = ({ place, step, called }: Omit<AboutProblem, 'sentence' | 'file'
   const at = place === 'browser' ? 'on' : 'in'
   if (called !== null) return isPhrase(called) ? `${at} ${called}` : `${at} "${called}"`
   if (!step.startsWith('/')) return `in the step "${step}"`
-  if (place === 'browser') {
-    const isPart = step.lastIndexOf('/') === 0
-    return step === '/' ? 'on the home page' : `on "${byAddress(isPart ? 'part' : 'page', step)}"`
-  }
+  if (place === 'browser') return step === '/' ? 'on the home page' : `on "${byAddress(step)}"`
   const words = wordsOfRoute(step)
   return words === '' ? `at the ${place}` : `in "${withProperNames(words)}"`
 }

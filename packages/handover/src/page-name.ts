@@ -24,6 +24,9 @@ const BLANK = /^\[.*\]$/
 /** The first page of a part. */
 const OVERVIEW = 'Overview'
 
+/** Of a part in which every page has a code of its own, such as a room. */
+const ONE_OF_THEM = 'One of them'
+
 const segmentsOf = (path: string): readonly string[] => decoded(path).split('/').filter(Boolean)
 
 const wordsOf = (path: string): readonly string[] =>
@@ -35,7 +38,7 @@ const byPath = (kind: 'part' | 'page', path: string): string => {
   if (last === undefined) return 'Home'
   // Its part has the name already.
   if (kind === 'page' && within === undefined)
-    return segmentsOf(path).length > 1 ? 'One of them' : OVERVIEW
+    return segmentsOf(path).length > 1 ? ONE_OF_THEM : OVERVIEW
   // Nobody knows a page by its number, and its first signs tell it from the next.
   if (UNREADABLE.test(last)) return `Number ${last.slice(0, 7)}`
   return capital(inWords(last) || last)
@@ -55,12 +58,14 @@ export const PageName = {
     return (kind, path) => own.get(JSON.stringify(['visit', kind, path])) ?? byPath(kind, path)
   },
 
-  /** The same where nothing around it says in which part it is, so that the first page of one has its name. */
+  /** The same where nothing around it says in which part it is, so that a page that has no name but there has that of its part. */
   alone: (names: EventNames): ((path: string) => string) => {
     const nameOf = PageName.by(names)
     return (path) => {
       const name = nameOf('page', path)
-      return name === OVERVIEW ? nameOf('part', `/${wordsOf(path)[0]}`) : name
+      return name === OVERVIEW || name === ONE_OF_THEM
+        ? nameOf('part', `/${wordsOf(path)[0]}`)
+        : name
     }
   },
 

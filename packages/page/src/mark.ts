@@ -28,8 +28,12 @@ const COLOURS: Readonly<Record<string, string>> = {
   'needs a person': 'you',
 }
 
-/** How something is known, before the words that say so: parts.md, "The mark". */
-export const markOf = (mark: Mark): Html =>
-  html`<svg class="mark ${COLOURS[mark] ?? ''}" viewBox="0 0 16 16" aria-hidden="true">
+/** How something is known, before the words that say so: parts.md, "The mark". What can wait has no colour. */
+export const markOf = (mark: Mark, canWait = false): Html =>
+  html`<svg
+    class="mark ${canWait ? '' : (COLOURS[mark] ?? '')}"
+    viewBox="0 0 16 16"
+    aria-hidden="true"
+  >
     ${RING}${INSIDE[mark]}
   </svg>`

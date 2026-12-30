@@ -18,6 +18,13 @@ export type EventFound = {
   | { readonly is: 'group' | 'timing' }
 )
 
+/** What was found of events, and the first day of which any is known. */
+export type EventsKnown = {
+  readonly pages: SomeFound
+  readonly events: SomeFound
+  readonly since: number | null
+}
+
 export type SomeFound = { readonly all: number; readonly first: readonly EventFound[] }
 
 const NONE: SomeFound = { all: 0, first: [] }
@@ -55,12 +62,8 @@ export const EventsFound = {
 
   in:
     (sql: Sql, list: EventList, names: () => EventNames) =>
-    (
-      words: readonly string[],
-      now: number,
-      most: number,
-    ): { readonly pages: SomeFound; readonly events: SomeFound } => {
-      if (words.length === 0) return { pages: NONE, events: NONE }
+    (words: readonly string[], now: number, most: number): EventsKnown => {
+      if (words.length === 0) return { pages: NONE, events: NONE, since: null }
 
       const today = Day.of(new Date(now))
       const counts = new Map(
@@ -120,7 +123,9 @@ export const EventsFound = {
         all: those.length,
         first: those.slice(0, most),
       })
+      const [first] = sql.run(`SELECT day FROM events ORDER BY day LIMIT 1`)
       return {
+        since: first === undefined ? null : Day.begins(Column.number(first, 'day')),
         pages: some(found.filter(isOfPage)),
         events: some(found.filter((one) => !isOfPage(one))),
       }

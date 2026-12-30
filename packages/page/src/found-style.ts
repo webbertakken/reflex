@@ -9,6 +9,7 @@ export const FOUND_STYLE = `
 .hit h3 a:focus-visible { outline: none } .hit:has(a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; border-radius: 6px }
 .hit p { font-size: 14px; color: var(--quiet); overflow-wrap: anywhere } .hit code { font-size: 14px } .hit .of-it { text-align: right; max-width: 210px }
 .hit > .glass { width: 22px; height: 22px; justify-self: center; color: var(--quiet); stroke-width: 1.4 } .hit > .mark { width: 22px; height: 22px; justify-self: center }
+.hit .of-it:has(.into) { max-width: none } .into { position: relative; z-index: 1; display: inline-flex; flex-wrap: wrap; gap: 4px 20px; font-size: 16px } .into a { display: inline-flex; align-items: center; min-height: 36px; color: var(--ink); text-underline-offset: 4px }
 mark { background: none; color: inherit; font-weight: 750; text-decoration: underline 2px var(--key); text-underline-offset: 3px }
 .sift { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0 } .sift + .sift { margin-top: 6px }
 .sift a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 13px; border: 1.5px solid var(--line); border-radius: 18px; color: var(--quiet); font-size: 15px; text-decoration: none } .sift a:hover { border-color: var(--edge); color: var(--ink) } .sift [aria-current] { border-color: var(--key); color: var(--ink); font-weight: 600 }

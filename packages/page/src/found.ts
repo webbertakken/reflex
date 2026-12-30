@@ -80,13 +80,17 @@ const eventOf =
 
 const problemOf =
   (words: readonly string[]) =>
-  ({ project, number, mark, says }: Thing): Html =>
-    hit(
-      markOf(mark),
+  ({ project, number, mark, presses, says, counted }: Thing): Html => {
+    const canWait = mark === 'needs a person' && presses !== true
+    const word = mark === 'needs a person' ? 'Needs you' : Sentence.capital(mark)
+    return hit(
+      markOf(mark, canWait),
       html`<a href="/${project}/${number}">${marked(Wording.text(says), words)}</a>`,
-      html`${inIt(project)} problem ${marked(String(number), words)}`,
-      html`${mark === 'needs a person' ? 'Needs you' : Sentence.capital(mark)}`,
+      html`${inIt(project)} problem
+      ${marked(String(number), words)}${counted && html`. ${Wording.text(counted)}`}`,
+      html`${canWait ? 'Can wait' : word}`,
     )
+  }
 
 const choice = (to: string, isIt: boolean, name: Html | string): Html =>
   html`<a href="${to}" ${isIt && html`aria-current="true"`}>${name}</a>`
@@ -101,11 +105,15 @@ export const foundOf = (page: FindPage, setting: Asked): Html => {
     return `/?${new URLSearchParams(query)}`
   }
   const rows = {
-    projects: projects.map(({ project, says: last }) =>
+    projects: projects.map(({ project, says: last, ways }) =>
       hit(
         KnownBy.face(project),
         html`<a href="/${project}">${Sentence.name(project)}</a>`,
         html`${Wording.text(last)}`,
+        ways.length > 0 &&
+          html`<span class="into"
+            >${ways.map(({ name, to }) => html`<a href="${to}">${name}</a>`)}</span
+          >`,
       ),
     ),
     pages: page.pages.map(eventOf(words)),

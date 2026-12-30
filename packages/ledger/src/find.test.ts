@@ -39,8 +39,9 @@ const open = () => {
   for (let nth = 2; nth < 9; nth++) tell(start + nth * HOUR, { errors: [{ step: 'fetch' }] })
 
   const find = (words: readonly string[], now = later, most = 9) => {
-    const { problems, events } = kept.find(words, now, most)
+    const { problems, events, since } = kept.find(words, now, most)
     return {
+      since,
       problems: problems.first.map(({ number }) => number),
       events: events.first.map((one) => [
         one.is === 'event' ? one.event.join(' ') : `${one.is} ${one.name}`,
@@ -68,10 +69,11 @@ describe('what is found in a project', () => {
     expect(open().find(words).problems).toEqual(numbers)
   })
 
-  it('stands by what waiting costs, but for the one with that very number', () => {
+  it('stands by what waiting costs, after that very number and what asks something', () => {
     const ledger = open()
 
-    expect(ledger.find([]).problems).toEqual([3, 2, 1])
+    // The second is an error of its user, for which nobody is asked anything.
+    expect(ledger.find([]).problems).toEqual([3, 1, 2])
     expect(ledger.find(['fetch']).problems).toEqual([3, 2])
     // The first costs less than this one does, which has a 1 in its step.
     for (let nth = 2; nth < 9; nth++) {
@@ -155,8 +157,18 @@ describe('what is found in a project', () => {
     expect(ledger.find(['wait'], later).events).toEqual([['timing Wait', 1]])
   })
 
+  it('knows of which day the first events are', () => {
+    const ledger = open()
+    const sinceOf = () => ledger.find(['build'], later).since
+
+    expect(sinceOf()).toBeNull()
+    ledger.tell(start + HOUR, { events: [['build', 'end', 'well']] })
+    ledger.tell(start + DAY, { events: [['build', 'end', 'well']] })
+    expect(sinceOf()).toBe(start)
+  })
+
   it('has no more of each than there is room for, and says how many there are', () => {
-    expect(open().find([], later, 2)).toEqual({ problems: [3, 2], events: [], all: [3, 0] })
+    expect(open().find([], later, 2)).toMatchObject({ problems: [3, 1], all: [3, 0] })
   })
 
   it('is a page apart from what else happened, by its name or its path, the nearest name first', () => {

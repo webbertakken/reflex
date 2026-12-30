@@ -2,7 +2,7 @@ import { Day } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Problem, Stopped } from '@reflex/problems'
 import type { Task } from '@reflex/tasks'
-import type { SomeFound } from './events-found.ts'
+import type { EventsKnown } from './events-found.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import type { FaultOfProblem } from './logs.ts'
@@ -98,12 +98,9 @@ export type ProblemWhole = {
 }
 
 /** What a project has by some words: docs/specs/004-interface-design/parts.md, "Find". */
-export type FoundHere = {
+export type FoundHere = EventsKnown & {
   readonly lastMessage: number | null
   readonly problems: ProblemsInState
-  /** What visitors opened, apart from all else that happened. */
-  readonly pages: SomeFound
-  readonly events: SomeFound
   readonly measurements: MeasurementsFound
 }
 
@@ -119,6 +116,9 @@ type Candidate = {
 
 /** The states of a problem whose task is on the queue. */
 const OPEN: ReadonlySet<Candidate['state']> = new Set(['waiting', 'in hand', 'asking'])
+
+/** The states in which a problem asks something of a person. */
+const ASKING: ReadonlySet<Candidate['state']> = new Set(['new', 'asking', 'back'])
 
 /** The states of a problem that has its repair. */
 const MENDED: ReadonlySet<Candidate['state']> = new Set(['repaired', 'proven'])
@@ -368,13 +368,14 @@ export const News = {
         words: readonly string[],
         now: number,
         most: number,
-      ): Omit<FoundHere, 'pages' | 'events' | 'measurements'> => {
+      ): Omit<FoundHere, keyof EventsKnown | 'measurements'> => {
         const isIt = ({ number }: Candidate): boolean => words.includes(String(number))
         const problems = candidates(0, now)
           .filter(({ called }) => hasAll(called, words))
           .toSorted(
             (one, other) =>
               Number(isIt(other)) - Number(isIt(one)) ||
+              Number(ASKING.has(other.state)) - Number(ASKING.has(one.state)) ||
               costOf(other) - costOf(one) ||
               other.number - one.number,
           )
