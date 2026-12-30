@@ -10,7 +10,7 @@ const TALL = 32
 const daysOf = ({ days, saysDays }: ProjectPage['top']): Html => {
   const counts = days.map(({ count }) => count)
   const most = Math.max(1, ...counts)
-  const heightOf = (nth: number): number => (counts[nth] ?? 0) / most
+  const heightOf = (nth: number): number => Number(counts[nth]) / most
   const last = days.length - 1
   const only = (isLast: boolean) =>
     counts.map((count, nth) => ((nth === last) === isLast ? count : 0))
