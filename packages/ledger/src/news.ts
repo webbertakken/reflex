@@ -17,7 +17,7 @@ import { Pulse, type StandsNow } from './pulse.ts'
 import { Rates, type Rate } from './rates.ts'
 import { Repairs, type Happened, type ProblemNow } from './repairs.ts'
 import { Repositories, type WaysLately } from './repositories.ts'
-import { Runs } from './runs.ts'
+import { Runs, type Heard } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
 import { taskIn, type TaskKept } from './tasks.ts'
 import type { Asking } from './trusts.ts'
@@ -45,24 +45,24 @@ export type ProblemsInState = {
 }
 
 /** What a project has to tell to somebody who was away since a moment. */
-export type News = Happened & {
-  readonly users: Vocabulary['users']
-  readonly lastMessage: number | null
-  readonly problems: { readonly [state in ProblemState]: ProblemsInState }
-  /** How many of those that a person decides about go on for more than a very few, and so need somebody now. */
-  readonly pressing: { readonly [state in 'new' | 'back']: number }
-  /** What was asked at its facts and is still open, or was answered since then. */
-  readonly whys: { readonly [state in WhyState]: WhyInState }
-  /** The kinds of repair that ask whether the next may go without a person. */
-  readonly trusts: readonly Asking[]
-  /** How many messages came in this month. */
-  readonly messages: MessagesTaken
-  /** How what is measured stands, and how much of it was measured since then, or null without any. */
-  readonly measured:
-    | (MeasuredBriefly & { readonly came: number; readonly asking: MeasurementsAsking })
-    | null
-  readonly pulse: Pulse
-}
+export type News = Happened &
+  Heard & {
+    readonly users: Vocabulary['users']
+    readonly problems: { readonly [state in ProblemState]: ProblemsInState }
+    /** How many of those that a person decides about go on for more than a very few, and so need somebody now. */
+    readonly pressing: { readonly [state in 'new' | 'back']: number }
+    /** What was asked at its facts and is still open, or was answered since then. */
+    readonly whys: { readonly [state in WhyState]: WhyInState }
+    /** The kinds of repair that ask whether the next may go without a person. */
+    readonly trusts: readonly Asking[]
+    /** How many messages came in this month. */
+    readonly messages: MessagesTaken
+    /** How what is measured stands, and how much of it was measured since then, or null without any. */
+    readonly measured:
+      | (MeasuredBriefly & { readonly came: number; readonly asking: MeasurementsAsking })
+      | null
+    readonly pulse: Pulse
+  }
 
 /** What the page of a project tells. */
 export type ProjectWhole = {
@@ -100,11 +100,11 @@ export type ProblemWhole = {
 }
 
 /** What a project has by some words: docs/specs/004-interface-design/parts.md, "Find". */
-export type FoundHere = EventsKnown & {
-  readonly lastMessage: number | null
-  readonly problems: ProblemsInState
-  readonly measurements: MeasurementsFound
-}
+export type FoundHere = EventsKnown &
+  Heard & {
+    readonly problems: ProblemsInState
+    readonly measurements: MeasurementsFound
+  }
 
 type Candidate = {
   readonly number: number
@@ -301,7 +301,7 @@ export const News = {
       most: number,
     ): News => ({
       users: vocabulary.users,
-      lastMessage: Runs.in(sql).lastMessage(),
+      ...Runs.in(sql).heard(),
       messages: messages.of(now),
       measured: measuredSince(since, now, most),
       ...happened(since),
@@ -386,7 +386,7 @@ export const News = {
               other.number - one.number,
           )
         return {
-          lastMessage: Runs.in(sql).lastMessage(),
+          ...Runs.in(sql).heard(),
           problems: {
             all: problems.length,
             first: problems

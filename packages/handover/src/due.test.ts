@@ -19,6 +19,15 @@ describe('when something is to come again', () => {
     expect(Due.at({ each }, last)).toBe(last + days * DAY)
   })
 
+  it('is known once it came at about the same time on three days, and never from one', () => {
+    expect([{}, { onTime: 1 }, { onTime: 2 }, { onTime: 3 }].map(Due.isKnown)).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ])
+  })
+
   it('is missed once it is later than a tenth of the time between two', () => {
     expect(Due.isMissed({ each: [1, 1] }, now - 26 * HOUR, now)).toBe(false)
     expect(Due.isMissed({ each: [1, 1] }, now - 26.5 * HOUR, now)).toBe(true)

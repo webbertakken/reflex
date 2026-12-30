@@ -36,6 +36,8 @@ type Began = {
   readonly since: number
   /** Whether a message came, or null when it did not answer. */
   readonly hasTold: boolean | null
+  /** When a test told something, where nothing else ever did. */
+  readonly onlyChecked?: number | undefined
 }
 
 type Known = {
@@ -133,7 +135,7 @@ const headOf = (stands: Beginning['stands'], began: Began | null, { account, clo
       }
     : {
         says: say`${name} is set up. Now use it once.`,
-        below: say`${FirstMessage.since(began.since, clock)} This page shows it by itself.`,
+        below: say`${FirstMessage.since(began, clock)} This page shows it by itself.`,
       }
 }
 

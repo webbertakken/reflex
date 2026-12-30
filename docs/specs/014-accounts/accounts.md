@@ -163,6 +163,7 @@ A fourth one leads on from there:
 - A second project that told nothing yet is no first one, so the page then tells of messages as it always does.
 - The page of a project is its last step until the first message came, and then the project itself.
   Everywhere else that project "waits for its first message".
+  What a test told is no such message, so then it says "Only a check came yet, on 24 December."
   A project that told something once is silent instead, and what is only measured waits for nothing.
 - Where several projects tell something already, none is greeted.
 - At home there is no key, so two steps are left, and they stand on the first page.

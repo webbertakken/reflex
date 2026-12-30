@@ -208,6 +208,18 @@ describe('one problem', () => {
     expect(ledger.problem(1)?.ranOn).toEqual([{ platform: 'ubuntu', version: '26.04', errors: 41 }])
   })
 
+  it('is not told for longer by a version that only a test ran', () => {
+    const ledger = open()
+    const server = { place: 'server', runs: 9 }
+    ledger.tell({ ...server, errors: [gone] }, '2026-12-26T10:00')
+    ledger.tell({ ...server, version: '4.8.2', by: 'test' }, '2026-12-26T11:00')
+    const told = () => ledger.problem(1)?.versions.map((one) => one.told?.to)
+    expect(told()).toEqual([at('2026-12-26T10:00'), undefined])
+
+    ledger.tell({ ...server, version: '4.8.2' }, '2026-12-26T12:00')
+    expect(told()).toEqual([at('2026-12-26T10:00'), at('2026-12-26T12:00')])
+  })
+
   it('is never made by a test, which breaks things on purpose', () => {
     const ledger = open()
     ledger.tell({ by: 'test', runs: 1, errors: [gone] }, '2026-12-26T10:00')

@@ -212,7 +212,7 @@ const projectOf = ({ project, uses }: UsesOf, most: number, clock: Clock): Proje
     }
   }
   const { lastMessage, messages } = uses
-  const [share, last] = [messages.nearest / most, Handover.lastCame(lastMessage, clock)]
+  const [share, last] = [messages.nearest / most, Handover.lastCame(uses, clock)]
   return {
     project,
     share: Math.min(1, share),
@@ -357,6 +357,7 @@ export const AccountPage = {
       project,
       since: beganAt.get(project) ?? 0,
       hasTold: uses && uses.lastMessage !== null,
+      onlyChecked: uses?.onlyChecked,
     }))
     const top = (): Pick<AccountPage, 'says' | 'below' | 'beginning'> => {
       const [fullest, ...others] = shown

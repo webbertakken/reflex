@@ -20,7 +20,7 @@ import {
   type CameOf,
   type FindAsked,
 } from '@reflex/handover'
-import { FactAt } from '@reflex/ledger'
+import { FactAt, type Heard } from '@reflex/ledger'
 import { PageHtml, type KnownFaces, type Setting } from '@reflex/page'
 import type { Noted } from '@reflex/strangers'
 import type { AccountsInside } from './accounts-inside.ts'
@@ -122,10 +122,18 @@ type Behind = {
   readonly note: (noted: Noted) => void
 }
 
-/** What a project waits for that never told anything. */
-const awaited = ({ name, since }: Reached, { url, maker }: Asked, clock: Clock): Written => {
+/** What a project waits for that never told anything by itself. */
+const awaited = (
+  { name, since }: Reached,
+  { onlyChecked }: Heard,
+  { url, maker }: Asked,
+  clock: Clock,
+): Written => {
   const account = maker?.by === 'home' ? null : name.replace(/\/.*/, '')
-  const page = Beginning.awaits({ origin: url.origin, account, clock }, { project: name, since })
+  const page = Beginning.awaits(
+    { origin: url.origin, account, clock },
+    { project: name, since, onlyChecked },
+  )
   return {
     text: () => PageText.ofAwaited(page),
     html: (setting) => PageHtml.ofAwaited(name, page, setting),
@@ -371,7 +379,7 @@ export const Pages = {
         const inside = its && project(its.object)
         const [found, there] = await Promise.all([inside?.whole(), inside?.happenedThere(false)])
         if (!its || !found || !there) return null
-        if (FirstMessage.isAwaited(found.news)) return awaited(its, asked, clock)
+        if (FirstMessage.isAwaited(found.news)) return awaited(its, found.news, asked, clock)
 
         const page = ProjectPage.of(name, found, there, clock)
         return {

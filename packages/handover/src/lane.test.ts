@@ -403,7 +403,7 @@ const named: Readonly<Record<Health, (project: string) => Answer>> = {
 
 const togetherOf = (...all: readonly Answer[]) => Wording.text(Lane.together(all.map(laneOf)))
 
-const ranAgo = (hours: number, each: readonly number[] = [1, 1, 0]) =>
+const ranAgo = (hours: number, each: readonly number[] = [1, 1, 1, 0], onTime = 3) =>
   answer(
     'quay',
     {},
@@ -413,6 +413,7 @@ const ranAgo = (hours: number, each: readonly number[] = [1, 1, 0]) =>
         {
           counts: { group: 'The daily run', called: null },
           each,
+          onTime,
           lately: { now: 0, before: 1, isWorkedOut: false },
         },
         { ran: 0 },
@@ -447,6 +448,33 @@ describe('what runs by the clock', () => {
       'the daily run at 05:40, yesterday',
       'It was due at 05:40, and has not come yet.',
     ])
+  })
+
+  it('says nothing of when it is due before it came at about the same time on three days', () => {
+    const says = 'When it is due is told once it came at about the same time on three days.'
+
+    expect(told(laneOf(ranAgo(20, [1, 0], 1)))).toEqual([
+      'Well',
+      'the daily run at 12:40, yesterday',
+      says,
+    ])
+    expect(told(laneOf(ranAgo(30, [1, 1, 0], 2)))).toEqual([
+      'Silent',
+      'the daily run at 02:40, yesterday',
+      says,
+    ])
+  })
+
+  it('waits for its first message where only a test came', () => {
+    const pulse = pulseOf({ lately: null }, { ran: 0 })
+    const lane = laneOf(
+      answer('quay', {}, { lastMessage: null, onlyChecked: now - 48 * HOUR, pulse }),
+    )
+
+    expect(lane).toMatchObject({ health: 'new', vital: null, beat: null })
+    expect(Wording.text(Lane.why(lane))).toBe(
+      'Only a check came yet, on 24 December. It waits for its first message.',
+    )
   })
 
   it('goes by the days on which it came', () => {

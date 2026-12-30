@@ -124,7 +124,9 @@ const healthOf = (news: News, hurting: readonly ProblemInNews[], clock: Clock): 
   const [worst] = hurting
   if (worst !== undefined && Harm.isBroken(worst, sumOf(pulse.ran))) return 'failing'
   if (worst !== undefined) return worst.rate.goesOn ? 'has errors' : 'quiet again'
-  if (isSilent(news, clock)) return runOf(pulse, news.lastMessage, clock) ? 'late' : 'silent'
+  if (isSilent(news, clock)) {
+    return Due.isKnown(pulse.vital) && runOf(pulse, news.lastMessage, clock) ? 'late' : 'silent'
+  }
   if (problems['in hand'].all + problems.waiting.all > 0) return 'in repair'
   return measured !== null && MeasuredShort.isOver(measured, clock.now) ? 'over budget' : 'well'
 }
@@ -282,7 +284,10 @@ const runOf = (
 const silenceOf = ({ pulse, lastMessage }: News, clock: Clock): Wording | null => {
   if (lastMessage === null) return null
   if (runOf(pulse, lastMessage, clock) === null) {
-    return sumOf(pulse.ran) > 0 ? null : Handover.lastCame(lastMessage, clock)
+    return sumOf(pulse.ran) > 0 ? null : Handover.lastCame({ lastMessage }, clock)
+  }
+  if (!Due.isKnown(pulse.vital)) {
+    return say`When it is due is told once it came at about the same time on three days.`
   }
   const due = Due.at(pulse.vital, lastMessage)
   if (due > clock.now) return say`It is due again ${clock.toCome(due)}.`
@@ -436,7 +441,7 @@ export const Lane = {
   of: (project: string, news: News | null, clock: Clock, asked: readonly number[] = []): Lane => {
     if (news === null) return unseen(project, 'no answer', say`Nothing of it is counted here.`)
     if (FirstMessage.isAwaited(news) && sumOf(news.pulse.ran) === 0)
-      return unseen(project, 'new', FirstMessage.says)
+      return unseen(project, 'new', FirstMessage.checked(news, clock))
 
     const hurting = hurtingIn(news)
     const health = healthOf(news, hurting, clock)
