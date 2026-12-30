@@ -33,11 +33,11 @@ describe('what happens in a project', () => {
     const [status, text] = await ask('/mona/harbour/happened', { headers: mona })
     expect(status).toBe(200)
     expect(text).toContain('# Pages opened, 30 times in the first hour.\n')
-    expect(text).toContain('It stands beside the day before from 27 December, 17:00 on.')
+    expect(text).toContain('Whether that is more than usual is known from 27 December, 17:00 on.')
     expect(text).toContain('- page: 30.\n')
 
     const [, week] = await ask('/mona/harbour/happened?days=7', { headers: mona })
-    expect(week).toContain('It stands beside the 7 days before from 9 January on.')
+    expect(week).toContain('Whether that is more than usual is known from 9 January on.')
     const [, year] = await ask('/mona/harbour/happened?days=365', { headers: mona })
     expect(year).toContain('What changed is told of fewer days.')
     expect(await ask('/mona/harbour/happened?days=2', { headers: mona })).toEqual([

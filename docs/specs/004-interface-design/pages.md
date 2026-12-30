@@ -190,13 +190,13 @@ What changed is its news, so it stands before what is large.
    Whether more of something is good is said by [its makers](../006-counting/names.md), and by nobody else.
    Where nothing got worse or better it says how much there was of what the project is there for:
    "1,884 turns in 24 hours, 12 % more than the day before."
-   Of a site that is who came: its visits, or the group of its makers that is called so.
-   Of anything else it is the first group of its makers of which anything came, but never one of steps.
+   That is [the vital](../006-counting/pulse.md#the-vital), the same number in the same words as on the first page.
    It says so by the [word of its makers](../006-counting/names.md#a-group), for the title of a thing is no noun.
    Without such a word it is the title with "times" behind it: "Files sent, 793 times in 7 days."
    Never does it add up things that differ in kind.
 2. **Under it**: how much there was, where the first sentence tells a change.
-   Otherwise whether anything else changed, and which hour or day was the busiest.
+   Otherwise whether that much is usual, whether anything else changed, and which hour or day was the busiest.
+   Where nobody can tell anything yet, nothing stands there.
 3. **The times**: the same number in 24 hours, in 7 days, in 30 days and in a year.
    Each but the year stands beside the time before it.
    The page is about one of these. That is 7 days once those can be compared, and 24 hours until then (default).

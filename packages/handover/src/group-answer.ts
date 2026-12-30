@@ -2,6 +2,7 @@ import { Count } from './count.ts'
 import type { HappenedGroup, NamedCount } from './happenings.ts'
 import { NamesShown } from './names-shown.ts'
 import { Share } from './share.ts'
+import { takenOf, throughOf } from './through.ts'
 import { Wording } from './wording.ts'
 
 /** One of the things that a number is made of. */
@@ -19,6 +20,10 @@ export type GroupAnswer = Pick<
   HappenedGroup,
   'name' | 'now' | 'was' | 'says' | 'turn' | 'changed' | 'each' | 'isQuiet' | 'isSeen'
 > & {
+  /** As in `1,200`, or `10 of 42` of steps that follow on each other. */
+  readonly often: string
+  /** Whether what it is made of are such steps, which stand in their order. */
+  readonly isInOrder: boolean
   /** The question, or null of what nobody named. */
   readonly question: string | null
   /** Which names its number counts, when that is not all of them. */
@@ -58,7 +63,44 @@ export const shortNames = (names: readonly string[]): ((name: string) => string)
   return (name) => further(rest(name))
 }
 
+const ofSteps = (group: HappenedGroup, steps: readonly NamedCount[]): GroupAnswer => {
+  const { name, means, now, was, says, turn, changed, each, isQuiet, isSeen } = group
+  const most = Math.max(1, ...steps.map((step) => step.now))
+  return {
+    name,
+    now,
+    was,
+    says,
+    turn,
+    changed,
+    each,
+    isQuiet,
+    isSeen,
+    often: throughOf(steps.map((step) => step.now)),
+    isInOrder: true,
+    question: means,
+    counts: null,
+    most: takenOf(steps, (step) => step.now).map((step) => ({
+      name: step.name,
+      at: step.at,
+      path: null,
+      verdict: step.verdict,
+      each: step.each,
+      now: step.now,
+      share: step.now / most,
+      says: Count.inDigits(step.now),
+    })),
+    others: 0,
+  }
+}
+
 export const GroupAnswer = {
+  /** Those of which something came. Of steps that may be the first alone. */
+  thatCame: (answers: readonly GroupAnswer[]): readonly GroupAnswer[] =>
+    answers.filter(({ now, isInOrder, most }) =>
+      isInOrder ? most.some((step) => step.now > 0) : now > 0,
+    ),
+
   of: (group: HappenedGroup): GroupAnswer => {
     const {
       name,
@@ -74,7 +116,9 @@ export const GroupAnswer = {
       counts,
       holds,
       counted,
+      steps,
     } = group
+    if (steps !== null) return ofSteps(group, steps)
     // A number that is one name alone is made of nothing, so the others stand beside it.
     const parts =
       counted.length > 1 || counts === null
@@ -83,10 +127,14 @@ export const GroupAnswer = {
     const isWhole = parts === counted && parts.reduce((sum, one) => sum + one.now, 0) === now
     const inOrder = parts.toSorted((one, other) => other.now - one.now)
     const shorten = shortNames(parts.map((one) => one.name))
-    const isOne = counts === null && parts.length === 1
+    // One thing under the name of the group says nothing, and the only place that somebody came from does.
+    const isOne =
+      counts === null && parts.length === 1 && holds.some((one) => one.name === parts[0]?.name)
     const most = isOne ? [] : inOrder.slice(0, MOST)
     return {
       name,
+      often: Count.inDigits(now),
+      isInOrder: false,
       question: means,
       now,
       was,

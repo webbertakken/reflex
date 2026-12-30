@@ -55,9 +55,24 @@ const madeOf = (page: Within, answer: GroupAnswer): Html | false => {
   )
 }
 
+/** Steps that follow on each other, each with a bar as long as many came to it. */
+const stepsOf = (page: Within, { most }: GroupAnswer): Html =>
+  html`<ol class="its-steps">
+    ${most.map(
+      ({ name, at, now, share, verdict }) =>
+        html`<li class="seen">
+          <span class="what"
+            >${markedBy(verdict)}${at === null ? name : html`<a href="${behind(page, at)}">${name}</a>`}</span
+          ><svg class="share" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+            <rect width="${(100 * Number(share)).toFixed(1)}" height="8" /></svg
+          ><b>${many(now)}</b>
+        </li>`,
+    )}
+  </ol>`
+
 /** What a group says to its question: the number, how it went, and what it is made of. */
 const answerOf = (page: Within, one: GroupAnswer): Html => {
-  const { name, question, now, turn, changed, each } = one
+  const { name, question, often, turn, changed, each, isInOrder } = one
   const isInBar = areParts(one)
   return html`<li>
     <div class="asked">
@@ -66,19 +81,19 @@ const answerOf = (page: Within, one: GroupAnswer): Html => {
       </h3>
       ${question !== null && html`<p>${question}</p>`}
     </div>
-    <p class="says"><b>${many(now)}</b>${turnOf(turn)}</p>
-    ${isInBar ? '' : smallColumns({ each, span: page.span })}${madeOf(page, one)}
+    <p class="says"><b>${often}</b>${turnOf(turn)}</p>
+    ${isInOrder ? stepsOf(page, one) : html`${isInBar ? '' : smallColumns({ each, span: page.span })}${madeOf(page, one)}`}
   </li>`
 }
 
 const listOf = (page: Within, all: readonly GroupAnswer[]): Html =>
   html`<ul class="briefly">
     ${all.map(
-      ({ name, now, turn, changed }) =>
+      ({ name, often, turn, changed }) =>
         html`<li>
           <a href="${groupAt(page, name)}"
             ><span>${capital(name)}${changed.slice(0, 1).map(shapeOf)}</span
-            ><b>${many(now)}</b>${turnOf(turn)}</a
+            ><b>${often}</b>${turnOf(turn)}</a
           >
         </li>`,
     )}

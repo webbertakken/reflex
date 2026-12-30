@@ -179,7 +179,7 @@ describe('the news of what happens', () => {
     const [one] = problemsAt('2026-11-23T10:00')
     const page = pageOf({
       daily: [sent, seen('part', '/news'), seen('page', '/news/a-storm/')],
-      visits: course(8),
+      people: { counts: 'visits', course: course(8) },
       errors: course(1),
       erred: one ? [{ ...one, pages: ['/news/a-storm/'], came: course(1), isMended: false }] : [],
     })
@@ -484,7 +484,7 @@ describe('a project that is young', () => {
 
     expect(first).not.toContain('class="times"')
     expect(readOf(first)).toContain(
-      'Files sent in each time. It stands beside the 7 days before from 10 December on. Days are in UTC.',
+      'Files sent in each time. Whether that is more than usual is known from 10 December on. Days are in UTC.',
     )
     expect(later.match(/<a href="\?days=/g)).toHaveLength(2)
     expect(later).toMatch(/href="\?days=7"\s+aria-current="true"/)

@@ -1,6 +1,7 @@
 import type { EventNames } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
-import { clock, course, event, sent, thereWith } from './ferry.ts'
+import { clock, course, event, sent, thereWith, today } from './ferry.ts'
+import { GroupAnswer } from './group-answer.ts'
 import { HappenedPage } from './happened-page.ts'
 import { PageText } from './page-text.ts'
 
@@ -175,5 +176,55 @@ describe('what a group says to its question', () => {
     // Among other things, such as in the field, a page has its path beside its name.
     expect(its.hours).toBeNull()
     expect(HappenedPage.of('ferry', thereWith({ daily: [sent] }), 7, clock).isAsked).toBe(true)
+  })
+
+  it('is how many came to the last of its steps, each of which stands in its order', () => {
+    const steps = [named('ask', 'Asked'), named('pay', 'Paid'), named('go', 'Went')]
+    const { answer, text } = answersTo({ ask: 6, pay: 3, go: 2 }, steps, { inOrder: true })
+
+    expect(answer).toMatchObject({ often: '14 of 42', now: 14, was: 13, isInOrder: true })
+    expect(answer?.most.map(({ name, now, share }) => [name, now, share])).toEqual([
+      ['Asked', 42, 1],
+      ['Paid', 21, 0.5],
+      ['Went', 14, 1 / 3],
+    ])
+    expect(text).toContain(`- Doors: 14 of 42, was 13 of 39, 8 % more often. Which doors open?
+  - Asked: 42
+  - Paid: 21
+  - Went: 14`)
+  })
+
+  it('leaves out a step that was counted later than the next', () => {
+    const steps = [named('ask', 'Asked'), named('pay', 'Paid'), named('go', 'Went')]
+    const { answer } = answersTo({ ask: 6, pay: 0, go: 2 }, steps, { inOrder: true })
+
+    expect(answer?.most.map(({ name }) => name)).toEqual(['Asked', 'Went'])
+  })
+
+  it('is told of steps on which somebody only began', () => {
+    const steps = [named('ask', 'Asked'), named('go', 'Went')]
+
+    expect(answersTo({ ask: 6, go: 0 }, steps, { inOrder: true }).answer).toMatchObject({
+      often: '0 of 42',
+      isQuiet: false,
+    })
+    const names = {
+      names: steps,
+      groups: [{ name: 'Doors', means: 'Do they go?', holds: ['Asked', 'Went'], inOrder: true }],
+    }
+    const daily = [event(['door', 'ask'], course(0, 6))]
+    const young = HappenedPage.of('ferry', thereWith({ daily, names, since: today }), 1, clock)
+    expect(GroupAnswer.thatCame(young.answers).map(({ says }) => says)).toEqual(['0 of 6'])
+  })
+
+  it('names the one kind that there is, for that is the answer', () => {
+    const names = {
+      names: [{ events: [['came', 'from']] as const, name: 'Came by sender', means: 'One came.' }],
+      groups: [{ name: 'Senders', means: 'Who sent them?', holds: ['Came by sender'] }],
+    }
+    const daily = [event(['came', 'from', 'the harbour'], course(6))]
+    const [answer] = HappenedPage.of('ferry', thereWith({ daily, names }), 7, clock).answers
+
+    expect(answer?.most.map(({ name, says }) => [name, says])).toEqual([['the harbour', '100 %']])
   })
 })

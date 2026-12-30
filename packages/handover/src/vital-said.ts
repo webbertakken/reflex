@@ -1,10 +1,12 @@
-import type { Course } from '@reflex/counting'
-import { capital } from './handover.ts'
-import type { GroupThere, Happenings, HeldAgainst } from './happenings.ts'
+import { Change, type Course } from '@reflex/counting'
+import { capital, uncapital } from './capital.ts'
+import type { Counting, GroupThere, Happenings, HeldAgainst, InSpan } from './happenings.ts'
+import { HowMuch } from './how-much.ts'
 import { SaidOften } from './said-often.ts'
+import { VitalWords, type Words } from './vital-words.ts'
 import type { Wording } from './wording.ts'
 
-/** What a project is there for, in one number. */
+/** What a project is there for, in one number: docs/specs/006-counting/pulse.md, "The vital". */
 export type VitalSaid = {
   /** As in `1,884 turns in 24 hours, 12 % more than the day before.` */
   readonly says: Wording
@@ -14,19 +16,26 @@ export type VitalSaid = {
   readonly now: number
   /** What stands behind the number: the word for one where it is one. */
   readonly of: string
+  /** Whether it is worked out, for visitors are told apart by the day alone. */
+  readonly isAbout: boolean
   readonly counts: HeldAgainst
-  readonly course: Course
+  /** Whether it is more or less than it usually swings, or null where nothing stands beside it. */
+  readonly moved: 'more' | 'less' | 'as usual' | null
+  /** Whether it is of who came to a site, of whom more is good. */
+  readonly isWhoCame: boolean
+  readonly times: readonly InSpan[]
   readonly each: readonly number[]
   readonly before: readonly number[] | null
 }
 
-type Words = readonly [one: string, more: string]
-
-/** Who came is what a site is there for, whoever counts it. */
-const WHO_CAME: readonly (readonly [title: RegExp, words: Words])[] = [
-  [/^(all )?visitors$/i, ['visitor', 'visitors']],
-  [/^(all )?visits$/i, ['visit', 'visits']],
-]
+type Told = {
+  readonly title: string
+  readonly words: Words | null
+  /** Whether its title names one thing, and no group of several. */
+  readonly isOne: boolean
+  readonly isAbout?: boolean
+  readonly isWhoCame: boolean
+}
 
 /** What a group is called where its number is one thing alone, and what it is one of. */
 const titleOf = ({ all }: Happenings, { name, means, total, counts }: GroupThere) => {
@@ -38,61 +47,83 @@ const titleOf = ({ all }: Happenings, { name, means, total, counts }: GroupThere
   return { title: capital(one ?? name), isOne: one !== undefined }
 }
 
-const wordsOf = (group: GroupThere, title: string): Words | null =>
-  group.called ?? WHO_CAME.find(([one]) => one.test(title))?.[1] ?? null
+/** Of a project whose makers count nobody: the first group that has something to say. */
+const firstOf = ({ groups }: Happenings): GroupThere | undefined => {
+  const named = groups.filter(({ steps }) => steps === null)
+  return named.find(({ isQuiet }) => !isQuiet) ?? named[0]
+}
 
-/** The group of its makers that says who came, or else the first one of which something came. */
-const firstOf = (its: Happenings) => {
-  const named = its.groups
-    .filter(({ steps }) => steps === null)
-    .map((group) => {
-      const { title, isOne } = titleOf(its, group)
-      const isWhoCame = WHO_CAME.some(([one]) => one.test(title))
-      return { group, title, isOne, isWhoCame, words: wordsOf(group, title) }
-    })
-  return (
-    named.find(({ isWhoCame }) => isWhoCame) ??
-    named.find(({ group }) => !group.isQuiet) ??
-    named[0]
-  )
+const groupOf = (its: Happenings): GroupThere | undefined => {
+  const { counts, people } = its
+  if (typeof counts !== 'string') return its.groupNamed(counts.group) ?? firstOf(its)
+  return people === null ? firstOf(its) : undefined
+}
+
+const movedOf = ({ stretch }: Counting, course: Course): VitalSaid['moved'] => {
+  if (stretch.isEarly(stretch.span)) return null
+  const compared = stretch.compared(course, stretch.span)
+  if (compared.isNew || HowMuch.of(compared.now, compared.was) === null) return null
+  if (Change.among([compared], (one) => one).length === 0) return 'as usual'
+  return compared.now > compared.was ? 'more' : 'less'
 }
 
 const told = (
-  { stretch }: Happenings,
+  counting: Counting,
   course: Course,
-  { now, was, says, turn }: HeldAgainst,
-  { title, words, isOne }: { title: string; words: Words | null; isOne: boolean },
+  { title, words, isOne, isAbout = false, isWhoCame }: Told,
 ): VitalSaid => {
-  const counts = { now, was, says, turn }
+  const { stretch, counted, times } = counting
+  const [counts, before] = [counted(course), stretch.before(course)]
+  const { now } = counts
   const inTitle = isOne ? SaidOften.times : SaidOften.count
   return {
     title,
     noun: words && words[1],
     now,
-    of: words === null ? title : words[now === 1 ? 0 : 1],
-    says: words === null ? inTitle(title, counts, stretch) : SaidOften.many(words, counts, stretch),
+    of: words === null ? uncapital(title) : words[now === 1 ? 0 : 1],
+    isAbout,
+    says:
+      words === null
+        ? inTitle(title, counts, stretch)
+        : SaidOften.many(words, counts, stretch, isAbout),
     counts,
-    course,
-    each: stretch.each(course),
-    before: stretch.before(course),
+    moved: movedOf(counting, course),
+    isWhoCame,
+    times: times(course),
+    each: stretch.each(course).map(Math.round),
+    before: before && before.map(Math.round),
   }
 }
 
 export const VitalSaid = {
   /** The addresses of what the number counts, or none where that is no event. */
-  eventsOf: (its: Happenings): readonly string[] => firstOf(its)?.group.total ?? [],
+  eventsOf: (its: Happenings): readonly string[] => groupOf(its)?.total ?? [],
 
   /**
-   * Who came to a site, by the visits or by a group of its makers for that. Of anything else it is
-   * the first group of which something came. Steps are no number, for each of them has its own.
+   * Who came to a site, or the group that its makers count, exactly as the first page has it.
    * Null of a project in which nothing happened yet.
    */
   of: (its: Happenings): VitalSaid | null => {
-    const first = firstOf(its)
-    if (first?.isWhoCame !== true && its.visits !== null) {
-      const words = ['visit', 'visits'] as const
-      return told(its, its.visits, its.counted(its.visits), { title: 'Visits', words, isOne: true })
+    const group = groupOf(its)
+    if (group !== undefined) {
+      const { title, isOne } = titleOf(its, group)
+      const words = VitalWords.ofGroup(group.called, title)
+      const ofPeople = VitalWords.ofGroup(null, title)
+      return told(its, group.course, {
+        title: ofPeople === null ? title : capital(ofPeople[1]),
+        words,
+        isOne,
+        isWhoCame: ofPeople !== null,
+      })
     }
-    return first === undefined ? null : told(its, first.group.course, first.group, first)
+    if (its.people === null) return null
+    const { counts, course, counting } = its.people
+    return told(counting, course, {
+      title: capital(counts),
+      words: VitalWords.who[counts],
+      isOne: true,
+      isAbout: counts === 'visitors' && counting.stretch.isByHour,
+      isWhoCame: true,
+    })
   },
 } as const

@@ -100,7 +100,7 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
     expect(page && [page.says, page.below, page.until].map(Wording.text)).toEqual([
       'Page open, 1,200 times today.',
       '',
-      'This event alone. It stands beside the 7 days before from 10 December on. Days are in UTC.',
+      'This event alone. Whether that is more than usual is known from 10 December on. Days are in UTC.',
     ])
     expect(page && PageText.ofHappenedEvent(page)).not.toContain('- why')
   })

@@ -14,6 +14,7 @@ import { NamesShown } from './names-shown.ts'
 import { SaidOften } from './said-often.ts'
 import { Share } from './share.ts'
 import type { Stretch } from './stretch.ts'
+import { throughOf } from './through.ts'
 import { say, Wording } from './wording.ts'
 
 /** So many names of a group have a row of their own, and so many are named that did not come. */
@@ -84,10 +85,14 @@ const changedIn = ({ changed, events }: HappenedGroup): string | null => {
 }
 
 const headline = (
-  { name, now, was, events }: HappenedGroup,
+  { name, now, was, events, steps }: HappenedGroup,
   when: Pick<Stretch, 'within' | 'than'>,
 ): Wording => {
   if (events.length === 0) return say`${capital(name)}: nothing came in the last year.`
+  if (steps !== null) {
+    const through = throughOf(steps.map((step) => step.now))
+    return say`${capital(name)}: ${through} ${when.within}.`
+  }
   return SaidOften.count(capital(name), { now, was }, when)
 }
 

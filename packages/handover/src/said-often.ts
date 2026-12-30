@@ -27,8 +27,10 @@ export const SaidOften = {
     [one, more]: readonly [one: string, more: string],
     counts: Pick<HeldAgainst, 'now' | 'was'>,
     when: When,
+    /** Whether the number is worked out, and not counted. */
+    isAbout = false,
   ): Wording => {
-    const many = counts.now === 0 ? 'No' : Count.inDigits(counts.now)
+    const many = counts.now === 0 ? 'No' : `${isAbout ? 'About ' : ''}${Count.inDigits(counts.now)}`
     return say`${many} ${counts.now === 1 ? one : more} ${when.within}${besideOf(counts, when)}.`
   },
 } as const

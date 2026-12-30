@@ -281,7 +281,7 @@ const happenedIn = ({ lanes }: FirstPage): string | undefined => {
 /** The same around what a page tells of all projects. */
 const aroundEverywhere = (
   { says, silent }: HappenedEverywherePage,
-  { look, main }: { readonly look: 'happened' | 'field'; readonly main: Html },
+  { look, main }: { readonly look: 'everywhere' | 'field'; readonly main: Html },
   setting: Setting,
 ): string =>
   shell(
@@ -488,7 +488,7 @@ export const PageHtml = {
 
   /** What happens in all projects, with what changed as its news. */
   ofHappenedEverywhere: (page: HappenedEverywherePage, setting: Setting): string =>
-    aroundEverywhere(page, { look: 'happened', main: everywherePageOf(page) }, setting),
+    aroundEverywhere(page, { look: 'everywhere', main: everywherePageOf(page) }, setting),
 
   /** The same, with every event by how much it changed. */
   ofFieldEverywhere: (page: HappenedEverywherePage, setting: Setting): string =>

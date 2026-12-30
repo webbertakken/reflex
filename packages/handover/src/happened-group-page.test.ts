@@ -177,11 +177,12 @@ describe('the page of a group in order', () => {
       [35, 0.25, '25 of 100 went on'],
       [70, 0.5, 'more came here'],
     ])
+    expect(page && Wording.text(page.says)).toBe('The tour: 70 of 140 in 7 days.')
     expect(page && PageText.ofHappenedGroup(page)).toContain(`## Step by step
 
 - It was opened: 140, was 130, 8 % more often
   - event: tour/opened
-- It was paired: 35, was 32.5, 8 % more often
+- It was paired: 35, was 33, 6 % more often
   - event: tour/paired
   - from the step before: 25 of 100 went on
 `)

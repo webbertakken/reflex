@@ -18,6 +18,8 @@ has to look for it.
   It has nothing to be held against, so it is told apart from what changed.
 - Hours are compared only as far back as it is known at which hour everything came.
   A day that was counted before its hours were kept would look as if hardly anything came on it.
+- Who came to a site was kept by the hour from the first visit on, so that is compared as soon as the project is old enough.
+- Visitors of several days are counted once on each, for from one day to the next nobody knows who somebody was.
 - Days are not compared before the project was counted on every day of both.
   Otherwise a whole month would be held against the one day that it began on.
 - Persons, pipelines and agents can be compared apart, or all together.

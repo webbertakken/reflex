@@ -275,7 +275,7 @@ export const ProjectPage = {
         ...(top.lane.health === 'silent' ? [] : [Handover.lastCame(lastMessage, clock)]),
         ...(recent.isEarly && recent.all.length > 0
           ? [
-              say`What changed is told once there is enough to compare: it ${recent.stretch.canBeCompared}.`,
+              say`What changed is told once there is enough to compare: ${recent.stretch.canBeCompared}.`,
             ]
           : []),
         ...(changed?.events.length === 0 ? [changed.says] : []),

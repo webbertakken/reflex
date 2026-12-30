@@ -97,4 +97,34 @@ describe('the answers', () => {
 
     expect(html).toMatch(/<li\s*>\s*<span><i class="p1"><\/i><span\s*>Failed</)
   })
+
+  it('have a row for each step, in the order of the steps', () => {
+    const names = {
+      names: ['Asked', 'Paid', 'Went'].map((name) => ({
+        events: [['fare', name]] as const,
+        name,
+        means: 'One.',
+      })),
+      groups: [
+        { name: 'Fares', means: 'Do they pay?', holds: ['Asked', 'Paid', 'Went'], inOrder: true },
+      ],
+    }
+    const daily = ['Asked', 'Went'].map((step, nth) => event(['fare', step], course(6 - 4 * nth)))
+    const [asked, ...others] = names.names
+    const either = {
+      name: 'Asked',
+      means: 'Either.',
+      events: [...(asked?.events ?? []), ['fare', 'Free'] as const],
+    }
+    const { html, text } = pageOf({ daily, names })
+    const ofTwo = pageOf({
+      daily: [...daily, event(['fare', 'Free'], course(1))],
+      names: { ...names, names: [either, ...others] },
+    })
+
+    expect(missingIn(text, html)).toEqual([])
+    expect(readOf(html)).toMatch(/Fares Do they pay\? 14 of 42 .*Asked 42 Went 14/)
+    expect(html).toContain('/mona/ferry/happened/fare/Asked')
+    expect(readOf(ofTwo.html)).toMatch(/Fares Do they pay\? 14 of 49 .*Asked 49 Went 14/)
+  })
 })

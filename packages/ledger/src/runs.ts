@@ -71,7 +71,7 @@ export const Runs = {
               (SELECT person FROM runs AS older WHERE older.place = ?1 AND older.version = runs.version
                 AND older.began < ?2 ORDER BY older.began DESC LIMIT 1), 0) AS count
             FROM versions JOIN runs ON runs.place = versions.place AND version = name AND began >= ?2
-            WHERE versions.place = ?1 AND heard >= ?2) GROUP BY began HAVING count > 0`,
+            WHERE versions.place = ?1 AND heard >= ?2) GROUP BY began HAVING sum(count) > 0`,
           place,
           from,
         )

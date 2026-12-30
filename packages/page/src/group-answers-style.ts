@@ -10,7 +10,7 @@ ${RANKING_STYLE}
 .asked h3 { font-size: 18px } .asked h3 a { color: inherit; text-decoration: none } .asked h3 a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px } .asked .shape, .briefly .shape { margin-left: 9px }
 .asked p { color: var(--quiet); font-size: 16px; line-height: 1.35 }
 .says { text-align: right } .says b { display: block; font-size: 32px; line-height: 1.05; letter-spacing: -.02em; font-weight: 650 }
-.whole .cols, .parts, .made-of { grid-column: 1 / -1 } .whole .cols { height: 44px; margin-top: 10px }
+.whole .cols, .parts, .made-of, .its-steps { grid-column: 1 / -1 } .its-steps { margin-top: 8px; color: var(--quiet) } .its-steps b { color: var(--ink) } .whole .cols { height: 44px; margin-top: 10px }
 .parts { display: block; width: 100%; height: 12px; margin-top: 12px; border-radius: 3px } .parts .rest { fill: var(--calm) }
 .p0 { fill: var(--ink); background: var(--ink) } .p1 { fill: var(--ahead); background: var(--ahead) } .p2 { fill: var(--edge); background: var(--edge); opacity: .6 }
 .made-of { display: flex; flex-wrap: wrap; gap: 2px 22px; margin-top: 8px; font-size: 15px; color: var(--quiet) }

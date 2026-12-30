@@ -5,6 +5,7 @@ import { Count } from './count.ts'
 import { capital, Handover, listed } from './handover.ts'
 import { HowMuch } from './how-much.ts'
 import { MeasuredShort } from './measured-short.ts'
+import { VitalWords } from './vital-words.ts'
 import { say, Wording } from './wording.ts'
 
 /** How a project is, in the order in which somebody wants to know it. */
@@ -205,16 +206,10 @@ const besideBefore = (
 /** A name of the makers can be any words, so only a plain plural is undone. */
 const madeOne = (name: string): string => name.replace(/(?<!s|ie|[hosxz]e)s$/, '')
 
-const WHO = {
-  visitors: ['visitor', 'visitors'],
-  visits: ['visit', 'visits'],
-  repositories: ['repository', 'repositories'],
-} as const
-
 const namesOf = (counts: Vital['counts']): readonly [string, string] => {
-  if (typeof counts === 'string') return WHO[counts]
+  if (typeof counts === 'string') return VitalWords.who[counts]
   const name = counts.group.toLowerCase()
-  return counts.called ?? [madeOne(name), name]
+  return VitalWords.ofGroup(counts.called, name) ?? [madeOne(name), name]
 }
 
 const vitalOf = ({ counts, each, lately: last24 }: Vital): VitalTold | null => {
