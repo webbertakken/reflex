@@ -33,7 +33,7 @@ describe('an address at which nothing is, in a browser', () => {
 
     expect([status, headingIn(page), linksIn(page)]).toEqual([
       404,
-      'mona has no project harbor.',
+      'mona has no project called &quot;harbor&quot;.',
       ['/mona/harbour/1'],
     ])
     expect(headers.get('content-security-policy')).toContain("default-src 'none'")
@@ -72,7 +72,9 @@ describe('an address at which nothing is, in a browser', () => {
     const { browse, accounts } = await signedIn()
     accounts.rename('mona', 'quay')
 
-    expect(headingIn((await browse('/mona/harbor')).page)).toBe('quay has no project harbor.')
+    expect(headingIn((await browse('/mona/harbor')).page)).toBe(
+      'quay has no project called &quot;harbor&quot;.',
+    )
   })
 
   it('is a text for an agent, and one sentence for any other program', async () => {
@@ -80,7 +82,7 @@ describe('an address at which nothing is, in a browser', () => {
     const headers = { ...mona, accept: 'text/markdown' }
     const [status, text] = await ask('/mona/harbor', { headers })
 
-    expect([status, text.split('\n')[0]]).toEqual([404, '# mona has no project harbor.'])
+    expect([status, text.split('\n')[0]]).toEqual([404, '# mona has no project called "harbor".'])
     expect((await ask('/mona/harbor?as=text', { headers: mona }))[1]).toBe(text)
     expect(await ask('/mona/harbor', { headers: mona })).toEqual([404, 'There is nothing here.'])
   })

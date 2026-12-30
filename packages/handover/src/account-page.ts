@@ -122,7 +122,7 @@ const KEYS = {
   },
   sites: {
     name: 'The key for sites',
-    may: 'Only a site needs it: its server sends with it for all visitors at once. It reads nothing.',
+    may: 'Only a site needs it, and your agent says so then. Its server sends with it for all visitors at once. It reads nothing.',
     goesTo: 'It goes among the secrets of the server that hands on what your site sends.',
     leaked:
       'The old one counts for nothing from now on. Until your sites have the new one, fewer of their messages are taken.',
@@ -325,8 +325,8 @@ const headOf = (
   return {
     says:
       others.length === 0
-        ? say`${name} has room.`
-        : say`${others.length === 1 ? 'Both projects' : `All ${Count.ofInWords(others.length + 1, 'project')}`} of ${account} have room.`,
+        ? say`${name} has messages left.`
+        : say`${others.length === 1 ? 'Both projects' : `All ${Count.ofInWords(others.length + 1, 'project')}`} of ${account} have messages left.`,
     below:
       others.length === 0
         ? say`It used ${fullest.percent} of its messages for ${month}.${pace} ${last}`
@@ -373,7 +373,7 @@ export const AccountPage = {
       ...top(),
       next,
       month,
-      bound: say`Each project may send ${Count.of(most.messages, 'message')} a month. From ${MessagesOfMonth.near} on the first page warns you. After the last one new messages are refused until the next month begins. Nothing is ever billed.`,
+      bound: say`Each project may send ${Count.of(most.messages, 'message')} a month. From ${MessagesOfMonth.near} on Reflex warns you on its first page. After the last one new messages are refused until the next month begins, and your project runs on as before. Nothing is ever billed.`,
       projects: shown,
       room: {
         has: told.length,
@@ -408,7 +408,7 @@ export const AccountPage = {
         host: listener === null ? null : new URL(listener).host,
         says:
           listener === null
-            ? say`A task waits until an agent looks.`
+            ? say`A task is a repair, or a question about what happened. It waits until an agent looks.`
             : say`Each new task is sent here at once, and that starts an agent. Without it a task waits until an agent looks.`,
       },
       setsUpAgents: Begins.tasks(origin, account),

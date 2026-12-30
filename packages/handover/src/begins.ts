@@ -31,7 +31,7 @@ ${
 
   /** The address at which an account goes on, for whoever holds a phone while the agent works elsewhere. */
   there: (origin: string, account: string): Awaits => ({
-    says: 'Does your agent work on another computer? Open this address there, and go on at this very step.',
+    says: 'Do you hold a phone, and does your agent work on a computer? Open this address there, and make the key there.',
     words: `${origin}/${account}`,
   }),
 
@@ -66,7 +66,7 @@ ${DOCS}/specs/011-logs/logs.md`,
 
   /** Where nothing has a budget yet. */
   measurements: (project: string): Awaits => ({
-    says: 'It asks you what is worth a budget, and hands over the first round.',
+    says: 'It asks you what to measure and how much of it you allow, and hands over the first numbers.',
     words: `Measure this project for Reflex, which is ${project} there.
 1. Offer me as one question what is worth a budget here, such as how large it is, how fast it starts or how much memory it takes.
 2. Measure what I choose, and hand over the first round: reflex measured ${project} round.json

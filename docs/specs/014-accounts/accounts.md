@@ -106,7 +106,7 @@ At home there are no accounts, and nothing on this page counts there.
 
 `/mona` is for who sets something up, so nobody has to come here to follow the work.
 
-1. **The first sentence** says whether anything runs out: "All six projects of mona have room.".
+1. **The first sentence** says whether anything runs out: "All six projects of mona have messages left.".
    Under it stand the fullest project with its share, and that Reflex costs nothing.
    After a day it says what the fastest one uses in a whole month, by its days in this month, and since when that is.
    From the third day of a month on it foresees which project is full before the month ends, and when.
@@ -140,7 +140,7 @@ From a new account to the first message there are three steps, and one of them i
 A fourth one leads on from there:
 
 1. **Make a key**: a button, and then the key itself, which stands there once.
-   A phone has the address of the account to copy as well, for the key belongs on the computer of the agent.
+   A phone has the address of the account to copy before that, for the key belongs on the computer of the agent.
 2. **Paste some words to an agent**, in the repository of the project.
    They hold the address and no key, for what is pasted stays in a transcript.
    So the agent says where the key goes, and the person puts it there.
@@ -148,6 +148,7 @@ A fourth one leads on from there:
 3. **Use the project once**: the version that has Reflex in it sends its first message.
    The page says since when it waits, and has words for the agent where nothing comes.
 4. **Let agents do the repairs**, once for all projects, with the words that set them up.
+   Nobody needs it to begin, so it has a plus for a number.
    It is done once an address hears of new tasks, or an agent asked for them.
    Until then each repair waits for a person, and the page says so.
 

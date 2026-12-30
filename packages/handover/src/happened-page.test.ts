@@ -235,7 +235,7 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
     expect(pageOf({ daily: [], since: null })).toMatchObject({ times: [], groups: [], answers: [] })
     expect(saysOf(pageOf({ daily: [] }))).toEqual([
       'ferry has not told yet what people do in it.',
-      'The last message came 2 minutes ago, and none has told of anything that somebody did. The first that does shows here at once.',
+      'The last message came 2 minutes ago. So far they tell how often it ran and what went wrong, and not what somebody did. Nothing is broken: that has to be set up once.',
     ])
     expect(saysOf(pageOf({ daily: [], lastMessage: null }))).toEqual([
       'ferry waits for its first message.',

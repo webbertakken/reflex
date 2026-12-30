@@ -54,13 +54,13 @@ const paceOf = (...told: readonly (readonly [name: string, days: number, came: n
 }
 
 const STEPS = {
-  first: `- now: Make a key. Your agent needs it to get in here. You see it once, so make it on the computer on which your agent works.
+  first: `- now: Make a key. Your agent needs it to get in here. You see it once, so make it on the computer on which your agent works. If it is lost, you make another.
 - later: Paste some words to your agent. It sets up Reflex in the repository of your project.
-- later: Use your project once. Opening it is enough, for a visit is a message too. It shows here by itself.
-- later: Let agents do the repairs. Once for all your projects, whenever you like.`,
+- later: Use your project once. Release it with Reflex in it, and open or run it. That sends its first message, which shows here by itself.
+- later: Let agents do the repairs. Not needed to begin. You do it once for all your projects, whenever you like.`,
   next: `- done: The key is made. Your agent tells you where to put it. It never belongs in a chat.
-- now: Paste these words to your agent. Do it in the repository of your project. The agent has errors and use counted first, and then asks you what else is worth counting.
-- later: Use your project once. Opening it is enough, for a visit is a message too. It shows here by itself.`,
+- now: Paste these words to your agent. Do it in the repository of your project. Your agent counts errors and use first, and then asks you what else is worth counting.
+- later: Use your project once. Release it with Reflex in it, and open or run it. That sends its first message, which shows here by itself.`,
 }
 
 const BEGINS = `Set up Reflex for the project in this repository, by these steps:
@@ -104,11 +104,11 @@ ${BEGINS}
 
 - mona: You, since 16 November.
 - The key for agents and releases: There is none yet. With it your agents read everything and take tasks, and your releases say what a project counts. It goes into REFLEX_KEY, where your agents run and among the secrets of your releases.
-- The key for sites: There is none yet. Only a site needs it: its server sends with it for all visitors at once. It reads nothing. It goes among the secrets of the server that hands on what your site sends.
+- The key for sites: There is none yet. Only a site needs it, and your agent says so then. Its server sends with it for all visitors at once. It reads nothing. It goes among the secrets of the server that hands on what your site sends.
 
 ## What starts an agent
 
-Nothing: A task waits until an agent looks.
+Nothing: A task is a repair, or a question about what happened. It waits until an agent looks.
 
 ## To set up agents
 
@@ -157,7 +157,7 @@ At its pace since the month began it has sent all that it may about 30 December.
 
 ## Messages in December
 
-Each project may send 1,000,000 messages a month. From 80 % on the first page warns you. After the last one new messages are refused until the next month begins. Nothing is ever billed.
+Each project may send 1,000,000 messages a month. From 80 % on Reflex warns you on its first page. After the last one new messages are refused until the next month begins, and your project runs on as before. Nothing is ever billed.
 
 - mona/harbour: 85 % of what it may send. About 850,000 messages. The last message came 2 minutes ago. That is most of what it may send. After that the rest is refused.
 - mona/buoy: under 1 % of what it may send. 402 messages. The last message came 3 minutes ago.
@@ -184,7 +184,7 @@ ${BEGINS}
   - mona/tram: in the last hour
   - The old one still opens, until tomorrow. Not everything has the new one yet:
   - mona/buoy used the old one 2 hours ago, and has no new one yet
-- The key for sites: Not used yet. It is from 23 December. Only a site needs it: its server sends with it for all visitors at once. It reads nothing. It goes among the secrets of the server that hands on what your site sends.
+- The key for sites: Not used yet. It is from 23 December. Only a site needs it, and your agent says so then. Its server sends with it for all visitors at once. It reads nothing. It goes among the secrets of the server that hands on what your site sends.
 - Whoever is signed in can replace a key there: at once if it leaked, or within a day.
 
 ## What starts an agent
@@ -216,15 +216,15 @@ ${AGENTS}
 
   it('says first whether anything runs out', () => {
     expect(headOf(using('mona/harbour', now, 20_000))).toEqual([
-      'mona/harbour has room.',
+      'mona/harbour has messages left.',
       'It used 2 % of its messages for December. At its pace since the month began it uses about 2 % in a whole month. Reflex costs nothing.',
     ])
     expect(headOf(using('mona/tram', now, 3), using('mona/harbour', now, 20_000))).toEqual([
-      'Both projects of mona have room.',
+      'Both projects of mona have messages left.',
       'The fullest is mona/harbour. It used 2 % of its messages for December. At its pace since the month began it uses about 2 % in a whole month. Reflex costs nothing.',
     ])
     expect(headOf(...['a', 'b', 'c'].map((one) => using(one, now)))[0]).toBe(
-      'All three projects of mona have room.',
+      'All three projects of mona have messages left.',
     )
     expect(headOf(using('mona/harbour', now, 1_000_000))).toEqual([
       'mona/harbour sent all that it may in December.',
@@ -259,7 +259,7 @@ ${AGENTS}
       clock: early,
     })
 
-    expect(Wording.text(page.says)).toBe('Both projects of mona have room.')
+    expect(Wording.text(page.says)).toBe('Both projects of mona have messages left.')
     expect(headOf(...told)[0]).toBe('mona/harbour may run out of messages.')
   })
 

@@ -88,7 +88,7 @@ const begin = async (
 }
 
 const WHAT_IT_IS =
-  'Reflex shows what goes wrong in the sites, apps and tools that you make, and how they are used. Your own agent gets the repair. It costs nothing.'
+  'Reflex shows what goes wrong in the sites, apps and tools that you make, and how they are used. Your own agent repairs it. Reflex costs nothing.'
 
 /** How somebody gets in: docs/specs/013-signing-in/signing-in.md. */
 export const WayIn = {

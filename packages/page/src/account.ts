@@ -127,7 +127,7 @@ const fillOf = ({ project, share, percent, says, follows }: ProjectOfAccount): H
     <p>
       ${Wording.text(says)}${follows && html` <b class="bad">${Wording.text(follows)}</b>`}
       <a class="kept" href="/${project}/kept.json" download
-        >Download<span class="vh"> all that is kept of ${project}</span></a
+        >Download its data<span class="vh">, all that is kept of ${project}</span></a
       >
     </p>
   </li>`
@@ -184,7 +184,7 @@ const replaceOf = ({ of, name, goesTo, replacing, after }: KeyShown, where: Wher
   html`<details class="another replace">
     <summary>
       <span class="choice">Replace it<span class="vh"> ${name}</span></span>
-      <span>At once if it leaked, or within a day.</span>
+      <span>The old one stops at once, or a day later.</span>
     </summary>
     <ul>
       ${replacing.map(
@@ -281,7 +281,7 @@ const peopleOf = ({ people, expected }: AccountPage, where: Where): Html =>
           personFace(name, false),
           atGitHub(name),
           html`<p>${Wording.text(says)}</p>`,
-          press(where, { does: 'expect no more', name }, 'Take back', { about: name }),
+          press(where, { does: 'expect no more', name }, 'Withdraw', { about: name }),
         ),
       )}
     </ul>
@@ -442,10 +442,8 @@ export const accountOf = (page: AccountPage, cameOf: CameOf | null): Html => {
   // Until something is told there is nothing to say of messages.
   const isToldOf = beginning === null || beginning.stands === 'told'
   return html`<h1>${Sentence.of(page.says)}</h1>
-    <p class="below">
-      ${Sentence.plain(page.below)}
-      ${beginning === null && html` <a href="/">See what goes wrong</a>`}
-    </p>
+    <p class="below">${Sentence.plain(page.below)}</p>
+    ${beginning === null && html`<p class="onward"><a class="choice" href="/">See what goes wrong</a></p>`}
     ${beginning && beginningOf(beginning, where.to, { key: firstKeyOf(page, where), repairs: page.setsUpAgents })}
     <div id="rest">${isToldOf ? wholeOf(page, where) : laterOf(page, where)}</div>`
 }

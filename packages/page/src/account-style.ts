@@ -23,6 +23,7 @@ ${FACE_STYLE} .account .face { grid-row: auto; align-self: start }
 .back { margin-top: 24px }
 .kept { color: var(--quiet); font-size: 15px; text-underline-offset: 4px; padding: 4px 0 }
 .part p, .another p, .steps { color: var(--quiet); text-wrap: pretty }
+.onward { margin-top: 18px }
 .part .choice { min-height: 40px; padding: 5px 14px; font-size: 15px }
 .field { padding: 12px 0 0; border-top: 1px solid var(--line) } .field label { color: var(--quiet); font-size: 15px }
 .field > div { display: flex; align-items: center; gap: 10px; margin-top: 6px }

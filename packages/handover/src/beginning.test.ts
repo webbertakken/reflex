@@ -24,7 +24,7 @@ describe('the way to the first message', () => {
       'later: Use your project once',
     ])
     expect(inShort(Beginning.next(known, true))).toEqual([
-      'Now hand it to your agent.',
+      'Now tell your agent.',
       'done: The key is made',
       'now: Paste these words to your agent',
       'later: Use your project once',
@@ -35,7 +35,7 @@ describe('the way to the first message', () => {
     const atHome = { ...known, account: null }
 
     expect(inShort(Beginning.next(atHome, false))).toEqual([
-      'Now hand it to your agent.',
+      'Now tell your agent.',
       'now: Paste these words to your agent',
       'later: Use your project once',
     ])

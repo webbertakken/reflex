@@ -13,6 +13,10 @@ const GITHUB = html`<svg viewBox="0 0 16 16" aria-hidden="true">
 const HOW =
   'https://github.com/webbertakken/reflex/blob/main/docs/specs/013-signing-in/signing-in.md#what-github-is-asked'
 
+/** How somebody who gets in nowhere has a Reflex all the same. */
+const OF_YOUR_OWN =
+  'https://github.com/webbertakken/reflex/blob/main/docs/instructions/open-a-reflex.md'
+
 const REPOSITORY = 'https://github.com/webbertakken/reflex'
 
 /** Why somebody is not let in, and the way to try. */
@@ -66,8 +70,8 @@ const mainOf = (says: string, below: string, rest?: Html, pass?: string): Html =
   </main>`
 
 const ASKS_LITTLE = html`<p>
-  GitHub tells Reflex who you are, by your user name and your user number. Reflex can read and
-  change nothing else of yours there.
+  GitHub tells Reflex who you are, by your name and your number there. Reflex can read and change
+  nothing else of yours there.
 </p>`
 
 const choiceOf = (where: string, button: string): Html =>
@@ -97,7 +101,8 @@ export const WayInHtml = {
   /** For somebody who signed in, and whom nobody let in: whom they ask, in which words, and what comes after that. */
   ofStranger: ({ name, number, asks, account, again, other }: Stranger, files: Files): string => {
     const says = `Nobody has let ${name} in here yet.`
-    const below = 'GitHub knows you, so one thing is left: somebody here has to let you in.'
+    const who = account === null ? 'whoever runs this Reflex' : 'whoever sent you here'
+    const below = `GitHub knows you, so one thing is left: ${who} has to let you in.`
     const rest = html`<h2>
         ${account === null ? 'Ask whoever runs this Reflex' : 'Did somebody send you here?'}
       </h2>
@@ -111,14 +116,15 @@ export const WayInHtml = {
       ${toCopy(asks, 'What to send them')}
       <p>Did they let you in? Then this opens what you came for.</p>
       <div class="choices">
-        <a class="choice" href="${again}">Open it now</a
+        <a class="choice" href="${again}">Try it again</a
         ><a class="choice" href="${other}">Sign in as somebody else</a>
       </div>
       ${
         account !== null &&
         html`<p>
-          Do you want to begin with a project of your own? Ask whoever runs this Reflex, and tell
-          them your user number at GitHub: ${number}.
+          Do you want to begin with a project of your own? An account opens here only for whom the
+          owner of this Reflex named, by their number at GitHub. Yours is ${number}. You can also
+          <a href="${OF_YOUR_OWN}">run a Reflex of your own</a>.
         </p>`
       }`
     const main = mainOf(says, below, rest)
@@ -154,7 +160,7 @@ export const WayInHtml = {
       {
         id: 'name',
         name: 'name',
-        label: 'It stands in every address: small letters, digits and dashes',
+        label: 'The name stands in every address: small letters, digits and dashes',
         button: 'Open this account',
         isFirst: true,
         holds: proposed,
@@ -169,7 +175,7 @@ export const WayInHtml = {
       'Name your account. Reflex',
       mainOf(
         'Name your account.',
-        'It holds your projects, such as a site, an app or a tool. Only whom you let in can see them, and it costs nothing.',
+        'It holds your projects, such as a site, an app or a tool. Only you, your agents and whom you let in can see them, and it costs nothing.',
         rest,
       ),
       files,

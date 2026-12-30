@@ -134,7 +134,7 @@ All of one: reflex show tram/measured/<what stands before its name>
 
   it('has the words for an agent that sends the first round, and nothing else, before that', () => {
     expect(PageText.ofMeasured(pageOf([]))).toMatch(
-      /^# Nothing is measured in tram yet\.\n\nHow large .*\n\n## To begin with it\n\nMeasure this project [^#]*: reflex measured tram round\.json\n[^#]*$/,
+      /^# Nothing is measured in tram yet\.\n\nThat is fine, .*\n\n## To begin with it\n\nMeasure this project [^#]*: reflex measured tram round\.json\n[^#]*$/,
     )
   })
 

@@ -115,7 +115,10 @@ const headline = ({ words }: FindAsked, kinds: FindPage['kinds']): Wording => {
     .toReversed()
     .reduce<Wording>((sum, one) => (sum.length === 0 ? one : say`${sum}, ${one}`), [])
   const isOne = kinds.length === 1 && kinds[0]?.all === 1
-  return say`${all.length === 0 ? last : say`${all} and ${last}`} ${isOne ? 'has' : 'have'} ${its}.`
+  const where = kinds.some(({ kind }) => kind !== 'projects')
+    ? ''
+    : ` in ${isOne ? 'its name' : 'their names'}`
+  return say`${all.length === 0 ? last : say`${all} and ${last}`} ${isOne ? 'has' : 'have'} ${its}${where}.`
 }
 
 /** Whether only the name of this project was written. */

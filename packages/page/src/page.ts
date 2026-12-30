@@ -78,7 +78,7 @@ const sinceOf = ({ since, now }: FirstPage, asked: Setting['asked']): Html => {
     <ul>
       ${lastLook}${earlier}
       <li class="narrow">
-        <a class="bar" href="${address(asked, { as: 'text' })}">As an agent reads it</a>
+        <a class="bar" href="${address(asked, { as: 'text' })}">As text</a>
       </li>
     </ul>
   </details>`

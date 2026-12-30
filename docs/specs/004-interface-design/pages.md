@@ -595,7 +595,7 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 
 An address at which nothing is, or nothing that its reader may see.
 
-- **The first sentence** says what is missing and where: "mona has no project harbor.", "harbour has no problem 99.".
+- **The first sentence** says what is missing and where: 'mona has no project called "harbor".', "harbour has no problem 99.".
   Under it stands what that may mean, such as that a new project begins once its vocabulary was handed over.
 - **The address** stands large, word by word.
   A green disc is under each word that leads somewhere, and a red triangle under the first one that does not.

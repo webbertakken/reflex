@@ -171,11 +171,11 @@ describe('the page of an account', () => {
 
     const { status, page } = await browse('/mona')
     expect(status).toBe(200)
-    expect(page).toMatch(/<h1><span class="its">mona\/<\/span>harbour has room\.<\/h1>/)
+    expect(page).toMatch(/<h1><span class="its">mona\/<\/span>harbour has messages left\.<\/h1>/)
     expect(await ask('/mona', { headers: mona })).toEqual([
       200,
       expect.stringMatching(
-        /^# mona\/harbour has room\.\n\nIt used under 1 % of its messages for December\./,
+        /^# mona\/harbour has messages left\.\n\nIt used under 1 % of its messages for December\./,
       ),
     ])
     for (const path of ['/hubot', '/nobody']) {
@@ -198,7 +198,7 @@ describe('the page of an account', () => {
 
     expect(await reflex.ask('/', { headers: mona })).toEqual([
       200,
-      expect.stringMatching(/^# Now hand it to your agent\.\n/),
+      expect.stringMatching(/^# Now tell your agent\.\n/),
     ])
     await reflex.put(vocabulary)
     expect((await reflex.ask('/', { headers: mona }))[1]).toMatch(/^# No message came yet\.\n/)

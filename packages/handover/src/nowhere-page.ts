@@ -105,7 +105,7 @@ const readIn = (
       .slice(0, at + 1)
       .map(encodeURIComponent)
       .join('/')}`,
-    says: says[at] ?? 'not looked for',
+    says: says[at] ?? 'Reflex stopped before it',
   }))
 
 /** What stands in the field to find by: the word that leads nowhere, as somebody would say it. */
@@ -179,11 +179,11 @@ const noProject = ({ asked, words, before }: Inside, its: Reachable, project: st
     near: near(alike, some(its.name === '' ? 'Your projects' : `In ${its.name}`, inIt)),
     ...(gone === undefined
       ? {
-          says: say`${its.name || 'This Reflex'} has no project ${project}.`,
+          says: say`${its.name || 'This Reflex'} has no project called "${project}".`,
           below:
             nearest !== undefined
               ? say`${{ is: 'name', text: nearest }} is called nearly the same.`
-              : say`Is it new? Its page begins once an agent has handed over what the project may tell.`,
+              : say`Is it new? Its page is there once an agent has set it up.`,
           words: readIn(words, before.length, [...before, 'no project']),
         }
       : {
