@@ -6,7 +6,7 @@ import { Sentence } from './sentence.ts'
 const WHO: Readonly<Record<DoerOf, string>> = {
   person: 'people',
   agent: 'agents',
-  pipeline: 'by itself',
+  pipeline: 'automatic',
 }
 
 const swatch = (doer: DoerOf): Html =>

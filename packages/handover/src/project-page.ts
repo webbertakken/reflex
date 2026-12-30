@@ -74,7 +74,7 @@ export type ProjectPage = {
   readonly cameFor: CameFor | null
   /** What is done in it, or null where nothing but visits came lately. */
   readonly doings: Doings | null
-  /** What changed lately, or null while nothing can be compared. */
+  /** What changed lately, or null when nothing did, or nobody can tell yet. */
   readonly changed: ShortNews | null
   /** How what is measured there stands, or null where nothing is. */
   readonly measured: Wording | null
@@ -232,6 +232,7 @@ export const ProjectPage = {
     const { months, weeks, days } = whole.usedOverTime
     const { parts, needYou } = Parts.of([{ project, news }], { most: MOST, isAlone: true }, clock)
     const its = Happenings.of(project, there, DAYS_LATELY, clock)
+    const changed = ShortNews.of(its)
     const badly = WentBadly.of(whole.lastHours, there, clock)
     const top = ProjectTop.of(project, whole, its, clock)
     const problems = [...Object.values(news.problems), onlyCounted].flatMap(({ first }) => first)
@@ -254,7 +255,7 @@ export const ProjectPage = {
       isForItsPages: typeof news.pulse.vital.counts === 'string',
       cameFor,
       doings: Doings.of(there),
-      changed: ShortNews.of(its),
+      changed: changed !== null && changed.events.length > 0 ? changed : null,
       measured: news.measured && MeasuredShort.says(news.measured, 'measurement'),
       months: monthsIn(months, users, clock.now),
       tables: [
@@ -271,6 +272,7 @@ export const ProjectPage = {
               say`What changed is told once there is enough to compare: it ${its.stretch.canBeCompared}.`,
             ]
           : []),
+        ...(changed?.events.length === 0 ? [changed.says] : []),
         ...(badly?.rows.length === 0 ? [say`Nothing went badly in 24 hours.`] : []),
         ...(months.length === 0 ? [say`Who comes back is told once a whole month is over.`] : []),
       ],
