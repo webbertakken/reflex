@@ -311,11 +311,14 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByRole('group', { name: 'Errors by the hour.' }).focus()
     await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('ArrowRight')
-    expect(await page.locator('.hour').first().textContent()).toMatch(
-      /^\d\d:00 to \d\d:00, 3 errors$/,
-    )
+    const latest = await page.locator('.hour').first().textContent()
     await page.keyboard.press('ArrowLeft')
-    expect(await page.locator('.hour').first().textContent()).toMatch(/, 0 errors$/)
+    const before = await page.locator('.hour').first().textContent()
+
+    expect(latest).toMatch(/^\d\d:00 to \d\d:00, /)
+    // The hour may turn between the errors and the page.
+    const held = [latest, before].map((said) => said?.split(', ')[1])
+    expect(new Set(held)).toEqual(new Set(['0 errors', '3 errors']))
     expect(faults).toEqual([])
   })
 
