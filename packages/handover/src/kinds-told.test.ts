@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { clock, event, hourly, now, thereWith, today, type ThereGiven } from './ferry.ts'
 import { HappenedEventPage } from './happened-event-page.ts'
 import { HappenedPage } from './happened-page.ts'
+import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
 const COMMIT = 'c0ffee'.padEnd(40, '0')
@@ -75,10 +76,10 @@ describe('the kinds of one thing', () => {
     const { lead, also, wrong } = pageOf([begun, tests, drawings, early, late])
 
     expect(lead?.name).toBe('Trips broken off')
-    expect(also.map(({ name, at, means }) => [name, at, means])).toEqual([
+    expect(wrong.map(({ name, at, means }) => [name, at, means])).toEqual([
       ['Jobs waited', 'Work', 'A job had to wait.'],
     ])
-    expect(wrong).toEqual([])
+    expect(also).toEqual([])
   })
 
   it('say of how many it went wrong, and from when on anybody knows whether that is usual', () => {
@@ -92,6 +93,8 @@ describe('the kinds of one thing', () => {
     expect(askOf(steady)).toBe('2026-11-25/happened/trip/stop/later')
     expect(askOf(hourly(0, 0, 0, 40))).toBe('2026-11-26/happened/trip/stop/later')
     expect(askOf(steady, 0)).toBeNull()
+    const before = pageOf([event(['trip', 'stop', 'later'], steady)], { since: today })
+    expect(PageText.ofHappened(before)).not.toContain('to find out why')
   })
 
   it('say what became of them, on their own page as well', () => {

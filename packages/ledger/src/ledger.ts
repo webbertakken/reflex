@@ -28,7 +28,13 @@ import { MeasuredTasks, type MeasuredDecision } from './measured-tasks.ts'
 import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
 import { NamesOfEvents, type Named } from './names-of-events.ts'
-import { News, type FoundHere, type ProblemWhole, type ProjectWhole } from './news.ts'
+import {
+  News,
+  type FoundHere,
+  type ProblemInNews,
+  type ProblemWhole,
+  type ProjectWhole,
+} from './news.ts'
 import { PeopleCame, type YearTold } from './people-came.ts'
 import { Problems, type ErrorsOfHours, type ProblemBegun } from './problems.ts'
 import type { Vital } from './pulse.ts'
@@ -106,8 +112,8 @@ export type HappenedThere = {
 /** When the errors of one problem came, and on which pages it was ever met, the most met first. */
 export type ErrorsOfProblem = Omit<ErrorsOfHours, 'hours'> & {
   readonly came: Course
-  /** Whether it has its repair by now. */
-  readonly isMended: boolean
+  /** How it is while nobody mended it, or null once it has its repair. */
+  readonly open: ProblemInNews | null
 }
 
 /** What a project uses of what it may. */
@@ -212,11 +218,11 @@ const keptOf = (
 
   const errorsUntil = (now: number): Pick<HappenedThere, 'errors' | 'erred'> => {
     const from = Day.begins(Day.of(new Date(now)) + 1 - Course.days)
-    const stands = news.standsNow(now)
+    const open = news.open(now)
     const erred = problems.erredSince(from).map(({ hours, ...about }) => ({
       ...about,
       came: courseOf(hours, now),
-      isMended: stands(about.number) === 'mended',
+      open: open(about.number),
     }))
     return { errors: Course.sum(erred.map(({ came }) => came)), erred }
   }

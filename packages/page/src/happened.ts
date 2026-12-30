@@ -15,6 +15,7 @@ import { largeColumns, smallColumns } from './columns.ts'
 import { errorsOf } from './errors-came.ts'
 import { answersOf } from './group-answers.ts'
 import {
+  allAbout,
   barOf,
   behind,
   cameOf,
@@ -75,11 +76,8 @@ const problemsOf = ({ project, problems }: Changed): Html =>
 const askOf = (project: string, ask: string | null): Html | false =>
   ask !== null && html`<a class="choice" href="/${project}/${ask}">Find out why</a>`
 
-const allAbout = ({ span }: HeadOfAny, { project, at }: Changed): string =>
-  behind({ project, span }, at)
-
 /** What a page opens with, whose first sentence tells it: how it went, and where somebody presses to know why. */
-const leadOf = (page: HeadOfAny, one: Story, others: readonly Story[]): Html => {
+const leadOf = (page: HappenedPage, one: Story): Html => {
   const { verdict, counts, means, ask, each, before, releases } = one
   return html`<div class="news">
     <article class="lead">
@@ -95,15 +93,19 @@ const leadOf = (page: HeadOfAny, one: Story, others: readonly Story[]): Html => 
         `${says(one)} ${Wording.text(one.began)}`,
       )}
       <ul class="known">
-        ${means !== null && html`<li>${iconOf('tally')}<span>${means}</span></li>`}${beganOf(one)}${problemsOf(one)}
+        ${means !== null && html`<li>${iconOf('tally')}<span>${means}</span></li>`}${one.problem === null && beganOf(one)}${problemsOf(one)}
       </ul>
       <p class="choices">
-        ${askOf(one.project, ask)}<a class="later" href="${allAbout(page, one)}"
-          >See when it came</a
-        >
+        ${
+          one.problem === null
+            ? html`${askOf(one.project, ask)}<a class="later" href="${allAbout(page, one)}"
+                  >See when it came</a
+                >`
+            : html`<a class="choice" href="${allAbout(page, one)}">See what can be done</a>`
+        }
       </p>
     </article>
-    ${alsoTold(page, others)}
+    ${besideOf(page)}
   </div>`
 }
 
@@ -114,30 +116,30 @@ const vitalOf = (page: HappenedPage): Html | null =>
     ${largeColumns(
       { ...page.vital, span: page.span, releases: page.releases, ends: page.ends },
       Wording.text(page.vital.says),
-    )}${alsoTold(page, page.also)}
+    )}${besideOf(page)}
   </div>`
 
 const alsoOf = (page: HeadOfAny, one: Story): Html =>
   html`<li>
     <a href="${allAbout(page, one)}"
-      >${cameOf(one)}<b class="nm">${says(one)}</b
+      >${!one.isWrong && cameOf(one)}<b class="nm">${says(one)}</b
       ><span class="no"
         >${
           one.came === 'changed'
             ? html`${countsOf(one)}, ${Sentence.plain(one.since)}`
-            : Sentence.plain(one.began)
-        }
-        ${one.became}</span
+            : Sentence.plain(one.brief)
+        }</span
       >${smallColumns({ ...one, before: null, span: page.span, story: one })}</a
     >
   </li>`
 
-/** What else there is to tell, of which the first few are seen at once. */
-export const alsoTold = (page: HeadOfAny, stories: readonly Story[]): Html | false => {
+/** Some stories under what they have in common, of which the first few are seen at once. */
+const toldAs = (name: string, page: HappenedPage, stories: readonly Story[]): Html | false => {
   const [shown, folded] = [stories.slice(0, BESIDE), stories.slice(BESIDE)]
   return (
     shown.length > 0 &&
-    html`<div>
+    html`<section>
+      <h2>${name}</h2>
       <ul class="also">
         ${shown.map((one) => alsoOf(page, one))}
       </ul>
@@ -157,13 +159,27 @@ export const alsoTold = (page: HeadOfAny, stories: readonly Story[]): Html | fal
           ${folded.length > FOLDED && html`<p class="rest">${many(folded.length - FOLDED)} others as well.</p>`}
         </details>`
       }
-    </div>`
+    </section>`
+  )
+}
+
+/** What stands beside what a page opens with: what else went wrong, and then what else changed. */
+const besideOf = (page: HappenedPage): Html | false => {
+  const { lead, wrong, also } = page
+  const [went, errors] = [
+    toldAs(lead?.isWrong ? 'What else went wrong' : 'What went wrong', page, wrong),
+    errorsOf(page),
+  ]
+  const changed = toldAs(lead?.isWrong === false ? 'What else changed' : 'What changed', page, also)
+  return (
+    [went, errors, changed].some((one) => one !== false) &&
+    html`<div class="told">${went}${errors}${changed}</div>`
   )
 }
 
 /** What there is to tell of one project. */
 const newsOf = (page: HappenedPage): Html | null =>
-  page.lead === null ? vitalOf(page) : leadOf(page, page.lead, page.also)
+  page.lead === null ? vitalOf(page) : leadOf(page, page.lead)
 
 const freshOf = (page: HappenedPage): Html | null =>
   page.fresh &&
@@ -285,7 +301,6 @@ export const timingPageOf = (page: HappenedTimingPage): Html => {
 /** What else is told of these days. */
 export const restOf = (page: HappenedPage): readonly (Html | null | false)[] => [
   timingsOf(page),
-  page.wrong.length > 0 && partOf('What else went wrong', rankOf(page, page.wrong)),
   freshOf(page),
   measuredOf(page.project, page.measured),
 ]
@@ -304,7 +319,7 @@ export const newsPageOf = (page: HappenedPage): Html =>
           over: page.lead === null ? movedOf(page) : cameOf(page.lead),
           under: viewsOf(page, 'news'),
         })}${newsOf(page)}
-        ${errorsOf(page)}${page.cameFor !== null && rankingOf(page.project, page.cameFor, true)}${answersOf(page)}
+        ${page.cameFor !== null && rankingOf(page.project, page.cameFor, true)}${answersOf(page)}
         <div class="others">${restOf(page)}</div>`
 
 /** All that is known of one event. */

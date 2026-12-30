@@ -2,8 +2,10 @@ import type { EventNames } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
 import * as ferry from './ferry.ts'
+import { HappenedPage } from './happened-page.ts'
 import { Happenings } from './happenings.ts'
 import { ShortNews } from './short-news.ts'
+import { Wording } from './wording.ts'
 
 const waited = (kind: string, before: number, now: number) =>
   ferry.event(
@@ -36,11 +38,32 @@ const newsOf = (
     ),
   )
 
+const pageOf = (daily: readonly ReturnType<typeof waited>[]) => {
+  const there = ferry.thereWith({
+    daily: [ferry.sent, ...daily],
+    names: { names: [whole, ...kinds], groups: [] },
+  })
+  return HappenedPage.of('ferry', there, 7, Clock.at(ferry.now, 'UTC'))
+}
+
 const shown = (news: ReturnType<typeof newsOf>) =>
   news?.events.map((one) => [one.name, one.verdict, one.at, one.madeOf, one.counts.now])
 
 // docs/specs/004-interface-design/parts.md, "What changed"
 describe('kinds of one thing that changed', () => {
+  it('open the page of what happens as that thing, and lead to all of them', () => {
+    const { lead, wrong } = pageOf([waited('Grain', 10, 60), waited('Coal', 10, 40)])
+
+    expect(lead).toMatchObject({
+      name: 'Cranes that waited',
+      at: 'crane',
+      events: ['crane/waited/Grain', 'crane/waited/Coal'],
+      isWrong: true,
+    })
+    expect(Wording.text(lead?.began ?? [])).toMatch(/ Grain \d+, Coal \d+\.$/)
+    expect(wrong).toEqual([])
+  })
+
   it('are told as that thing when all of them went the same way', () => {
     const news = newsOf([waited('Grain', 10, 60), waited('Coal', 10, 40)])
 

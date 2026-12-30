@@ -1,28 +1,25 @@
 import type { EventNames } from '@reflex/messages'
 import { Count } from './count.ts'
-import { Handover } from './handover.ts'
-import type { Happenings, HeldAgainst, Verdict } from './happenings.ts'
-import { HowMuch } from './how-much.ts'
+import { ErrorsTold } from './errors-told.ts'
+import { capital, Handover } from './handover.ts'
+import type { Happenings, HeldAgainst } from './happenings.ts'
 import { PageName } from './page-name.ts'
 import type { Stretch } from './stretch.ts'
 import { say, type Wording } from './wording.ts'
 
-/** How many errors came in these hours or days, of those that somebody is to repair. */
-export type ErrorsCame = HeldAgainst & {
-  readonly each: readonly number[]
-  /** What came of them, when they changed beyond their usual swing. */
-  readonly verdict: Verdict | null
-}
-
-/** The errors of one problem in these hours or days. */
+/** The errors of a problem in these hours or days that has its repair by now. */
 export type ErrorsOf = {
   readonly number: number
   readonly now: number
   readonly says: Wording
   /** The names of the pages on which it was met, or none where that is not told. */
   readonly pages: readonly string[]
-  /** Whether it has its repair by now. */
-  readonly isMended: boolean
+}
+
+/** All errors of these hours or days in one sentence, for each open problem is told by what it did. */
+export type ErrorsInAll = {
+  readonly said: Wording
+  readonly repaired: readonly ErrorsOf[]
 }
 
 /** So many problems are named, and so many pages of each. */
@@ -32,29 +29,42 @@ const PAGES = 2
 /** More seldom than this an error is said by how much came between two of them. */
 const TWO = 2
 
-/** As in `18 errors in 24 hours, and 6 the day before.`, and how seldom that is beside what the project is there for. */
-export const ErrorsSaid = {
-  many: ({ now, was }: ErrorsCame, { within, than }: Pick<Stretch, 'within' | 'than'>): Wording =>
-    say`${Count.of(now, 'error')} ${within}${was === null ? '' : HowMuch.beside(now, was, than)}.`,
+const sumOf = (erred: Happenings['erred']): number => erred.reduce((sum, { now }) => sum + now, 0)
 
-  /** Each problem by what went wrong and on which pages, two at most of those. */
-  problems: (erred: Happenings['erred'], names: EventNames): readonly ErrorsOf[] => {
+export const ErrorsSaid = {
+  /** As in `In 24 hours: 2 errors, and 588 of what is repaired by now. The day before it was 40.` */
+  inAll: (
+    { was }: HeldAgainst,
+    erred: Happenings['erred'],
+    { within, than }: Pick<Stretch, 'within' | 'than'>,
+    names: EventNames,
+  ): ErrorsInAll => {
     const nameOf = PageName.alone(names)
-    return erred.slice(0, MOST).map(({ pages, isMended, now, number, ...about }) => ({
-      number,
-      now,
-      isMended,
-      says: Handover.heading({ ...about }),
-      pages: [...new Set(pages.map(nameOf))].slice(0, PAGES),
-    }))
+    const mended = erred.filter(({ open }) => open === null)
+    const [all, over] = [sumOf(erred), sumOf(mended)]
+    const many =
+      all === 0
+        ? say`No error ${within}`
+        : say`${capital(within)}: ${ErrorsTold.of({ open: all - over, mended: over })}`
+    const before = was === null ? '' : ` ${capital(than)} it was ${Count.inDigits(was)}.`
+    return {
+      said: say`${many}.${before}`,
+      // Each by what went wrong and on which pages.
+      repaired: mended.slice(0, MOST).map(({ pages, now, number, ...about }) => ({
+        number,
+        now,
+        says: Handover.heading(about),
+        pages: [...new Set(pages.map(nameOf))].slice(0, PAGES),
+      })),
+    }
   },
 
   /** As in `About one to every 105 turns.`, or null of none and of nearly as many errors as turns. */
   often: (
-    { now }: Pick<ErrorsCame, 'now'>,
+    { now }: Pick<HeldAgainst, 'now'>,
     vital: { readonly now: number; readonly noun: string | null },
   ): Wording | null => {
-    const each = now === 0 ? 0 : Math.round(vital.now / now)
+    const each = Math.round(vital.now / now)
     return each < TWO || vital.noun === null
       ? null
       : say`About one to every ${Count.inDigits(each)} ${vital.noun}.`

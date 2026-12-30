@@ -4,6 +4,8 @@ import { MadeOf } from './made-of.ts'
 /** What changed: one event, or all kinds of something together, of which there is no page. */
 export type ChangedTogether = Omit<Changed, 'at'> & {
   readonly at: string | null
+  /** The addresses of the kinds that are told together, or none of what is told by itself. */
+  readonly kinds: readonly string[]
   /** Which kinds changed, as in `Cpu 138, Test 75`, or null of what is told by itself. */
   readonly madeOf: string | null
 }
@@ -25,7 +27,7 @@ const saysKinds = (whole: string, kinds: readonly Changed[]): string | null => {
   return made && MadeOf.says(made)
 }
 
-const apart = (one: Changed): ChangedTogether => ({ ...one, madeOf: null })
+const apart = (one: Changed): ChangedTogether => ({ ...one, kinds: [], madeOf: null })
 
 /** Kinds of one thing that all went the same way are told as that thing: parts.md, "What changed". */
 export const ChangedTogether = {
@@ -40,7 +42,14 @@ export const ChangedTogether = {
       const isAlike = kinds.every(({ verdict }) => verdict === together?.verdict)
       return together === null || !isAlike
         ? kinds.map(apart)
-        : [{ ...together, at: null, madeOf: saysKinds(together.name, kinds) }]
+        : [
+            {
+              ...together,
+              at: null,
+              kinds: kinds.map(({ at }) => at),
+              madeOf: saysKinds(together.name, kinds),
+            },
+          ]
     })
   },
 } as const

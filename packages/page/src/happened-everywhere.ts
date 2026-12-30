@@ -1,7 +1,16 @@
 import type { HappenedAt, HappenedEverywherePage, Story } from '@reflex/handover'
 import { Wording } from '@reflex/handover'
 import { smallColumns } from './columns.ts'
-import { behind, cameOf, headOf, many, rowAt, turnOf, unbroken, viewsOf } from './happened-parts.ts'
+import {
+  allAbout,
+  cameOf,
+  headOf,
+  many,
+  rowAt,
+  turnOf,
+  unbroken,
+  viewsOf,
+} from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 import { KnownBy } from './known-by.ts'
 import { endsOf } from './line.ts'
@@ -9,9 +18,6 @@ import { Sentence } from './sentence.ts'
 
 /** So many other stories of a project stand under its first one, and the others are counted. */
 const ALSO = 2
-
-const storyAt = (page: HappenedEverywherePage, one: Story): string =>
-  behind({ project: one.project, span: page.span }, one.at)
 
 const saysOf = (one: Story): string => unbroken(Wording.text(one.says))
 
@@ -27,7 +33,7 @@ const alsoOf = (
       ${also
         .slice(0, ALSO)
         .map(
-          (one) => html`<li>${cameOf(one)}<a href="${storyAt(page, one)}">${saysOf(one)}</a></li>`,
+          (one) => html`<li>${cameOf(one)}<a href="${allAbout(page, one)}">${saysOf(one)}</a></li>`,
         )}${
         others > 0 && html`<li><a href="${rowAt(page, its.project)}">${many(others)} more</a></li>`
       }
@@ -47,21 +53,17 @@ const talesOf = (
       first === undefined
         ? html`<p>${Sentence.plain(its.calm)}</p>`
         : html`${cameOf(first)}
-            <p class="tale-of"><a href="${storyAt(page, first)}">${saysOf(first)}</a></p>
-            ${first.began.length > 0 && html`<p>${Sentence.plain(first.began)}</p>`}`
+            <p class="tale-of"><a href="${allAbout(page, first)}">${saysOf(first)}</a></p>
+            ${first.brief.length > 0 && html`<p>${Sentence.plain(first.brief)}</p>`}`
     }${alsoOf(page, its, others)}${
       its.errors !== null &&
-      its.errors.now > 0 &&
-      html`<p>
-        ${many(its.errors.now)}
-        ${its.errors.now === 1 ? 'error' : 'errors'}.${its.errors.often !== null && html` ${Wording.text(its.errors.often)}`}
-      </p>`
+      html`<p><a href="/${its.project}">${Wording.text(its.errors.said)}</a></p>`
     }
   </div>`
 
 const rowOf = (page: HappenedEverywherePage, its: HappenedAt): Html => {
-  const { project, lead, also, vital } = its
-  const [first, ...others] = lead === null ? also : [lead, ...also]
+  const { project, lead, wrong, also, vital } = its
+  const [first, ...others] = [...(lead === null ? [] : [lead]), ...wrong, ...also]
   // Its story shows when that was. Without one the hours are those of what it is there for.
   const shown =
     first === undefined

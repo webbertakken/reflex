@@ -16,7 +16,7 @@ import { Wording } from './wording.ts'
 
 const { text } = Wording
 
-type Counted = HeldAgainst & { readonly name: string }
+type Counted = Omit<HeldAgainst, 'partly'> & { readonly name: string }
 
 const aboveOf = ({
   says,
@@ -44,7 +44,17 @@ const namedOf = (one: NamedCount): string[] => [
   ...line('event', one.at ?? undefined),
 ]
 
-const changedOf = ({ project, verdict, at, says, counts, began, problems }: Changed): string[] => [
+const changedOf = ({
+  project,
+  verdict,
+  at,
+  says,
+  counts,
+  began,
+  problems,
+  became,
+  ask,
+}: Changed): string[] => [
   `- ${verdict}: ${text(says)}`,
   ...line('event', at),
   ...line('counted', counts.says),
@@ -52,10 +62,16 @@ const changedOf = ({ project, verdict, at, says, counts, began, problems }: Chan
   ...problems.flatMap(({ number, says: its }) =>
     line('began that day', `${project}/${number}, ${text(its)}`),
   ),
+  ...line('what became of it', became ?? undefined),
+  ...line(
+    'to find out why',
+    verdict !== 'worse' || ask === null ? undefined : `reflex why ${project}/${ask}`,
+  ),
 ]
 
 const storyOf = (story: Story): string[] => {
-  const { project, came, at, says, counts, began, became, ask } = story
+  const { project, came, at, says, counts, began, became, ask, problem } = story
+  if (problem !== null) return [`- ${project}/${problem}: ${text(says)} ${text(began)}`]
   if (came === 'changed') return changedOf(story)
   return [
     `- ${came}: ${text(says)}`,
@@ -63,23 +79,16 @@ const storyOf = (story: Story): string[] => {
     ...line('counted', counts.says),
     ...(began.length === 0 ? [] : [`  - ${text(began)}`]),
     ...line('what became of it', became ?? undefined),
-    ...line(
-      'to find out why',
-      came === 'went well' || ask === null ? undefined : `reflex why ${project}/${ask}`,
-    ),
+    ...line('to find out why', ask === null ? undefined : `reflex why ${project}/${ask}`),
   ]
 }
 
 const saidOf = (errors: HappenedPage['errors']): readonly string[] =>
-  errors === null
-    ? []
-    : [
-        `- ${[text(errors.said), errors.often && text(errors.often), errors.verdict && `It is ${errors.verdict}.`].filter((one) => one !== null).join(' ')}`,
-      ]
+  errors === null ? [] : [`- ${text(errors.said)}`]
 
 /** As in `- mona/ferry/3: The timetable is empty. 2 errors on Harbour, repaired by now.` */
-const errorsOf = (project: string, { number, now, says, pages, isMended }: ErrorsOf): string =>
-  `- ${project}/${number}: ${text(says)} ${Count.of(now, 'error')}${pages.length === 0 ? '' : ` on ${pages.join(' and ')}`}${isMended ? ', repaired by now' : ''}.`
+const repairedOf = (project: string, { number, now, says, pages }: ErrorsOf): string =>
+  `- ${project}/${number}: ${text(says)} ${Count.of(now, 'error')}${pages.length === 0 ? '' : ` on ${pages.join(' and ')}`}, repaired by now.`
 
 /** As in `- GitHub: 72 %`, below the number that it is a part of. */
 const partOf = ({ name, path, says, now, verdict }: PartOfAnswer): string =>
@@ -124,14 +133,17 @@ const releasesOf = ({
 /** What happens in a project as an agent reads it: docs/specs/004-interface-design/pages.md. */
 export const HappenedText = {
   of: (page: HappenedPage): string => {
-    const { lead, also, timings, errors, fresh, answers, cameFor, wrong } = page
+    const { lead, wrong, also, timings, errors, fresh, answers, cameFor } = page
+    const stories = [...(lead === null ? [] : [lead]), ...wrong, ...also]
     return [
       ...headOf(page, 'In each time'),
       ...section('To begin with it', page.awaits === null ? [] : [page.awaits.words]),
-      ...section(
-        'What there is to tell',
-        [...(lead === null ? [] : [lead]), ...also].flatMap(storyOf),
-      ),
+      ...section('What went wrong', [
+        ...stories.filter(({ isWrong }) => isWrong).flatMap(storyOf),
+        ...saidOf(errors),
+        ...(errors?.repaired ?? []).map((one) => repairedOf(page.project, one)),
+      ]),
+      ...section('What changed', stories.filter(({ isWrong }) => !isWrong).flatMap(storyOf)),
       ...(fresh === null
         ? []
         : section('What is new', [
@@ -139,10 +151,6 @@ export const HappenedText = {
             ...fresh.events.flatMap(namedOf),
             ...andMore(fresh.more),
           ])),
-      ...section('Errors', [
-        ...saidOf(errors),
-        ...(errors?.problems ?? []).map((one) => errorsOf(page.project, one)),
-      ]),
       ...(cameFor === null ? [] : cameForIn(cameFor)),
       ...section(page.isAsked ? 'Your questions' : 'What people did', answersOf(answers)),
       ...(timings === null
@@ -159,7 +167,6 @@ export const HappenedText = {
               names.length === 0 ? [] : [`- ${what}: ${names.join(', ')}`],
             ),
           ])),
-      ...section('What else went wrong', wrong.map(countOf)),
       ...measuredIn(page.project, page.measured),
     ].join('\n')
   },

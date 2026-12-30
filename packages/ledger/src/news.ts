@@ -268,7 +268,13 @@ export const News = {
       }
       const goingOn = (state: ProblemState): number =>
         (byState.get(state) ?? []).filter(({ rate }) => rate.goesOn).length
-      return { inState, standsNow, goingOn }
+      /** A problem that nobody mended yet, with how its errors come, or null once it has its repair. */
+      const asOpen = (number: number): ProblemInNews | null => {
+        const isOpen = standsNow(number) !== 'mended'
+        const one = those.find((other) => isOpen && other.number === number)
+        return one === undefined ? null : inNews(get(number), one.rate, now)
+      }
+      return { inState, standsNow, asOpen, goingOn }
     }
 
     const measuredSince = (since: number, now: number, most: number): News['measured'] => {
@@ -383,9 +389,9 @@ export const News = {
         }
       },
 
-      /** Whether a problem is open, or has its repair by now. */
-      standsNow: (now: number): ((problem: number) => StandsNow) =>
-        standings(now, now, 0).standsNow,
+      /** What is told of each problem that is open, by its number, and null of one that has its repair by now. */
+      open: (now: number): ((problem: number) => ProblemInNews | null) =>
+        standings(now, now, 0).asOpen,
 
       of: (since: number, now: number, most: number): News =>
         newsOf(standings(since, now, most), since, now, most),

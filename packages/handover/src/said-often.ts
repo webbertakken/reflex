@@ -6,31 +6,35 @@ import { say, type Wording } from './wording.ts'
 
 type When = Pick<Stretch, 'within' | 'than'>
 
-/** As in `, 12 % more than the day before`, or nothing where nobody can tell or neither had any. */
-const besideOf = ({ now, was }: Pick<HeldAgainst, 'now' | 'was'>, { than }: When): string =>
-  was === null || now + was === 0 ? '' : HowMuch.beside(now, was, than)
+type Counts = Pick<HeldAgainst, 'now' | 'was'> & Partial<Pick<HeldAgainst, 'partly'>>
+
+/** As in `, 12 % more than the day before.`, or only the end where nobody can tell or neither had any. */
+const besideOf = ({ now, was, partly }: Counts, { than }: When): string => {
+  if (partly) return `. ${partly}`
+  return was === null || now + was === 0 ? '.' : `${HowMuch.beside(now, was, than)}.`
+}
 
 /** How often something came, in words that fit whatever it is called: a title is no noun. */
 export const SaidOften = {
   /** As in `Files sent, 71 times in 24 hours, 12 % more than the day before.` */
-  times: (title: string, counts: Pick<HeldAgainst, 'now' | 'was'>, when: When): Wording => {
+  times: (title: string, counts: Counts, when: When): Wording => {
     const often = counts.now === 0 ? 'not once' : Count.times(counts.now)
-    return say`${title}, ${often} ${when.within}${besideOf(counts, when)}.`
+    return say`${title}, ${often} ${when.within}${besideOf(counts, when)}`
   },
 
   /** As in `Playing: 297 in 24 hours, 12 % more than the day before.`, of several things together. */
-  count: (title: string, counts: Pick<HeldAgainst, 'now' | 'was'>, when: When): Wording =>
-    say`${title}: ${Count.inDigits(counts.now)} ${when.within}${besideOf(counts, when)}.`,
+  count: (title: string, counts: Counts, when: When): Wording =>
+    say`${title}: ${Count.inDigits(counts.now)} ${when.within}${besideOf(counts, when)}`,
 
   /** As in `57 visits in 24 hours, 12 % more than the day before.`, by a word that its makers have for it. */
   many: (
     [one, more]: readonly [one: string, more: string],
-    counts: Pick<HeldAgainst, 'now' | 'was'>,
+    counts: Counts,
     when: When,
     /** Whether the number is worked out, and not counted. */
     isAbout = false,
   ): Wording => {
     const many = counts.now === 0 ? 'No' : `${isAbout ? 'About ' : ''}${Count.inDigits(counts.now)}`
-    return say`${many} ${counts.now === 1 ? one : more} ${when.within}${besideOf(counts, when)}.`
+    return say`${many} ${counts.now === 1 ? one : more} ${when.within}${besideOf(counts, when)}`
   },
 } as const

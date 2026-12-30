@@ -190,6 +190,13 @@ A part is designed when each of these is answered, or left out because it does n
 - The lane of a project says that of the problem that hurts most there, by its name, and never a share of all that ran.
 - **Never**: "times" without saying of what, or a number of people from anybody's words: only what is counted has one.
 
+## How many errors
+
+- **Tells**: how many errors came, in the same words on every page.
+- **Words**: what is open first, and beside it what is repaired by now: "2 errors, and 588 of what is repaired by now".
+  Where only one of the two came it is said alone: "588 errors of what is repaired by now".
+- **Never**: one of the two alone where both came, for two pages would then tell two numbers of the same hours.
+
 ## The dots
 
 - **Tells**: what came, what did not, and what will. It serves judging, and saying go.

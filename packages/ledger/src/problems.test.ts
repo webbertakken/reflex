@@ -76,13 +76,23 @@ describe('the errors of the last days', () => {
     const { erred, errors } = ledger.happenedThere(at('2026-12-29T11:20'))
 
     expect(
-      erred.map(({ number, step, isMended, pages }) => [number, step, isMended, pages]),
+      erred.map(({ number, step, open: its, pages }) => [number, step, its?.errors, pages]),
     ).toEqual([
-      [1, gone.step, false, []],
-      [2, 'pull', false, []],
+      [1, gone.step, 2, []],
+      [2, 'pull', 1, []],
     ])
     expect(erred[0]?.came.days.slice(-2)).toEqual([1, 1])
     expect(errors.days.slice(-2)).toEqual([1, 2])
+  })
+
+  it('are of no open problem any more once that has its repair', () => {
+    const ledger = open()
+    ledger.tell({ errors: [gone] }, '2026-12-29T10:00')
+    ledger.decide(1, 'repair', at('2026-12-29T10:10'))
+    ledger.act(1, { does: 'take', agent: 'mender-1' }, at('2026-12-29T10:20'))
+    ledger.act(1, { does: 'done', agent: 'mender-1', version: '4.8.3' }, at('2026-12-29T10:30'))
+
+    expect(ledger.happenedThere(at('2026-12-29T11:20')).erred).toMatchObject([{ open: null }])
   })
 
   it('are never those that are only counted, for their user or because somebody chose so', () => {

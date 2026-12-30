@@ -20,8 +20,8 @@ describe('the time that a page is about', () => {
     [22, 'in the first 23 hours'],
     [23, 'in 24 hours'],
     [29, 'in 24 hours'],
-    [30, 'in the last 6 hours'],
-    [47, 'in the last 23 hours'],
+    [30, 'in 24 hours'],
+    [47, 'in 24 hours'],
     [48, 'in 24 hours'],
   ])('is as long as the project is old: %i hours', (hoursAgo, within) => {
     expect(began(hoursAgo).within).toBe(within)
@@ -40,7 +40,9 @@ describe('the time that a page is about', () => {
     expect(keptFor(10).each(course(48))).toHaveLength(11)
     expect(keptFor(10).isEarly(1)).toBe(true)
     expect(keptFor(10).isEarly(7)).toBe(false)
-    expect(keptFor(31).within).toBe('in the last 7 hours')
+    expect(keptFor(31).within).toBe('in 24 hours')
+    expect(keptFor(31).partly).toBe('since 08:00')
+    expect(keptFor(60).partly).toBeNull()
     expect(keptFor(31).canBeCompared).toBe('from 26 November, 13:00 on')
     expect(keptFor(60).within).toBe('in 24 hours')
   })
