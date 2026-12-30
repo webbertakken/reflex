@@ -116,7 +116,7 @@ describe('the page of what is measured', () => {
       'Let an agent repair it. Best, for it is over in most of its rounds. An agent looks for it',
     )
     expect(readOf(decide)).toContain('Only count it. Nobody repairs it, and Reflex')
-    expect(readOf(decide)).toContain('Later It stays over its budget. It stands here')
+    expect(readOf(decide)).toContain('Later. It stays over its budget. It stands here')
     expect(readOf(decide)).toContain('An agent sets the budget to 3,300 ms')
     // Later leads to the next one, and at last to all that is measured.
     expect(decide).toContain('href="#problem-2"')
