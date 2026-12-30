@@ -12,18 +12,27 @@ const IS_AMONG = `json_array(category, action, type) IN (SELECT value FROM json_
 /** How often some events came. What tests did is not in it. */
 export const EventsLately = {
   in: (sql: Sql) => ({
-    /** On each day from this one on. */
-    since: (from: Day, events: readonly ProjectEvent[]): ReadonlyMap<Day, number> =>
-      new Map(
-        sql
-          .run(
-            `SELECT day, sum(person + pipeline + agent) AS count FROM events
-            WHERE day >= ?2 AND ${IS_AMONG} GROUP BY day`,
-            JSON.stringify(events.map(keyOf)),
-            from,
-          )
-          .map((row) => [Column.number(row, 'day'), Column.number(row, 'count')]),
-      ),
+    /** Each of them on every day from this one on, or none of a day without any. */
+    since: (from: Day, events: readonly ProjectEvent[]): ReadonlyMap<Day, readonly number[]> => {
+      const rows = sql
+        .run(
+          `SELECT day, json_array(category, action, type) AS event, person + pipeline + agent AS count
+          FROM events WHERE day >= ?2 AND ${IS_AMONG}`,
+          JSON.stringify(events.map(keyOf)),
+          from,
+        )
+        .map((row) => ({
+          day: Column.number(row, 'day'),
+          event: Column.text(row, 'event'),
+          count: Column.number(row, 'count'),
+        }))
+      return new Map(
+        [...Map.groupBy(rows, ({ day }) => day)].map(([day, its]) => {
+          const counts = new Map(its.map(({ event, count }) => [event, count]))
+          return [day, events.map((event) => counts.get(keyOf(event)) ?? 0)]
+        }),
+      )
+    },
 
     /** Each of them on a day, in the hours of it that the 24 hours until now have. */
     laterOn: (day: Day, now: number, events: readonly ProjectEvent[]): readonly number[] => {

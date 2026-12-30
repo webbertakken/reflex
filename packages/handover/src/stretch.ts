@@ -20,9 +20,6 @@ const FEWEST_HOURS = 6
 /** For so many days nearly everything that comes is there for the first time. */
 const NEARLY_ALL_NEW = 7
 
-/** Nine in ten of a sum have to have been told in both times, for no more of it than this may be new (default). */
-const TOLD_LATE = 1 / 10
-
 /** Until then everything in a project began within the two days that are compared. */
 const YOUNG = 72
 
@@ -42,7 +39,11 @@ const none = (many: number): readonly number[] => Array.from({ length: many }, (
 const hourOf = (moment: number): number => Math.floor(moment / HOUR)
 
 /** What it is the sum of, for each of those may be told since another moment. */
-const partsOf = (course: Course): readonly Course[] => course.of ?? [course]
+const partsOf = (course: Course): readonly Course[] =>
+  [...Map.groupBy(new Set(course.of ?? [course]), ({ kindOf }) => kindOf)].flatMap(
+    // All kinds of something are what it was before it had any.
+    ([kindOf, its]) => (its.length === kindOf?.many ? [kindOf.all] : its),
+  )
 
 /**
  * The time that a page is about: how much of it is known, what it is held against, and what its
@@ -73,13 +74,28 @@ export const Stretch = {
       return days === 1 ? beside < FEWEST_HOURS : firstDay > today - 2 * days
     }
 
-    /** The hour of its first message, or null of what came before the hours that are kept, or never. */
-    const toldFrom = ({ days, hours }: Course): number | null => {
+    /**
+     * The hour from which on it could be told, which is that of its first message at the latest.
+     * Null of what came before the hours that are kept, or never.
+     */
+    const ownFrom = ({ days, hours, knownSince }: Course): number | null => {
       const nth = hours.findIndex((count) => count > 0)
       // What the days have and the hours do not came before those.
       const isOlder =
         days.reduce((sum, one) => sum + one, 0) > hours.reduce((sum, one) => sum + one, 0)
-      return nth < 0 || isOlder ? null : running - (hours.length - 1 - nth)
+      if (isOlder) return null
+      const from = [
+        ...(nth < 0 ? [] : [running - (hours.length - 1 - nth)]),
+        ...(knownSince ? [hourOf(knownSince)] : []),
+      ]
+      return from.length === 0 ? null : Math.min(...from)
+    }
+
+    /** The same of a kind, which is another one since its kinds are. */
+    const toldFrom = (course: Course): number | null => {
+      const { kindOf } = course
+      const own = ownFrom(course)
+      return kindOf === undefined ? own : Math.max(own ?? 0, hourOf(kindOf.since))
     }
 
     /** The first of them with which those before it are more of the whole than may be told late. */
@@ -87,7 +103,7 @@ export const Stretch = {
       if (parts.length === 1) return parts[0]
       const counts = parts.map((one) => alone(one, days))
       const upTo = (nth: number) => counts.slice(0, nth + 1).reduce((sum, one) => sum + one, 0)
-      return parts.find((_, nth) => upTo(nth) > TOLD_LATE * upTo(parts.length))
+      return parts.find((_, nth) => upTo(nth) > Change.mayBeToldLate * upTo(parts.length))
     }
 
     /** How many hours have the same ones of the day before beside them in which it was told already. */
@@ -113,10 +129,14 @@ export const Stretch = {
       const parts = partsOf(course)
       if (days === 1) {
         const many = besideOf(parts)
-        const its = Change.ofHours(course, many, age < YOUNG)
-        return many < FEWEST_HOURS ? { ...its, isNew: true } : its
+        const its = Change.ofHours(course, many)
+        return { ...its, isNew: many < FEWEST_HOURS || (age < YOUNG && its.was === 0) }
       }
-      const isNewOf = (one: Course): boolean => Change.of(one, heldFor(days)).isNew
+      const isWithin = (moment: number): boolean =>
+        Day.of(new Date(moment)) > today - 2 * heldFor(days)
+      const isNewOf = (one: Course): boolean =>
+        (one.kindOf !== undefined && isWithin(one.kindOf.since)) ||
+        (Change.of(one, heldFor(days)).isNew && (!one.knownSince || isWithin(one.knownSince)))
       const newFirst = parts.toSorted((one, other) => Number(isNewOf(other)) - Number(isNewOf(one)))
       const one = firstToMatter(newFirst, days)
       return { ...Change.of(course, heldFor(days)), isNew: one !== undefined && isNewOf(one) }
@@ -132,7 +152,7 @@ export const Stretch = {
       if (days !== 1) return courses.map((one) => Change.of(one, heldFor(days)).was)
       return besideOf([whole]) < DAY_OF_HOURS
         ? null
-        : courses.map((one) => Change.ofHours(one, DAY_OF_HOURS, false).was)
+        : courses.map((one) => Change.ofHours(one, DAY_OF_HOURS).was)
     }
 
     /** So many hours of the last day are known, the running one among them. */
@@ -215,11 +235,13 @@ export const Stretch = {
           : null
       },
 
-      /** Since when it is told at all, where that is too late to hold it against the time before, as in `since 03:00`. */
-      toldSince: (course: Course): string | null => {
+      /** Why the time before is not known of what is told too late for that, or null of a sum. */
+      whyUnknown: (course: Course): string | null => {
         const [only, ...others] = partsOf(course)
         const from = only === undefined || others.length > 0 ? null : toldFrom(only)
-        return from === null ? null : `since ${timeOf(from * HOUR)}`
+        if (only === undefined || from === null) return null
+        const is = ownFrom(only) === from ? 'It is told' : 'It is told by other kinds'
+        return `${is} since ${timeOf(from * HOUR)}, so the day before is not known.`
       },
 
       /** How often it came in each column, of which the last one is now. */

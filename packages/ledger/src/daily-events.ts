@@ -1,5 +1,7 @@
 import { Course, Day, ProjectEvent, type EventList } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
+import { FormerWords } from './former-words.ts'
+import { KnownEvents } from './known-events.ts'
 import type { YearTold } from './people-came.ts'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
@@ -17,8 +19,15 @@ type Doer = Exclude<Cause, 'test'>
 /** Something for each of those who do things. */
 type ByDoer<Counted> = { readonly [doer in Doer]: Counted }
 
-/** How often an event happened in the last year, by who did it, but for a test. */
-export type EventByDay = { readonly event: ProjectEvent; readonly by: ByDoer<Course> }
+/** How often an event happened in the last year, by who did it, but for a test, and by when it could be told. */
+export type EventByDay = {
+  readonly event: ProjectEvent
+  readonly by: ByDoer<Course>
+  /** Null where nobody wrote that down. */
+  readonly knownSince: number | null
+  /** When it left the vocabulary, or null of what it has. */
+  readonly leftAt: number | null
+}
 
 const forEachDoer = <Counted>(counted: (doer: Doer) => Counted): ByDoer<Counted> => ({
   person: counted('person'),
@@ -177,6 +186,8 @@ export const DailyEvents = {
       }
       const until = { 0: earlierOn(0), 1: earlierOn(1), 7: earlierOn(7), 30: earlierOn(LONGEST) }
 
+      const [known, gone] = [KnownEvents.in(sql).since(), FormerWords.in(sql).eventsGone()]
+
       return ProjectEvent.all(list).flatMap((event) => {
         const [category, action, type = ''] = event
         const key = JSON.stringify([category, action, type])
@@ -195,7 +206,10 @@ export const DailyEvents = {
             (_, nth) => itsYear.get(weeks - 1 - nth)?.[doer] ?? 0,
           ),
         }))
-        return [{ event, by }]
+        const words = JSON.stringify(event)
+        return [
+          { event, by, knownSince: known.get(words) ?? null, leftAt: gone.get(words) ?? null },
+        ]
       })
     },
   }),

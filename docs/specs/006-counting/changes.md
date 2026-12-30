@@ -13,12 +13,18 @@ has to look for it.
 - Of a project that is younger than 48 hours only those hours are compared that have the same ones of the day before.
   With fewer than six of these nothing is (default).
 - A year is held against nothing: what changed is told of fewer days (default).
-- An event is held only against hours in which it was told: from the hour of its first message on.
+- An event is held only against hours in which it could be told.
+  That is from the moment on at which the [vocabulary](../009-sending/messages.md#the-vocabulary) had it,
+  so one that comes seldom came not once the day before with truth.
+  Where nobody wrote that down, it is from the hour of its first message on.
   What a version began to tell this night did not come "none" yesterday, for nobody knows whether it did.
   With fewer than six such hours beside those of the day before, its page says since when it is told, and no change.
   Nothing opens a page because it is new.
 - A sum, such as the number of a group or the one that a project is there for, is held against the time before
   where at least nine in ten of it (default) could be told then.
+- Once the types of an action are other ones, or it has some for the first time, that is told in another way.
+  From the moment on at which the old ones left the vocabulary its kinds are held against nothing before that,
+  and all of them together are, for they were told all along. The types of a page of a site are what they say.
 - The ranges of a timing are told by one thing.
   So they are known from the first message of any of them on, and one that was never reached came "none" with truth.
   How long something took stands beside the day before only once all hours of that are known.

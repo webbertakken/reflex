@@ -28,6 +28,16 @@ export const FormerWords = {
       )
     },
 
+    /** When each event left that did, by its words in JSON. */
+    eventsGone: (): ReadonlyMap<string, number> =>
+      new Map(
+        sql
+          .run(
+            `SELECT word -> 'word' AS event, gone FROM former_words WHERE word ->> 'kind' = 'event'`,
+          )
+          .map((row) => [Column.text(row, 'event'), Column.number(row, 'gone')]),
+      ),
+
     forget: (until: number): void => {
       sql.run(`DELETE FROM former_words WHERE gone <= ?`, until)
     },

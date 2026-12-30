@@ -2,9 +2,12 @@ import { Day, ProjectEvent, type Period } from '@reflex/counting'
 import { Called, type CalledGroup, type Vocabulary } from '@reflex/messages'
 import { BadLately } from './bad-lately.ts'
 import { EventsLately } from './events-lately.ts'
+import { FormerWords } from './former-words.ts'
+import { KnownEvents } from './known-events.ts'
 import type { NamesOfEvents } from './names-of-events.ts'
 import { Runs, type Span } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
+import { ToldSince } from './told-since.ts'
 import type { Users } from './users.ts'
 
 const HOUR = 3_600_000
@@ -82,6 +85,7 @@ export const Pulse = {
     names: ReturnType<typeof NamesOfEvents.in>,
   ) => {
     const [eventsLately, badLately] = [EventsLately.in(sql), BadLately.in(sql, events)]
+    const [known, former] = [KnownEvents.in(sql), FormerWords.in(sql)]
 
     // Of old versions there are many, so those that were heard lately lead to their hours.
     const ranSince = (from: number): readonly number[] =>
@@ -137,18 +141,28 @@ export const Pulse = {
     }
 
     const ofGroup = ({ name, called, total }: CalledGroup, now: number): Vital => {
-      const [days, today] = [wholeDays(now), Day.of(new Date(now))]
+      const today = Day.of(new Date(now))
       const counts = eventsLately.since(today - DAYS + 1, total)
-      const on = (day: Day): number => counts.get(day) ?? 0
-      const laterOn = (day: Day): number => sumOf(eventsLately.laterOn(day, now, total))
-      const [yesterday, later] = [today - 1, laterOn(today - 1)]
-      const isSeen = days.includes(today - 2)
+      const none = total.map(() => 0)
+      const on = (day: Day): readonly number[] => counts.get(day) ?? none
+      const laterOn = (day: Day) => eventsLately.laterOn(day, now, total)
+      const [later, laterBefore] = [laterOn(today - 1), laterOn(today - 2)]
+      const cameNow = on(today).map((count, nth) => count + Number(later[nth]))
+      const told = ToldSince.of(total, known.since(), counts, former.eventsGone())
+
+      const days = wholeDays(now)
+      const inTurn = days.filter(
+        (day) => day === today || told.isNearlyAll(cameNow, Day.begins(day), on(day)),
+      )
+      const before = beganAt(now) - HOURS * HOUR
+      const earlier = on(today - 2).map((count, nth) => count - Number(laterBefore[nth]))
+      const isSeen = days.includes(today - 2) && told.isNearlyAll(cameNow, before, earlier)
       return {
         counts: { group: name, called },
-        each: days.map(on),
+        each: inTurn.map((day) => sumOf(on(day))),
         lately: {
-          now: on(today) + later,
-          before: isSeen ? on(yesterday) - later + laterOn(today - 2) : null,
+          now: sumOf(cameNow),
+          before: isSeen ? sumOf(on(today - 1)) - sumOf(later) + sumOf(laterBefore) : null,
           isWorkedOut: false,
         },
       }

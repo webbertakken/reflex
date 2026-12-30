@@ -25,7 +25,15 @@ const blockOf = (file: string) =>
   JSON.stringify({ files: [file], runs: [[file.includes('far') ? 9 : 1, 1, 0, 7]] })
 
 /** The tables of what the makers measure, and those of the face and the steps, which came last. */
-const AFTER_LINES = ['rounds', 'measurements', 'measured', 'face', 'steps_called', 'closings']
+const AFTER_LINES = [
+  'known_events',
+  'rounds',
+  'measurements',
+  'measured',
+  'face',
+  'steps_called',
+  'closings',
+]
 
 /** What came with number 19, to tables that were there before. */
 const LATER_COLUMN = `ALTER TABLE whys DROP COLUMN measured`
@@ -109,7 +117,7 @@ describe('the tables of an older Reflex', () => {
   it('become those of a new one', () => {
     const sql = oldestLedger()
 
-    expect(open(sql).updated()).toEqual({ from: 1, to: 24 })
+    expect(open(sql).updated()).toEqual({ from: 1, to: 25 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
     expect(open(sql).updated()).toBeNull()
   })
@@ -154,7 +162,7 @@ describe('the tables of an older Reflex', () => {
     sql.run(LATER_COLUMN)
     sql.run(before)
 
-    expect(open(sql).updated()).toEqual({ from, to: 24 })
+    expect(open(sql).updated()).toEqual({ from, to: 25 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
   })
 
@@ -164,7 +172,7 @@ describe('the tables of an older Reflex', () => {
     sql.run(`UPDATE tables SET number = 5`)
     withOlderMaps(sql)
 
-    expect(open(sql).updated()).toEqual({ from: 5, to: 24 })
+    expect(open(sql).updated()).toEqual({ from: 5, to: 25 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
   })
 
@@ -211,7 +219,7 @@ describe('the tables of an older Reflex', () => {
         sql.run(`INSERT INTO spots VALUES (?, '1.0.0', ?, ?, ?, 9)`, nth + 1, file, line, many)
     }
 
-    expect(open(sql).updated()).toEqual({ from: 6, to: 24 })
+    expect(open(sql).updated()).toEqual({ from: 6, to: 25 })
     expect(sql.run(`SELECT number, step, file, first FROM problems`)).toEqual(
       spots.map(([step], nth) => ({
         number: nth + 1,
@@ -241,7 +249,7 @@ describe('the tables of an older Reflex', () => {
     sql.run(`UPDATE tables SET number = 7`)
     withOlderMaps(sql)
 
-    expect(open(sql).updated()).toEqual({ from: 7, to: 24 })
+    expect(open(sql).updated()).toEqual({ from: 7, to: 25 })
     expect(
       JSON.parse(Column.text(onlyRow(sql.run(`SELECT vocabulary FROM about`)), 'vocabulary')),
     ).toEqual({
@@ -269,7 +277,7 @@ describe('the tables of an older Reflex', () => {
       ...['src/a.ts', 'src/far.ts', 'src/b.ts'].map(blockOf),
     )
 
-    expect(open(sql).updated()).toEqual({ from: 9, to: 24 })
+    expect(open(sql).updated()).toEqual({ from: 9, to: 25 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
     expect(sql.run(`SELECT version, put FROM maps`)).toEqual([
       { version: '1.0.0', put: 6 },
@@ -301,7 +309,7 @@ describe('the tables of an older Reflex', () => {
       (7, 'ticket', 'give back', '', 9, 4), (7, 'ticket', 'check', '', 8, 0),
       (7, 'ticket', 'check', '', 9, 5)`)
 
-    expect(open(sql).updated()).toEqual({ from: 11, to: 24 })
+    expect(open(sql).updated()).toEqual({ from: 11, to: 25 })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
     expect(sql.run(`SELECT action, hour, person, pipeline, agent FROM earlier`)).toEqual([
       { action: 'buy', hour: 9, person: 2, pipeline: 0, agent: 0 },
@@ -324,7 +332,7 @@ describe('the tables of an older Reflex', () => {
 
     expect(() => open(failing)).toThrow('disk full')
     expect(shapeOf(sql)).toEqual(before)
-    expect(open(sql).updated()).toEqual({ from: 1, to: 24 })
+    expect(open(sql).updated()).toEqual({ from: 1, to: 25 })
   })
 })
 
@@ -350,7 +358,7 @@ describe('the folder of the code in an older Reflex', () => {
     sql.run(`INSERT INTO code_folder VALUES (1, ${folder}, 'zed')`)
     sql.run(`UPDATE tables SET number = 16`)
 
-    expect(open(sql).updated()).toEqual({ from: 16, to: 24 })
+    expect(open(sql).updated()).toEqual({ from: 16, to: 25 })
     expect(open(sql).kept()?.logs.sources.home()).toEqual({ folders, editor: 'zed' })
     expect(shapeOf(sql)).toEqual(shapeOf(newLedger()))
   })
@@ -359,12 +367,12 @@ describe('the folder of the code in an older Reflex', () => {
 describe('the tables of a newer Reflex', () => {
   it('are refused, and left as they are', () => {
     const sql = newLedger()
-    sql.run(`UPDATE tables SET number = 25`)
+    sql.run(`UPDATE tables SET number = 26`)
 
     expect(() => open(sql)).toThrow(
-      'these tables are number 25, of a newer Reflex: this one knows none above 24',
+      'these tables are number 26, of a newer Reflex: this one knows none above 25',
     )
-    expect(sql.run(`SELECT number FROM tables`)).toEqual([{ number: 25 }])
+    expect(sql.run(`SELECT number FROM tables`)).toEqual([{ number: 26 }])
   })
 })
 

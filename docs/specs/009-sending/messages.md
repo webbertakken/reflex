@@ -57,7 +57,8 @@ A visit to a site that ran into an error:
 - A new one takes the place of the old one whole.
   A word that left it is taken for 30 days more, for a page that somebody opened before still tells it (default).
   Others run an old version of a tool for longer, so its vocabulary keeps the words of all versions in use.
-- An action that had no types and now has some is not taken without one.
+- An action that had no types and now has some is taken without one for those 30 days as well, and the other way round.
+- Reflex keeps since when it has each event, and forgets that with the word.
 - It reaches Reflex before the version that speaks it comes out (default).
 - It has at most 1 MB (default).
 - `reflex vocabulary mona/harbour src/vocabulary.ts` hands it over.

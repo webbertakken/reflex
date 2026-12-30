@@ -25,7 +25,8 @@ One number says how much of a project there is, and nobody is asked for it.
 - Repositories are those of this month, beside the last one.
 - An arrow says whether it is more or less, and the count before stands beside it.
   It is not there for less than 5 %, and with fewer than 20 in both together (default).
-- It goes back 13 days before today as well, of which only those are told that were seen whole.
+- The count before is there where nine in ten of it [could be told then](changes.md#what-is-compared).
+- It goes back 13 days before today as well, of which only those are told that were seen whole, by the same nine in ten.
 - More repositories than can be told apart have no number.
 
 ## A usual day

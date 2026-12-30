@@ -58,7 +58,13 @@ export const event = (
   person: Course,
   pipeline = NOTHING,
   agent = NOTHING,
-): EventByDay => ({ event: words, by: { person, pipeline, agent } })
+  knownSince: number | null = null,
+): EventByDay => ({
+  event: words,
+  by: { person, pipeline, agent },
+  knownSince,
+  leftAt: null,
+})
 
 export const asleep = event(['send', 'fail', 'asleep'], course(4, 40, 42, 44, 21))
 export const lost = event(['send', 'fail', 'lost'], course(10, 5))
@@ -121,12 +127,12 @@ const weeks = (many: number, ends: readonly number[] = []): readonly number[] =>
 
 /** What persons did in each of 52 weeks, of which these are the last. */
 export const inWeeks = (
-  { event: words, by }: EventByDay,
+  { by, ...its }: EventByDay,
   before: number,
   ...last: readonly number[]
 ): EventByDay => {
   return {
-    event: words,
+    ...its,
     by: {
       person: { ...by.person, year: weeks(before, last) },
       pipeline: { ...NOTHING, year: weeks(0) },

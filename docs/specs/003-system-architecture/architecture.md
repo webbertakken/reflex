@@ -55,6 +55,7 @@
 | runs, by who caused them | version, place and hour                | for good                              |
 | events, by who did them  | event and day                          | for good                              |
 | the same until an hour   | event, day and hour in which it came   | 30 days                               |
+| since when it can come   | event                                  | as long as the vocabulary has it      |
 | what events are called   | project                                | until there are new names             |
 | visitors                 | word and day                           | for good                              |
 | rounds of measuring      | round and measurement                  | for good                              |

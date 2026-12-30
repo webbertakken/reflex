@@ -18,11 +18,16 @@ export type EventOf<List extends EventList> = {
   }[keyof List[Category] & string]
 }[keyof List & string]
 
-/** Every event of a list, which is also what a site shows to whoever asks what it counts. */
+/**
+ * Every event of a list, which is also what a site shows to whoever asks what it counts. An empty type
+ * among others stands for the action without one, which was told so before it had any, or is again.
+ */
 const all = (list: EventList): ProjectEvent[] =>
   Object.entries(list).flatMap(([category, actions]) =>
     Object.entries(actions).flatMap(([action, types]): ProjectEvent[] =>
-      types.length === 0 ? [[category, action]] : types.map((type) => [category, action, type]),
+      types.length === 0
+        ? [[category, action]]
+        : types.map((type) => (type === '' ? [category, action] : [category, action, type])),
     ),
   )
 

@@ -27,6 +27,11 @@ const TABLES = [
     gone INTEGER NOT NULL -- when it left the vocabulary
   ) WITHOUT ROWID`,
 
+  `CREATE TABLE known_events (
+    event TEXT PRIMARY KEY, -- in JSON
+    since INTEGER NOT NULL -- by when at the latest the vocabulary had it
+  ) WITHOUT ROWID`,
+
   `CREATE TABLE versions (
     place TEXT NOT NULL,
     name TEXT NOT NULL,

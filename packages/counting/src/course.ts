@@ -26,6 +26,19 @@ export type Course = Lately & {
   readonly year: readonly number[]
   /** The things that it is the sum of, or nothing of one thing. */
   readonly of?: readonly Course[]
+  /** By when at the latest it could be told, or null where nobody wrote that down. */
+  readonly knownSince?: number | null
+  /** What it is a kind of, where that was told by other kinds not long ago. */
+  readonly kindOf?: ToldAnew
+}
+
+/** Something whose kinds were other ones, or none, until some moment. */
+export type ToldAnew = {
+  readonly since: number
+  /** How many kinds it has and had, or none where it is not told any more. */
+  readonly many: number
+  /** All of it, for that was told all along. */
+  readonly all: Course
 }
 
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
@@ -49,7 +62,10 @@ export const Course = {
     const until = (ago: keyof Course['untilHour']): number =>
       sumOf(all.map(({ untilHour }) => untilHour[ago]))
 
+    const known = all.flatMap(({ knownSince }) => knownSince ?? [])
+
     return {
+      ...(known.length > 0 && { knownSince: Math.min(...known) }),
       days: all.reduce<readonly number[]>(
         (sums, { days }) => sums.map((sum, nth) => sum + Number(days[nth])),
         Array.from({ length: DAYS }, () => 0),
