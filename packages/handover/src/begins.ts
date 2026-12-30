@@ -1,5 +1,10 @@
+const DOCS = 'https://github.com/webbertakken/reflex/blob/main/docs'
+
 /** Where the steps stand that an agent follows. */
-const STEPS = 'https://github.com/webbertakken/reflex/blob/main/docs/instructions'
+const STEPS = `${DOCS}/instructions`
+
+/** What is not there yet, and what somebody hands to an agent so that it comes. */
+export type Awaits = { readonly says: string; readonly words: string }
 
 /** What somebody hands to an agent. No key is in it, for it ends up in a transcript. */
 export const Begins = {
@@ -28,6 +33,25 @@ ${
 3. Use it once. What does it send to that address, and what comes back?
 Tell me what it was. The steps by which it was set up:
 ${STEPS}/set-up-telemetry.md`,
+
+  /** Where no event of a project came, for it sends nothing or tells of none. */
+  events: (project: string): Awaits => ({
+    says: 'It looks whether anything arrives, and asks you what else is worth counting.',
+    words: `See to it that Reflex hears what people do in this project, which is ${project} there.
+1. Use it once. What does it send to Reflex, and what comes back? If nothing arrives, find out why and mend it.
+2. Offer me as one question what else can be counted here, by "What can be counted" in these steps, and set up what I choose:
+${STEPS}/set-up-telemetry.md`,
+  }),
+
+  /** Where nothing has a budget yet. */
+  measurements: (project: string): Awaits => ({
+    says: 'It asks you what is worth a budget, and hands over the first round.',
+    words: `Measure this project for Reflex, which is ${project} there.
+1. Offer me as one question what is worth a budget here, such as how large it is, how fast it starts or how much memory it takes.
+2. Measure what I choose, and hand over the first round: reflex measured ${project} round.json
+What a round holds, and how a budget is set:
+${DOCS}/specs/015-measurements/measurements.md`,
+  }),
 
   /** So that agents do the tasks of an account. */
   tasks: (origin: string, account: string): string =>

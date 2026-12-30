@@ -112,24 +112,43 @@ At home there are no accounts, and nothing on this page counts there.
 2. **The messages of this month**: each project with a bar of what it told of what it may, the fullest first.
    Beside it is all that is kept of it, as JSON.
    Below them stand how many projects there may be, and what the account was called before.
-   An agent sets up a new one: the page has the words to hand it, with the address and without a key.
-   It shows the steps from there to the first message, and which of them are this person's.
+   One more begins by the same steps as [the first one](#the-first-minute).
 3. **Who and what gets in**: people, with letting somebody in or out, and the two keys.
    A key says what it lets somebody do, where it goes, when it was used last, and by which projects.
    What happens once a new one takes its place is said before the button that makes it.
    While the old one still opens, the page says which projects have no new one yet.
-   Without any project the keys come first, and the key for agents is the one thing that needs this person.
 4. **What starts an agent**: the address that hears of new tasks, with the words to hand an agent that
    [sets up agents](../../instructions/set-up-agents.md).
 5. **Deleting** a project, or all of it, and restoring that.
 
 - It stands in the place of the first page until there is a project.
+- Until a first message came it opens with [the way there](#the-first-minute), and tells of no messages.
 - An agent reads it as a text with the key of the makers, and changes nothing there.
 - Each part says what is so, with what can be done about it beside that.
 - What was refused is said in the part in which it was pressed.
 - A secret stands in a frame of its own, with a button that copies it.
   Leaving or loading the page again is the end of it.
 - Every form works without a script.
+
+## The first minute
+
+From a new account to the first message there are three steps, and one of them is to be done now:
+
+1. **Make a key**: a button, and then the key itself, which stands there once.
+2. **Paste some words to an agent**, in the repository of the project.
+   They hold the address and no key, for what is pasted stays in a transcript.
+   The agent sets up what needs no choice, and asks what else to count.
+3. **Use the project once**: the version that has Reflex in it sends its first message.
+   The page says since when it waits, and has words for the agent where nothing comes.
+
+- The first sentence says what is to be done now. A step that is done has a green disc, and what comes later is quiet.
+- The page goes on by itself: it takes the headline and the steps from the server once another one is to be done.
+  It asks every four seconds at first, less often the longer nothing comes, and not at all while nobody sees it (default).
+- A step that shows a key is never taken anew, for no page has that key twice.
+- Once the first message came it says so large, and leads to the project.
+  That stands for a day after the project began (default).
+- A second project that told nothing yet is no first one, so the page then tells of messages as it always does.
+- At home there is no key, so two steps are left, and they stand on the first page.
 
 ## What whoever runs this Reflex does
 

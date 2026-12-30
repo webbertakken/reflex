@@ -1,4 +1,5 @@
 import type { HappenedThere } from '@reflex/ledger'
+import { Begins, type Awaits } from './begins.ts'
 import { Broken, CameFor } from './came-for.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -25,6 +26,8 @@ import { say, type Wording } from './wording.ts'
 const MOST = 8
 
 export type HappenedPage = HappenedHead & {
+  /** What an agent sees to while nothing happened, or null once something did. */
+  readonly awaits: Awaits | null
   /** What the page opens with, which its first sentence tells, or null when its vital number does. */
   readonly lead: Story | null
   /** What else there is to tell, the worst first. */
@@ -187,8 +190,8 @@ export const HappenedPage = {
     const head = (): Pick<HappenedPage, 'says' | 'below' | 'times'> => {
       if (all.length === 0 || vital === null) {
         return {
-          says: say`Nothing happened yet.`,
-          below: say`No event came in the last year.`,
+          says: say`Nothing happened in ${{ is: 'name', text: project }} yet.`,
+          below: say`What people do in it stands here by the day, from its first event on.`,
           times: [],
         }
       }
@@ -202,6 +205,7 @@ export const HappenedPage = {
 
     return {
       project,
+      awaits: all.length === 0 || vital === null ? Begins.events(project) : null,
       span,
       ends: its.stretch.ends,
       ...head(),

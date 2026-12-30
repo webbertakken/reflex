@@ -6,6 +6,7 @@ import type {
   MeasuredWell,
   WhatToDo,
 } from '@reflex/handover'
+import { awaitedOf } from './awaited.ts'
 import { html, type Html } from './html.ts'
 import { askOf, decisionOf, measurementsOf, muchOf } from './measured-parts.ts'
 import { largeRoundsOf } from './rounds-line.ts'
@@ -117,10 +118,11 @@ const againOf = (again: readonly string[]): Html => {
 
 /** What is measured in a project, by what somebody does about it: docs/specs/015-measurements/measurements.md. */
 export const measuredPageOf = (page: MeasuredPage): Html => {
-  const { project, says, below, isOld, well, turned, groups, how, again } = page
+  const { project, awaits, says, below, isOld, well, turned, groups, how, again } = page
   const many = groups.reduce((all, { rows }) => all + rows.length, 0)
   return html`<h1>${Sentence.plain(says)}</h1>
     <p class="below">${Sentence.plain(below)}</p>
+    ${awaits && awaitedOf(awaits)}
     <div class="${isOld ? 'measured old' : 'measured'}">
       ${isOld && again.length > 0 && html`<div class="again">${againOf(again)}</div>`}
       ${rowsOf(page)} ${well && wellOf(well, isOld)}

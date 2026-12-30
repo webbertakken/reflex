@@ -10,6 +10,7 @@ import {
   type SharesTold,
   type TimingTold,
 } from '@reflex/handover'
+import { awaitedOf } from './awaited.ts'
 import { largeColumns, smallColumns } from './columns.ts'
 import { errorsOf } from './errors-came.ts'
 import { answersOf } from './group-answers.ts'
@@ -297,7 +298,7 @@ const movedOf = ({ vital }: HappenedPage): Html | null => {
 /** The page of what happens, with what changed as its news. */
 export const newsPageOf = (page: HappenedPage): Html =>
   page.groups.length === 0
-    ? html`${headOf(page)}${measuredOf(page.project, page.measured)}`
+    ? html`${headOf(page)}${page.awaits && awaitedOf(page.awaits)}${measuredOf(page.project, page.measured)}`
     : html`${headOf(page, {
           over: page.lead === null ? movedOf(page) : cameOf(page.lead),
           under: viewsOf(page, 'news'),

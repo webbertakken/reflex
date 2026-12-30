@@ -11,7 +11,10 @@ At home nobody signs in, for that Reflex answers its own machine alone.
 - `REFLEX_PEOPLE` names who may open an account, by their number at GitHub, with a space between them.
   A number stays with somebody for good; a name can be given up, and then somebody else can take it.
 - `REFLEX_OPEN` is `yes` where everybody may.
-- Whoever may do none of this reads their own number, so that they can pass it on to whoever runs this Reflex.
+- Whoever may do none of this gets a sentence to copy.
+  For the people of the account in the address it says which name to let in, and where.
+  For whoever runs this Reflex it says the number, where the address names no account.
+  Beside it they can try again once they were let in, or sign in as somebody else.
 - `gh api users/mona --jq .id` tells the number of a name as well.
 - What is no number is left out and written down, and the others count.
 - A program shows [a key of an account](../014-accounts/accounts.md#its-keys) instead,
@@ -23,6 +26,7 @@ At home nobody signs in, for that Reflex answers its own machine alone.
 1. Somebody opens a page of Reflex, and it has one button: "Sign in with GitHub".
 2. GitHub asks them once whether Reflex may know who they are, and after that no more.
 3. They are back at the page that they opened first.
+   The page with the button names that address, and never says whether something is there.
 
 - At the address itself, `/`, that page also says what Reflex is, and leads to its repository.
   Whoever comes there may have been told no more than the address.

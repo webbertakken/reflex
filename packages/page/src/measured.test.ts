@@ -217,13 +217,11 @@ describe('the page of what is measured', () => {
     expect(text).toContain('40 of 50 ms, fast enough, measured yesterday, 03:40\n')
   })
 
-  it('has the command that sends the first round, and nothing else, before that', () => {
+  it('has the words for an agent that sends the first round, and nothing else, before that', () => {
     const { html } = pageOf()
 
-    expect(readOf(html)).toContain(
-      'The first round comes with reflex measured mona/ tram round.json',
-    )
-    expect(html).not.toContain('<h2')
+    expect(html).toContain(': reflex measured mona/tram round.json\n')
+    expect(html.match(/<h2/g)).toHaveLength(1)
   })
 })
 

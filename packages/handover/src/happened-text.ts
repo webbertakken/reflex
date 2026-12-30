@@ -122,6 +122,7 @@ export const HappenedText = {
     const { lead, also, timings, errors, fresh, answers, cameFor, wrong } = page
     return [
       ...headOf(page, 'In each time'),
+      ...section('To begin with it', page.awaits === null ? [] : [page.awaits.words]),
       ...section(
         'What there is to tell',
         [...(lead === null ? [] : [lead]), ...also].flatMap(storyOf),

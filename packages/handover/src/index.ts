@@ -9,7 +9,7 @@ export {
 export { EndedAccount } from './ended-account.ts'
 export { AsksIn } from './asks-in.ts'
 export type { Beginning, BeginningStep } from './beginning.ts'
-export { Begins } from './begins.ts'
+export { Begins, type Awaits } from './begins.ts'
 export type { Chart } from './chart.ts'
 export { Choice, type Asked, type AtFault, type Decided } from './choice.ts'
 export { Count } from './count.ts'

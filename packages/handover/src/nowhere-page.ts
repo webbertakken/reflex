@@ -195,7 +195,7 @@ const noPage = ({ asked, words, before }: Inside, project: string): Said => {
   if (rest.length === 0 && NUMBER.test(first)) {
     return {
       says: say`${called} has no problem ${first}.`,
-      below: say`Each project counts its problems by itself, from 1 on.`,
+      below: say`Each project counts its problems by itself, and its first error is problem 1.`,
       words: readIn(words, before.length + 1, [...before, 'a project', 'no problem']),
       near: { name: 'What it has', ways: pages },
       find: '',

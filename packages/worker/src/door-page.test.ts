@@ -58,7 +58,8 @@ describe('the first page for a person', () => {
   it.each([
     ['/', 3],
     ['/mona/harbour/1', 3],
-    ['/mona/harbour/happened', 2],
+    // Nothing happened there yet, for which an agent gets words that look like words.
+    ['/mona/harbour/happened', 3],
     ['/mona/harbour/field', 2],
     ['/_/happened', 2],
     ['/_/field', 2],
@@ -76,7 +77,7 @@ describe('the first page for a person', () => {
     expect(page).not.toMatch(/ style="| on\w+="/)
     expect(digests).toHaveLength(many)
     for (const digest of digests) expect(bounds).toMatch(`'sha256-${digest}'`)
-    expect(bounds).toMatch(/default-src 'none'; style-src( 'sha256-[^']+'){16}; script-src 'self'/)
+    expect(bounds).toMatch(/default-src 'none'; style-src( 'sha256-[^']+'){17}; script-src 'self'/)
     expect(bounds).toContain("frame-ancestors 'none'")
   })
 

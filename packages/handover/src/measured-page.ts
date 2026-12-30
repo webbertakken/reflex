@@ -1,5 +1,6 @@
 import type { AllMeasured, MeasurementListed } from '@reflex/ledger'
 import { Budget, type State } from '@reflex/measuring'
+import { Begins, type Awaits } from './begins.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
@@ -35,6 +36,8 @@ export type MeasuredWell = {
 /** What is measured in a project: docs/specs/015-measurements/measurements.md, "What is measured". */
 export type MeasuredPage = {
   readonly project: string
+  /** What an agent sees to while nothing is measured, or null once something is. */
+  readonly awaits: Awaits | null
   readonly says: Wording
   readonly below: Wording
   /** Whether the last round is too old to say how it is today. */
@@ -217,8 +220,9 @@ export const MeasuredPage = {
     if (rounds === null || measurements.length === 0) {
       return {
         project,
-        says: say`Nothing is measured here.`,
-        below: say`The first round comes with ${{ is: 'version', text: `reflex measured ${project} round.json` }}.`,
+        awaits: Begins.measurements(project),
+        says: say`Nothing is measured in ${{ is: 'name', text: project }} yet.`,
+        below: say`How large or how fast it is stands here beside its budget, from the first round on.`,
         isOld: false,
         rows: [],
         well: null,
@@ -239,6 +243,7 @@ export const MeasuredPage = {
     const well = wellOf(all, isOld, clock)
     return {
       project,
+      awaits: null,
       says: headlineOf(all, rows, isOld, clock),
       below: belowOf(rows, rounds, isOld, measurements, clock),
       isOld,

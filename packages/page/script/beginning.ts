@@ -2,7 +2,7 @@
 // page: docs/specs/014-accounts/accounts.md, "The first minute".
 
 import { offerToCopy } from './copying.ts'
-import { first, make } from './dom.ts'
+import { first, make, under } from './dom.ts'
 import { askAgain, onScreen, replace } from './fresh.ts'
 
 const [SOON, LATE] = [4000, 60_000]
@@ -29,8 +29,10 @@ const goOn = (page: Document): void => {
 /** Looks for the next step while this one is waited for, and says so once it came. */
 export const watchBeginning = (): void => {
   const begins = first('[data-stands]')
-  const { stands, at } = begins?.dataset ?? {}
-  if (begins === null || at === undefined || stands === 'told') return
+  const { stands, at: path } = begins?.dataset ?? {}
+  if (begins === null || path === undefined || stands === 'told') return
+
+  const at = `${under}${path}`
 
   const heard = make('p', { className: 'vh', role: 'status' })
   begins.append(heard)

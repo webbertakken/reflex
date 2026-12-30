@@ -526,6 +526,9 @@ An address at which nothing is, or nothing that its reader may see.
 - An agent that reads in words gets the same as a text, and the answer stays 404.
   Any other program gets one sentence.
 
+Where a project told nothing of what happened, or has nothing that is measured, its page is there.
+It says what will stand on it, and has the words by which an agent sees to that.
+
 What Reflex answers in a few words is a page too for whoever has a browser.
 It says what happened, why, and has the ways on: try again, go back, sign in again, all projects.
 What broke says at which second, for whoever runs this Reflex finds it in the log by that.
