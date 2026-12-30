@@ -23,6 +23,7 @@ const pageOf = (used: Partial<ProjectWhole['usedOverTime']> = {}, news: Partial<
 const chartOf = (...args: Parameters<typeof pageOf>) => pageOf(...args).months?.chart ?? []
 const visit = (kind: string, path: string, count: number) =>
   ferry.event(['visit', kind, path], ferry.course(0, count, 0))
+const textOf = (fast: ProjectPage['fast']) => PageText.ofProject({ ...pageOf(), fast })
 const footOf = (page: ProjectPage) => page.foot.map(Wording.text)
 const comesBack = ({ months }: ProjectPage) => months && Wording.text(months.says)
 
@@ -270,11 +271,46 @@ One thing got worse, and one got better.
 - 1 version came out. The last one at 15:00.
 `,
     )
-    expect(textWith([], [])).toContain('## What went badly in 24 hours\n\n- Nothing did.\n')
+    expect(textWith([], [])).not.toContain('## What went badly')
+    expect(textWith([], [])).toContain('- Nothing went badly in 24 hours.\n')
 
-    const page = pageWith()
-    const crowded = page.badly && { ...page.badly, more: 'Lost: 1', spared: null }
-    expect(PageText.ofProject({ ...page, badly: crowded })).toContain('\n- Lost: 1\n')
+    const badly = {
+      rows: [],
+      more: 'Lost: 1',
+      spared: null,
+      versions: [],
+      lastVersion: null,
+      marks: [],
+    }
+    expect(PageText.ofProject({ ...pageWith(), badly })).toContain('\n- Lost: 1\n')
+  })
+
+  it('says how fast it is, and what is known of the others', () => {
+    const door = {
+      name: 'A door',
+      means: 'Until it is open.',
+      now: '140 ms',
+      was: '90 ms',
+      rating: 'could be better',
+      verdict: 'worse',
+      place: 0.5,
+      bounds: ['100 ms', '400 ms'],
+    } as const
+    const lift = { ...door, name: 'A lift', was: null, verdict: null }
+
+    expect(textOf({ first: [door, lift], others: ['A gate'], few: ['A crane'] })).toContain(
+      `## How fast it is, by what three of four stayed within
+
+- A door: 140 ms, could be better. Good up to 100 ms, poor over 400 ms. It got worse, was 90 ms.
+- A lift: 140 ms, could be better. Good up to 100 ms, poor over 400 ms.
+- as well: A gate
+- too few to tell: A crane
+`,
+    )
+    expect(textOf({ first: [door], others: [], few: [] })).not.toContain('- as well')
+    expect(textOf({ first: [{ ...door, was: null }], others: [], few: [] })).not.toContain(
+      'got worse',
+    )
   })
 
   it('leaves the visits to what people came for', () => {
@@ -302,10 +338,12 @@ One thing got worse, and one got better.
 
     expect(footOf(pageWith({ since: ferry.today - 2 })).slice(1)).toEqual([
       'What changed is told once there is enough to compare: it stands beside the 7 days before from 8 December on.',
+      'Nothing went badly in 24 hours.',
       'Who comes back is told once a whole month is over.',
     ])
     expect(footOf(ProjectPage.of('ferry', whole, ferry.thereWith(), at))).toEqual([
       'The last message came just now.',
+      'Nothing went badly in 24 hours.',
     ])
   })
 

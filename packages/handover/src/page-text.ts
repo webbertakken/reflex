@@ -8,6 +8,7 @@ import type { FactPage } from './fact-page.ts'
 import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
 import { HappenedText } from './happened-text.ts'
+import type { HowFast } from './how-fast.ts'
 import { InHand } from './in-hand.ts'
 import type { Beat, Lane, VitalTold } from './lane.ts'
 import type { MeasuredPage } from './measured-page.ts'
@@ -97,11 +98,21 @@ const badlyIn = ({ rows, more, spared, versions, lastVersion }: WentBadly): read
       ...line('event', at ?? undefined),
     ]),
     ...(more === null ? [] : [`- ${more}`]),
-    ...(rows.length === 0 ? ['- Nothing did.'] : []),
     ...(spared === null ? [] : [`- Nothing of ${spared}.`]),
     ...(lastVersion === null
       ? []
       : [`- ${Count.of(versions.length, 'version')} came out. ${lastVersion}.`]),
+  ])
+
+/** What three of four stayed within, and where that stands. */
+const fastIn = ({ first, others, few }: HowFast): readonly string[] =>
+  section('How fast it is, by what three of four stayed within', [
+    ...first.map(
+      ({ name, now, was, rating, verdict, bounds: [good, poor] }) =>
+        `- ${name}: ${now}, ${rating}. Good up to ${good}, poor over ${poor}.${verdict === null || was === null ? '' : ` It got ${verdict}, was ${was}.`}`,
+    ),
+    ...(others.length > 0 ? [`- as well: ${others.join(', ')}`] : []),
+    ...(few.length > 0 ? [`- too few to tell: ${few.join(', ')}`] : []),
   ])
 
 /** The pages of a site within their parts, each with the address of what counts its visits. */
@@ -259,6 +270,7 @@ export const PageText = {
     needs,
     parts,
     badly,
+    fast,
     cameFor,
     doings,
     changed,
@@ -279,6 +291,7 @@ export const PageText = {
       ...(needs === null ? [] : [`- ${text(needs)}`]),
       '',
       ...(badly === null ? [] : badlyIn(badly)),
+      ...(fast === null ? [] : fastIn(fast)),
       ...parts.flatMap(partIn),
       ...(cameFor === null ? [] : cameForIn(cameFor)),
       ...(doings === null ? [] : doingsIn(project, doings)),

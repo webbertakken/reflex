@@ -1,6 +1,7 @@
 import type { ProjectPage, Table } from '@reflex/handover'
 import { doingsOf } from './doings.ts'
 import { many, markedBy } from './happened-parts.ts'
+import { fastOf } from './how-fast.ts'
 import { html, type Html } from './html.ts'
 import { measuredOf } from './measured-short.ts'
 import { months } from './months.ts'
@@ -58,7 +59,7 @@ export const projectOf = (
   page: ProjectPage,
   { toDo, goesOn }: { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] },
 ): Html => {
-  const { project, badly, cameFor, doings, changed, measured, months: back, foot } = page
+  const { project, badly, fast, cameFor, doings, changed, measured, months: back, foot } = page
   const pages = cameFor && rankingOf(project, cameFor)
   const done = doings && doingsOf(project, doings)
   const main = [
@@ -73,9 +74,12 @@ export const projectOf = (
       ),
     measuredOf(project, measured),
   ].filter((part) => part !== null)
-  return html`${topOf(page)} ${badly && badlyOf(project, badly)}
+  const yours = toDo.length > 0 && html`<div class="yours" id="yours">${toDo}</div>`
+  // Beside the clock is no room for it, and under that it would come too late.
+  const comesFirst = badly !== null || fast !== null
+  return html`${topOf(page)}${comesFirst && yours}${badly && badlyOf(project, badly)}${fast && fastOf(project, fast)}
     <div class="board">
-      ${toDo.length > 0 && html`<div class="yours" id="yours">${toDo}</div>`}
+      ${!comesFirst && yours}
       <div class="lively">${main}</div>
       ${goesOn.length > 0 && html`<div class="care">${goesOn}</div>`}
     </div>
