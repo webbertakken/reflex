@@ -10,10 +10,10 @@ const WORDS = {
   waiting: 'Waiting',
   'in hand': 'In repair',
   repaired: 'Repaired',
-  'being proven': 'Proving',
+  'being proven': 'Holding',
   proven: 'Solved',
   'only counted': 'Counted',
-  'of its user': 'User error',
+  'of its user': 'Not ours',
 } as const
 
 /** What a problem asks or tells before anything is read: docs/specs/004-interface-design/parts.md, "The state". */

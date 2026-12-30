@@ -7,8 +7,8 @@ const FULL = html`<circle cx="8" cy="8" r="6.6" class="full" />`
 
 /** A ring that is filled by thirds, from the top on and clockwise. */
 const THIRDS: Readonly<Record<string, Html | null>> = {
-  'proving 1 of 3': html`<path d="M8 8V1.4A6.6 6.6 0 0 1 13.7 11.3Z" />`,
-  'proving 2 of 3': html`<path d="M8 8V1.4A6.6 6.6 0 1 1 2.3 11.3Z" />`,
+  'proof 1 of 3': html`<path d="M8 8V1.4A6.6 6.6 0 0 1 13.7 11.3Z" />`,
+  'proof 2 of 3': html`<path d="M8 8V1.4A6.6 6.6 0 1 1 2.3 11.3Z" />`,
 }
 
 /** How far a repair is proven, or nothing when that has only begun. */

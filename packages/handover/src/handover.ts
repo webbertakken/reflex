@@ -1,10 +1,11 @@
-import type { AboutFault, AboutProblem } from '@reflex/ledger'
+import type { AboutFault, AboutProblem, ProblemInNews } from '@reflex/ledger'
 import { Silence, type Came } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
 import { capital } from './capital.ts'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import type { FactName } from './fact.ts'
+import { InRuns } from './in-runs.ts'
 import { Often } from './often.ts'
 import type { HowMany, PartName } from './parts.ts'
 import { ProblemName } from './problem-name.ts'
@@ -65,6 +66,7 @@ export type RepairStanding = { readonly version: string } & (
   | { readonly state: 'repaired' }
   | {
       readonly state: 'being proven'
+      readonly place: ProblemInNews['place']
       readonly runs: number
       /** When it is proven if things go on like this, or null when that can never be. */
       readonly provenAt: number | null
@@ -135,10 +137,15 @@ const fromVersions = (versions: readonly string[], errors: number): Wording => {
     : say`, from ${fact('versions', Count.of(versions.length, 'version'))}`
 }
 
-const beingProven = (its: Part, runs: number, provenAt: number | null, clock: Clock): Wording => {
-  const none = say`No error came in ${fact('runs', Count.of(runs, 'run'))} of ${its}.`
+const beingProven = (
+  { place, runs, provenAt }: Extract<RepairStanding, { state: 'being proven' }>,
+  clock: Clock,
+): Wording => {
+  const none = say`The repair holds so far: no error came in ${fact('runs', InRuns.many(runs, place))}.`
 
-  if (provenAt === null) return say`${none} Too few came before to prove the repair.`
+  if (provenAt === null) {
+    return say`${none} It came only once before, so no count can prove it. If it comes back, you are asked again.`
+  }
   return provenAt - clock.now > YEAR
     ? say`${none} As things go now, it is proven in more than a year.`
     : say`${none} It is proven ${clock.toCome(provenAt)}, if none comes.`
@@ -213,13 +220,12 @@ export const Handover = {
     if (thing.waitsFor === 'trust') return say`The next one waits for you.`
 
     const { errors, during, silentFor, waitsFor } = thing
-    const [rate, itIs] = [
-      errors / during,
-      waitsFor === 'nothing' ? 'It is only counted' : 'It waits',
-    ]
+    const isCounted = waitsFor === 'nothing'
     if (Silence.isBeyondChance(thing)) {
-      return say`${itIs}, and none came for ${Clock.span(silentFor)}.`
+      const nobody = isCounted ? 'It is only counted' : 'Nobody repairs it'
+      return say`${nobody}, and none came for ${Clock.span(silentFor)}.`
     }
+    const [rate, itIs] = [errors / during, isCounted ? 'It is only counted' : 'It stays broken']
     if (Often.isHardlyEver(rate)) return say`${itIs}.`
 
     const { count, more, each } = Often.of(rate)
@@ -231,7 +237,7 @@ export const Handover = {
     const its = version(standing.version)
     if (standing.state === 'repaired') return say`The repair is in ${its}, which did not run yet.`
     if (standing.state === 'being proven') {
-      return beingProven(its, standing.runs, standing.provenAt, clock)
+      return beingProven(standing, clock)
     }
 
     const expected = Math.round(standing.expected)
@@ -284,7 +290,7 @@ export const Handover = {
   needsYou: say`It waits for you.`,
   onlyCounted: say`Somebody chose to only count it.`,
   madeByItsUser: say`It is an error of its user.`,
-  ofItsUser: say`It is an error of its user, so nobody here is asked to repair it.`,
+  ofItsUser: say`Its makers say that they cannot mend this, so nobody is asked to repair it.`,
 
   /** What a task tells of itself that no person put on the queue. */
   byItself: say`It went onto the queue by itself.`,

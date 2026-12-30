@@ -26,6 +26,9 @@ const saysOf = (errors: number, runs: number, run: string): string => {
 
 /** How often it comes for whoever uses a project: docs/specs/004-interface-design/parts.md, "How many meet it". */
 export const InRuns = {
+  /** As in `47 visits`. */
+  many: (runs: number, place: keyof typeof RUN): string => Count.of(runs, RUN[place]),
+
   of: ({ versions, place }: Pick<ProblemInNews, 'versions' | 'place'>): InRuns | null => {
     const having = versions.filter(({ errors }) => errors > 0)
     const [errors, runs] = [

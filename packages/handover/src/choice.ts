@@ -56,6 +56,8 @@ export type Choice = {
   readonly asks: Asked | null
   /** Whether the agent that asks would choose this itself. */
   readonly isPick: boolean
+  /** What comes of it, where its words do not say so. */
+  readonly brings?: string
 }
 
 const choice = (name: string, says: string, asks: Asked | null): Choice => ({
@@ -90,7 +92,10 @@ export const Choice = {
   },
 
   repair: choice('repair', 'Let an agent repair it', { does: 'repair' }),
-  onlyCount: choice('only count', 'Only count it', { does: 'only count' }),
+  onlyCount: {
+    ...choice('only count', 'Only count it', { does: 'only count' }),
+    brings: 'Only counted, nobody repairs it, and you are not asked again.',
+  },
   later: choice('later', 'Later', null),
 
   widen: choice('wider budget', 'Let an agent widen the budget', { does: 'budget' }),

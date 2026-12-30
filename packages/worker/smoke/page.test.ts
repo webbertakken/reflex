@@ -206,7 +206,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByText('Somebody chose to only count it.').first().waitFor()
     await page.getByRole('button', { name: 'Let it ask me again' }).click()
     await page.getByRole('button', { name: 'Let an agent repair it' }).click()
-    await page.getByText('Somebody put it on the queue.').waitFor()
+    await page.getByText('Somebody let an agent repair it.').waitFor()
 
     const { violations } = await new AxeBuilder({ page }).analyze()
     expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([])
@@ -229,7 +229,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     expect(await repair.isDisabled()).toBe(true)
     expect(await repair.evaluate((button) => button === document.activeElement)).toBe(true)
     answered.resolve()
-    await page.getByText('Somebody put it on the queue.').waitFor()
+    await page.getByText('Somebody let an agent repair it.').waitFor()
     expect(await page.getByRole('button', { name: 'Take it back' }).isEnabled()).toBe(true)
   })
 

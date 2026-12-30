@@ -1,0 +1,196 @@
+import type { Did, ProblemWhole } from '@reflex/ledger'
+import { Task } from '@reflex/tasks'
+import { describe, expect, it } from 'vitest'
+import { clock, inHand, now, problem, repairedIn } from './night.ts'
+import { Stages } from './stages.ts'
+import { Wording } from './wording.ts'
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const agent = 'mender-1'
+
+/** What was done, each at so many hours before now. */
+const history = (...dids: readonly (readonly [number, Did])[]) =>
+  dids.map(([hours, did]) => ({ at: now - hours * HOUR, did }))
+
+const put = { does: 'put', byItself: false } as const
+const take = { does: 'take', agent } as const
+
+const wayOf = (about: Partial<ProblemWhole['problem']>, done: ProblemWhole['history'] = []) =>
+  Stages.of(
+    { problem: problem(51, about), history: done, whys: [], users: 'visits', written: [] },
+    clock,
+  )
+
+/** Each stage as a line: its name, its state, when, and what it says. */
+const linesOf = (...asked: Parameters<typeof wayOf>): readonly string[] =>
+  (wayOf(...asked)?.all ?? []).map(({ name, is, at, says }) =>
+    [
+      name,
+      is,
+      ...(at === null ? [] : [at]),
+      ...(says.length === 0 ? [] : [Wording.text(says)]),
+    ].join(' | '),
+  )
+
+const version = (name: string, hours: number, errors: number, runs: number) => ({
+  version: { name, cameOut: now - hours * HOUR },
+  errors,
+  runs,
+})
+
+const versions = [version('1.0.3', 90, 188, 900), version('1.0.4', 3, 0, 300)]
+const ranSince = { runs: 300, needed: 600, since: now - 3 * HOUR } as const
+const proving = {
+  versions,
+  standing: { state: 'being proven', expected: 2, thirds: 1, ...ranSince },
+  task: { ...repairedIn('1.0.4'), at: now - 4 * HOUR },
+} as const
+const acts = history([6, put], [5, take], [4, { does: 'done', agent, version: '1.0.4' }])
+
+// docs/specs/004-interface-design/parts.md, "The way of a repair"
+describe('the way of a repair', () => {
+  it('says what a go brings about, before anybody gives it', () => {
+    const first = now - 10 * HOUR
+    const { name, isOffered } = wayOf({ first }) ?? {}
+
+    expect([name, isOffered]).toEqual(['If an agent repairs it', true])
+    expect(linesOf({ first, errors: 11 })).toEqual([
+      'Taken | ahead | The next agent that is free takes it. It asks you if it has to choose.',
+      'Repaired | ahead | It says which version has the repair.',
+      'Watched | ahead | Reflex counts on, and asks you again if it comes back.',
+      'Proven | ahead | About 3½ hours without an error prove it.',
+    ])
+    expect(linesOf({ errors: 1 }).at(-1)).toBe(
+      'Proven | ahead | It came only once, so no count can prove it. If it comes back, you are asked again.',
+    )
+    expect(linesOf({ standing: { state: 'only counted' } })).toHaveLength(4)
+  })
+
+  it('waits for an agent', () => {
+    const waiting = {
+      standing: { state: 'waiting' },
+      task: Task.put('repair', now - HOUR),
+    } as const
+    const givenBack = { agent, why: 'I may not read the logs.' }
+    const back = { asks: 'repair', state: 'waiting', since: now - HOUR, givenBack } as const
+
+    expect(linesOf(waiting, history([1, put]))).toEqual([
+      'Asked | done | 07:40 | Somebody let an agent repair it.',
+      'Waiting for an agent | alive | It has waited 1 hour for an agent that is free.',
+      'Repaired | ahead',
+      'Out | ahead',
+      'Watched | ahead',
+      'Proven | ahead',
+    ])
+    expect(linesOf({ ...waiting, task: back })[1]).toBe(
+      'Waiting for an agent | alive | mender-1 gave it back 1 hour ago. The next agent that is free takes it.',
+    )
+    expect(linesOf(waiting, history([1, { ...put, byItself: true }]))[0]).toBe(
+      'Asked | done | 07:40 | It went onto the queue by itself.',
+    )
+  })
+
+  it('is in repair for as long as an agent has it', () => {
+    const task = inHand()
+    const silent = { ...task, ...(task.state === 'in hand' ? { lastSign: now - 2 * HOUR } : {}) }
+    const working = { standing: { state: 'in hand' }, task } as const
+    const question = { words: 'Wait?', choices: ['Yes', 'No'], pick: 0 }
+
+    expect(linesOf(working, history([1.1, put], [1, take])).slice(1, 3)).toEqual([
+      'Taken | done | 07:40 | mender-1 took it.',
+      'In repair | alive | Its last sign came 1 minute ago.',
+    ])
+    expect(linesOf({ ...working, task: inHand(question) })[2]).toBe(
+      'In repair | alive | Its agent goes on once you answered.',
+    )
+    expect(linesOf({ ...working, task: silent })[2]).toBe(
+      'In repair | alive | Another agent may take it now.',
+    )
+  })
+
+  it('comes out, is watched, and says when it is proven', () => {
+    expect(linesOf({ ...proving, standing: { state: 'repaired' } }, acts).slice(2)).toEqual([
+      'Repaired | done | 04:40 | Its agent said so, 1 hour after it took it.',
+      'Coming out | alive | Nobody used 1.0.4 yet.',
+      'Watched | ahead',
+      'Proven | ahead',
+    ])
+    expect(linesOf(proving, acts).slice(3)).toEqual([
+      'Out | done | 05:40 | In 1.0.4.',
+      'Being watched | alive | Since 05:40, in 300 runs.',
+      'Proven | ahead | about 11:40 | If no error comes.',
+    ])
+    expect(wayOf(proving, acts)?.all[4]?.share).toBe(0.5)
+  })
+
+  it('has no bar and no moment where nothing can prove it', () => {
+    const standing = { ...proving.standing, needed: Infinity }
+    const all = wayOf({ ...proving, standing }, acts)?.all
+
+    expect(all?.[4]).not.toHaveProperty('share')
+    expect(linesOf({ ...proving, standing }, acts).at(-1)).toBe(
+      'Proven | ahead | It is watched for as long as it stays away.',
+    )
+  })
+
+  it('ends with the proof, and how fast it was', () => {
+    const proven = {
+      ...proving,
+      first: now - 9 * HOUR,
+      standing: { state: 'proven', expected: 31 },
+    } as const
+
+    expect(linesOf(proven, [...acts, ...history([1, { does: 'prove' }])]).slice(4)).toEqual([
+      'Watched | done | For 2 hours.',
+      'Proven | done | 07:40 | Its repair came out 6 hours after the first error.',
+    ])
+    expect(linesOf({ ...proven, versions: [] }).slice(3)).toEqual([
+      'Out | done | In 1.0.4.',
+      'Watched | done | For 4 hours.',
+      'Proven | done | Nobody has to look at it any more.',
+    ])
+  })
+
+  it('ends where it came back, and counts the tries', () => {
+    const back = { ...proving, standing: { state: 'back', expected: 2, came: 3 } } as const
+    const failed = [...acts, ...history([2, { does: 'fail' }])]
+
+    expect(wayOf(back, failed)?.name).toBe('The repair')
+    expect(linesOf(back, failed).slice(4)).toEqual([
+      'Watched | done | For 1 hour.',
+      'Came back | failed | 06:40 | You decide whether another agent tries.',
+    ])
+    const again = [...failed, ...history([1, put])]
+    const waiting = {
+      standing: { state: 'waiting' },
+      task: Task.put('repair', now - HOUR),
+    } as const
+    expect(wayOf(waiting, again)?.name).toBe('Repair number 2')
+    expect(linesOf(waiting, again)[0]).toBe(
+      'Asked | done | 07:40 | Somebody let an agent repair it.',
+    )
+  })
+
+  it('is measured again where its makers measure it, and has no version that comes out', () => {
+    const measured = { over: [], isOpen: true, furthest: null }
+    const about = { ...proving, place: 'measured', measured, versions: [] } as const
+
+    expect(linesOf({ ...about, standing: { state: 'new' } }).at(-1)).toBe(
+      'Proven | ahead | Enough rounds within the budget prove it.',
+    )
+    const standing = { ...proving.standing, runs: 3, needed: 4 }
+    expect(linesOf({ ...about, standing }).slice(2)).toEqual([
+      'Repaired | done | 04:40 | Its agent said so.',
+      'Being watched | alive | 3 rounds of the 4 that prove 1.0.4 came.',
+      'Proven | ahead',
+    ])
+    expect(wayOf({ ...about, standing })?.all[3]?.share).toBe(0.75)
+    expect(wayOf({ ...about, standing: { state: 'repaired' } })?.all[3]?.share).toBe(0)
+  })
+
+  it('is not there where nobody is asked to repair it', () => {
+    expect(wayOf({ sentence: { words: 'the disk is full', owner: 'user' } })).toBeNull()
+    expect(wayOf({ measured: { over: [], isOpen: false, furthest: null } })).toBeNull()
+  })
+})
