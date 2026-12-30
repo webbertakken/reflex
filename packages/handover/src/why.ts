@@ -53,7 +53,7 @@ export const Why = {
     return why.about && Handover.about(why.about)
   },
 
-  /** Since when it is asked, and what the fact said then unless it says the same now. */
+  /** Since when it is asked, and what the fact says now unless it said the same then. */
   asked: (
     { fact: at, value: before, asked }: WhyOfCounted,
     { value, isCounted, users }: Pick<FactNow, 'value' | 'isCounted' | 'users'>,
@@ -63,7 +63,7 @@ export const Why = {
     if (!isCounted) return say`${when}. This is no longer counted.`
 
     const [then, now] = [Fact.says(at, before, users), Fact.says(at, value, users)]
-    return then === now ? say`${when}.` : say`${when}, when it said ${then}.`
+    return then === now ? say`${when}.` : say`${when}. Now it says ${now}.`
   },
 
   /** What an agent makes of it. An answer says that for itself. */

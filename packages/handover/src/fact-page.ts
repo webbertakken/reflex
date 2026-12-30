@@ -17,6 +17,8 @@ export type FactPage = {
   readonly address: string
   readonly number?: number
   readonly says: Wording
+  /** What somebody asked there, with the number that stood there then. */
+  readonly asks?: Wording
   readonly about: Wording
   /** How it is counted. */
   readonly how: string
@@ -60,19 +62,22 @@ const aboutOf = (now: FactNow, clock: Clock): Wording => {
       ? say`${its} happened ${within}.`
       : say`${its} happened ${within}: ${doneBy(now.by)}.`
   }
+  // The question that stands above it says the same.
+  if (now.why !== null) return say``
   const by = fact.way === undefined ? '' : `by ${fact.way} `
   return fact.name === 'folders'
     ? say`The folders that it was run on ${by}${within}.`
     : say`Who used it ${by}${within}.`
 }
 
-const ofWhy = (now: FactNow, clock: Clock): { readonly stands?: Wording; readonly said?: Said } => {
+const ofWhy = (now: FactNow, clock: Clock): Pick<FactPage, 'asks' | 'stands' | 'said'> => {
   const { why } = now
   if (why === null) return {}
 
   const [asked, stands] = [Why.asked(why, now, clock), Why.stands(why, clock)]
   const said = InHand.asking(why.task, clock)?.said ?? InHand.said(why.task, clock)
   return {
+    asks: Why.asks(why, now.users, clock),
     stands: stands === null ? asked : say`${asked} ${stands}`,
     ...(said === null ? {} : { said }),
   }

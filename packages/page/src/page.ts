@@ -486,14 +486,22 @@ export const PageHtml = {
 
   /** A fact at its own address, for whoever has no script, or was sent there. */
   ofFact: (page: FactPage, setting: Setting): string => {
-    const { project, number, says, about } = page
+    const { project, number, asks, says, about } = page
     const main = html`${saidLarge(page)}
       <p class="below">
-        ${Sentence.name(project)}${number !== undefined && html` ${numbered(number)}`}.
-        ${Sentence.plain(about)}
+        <a href="/${project}${number !== undefined && html`/${number}`}"
+          >${Sentence.name(project)}${number !== undefined && html` ${numbered(number)}`}</a
+        >. ${Sentence.plain(about)}
       </p>
       ${factOf(page)}`
     const asText = `/${page.address}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`
-    return shell({ title: `${Wording.text(says)}, ${project}. Reflex`, asText, main }, setting)
+    return shell(
+      {
+        title: `${asks ? Wording.text(asks) : `${Wording.text(says)}.`} ${project}. Reflex`,
+        asText,
+        main,
+      },
+      setting,
+    )
   },
 } as const

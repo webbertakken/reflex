@@ -94,6 +94,10 @@ h3 { font-size: 21px; font-weight: 600; line-height: 1.28; letter-spacing: -.012
 .story q { white-space: pre-line }
 article:not(.problem) { display: grid; gap: 10px; max-width: 640px; overflow-wrap: anywhere }
 article .said q { white-space: pre-line }
+.of-fact { display: grid; gap: 12px 64px; padding-top: 22px } main > .of-fact:has(.beside) { max-width: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)) }
+.of-fact > div > * + * { margin-top: 12px } .of-fact h2 { margin-top: 0 } .of-fact section + section { padding-top: 22px }
+.of-fact .gist { font-size: 26px; line-height: 1.3; font-weight: 600; text-wrap: pretty } .sheet .of-fact .gist { font-size: 21px }
+.answer { margin: 0; overflow-wrap: anywhere } .answer p + p { margin-top: 12px; font-size: 18px; line-height: 1.55 } .answer q { white-space: pre-line }
 article:not(.problem) > .choices { padding-top: 2px }
 article:not(.problem) summary { min-height: 40px; width: fit-content; display: flex; align-items: center; gap: 8px; color: var(--quiet) }
 article:not(.problem) summary::before { content: '+'; width: 1ch } article:not(.problem) [open] > summary::before { content: '−' }
