@@ -38,8 +38,9 @@ body:has(.problem) .top kbd { display: none }
 .many.long { font-size: 42px } .over .many .fact { color: var(--ink) }
 .many .fact { color: var(--bad); text-decoration: none } .many .fact:hover, .many .fact[aria-expanded] { text-decoration: underline 4px }
 .many span { display: block; margin-top: 10px; font-size: 15px; line-height: 1.35; font-weight: 400; letter-spacing: 0; color: var(--quiet); overflow-wrap: anywhere }
-.pace { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 28px }
+.pace { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px }
 .pace b { display: flex; align-items: center; gap: 8px; font-size: 20px; line-height: 1.3 } .pace span { display: block; text-wrap: balance; font-size: 15px; color: var(--quiet) } .pace p:first-child span::first-letter { text-transform: uppercase }
+.one-in { display: block; max-width: 100%; margin: 5px 0 6px; fill: none; stroke: var(--edge); stroke-width: 6; stroke-linecap: round } .one-in .it { stroke: var(--bad) }
 .ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 18px -8px 0; padding-top: 8px; border-top: 1px solid var(--line) }
 .ways a { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px; font-size: 14px; line-height: 1.2; text-align: center; color: var(--quiet); text-decoration: none }
 .ways a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px }
@@ -49,7 +50,7 @@ body:has(.problem) .top kbd { display: none }
 
 @media (max-width: 560px), (min-width: 900px) and (max-width: 1240px) {
   td:nth-child(4) .share svg { display: none } .share svg { width: 60px }
-  .how-bad .chart { grid-column: 1 / -1; grid-row: 2 } .how-bad .pace { grid-column: 2; grid-row: 1; flex-direction: column; justify-content: end } .how-bad:not(:has(.chart)) .pace { justify-content: start }
+  .how-bad .chart { grid-column: 1 / -1; grid-row: 2 } .how-bad .pace { grid-column: 2; grid-row: 1; grid-template-columns: 1fr; align-content: end } .how-bad:not(:has(.chart)) .pace { align-content: start }
 }
 @media (max-width: 480px) { .many { font-size: 64px; max-width: 146px } .many.long { font-size: 33px } .how-bad { column-gap: 18px } .pace b { font-size: 18px } }
 @media (max-width: 380px) { .told table { font-size: 14px } .told :is(td, th) + :is(td, th) { padding-left: 5px } .how-bad .pace { grid-column: 1 / -1; grid-row: 3 } }

@@ -10,6 +10,7 @@ import { faceOf, hasFace } from './faces.ts'
 import { html, type Html } from './html.ts'
 import { iconOf, type Icon } from './icons.ts'
 import { roundsTable } from './measured.ts'
+import { oneIn } from './one-in.ts'
 import { largeRoundsOf } from './rounds-line.ts'
 import { Sentence, withBlanks } from './sentence.ts'
 import { stateOf } from './state.ts'
@@ -24,7 +25,8 @@ const TRENDS: Readonly<Record<Trend['goes'], Icon>> = {
   better: 'better',
   stopped: 'tick',
   same: 'same',
-  unclear: 'few',
+  once: 'few',
+  few: 'few',
   quiet: 'few',
 }
 
@@ -57,6 +59,7 @@ const howBadOf = ({ thing, state, trend, inRuns }: ProblemPage): Html => {
         inRuns &&
         html`<p>
           <b>${inRuns.says}</b>
+          ${oneIn(inRuns.each)}
           <span>${inRuns.how}</span>
         </p>`
       }

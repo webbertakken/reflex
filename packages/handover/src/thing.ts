@@ -129,9 +129,16 @@ const problemIn = ({ project, problem }: Found, clock: Clock) => {
   }
 }
 
-const countedOf = ({ errors, first, versions, measured }: ProblemInNews, clock: Clock): Wording => {
+const countedOf = (
+  { errors, first, versions, measured }: ProblemInNews,
+  clock: Clock,
+  /** Its own page has a part for them. */
+  told?: 'without its versions',
+): Wording => {
   if (measured) return MeasuredWords.counted(measured, clock)
-  const having = versions.filter((one) => one.errors > 0).map(({ version }) => version.name)
+  const having = told
+    ? []
+    : versions.filter((one) => one.errors > 0).map(({ version }) => version.name)
   return Handover.counted({ errors, repositories: null, first, versions: having }, clock)
 }
 
@@ -287,7 +294,7 @@ export const Thing = {
     const { standing, sentence, task, rate } = found.problem
     const thing = {
       ...problemIn(found, clock),
-      counted: countedOf(found.problem, clock),
+      counted: countedOf(found.problem, clock, 'without its versions'),
     }
     if (!Problem.isMadeBy(sentence)) {
       return { ...thing, mark: 'only counted', stands: Handover.ofItsUser }
@@ -301,15 +308,15 @@ export const Thing = {
         choices: [Choice.repair, Choice.askAgain],
       }
     }
-    if (standing.state === 'back') return { ...thing, ...Thing.toCheck(found, clock) }
+    if (standing.state === 'back') return { ...Thing.toCheck(found, clock), ...thing }
     if (MeasuredWords.endedByItself(found.problem)) {
       return { ...thing, mark: 'proven', stands: say`Nobody has to repair it any more.` }
     }
     if (standing.state === 'new') {
-      return { ...thing, stands: Handover.needsYou, ...Thing.toDecide(found, clock) }
+      return { ...Thing.toDecide(found, clock), ...thing, stands: Handover.needsYou }
     }
     if (task && InHand.isAsking(task)) {
-      return { ...thing, stands: Handover.inHand(task, clock), ...Thing.toDecide(found, clock) }
+      return { ...Thing.toDecide(found, clock), ...thing, stands: Handover.inHand(task, clock) }
     }
     return {
       ...thing,
