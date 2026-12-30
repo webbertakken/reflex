@@ -258,6 +258,17 @@ describe('where a repair stands', () => {
     )
   })
 
+  it('names no commit, for the table of versions has it', () => {
+    const version = '7c5882a'
+
+    expect(stands({ state: 'proven', version, expected: 31.2 })).toBe(
+      '31 errors were expected after its repair, and none came.',
+    )
+    expect(stands({ state: 'back', version, came: 6, expected: 6.4 })).toBe(
+      'The repair did not hold: 6 errors came after it, where 6 were expected without it.',
+    )
+  })
+
   it('did not hold, beside what was expected without it', () => {
     const back = { state: 'back', version: '1.0.4' } as const
 

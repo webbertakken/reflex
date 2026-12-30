@@ -149,6 +149,10 @@ const doingsIn = (
   ])
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
+/** What is not known is not told. */
+const known = (name: string, what: string | null): readonly string[] =>
+  what === null ? [] : [`- ${name}: ${what}`]
+
 export const PageText = {
   of: (page: FirstPage, faces: ReadonlyMap<string, Face> = new Map()): string => {
     const { headline, below, since, nearing, parts, begins } = page
@@ -355,9 +359,10 @@ export const PageText = {
             `- repaired: reflex done ${thing.project}/${thing.number} <commit>`,
           ]
         : [`- trend: ${page.trend.says}, ${page.trend.how}`]),
-      ...(page.inRuns === null ? [] : [`- often: ${page.inRuns.says}: ${page.inRuns.how}`]),
+      ...known('often', page.inRuns && `${page.inRuns.says}: ${page.inRuns.how}`),
+      ...known('repaired in', page.repairedIn),
       '',
-      ...(stages === null || stages.isOffered
+      ...(stages === null
         ? []
         : section(
             stages.name,
@@ -397,7 +402,7 @@ export const PageText = {
         'By the hour',
         hours.map(({ at, says }) => `- ${at}: ${text(says)}`),
       ),
-      ...storyIn(done),
+      ...(page.hasMoreDone ? storyIn(done) : []),
       ...section('What was asked', whys.flatMap(thingIn)),
       ...section(
         'In which versions',
@@ -407,18 +412,20 @@ export const PageText = {
               '| Version | Came out | Runs | Errors |',
               '| --- | --- | --- | --- |',
               ...page.versions.map(
-                ({ name, cameOut, runs, errors }) =>
-                  `| ${name} | ${cameOut} | ${runs} | ${errors} |`,
+                ({ name, cameOut, runs, errors, hasRepair }) =>
+                  `| ${name}${hasRepair ? ', the repair' : ''} | ${cameOut} | ${runs} | ${errors} |`,
               ),
               ...(page.moreVersions === null ? [] : ['', text(page.moreVersions)]),
             ],
       ),
       ...section(
         'Where it ran',
-        page.platforms.map(
-          ({ platform, version, errors }) =>
-            `- ${version === null ? platform : `${platform} ${version}`}: ${errors}`,
-        ),
+        page.onAll !== null
+          ? [text(page.onAll)]
+          : page.platforms.map(
+              ({ platform, version, errors }) =>
+                `- ${version === null ? platform : `${platform} ${version}`}: ${errors}`,
+            ),
       ),
     ].join('\n')
   },

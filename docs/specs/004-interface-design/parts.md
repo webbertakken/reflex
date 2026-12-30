@@ -130,21 +130,22 @@ A part is designed when each of these is answered, or left out because it does n
 ## Whether it grows
 
 - **Tells**: whether it still happens, and faster than before. It serves saying go.
-- **Words**: a verdict, and what it is made of: "Getting worse", "36 since 03:00, 22 in the 6 hours before".
+- **Words**: a verdict, and what it is made of: "Getting worse", "36 in the last 6 hours, 22 in the 6 before".
 
-| Verdict        | When                                                                                                                   |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Getting worse  | the last 6 hours had more than the 6 before, beyond chance                                                             |
-| Getting better | they had fewer, beyond chance                                                                                          |
-| It stopped     | they had none, and the 6 before at least five; or the repair is proven; or chance hardly explains that none came since |
-| It goes on     | chance explains the difference                                                                                         |
-| Now and then   | both together had fewer than five                                                                                      |
-| Once so far    | the first error is the only one                                                                                        |
-| None lately    | both had none, and there were more than one                                                                            |
+| Verdict                | When                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Getting worse          | the last 6 hours had more than the 6 before, beyond chance                                                             |
+| Getting better         | they had fewer, beyond chance                                                                                          |
+| It stopped             | they had none, and the 6 before at least five; or the repair is proven; or chance hardly explains that none came since |
+| Only in older versions | what still comes is from before the repair, or from before versions that run without it                                |
+| It goes on             | chance explains the difference                                                                                         |
+| Now and then           | both together had fewer than five                                                                                      |
+| Once so far            | the first error is the only one                                                                                        |
+| None lately            | both had none, and there were more than one                                                                            |
 
 - Beyond chance is what equal hours would bring in one of twenty cases at most (default).
 - The running hour counts for as much of it as is over.
-- One that stopped within the last 6 hours says since when: "11 since 04:00, none since 08:00".
+- One that stopped says since when none came, and no other time: "none since 08:00".
 - Where few came it says when the last one did: "4 in 12 hours, the last one 3 hours ago".
 - **Looks**: an arrow or a line before it. Only what gets worse is red, and only what is proven is green.
 - **Text**: `trend`, with its counts.
@@ -186,7 +187,7 @@ A part is designed when each of these is answered, or left out because it does n
     None is to come where the [words](#a-thing-to-decide) expect no more.
   - The hours this person was away have a lighter ground; now is a line.
 - **Words**: under it the first error, the version of the repair and now; over it what one dot stands for, such as
-  "5 errors".
+  "5 errors", and beside it what a hollow one is.
 - **States**: columns grow to the height there is, then a dot stands for 2, 3, 5, 8, 10 or more errors, and says so.
   An hour with an error always has a dot (default).
   Without an error there is no chart.
@@ -233,6 +234,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: what a person can do, and what follows.
 - **Words**: a verb and its object, such as "Let an agent repair it"; the consequence stands beside it.
+  On the page of a problem that of a repair says how long its proof takes, or why no count can prove it.
 - **Looks**: 44 px high at least. The first is filled with orange, the others have an edge.
   One filled button in each thing that is open.
   On the ground of a [state](#the-state) it is filled with the ink of that ground.
@@ -309,26 +311,27 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## The way of a repair
 
-- **Tells**: what comes of a go, who is on it, and whether it held. It serves saying go, and judging a repair.
+- **Tells**: who is on it, how far it is, and whether it held. It serves judging a repair.
 - **Words**: a name for each stage, and one short sentence. What is alive goes by what happens now.
 
 | Stage    | While it is alive    | Over when                                                        |
 | -------- | -------------------- | ---------------------------------------------------------------- |
 | Asked    |                      | somebody let an agent repair it, or it went by itself            |
 | Taken    | Waiting for an agent | an agent took it, by its name                                    |
-| Repaired | In repair            | its agent said in which version, and how long it took            |
+| Repaired | In repair            | its agent said so                                                |
 | Out      |                      | somebody used that version, or it told that it runs              |
 | Watched  | Being watched        | enough runs came without the error, or it came back              |
 | Proven   |                      | chance is no explanation any more, or else **Came back** ends it |
 
 - No time stands above an earlier one: a version that was out before its agent said so makes one stage of both,
-  "Repaired and out", with how much later it was said.
+  "Repaired and out".
 - Later versions hold the repair as well. **Out** says how many there are, and one visit to any of them counts.
   Until then it is being watched, and says that nobody visited since.
+- What is proven is watched on: **Watched** says for how long by now, and in how many runs.
 - **Looks**: from the top down on one line, each with a shape: a disc with a tick, a blue ring that turns for the one
   that is alive, a hollow ring for what is to come, and a red triangle where it came back. Only the proof is green.
   Its time stands at the right. What is watched has a bar for how much of its proof is there.
-- **States**: before a go it is **If an agent repairs it**, with all of it to come and how long a proof takes.
+- **States**: before a go it is not there: what comes of that stands beside [its button](#a-choice).
   A second try is "Repair number 2". What was done before stands under [what was done](#what-was-done).
   An error that came only once can never be proven by a count. It says so, has no bar, and is watched on.
   What is measured has no version that comes out, for rounds judge its commits.
@@ -345,6 +348,7 @@ A part is designed when each of these is answered, or left out because it does n
   The queue has the whole name, for an agent has to know its own.
 - **Looks**: the time at the left in faint ink, the sentence beside it, and what was said under it as a quote.
 - **States**: the last one first; the first error of all stands at the end.
+  At a problem it is there only when more was done than [the way of its repair](#the-way-of-a-repair) tells.
   At a fact it has every why that an agent ever took there, down to when the first of them was asked.
   What an agent said is quoted there, unless it stands above it already.
 - **Text**: a line for each, with its time.

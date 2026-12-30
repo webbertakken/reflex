@@ -11,6 +11,7 @@ import { Task } from '@reflex/tasks'
 import { Chart } from './chart.ts'
 import { Choice } from './choice.ts'
 import { Clock } from './clock.ts'
+import { Go } from './go.ts'
 import { Handover, type RepairStanding } from './handover.ts'
 import { InHand, type Said } from './in-hand.ts'
 import { MeasuredAsk } from './measured-ask.ts'
@@ -293,8 +294,18 @@ export const Thing = {
     return { ...rest, mark: 'only counted', stands: say`${countedOf(found.problem, clock)} ${why}` }
   },
 
-  /** All that a problem is and asks, wherever it stands. */
+  /** All that a problem is and asks, wherever it stands, with what a go brings about there. */
   whole: (found: Found, clock: Clock): WholeThing => {
+    const { choices, ...thing } = Thing.standing(found, clock)
+    if (choices === undefined) return thing
+
+    const brings = Go.brings(found.problem, clock.now)
+    const told = choices.map((one) => (one === Choice.repair ? { ...one, brings } : one))
+    return { ...thing, choices: told }
+  },
+
+  /** The same with its choices as they are everywhere. */
+  standing: (found: Found, clock: Clock): WholeThing => {
     const { standing, sentence, task, rate } = found.problem
     const thing = {
       ...problemIn(found, clock),

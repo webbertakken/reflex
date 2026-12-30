@@ -161,7 +161,7 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 .dots svg path.away { fill: var(--away) }
 .dots svg .foot { stroke: var(--line) } .dots svg .now { stroke: var(--faint); stroke-width: 1.5px }
 .dots text { fill: var(--faint); font-size: 13px } .dots .v { font-family: var(--mono) }
-.dots line { stroke: var(--ink); stroke-width: 1.8 } .unit { fill: var(--bad) }
+.dots line { stroke: var(--ink); stroke-width: 1.8 } .unit { fill: var(--bad) } .unit.hollow { fill: none; stroke: var(--missed); stroke-width: 1.6 }
 
 @media (max-width: 1180px) {
   .side { grid-template-columns: minmax(0, 1fr); row-gap: 12px }

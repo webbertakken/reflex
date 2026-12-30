@@ -34,7 +34,7 @@ describe('how many meet an error', () => {
   it('counts the versions that have it alone', () => {
     expect(of(version(1, 10), version(0, 9000), version(4, 40))).toEqual({
       says: 'About 1 in 10 runs',
-      how: '5 of 50, in the versions that have it',
+      how: '5 of 50, in versions with this error',
       within: 'about 1 in 10 runs',
       among: '10 runs',
       each: 10,

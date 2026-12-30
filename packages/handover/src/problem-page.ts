@@ -1,7 +1,8 @@
-import type { ProblemWhole } from '@reflex/ledger'
+import type { Did, ProblemWhole } from '@reflex/ledger'
 import type { InVersion } from '@reflex/problems'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { listed } from './handover.ts'
 import { InRuns } from './in-runs.ts'
 import { MeasuredWords, type MeasuredThere } from './measured-words.ts'
 import { Stages } from './stages.ts'
@@ -39,6 +40,8 @@ export type VersionTold = {
   readonly runs: string
   readonly errors: string
   readonly share: number
+  /** Whether its repair came out with it. */
+  readonly hasRepair: boolean
 }
 
 export type PlatformTold = {
@@ -67,12 +70,18 @@ export type ProblemPage = {
   /** From the go to the proof, or null where nobody is asked to repair it. */
   readonly stages: Stages | null
   readonly done: readonly Done[]
+  /** Whether anything was done that neither the count nor the way of the repair tells. */
+  readonly hasMoreDone: boolean
   readonly whys: readonly Thing[]
+  /** The version that its agent named, whether that told anything yet or not. Else null. */
+  readonly repairedIn: string | null
   /** The newest first. */
   readonly versions: readonly VersionTold[]
   /** How many versions there are besides, or null when these are all. */
   readonly moreVersions: Wording | null
   readonly platforms: readonly PlatformTold[]
+  /** The same in a sentence, where all errors came on each of them. Else null. */
+  readonly onAll: Wording | null
   /** Where in the makers' own code it arose. */
   readonly spots: readonly {
     readonly name: string
@@ -104,16 +113,36 @@ const hoursOf = (
     return [{ at: clock.time(from + nth * HOUR), says }]
   })
 
+/** What the way of a repair tells, each once. */
+const ON_THE_WAY: ReadonlySet<Did['does']> = new Set(['put', 'take', 'done', 'prove', 'fail'])
+
+const isMoreDone = ({ history }: ProblemWhole, stages: Stages | null): boolean => {
+  const kinds = history.map(({ did }) => did.does)
+  const isOnce = new Set(kinds).size === kinds.length && kinds.every((does) => ON_THE_WAY.has(does))
+  return kinds.length > 0 && (stages === null || !isOnce)
+}
+
+const onAllOf = ({ ranOn, errors: all }: ProblemWhole['problem']): Wording | null => {
+  if (ranOn.length === 0 || ranOn.some(({ errors }) => errors !== all)) return null
+  const names = ranOn.map(({ platform, version }) => [platform, version].filter(Boolean).join(' '))
+  const each = names.map((name) => say`${name}`)
+  const [one, other] = names
+  const on = names.length === 2 ? say`${String(one)} and ${String(other)}` : listed(each)
+  return all === 1 ? say`It came on ${on}.` : say`All of them came on ${on}.`
+}
+
 const versionIn = (
   { version, runs, errors }: InVersion,
-  all: number,
+  { errors: all, task }: ProblemWhole['problem'],
   clock: Clock,
 ): VersionTold => ({
   name: version.name,
   cameOut: clock.moment(version.cameOut),
-  runs: Count.inDigits(runs),
+  // An error comes in a run, so one that has errors ran: nobody told of it.
+  runs: runs === 0 && errors > 0 ? 'not told' : Count.inDigits(runs),
   errors: Count.inDigits(errors),
   share: shareOf(errors, all),
+  hasRepair: task?.state === 'repaired' && task.version === version.name,
 })
 
 export const ProblemPage = {
@@ -123,6 +152,7 @@ export const ProblemPage = {
     const newest = versions.toReversed()
     const more = newest.length - MOST_VERSIONS
     const morePages = pages.length - MOST_PAGES
+    const stages = Stages.of(whole, clock)
     const onPlatforms = ranOn.reduce((all, { errors }) => all + errors, 0)
     return {
       thing: Thing.whole({ project, problem }, clock),
@@ -137,11 +167,14 @@ export const ProblemPage = {
       place,
       where: whereOf(problem),
       hours: hoursOf(problem, clock),
-      stages: Stages.of(whole, clock),
+      stages,
+      repairedIn: problem.task?.state === 'repaired' ? problem.task.version : null,
+      hasMoreDone: measured !== null || isMoreDone(whole, stages),
       done: [...Story.of(history, clock), Story.began(first, measured !== null, clock)],
       whys: whys.map((why) => Thing.ofWhy({ project, users, why }, clock)),
-      versions: newest.slice(0, MOST_VERSIONS).map((one) => versionIn(one, problem.errors, clock)),
+      versions: newest.slice(0, MOST_VERSIONS).map((one) => versionIn(one, problem, clock)),
       moreVersions: more > 0 ? say`${Count.of(more, 'version')} came out before those.` : null,
+      onAll: onAllOf(problem),
       platforms: ranOn.map(({ platform, version, errors }) => ({
         platform,
         version,

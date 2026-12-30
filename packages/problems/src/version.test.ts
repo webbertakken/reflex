@@ -5,6 +5,17 @@ import { Version } from './version.ts'
 const holds = (name: string, day: number, repair = '1.0.4') =>
   Version.holds({ name, cameOut: day }, { name: repair, cameOut: 10 })
 
+describe('Version.isCommit', () => {
+  it('tells what nobody knows by heart from a number', () => {
+    expect(['7c5882a', '1.0.4', '2026.12.26', 'v2'].map(Version.isCommit)).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ])
+  })
+})
+
 describe('Version.last', () => {
   it('is the one that came out last, unless its number is lower', () => {
     const [old, next, commit] = [
