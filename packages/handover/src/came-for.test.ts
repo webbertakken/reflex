@@ -103,10 +103,10 @@ describe('what people came for', () => {
     ])
   })
 
-  it('marks a page on which something broke, or its part where that has no room', () => {
+  it('marks a page on which something broke, which has a row however few came', () => {
     const daily = [
       visits('part', '/news', 20),
-      ...Array.from({ length: 5 }, (_, nth) => visits('page', `/news/${nth}`, 9 - nth)),
+      ...Array.from({ length: 9 }, (_, nth) => visits('page', `/news/${nth}`, 9 - nth)),
       visits('part', '/help', 3),
       visits('page', '/help/', 3),
     ]
@@ -116,7 +116,15 @@ describe('what people came for', () => {
       )
 
     expect(brokenWith('/news/1')).toEqual(['1'])
-    expect(brokenWith('/news/4', '/help/')).toEqual(['News', 'Help'])
+    expect(brokenWith('/news/8', '/help/')).toEqual(['8', 'Help'])
+    // Of more than have room the part says that there are others.
+    expect(brokenWith('/news/4', '/news/5', '/news/6', '/news/7', '/news/8')).toEqual([
+      'News',
+      '4',
+      '5',
+      '6',
+      '7',
+    ])
     expect(brokenWith()).toEqual([])
   })
 

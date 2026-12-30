@@ -46,6 +46,8 @@ const names: EventNames = {
 
 const of = (daily: readonly EventByDay[], called = names) => Doings.of({ daily, names: called })
 
+const titleOf = (by: Partial<typeof NOBODY>) => of([did(['light', 'lit'], by)])?.title
+
 const shown = (doings: Doings | null) =>
   doings?.groups.map((group) => [
     group.name,
@@ -80,6 +82,12 @@ describe('what is done in a project', () => {
     expect(doings?.doers).toEqual(['person', 'agent'])
     // What is in no group stands at the end, and one that nothing came of does not stand there.
     expect(doings?.groups.map((group) => group.name)).toEqual(['Ships', 'Everything else'])
+  })
+
+  it('says who does something there', () => {
+    expect(titleOf({ person: 3, agent: 1 })).toBe('What people and agents do')
+    expect(titleOf({ person: 3, pipeline: 1 })).toBe('What people do here')
+    expect(titleOf({ agent: 1 })).toBe('What is done here')
   })
 
   it('names nobody where all of it was done by the same', () => {
@@ -133,6 +141,9 @@ describe('what is done in a project', () => {
       ['Tools', 24, 'Knots to metres 9', 'Tide table 8', 'Another site 7'],
     ])
     expect(of(daily, called)?.unused).toBeNull()
+
+    // One kind alone says more than the whole that it is all of.
+    expect(shown(of(daily.slice(0, 1), called))).toEqual([['Tools', 9, 'Knots to metres 9']])
   })
 
   it('counts a page as the first step on the way to something', () => {
@@ -182,8 +193,8 @@ describe('what is done in a project', () => {
     const many = Array.from({ length: 30 }, (_, nth) => name(`${nth} bells`, ['bell', `${nth}`]))
     expect(of([did(['light', 'lit'], { person: 1 })], { names: many, groups: [] })?.unused).toEqual(
       {
-        names: many.slice(0, 24).map((one) => one.name),
-        others: 6,
+        names: many.slice(0, 6).map((one) => one.name),
+        others: 24,
       },
     )
     expect(of([did(['light', 'lit'], { person: 1 })], { names: [], groups: [] })?.unused).toBeNull()

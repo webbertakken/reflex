@@ -128,7 +128,7 @@ describe('the page of a project', () => {
     expect(htmlOf(pageWith({ months: nobody }))).not.toMatch(/NaN|Infinity/)
   })
 
-  it('has its problems as the first page has them, the first of them open', () => {
+  it('has its problems as the first page has them, with what can be done open to all', () => {
     const { news } = answer('tram', { new: [problem(9)], waiting: [problem(7)] })
     const page = pageWith({ months }, 'visitors', news ?? {})
     const html = htmlOf(page)
@@ -140,7 +140,8 @@ describe('the page of a project', () => {
     expect(html).toContain('<h2 id="only-counted">Only counted</h2>')
     expect(html).toContain('id="tram-9"')
     expect(html).toContain('<h4><a href="/tram/7">')
-    expect(html.match(/<details\s+open/g)).toHaveLength(1)
+    expect(html).not.toMatch(/<details\s+open/)
+    expect(html).toContain('Only counted, nobody repairs it, and you are not asked again.')
     // After the last of them Later leads to who uses it.
     expect(html).toContain('<a class="later" href="#usage">')
     expect(html).toContain('<div id="usage">')
@@ -204,9 +205,9 @@ describe('the page of a project', () => {
     const html = of(vital.each, 87)
 
     expect(readOf(html)).toMatch(
-      /tram\s+Well\s+about 60 visitors in 24 hours\s+the day before 40 87 this week, 41 on a usual day/,
+      /tram\s+Well\s+about 60 visitors in 24 hours\s+the day before 40 41 on a usual day [^]*Wed 87 this week today/,
     )
-    expect(html).toContain('aria-label="Wed 41, Thu 38, Fri 44, Sat 49"')
+    expect(html).toContain('aria-label="Wed 41, Thu 38, Fri 44, Sat 49, 87 this week"')
     expect(html.match(/class="today" d="M35 32v-32"/g)).toHaveLength(1)
     expect(of([0, 0, 0], null)).not.toMatch(/NaN|Infinity/)
     expect(of([44, 49], null)).not.toContain('class="days"')
@@ -261,13 +262,13 @@ describe('the page of a project', () => {
     }
     const [site, tool] = [of('visitors'), of({ group: 'Sending', called: null })]
 
-    expect(namesIn(site)).toEqual(['came-for', 'doings', 'decide', 'look', 'only-counted', 'badly'])
+    expect(namesIn(site)).toEqual(['decide', 'came-for', 'doings', 'look', 'only-counted', 'badly'])
     expect(namesIn(tool)).toEqual(['decide', 'badly', 'doings', 'came-for', 'look', 'only-counted'])
     expect(site).toContain('class="grown"')
     expect(tool).toContain('class="grown clocked"')
     expect(site.match(/class="folded"/g)).toHaveLength(1)
-    expect(tool.match(/class="folded"/g)).toHaveLength(4)
-    expect(readOf(tool)).toContain('What agents do One waiting for an agent.')
+    expect(tool.match(/class="folded"/g)).toHaveLength(3)
+    expect(readOf(tool)).toContain('Repairs One waiting for an agent.')
   })
 
   it('shows how fast it is where somebody timed it', () => {
@@ -306,17 +307,19 @@ describe('the page of a project', () => {
 
   it('says at its top for how long people were held up, and what took most of it', () => {
     const page = ProjectPage.of('tram', wholeOf({}), nothingThere, clock)
-    const held = { lasted: 'over 4 hours', most: null, when: null }
+    const held = { lasted: 'over 4 hours', most: null, when: null, whose: null }
     const most = { name: 'Late', lasted: 'nearly all' }
     const when = 'The most between 03:00 and 04:00'
-    const badly = { rows: [], more: null, spared: null, versions: [], lastVersion: null, marks: [] }
+    const badly = { rows: [], more: null, versions: [], marks: [] }
     const withHeld = (its: HeldUp | null) => htmlOf({ ...page, badly: { ...badly, held: its } })
 
     expect(readOf(withHeld(held))).toContain(
       'over 4 hours held up in 24 hours, all who waited added up. No error.',
     )
-    expect(readOf(withHeld({ ...held, most, when }))).toContain(
-      'added up. Late took nearly all of it. The most between 03:00 and 04:00. No error.',
+    expect(
+      readOf(withHeld({ ...held, most, when, whose: 'agents 9 times, people 2 times' })),
+    ).toContain(
+      'added up. Late took nearly all of it. The most between 03:00 and 04:00. Agents 9 times, people 2 times. No error.',
     )
     expect(withHeld(null)).not.toContain('class="held-up"')
   })

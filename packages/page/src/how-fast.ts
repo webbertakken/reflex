@@ -1,5 +1,6 @@
 import type { HowFast, OnScale } from '@reflex/handover'
 import { html, type Html } from './html.ts'
+import { foldOf } from './in-part.ts'
 
 const ZONES = ['good', 'between', 'poor'] as const
 
@@ -46,10 +47,14 @@ const listOf = (project: string, all: readonly OnScale[]): Html =>
   </ul>`
 
 /** Each timing that is worth a look, as a place between good and poor: docs/specs/004-interface-design/parts.md, "The scale". */
-export const fastOf = (project: string, { first, rest, says, few }: HowFast): Html =>
-  html`<section class="how-fast" aria-labelledby="how-fast">
-    <h2 id="how-fast">How fast it is <span>what three of four stayed within, in 7 days</span></h2>
-    ${first.length > 0 && listOf(project, first)}
+export const fastOf = (project: string, { first, rest, says }: HowFast): Html => {
+  // With nothing that is worth a look it is there for whoever asks.
+  if (first.length === 0) {
+    return foldOf('how-fast', 'How fast it is', String(says), listOf(project, rest))
+  }
+  return html`<section class="how-fast" aria-labelledby="how-fast">
+    <h2 id="how-fast">How fast it is <span>in 7 days, and one of four took longer</span></h2>
+    ${listOf(project, first)}
     ${
       says !== null &&
       html`<details class="unused">
@@ -57,11 +62,5 @@ export const fastOf = (project: string, { first, rest, says, few }: HowFast): Ht
         ${listOf(project, rest)}
       </details>`
     }
-    ${
-      few.length > 0 &&
-      html`<details class="unused">
-        <summary>${few.length} more came too rarely to tell</summary>
-        <p>${few.join(', ')}.</p>
-      </details>`
-    }
   </section>`
+}

@@ -208,7 +208,8 @@ A part is designed when each of these is answered, or left out because it does n
 ## A thing to decide
 
 - **Tells**: one fact, what it costs to wait, and the choices. It serves saying go and answering.
-- **Words**, in this order: the fact in one sentence; the error's known words; the counts; **Without you**; the choices.
+- **Words**: the fact in one sentence, the counts, and the choices, each with what comes of it.
+  Opened, the error's known words and **Without you** stand between them.
   How many more errors come follows from the last 24 hours, or from the last 30 days when none came in those.
   It never follows from less than an hour, for a burst says nothing of the hours to come (default).
   Once chance would explain only once in twenty times that none came for an hour or more, no more are
@@ -216,14 +217,15 @@ A part is designed when each of these is answered, or left out because it does n
   Then it says for how long that is: "Nobody repairs it, and none came for 2 hours." (default)
   It keeps its place in the order, for what comes in bursts may come back (default).
 - **Looks**: the project and the number of the problem at the left, the words in the middle, the evidence at the right.
-- **States**: the first is open and the others are one sentence with their evidence.
+- **States**: its choices stand at each, open or not, for nobody should have to search for what can be done.
+  On the first page the first is open. On the page of its project none is, and nothing says there whose it is.
   Opening another one closes none, for then it would move away from under the finger.
   Decided, it folds to one line with **Undo**, which stands until an agent takes the task.
-- **Hands**: the whole row opens it; `j`, `k` and `Enter` do the same.
+- **Hands**: its sentence opens it; `j`, `k` and `Enter` do the same.
 - **Aloud**: a heading, then the text in that order, then the buttons.
-- **Small**: the evidence stands between the counts and **Without you**.
+- **Small**: what a choice brings stands beside its button instead of under it.
 - **Text**: `words`, `counted`, `said`, `without you` and `choices`, each on a line.
-- **Never**: a button before the reader knows what it costs not to press it.
+- **Never**: a button that has to be pressed to learn what it does.
 
 ## A choice
 
@@ -411,7 +413,8 @@ What people came for, in order: each part of a site with its pages within it.
 - A page has [the name](../006-counting/names.md#a-page) that people know, never its path.
   Where it lies deeper, the words in between stand small beside it, as in "Hook" with "home port, cranes".
 - A part that is one page has no list, for it would say the same again.
-- A red triangle marks a page on which an error came that nobody repaired yet, or its part where the page has no row.
+- A red triangle marks a page on which an error came that nobody repaired yet, and such a page always has its row.
+  Only where more than four pages of a part are broken, the part has it as well.
 - It is of the last 7 days, or of all there is where that is less, and says so. Today counts as well.
 
 ## Held up
@@ -420,6 +423,8 @@ How long people and agents were held up in the last 24 hours: one number in hour
 
 - It adds up what waited, so ten jobs that stood in line for an hour each are ten hours.
 - Beside it stands what took the most of it, and the hour in which it was worst.
+  It says whose work that was, agents or people, where both waited.
+  That is told by time once nearly all was timed, and by how often until then.
   Nine of ten hours are "nearly all of it", for the same number twice says nothing.
 - It stands in the top of the page, before why it is so, for it is the first thing that somebody asks of a tool.
 - Each wait is known by its range alone, and counts as the geometric middle of that, for most lie near its shorter end.
@@ -438,13 +443,13 @@ The last 24 hours of several things, one under the other, so that what came toge
 - Each row goes by its own scale: when it was worst says more than how it compares with something of another kind.
 - Where [its makers say](../006-counting/names.md#a-name) how long it lasted, that is the number, in hours or minutes.
   How often it came stands small under it, and each column is as high as the hour was long for whoever waited.
-  Until nearly all of them were timed the columns say how often it came.
+  Until nearly all of them were timed the columns say how often it came, and it says how many were timed.
 - What lasted longest stands first, then the most frequent, and what has no room is named with its number.
 - Nothing is counted twice. A name for one type of another name stands within that.
   When two names came to the same number, the one for fewer types stands, for it says better what it was.
 - How long something took is no row: a [timing](../006-counting/names.md#a-timing) tells that beside what is good.
-- A version is a blue diamond where it came out.
-- Aloud a row says in which hour it was worst, and the versions when the last one came.
+- A version is a blue diamond where it came out, and its row names it with its time.
+- Aloud a row says in which hour it was worst.
 
 ## What changed
 
@@ -470,7 +475,6 @@ How long one thing takes, as a place between good and poor, so that nobody has t
   Under it stands that it got slower or faster, and what it was, once it can be held against the days before.
 - A timing without a bound for good and one for poor has no scale. It has a page of its own like any other.
 - Only what got slower or is poor stands open. Five that all could be better would tell nobody where to look.
-- What came too rarely to tell is folded, by name.
 
 ## What is done
 

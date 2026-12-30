@@ -21,17 +21,23 @@ const TICK = html`<svg class="tick" viewBox="0 0 16 16" aria-hidden="true">
 </svg>`
 
 /** How far it is, by a sign that nobody has to read, and in words. */
-const farOf = (progress: Progress, stands: Html): Html => {
+const farOf = (progress: Progress, stands: Html | false): Html => {
   if (progress.is === 'watched')
     return html`<div class="far">
-      ${progress.share !== null && proofBar(progress.share)}
-      <p>${stands}</p>
+      ${progress.share !== null && proofBar(progress.share)} ${stands && html`<p>${stands}</p>`}
     </div>`
   const sign = { working: RING, held: TICK, silent: '', waiting: '' }[progress.is]
   return html`<p class="far is-${progress.is}-now">${sign}${stands}</p>`
 }
 
-type Row = { readonly progress: Progress; readonly drawn: Html }
+type Row = {
+  readonly progress: Progress
+  /** How it stands, as it reads. */
+  readonly reads: string
+  readonly stands: Html
+  /** The row, with how it stands unless its column says that of all. */
+  readonly draw: (stands: Html | false) => Html
+}
 
 /** The row of a problem in its column: what broke, whose it is, and how far it is. */
 export const workOf = (
@@ -46,7 +52,7 @@ export const workOf = (
     isKnown,
   }: {
     readonly says: Html
-    readonly stands: Html
+    readonly stands: Html | false
     readonly id: string
     readonly to: string
     readonly project: string
@@ -78,14 +84,16 @@ export const columnsOf = (rows: readonly Row[]): Html =>
   html`<div class="at-work">
     ${COLUMNS.map(({ name, holds }) => {
       const its = rows.filter(({ progress }) => holds.some((one) => one === progress.is))
-      return (
-        its.length > 0 &&
-        html`<div>
-          <h3>${name}</h3>
-          <ul>
-            ${its.map(({ drawn }) => drawn)}
-          </ul>
-        </div>`
-      )
+      const [first, ...others] = its
+      if (first === undefined) return false
+
+      const isSaidOnce = others.length > 0 && others.every(({ reads }) => reads === first.reads)
+      return html`<div>
+        <h3>${name}</h3>
+        ${isSaidOnce && html`<p class="of-all">${first.stands}</p>`}
+        <ul>
+          ${its.map(({ stands, draw }) => draw(!isSaidOnce && stands))}
+        </ul>
+      </div>`
     })}
   </div>`

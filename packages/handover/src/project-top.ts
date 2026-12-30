@@ -20,7 +20,7 @@ export type DayColumn = { readonly name: string; readonly count: number }
 /** What stands over the page of a project: its lane of the first page, grown. */
 export type ProjectTop = {
   readonly lane: Lane
-  /** As in `90 this week`, or null where nothing is known besides today. */
+  /** As in `90 this week`, which stands at the days, or null without any. */
   readonly week: string | null
   /** What a day brings that is neither the best nor the worst, as in `44 on a usual day`. */
   readonly usual: string | null
@@ -99,8 +99,9 @@ export const ProjectTop = {
           }))
     return {
       lane,
-      // On the first day of a week, or of a project, the week is that day.
-      week: isByDay && week !== null && week > now ? `${Count.inDigits(week)} this week` : null,
+      // On the first day of a week the week is that day.
+      week:
+        days.length > 0 && week !== null && week > now ? `${Count.inDigits(week)} this week` : null,
       usual:
         before.length >= LEAST_BEFORE ? `${Count.inDigits(middleOf(before))} on a usual day` : null,
       days,

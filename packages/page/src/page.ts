@@ -24,7 +24,7 @@ import {
 import { accountOf, beginsAtHome, endedOf } from './account.ts'
 import { agentsSay } from './agents-say.ts'
 import { columnsOf, workOf } from './at-work.ts'
-import { formsOf, markedOf, saidOf } from './choices.ts'
+import { saidOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { errorsPageOf } from './errors.ts'
 import { factOf, saidLarge } from './fact.ts'
@@ -45,9 +45,10 @@ import { MeasuredHtml } from './measured-html.ts'
 import { numbered } from './numbered.ts'
 import { problemOf } from './problem.ts'
 import { projectOf } from './project.ts'
-import { largeRoundsOf, roundsOf } from './rounds-line.ts'
-import { Sentence, withBlanks } from './sentence.ts'
+import { roundsOf } from './rounds-line.ts'
+import { Sentence } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
+import { ThingCard, type Place } from './thing-card.ts'
 
 const DAY = 86_400_000
 
@@ -84,97 +85,20 @@ const sinceOf = ({ since, now }: FirstPage, asked: Setting['asked']): Html => {
   </details>`
 }
 
-/** What a thing is called by within its project: a problem, a fact, or trust in a kind of repair. */
-const withinOf = ({ number, fact }: Thing): string => fact ?? String(number ?? 'trust')
-
-const nameOf = (thing: Thing): string =>
-  [thing.project, thing.kind ?? withinOf(thing)].join('-').replaceAll(/[^\da-z]+/gi, '-')
-
-/** Where the facts of a thing are, as in `/harbour/51`. */
-const factsOf = (thing: Thing): string => `/${thing.project}/${withinOf(thing).replace(/\/.*/, '')}`
-
-/** Whether its sentence names the page of a site on which it came. */
-const isPlaced = ({ says, on = '' }: Thing): boolean => Wording.text(says).includes(on)
-
-const whoOf = ({ project, number, on }: Thing): Html =>
-  html`<div class="who">
-    ${on === undefined && KnownBy.smallFace(project)}<span
-      >${on === undefined ? Sentence.name(project) : `On ${on}`} ${numbered(number)}</span
-    >
-  </div>`
-
-const wordsOf = (words: string): Html => html`<p class="words">${withBlanks(words)}</p>`
-
-const choicesOf = (
-  thing: Thing,
-  first: 'first' | '',
-  next: string,
-  more: Html | false = false,
-): Html | undefined =>
-  thing.choices &&
-  formsOf(thing.choices, { to: `/${thing.project}/${withinOf(thing)}`, first, next, more })
-
-/** What a thing shows for it: its errors, its rounds, or the repairs that held. */
-const evidenceOf = ({ chart, line, held }: Thing, away: number): Html | null => {
-  if (line !== undefined) return roundsOf(line)
-  if (held !== undefined) {
-    const marks = Array.from({ length: Math.min(held, 9) }, () => markOf('proven'))
-    return html`<span class="held">${marks}${markOf('needs a person')}</span>`
-  }
-  return chart === undefined ? null : dots(chart, 'small', away)
-}
-
-type Place = {
-  readonly away: number
-  readonly isOpen: boolean
-  readonly next: string
-  readonly isAtHome: boolean
-}
-
-/** What needs a person: one sentence with its evidence, which opens. */
-const thingOf = (thing: Thing, { away, isOpen, next, isAtHome }: Place): Html => {
-  const { number, mark, says, about, stands, words, counted, chart, line, said, withoutYou } = thing
-  const whose = factsOf(thing)
-  const at = number === undefined ? thing.fact && `/${thing.project}/${thing.fact}` : whose
-  const more = at !== undefined && html`<a class="more-of" href="${at}">More about it</a>`
-  return html`<li class="thing" id="${nameOf(thing)}">
-    <details${isOpen && html` open`}>
-      <summary>
-        ${!(isAtHome && isPlaced(thing)) && whoOf(thing)}
-        <div class="says">
-          <h3>${mark === 'failed' && markOf(mark)}${Sentence.plain(says)}</h3>
-          ${about && html`<p class="quiet">${Sentence.plain(about)}</p>`}
-          ${stands && html`<p class="quiet">${Sentence.plain(stands)}</p>`}
-          ${said && markedOf(said)}
-        </div>
-        <div class="evidence">${evidenceOf(thing, away)}</div>
-      </summary>
-      <div class="body">
-        ${words !== undefined && wordsOf(words)}
-        ${counted && html`<p class="quiet">${Sentence.of(counted, whose)}</p>`}
-        ${chart && html`<div class="chart">${dots(chart, 'large', away)}</div>`}
-        ${line && html`<div class="chart">${largeRoundsOf(line)}</div>`}
-        ${withoutYou && html`<p class="quiet"><b>Without you:</b> ${Sentence.of(withoutYou, whose)}</p>`}
-        ${choicesOf(thing, 'first', next, more)}
-      </div>
-    </details>
-  </li>`
-}
-
 /** An error that nobody is asked to repair. */
 const rowOf = (thing: Thing, away: number): Html => {
   const { project, number, mark, says, on, stands, chart, line } = thing
-  const whose = factsOf(thing)
-  return html`<li class="row" id="${nameOf(thing)}">
+  const whose = ThingCard.factsOf(thing)
+  return html`<li class="row" id="${ThingCard.nameOf(thing)}">
     ${markOf(mark)}
     <div>
       <h3><a href="${whose}">${Sentence.plain(says)}</a></h3>
-      ${on !== undefined && !isPlaced(thing) && html`<p>On ${on}</p>`}
+      ${on !== undefined && !ThingCard.isPlaced(thing) && html`<p>On ${on}</p>`}
       <p>
         ${on === undefined && html`${KnownBy.smallFace(project)}${Sentence.name(project)}`}
         ${numbered(number)}. ${Sentence.of(stands, whose)}
       </p>
-      ${choicesOf(thing, '', 'usage')}
+      ${ThingCard.smallChoicesOf(thing)}
     </div>
     ${chart && dots(chart, 'tiny', away)}${line && roundsOf(line)}
   </li>`
@@ -183,16 +107,16 @@ const rowOf = (thing: Thing, away: number): Html => {
 /** What somebody asked at a fact, on the page of its problem or on one that has to say whose it is. */
 const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
   const { project, number, mark, says, about, stands, said } = thing
-  const whose = factsOf(thing)
+  const whose = ThingCard.factsOf(thing)
   const id = number !== undefined && html` <a class="id" href="${whose}">problem ${number}</a>`
-  return html`<li class="row why" id="${nameOf(thing)}">
+  return html`<li class="row why" id="${ThingCard.nameOf(thing)}">
     ${markOf(mark)}
     <div>
       <h3>${Sentence.of(says, whose)}</h3>
       <p>
         ${isAmongOthers && html`${KnownBy.smallFace(project)}${Sentence.name(project)}${id}. ${Sentence.plain(about)} `}${Sentence.plain(stands)}
       </p>
-      ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
+      ${said && html`<p>${saidOf(said)}</p>`} ${ThingCard.smallChoicesOf(thing)}
     </div>
   </li>`
 }
@@ -203,20 +127,26 @@ type Stands = { readonly isAtHome: boolean; readonly isFolded: boolean }
 /** What goes on without anybody: what agents do with each problem, and what was asked at a fact. */
 const lookOf = (part: Part, { isAtHome, isFolded }: Stands): Html => {
   const rows = part.things.flatMap((thing) => {
-    const { progress, says, project, number, on, said } = thing
+    const { progress, says, project, number, on, said, stands = [] } = thing
     if (progress === undefined) return []
     const whose = {
       says: Sentence.plain(says),
-      stands: Sentence.of(thing.stands, factsOf(thing)),
-      id: nameOf(thing),
-      to: factsOf(thing),
+      id: ThingCard.nameOf(thing),
+      to: ThingCard.factsOf(thing),
       project,
       number: String(number),
       on,
-      isKnown: isAtHome && isPlaced(thing),
+      isKnown: isAtHome && ThingCard.isPlaced(thing),
     }
-    const more = html`${said && html`<p>${saidOf(said)}</p>`}${choicesOf(thing, '', 'usage')}`
-    return [{ progress, drawn: workOf(whose, progress, more) }]
+    const more = html`${said && html`<p>${saidOf(said)}</p>`}${ThingCard.smallChoicesOf(thing)}`
+    return [
+      {
+        progress,
+        reads: Wording.text(stands),
+        stands: Sentence.of(stands, ThingCard.factsOf(thing)),
+        draw: (its: Html | false) => workOf({ ...whose, stands: its }, progress, more),
+      },
+    ]
   })
   const others = part.things.filter(({ progress }) => progress === undefined)
   const drawn = html`${rows.length > 0 && columnsOf(rows)}${
@@ -225,9 +155,9 @@ const lookOf = (part: Part, { isAtHome, isFolded }: Stands): Html => {
       ${others.map((thing) => whyOf(thing, true))}
     </ul>`
   }`
-  return isFolded
-    ? foldOf('look', 'What agents do', agentsSay(part), drawn)
-    : inPart(part, 'What agents do', drawn)
+  // Beside what people and agents do there, that would be a name for two things.
+  const title = isAtHome ? 'Repairs' : 'What agents do'
+  return isFolded ? foldOf('look', title, agentsSay(part), drawn) : inPart(part, title, drawn)
 }
 
 const isToDo = ({ name }: Part): boolean => name === 'Decide' || name === 'Check'
@@ -240,12 +170,13 @@ const partsOf = (
 ): { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] } => {
   const toDo = parts.filter(isToDo)
   // Later leads to the next thing, whichever part that is in, and after the last to who uses it.
-  const inOrder = [...toDo.flatMap(({ things }) => things.map(nameOf)), 'usage']
+  const inOrder = [...toDo.flatMap(({ things }) => things.map(ThingCard.nameOf)), 'usage']
   const placeOf = (thing: Thing): Place => {
-    const at = inOrder.indexOf(nameOf(thing))
+    const at = inOrder.indexOf(ThingCard.nameOf(thing))
     return {
       away,
-      isOpen: at === 0,
+      // At home its choices say enough, and the page of the problem has the rest.
+      isOpen: at === 0 && !stands.isAtHome,
       next: String(inOrder[at + 1]),
       isAtHome: stands.isAtHome,
     }
@@ -255,7 +186,7 @@ const partsOf = (
     toDo: toDo.map((part) =>
       partOf(
         part,
-        part.things.map((thing) => thingOf(thing, placeOf(thing))),
+        part.things.map((thing) => ThingCard.of(thing, placeOf(thing))),
       ),
     ),
     goesOn: parts

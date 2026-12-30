@@ -115,9 +115,10 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
 
 1. **The top**: its [lane](#the-lanes) of the first page, grown.
    - The face, the name, its health, and the number that it is there for at 64 px, or 44 on a phone.
-   - Beside that number stands yesterday, then this week from Monday on, then what a usual day brings.
+   - Beside that number stands yesterday, then what a usual day brings.
      A usual day is the middle one of those that were seen whole, and it takes three of them (default).
    - The days are columns once there are three of them, and the running one is the brightest, for it is not over.
+     Under them stands this week from Monday on, and without them it is left out: a page tells of one time.
      Beside them stand the last 24 hours, with the hours in which errors came.
    - Under it stands for how long people and agents were [held up](parts.md#held-up), where its makers tell that.
    - Then one or two sentences say why it is so, and how many things need this person.
@@ -127,41 +128,43 @@ Two kinds of people read it, and each asks in an order of their own.
 
 **A site**, which counts its visitors: who came, what for, from where, do the tools work, and what is broken.
 
-1. The top.
-2. **What people came for**, the [ranking](parts.md#the-ranking) of its pages, and beside it **What is done here**.
-   Three groups stand there, in the order of their makers, and the others are behind one press (default).
-3. **Decide** and **Check** on the raised block, and beside them **What agents do**.
-4. What went badly, what changed and how fast it is.
+1. The top, and right under it what needs this person: **Decide** and **Check** on the raised block.
+2. **What people came for**, the [ranking](parts.md#the-ranking) of its pages.
+   Beside it stands **What people do here**, and then **Repairs**, which says what agents do about its problems.
+3. What went badly, what changed and how fast it is.
 
 **A tool or a server**, of which a [group](../006-counting/names.md#a-group) says what it is there for:
 does it run well, what held it up and for how long, and what got worse since which version.
 
-1. The top.
-2. **Decide** and **Check**.
-3. What went badly, what changed and how fast it is.
-4. The rest is folded, each with one line that says what is in it: what is done, its pages, and what agents do.
+1. The top, and right under it **Decide** and **Check**.
+2. What went badly, what changed and how fast it is.
+3. **What people and agents do**, open, for that is what somebody asks next of a tool.
+4. The rest is folded, each with one line that says what is in it: its pages, and its repairs.
 
 The parts are the same for both:
 
 - **What went badly**: [the clock](parts.md#the-clock) of the last 24 hours, where its makers call something bad.
   It has a row for each thing of which [they say](../006-counting/names.md#a-name) that more is bad, five at most.
-  Under it stand the versions that came out, so that a bad hour and a release are seen together.
-  What did not happen is named in one line, for that is good to know.
+  Under it stand the versions that came out by name, so that a bad hour and a release are seen together.
+  Of more than six in a day nobody sees which one did it, so they are left out (default).
+  What did not happen is not told.
   When nothing of all that came, there is no clock, and the foot of a project that is well says so.
 - **What changed**: up to six events that [came more or less often](parts.md#what-changed) than before.
   They are of the last 7 days, or of the last 24 hours until two weeks can be compared, and it says which.
   When nothing did, the foot says so, and while nothing can be compared it says from when on that can be told.
 - **How fast it is**: [the scale](parts.md#the-scale) of each timing that got slower or is poor, the worst first.
   All others are one line, which says how many could be better and how many are good, and opens to their scales.
-- **Decide** and **Check** hold twelve and six things, and the first that needs somebody is open, with its choices.
+  How long something bad lasted stands at that, and what came too rarely to tell is left out.
+- **Decide** and **Check** hold twelve and six things, each with its choices and what comes of them.
   A problem of a site says on which page it came, by its name, for many of them read alike.
   No problem says whose it is, for the page does.
 - **What agents do** goes back 30 days, for whoever comes here wants more than what is new (default).
 - **Only counted** is folded, for nobody is asked to repair what stands there.
-- **What is done here**: [each group](parts.md#what-is-done) of its makers in the last 7 days, eight at most (default).
-  Folded, its line says who did how much of the first one, as in "Turns 9, of which 6 by agents and 3 by people".
+- **What people do here**, or **What people and agents do** where both do something:
+  [each group](parts.md#what-is-done) of its makers in the last 7 days, eight at most.
+  Three stand open, in the order of their makers, and the others are behind one press (default).
   It leads to [all that happens](#the-page-of-what-happens), and so does a word in the bar of the page.
-  Under it stands, behind one press, what its makers named and nobody ever did.
+  Under them stands what its makers named and nobody ever did, by six names at most.
 - **Who comes back**: which share of a month's users came back in the next, for the last whole month.
   Under it stand the last four whole ones as [columns](parts.md#the-months).
   It is there from the first whole month on.

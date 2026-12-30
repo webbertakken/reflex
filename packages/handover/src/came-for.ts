@@ -44,6 +44,15 @@ const told = ({ path: _path, ...page }: Seen): PageSeen => page
 
 const byVisits = (one: PageSeen, other: PageSeen): number => other.visits - one.visits
 
+/** The most visited ones, and any that is broken: where to look is the first thing to know of a part. */
+const shownOf = (pages: readonly Seen[]): readonly Seen[] => {
+  const broken = pages
+    .slice(MOST.pages)
+    .filter(({ isBroken }) => isBroken)
+    .slice(0, MOST.pages)
+  return [...pages.slice(0, MOST.pages - broken.length), ...broken]
+}
+
 const partOf = (path: string): string => path.split('/').find(Boolean) ?? ''
 
 const others = (count: number, what: string): string | null =>
@@ -78,14 +87,14 @@ export const CameFor = {
       const its = pagesOf.get(partOf(part.path)) ?? []
       // One page right at the part, or of which each has a word of its own, says no more than the part.
       const isAlone = its.length < 2 && its.every(({ path }) => PageName.isItself(path))
-      const pages = isAlone ? [] : its.slice(0, MOST.pages).map(told)
+      const shown = isAlone ? [] : shownOf(its)
       // A page that has no row of its own is told at its part.
-      const isBroken = its.slice(pages.length).some((page) => page.isBroken)
+      const isBroken = its.some((page) => page.isBroken && !shown.includes(page))
       return {
         ...told(part),
         isBroken,
-        pages,
-        more: isAlone ? null : others(its.length - pages.length, 'page'),
+        pages: shown.map(told),
+        more: isAlone ? null : others(its.length - shown.length, 'page'),
       }
     })
     if (parts.length === 0) return null

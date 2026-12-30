@@ -7,6 +7,7 @@ td a:not(.fact) { color: inherit; text-underline-offset: 5px }
 .thing summary:hover h3 { text-decoration: underline 1.5px; text-underline-offset: 5px; text-decoration-color: var(--faint) }
 .thing summary:focus-visible { outline: none }
 .thing summary:focus-visible h3 { width: fit-content; outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 3px }
+.choose { list-style: none; align-items: start; gap: 14px 28px; padding: 0 0 16px } .thing > [hidden] { display: none } .thing .counted { padding-bottom: 12px } .choose > div { max-width: 25ch } .choose p { margin-top: 6px; font-size: 14px; line-height: 1.35; color: var(--quiet) } .choose a { display: inline-block; padding: 10px 0 }
 .thing h3 .mark { margin-right: 10px; vertical-align: -1px }
 .who { font-weight: 600; padding-top: 3px; overflow-wrap: anywhere }
 .face.small { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 6px; background: var(--calm); color: var(--ink); font-size: 11px; font-weight: 750; line-height: 1; vertical-align: middle }

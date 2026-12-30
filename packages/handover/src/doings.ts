@@ -3,7 +3,6 @@ import type { HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, type CalledTogether, type EventNames } from '@reflex/messages'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
-import { inALine } from './in-a-line.ts'
 import { kindsOf } from './kinds.ts'
 import { PageName } from './page-name.ts'
 import { takenOf, throughOf } from './through.ts'
@@ -12,7 +11,7 @@ import { takenOf, throughOf } from './through.ts'
 const DAYS = 7
 
 /** So many groups are shown, so many names in each, and so many that nobody used are named. */
-const MOST = { groups: 8, names: 4, unused: 24 } as const
+const MOST = { groups: 8, names: 4, unused: 6 } as const
 
 const DOERS = ['person', 'agent', 'pipeline'] as const
 
@@ -41,8 +40,8 @@ export type DoingsInGroup = Doing & {
 }
 
 export type Doings = {
-  /** The first of it by who did it, or what is in it, as in `Turns 9, of which 6 by agents and 3 by people.` and `Notes 9, Tools 4.` */
-  readonly says: string
+  /** By who does something there, as in `What people and agents do`. */
+  readonly title: string
   readonly groups: readonly DoingsInGroup[]
   /** The names of the groups that have no room, though something came of them. */
   readonly others: readonly string[]
@@ -89,20 +88,9 @@ const unusedIn = (
     .map(({ name }) => name)
 }
 
-const BY: Readonly<Record<DoerOf, string>> = {
-  person: 'by people',
-  agent: 'by agents',
-  pipeline: 'automatic',
-}
-
-/** As in `Turns 2,317, of which 1,753 by agents and 564 by people.` */
-const byWhomOf = ({ name, count, by }: DoingsInGroup): string | null => {
-  const each = DOERS.filter((doer) => by[doer] > 0)
-    .toSorted((one, other) => by[other] - by[one])
-    .map((doer) => `${Count.inDigits(by[doer])} ${BY[doer]}`)
-  return each.length < 2
-    ? null
-    : `${capital(name)} ${Count.inDigits(count)}, of which ${each.slice(0, -1).join(', ')} and ${each.at(-1)}.`
+const titleOf = ({ person, agent }: ByDoers): string => {
+  if (person === 0) return 'What is done here'
+  return agent === 0 ? 'What people do here' : 'What people and agents do'
 }
 
 /** What people, agents and the project itself do in it: docs/specs/004-interface-design/pages.md, "The page of a project". */
@@ -181,9 +169,7 @@ export const Doings = {
     )
     const unused = unusedIn(names, (event) => used.has(JSON.stringify(event)))
     return {
-      says:
-        came.map(byWhomOf).find((one) => one !== null) ??
-        inALine(came.map(({ name, often }) => `${capital(name)} ${often}`)),
+      title: titleOf(all),
       groups: came.slice(0, MOST.groups),
       others: came.slice(MOST.groups).map(({ name }) => name),
       doers: doers.length > 1 ? doers : [],
