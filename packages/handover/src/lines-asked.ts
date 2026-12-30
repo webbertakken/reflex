@@ -51,6 +51,9 @@ export type AroundLookedAt = {
   readonly query: LinesQuery
 }
 
+/** The same of the page of a line, which always shows some. */
+export type LineLookedAround = AroundLookedAt & { readonly around: 'same' | 'every' }
+
 /** The same, and which line of a fault to show. */
 export type LineLookedAt = AroundLookedAt & { readonly which: WhichLine }
 

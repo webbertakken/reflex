@@ -2,7 +2,7 @@ import {
   AroundOne,
   type FaultsLookedFor,
   type LineLookedAt,
-  type AroundLookedAt,
+  type LineLookedAround,
   type LinesAsked,
   type LinesLookedFor,
 } from '@reflex/handover'
@@ -51,7 +51,7 @@ const A_LINE = 'has to be the number of a line'
 const HOW_MANY = `has to be a whole number from 1 to ${AroundOne.most}`
 
 const aNumber = (needs: string) => orNull(numberUpTo(Number.MAX_SAFE_INTEGER, needs))
-const howMany = v.optional(numberUpTo(AroundOne.most, HOW_MANY), `${AroundOne.few}`)
+const howMany = (usual: number) => v.optional(numberUpTo(AroundOne.most, HOW_MANY), `${usual}`)
 
 /** Every field of a question comes as text, in an address. */
 const OF_ALL = {
@@ -89,13 +89,17 @@ const ofLines = Reader.by(
   () => true,
 )
 
-const AROUND = {
-  around: orNull(v.picklist(['same', 'every'], 'has to be same or every')),
-  earlier: howMany,
-  later: howMany,
-}
+const sameOrEvery = v.picklist(['same', 'every'], 'has to be same or every')
 
-const ofOneLine = Reader.by(fields({ ...OF_LINES, ...AROUND }), () => true)
+const ofOneLine = Reader.by(
+  fields({
+    ...OF_LINES,
+    around: v.optional(sameOrEvery, 'same'),
+    earlier: howMany(AroundOne.ofLine),
+    later: howMany(AroundOne.ofLine),
+  }),
+  () => true,
+)
 
 const ofOneFault = Reader.by(
   v.pipe(
@@ -109,7 +113,9 @@ const ofOneFault = Reader.by(
       ),
       before: aNumber(A_LINE),
       after: aNumber(A_LINE),
-      ...AROUND,
+      around: orNull(sameOrEvery),
+      earlier: howMany(AroundOne.few),
+      later: howMany(AroundOne.few),
     }),
     v.check(
       ({ line, before, after }) => [line, before, after].filter((one) => one !== null).length < 2,
@@ -203,16 +209,12 @@ export const LinesQuestion = {
     [...query].filter(([name]) => !OF_ONE_LINE.has(name)),
 
   /** What it asks of the page of one line. */
-  ofOneLine: (
-    query: URLSearchParams,
-  ): Reading<{ readonly asked: LinesAsked; readonly looked: AroundLookedAt }> => {
+  ofOneLine: (query: URLSearchParams): Reading<LineLookedAround> => {
     const reading = ofOneLine(toldIn(query))
     if ('refused' in reading) return reading
 
-    const { around, earlier, later, ...rest } = inOurWords(reading.read)
-    return {
-      read: { asked: rest, looked: { around, earlier, later, query: ofLineIn(query) } },
-    }
+    const { around: which, earlier, later } = reading.read
+    return { read: { around: which, earlier, later, query: ofLineIn(query) } }
   },
 
   /** What it asks of the lines themselves. */

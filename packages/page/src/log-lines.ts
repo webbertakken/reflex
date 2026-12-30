@@ -1,22 +1,16 @@
 import type { LineRow, LinesNote, LinesPage } from '@reflex/handover'
 import { html, type Html } from './html.ts'
-import { levelOf } from './level.ts'
+import { LevelSign } from './level.ts'
+import { lineSaidOf } from './line-said.ts'
 import { aroundLines, howNowOf, tabsOf } from './lines-head.ts'
 
-const lineOf = (row: LineRow): Html => {
-  const { sign, word } = levelOf(row.level)
-  return html`<li class="row-of-line ${row.level}">
-    <time>${row.at}</time>${sign}<span class="source"
-      >${row.project !== null && html`<b>${row.project}</b> `}${row.from}</span
-    ><a class="text" href="${row.to}"
-      >${word}<i>${row.part}</i>${row.said}${row.fields.map(
-        ({ name, value }) => html` <i>${name}</i> <span>${value}</span>`,
-      )}${
-        row.more > 0 && html` <i class="more">+${row.more} ${row.more === 1 ? 'row' : 'rows'}</i>`
-      }</a
+const lineOf = (row: LineRow): Html =>
+  html`<li class="row-of-line ${row.level}">
+    <time>${row.at}</time><span class="level">${LevelSign.of(row.level)}</span
+    ><span class="source">${row.project !== null && html`<b>${row.project}</b> `}${row.from}</span
+    ><a class="text" href="${row.to}">${lineSaidOf(row)}</a
     >${row.times > 1 && html`<b class="again"><span class="vh">came </span>× ${row.times}</b>`}
   </li>`
-}
 
 const rowOf = (row: LineRow | LinesNote): Html =>
   row.is === 'line'

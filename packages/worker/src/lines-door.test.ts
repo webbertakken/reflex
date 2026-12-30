@@ -48,13 +48,12 @@ describe('the logs of a project at home', () => {
     const [, page] = await ask('/harbour/logs', html)
     const [, first] = /href="(\/harbour\/logs\/\d+)\?/.exec(page) ?? []
 
-    const [status, text] = await ask(`${first}?around=same`)
+    const [status, text] = await ask(`${first}`)
     expect(status).toBe(200)
-    expect(text).toContain(
-      'It is one of `connect ECONNREFUSED ::<num>`, new. Read that at `/harbour/errors/1',
-    )
+    expect(text).toContain('New. It came this once. Read all of it at `/harbour/errors/1')
     expect(text).toContain('info api: up again')
-    expect((await ask(`${first}`, html))[1]).toContain('Lines around it')
+    expect((await ask(`${first}`, html))[1]).toContain('from the same source')
+    expect((await ask(`${first}?around=every`, html))[1]).toContain('from every source')
     expect(await ask(`${first}?line=7`)).toEqual([400, 'it has an unknown field: line'])
     expect(await ask(`${first}`, { method: 'POST' })).toEqual([404, 'There is nothing here.'])
     expect((await ask('/harbour/logs/7'))[0]).toBe(404)

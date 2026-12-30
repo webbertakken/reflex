@@ -315,25 +315,16 @@ describe('a page of lines', () => {
     ledger.send('no room')
     ledger.send('up', { level: 'info' })
     const [grave, up] = ledger.logs.find(everyLine).lines
-    const seen = (number = 0, isAround = false) =>
-      ledger.logs.lineSeen(
-        number,
-        {
-          chosen: all,
-          time: lastDay,
-          around: isAround ? { isWide: true, before: 1, after: 1 } : null,
-        },
-        now,
-      )
+    const seen = (number = 0) =>
+      ledger.logs.lineSeen(number, { isWide: true, before: 1, after: 1 }, now)
 
-    expect(seen(grave?.number, true)).toMatchObject({
+    expect(seen(grave?.number)).toMatchObject({
       line: { line: 'no room' },
-      fault: { number: 1, words: 'no room', state: 'new', problem: null },
-      counted: { open: 1 },
+      fault: { number: 1, words: 'no room', state: 'new', problem: null, all: 1 },
       around: { lines: [{ line: 'no room' }, { line: 'up' }] },
       code: { folders: ['/srv/harbour'], editor: 'zed', around: [] },
     })
-    expect(seen(up?.number)).toMatchObject({ fault: null, around: null })
+    expect(seen(up?.number)).toMatchObject({ fault: null })
     expect(seen(7)).toBeNull()
   })
 })

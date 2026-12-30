@@ -169,25 +169,17 @@ export const LinesPages = {
 
     /** One line of a project. */
     const line = (project: string, number: number, asked: Asked): Promise<Response> =>
-      askedFor(asked, LinesQuestion.ofOneLine, async ({ asked: read, looked }, query, clock) => {
-        const time = LinesTime.of(read, clock.now)
+      askedFor(asked, LinesQuestion.ofOneLine, async (looked, query, clock) => {
+        const { around, earlier, later } = looked
         const seen = await reach(project, asked)?.line(number, {
-          chosen: chosenIn(read, LinesPage.usual),
-          time: stretchesOf(time),
-          around: aroundIn(looked),
+          isWide: around === 'every',
+          before: earlier,
+          after: later,
         })
         if (!seen) return null
 
         const page = LinePage.of(
-          {
-            project,
-            projects: await projectsOf(asked, time.since),
-            list: 'logs',
-            asked: read,
-            time,
-            query: LinesQuestion.ofItsList(query),
-            clock,
-          },
+          { project, query: LinesQuestion.ofItsList(query), clock },
           seen,
           looked,
         )

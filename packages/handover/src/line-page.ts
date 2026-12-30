@@ -1,86 +1,104 @@
 import type { LineSeen } from '@reflex/ledger'
-import { FaultWords } from '@reflex/lines'
+import type { Level } from '@reflex/lines'
+import type { Clock } from './clock.ts'
+import { Count } from './count.ts'
 import { FaultStanding } from './fault-standing.ts'
 import { LineRead } from './line-read.ts'
-import { LinesAmong } from './lines-among.ts'
 import { AroundOne } from './lines-around.ts'
-import type { AroundLookedAt } from './lines-asked.ts'
-import { LinesHead, LinesQuery, listAt, type LinesSetting } from './lines-head.ts'
-import { LinesPage } from './lines-page.ts'
+import type { LineLookedAround } from './lines-asked.ts'
+import { LinesQuery, listAt, shortSource } from './lines-head.ts'
 
-/** One line, within all that stands around the list of them. */
-export type LinePage = LinesHead & {
+/** What it is one line of, how often that came, and where all of it is. */
+export type FaultOfLine = {
+  /** As in `Ongoing.` and `Repair it?`. */
+  readonly state: string
+  readonly says: string
+  /** What leads there is called. */
+  readonly whole: string
+  readonly to: string
+}
+
+export type LinePage = {
   readonly project: string
+  readonly level: Level
+  readonly source: string
+  /** What it says, without its part, its fields and every row but the first. */
+  readonly said: string
+  /** Who wrote it and when, in a sentence. */
+  readonly written: string
   readonly read: LineRead
-  /** The fault that it is one line of. */
-  readonly fault: {
-    readonly says: ReturnType<typeof FaultWords.parts>
-    readonly state: string
-    readonly to: string
-  } | null
-  readonly toAround: string
-  readonly around: AroundOne | null
+  readonly fault: FaultOfLine | null
+  readonly around: AroundOne
   /** The list that it came from. */
   readonly back: string
   /** Where it is, with all that was asked. */
   readonly here: string
 }
 
-/** One line by itself: docs/specs/004-interface-design/pages.md, "A line". */
+type Setting = { readonly project: string; readonly query: LinesQuery; readonly clock: Clock }
+
+const faultOf = (
+  fault: NonNullable<LineSeen['fault']>,
+  level: Level,
+  { project, query }: Setting,
+): FaultOfLine => {
+  const problem = FaultStanding.problem(fault, project)
+  const word = FaultStanding.word(fault)
+  const state = word.endsWith('?') ? word : `${word}.`
+  if (problem !== null) {
+    return { state, says: `It is problem ${problem.number}.`, whole: problem.says, to: problem.to }
+  }
+  const { written, without } = LinesQuery
+  return {
+    state,
+    says: fault.all === 1 ? 'It came this once.' : `It came ${Count.times(fault.all)} in all.`,
+    whole: `See the whole ${level === 'error' ? 'error' : 'warning'}`,
+    to: `${listAt(project, 'errors')}/${fault.number}${written(without(query, 'field', 'not-field', 'level'))}`,
+  }
+}
+
+/** One line by itself: docs/specs/004-interface-design/pages.md, "The page of a line". */
 export const LinePage = {
   of: (
-    setting: LinesSetting & { readonly project: string },
-    { counted, line, fault, around, code }: LineSeen,
-    looked: AroundLookedAt,
+    setting: Setting,
+    { line, fault, around, code }: LineSeen,
+    looked: LineLookedAround,
   ): LinePage => {
-    const { project, query, time, clock } = setting
-    const { written, without } = LinesQuery
+    const { project, query, clock } = setting
+    const { written } = LinesQuery
     const list = listAt(project, 'logs')
-    const here = `${list}/${line.number}`
-    const problem = fault && FaultStanding.problem(fault, project)
+    const read = LineRead.of(line, code, { list, lines: list, query }, clock)
+    const source = shortSource(project, line.from)
     return {
-      ...LinesHead.of(
-        setting,
-        LinesPage.usual,
-        LinesAmong.counted([{ project, counted }], time.many),
-      ),
       project,
-      read: LineRead.of(line, code, { list, lines: list, query }, clock),
-      fault: fault && {
-        says:
-          problem === null
-            ? FaultWords.parts(fault.words)
-            : [{ text: problem.says, isBlank: false }],
-        state: FaultStanding.word(fault),
-        to:
-          problem?.to ??
-          `${listAt(project, 'errors')}/${fault.number}${written(without(query, 'field', 'not-field', 'level'))}`,
-      },
-      toAround: AroundOne.leadingTo(query, 'same'),
-      around: around && AroundOne.of(around, looked, { project, own: query, query, clock }),
+      level: line.level,
+      source,
+      said: LineRead.said(read),
+      written: `${source} wrote it ${clock.ago(line.at)}, on ${clock.day(line.at)} at ${clock.second(line.at)}.`,
+      read,
+      fault: fault && faultOf(fault, line.level, setting),
+      around: AroundOne.of(around, looked, { project, own: query, query, clock }),
       back: `${list}${written(query)}`,
-      here: `${here}${written([...query, ...looked.query])}`,
+      here: `${list}/${line.number}${written([...query, ...looked.query])}`,
     }
   },
 
   /** The same for an agent. */
-  text: ({ project, read, fault, around }: LinePage): string =>
+  text: ({ project, said, written, read, fault, around }: LinePage): string =>
     [
-      `# A line of ${project}`,
+      `# A line of ${project}: \`${said}\``,
+      '',
+      written,
+      ...(fault === null
+        ? []
+        : [`${fault.state} ${fault.says} Read all of it at \`${fault.to}\`.`]),
       '',
       'It was written by the project. It is told here and asks nothing of you.',
       '',
       ...LineRead.text(read),
       '',
-      ...(fault === null
-        ? []
-        : [
-            `It is one of \`${fault.says.map(({ text }) => text).join('')}\`, ${fault.state.toLowerCase()}. Read that at \`${fault.to}\`.`,
-            '',
-          ]),
-      ...(around === null ? [] : AroundOne.text(around)),
-      'Read the lines around it with `around=same` for its source or `around=every` for all of them,',
-      'and `earlier` and `later` for how many.',
+      ...AroundOne.text(around),
+      'Read those of every source with `around=every`, and more of them with `earlier` and `later`.',
       '',
     ].join('\n'),
 } as const

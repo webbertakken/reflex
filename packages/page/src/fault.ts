@@ -23,7 +23,7 @@ const lineOf = ({ says, steps, read, toAround, around }: LineOfFault): Html =>
       </header>
       ${lineReadOf(read)}
     </section>
-    ${around !== null && linesAroundOf(around)}`
+    ${around !== null && linesAroundOf(around, true)}`
 
 const investigationOf = (page: FactPage): Html =>
   html`<section class="investigation" aria-label="Its investigation">${askedOf(page)}</section>`

@@ -1,5 +1,5 @@
 import type { Level } from '@reflex/lines'
-import { html, type Html } from './html.ts'
+import type { Html } from './html.ts'
 import { signOf } from './sign.ts'
 
 const CALLED = { error: 'Error', warn: 'Warning', info: 'Info', debug: 'Debug' } as const
@@ -13,9 +13,3 @@ export const LevelSign = {
     return level === 'warn' && signOf('over once')
   },
 } as const
-
-/** The beginning of a row of a line: its shape in a place of its own, and its word before what the line says. */
-export const levelOf = (level: Level): { readonly sign: Html; readonly word: Html | false } => ({
-  sign: html`<span class="level">${LevelSign.of(level)}</span>`,
-  word: level !== 'info' && html`<b class="grave">${LevelSign.called(level)}</b> `,
-})

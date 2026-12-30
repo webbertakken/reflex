@@ -100,26 +100,71 @@ describe('the page of lines', () => {
 const lineHtml = (...of: Parameters<typeof linePageOf>) =>
   PageHtml.ofLine(linePageOf(...of), setting)
 
+const belowOf = (line: string): string =>
+  /<div class="said-there">([^]*?)<\/div>/.exec(
+    lineHtml({ line: { ...lineSeen, line, fieldsAt: null } }),
+  )?.[1] ?? ''
+
 describe('the page of one line', () => {
-  it('has it as what it is, and its numbers in its text', () => {
+  it('says once what it says, and has its numbers in its text', () => {
     const seen = { line: { ...lineSeen, line: 'no room for 3 at quay 7', fieldsAt: null } }
     const html = lineHtml(seen)
+    const read = readOf(html)
 
-    expect(readOf(html)).toContain('26 December, 09:00:00.123')
-    expect(html).toContain('>Lines around it</a>')
+    expect(html).toMatch(/<h1\s*>no room for 3 at quay 7<\/h1/)
+    expect(read).toContain('Error from api')
+    expect(read).toContain('on 26 December at 09:00:00.123.')
     expect(html).toContain('class="back" href="/harbour/logs?"')
+    expect(html).not.toContain('class="said-there"')
+    expect(html).toMatch(
+      /As it was written<\/summary>\s*<pre tabindex="0"\s*>no room for 3 at quay 7</,
+    )
     const line = html.replace(/^[^]*<h1/, '<main><h1')
     expect(missingIn(LinePage.text(linePageOf(seen)), line)).toEqual([])
   })
 
-  it('leads to its fault, and has the lines around it', () => {
-    const fault = { number: 12, words: 'no <num>', state: 'new', problem: null } as const
-    const around = { number: 500, lines: [lineSeen, { ...lineSeen, number: 501 }] }
-    const html = lineHtml({ fault, around }, '', { around: 'same' })
+  it('has the rows below what it says, each as what it is', () => {
+    expect(belowOf('no room\nfor Ada\nat quay 7')).toMatch(/^\s*<pre\s*>for Ada\nat quay 7<\/pre/)
+    expect(belowOf('no room\n  at moor (src/berths.ts:41:7)')).toContain('berths.ts:41')
+    expect(belowOf('  at moor (src/berths.ts:41:7)')).toContain('berths.ts:41')
+    const crash = belowOf('Bun v1.3.13 (bf2e2cec) Linux x64\nCPU: avx\npanic: no memory')
+    expect(crash).toContain('Bun 1.3.13 on Linux x64')
+    expect(crash).not.toContain('panic')
+  })
 
-    expect(html).toMatch(/<a href="\/harbour\/errors\/12\?"\s*>no <i>&lt;num&gt;<\/i>/)
-    expect(html).toContain('href="/harbour/logs/501?"')
-    expect(html).not.toContain('>Lines around it</a>')
+  it('leads to its fault, and has the lines around it', () => {
+    const fault = { number: 12, words: 'no <num>', state: 'new', problem: null, all: 3 } as const
+    const day = 86_400_000
+    const before = { ...lineSeen, number: 499, at: lineSeen.at - day }
+    const around = { number: 500, lines: [before, lineSeen] }
+    const html = lineHtml({ fault, around })
+
+    expect(html).toMatch(/<a href="\/harbour\/errors\/12\?"\s*>See the whole error<\/a/)
+    expect(html).toContain('href="/harbour/logs/499?"')
+    expect(readOf(html)).toContain('Before and after it, from the same source Every source')
+    expect(html).toMatch(/<li class="new-day"\s*>25 December/)
+    expect(html).not.toContain('class="source"')
+    expect(html).not.toContain('>Close</a>')
+  })
+
+  it('names the source of each line around it once those of every source are there', () => {
+    const html = lineHtml({}, '', { around: 'every' })
+
+    expect(readOf(html)).toContain('from every source Only the same source')
+    expect(html).toMatch(/<span class="source"\s*>api</)
+  })
+
+  it('has long words in smaller letters, and calls a line without a grave level a line', () => {
+    const line = {
+      ...lineSeen,
+      line: 'no room '.repeat(16),
+      fieldsAt: null,
+      level: 'info',
+    } as const
+
+    expect(lineHtml({ line })).toMatch(/one-fault info long"/)
+    expect(readOf(lineHtml({ line }))).toContain('Line from api')
+    expect(lineHtml()).not.toMatch(/ long"/)
   })
 })
 

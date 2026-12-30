@@ -3,7 +3,7 @@ import { Clock } from './clock.ts'
 import { faultSeen, lineSeen } from './fault-story.ts'
 import { LinePage } from './line-page.ts'
 import type { PageAt } from './lines-among.ts'
-import { LinesTime, type AroundLookedAt } from './lines-asked.ts'
+import { LinesTime, type LineLookedAround } from './lines-asked.ts'
 import type { StillAt } from './lines-now.ts'
 import { LinesPage, type LinesLookedFor } from './lines-page.ts'
 
@@ -74,20 +74,16 @@ export const linesPageOf = (
 export const linePageOf = (
   seen: Partial<LineSeen> = {},
   query = '',
-  looked: Partial<AroundLookedAt> = {},
-): LinePage => {
-  const { counted } = faultSeen
-  return LinePage.of(
+  looked: Partial<LineLookedAround> = {},
+): LinePage =>
+  LinePage.of(
+    { project: 'harbour', query: [...new URLSearchParams(query)], clock },
     {
-      project: 'harbour',
-      projects: [{ name: 'harbour', open: 1 }],
-      list: 'logs',
-      asked: nothing,
-      time: LinesTime.of(nothing, now),
-      query: [...new URLSearchParams(query)],
-      clock,
+      line: lineSeen,
+      fault: null,
+      around: { number: 500, lines: [lineSeen] },
+      code: faultSeen.code,
+      ...seen,
     },
-    { counted, line: lineSeen, fault: null, around: null, code: faultSeen.code, ...seen },
-    { around: null, earlier: 25, later: 25, query: [], ...looked },
+    { around: 'same', earlier: 10, later: 10, query: [], ...looked },
   )
-}

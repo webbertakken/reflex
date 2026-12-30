@@ -66,26 +66,56 @@ const sectionOf = (section: Section, drawn: Drawn): Html => {
     </ol>`
   }
   return html`<pre>${section.said}</pre>
-    <p class="crashed">${section.version} on ${section.platform}</p>
+    ${crashedOf(section)}`
+}
+
+const crashedOf = (section: Extract<Section, { readonly is: 'crash' }>): Html =>
+  html`<p class="crashed">${section.version} on ${section.platform}</p>
     <details>
       <summary>${section.rest.length} more rows of the report</summary>
       <pre>${section.rest.join('\n')}</pre>
     </details>`
-}
 
 /** What a line says of itself, with the way to those that say it too and to those that do not. */
 export const valueOf = ({ name, value, only, without }: LineValue): Html =>
   html`<div class="value">
     <dt>${name}</dt>
     <dd>
-      <span>${value}</span><a href="${only}" aria-label="Only ${name} ${value}">+</a
-      ><a href="${without}" aria-label="Without ${name} ${value}">−</a>
+      <span>${value}</span><a href="${only}" aria-label="Only ${name} ${value}">Only</a
+      ><a href="${without}" aria-label="Without ${name} ${value}">Without</a>
     </dd>
   </div>`
 
+export const valuesOf = ({ from, part, fields }: LineRead): Html =>
+  html`<dl class="values">${[from, ...(part === null ? [] : [part]), ...fields].map(valueOf)}</dl>`
+
+const drawnOf = ({ tail, home, sections }: LineRead): Drawn => ({
+  tail,
+  home,
+  open: LineRead.placesWithCode(sections)[0],
+})
+
 /** A line read as what it is: docs/specs/004-interface-design/pages.md, "A line". */
-export const lineReadOf = ({ from, part, fields, sections, tail, home }: LineRead): Html => {
-  const drawn = { tail, home, open: LineRead.placesWithCode(sections)[0] }
-  return html`<div class="said-there">${sections.map((section) => sectionOf(section, drawn))}</div>
-    <dl class="values">${[from, ...(part === null ? [] : [part]), ...fields].map(valueOf)}</dl>`
+export const lineReadOf = (read: LineRead): Html => {
+  const drawn = drawnOf(read)
+  return html`<div class="said-there">
+      ${read.sections.map((section) => sectionOf(section, drawn))}
+    </div>
+    ${valuesOf(read)}`
+}
+
+/** The same without what its page says above it: the first row, or what broke in a report of a crash. */
+const withoutItsWords = (first: Section, drawn: Drawn): readonly Html[] => {
+  if (first.is === 'crash') return [crashedOf(first)]
+  if (first.is !== 'said') return [sectionOf(first, drawn)]
+  return first.rows.length > 1 ? [rowsOf(first.rows.slice(1), null)] : []
+}
+
+/** What is left of a line below what it says. Of one row that is nothing. */
+export const lineBelowOf = (read: LineRead): Html | false => {
+  const drawn = drawnOf(read)
+  const all = read.sections.flatMap((section, nth) =>
+    nth === 0 ? withoutItsWords(section, drawn) : [sectionOf(section, drawn)],
+  )
+  return all.length > 0 && html`<div class="said-there">${all}</div>`
 }

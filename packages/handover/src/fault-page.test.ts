@@ -135,8 +135,8 @@ describe('the lines around one of a fault', () => {
     expect(page.line?.around).toMatchObject({
       isWide: false,
       lines: [
-        { number: 499, from: 'api', first: 'line 499', more: 0, isThis: false },
-        { number: 500, first: 'no room', more: 1, isThis: true },
+        { number: 499, from: 'api', said: 'line 499', more: 0, isThis: false },
+        { number: 500, said: 'no room', more: 1, isThis: true },
         { number: 501, isThis: false },
       ],
       earlier: '?within=7d&line=500&around=same&earlier=26&later=1#around',
@@ -163,7 +163,7 @@ describe('the lines around one of a fault', () => {
     const text = FaultPage.text(faultPageOf({ around }, '', looked))
 
     expect(text).toContain('## The lines around it, of the same source')
-    expect(text).toContain('    > 26 December, 09:00:00.123 error api: no room (1 more row)')
+    expect(text).toContain('    > 09:00:00.123 error api: no room ships=3 quay=north (1 more row)')
     expect(FaultPage.text(faultPageOf({ around }, '', { ...looked, around: 'every' }))).toContain(
       'of every source',
     )
