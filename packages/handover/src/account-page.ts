@@ -288,13 +288,13 @@ export const AccountPage = {
     }))
     const top = (): Pick<AccountPage, 'says' | 'below' | 'beginning'> => {
       const [fullest, ...others] = shown
-      const beginning = fullest === undefined ? next : Beginning.first(known, began)
-      if (fullest === undefined || beginning !== null) {
-        const { says, below } = beginning ?? next
-        return { says, below, beginning }
-      }
+      if (fullest === undefined) return { says: next.says, below: next.below, beginning: next }
+
+      const beginning = Beginning.first(known, began)
       const full = fullAt(told, most.messages, clock)
-      return { ...headOf(account, [fullest, ...others], full, { month, clock }), beginning }
+      const { says, below } =
+        beginning ?? headOf(account, [fullest, ...others], full, { month, clock })
+      return { says, below, beginning }
     }
     return {
       account,

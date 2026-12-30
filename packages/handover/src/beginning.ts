@@ -141,9 +141,7 @@ const wholeOf = (stands: Beginning['stands'], began: Began | null, known: Known)
   steps: stepsFrom(stands, began, known),
   words: Begins.project(known.origin, known.account),
   missed:
-    stands === 'message' && began !== null
-      ? Begins.missed(known.origin, began.project, known.account !== null)
-      : null,
+    stands === 'message' && began !== null ? Begins.missed(known.origin, began.project) : null,
 })
 
 export const Beginning = {
