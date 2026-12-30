@@ -103,7 +103,7 @@ const measuredOf = ({ thing }: ProblemPage, { rows, range, known, of }: Measured
     }`,
 })
 
-const ranOf = ({ place, where, platforms, onAll }: ProblemPage): Told => {
+const ranOf = ({ place, platforms, onAll }: ProblemPage): Told => {
   const isKnown = platforms.some(({ platform }) => hasFace(platform))
   const rows = platforms.map(({ platform, version, errors, share }) => ({
     name: html`${isKnown && faceOf(platform)}${platform}
@@ -114,21 +114,33 @@ const ranOf = ({ place, where, platforms, onAll }: ProblemPage): Told => {
     id: 'ran',
     icon: place,
     name: 'Where it ran',
-    within: html`<p class="quiet">${Sentence.plain(where)} ${onAll && Sentence.plain(onAll)}</p>
-      ${rows.length > 0 && onAll === null && table(['Platform', 'Errors'], rows)}`,
+    within: onAll
+      ? html`<p class="quiet">${Sentence.plain(onAll)}</p>`
+      : table(['Platform', 'Errors'], rows),
   }
 }
+
+/** So many versions stand there at once, and more of them behind a press. */
+const FEW_VERSIONS = 3
 
 const versionsOf = ({ versions, moreVersions }: ProblemPage): Told => {
   const rows = versions.map(({ name, cameOut, runs, errors, share, hasRepair }): Row => ({
     name: html`${versionOf(name)}${hasRepair && html` <span class="faint">the repair</span>`}`,
     cells: [cameOut, runs, shareOf(errors, share)],
   }))
+  const all = html`${table(['Version', 'Came out', 'Runs', 'Errors'], rows)}${moreOf(moreVersions)}`
+  const having = versions.filter(({ errors }) => errors !== '0').length
   return {
     id: 'versions',
     icon: 'versions',
     name: 'In which versions',
-    within: html`${table(['Version', 'Came out', 'Runs', 'Errors'], rows)}${moreOf(moreVersions)}`,
+    within:
+      rows.length <= FEW_VERSIONS
+        ? all
+        : html`<details class="all">
+            <summary>${having} of the last ${versions.length} had it</summary>
+            ${all}
+          </details>`,
   }
 }
 
@@ -157,9 +169,11 @@ const pagesOf = ({ pages, morePages }: ProblemPage): Told => ({
 
 /** All that is known besides, of which a part with nothing in it is not there. */
 const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[] => {
-  const { thing, spots, pages, written, whys, done, hasMoreDone, measured } = page
+  const { thing, spots, pages, written, whys, done, hasMoreDone, measured, platforms } = page
   return [
-    ...(measured === null ? [ranOf(page), versionsOf(page)] : [measuredOf(page, measured)]),
+    ...(measured !== null ? [measuredOf(page, measured)] : []),
+    ...(measured === null && platforms.length > 0 ? [ranOf(page)] : []),
+    ...(measured === null ? [versionsOf(page)] : []),
     ...(thing.words === undefined
       ? []
       : [
@@ -209,7 +223,7 @@ export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html 
     ${stateOf(page)}
     <div class="told">
       ${page.measured === null && howBadOf(page)}${page.thing.line && largeRoundsOf(page.thing.line)}
-      ${page.stages && stagesOf(page.stages)}
+      ${page.stages && stagesOf(page.stages)}${page.stopped && stagesOf(page.stopped, 'stopped')}
       ${parts.map(
         ({ id, icon, name, within }) =>
           html`<section aria-labelledby="${id}">

@@ -76,7 +76,12 @@ export type RepairStanding = { readonly version: string } & (
       /** Whether it came too seldom to say when, and not only once. */
       readonly isUnforeseen?: boolean
     }
-  | { readonly state: 'proven'; readonly expected: number }
+  | {
+      readonly state: 'proven'
+      readonly expected: number
+      /** For how long none came after it, where that says more than how many were expected. */
+      readonly quietFor?: number
+    }
   | { readonly state: 'back'; readonly expected: number; readonly came: number }
 )
 
@@ -279,6 +284,9 @@ export const Handover = {
 
     const errors = fact('expected', Count.of(expected, 'error'))
     const its = isNumber ? say`${version(standing.version)}` : say`its repair`
+    if (standing.quietFor !== undefined) {
+      return say`None came for ${Clock.span(standing.quietFor)} after ${its}, longer than they ever stayed away before.`
+    }
     return say`${errors} were expected after ${its}, and none came.`
   },
 
@@ -323,7 +331,7 @@ export const Handover = {
   in: (name: string): Wording => say`${version(name)}`,
 
   needsYou: say`It waits for you.`,
-  closed: say`Somebody closed it. If an error comes again, it asks you again.`,
+  closed: say`Somebody closed it. If an error comes again, Reflex asks you again.`,
   onlyCounted: say`Somebody chose to only count it.`,
   madeByItsUser: say`It is an error of its user.`,
   ofItsUser: say`Its makers say that they cannot mend this, so nobody is asked to repair it.`,

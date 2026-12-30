@@ -33,9 +33,9 @@ const stageOf = ({ name, is, at, says, found, share }: Stage): Html =>
   </li>`
 
 /** From the go to the proof: docs/specs/004-interface-design/parts.md, "The way of a repair". */
-export const stagesOf = ({ name, all }: Stages): Html =>
-  html`<section class="way" aria-labelledby="way">
-    <h2 id="way">${name}</h2>
+export const stagesOf = ({ name, all }: Stages, id = 'way'): Html =>
+  html`<section class="way" aria-labelledby="${id}">
+    <h2 id="${id}">${name}</h2>
     <ol>
       ${all.map(stageOf)}
     </ol>

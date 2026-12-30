@@ -177,10 +177,10 @@ A part is designed when each of these is answered, or left out because it does n
   "15 errors in 24 hours, about 1 in 72 requests. The last one came 5 hours ago."
   "It came once in 730 visits, 2½ hours ago."
   Where its makers said [what somebody cannot do](../006-counting/names.md#a-step) there, it begins with that:
-  "Somebody could not open a room in about 1 in 72 requests: 15 errors in 24 hours, and more come."
+  "Somebody could not open a room. 15 errors in 24 hours, about 1 in 72 requests, and more come."
   That is of all that can go wrong there, so it stands with an error that nobody knows, and not with one
   whose own words say more (default).
-  Who repaired it knows better, and takes their place there: "Somebody saw an empty room, says mender-1, in …".
+  Who repaired it knows better, and takes their place there: "Somebody saw an empty room, says mender-1."
   On its own page the first part stands alone under its name, for the counts stand beside it.
 - **States**: [it goes on](../007-problems/problems.md#what-goes-on), it stopped, it came now and then, or once.
   Where it comes and goes: "18 errors in 24 hours. It was quiet for 14 hours before, and came back."
@@ -194,9 +194,13 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: what came, what did not, and what will. It serves judging, and saying go.
 - **Looks**: 36 hours on one clock, the same in every chart: 24 behind now and 12 ahead.
+  A large one ends at now where nothing is to come.
   - A solid dot, in red, is an error that came.
   - A hollow dot is one that was to be expected: before now it did not come, after now it is still to come.
     None is to come where the [words](#a-thing-to-decide) expect no more.
+    All of those before now are as many as [the repair](#the-way-of-a-repair) is said to have kept away.
+    Of errors that come many at a time none is expected, for so many an hour says nothing of the next one.
+    What stands beside their repair is for how long none came, and that this is longer than ever before.
   - The hours this person was away have a lighter ground; now is a line.
 - **Words**: under it the first error, the version of the repair and now; over it what one dot stands for, such as
   "5 errors", and beside it what a hollow one is.
@@ -348,6 +352,9 @@ A part is designed when each of these is answered, or left out because it does n
 
 - No time stands above an earlier one: a version that was out before its agent said so makes one stage of both,
   "Repaired and out".
+  One that was out before an agent took it stands where it belongs, as "Out already", at the time in the table of versions.
+- A repair proves less where its errors stayed away for an hour or more before it was out, and longer than ever before.
+  The state says so: "The last error came 2 hours before its repair was out, so it may have stopped by itself."
 - Later versions hold the repair as well. **Out** says how many there are, and one visit to any of them counts.
   Until then it is being watched, and says that nobody visited since.
 - What is proven is watched on: **Watched** says for how long by now, and in how many runs.
@@ -361,6 +368,18 @@ A part is designed when each of these is answered, or left out because it does n
 - **Aloud**: each with done, now, to come or failed. The one that is alive is the current step.
 - **Text**: a line for each once somebody asked, with its state, its time and its sentence.
 - **Never**: a moment that nobody knows, or a bar for how far an agent is.
+
+## How it stopped
+
+- **Tells**: what is known of errors that [stopped](../007-problems/problems.md#what-stopped) though nobody repaired them.
+  It serves closing them, or having them repaired after all.
+- **Words**: three stages. **The last error**: in which hour, and in which version.
+  **Gone**: the first version without them, for something that changed in it may have mended it.
+  Where no version is known to be without them it is **Quiet**, and says whether a newer one came out at all.
+  **Not repaired**: nobody told of a repair, or the last one did not hold.
+- **Looks**: as the way of a repair, with a hollow ring for the repair that never was.
+- **Text**: a line for each.
+- **Never**: that a version mended it, for Reflex counts and does not know.
 
 ## What was done
 

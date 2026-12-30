@@ -148,10 +148,22 @@ describe('the way of a repair', () => {
   it('begins no stage before the one above it, also where an older version holds it', () => {
     const task = { ...proving.task, at: now - HOUR }
 
-    expect(linesOf({ ...proving, task }, history([2.5, put], [2, take])).slice(1, 3)).toEqual([
+    expect(linesOf({ ...proving, task }, history([2.5, put], [2, take])).slice(0, 5)).toEqual([
+      'Out already | done | 05:40 | Before anybody asked. In 1.0.4.',
+      'Asked | done | 06:10 | A person asked for it.',
       'Taken | done | 06:40 | mender-1 took it.',
-      'Repaired and out | done | 06:40 | In 1.0.4.',
+      'Repaired | done | 07:40 | Its agent found that it was repaired already.',
+      'Being watched | alive | Since 05:40.',
     ])
+    expect(linesOf({ ...proving, task }, history([3.5, put], [2, take])).slice(0, 4)).toEqual([
+      'Asked | done | 05:10 | A person asked for it.',
+      'Out already | done | 05:40 | Before an agent took it. In 1.0.4.',
+      'Taken | done | 06:40 | mender-1 took it.',
+      'Repaired | done | 07:40 | Its agent found that it was repaired already.',
+    ])
+    expect(linesOf({ ...proving, task }, history([2, take]))[0]).toBe(
+      'Asked | done | A person asked for it.',
+    )
   })
 
   it('has no bar and no moment where nothing can prove it', () => {

@@ -8,6 +8,7 @@ import {
 } from '@reflex/ledger'
 import { Problem, Proof, type Standing } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
+import { Bursts } from './bursts.ts'
 import { Chart } from './chart.ts'
 import { Choice } from './choice.ts'
 import { Clock } from './clock.ts'
@@ -144,16 +145,23 @@ const countedOf = ({ errors, first, measured }: ProblemInNews, clock: Clock): Wo
     ? MeasuredWords.counted(measured, clock)
     : Handover.counted({ errors, repositories: null, first }, clock)
 
-const repairIn = (
-  version: string,
-  { standing, place }: ProblemInNews,
-  now: number,
-): RepairStanding => {
+/** Of errors that come many at a time nobody can say how many were to be expected, but how long none came. */
+const quietAfter = (name: string, problem: ProblemInNews, now: number): { quietFor?: number } => {
+  const its = problem.versions.find(({ version }) => version.name === name)?.version
+  const quietFor = now - (its?.cameOut ?? now)
+  const pause = Bursts.pause(problem)
+  return pause !== null && quietFor > pause ? { quietFor } : {}
+}
+
+const repairIn = (version: string, problem: ProblemInNews, now: number): RepairStanding => {
+  const { standing, place } = problem
   if (standing.state === 'being proven') {
     const { state, runs, isUnforeseen = false } = standing
     return { version, state, place, runs, isUnforeseen, provenAt: Proof.provenAt(standing, now) }
   }
-  return standing.state === 'proven' || standing.state === 'back'
+  if (standing.state === 'proven')
+    return { version, ...standing, ...quietAfter(version, problem, now) }
+  return standing.state === 'back'
     ? { version, ...standing }
     : { version, place, state: 'repaired' }
 }

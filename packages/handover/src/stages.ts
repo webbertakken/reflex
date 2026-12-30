@@ -86,9 +86,34 @@ const holdingOf = ({ versions }: ProblemInNews, { version: name }: Repaired) => 
   }
 }
 
-/** Since when the repair is out, and never before its agent began: an older version may turn out to hold it. */
-const outSince = (problem: ProblemInNews, task: Repaired, history: readonly Happening[]): number =>
-  Math.max(holdingOf(problem, task).cameOut ?? task.at, lastTaken(history)?.at ?? 0)
+/** Since when the repair is out, as the table of versions has it. */
+const outSince = (problem: ProblemInNews, task: Repaired): number =>
+  holdingOf(problem, task).cameOut ?? task.at
+
+/** Whether an agent found a version that held the repair before it began. */
+const wasOut = (problem: ProblemInNews, history: readonly Happening[]): boolean => {
+  const { task, measured } = problem
+  const began = lastTaken(history)?.at
+  return (
+    !measured &&
+    task?.state === 'repaired' &&
+    began !== undefined &&
+    outSince(problem, task) < began
+  )
+}
+
+/** What was out before an agent began stands where it belongs, so that each time is after the one above it. */
+const outAlready = (problem: ProblemInNews, history: readonly Happening[], clock: Clock) => {
+  const { task } = problem
+  if (task?.state !== 'repaired' || !wasOut(problem, history)) return { before: [], after: [] }
+
+  const since = outSince(problem, task)
+  const isBeforeAsked = since < (lastIn(history)('put')?.at ?? 0)
+  const before = isBeforeAsked ? 'Before anybody asked' : 'Before an agent took it'
+  const says = say`${before}. ${inVersions(problem, task)}`
+  const out: Stage = { name: 'Out already', is: 'done', at: clock.moment(since), says }
+  return isBeforeAsked ? { before: [out], after: [] } : { before: [], after: [out] }
+}
 
 const inVersions = (problem: ProblemInNews, task: Repaired): Wording => {
   const { later, cameOut } = holdingOf(problem, task)
@@ -119,8 +144,12 @@ const repairOf = (
   }
   if (task.state !== 'repaired') return [ahead('Repaired'), ...out]
 
-  const since = outSince(problem, task, history)
+  const since = outSince(problem, task)
   const wrong = task.found === undefined ? {} : { found: task.found.trim() }
+  if (wasOut(problem, history)) {
+    const says = say`Its agent found that it was repaired already.`
+    return [{ name: 'Repaired', is: 'done', at: clock.moment(task.at), says, ...wrong }]
+  }
   if (problem.measured || since > task.at) {
     const taken = lastTaken(history)
     const after = taken ? `, ${Clock.span(task.at - taken.at)} after it took it` : ''
@@ -166,7 +195,7 @@ const watchedIn = (problem: ProblemInNews, history: readonly Happening[], clock:
   // What is proven is watched on, and an error of a version that has it would be told.
   const isProven = standing.state === 'proven'
   const ended = isProven ? clock.now : (lastIn(history)('fail')?.at ?? clock.now)
-  const span = Clock.span(ended - outSince(problem, task, history))
+  const span = Clock.span(ended - outSince(problem, task))
   const { runs } = holdingOf(problem, task)
   const says = say`For ${span} by now${runs === 0 ? '' : `, in ${InRuns.many(runs, place)}`}.`
   return {
@@ -220,10 +249,13 @@ export const Stages = {
 
     const tries = history.filter(({ did }) => did.does === 'fail').length
     const nth = standing.state === 'back' ? tries : tries + 1
+    const already = outAlready(problem, history, clock)
     return {
       name: nth > 1 ? `Repair number ${nth}` : 'The repair',
       all: [
+        ...already.before,
         askedIn(history, clock),
+        ...already.after,
         takenIn(task, lastTaken(history), clock),
         ...repairOf(problem, task, history, clock),
         watchedIn(problem, history, clock),

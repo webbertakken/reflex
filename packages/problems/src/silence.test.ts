@@ -42,4 +42,11 @@ describe('a silence', () => {
   ])('is one of errors that come and go: one %s', (_, came, silentFor, comesAndGoes) => {
     expect(Silence.isBetweenBursts({ ...came, silentFor: silentFor * HOUR })).toBe(comesAndGoes)
   })
+
+  it('tells errors that come many at a time from those that chance spreads so', () => {
+    expect(Silence.isInBursts(inBursts)).toBe(true)
+    expect(Silence.isInBursts({ ...inBursts, errors: 3 })).toBe(false)
+    expect(Silence.isInBursts({ ...inBursts, errors: 0 })).toBe(false)
+    expect(Silence.isInBursts({ errors: 17, during: 21 * HOUR })).toBe(false)
+  })
 })

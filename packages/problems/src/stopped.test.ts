@@ -28,6 +28,7 @@ describe('an error that stopped', () => {
     expect(Stopped.of({ versions: those, rate: goesOn })).toEqual({
       is: 'only in older versions',
       runs: 100,
+      since: { name: '1.0.2', cameOut: 2 },
     })
     expect(Stopped.of({ versions: those, rate: silent })).toMatchObject({
       is: 'only in older versions',

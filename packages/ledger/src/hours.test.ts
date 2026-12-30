@@ -33,6 +33,8 @@ const open = () => {
     const message = { place: 'server', version, by: 'pipeline', runs, errors }
     expect(kept.take(JSON.stringify(message), at)).toMatchObject({ counted: true })
   }
+  const newsOf = () =>
+    Object.values(kept.news(midnight, now, 4).problems).flatMap(({ first }) => first)
   return {
     serve,
     ...kept,
@@ -42,10 +44,11 @@ const open = () => {
       kept.act(1, { does: 'take', agent }, at)
       kept.act(1, { does: 'done', agent, version }, at)
     },
-    hours: () =>
-      Object.values(kept.news(midnight, now, 4).problems).flatMap(({ first }) =>
-        first.map(({ hours }) => hours),
-      )[0],
+    hours: () => newsOf()[0]?.hours,
+    expected: () => {
+      const standing = newsOf()[0]?.standing
+      return standing && 'expected' in standing ? standing.expected : NaN
+    },
   }
 }
 
@@ -93,7 +96,10 @@ describe('the last 24 hours of a problem', () => {
     ledger.visit(midnight + 4 * HOUR, [], '1.0.1', 'pipeline', 3)
     ledger.visit(midnight + 4 * HOUR, [], '1.0.1', 'agent', 2)
 
-    expect(ledger.hours()?.missed).toEqual(day({ 2: (2 / 10) * 2, 4: (2 / 10) * 5 }))
+    const missed = ledger.hours()?.missed
+    expect(missed?.[2]).toBeCloseTo((2 / 10) * 2)
+    expect(missed?.[4]).toBeCloseTo((2 / 10) * 5)
+    expect(missed?.filter((count) => count > 0)).toHaveLength(2)
     expect(ledger.hours()?.came).toEqual(day())
   })
 
@@ -105,9 +111,26 @@ describe('the last 24 hours of a problem', () => {
       ledger.serve('1.0.0', midnight + (2 * nth - 9) * HOUR, 0, [gone])
     ledger.repair('1.0.1', midnight + 3 * HOUR)
     ledger.serve('1.0.1', midnight + 4 * HOUR, 180)
+    ledger.serve('1.0.1', midnight + 5 * HOUR, 180)
 
     expect(ledger.hours()?.missed).toEqual(day({ 4: 6 / 12 }))
   })
+
+  it.each([20, 0.3])(
+    'add up to what was to be expected since the repair, at %f runs an hour as before',
+    (faster) => {
+      const ledger = open()
+      for (let nth = 0; nth < 7; nth++)
+        ledger.serve('1.0.0', midnight + (2 * nth - 9) * HOUR, 10, [gone])
+      ledger.repair('1.0.1', midnight + 3 * HOUR)
+      for (const hour of [4, 5, 7.5, 9.2])
+        ledger.serve('1.0.1', midnight + hour * HOUR, 10 * faster)
+
+      const expected = ledger.expected()
+      expect(expected).toBeGreaterThan(0.9)
+      expect(ledger.hours()?.missed.reduce((sum, count) => sum + count, 0)).toBeCloseTo(expected)
+    },
+  )
 
   it('count no error twice that came in spite of the repair', () => {
     const ledger = open()

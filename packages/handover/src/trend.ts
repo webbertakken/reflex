@@ -2,10 +2,10 @@ import type { ProblemInNews } from '@reflex/ledger'
 import { Silence } from '@reflex/problems'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { Quiet } from './quiet.ts'
 import { State } from './state.ts'
 
-const MINUTE = 60_000
-const HOUR = 60 * MINUTE
+const HOUR = 3_600_000
 
 /** So many hours are compared with as many before them. */
 const SPAN = 6
@@ -42,9 +42,8 @@ const sum = (counts: readonly number[]): number => counts.reduce((all, count) =>
 
 const many = (count: number): string => (count === 0 ? 'none' : Count.inDigits(count))
 
-/** Since which hour none came. The ledger looked a moment later than the clock of the page. */
-const noneSince = (silentFor: number, clock: Clock): string =>
-  `none since ${clock.moment(Math.round((clock.now - silentFor) / MINUTE) * MINUTE)}`
+const noneSince = (problem: ProblemInNews, clock: Clock): string =>
+  `none since ${clock.moment(Quiet.since(problem, clock.now))}`
 
 /** When the last one came. A ledger knows the hour of it, and no more. */
 const lastOf = (silentFor: number): string =>
@@ -80,13 +79,13 @@ export const Trend = {
       return { goes: 'older', says: SAYS.older, how: `${many(lately)} in the last ${SPAN} hours` }
     }
     if (isSilent || (standing.state === 'proven' && lately === 0)) {
-      return { goes: 'stopped', says: SAYS.stopped, how: noneSince(rate.silentFor, clock) }
+      return { goes: 'stopped', says: SAYS.stopped, how: noneSince(problem, clock) }
     }
 
     const last = lastOf(rate.silentFor)
     if (errors === 1) return { goes: 'once', says: SAYS.once, how: `it came ${last}` }
     if (Silence.isBetweenBursts(rate)) {
-      return { goes: 'returns', says: SAYS.returns, how: noneSince(rate.silentFor, clock) }
+      return { goes: 'returns', says: SAYS.returns, how: noneSince(problem, clock) }
     }
     const since = from + (came.length - SPAN) * HOUR
     const overBefore = Math.min(SPAN, (since - first) / HOUR)
@@ -105,7 +104,7 @@ export const Trend = {
     const goes = compared({ lately, before }, { over, overBefore })
     const how =
       goes === 'stopped'
-        ? noneSince(rate.silentFor, clock)
+        ? noneSince(problem, clock)
         : `${many(lately)} in the last ${SPAN} hours, ${many(before)} in the ${SPAN} before`
     return { goes, says: SAYS[goes], how }
   },
