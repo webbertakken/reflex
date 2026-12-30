@@ -95,8 +95,24 @@ describe('the errors of the last days', () => {
     ledger.tell({ errors: [{ ...gone, step: 'pull' }] }, '2026-12-21T10:00')
 
     expect(ledger.happenedThere(at('2026-12-29T12:00')).problems).toEqual([
-      { number: 2, step: 'pull', file: null, sentence: null, first: at('2026-12-20T10:00') },
-      { number: 3, step: 'pull', file: null, sentence: lost, first: at('2026-12-21T10:00') },
+      {
+        number: 2,
+        place: 'browser',
+        step: 'pull',
+        called: null,
+        file: null,
+        sentence: null,
+        first: at('2026-12-20T10:00'),
+      },
+      {
+        number: 3,
+        place: 'browser',
+        step: 'pull',
+        called: null,
+        file: null,
+        sentence: lost,
+        first: at('2026-12-21T10:00'),
+      },
     ])
   })
 })

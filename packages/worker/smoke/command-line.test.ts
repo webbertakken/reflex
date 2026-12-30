@@ -27,9 +27,11 @@ describe('an agent at a terminal', () => {
       (await promisify(execFile)(NODE, [made.command, ...args], { env })).stdout
 
     expect(await run('list')).toContain(
-      '- harbour/1, waiting: An unknown error in the step "pull".',
+      '- harbour/1, waiting: Something went wrong in the step "pull".',
     )
-    expect(await run('take', 'harbour/1')).toMatch(/^harbour\/1 is yours[^]*\n\n# An unknown error/)
+    expect(await run('take', 'harbour/1')).toMatch(
+      /^harbour\/1 is yours[^]*\n\n# Something went wrong/,
+    )
     const ask = ['ask', 'harbour/1', 'Which?', '--choice', 'Ours', '--choice', 'Theirs'] as const
     expect(await run(...ask)).toContain('Nobody has chosen yet.')
     await reflex.ask('POST', '/harbour/1', { body: 'does=choose&choice=1' })

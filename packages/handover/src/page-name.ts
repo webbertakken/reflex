@@ -1,5 +1,5 @@
 import type { EventNames } from '@reflex/messages'
-import { capital } from './handover.ts'
+import { capital } from './capital.ts'
 
 const UNREADABLE = /^[\da-f]{16,}$/
 

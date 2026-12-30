@@ -73,6 +73,20 @@ A page of a site has the name that its makers give to its visits: a name for tha
 - A page that only a number tells apart is "Number b5413d9": its makers should name it.
 - A name for many pages at once is the name of none of them.
 
+## A step
+
+The makers may also say what a step is, for a [problem is called by it](../007-problems/problems.md#what-it-is-called):
+
+```ts
+export const steps = [{ steps: ['/object/Quay'], name: 'the page where people board' }]
+```
+
+- A name that begins with a small letter goes on in the sentence: "Something went wrong in the page where people board."
+  One with a capital is a title, and stands in quotes.
+- "in" comes before it, and "on" where it runs in a browser. So the name says neither.
+- A step that is one page of a site has the name of that page, unless it has one of its own.
+- One name may be that of several steps. A step has one at most.
+
 ## A group
 
 - A group holds names that answer one question, in the order in which the makers wrote them.
@@ -117,7 +131,7 @@ It counts under which **range** that fell, and a timing says which events are th
 
 - Its makers hand it over: `PUT`, at `/mona/harbour/names`, with at most 1 MB (default).
 - `reflex names mona/harbour src/names.ts` does so.
-  It reads JSON, or a module that exports `names` and, if there are any, `groups` and `timings`.
+  It reads JSON, or a module that exports `names` and, if there are any, `groups`, `timings` and `steps`.
 - The vocabulary goes first, for Reflex refuses a name for an event that it does not know, and says which.
 - It also refuses two names or two groups that are called the same, a group that holds a name which is not there,
   and a total that is not among what its group holds.

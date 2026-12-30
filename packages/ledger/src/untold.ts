@@ -1,6 +1,7 @@
 import type { Vocabulary } from '@reflex/messages'
+import type { AboutProblem } from './problems.ts'
 import { Column, type Sql } from './sql.ts'
-import { whyIn, Whys, type AboutProblem, type WhyInNews } from './whys.ts'
+import { whyIn, Whys, type WhyInNews } from './whys.ts'
 
 /** A task that somebody who listens has yet to hear of. */
 export type NewTask = {

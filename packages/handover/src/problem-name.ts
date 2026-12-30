@@ -1,0 +1,69 @@
+import type { AboutProblem } from '@reflex/ledger'
+import type { KnownSentence } from '@reflex/problems'
+import { capital } from './capital.ts'
+import { PageName } from './page-name.ts'
+import { say, type Wording } from './wording.ts'
+
+/** The name of a log line, such as `worker.call.failed` or `store_unusable`: words for a program, with no space. */
+const FOR_PROGRAMS = /^[a-z\d]+(?:[._:/-]+[a-z\d]+)+$/i
+
+/** What people read of a page by its address alone, for the makers gave it no name. */
+const byAddress = PageName.by({ names: [], groups: [] })
+
+const wordsOfRoute = (step: string): string =>
+  step
+    .split('/')
+    .filter((word) => !word.startsWith('['))
+    .join(' ')
+    .replaceAll(/[-_\s]+/g, ' ')
+    .trim()
+
+/** A name that begins with a small letter goes on in the sentence, as in `a room where people play`. */
+const isPhrase = (name: string): boolean => /^\p{Ll}/u.test(name)
+
+/** Where it goes wrong, by what its makers call that, or else by the best that the step itself says. */
+const whereOf = ({ place, step, called }: Omit<AboutProblem, 'sentence' | 'file'>): string => {
+  const at = place === 'browser' ? 'on' : 'in'
+  if (called !== null) return isPhrase(called) ? `${at} ${called}` : `${at} "${called}"`
+  if (!step.startsWith('/')) return `in the step "${step}"`
+  if (place === 'browser') {
+    const isPart = step.lastIndexOf('/') === 0
+    return step === '/' ? 'on the home page' : `on "${byAddress(isPart ? 'part' : 'page', step)}"`
+  }
+  const words = wordsOfRoute(step)
+  return words === '' ? `at the ${place}` : `in "${words}"`
+}
+
+const withoutItsStop = (sentence: string): string => sentence.replace(/\.$/, '')
+
+/** What went wrong, by what its makers say it means, or else by the best of its words. */
+const whatOf = ({ words, means }: KnownSentence): string => {
+  if (means !== undefined) return withoutItsStop(means)
+  return FOR_PROGRAMS.test(words)
+    ? capital(words.replaceAll(/[._:/-]+/g, ' '))
+    : capital(withoutItsStop(words))
+}
+
+/**
+ * What a problem is called: what went wrong and where, so that no two of a project are called the
+ * same. docs/specs/007-problems/problems.md, "What it is called".
+ */
+export const ProblemName = {
+  of: (about: AboutProblem): Wording => {
+    const { place, step, called, file, sentence } = about
+    if (place === 'measured') return say`${sentence?.means ?? step}`
+    if (sentence === null) {
+      const arose = file === null ? '' : say`, from ${{ is: 'version', text: file }}`
+      return say`Something went wrong ${whereOf(about)}${arose}.`
+    }
+    // The stage of a tool is part of what its sentences mean, until its makers give it a name.
+    const isSaid = called !== null || step.startsWith('/')
+    return say`${whatOf(sentence)}${isSaid ? ` ${whereOf(about)}` : ''}.`
+  },
+
+  /** Whether that says other words than its errors do. */
+  isInOtherWords: (sentence: KnownSentence): boolean =>
+    sentence.means !== undefined || FOR_PROGRAMS.test(sentence.words),
+
+  where: whereOf,
+} as const
