@@ -1,12 +1,12 @@
 import type { News, ProblemInNews, Vital } from '@reflex/ledger'
 import { Silence } from '@reflex/problems'
-import type { Clock } from './clock.ts'
+import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital, Handover, listed } from './handover.ts'
 import { HowMuch } from './how-much.ts'
 import { MeasuredShort } from './measured-short.ts'
 import { Often } from './often.ts'
-import { say, Wording } from './wording.ts'
+import { say, Wording, type Part } from './wording.ts'
 
 /** How a project is, in the order in which somebody wants to know it. */
 export type Health =
@@ -36,23 +36,30 @@ const FEW = 3
 /** Errors of which the next one is due within so long go on, and rarer ones only happen. */
 const SOON = 6 * 3_600_000
 
-const DAY = 24 * 3_600_000
-
 /** What a project is there for, in one number. */
 export type VitalTold = {
-  /** As in `Turns in 24 hours` and `Visitors today`. */
-  readonly of: string
   readonly count: string
+  /** Whether it is worked out, and so only about right. */
+  readonly isAbout: boolean
+  /** As in `turns`, or `turn` where there was one. */
+  readonly of: string
+  readonly when: 'in 24 hours' | 'this month'
   /** Whether it is more or less than in the 24 hours before those, or null when nobody can tell. */
   readonly to: 'up' | 'down' | null
-  /** As in `11 % more than the day before` or `41 yesterday`, or null when that was not seen whole. */
+  /** As in `11 % more` or `41 the day before`, or null when that was not seen whole. */
   readonly before: string | null
+  /** What goes without saying beside an arrow, as in ` than the day before`. */
+  readonly than: string
 }
 
 /** The last 24 hours of a project. */
 export type Beat = {
   readonly ran: readonly number[]
   readonly errors: readonly number[]
+  /** The errors of what is repaired by now. */
+  readonly mended: readonly number[]
+  /** Whether it ran in every hour, and no error came. */
+  readonly isPlain: boolean
   readonly says: Wording
 }
 
@@ -103,97 +110,143 @@ const healthOf = (news: News, hurting: readonly ProblemInNews[]): Health => {
   return measured !== null && measured.over > 0 ? 'over budget' : 'well'
 }
 
-const times = (count: number): string => {
-  if (count === 1) return 'once'
-  return count === 2 ? 'twice' : `${Count.inDigits(count)} times`
+const DUE = 3_600_000
+
+/** How often whoever uses it met an error, where it is known how often it ran. */
+const shareOf = ({ ran }: News['pulse'], errors: number): string => {
+  const every = Math.round(sumOf(ran) / errors)
+  if (every < 1) return ''
+  return every === 1
+    ? ' It came nearly every time.'
+    : ` About one in ${Count.inDigits(every)} times it went wrong.`
 }
 
-const ended = (heading: Wording): Wording =>
-  /[.!?]$/.test(heading.map(({ text }) => text).join('')) ? heading : say`${heading}.`
-
-const causeOf = (hurting: readonly ProblemInNews[]): Wording | null => {
-  const [worst, ...others] = hurting
+/** What whoever uses it noticed. What broke is told where somebody decides about it. */
+const causeOf = (hurting: readonly ProblemInNews[], pulse: News['pulse']): Wording | null => {
+  const [worst] = hurting
   if (worst === undefined) return null
 
-  const { rate } = worst
-  const often = rate.errors / rate.during
-  const { count, more, each } = Often.of(often)
-  const goesOn = isGoingOn(worst) && !Often.isHardlyEver(often)
-  const andMore = goesOn ? `, and about ${more} ${count === 1 ? 'comes' : 'come'} ${each}` : ''
-  const beside =
-    others.length === 0
-      ? ''
-      : ` ${capital(Count.ofInWords(others.length, 'other problem'))} came as well.`
-  return say`${ended(Handover.heading(worst))} It came ${times(lately(worst))} in 24 hours${andMore}.${beside}`
+  const count = sumOf(hurting.map(lately))
+  const share = shareOf(pulse, count)
+  if (isGoingOn(worst)) {
+    const often = worst.rate.errors / worst.rate.during
+    const { count: more, each } = Often.of(often)
+    return say`Errors go on: ${Count.inDigits(count)} in 24 hours, and about ${Count.inDigits(more)} more ${each}.${share}`
+  }
+  const silentFor = Math.min(...hurting.map(({ rate }) => rate.silentFor))
+  const last = silentFor < DUE ? 'within the last hour' : `${Clock.span(silentFor)} ago`
+  if (count === 1) return say`One error came, ${last}.${share}`
+  const of = hurting.length === 1 ? '' : ` of ${Count.ofInWords(hurting.length, 'problem')}`
+  return say`${Count.of(count, 'error')}${of} came in 24 hours, the last one ${last}.${share}`
 }
 
+const better = (text: string): Part => ({ is: 'verdict', text, verdict: 'better' })
+
 /** What agents do there, and what they mended. */
-const workOf = ({ problems }: News): Wording | null => {
+const workOf = ({ problems, pulse }: News): Wording | null => {
   const [works, waits, watched, held] = (['in hand', 'waiting', 'repaired', 'proven'] as const).map(
     (state) => problems[state].all,
   )
-  const parts = [
+  const now = [
     works ? say`an agent works on ${Count.ofInWords(works, 'problem')}` : null,
     waits ? say`${Count.inWords(waits)} ${waits === 1 ? 'waits' : 'wait'} for an agent` : null,
+  ]
+  const repairs = [
     held ? say`${Count.ofInWords(held, 'repair')} held` : null,
     watched
       ? say`${Count.ofInWords(watched, 'repair')} ${watched === 1 ? 'is' : 'are'} watched`
       : null,
-  ].filter((part) => part !== null)
-  return parts.length === 0 ? null : say`${capital(Wording.text(listed(parts)))}.`
+  ]
+  const over = sumOf(pulse.mended)
+  const before =
+    over > 0 ? say`${Count.of(over, 'error')} came of what ${better('is repaired by now')}.` : null
+  const all = [sentenceOf(now), before, sentenceOf(repairs)].filter((one) => one !== null)
+  return all.length === 0 ? null : all.reduce((told, next) => say`${told} ${next}`)
+}
+
+/** Those that are there as one sentence, or null of none. */
+const sentenceOf = (parts: readonly (Wording | null)[]): Wording | null => {
+  const there = parts.filter((part) => part !== null)
+  return there.length === 0 ? null : say`${capital(Wording.text(listed(there)))}.`
 }
 
 /** Less than this share more or less is as much as before, to anybody who only looks. */
 const ALIKE = 0.05
 
 /** As in `11 % more than the day before`. */
-const besideBefore = (now: number, was: number | null): Pick<VitalTold, 'to' | 'before'> => {
-  if (was === null) return { to: null, before: null }
+const besideBefore = (
+  now: number,
+  was: number | null,
+): Pick<VitalTold, 'to' | 'before' | 'than'> => {
+  if (was === null) return { to: null, before: null, than: '' }
   const isTold = now > 0 && was > 0 && HowMuch.of(now, was) !== null
-  if (!isTold) return { to: null, before: `${Count.inDigits(was)} the day before` }
-  if (Math.abs(now / was - 1) < ALIKE) return { to: null, before: 'as many as the day before' }
+  if (!isTold) return { to: null, before: `${Count.inDigits(was)} the day before`, than: '' }
+  if (Math.abs(now / was - 1) < ALIKE)
+    return { to: null, before: 'as many', than: ' as the day before' }
 
   const { to, says } = HowMuch.turn(now, was)
-  const more = says.endsWith('%') ? `${says} ${to === 'up' ? 'more' : 'less'} than` : says
-  return { to, before: `${more} the day before` }
+  return says.endsWith('%')
+    ? { to, before: `${says} ${to === 'up' ? 'more' : 'less'}`, than: ' than the day before' }
+    : { to, before: says, than: ' the day before' }
 }
 
-/** Until so late in a day of UTC the one before says more of a project. */
-const NOON = 12 * 3_600_000
+/** A name of the makers can be any words, so only a plain plural is undone. */
+const madeOne = (name: string): string => name.replace(/(?<!s|ie|[hosxz]e)s$/, '')
 
-const nameOf = (counts: Vital['counts']): string =>
-  typeof counts === 'string' ? capital(counts) : counts.group
+const WHO = {
+  visitors: ['visitor', 'visitors'],
+  visits: ['visit', 'visits'],
+  repositories: ['repository', 'repositories'],
+} as const
 
-const vitalOf = ({ counts, each, lately: rolling }: Vital, { now }: Clock): VitalTold | null => {
-  const toldOf = (when: string, count: number, was: number | null, ago: string): VitalTold => ({
-    of: `${nameOf(counts)} ${when}`,
+const namesOf = (counts: Vital['counts']): readonly [string, string] => {
+  if (typeof counts === 'string') return WHO[counts]
+  const name = counts.group.toLowerCase()
+  return counts.called ?? [madeOne(name), name]
+}
+
+const vitalOf = ({ counts, each, lately: last24 }: Vital): VitalTold | null => {
+  const [one, more] = namesOf(counts)
+  const toldOf = (count: number, when: VitalTold['when'], isAbout: boolean) => ({
     count: Count.inDigits(count),
-    to: null,
-    before: was === null ? null : `${Count.inDigits(was)} ${ago}`,
+    isAbout,
+    of: count === 1 ? one : more,
+    when,
   })
-  if (rolling !== null) {
-    const { now: count, before } = rolling
-    return { ...toldOf('in 24 hours', count, null, ''), ...besideBefore(count, before) }
+  if (last24 !== null) {
+    const { now, before, isWorkedOut } = last24
+    return { ...toldOf(now, 'in 24 hours', isWorkedOut), ...besideBefore(now, before) }
   }
 
-  const [last = null, before = null] = each.toReversed()
-  if (last === null) return null
-  if (counts === 'repositories') return toldOf('this month', last, before, 'last month')
-  // A day that began lately has little to say, so the whole one before it leads until noon.
-  return before !== null && now % DAY < NOON
-    ? toldOf('yesterday', before, last, 'so far today')
-    : toldOf('today', last, before, 'yesterday')
+  const [month = null, last = null] = each.toReversed()
+  return month === null
+    ? null
+    : {
+        ...toldOf(month, 'this month', true),
+        to: null,
+        before: last === null ? null : `${Count.inDigits(last)} last month`,
+        than: '',
+      }
 }
 
 /** In how many hours there was any. */
-const hoursWith = (each: readonly number[]): string =>
-  Count.inDigits(each.filter((count) => count > 0).length)
+const hoursWith = (each: readonly number[]): number => each.filter((count) => count > 0).length
 
-const beatOf = ({ ran, errors }: News['pulse']): Beat => {
-  const says = errors.some((count) => count > 0)
-    ? say`Errors came in ${hoursWith(errors)} of 24 hours, and it ran in ${hoursWith(ran)}.`
-    : say`Ran in ${ran.every((count) => count > 0) ? 'all' : `${hoursWith(ran)} of`} 24 hours.`
-  return { ran, errors, says }
+const HOURS = 24
+
+const beatOf = ({ ran, errors, mended }: News['pulse']): Beat => {
+  const [wrong, over, some] = [hoursWith(errors), hoursWith(mended), hoursWith(ran)]
+  const said = [
+    wrong ? `errors came in ${wrong} of 24 hours` : null,
+    over ? `errors of what is repaired by now came in ${over}` : null,
+    `it ran in ${some === HOURS ? 'all of them' : some}`,
+  ].filter((part) => part !== null)
+  const says =
+    wrong || over
+      ? listed(said.map((part) => say`${part}`))
+      : say`Ran in ${some === HOURS ? 'all' : `${some} of`} 24 hours`
+  const isPlain = some === HOURS && wrong + over === 0
+  return { ran, errors, mended, isPlain, says: say`${capital(Wording.text(says))}.` }
 }
 
 const listOf = (names: readonly string[]): Wording => {
@@ -230,24 +283,22 @@ export const Lane = {
 
     const hurting = hurtingIn(news)
     const health = healthOf(news, hurting)
-    const [cause, work] = [causeOf(hurting), workOf(news)]
+    const [cause, work] = [causeOf(hurting, news.pulse), workOf(news)]
     const silence = health === 'silent' ? Handover.lastCame(news.lastMessage, clock) : null
     const budget =
       health === 'over budget' && news.measured
         ? MeasuredShort.says(news.measured, 'measurement')
         : null
     const parts = [cause ?? silence ?? budget, work].filter((part) => part !== null)
-    const errors = sumOf(news.pulse.errors)
-    const calm =
-      errors === 0
-        ? say`No error in 24 hours.`
-        : say`${Count.of(errors, 'error')} in 24 hours, all looked after.`
     return {
       ...told,
       health,
       word: WORDS[health],
-      says: parts.length === 0 ? calm : parts.reduce((all, part) => say`${all} ${part}`),
-      vital: vitalOf(news.pulse.vital, clock),
+      says:
+        parts.length === 0
+          ? say`No error in 24 hours.`
+          : parts.reduce((all, part) => say`${all} ${part}`),
+      vital: vitalOf(news.pulse.vital),
       beat: beatOf(news.pulse),
     }
   },

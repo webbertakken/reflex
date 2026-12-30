@@ -34,12 +34,12 @@ Since yesterday, 23:10.
 
 ## Projects
 
-- harbour, failing: Downloads run out of disk while they unpack. It came 188 times in 24 hours, and about 34 more errors come an hour. An agent works on one problem, and one repair held.
-  - Repositories this month: 8,204, 9,655 last month. Errors came in 6 of 24 hours, and it ran in 24.
-- tram, well: One repair is watched.
-  - Visitors yesterday: 311, 96 so far today. Errors came in 2 of 24 hours, and it ran in 24.
+- harbour, failing: Errors go on: 188 in 24 hours, and about 34 more an hour. About one in 51 times it went wrong. An agent works on one problem. One repair held.
+  - counted: about 8,204 repositories this month, 9,655 last month. Errors came in 6 of 24 hours, and it ran in all of them.
+- tram, well: 6 errors came of what is repaired by now. One repair is watched.
+  - counted: about 311 visitors in 24 hours, 52 % more than the day before. Errors of what is repaired by now came in 2, and it ran in all of them.
 - ferry, well: No error in 24 hours.
-  - Visits yesterday: 612, 40 so far today. Ran in all 24 hours.
+  - counted: 612 visits in 24 hours, as many as the day before.
 
 ## Decide
 
@@ -112,7 +112,7 @@ Since yesterday, 23:10.
 ## Projects
 
 - ferry, well: No error in 24 hours.
-  - Visits yesterday: 612, 40 so far today. Ran in all 24 hours.
+  - counted: 612 visits in 24 hours, as many as the day before.
 `)
   })
 
@@ -145,10 +145,12 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     expect(PageText.of(FirstPage.of([ferry], since, clock, at))).toBe(textOf(ferry))
   })
 
-  it('tells only the hours of a project of which there were too many to count', () => {
-    const crowded = { pulse: pulseOf({ counts: 'repositories', each: [null] }) }
+  it('tells what it can of a project of which there were too many to count', () => {
+    const vital = { counts: 'repositories', each: [null], lately: null } as const
+    const of = (ran: number) => textOf(answer('ferry', {}, { pulse: pulseOf(vital, { ran }) }))
 
-    expect(textOf(answer('ferry', {}, crowded))).toContain('  - counted: Ran in all 24 hours.\n')
+    expect(of(0)).toContain('  - counted: Ran in 0 of 24 hours.\n')
+    expect(of(1)).not.toContain('counted')
   })
 
   it('has no list of projects without one', () => {

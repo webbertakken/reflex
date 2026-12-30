@@ -1,7 +1,6 @@
 import type { MeasuredCounts, News, ProblemInNews, Vital } from '@reflex/ledger'
 import { Task } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
-import { Clock } from './clock.ts'
 import type { Answer } from './first-page.ts'
 import { Lane, type Health } from './lane.ts'
 import { answer, clock, hoursOf, inHand, now, problem, pulseOf } from './night.ts'
@@ -40,6 +39,9 @@ const measured: MeasuredCounts & Pick<NonNullable<News['measured']>, 'came' | 'a
 }
 
 const silent = answer('quay', {}, { pulse: pulseOf({}, { ran: 0 }), lastMessage: now - 30 * HOUR })
+
+const among = (ran: number, ...problems: ProblemInNews[]) =>
+  answer('tram', { new: problems }, { pulse: pulseOf({}, { ran }) })
 
 // docs/specs/004-interface-design/pages.md, "The lanes"
 describe('the health of a project', () => {
@@ -84,61 +86,66 @@ describe('the health of a project', () => {
 })
 
 describe('why it is so', () => {
+  const failing = answer('tram', { new: [goesOn] }, { pulse: pulseOf({}, { ran: 50 }) })
   it.each<[string, Answer]>([
     ['Nothing of it is counted here.', { project: 'tram', news: null }],
     [
-      'Downloads run out of disk while they unpack. It came 30 times in 24 hours, and about 5 more errors come an hour.',
-      answer('tram', { new: [goesOn] }),
+      'Errors go on: 30 in 24 hours, and about 5 more an hour. About one in 40 times it went wrong.',
+      failing,
     ],
+    ['One error came, 19 hours ago. About one in 1,200 times it went wrong.', among(50, once)],
     [
-      'Downloads run out of disk while they unpack. It came 3 times in 24 hours, and about 1 more error comes an hour.',
-      answer('tram', { new: [coming({ 23: 3 }, { errors: 6 })] }),
+      '3 errors of two problems came in 24 hours, the last one within the last hour. It came nearly every time.',
+      among(0.125, once, coming({ 23: 2 })),
     ],
-    [
-      'Downloads run out of disk while they unpack. It came once in 24 hours.',
-      answer('tram', { new: [once] }),
-    ],
-    [
-      "can't load [file]. It came twice in 24 hours.",
-      answer('tram', {
-        new: [coming({ 3: 2 }, {}, { sentence: { words: "can't load [file]", owner: 'project' } })],
-      }),
-    ],
+    ['2 errors came in 24 hours, the last one within the last hour.', among(0, coming({ 23: 2 }))],
     ['The last message came 1 day ago.', silent],
     ['No message came yet.', answer('quay', {}, { ...silent.news, lastMessage: null })],
     ['Five of 38 measurements are over budget.', answer('tram', {}, { measured })],
     ['No error in 24 hours.', answer('tram', {})],
     [
-      '7 errors in 24 hours, all looked after.',
-      answer('tram', {}, { pulse: pulseOf({}, { errors: { 3: 7 } }) }),
+      '7 errors came of what is repaired by now.',
+      answer('tram', {}, { pulse: pulseOf({}, { mended: { 3: 7 } }) }),
     ],
-    ['An agent works on one problem.', answer('tram', { 'in hand': [once] })],
     [
-      'Two wait for an agent, one repair held, and two repairs are watched.',
+      'An agent works on one problem. 1 error came of what is repaired by now. One repair held.',
+      answer(
+        'tram',
+        { 'in hand': [once], proven: [once] },
+        { pulse: pulseOf({}, { mended: { 3: 1 } }) },
+      ),
+    ],
+    [
+      'Two wait for an agent. One repair held, and two repairs are watched.',
       answer('tram', { waiting: [once, once], proven: [once], repaired: [once, once] }),
     ],
     [
-      'One waits for an agent, two repairs held, and one repair is watched.',
-      answer('tram', { waiting: [once], proven: [once, once], repaired: [once] }),
+      'An agent works on one problem, and one waits for an agent. Two repairs held, and one repair is watched.',
+      answer('tram', {
+        'in hand': [once],
+        waiting: [once],
+        proven: [once, once],
+        repaired: [once],
+      }),
     ],
   ])('says %j', (says, one) => {
     expect(saysOf(one)).toBe(says)
   })
 
-  it('names what goes on before what came more often, and stopped', () => {
-    const stopped = coming({ 2: 900 }, { silentFor: 5 * HOUR }, { sentence: null })
+  it('goes by what still comes, and not by what came more often and stopped', () => {
+    const stopped = coming({ 2: 900 }, { silentFor: 5 * HOUR })
 
-    expect(saysOf(answer('tram', { new: [stopped, goesOn], back: [once] }))).toBe(
-      'Downloads run out of disk while they unpack. It came 30 times in 24 hours, and about 5 more errors come an hour. Two other problems came as well.',
+    expect(saysOf(answer('tram', { new: [stopped, goesOn], back: [once] }))).toMatch(
+      /^Errors go on: 931 in 24 hours, and about 5 more an hour\./,
     )
     expect(saysOf(answer('tram', { new: [once], asking: [stopped] }))).toMatch(
-      /^An unknown error in the step "unpack"\. It came 900 times in 24 hours\. One other problem came/,
+      /^901 errors of two problems came in 24 hours, the last one 5 hours ago\./,
     )
   })
 
   it('says beside what fails that an agent works on it', () => {
     expect(saysOf(answer('tram', { 'in hand': [{ ...goesOn, task: inHand() }] }))).toMatch(
-      /5 more errors come an hour\. An agent works on one problem\.$/,
+      /5 more an hour\. .* An agent works on one problem\.$/,
     )
   })
 })
@@ -146,50 +153,50 @@ describe('why it is so', () => {
 const vitalOf = (vital: Partial<Vital>) =>
   laneOf(answer('tram', {}, { pulse: pulseOf(vital) })).vital
 
-const evening = Clock.at(Date.parse('2026-12-26T12:00:00Z'), 'UTC')
-const turns = (count: number, before: number | null): Partial<Vital> => ({
-  counts: { group: 'Turns' },
-  lately: { now: count, before },
+const turns = (now24: number, before: number | null): Partial<Vital> => ({
+  counts: { group: 'Turns', called: ['turn', 'turns'] },
+  lately: { now: now24, before, isWorkedOut: false },
+})
+const called = (group: string, words: readonly [string, string] | null, came: number) => ({
+  counts: { group, called: words },
+  lately: { now: came, before: null, isWorkedOut: false },
 })
 
 describe('the number that a project is there for', () => {
   it.each<[string, Partial<Vital>]>([
-    ['Turns in 24 hours: 1,861, 25 % more than the day before, up', turns(1861, 1490)],
-    ['Turns in 24 hours: 50, 50 % less than the day before, down', turns(50, 100)],
-    ['Turns in 24 hours: 300, 3 times the day before, up', turns(300, 100)],
-    ['Turns in 24 hours: 104, as many as the day before', turns(104, 100)],
-    ['Turns in 24 hours: 50, as many as the day before', turns(50, 50)],
+    ['1,861 turns in 24 hours, 25 % more than the day before, up', turns(1861, 1490)],
+    ['50 turns in 24 hours, 50 % less than the day before, down', turns(50, 100)],
+    ['300 turns in 24 hours, 3 times the day before, up', turns(300, 100)],
+    ['104 turns in 24 hours, as many as the day before', turns(104, 100)],
+    ['50 turns in 24 hours, as many as the day before', turns(50, 50)],
     // Of so few their counts say more than a share, and so they do beside nothing.
-    ['Turns in 24 hours: 5, 12 the day before', turns(5, 12)],
-    ['Turns in 24 hours: 0, 400 the day before', turns(0, 400)],
-    ['Turns in 24 hours: 60, 0 the day before', turns(60, 0)],
-    ['Turns in 24 hours: 60', turns(60, null)],
+    ['5 turns in 24 hours, 12 the day before', turns(5, 12)],
+    ['0 turns in 24 hours, 400 the day before', turns(0, 400)],
+    ['60 turns in 24 hours, 0 the day before', turns(60, 0)],
+    ['1 turn in 24 hours', turns(1, null)],
+    ['1 routine in 24 hours', called('Routines', null, 1)],
+    ['1 searches in 24 hours', called('Searches', null, 1)],
+    ['2 people in 24 hours', called('Who came', ['person', 'people'], 2)],
     [
-      'Repositories this month: 8,204, 9,655 last month',
-      { counts: 'repositories', each: [9655, 8204] },
+      'about 311 visitors in 24 hours, 52 % more than the day before, up',
+      { counts: 'visitors', lately: { now: 311, before: 204, isWorkedOut: true } },
     ],
-    ['Repositories this month: 1', { counts: 'repositories', each: [1] }],
-    ['Visitors yesterday: 311, 96 so far today', { counts: 'visitors', each: [204, 311, 96] }],
-    ['Visits today: 9', { each: [9] }],
+    [
+      'about 8,204 repositories this month, 9,655 last month',
+      { counts: 'repositories', each: [9655, 8204], lately: null },
+    ],
+    ['about 1 repository this month', { counts: 'repositories', each: [1], lately: null }],
   ])('is %s', (told, vital) => {
-    const { count, of, before, to } = vitalOf(vital) ?? {}
+    const its = vitalOf(vital)
+    const said = `${its?.isAbout ? 'about ' : ''}${its?.count} ${its?.of} ${its?.when}`
+    const beside = its?.before === null ? null : `${its?.before}${its?.than}`
 
-    expect([`${of}: ${count}`, before, to].filter((part) => part !== null).join(', ')).toBe(told)
-  })
-
-  it('is that of today from noon on', () => {
-    const news = answer('tram', {}, { pulse: pulseOf({ counts: 'visitors', each: [311, 96] }) })
-
-    expect(Lane.of('tram', news.news, evening).vital).toMatchObject({
-      of: 'Visitors today',
-      count: '96',
-      before: '311 yesterday',
-    })
+    expect([said, beside, its?.to].filter((part) => part !== null).join(', ')).toBe(told)
   })
 
   it('is not known where there were too many to tell', () => {
-    expect(vitalOf({ counts: 'repositories', each: [9655, null] })).toBeNull()
-    expect(vitalOf({ counts: 'repositories', each: [null, 7] })?.before).toBeNull()
+    expect(vitalOf({ counts: 'repositories', each: [9655, null], lately: null })).toBeNull()
+    expect(vitalOf({ counts: 'repositories', each: [null, 7], lately: null })?.before).toBeNull()
   })
 
   it('is not known of a project that did not answer', () => {
@@ -198,14 +205,19 @@ describe('the number that a project is there for', () => {
 })
 
 describe('the last 24 hours', () => {
-  it('are told by the hours in which it ran, and in which errors came', () => {
-    const { beat } = laneOf(
-      answer('tram', {}, { pulse: { ...pulseOf({}, { errors: { 3: 9, 7: 1 } }), ran: [4, 0, 2] } }),
-    )
+  it.each([
+    ['Errors came in 2 of 24 hours, and it ran in all of them.', { errors: { 3: 9, 7: 1 } }],
+    [
+      'Errors came in 1 of 24 hours, errors of what is repaired by now came in 2, and it ran in all of them.',
+      { errors: { 3: 9 }, mended: { 1: 2, 2: 2 } },
+    ],
+    ['Errors came in 1 of 24 hours, and it ran in 0.', { errors: { 3: 9 }, ran: 0 }],
+    ['Ran in all 24 hours.', {}],
+    ['Ran in 0 of 24 hours.', { ran: 0 }],
+  ])('say %j', (says, hours) => {
+    const { beat } = laneOf(answer('tram', {}, { pulse: pulseOf({}, hours) }))
 
-    expect(beat?.ran).toEqual([4, 0, 2])
-    expect(Wording.text(beat?.says ?? [])).toBe('Errors came in 2 of 24 hours, and it ran in 2.')
-    expect(Wording.text(laneOf(answer('tram', {})).beat?.says ?? [])).toBe('Ran in all 24 hours.')
+    expect(Wording.text(beat?.says ?? [])).toBe(says)
   })
 })
 

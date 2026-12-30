@@ -75,6 +75,7 @@ describe('a group', () => {
         total: [buy('day'), buy('month')],
         counts: ['Tickets sold'],
         inOrder: false,
+        called: null,
       },
     ])
   })
@@ -106,6 +107,7 @@ describe('a group', () => {
       total: [buy('day'), buy('month')],
       counts: null,
       inOrder: false,
+      called: null,
     })
   })
 

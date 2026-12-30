@@ -16,11 +16,12 @@ One number says how much of a project there is, and nobody is asked for it.
 - One without a group has its [visitors](visitors.md) of a day, or its visits where nobody is told apart.
 - It is never a sum of things that differ in kind: how many events there were says nothing.
 
-- A group is told of the last 24 hours, beside the 24 before those.
-  So it says the same at midnight as at noon, and covers the same time as the beat.
-- Visitors are only told apart by the day, which is one in UTC.
-  Until noon the whole day before leads, "Visitors yesterday", with how many came so far beside it.
-  From noon on it is today, beside yesterday (default).
+- It is that of the last 24 hours, beside the 24 before those, for all that is told by the day.
+  These are the hours of the beat, so all of a lane is of one time, at midnight as at noon.
+  A day of UTC is never told alone where somebody reads what is now: at one in the morning it would hold nobody.
+- Visitors are told apart by the day alone.
+  How many came in some hours of a day is worked out from the visits of those hours, and says "about" (default).
+- Repositories are those of this month, beside the last one.
 - Less than 5 % more or less is as many (default).
   With fewer than 20 in both together only the counts are told, as with [every share](changes.md).
 - It goes back 13 days before today as well, of which only those are told that were seen whole.
@@ -30,8 +31,10 @@ One number says how much of a project there is, and nobody is asked for it.
 
 - The last 24 hours, each with how often the project ran and how many errors came.
   The last one is the hour that runs.
-- Its errors are those that somebody is to repair.
-  What a person chose only to count, and what is an error of its user, is not among them.
+- Its errors are those of problems that are open: nobody has repaired those yet.
+- The errors of problems that have their repair by now are told apart from them.
+  They say that it was bad, and is over.
+- What a person chose only to count, and what is an error of its user, is not among them.
 - What a test does is not in it.
 
 ## What it costs

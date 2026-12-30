@@ -34,12 +34,26 @@ const NO_WHYS = { asking: NONE, answered: NONE, 'in hand': NONE, waiting: NONE }
 /** The 24 hours before, in which something ran in each but where it is said otherwise. */
 export const pulseOf = (
   vital: Partial<Pulse['vital']> = {},
-  { ran, errors = {} }: { readonly ran?: number; readonly errors?: Record<number, number> } = {},
+  {
+    ran,
+    errors = {},
+    mended = {},
+  }: {
+    readonly ran?: number
+    readonly errors?: Record<number, number>
+    readonly mended?: Record<number, number>
+  } = {},
 ): Pulse => ({
-  vital: { counts: 'visits', each: [612, 40], lately: null, ...vital },
+  vital: {
+    counts: 'visits',
+    each: [612, 40],
+    lately: { now: 612, before: 604, isWorkedOut: false },
+    ...vital,
+  },
   from: at('2026-12-25T09:00:00Z'),
   ran: Array.from({ length: 24 }, () => ran ?? 25),
   errors: Array.from({ length: 24 }, (_, hour) => errors[hour] ?? 0),
+  mended: Array.from({ length: 24 }, (_, hour) => mended[hour] ?? 0),
 })
 
 export const quiet: News = {
@@ -304,7 +318,7 @@ export const harbour = answer(
     proven: 6,
     users: 'repositories',
     pulse: pulseOf(
-      { counts: 'repositories', each: [9655, 8204] },
+      { counts: 'repositories', each: [9655, 8204], lately: null },
       { ran: 400, errors: { 18: 64, 19: 40, 20: 32, 21: 21, 22: 12, 23: 18 } },
     ),
   },
@@ -339,7 +353,14 @@ export const tram = answer(
     failed: 1,
     users: 'visitors',
     trusts: [{ kind: 'a picture that is gone', held: 5 }],
-    pulse: pulseOf({ counts: 'visitors', each: [204, 311, 96] }, { errors: { 14: 4, 15: 2 } }),
+    pulse: pulseOf(
+      {
+        counts: 'visitors',
+        each: [204, 311, 96],
+        lately: { now: 311, before: 204, isWorkedOut: true },
+      },
+      { mended: { 14: 4, 15: 2 } },
+    ),
   },
 )
 

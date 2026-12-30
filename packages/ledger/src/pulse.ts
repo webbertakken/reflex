@@ -1,6 +1,7 @@
 import { Day, ProjectEvent, type Period } from '@reflex/counting'
 import { Called, type CalledGroup, type Vocabulary } from '@reflex/messages'
 import type { NamesOfEvents } from './names-of-events.ts'
+import { Runs, type Span } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
 import type { Users } from './users.ts'
 
@@ -15,17 +16,24 @@ const DAYS = 14
 /** What a project is there for, in one number: docs/specs/006-counting/pulse.md. */
 export type Vital = {
   /** Who came, or the first group of the makers by its name. */
-  readonly counts: Vocabulary['users'] | { readonly group: string }
+  readonly counts:
+    | Vocabulary['users']
+    | { readonly group: string; readonly called: CalledGroup['called'] }
   /**
    * The count of each day, or of each month of repositories, that was seen whole, and of the running
    * one. It is null where there were too many to tell.
    */
   readonly each: readonly (number | null)[]
   /**
-   * What the last 24 hours brought, and what the 24 before those did where they were seen whole. It is
-   * null of what is only told apart by the day or the month.
+   * What the 24 hours of the beat brought, and what those before them did where they were seen whole.
+   * It is null of repositories, which are only told apart by the month.
    */
-  readonly lately: { readonly now: number; readonly before: number | null } | null
+  readonly lately: {
+    readonly now: number
+    readonly before: number | null
+    /** Visitors are told apart by the day, so how many came in some hours of it is worked out. */
+    readonly isWorkedOut: boolean
+  } | null
 }
 
 /** How a project lives: how much of it there is, and what went wrong by the hour. */
@@ -34,11 +42,16 @@ export type Pulse = {
   /** When the first hour of the beat began. */
   readonly from: number
   readonly ran: readonly number[]
-  /** The errors that somebody is to repair. */
+  /** The errors of problems that are open: nobody has repaired those yet. */
   readonly errors: readonly number[]
+  /** The errors of problems that have their repair by now. */
+  readonly mended: readonly number[]
 }
 
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
+
+/** The first of the 24 hours of which the running one is the last. */
+const beganAt = (now: number): number => now - (now % HOUR) - (HOURS - 1) * HOUR
 
 /** Totals of a stretch less those of the one before it, by the hour in which it began. */
 const byHour = (from: number, rows: readonly { began: number; count: number }[]) => {
@@ -47,6 +60,9 @@ const byHour = (from: number, rows: readonly { began: number; count: number }[])
     sumOf((counts.get(hour) ?? []).map(({ count }) => count)),
   )
 }
+
+/** Where a problem stands: nothing of one that is only counted is told. */
+export type StandsNow = 'open' | 'mended' | 'only counted'
 
 export const Pulse = {
   in: (
@@ -76,26 +92,30 @@ export const Pulse = {
           })),
       )
 
-    const errorsSince = (from: number, isToRepair: (problem: number) => boolean) =>
-      byHour(
-        from,
-        sql
-          .run(
-            `SELECT problem, began, came - coalesce(
+    const errorsSince = (from: number, standsNow: (problem: number) => StandsNow) => {
+      const came = sql
+        .run(
+          `SELECT problem, began, came - coalesce(
               lag(came) OVER (PARTITION BY problem, version ORDER BY began),
               (SELECT came FROM errors AS older
                 WHERE older.problem = errors.problem AND older.version = errors.version
                   AND older.began < ?1
                 ORDER BY older.began DESC LIMIT 1), 0) AS count
             FROM errors INDEXED BY errors_by_age WHERE began >= ?1`,
-            from,
-          )
-          .filter((row) => isToRepair(Column.number(row, 'problem')))
-          .map((row) => ({
-            began: Column.number(row, 'began'),
-            count: Column.number(row, 'count'),
-          })),
-      )
+          from,
+        )
+        .map((row) => ({
+          stands: standsNow(Column.number(row, 'problem')),
+          began: Column.number(row, 'began'),
+          count: Column.number(row, 'count'),
+        }))
+      const those = (one: StandsNow) =>
+        byHour(
+          from,
+          came.filter(({ stands }) => stands === one),
+        )
+      return { errors: those('open'), mended: those('mended') }
+    }
 
     /** The running day and those before it that were seen whole, the first one first. */
     const wholeDays = (now: number): readonly Day[] => {
@@ -104,7 +124,7 @@ export const Pulse = {
       return [...before.filter((day) => users.isWhole({ day }, now)), today]
     }
 
-    const ofGroup = ({ name, total }: CalledGroup, now: number): Vital => {
+    const ofGroup = ({ name, called, total }: CalledGroup, now: number): Vital => {
       const [days, today] = [wholeDays(now), Day.of(new Date(now))]
       const those = JSON.stringify(
         total.map(([category, action, type = '']) => JSON.stringify([category, action, type])),
@@ -121,7 +141,7 @@ export const Pulse = {
           .map((row) => [Column.number(row, 'day'), Column.number(row, 'count')]),
       )
       const on = (day: Day): number => counts.get(day) ?? 0
-      /** What came on a day at this hour or later. */
+      /** What came on a day in the hours that the beat has of it. */
       const laterOn = (day: Day): number =>
         sumOf(
           sql
@@ -134,18 +154,19 @@ export const Pulse = {
               USING (category, action, type)`,
               those,
               day,
-              Math.floor(now / HOUR) % HOURS,
+              (Math.floor(now / HOUR) % HOURS) + 1,
             )
             .map((row) => Column.number(row, 'count')),
         )
       const [yesterday, later] = [today - 1, laterOn(today - 1)]
       const isSeen = days.includes(today - 2)
       return {
-        counts: { group: name },
+        counts: { group: name, called },
         each: days.map(on),
         lately: {
           now: on(today) + later,
           before: isSeen ? on(yesterday) - later + laterOn(today - 2) : null,
+          isWorkedOut: false,
         },
       }
     }
@@ -165,11 +186,40 @@ export const Pulse = {
       }
     }
 
-    const ofDays = (now: number): Vital => ({
-      counts: counted,
-      each: wholeDays(now).map((day) => soFar({ day })),
-      lately: null,
-    })
+    const { during } = Runs.in(sql)
+
+    /** Visitors came as their visits did, over the hours of a day. */
+    const cameOn = (day: Day, { from, to }: Span): number => {
+      const [begins, ends] = [Day.begins(day), Day.begins(day + 1)]
+      const some = during('browser', {
+        from: Math.max(from, begins),
+        to: Math.min(to, ends),
+      }).person
+      if (counted === 'visits' || some === 0) return some
+      const all = during('browser', { from: begins, to: ends }).person
+      return (Number(soFar({ day })) * some) / all
+    }
+
+    /** What came in 24 hours, which lie in two days unless they are those of one. */
+    const cameIn = (from: number): number => {
+      const span = { from, to: from + HOURS * HOUR }
+      const day = Day.of(new Date(from))
+      return Math.round(cameOn(day, span) + cameOn(day + 1, span))
+    }
+
+    const ofDays = (now: number): Vital => {
+      const [from, before] = [beganAt(now), beganAt(now) - HOURS * HOUR]
+      const isSeen = users.isWhole({ day: Day.of(new Date(before)) }, now)
+      return {
+        counts: counted,
+        each: wholeDays(now).map((day) => soFar({ day })),
+        lately: {
+          now: cameIn(from),
+          before: isSeen ? cameIn(before) : null,
+          isWorkedOut: counted === 'visitors',
+        },
+      }
+    }
 
     const vital = (now: number): Vital => {
       if (counted === 'repositories') return ofRepositories(now)
@@ -180,13 +230,13 @@ export const Pulse = {
     }
 
     return {
-      of: (now: number, isToRepair: (problem: number) => boolean): Pulse => {
-        const from = now - (now % HOUR) - (HOURS - 1) * HOUR
+      of: (now: number, standsNow: (problem: number) => StandsNow): Pulse => {
+        const from = beganAt(now)
         return {
           vital: vital(now),
           from,
           ran: ranSince(from),
-          errors: errorsSince(from, isToRepair),
+          ...errorsSince(from, standsNow),
         }
       },
     }

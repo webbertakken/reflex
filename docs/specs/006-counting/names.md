@@ -75,6 +75,8 @@ The three words of an event tell it apart; a name says it to a person.
   After a step to which fewer than 20 came nothing is said but how many came (default).
 - The first group is what the project is there for.
   Its number stands for the project on the first page: [the vital](pulse.md#the-vital).
+- `"called": ["ticket", "tickets"]` says what its number counts, for one and for more of them.
+  Without it that is the name of the group in small letters.
 - A project that hands over no groups has its categories in their place.
 
 ## A timing

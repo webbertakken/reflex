@@ -6,7 +6,7 @@ import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
 import { HappenedText } from './happened-text.ts'
 import { InHand } from './in-hand.ts'
-import type { Lane, VitalTold } from './lane.ts'
+import type { Beat, Lane, VitalTold } from './lane.ts'
 import type { MeasuredPage } from './measured-page.ts'
 import { MeasuredText } from './measured-text.ts'
 import type { MeasurementPage } from './measurement-page.ts'
@@ -66,10 +66,7 @@ const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): read
         '',
         ...lanes.flatMap(({ project, word, says, vital, beat }) => [
           `- ${project}${calledIn(faces.get(project))}, ${word.toLowerCase()}: ${text(says)}`,
-          ...line(
-            vital?.of ?? 'counted',
-            beat === null ? undefined : `${vitalIn(vital)}${text(beat.says)}`,
-          ),
+          ...line('counted', countedIn(vital, beat)),
         ]),
         '',
       ]
@@ -77,10 +74,15 @@ const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): read
 /** An agent goes by the address, and hears the name from people. */
 const calledIn = (face: Face | undefined): string => (face === undefined ? '' : ` (${face.name})`)
 
-const vitalIn = (vital: VitalTold | null): string => {
-  if (vital === null) return ''
-  const { count, before } = vital
-  return `${count}${before === null ? '' : `, ${before}`}. `
+const countedIn = (vital: VitalTold | null, beat: Beat | null): string | undefined => {
+  const { count = '', isAbout = false, of = '', when = '', before = null, than = '' } = vital ?? {}
+  const said = [
+    vital &&
+      `${isAbout ? 'about ' : ''}${count} ${of} ${when}${before === null ? '' : `, ${before}${than}`}.`,
+    // That it ran in every hour, and well, is what nobody has to be told.
+    beat && !beat.isPlain ? text(beat.says) : null,
+  ].filter((part) => part !== null)
+  return said.length === 0 ? undefined : said.join(' ')
 }
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */

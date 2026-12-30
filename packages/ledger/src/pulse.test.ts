@@ -74,6 +74,7 @@ const NAMES = {
       means: 'What people buy.',
       holds: ['Day tickets', 'Tickets given back'],
       total: ['Day tickets'],
+      called: ['ticket', 'tickets'],
     },
     { name: 'Regrets', means: 'What people give back.', holds: ['Tickets given back'] },
   ],
@@ -107,7 +108,7 @@ describe('what a project is there for', () => {
     expect(pulse().vital).toEqual({
       counts: 'visits',
       each: [5, ...until(3, 2).slice(1)],
-      lately: null,
+      lately: { now: 5, before: 0, isWorkedOut: false },
     })
   })
 
@@ -119,14 +120,34 @@ describe('what a project is there for', () => {
     visits('2026-12-25', 'Day.New')
     visits('2026-12-26', 'Day.Returning')
 
-    expect(pulse().vital).toEqual({ counts: 'visitors', each: until(2, 1), lately: null })
+    expect(pulse().vital).toEqual({
+      counts: 'visitors',
+      each: until(2, 1),
+      lately: { now: 1, before: 2, isWorkedOut: true },
+    })
+  })
+
+  it('tells visitors of the hours in which their visits came', () => {
+    const { tell, visit, pulse } = open('visitors')
+    for (const tells of [['Day.New'], ['Day.New'], ['Day.Returning'], []])
+      tell('2026-12-25T10:00', { runs: 1, visitor: { day: '2026-12-25', tells } })
+    visit('2026-12-25T20:00', 4)
+
+    // Half of the visits of that day came since, and so did half of its three visitors.
+    expect(pulse().vital.lately).toMatchObject({ now: 2, before: 2 })
+    expect(pulse(at('2026-12-25T23:10')).vital.lately).toMatchObject({ now: 3, before: 0 })
+  })
+
+  it('has nothing beside them before the day of those hours was seen whole', () => {
+    expect(open('visits', '2026-12-24T01:00').pulse().vital.lately?.before).toBeNull()
+    expect(open('visits', '2026-12-24T00:00').pulse().vital.lately?.before).toBe(0)
   })
 
   it('is the first group of its makers before its visitors, for that they chose', () => {
     const ledger = open('visitors')
     ledger.takeNames(JSON.stringify(NAMES))
 
-    expect(ledger.pulse().vital.counts).toEqual({ group: 'Tickets' })
+    expect(ledger.pulse().vital.counts).toEqual({ group: 'Tickets', called: ['ticket', 'tickets'] })
   })
 
   it.each([
@@ -162,9 +183,9 @@ describe('what a project is there for', () => {
     tell('2026-12-26T09:00', { events: [givenBack] })
 
     expect(pulse().vital).toEqual({
-      counts: { group: 'Tickets' },
+      counts: { group: 'Tickets', called: ['ticket', 'tickets'] },
       each: until(7, 42, 40),
-      lately: { now: 52, before: 37 },
+      lately: { now: 52, before: 37, isWorkedOut: false },
     })
   })
 
@@ -177,11 +198,11 @@ describe('what a project is there for', () => {
     sells('2026-12-25T23:59', 8)
 
     const lately = (moment: string) => pulse(at(moment)).vital.lately
-    expect(lately('2026-12-25T23:59')).toEqual({ now: 42, before: 150 })
-    expect(lately('2026-12-26T00:00')).toEqual({ now: 42, before: 150 })
-    expect(lately('2026-12-26T09:59')).toEqual({ now: 42, before: 150 })
-    expect(lately('2026-12-26T10:00')).toEqual({ now: 12, before: 80 })
-    expect(lately('2026-12-26T11:00')).toEqual({ now: 8, before: 34 })
+    expect(lately('2026-12-25T23:59')).toMatchObject({ now: 42, before: 150 })
+    expect(lately('2026-12-26T00:00')).toMatchObject({ now: 42, before: 150 })
+    expect(lately('2026-12-26T09:59')).toMatchObject({ now: 12, before: 80 })
+    expect(lately('2026-12-26T10:00')).toMatchObject({ now: 8, before: 34 })
+    expect(lately('2026-12-26T11:00')).toMatchObject({ now: 8, before: 34 })
   })
 
   it('has nothing beside it until the 24 hours before those were seen whole', () => {
@@ -232,6 +253,20 @@ describe('the last 24 hours of a project', () => {
     visit('2026-12-26T09:20', 9, { place: 'server', by: 'test' })
 
     expect(ago(pulse().ran)).toEqual({ 1: 15 })
+  })
+
+  it('have the errors of what is repaired by now apart from those', () => {
+    const { visit, fails, decide, act, pulse } = open('visits')
+    visit('2026-12-26T07:00')
+    fails('2026-12-26T07:00')
+    fails('2026-12-26T08:00', '/timetable')
+    decide(1, 'repair', at('2026-12-26T08:10'))
+    act(1, { does: 'take', agent: 'mender-1' }, at('2026-12-26T08:10'))
+    expect(ago(pulse().errors)).toEqual({ 3: 1, 2: 1 })
+
+    act(1, { does: 'done', agent: 'mender-1', version: '1.0.1' }, at('2026-12-26T09:00'))
+    expect(ago(pulse().errors)).toEqual({ 2: 1 })
+    expect(ago(pulse().mended)).toEqual({ 3: 1 })
   })
 
   it('have the errors that somebody is to repair, and none that are only counted', () => {

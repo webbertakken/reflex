@@ -298,7 +298,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: how one project is, how much of it there is, and why. It serves wondering, and what to look at first.
 - **Words**: the [health](pages.md#the-lanes) in one or two words, the [vital](../006-counting/pulse.md#the-vital)
-  with what it counts and what yesterday was, and one or two sentences.
+  with what it counts and what the day before was, and one or two sentences.
 - **Looks**: a face, the name with its health, the number at 34 px, and the hours over the reason, each in a column.
   The face is a square with one or two letters of the name.
   Every health has a shape of its own: a triangle, a diamond, an open ring, a hollow ring, a square, a disc.
@@ -312,9 +312,10 @@ A part is designed when each of these is answered, or left out because it does n
 ## The beat
 
 - **Tells**: when a project ran in the last 24 hours, and when something went wrong.
-- **Looks**: a column for each hour, red where an error came that somebody is to repair.
+- **Looks**: a column for each hour: red and whole where an error came of a problem that is open,
+  green and in slices where all that came is repaired by now.
   Its height is the root of its count, so that a quiet hour is still seen beside a busy one.
-- **Aloud**: "Errors came in 6 of 24 hours, and it ran in 24."
+- **Aloud**: "Errors came in 6 of 24 hours, and it ran in all of them."
 - **Never**: an axis, or a number on a column: the page of the project has those.
 
 ## The months

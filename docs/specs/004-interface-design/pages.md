@@ -63,11 +63,12 @@ Its **health** is one word, the first of these that holds:
 
 **Why** it is so stands beside it, in one or two sentences:
 
-- first the problem that hurts most, how often it came and how many more come;
-  what goes on is named before what came more often and stopped;
-- then how many other problems came as well;
-- then what agents do about it, and which repairs held or are watched;
-- of one that is well, how many errors came, for "all looked after" is said and not hidden.
+- first what whoever uses it noticed: how many errors came, whether they go on or when the last one came,
+  and in about how many times that it ran one went wrong;
+- then what agents do about it;
+- then how many errors came of what is repaired by now, and which repairs held or are watched.
+
+- It never says what broke, for that stands beside it under Decide, where somebody chooses.
 
 - A lane leads to the page of its project as a whole.
 

@@ -24,11 +24,14 @@ const healthOf = ({ health, word }: Lane): Html =>
 
 const ARROWS = { up: 'M2 11L8 4l6 7z', down: 'M2 5l6 7 6-7z' }
 
-const vitalOf = ({ count, of, before, to }: VitalTold): Html =>
+const vitalOf = ({ count, isAbout, of, when, before, than, to }: VitalTold): Html =>
   html`<p class="vital">
-    <b>${count}</b> <span>${of}</span>
+    <b>${isAbout && html`<i>about</i> `}${count}</b>
+    <span
+      >${of}${when === 'in 24 hours' ? html`<span class="vh"> in 24 hours</span>` : ` ${when}`}</span
+    >
     <small
-      >${to && html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROWS[to]}" /></svg>`}${before}</small
+      >${to && html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROWS[to]}" /></svg>`}${before}${than !== '' && html`<span class="vh">${than}</span>`}</small
     >
   </p>`
 
@@ -46,9 +49,11 @@ const columns = (counts: readonly number[], heightOf: (hour: number) => number):
     .join('')
 
 /** How much there was in each of the last 24 hours, red where something went wrong. */
-const beatOf = ({ ran, errors, says }: Beat): Html => {
+const beatOf = ({ ran, errors, mended, says }: Beat): Html => {
   const most = Math.max(1, ...ran)
   const heightOf = (hour: number): number => Math.sqrt((ran[hour] ?? 0) / most)
+  /** An error in an hour of which little else is known is still seen. */
+  const seen = (hour: number): number => Math.max(0.3, heightOf(hour))
   return html`<svg
     class="beat"
     role="img"
@@ -58,7 +63,8 @@ const beatOf = ({ ran, errors, says }: Beat): Html => {
   >
     <path class="floor" d="M0 ${TALL}H${24 * HOUR}" />
     <path d="${columns(ran, heightOf)}" />
-    <path class="wrong" d="${columns(errors, (hour) => Math.max(0.3, heightOf(hour)))}" />
+    <path class="mended" d="${columns(mended, seen)}" />
+    <path class="wrong" d="${columns(errors, seen)}" />
   </svg>`
 }
 
@@ -79,11 +85,7 @@ const laneOf = (lane: Lane): Html => {
 export const lanesOf = ({ lanes }: FirstPage): Html | false =>
   lanes.length > 0 &&
   html`<section class="lanes" aria-labelledby="projects">
-    <h2 id="projects">
-      Projects<span class="hours" aria-hidden="true"
-        ><span>24 hours ago</span><span>now</span></span
-      >
-    </h2>
+    <h2 id="projects">Projects <small>in the last 24 hours</small></h2>
     <ul>
       ${lanes.map(laneOf)}
     </ul>

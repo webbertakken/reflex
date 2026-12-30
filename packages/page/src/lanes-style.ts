@@ -4,7 +4,7 @@ export const LANES_STYLE = `
 .board > :only-child { grid-column: 1 / -1 }
 .board h2 { margin: 0 0 10px; font-size: 18px; color: var(--ink) }
 .lanes h2 { position: relative }
-.hours { position: absolute; right: 0; bottom: 0; width: calc(100% - 454px); display: flex; justify-content: space-between; font-size: 13px; font-weight: 400; color: var(--faint) }
+.lanes h2 small { font-size: 14px; font-weight: 400; color: var(--quiet) } .vital i { font-size: 14px; font-style: normal; font-weight: 400; letter-spacing: 0; color: var(--quiet) }
 .lane { position: relative; display: grid; grid-template-columns: 48px 168px 184px minmax(0, 1fr); gap: 6px 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line) }
 .lane:hover { background: linear-gradient(90deg, transparent, var(--raised) 12%, var(--raised) 88%, transparent) }
 .face { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; background: var(--calm); font-size: 21px; font-weight: 750; grid-row: span 2 }
@@ -21,7 +21,7 @@ h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you
 .vital b { display: block; font-size: 34px; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-weight: 650 }
 .vital small { display: block; font-size: 14px; color: var(--faint) } .vital svg { width: 11px; height: 11px; margin-right: 5px; fill: currentColor }
 .beat { display: block; width: 100%; height: 32px }
-.beat path { stroke: var(--ahead); stroke-width: 7; fill: none } .beat .floor { stroke: var(--line); stroke-width: 2 } .beat .wrong { stroke: var(--bad) }
+.beat path { stroke: var(--ahead); stroke-width: 7; fill: none } .beat .floor { stroke: var(--line); stroke-width: 2 } .beat .wrong { stroke: var(--bad) } .beat .mended { stroke: var(--good); stroke-dasharray: 3 2 }
 .why { font-size: 15.5px; line-height: 1.36; color: var(--quiet) }
 .yours { border-radius: 16px; background: var(--raised); padding: 18px 20px 6px }
 .yours section + section { margin-top: 18px }
@@ -38,7 +38,7 @@ h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you
 @media (max-width: 820px) {
   .lane { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px 12px } .face { width: 44px; height: 44px; grid-row: auto }
   .named, .vital { grid-row: auto } .vital { text-align: right; font-size: 14px } .vital b { font-size: 28px } .vital small { font-size: 13px }
-  .beat, .why { grid-column: 1 / -1 } .hours { display: none }
+  .beat, .why { grid-column: 1 / -1 }
   .yours { margin: 0 -12px; padding: 16px 12px 4px }
   .goes-on ul { grid-template-columns: minmax(0, 1fr) }
 }`
