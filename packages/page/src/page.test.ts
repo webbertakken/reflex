@@ -429,7 +429,6 @@ const CHART: Chart = {
   begins: '10:00',
   came: Array.from({ length: 24 }, () => 1),
   missed: Array.from({ length: 24 }, () => 0),
-  ahead: [],
   marks: [],
   says: [],
 }

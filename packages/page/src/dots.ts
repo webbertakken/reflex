@@ -12,7 +12,7 @@ const HOURS_OF_A_LETTER = 0.8
 type Size = keyof typeof SIZES
 
 /** How many dots stand in each hour, one kind on top of the other. */
-type Columns = { readonly came: number[]; readonly missed: number[]; readonly ahead: number[] }
+type Columns = { readonly came: number[]; readonly missed: number[] }
 
 const EVERY_SCALE = [1, 10, 100, 1000, 10_000].flatMap((ten) => SCALES.map((one) => one * ten))
 
@@ -20,23 +20,22 @@ const EVERY_SCALE = [1, 10, 100, 1000, 10_000].flatMap((ten) => SCALES.map((one)
 export const scaleFor = (fullest: number, rows: number): number =>
   EVERY_SCALE.find((scale) => fullest / scale <= rows) ?? Math.ceil(fullest / rows)
 
-const columnsOf = ({ came, missed, ahead }: Chart, scale: number): Columns => ({
+const columnsOf = ({ came, missed }: Chart, scale: number): Columns => ({
   // An hour that had an error has a dot, however many errors one stands for.
   came: came.map((count) => (count === 0 ? 0 : Math.max(1, Math.round(count / scale)))),
   missed: inWhole(missed, scale),
-  ahead: inWhole(ahead, scale),
 })
 
 /**
  * The columns of one kind of dot, each a line from its lowest to its highest dot. The style draws
  * such a line as dots, so a column takes ten bytes however many there are in it.
  */
-const linesOf = (counts: readonly number[], rows: number, under: readonly number[], from = 0) =>
+const linesOf = (counts: readonly number[], rows: number, under: readonly number[]) =>
   counts
     .map((count, at) => {
       const lowest = rows - 1 - (under[at] ?? 0)
       const most = Math.min(count, lowest + 1)
-      return most <= 0 ? '' : `M${from + at} ${lowest}v${(0.8 - most).toFixed(1)}`
+      return most <= 0 ? '' : `M${at} ${lowest}v${(0.8 - most).toFixed(1)}`
     })
     .join('')
 
@@ -65,13 +64,12 @@ const inPercent = (hours: number, all: number): string =>
 /** How wide a letter of the scale is, at the least. */
 const LETTER = 7
 
-/** What a hollow dot is: an error that was to be expected and did not come, or one that may still. */
-const hollowOf = ({ missed, ahead }: Chart): string | null => {
-  if (missed.some((count) => count >= 0.5)) return 'expected, none came'
-  return ahead.some((count) => count >= 0.5) ? 'to come' : null
-}
+/** What a hollow dot is, where there is one: an error that was to be expected and did not come. */
+const hollowOf = ({ missed }: Chart): string | null =>
+  missed.some((count) => count >= 0.5) ? 'expected, none came' : null
 
-const wordsOf = (chart: Chart, scale: number, all: number): Html => {
+const wordsOf = (chart: Chart, scale: number): Html => {
+  const all = chart.came.length
   const labels = labelsOf(chart).map(({ at, says, isVersion }) => {
     const x = inPercent(at, all)
     const anchor = at < 2 ? 'start' : at > all - 1 ? 'end' : 'middle'
@@ -103,8 +101,8 @@ const rings = (kind: string, d: string): Html =>
   d === '' ? html`` : html`<path class="${kind}" d="${d}" /><path class="hole ${kind}" d="${d}" />`
 
 /** What each hour holds, for the script that tells it where somebody points. */
-const hoursOf = ({ begins, came, ahead }: Chart): Html =>
-  html` data-from="${begins}" data-hours="${[...came, ...ahead].map(Math.round).join(' ')}"`
+const hoursOf = ({ begins, came }: Chart): Html =>
+  html` data-from="${begins}" data-hours="${came.join(' ')}"`
 
 /** How many rows of dots there are, and how high each is. The style knows how large a dot is. */
 const SIZES = {
@@ -113,19 +111,12 @@ const SIZES = {
   tiny: { rows: 6, row: 5 },
 } as const
 
-/** A large one has no hours after now where nothing is to come in them. Small ones stand below each other. */
-const fitted = (chart: Chart, size: Size): Chart =>
-  size === 'large' && inWhole(chart.ahead).every((count) => count === 0)
-    ? { ...chart, ahead: [] }
-    : chart
-
-/** The errors of 36 hours as dots: docs/specs/004-interface-design/parts.md, "The dots". */
-export const dots = (whole: Chart, size: Size, away: number): Html => {
+/** The errors of 24 hours as dots: docs/specs/004-interface-design/parts.md, "The dots". */
+export const dots = (chart: Chart, size: Size, away: number): Html => {
   const { rows, row } = SIZES[size]
-  const chart = fitted(whole, size)
-  const { came, missed, ahead, from, says } = chart
-  const [now, all] = [came.length, came.length + ahead.length]
-  const fullest = Math.max(...came.map((count, hour) => count + Number(missed[hour])), ...ahead)
+  const { came, missed, from, says } = chart
+  const now = came.length
+  const fullest = Math.max(...came.map((count, hour) => count + Number(missed[hour])))
   const scale = scaleFor(fullest, rows)
   const columns = columnsOf(chart, scale)
 
@@ -148,14 +139,14 @@ export const dots = (whole: Chart, size: Size, away: number): Html => {
       y="${size === 'large' ? 22 : 0}"
       width="100%"
       height="${rows * row}"
-      viewBox="-.5 -.5 ${all} ${rows}"
+      viewBox="-.5 -.5 ${now} ${rows}"
       preserveAspectRatio="none"
     >
       ${left < now && html`<path class="away" d="M${left - 0.5} -.5H${now - 0.5}V${rows}H${left - 0.5}Z" />`}
       <path class="came" d="${linesOf(columns.came, rows, [])}" />
-      ${rings('missed', missedWhen(false))}${rings('missed then', missedWhen(true))}${rings('ahead', linesOf(columns.ahead, rows, [], now))}
-      <path class="foot" d="M-.5 ${rows - 0.5}H${all}" />
+      ${rings('missed', missedWhen(false))}${rings('missed then', missedWhen(true))}
+      <path class="foot" d="M-.5 ${rows - 0.5}H${now}" />
       <path class="now" d="M${now - 0.5} -.5V${rows}" /></svg
-    >${size === 'large' ? wordsOf(chart, scale, all) : null}
+    >${size === 'large' ? wordsOf(chart, scale) : null}
   </svg>`
 }

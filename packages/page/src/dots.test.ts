@@ -13,7 +13,6 @@ const chart = (about: Partial<Chart> = {}): Chart => ({
   begins: '09:00',
   came: hours(24, { 2: 1, 23: 3 }),
   missed: hours(24),
-  ahead: hours(12),
   marks: [],
   says: Handover.lately(4, 0),
   ...about,
@@ -50,21 +49,19 @@ describe('the dots', () => {
     expect(drawn.html).toContain('aria-label="In the last 24 hours 4 errors came."')
   })
 
-  it('are hollow on top of those for what did not come, and after now', () => {
+  it('are hollow on top of those for what did not come', () => {
     const missed = hours(24, { 2: 1, 5: 2 })
-    const drawn = dots(chart({ missed, ahead: hours(12, { 0: 1 }) }), 'small', from + 4 * HOUR)
+    const drawn = dots(chart({ missed }), 'small', from + 4 * HOUR)
 
     expect(lines(drawn, 'missed')).toBe('M2 2v-0.2')
     expect(lines(drawn, 'missed then')).toBe('M5 3v-1.2')
     expect(lines(drawn, 'hole missed then')).toBe('M5 3v-1.2')
-    expect(lines(drawn, 'ahead')).toBe('M24 3v-0.2')
   })
 
   it('leave out what there is none of', () => {
     const drawn = dots(chart(), 'small', from)
 
     expect(lines(drawn, 'missed')).toBeUndefined()
-    expect(lines(drawn, 'ahead')).toBeUndefined()
   })
 
   it('stand for more errors when there are more than fit, and say for how many', () => {
@@ -91,10 +88,14 @@ describe('the dots', () => {
   })
 
   it('carry a part of an error over to the next hour, so that their sum is right', () => {
-    const drawn = dots(chart({ ahead: hours(12).map(() => 0.4) }), 'small', from)
+    const drawn = dots(
+      chart({ came: hours(24), missed: hours(24).map((_, hour) => (hour < 12 ? 0.4 : 0)) }),
+      'small',
+      from + 24 * HOUR,
+    )
 
     // 4.8 errors in twelve hours.
-    expect(lines(drawn, 'ahead')?.match(/M/g)).toHaveLength(5)
+    expect(lines(drawn, 'missed')?.match(/M/g)).toHaveLength(5)
   })
 
   it('have a lighter ground for the hours that this person was away', () => {
@@ -120,8 +121,7 @@ describe('the words of a chart', () => {
   })
 
   it('say what a hollow dot is, where there is one', () => {
-    expect(wordsWith({})).not.toContain('to come')
-    expect(wordsWith({ ahead: hours(12, { 3: 2 }) })).toContain('to come')
+    expect(wordsWith({})).not.toContain('expected, none came')
     expect(wordsWith({ missed: hours(24, { 9: 2 }) })).toContain('expected, none came')
   })
 

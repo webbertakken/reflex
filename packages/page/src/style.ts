@@ -161,8 +161,8 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 .dots { display: block; width: 100%; --row: 10px; --dot: 7.4px; --hole: 4.6px }
 .tiny { height: 31px; --row: 5px; --dot: 3.8px; --hole: 1.8px }
 .dots svg path { fill: none; vector-effect: non-scaling-stroke; stroke-width: 1px }
-.dots svg .came, .dots svg .missed, .dots svg .ahead { stroke-width: var(--dot); stroke-linecap: round; stroke-dasharray: 0 var(--row) }
-.dots svg .came { stroke: var(--bad) } .dots svg .missed { stroke: var(--missed) } .dots svg .ahead { stroke: var(--ahead) }
+.dots svg .came, .dots svg .missed { stroke-width: var(--dot); stroke-linecap: round; stroke-dasharray: 0 var(--row) }
+.dots svg .came { stroke: var(--bad) } .dots svg .missed { stroke: var(--missed) }
 .dots svg .hole { stroke: var(--page); stroke-width: var(--hole) } .dots svg .hole.then { stroke: var(--away) }
 .dots svg path.away { fill: var(--away) }
 .dots svg .foot { stroke: var(--line) } .dots svg .now { stroke: var(--faint); stroke-width: 1.5px }
