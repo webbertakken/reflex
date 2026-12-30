@@ -122,6 +122,9 @@ type Counting = {
 
 /** How long one thing takes, by the ranges into which it fell. */
 export const Timings = {
+  /** As in `1.4 s`, or the number itself where that is no time. */
+  says: told,
+
   of: (project: string, timing: TimingOfEvents, counting: Counting) => {
     const { span, courseOf, counted, isEarly, line } = counting
     const { unit, good } = timing
@@ -170,6 +173,8 @@ export const Timings = {
     }
     return {
       told: its,
+      /** Where its makers say that it is good, and where that it is poor. */
+      bound: { good, poor: timing.poor, unit },
       /** How far from good it is: 1 is just good, and 0 is what nobody can say. */
       distance: most === null || good === undefined ? 0 : most.value / good,
       inTime,

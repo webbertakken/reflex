@@ -180,7 +180,7 @@ describe('the page of a project', () => {
     const html = htmlOf(page)
 
     expect(missingIn(PageText.ofProject(page), html)).toEqual([])
-    expect(namesIn(html)).toEqual(['badly', 'what-changed', 'came-for', 'doings'])
+    expect(namesIn(html)).toEqual(['what-changed', 'came-for', 'doings'])
   })
 
   it('stands under how it is, how much came and why', () => {
@@ -232,8 +232,34 @@ describe('the page of a project', () => {
     const at = Clock.at(ferry.now, 'UTC')
     const html = htmlOf(ProjectPage.of('ferry', crowd, ferry.thereWith({ daily }), at))
 
-    expect(namesIn(html)).toEqual(['badly', 'what-changed', 'doings', 'came-for', 'only-counted'])
+    expect(namesIn(html)).toEqual(['what-changed', 'doings', 'came-for', 'only-counted'])
     expect(readOf(html)).toContain('19 more are only counted.')
+  })
+
+  it('has what needs somebody before the hours, and beside the pages where there are none', () => {
+    const { news } = answer('ferry', { new: [problem(9)] })
+    const at = Clock.at(ferry.now, 'UTC')
+    const hours = Array.from({ length: 24 }, () => 1)
+    const lastHours = { from: ferry.now, events: [{ event: ferry.lost.event, hours }] }
+    const of = (its: Partial<ProjectWhole>) =>
+      htmlOf(ProjectPage.of('ferry', { ...wholeOf(news ?? {}), ...its }, ferry.thereWith(), at))
+    const [busy, calm] = [of({ lastHours }), of({})]
+
+    expect(busy.indexOf('id="yours"')).toBeLessThan(busy.indexOf('id="badly"'))
+    expect(calm.indexOf('class="board"')).toBeLessThan(calm.indexOf('id="yours"'))
+    expect(busy).toContain('class="grown clocked"')
+    expect(calm).toContain('class="grown"')
+  })
+
+  it('shows how fast it is where somebody timed it', () => {
+    const at = Clock.at(ferry.now, 'UTC')
+    const ranges = [{ events: [ferry.sent.event], upTo: 100 }, { events: [ferry.lost.event] }]
+    const timings = [
+      { name: 'A door', means: 'It.', unit: 'ms' as const, ranges, good: 100, poor: 300 },
+    ]
+    const there = ferry.thereWith({ names: { names: [], groups: [], timings } })
+
+    expect(namesIn(htmlOf(ProjectPage.of('ferry', wholeOf({}), there, at)))).toContain('how-fast')
   })
 
   it('is where the first page leads for what that has no room for', () => {

@@ -2,6 +2,7 @@ import { Course, ProjectEvent } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, type CalledTogether, type EventNames } from '@reflex/messages'
 import { capital } from './handover.ts'
+import { PageName } from './page-name.ts'
 
 /** What is done is told of so many days, of which the running one is the last. */
 const DAYS = 7
@@ -65,7 +66,10 @@ const unusedIn = (
   { names }: EventNames,
   isUsed: (event: ProjectEvent) => boolean,
 ): readonly string[] => {
-  const free = names.filter(({ name, more }) => more !== 'bad' && !name.includes(BLANK))
+  const free = names.filter(
+    ({ name, more, events }) =>
+      more !== 'bad' && !name.includes(BLANK) && events.every(([category]) => category !== 'visit'),
+  )
   const all = free.map(({ name }) => name)
   // One type of what another name is for is not worth a word where that is told as a whole.
   const isOfAnother = (name: string) => all.some((one) => one !== name && name.startsWith(one))
@@ -79,6 +83,7 @@ export const Doings = {
   /** Null where nothing but visits came in these days. */
   of: ({ daily, names }: Pick<HappenedThere, 'daily' | 'names'>): Doings | null => {
     const called = Called.by(names)
+    const kindOf = PageName.ofKind(names)
     const others = daily.filter(({ event }) => ProjectEvent.visited(event) === null)
     const lately = others.map(({ event, by }) => ({
       event,
@@ -105,7 +110,7 @@ export const Doings = {
       const doings = each.map(({ name, count, by }) => ({ name, count, by }))
       if (first === undefined || each.length > 2) return doings
       const kinds = first.events
-        .map((event) => doingOf({ name: event[2] ?? first.name, events: [event] }))
+        .map((event) => doingOf({ name: kindOf(event) ?? first.name, events: [event] }))
         .filter(({ count }) => count > 0)
         .toSorted((one, other) => other.count - one.count)
       return kinds.length > 1 ? kinds : doings

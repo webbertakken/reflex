@@ -120,28 +120,32 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
    It has a row for each thing of which [they say](../006-counting/names.md#a-name) that more is bad, six at most (default).
    Under it stand the versions that came out, so that a bad hour and a release are seen together.
    What did not happen is named in one line, for that is good to know.
-3. **What people came for**: the [ranking](parts.md#the-ranking) of its pages, where it tells of visits.
-4. **Decide** and **Check**, on the raised block, and beside them **Look** and **Only counted**.
+   When nothing of all that came, there is no clock, and the foot says so.
+3. **How fast it is**: [the scale](parts.md#the-scale) of each timing that has a bound for good and one for poor.
+   Eight stand there at most (default): what got slower first, and then what is furthest from good.
+4. **What people came for**: the [ranking](parts.md#the-ranking) of its pages, where it tells of visits.
+5. **Decide** and **Check**, on the raised block, and beside them **Look** and **Only counted**.
+   The block stands beside the pages, or right under the top where the clock or a scale comes before those.
    Decide holds twelve things, Check six and Look twelve, and none is open at first (default).
    Look goes back 30 days, for whoever comes here wants more than what is new (default).
    On a phone the raised block comes right under the top.
    Only counted is folded, for nobody is asked to repair what stands there.
-5. **Who comes back**: which share of a month's users came back in the next, for the last whole month.
+6. **Who comes back**: which share of a month's users came back in the next, for the last whole month.
    Under it stand the last four whole ones as [columns](parts.md#the-months).
    It is there from the first whole month on.
-6. **What is done here**: [each group](parts.md#what-is-done) of its makers in the last 7 days, eight at most (default).
+7. **What is done here**: [each group](parts.md#what-is-done) of its makers in the last 7 days, eight at most (default).
    It leads to [all that happens](#the-page-of-what-happens), and so does a word in the bar of the page.
    Where pages are what it is there for, those stand before it, and else behind it.
    Under it stands, behind one press, what its makers named and nobody ever did.
-7. **What changed**: up to six events of the last 7 days that came more or less often than before, the worst first.
+8. **What changed**: up to six events of the last 7 days that came more or less often than before, the worst first.
    It stands before what is done, and is not there while nothing can be compared.
-8. **What is measured**: how many of [its measurements](../015-measurements/measurements.md) are over their budget,
+9. **What is measured**: how many of [its measurements](../015-measurements/measurements.md) are over their budget,
    where it has any, and the way to all of them.
-9. **Every number by its day, week and month**: behind one press, up to twelve months, eight weeks and fourteen days.
-   Each number leads to its own fact.
-   Repositories stand there by their way in too, with the month before and the folders in them.
-   The first row is all of them together, for a repository with two ways in still counts once.
-10. **The foot**: when it last told something, and in a line each what cannot be told yet, and from when on it can.
+10. **Every number by its day, week and month**: behind one press, up to twelve months, eight weeks and fourteen days.
+    Each number leads to its own fact.
+    Repositories stand there by their way in too, with the month before and the folders in them.
+    The first row is all of them together, for a repository with two ways in still counts once.
+11. **The foot**: when it last told something, and in a line each what cannot be told yet, and from when on it can.
 
 - What happened is never added up into one number, for things that differ in kind have no sum.
 - A project that counts repositories has months alone, for their numbers are kept by the month.

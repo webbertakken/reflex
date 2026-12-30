@@ -109,6 +109,26 @@ describe('what is done in a project', () => {
     expect(of(daily, called)?.groups[0]).toMatchObject({ isInOrder: true, others: 0 })
   })
 
+  it('calls a kind as the page that is about it, or by its words', () => {
+    const called: EventNames = {
+      names: [
+        name('Tools used', ['tool', 'used']),
+        name('Knots to metres', ['visit', 'page', '/tools/knots-to-metres/']),
+        name('Never seen', ['visit', 'page', '/never']),
+        name('Pages seen', ['visit', 'page']),
+      ],
+      groups: [{ name: 'Tools', means: 'Which?', holds: ['Tools used'] }],
+    }
+    const daily = ['knots-to-metres', 'tide-table', 'Another site'].map((kind, nth) =>
+      did(['tool', 'used', kind], { person: 9 - nth }),
+    )
+
+    expect(shown(of(daily, called))).toEqual([
+      ['Tools', 24, 'Knots to metres 9', 'Tide table 8', 'Another site 7'],
+    ])
+    expect(of(daily, called)?.unused).toBeNull()
+  })
+
   it('leaves visits to what people came for, and how long something took to the timings', () => {
     const slow: EventByDay['event'] = ['door', 'opened', 'in 5 s']
     const called = {
