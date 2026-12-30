@@ -162,6 +162,12 @@ export const Parts = {
       .flatMap(({ things }) => things.filter((thing) => thing.project === project))
       .flatMap(({ number }) => number ?? []),
 
+  /** The problems that stand under Decide or Can wait of one project, right under the top of its page. */
+  shownOf: (parts: readonly Part[]): readonly number[] =>
+    parts
+      .filter(({ name }) => name === 'Decide' || name === 'Can wait')
+      .flatMap(({ things }) => things.flatMap(({ number }) => number ?? [])),
+
   /** Of one project on its own page, or of all of them on the first. */
   of: (told: readonly Told[], { most, isAlone }: Room, clock: Clock) => {
     const tellsMore = isAlone ? moreHere : Handover.moreAt

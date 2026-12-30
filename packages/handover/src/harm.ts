@@ -16,8 +16,8 @@ const HOUR = 3_600_000
 export type Harm = {
   readonly is: 'goes on' | 'now and then' | 'once' | 'stopped'
   readonly says: Wording
-  /** How many meet it in one line, for where only its name stands, or null of what came once. */
-  readonly brief: Wording | null
+  /** How many meet it in one line, for where only its name stands, and of what came once when that was. */
+  readonly brief: Wording
 }
 
 const lately = ({ hours }: ProblemInNews): number =>
@@ -101,9 +101,12 @@ const inErrors = (problem: ProblemInNews): Wording | null => {
   return say`${many}. The last one came ${agoOf(problem)}.`
 }
 
-const briefOf = (problem: ProblemInNews): Wording | null => {
+const briefOf = (problem: ProblemInNews): Wording => {
   const met = InRuns.of(problem)
-  if (problem.errors === 1) return null
+  if (problem.errors === 1) {
+    const who = whoCouldNot(problem)
+    return say`${capital(agoOf(problem))}${who === null ? '' : ` ${who}`}.`
+  }
   return (
     inPeople(problem) ??
     say`${Count.of(problem.errors, 'error')}${met === null ? '' : `, ${met.within}`}.`

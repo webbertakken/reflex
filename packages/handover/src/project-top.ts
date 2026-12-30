@@ -77,7 +77,7 @@ export const ProjectTop = {
     },
     there: Happenings,
     clock: Clock,
-    /** The problems that the page asks about below it. */
+    /** The problems that stand right below it, to be decided or as what can wait. */
     asked: readonly number[] = [],
   ): ProjectTop => {
     const { counts, each: all } = news.pulse.vital
@@ -92,7 +92,7 @@ export const ProjectTop = {
       .reduce((sum, count) => sum + count, 0)
     const week = typeof counts === 'string' ? thisWeek : inGroup
     const whole = beatingBy(Lane.of(project, news, clock), group && group.total, lastHours)
-    // What the page asks stands right under its top, with all that is said of it.
+    // What stands right under the top is told there, with all that is said of it.
     const lane: Lane = {
       ...whole,
       reasons: whole.reasons.filter(({ at }) => !asked.some((number) => String(number) === at)),
