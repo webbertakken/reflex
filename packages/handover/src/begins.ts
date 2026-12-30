@@ -20,6 +20,15 @@ ${
     : `REFLEX_KEY: the key of ${account} for agents and releases. Ask me for it once you need it, and write it in no file here.`
 }`,
 
+  /** Where a project was set up, and no message of it comes. */
+  missed: (origin: string, project: string, takesKeys: boolean): string =>
+    `Reflex was set up in this repository, and no message of it has come to ${origin}/${project} yet. Find out why, and mend it:
+1. Does the version that runs have Reflex in it?
+2. Is REFLEX_URL ${origin} where it runs${takesKeys ? ', and does REFLEX_KEY hold the key that belongs there' : ''}?
+3. Use it once. What does it send to that address, and what comes back?
+Tell me what it was. The steps by which it was set up:
+${STEPS}/set-up-telemetry.md`,
+
   /** So that agents do the tasks of an account. */
   tasks: (origin: string, account: string): string =>
     `Set up agents that do the tasks of ${account} at Reflex, by these steps:

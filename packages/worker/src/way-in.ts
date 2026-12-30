@@ -1,4 +1,5 @@
 import { Key, type AccountSeen } from '@reflex/accounts'
+import { AsksIn } from '@reflex/handover'
 import { WayInHtml, type Files } from '@reflex/page'
 import { Attempt, GitHub, SessionCookie } from '@reflex/sign-in'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
@@ -105,7 +106,7 @@ export const WayIn = {
     /** For whoever comes to the address itself, and may not know what this is. */
     const greet = (): Promise<Response> => {
       const button = 'Sign in with GitHub'
-      const why = { says: 'Sign in.', below: WHAT_IT_IS }
+      const why = { says: 'Sign in to Reflex.', below: WHAT_IT_IS }
       const at = { button, to: signInAt('/'), isFramed: false, isFrontDoor: true }
       return page(401, WayInHtml.ofSignIn({ ...why, ...at }, files))
     }
@@ -113,7 +114,7 @@ export const WayIn = {
     /** Asks somebody to sign in, and says why. */
     const ask = (
       status: number,
-      why: { readonly says: string; readonly below: string },
+      why: { readonly says: string; readonly below: string; readonly backAt?: string },
       to: string,
       button = 'Sign in with GitHub',
       isFramed = false,
@@ -171,16 +172,17 @@ export const WayIn = {
     }
 
     /** What whoever is not let in reads. */
-    const refuse = async (request: Request, { pathname, search }: URL): Promise<Response> => {
+    const refuse = async (request: Request, { host, pathname, search }: URL): Promise<Response> => {
       if (request.method === 'GET' && wantsHtml(request)) {
         if (signIn === null) return page(401, WayInHtml.ofNobody(files))
 
         const says = 'Sign in to read this.'
-        const below = 'It is there for the people of its account.'
+        const below = 'Every page here opens for the people of its account alone.'
         const isFramed = request.headers.get('sec-fetch-dest') === 'iframe'
         if (pathname === '/' && !isFramed) return greet()
         const to = isFramed ? LET_IN : `${pathname}${search}`
-        return ask(401, { says, below }, signInAt(to), 'Sign in with GitHub', isFramed)
+        const back = !isFramed && { backAt: `${host}${to}` }
+        return ask(401, { says, below, ...back }, signInAt(to), 'Sign in with GitHub', isFramed)
       }
       if (signIn !== null && request.headers.has('origin')) {
         return say(401, 'You are signed out. Load this page again to sign in.')
@@ -222,10 +224,15 @@ export const WayIn = {
       const begun = await accounts.signIn(who.read, mayOpen(number), now())
       if (begun === null) {
         note({ level: 'warn', what: 'somebody signed in whom nobody named' })
-        const says = `Nobody has let ${name} in here yet.`
-        const below = `Whoever runs this Reflex can do that, with your number at GitHub: ${number}.`
-        const other = signInAt(attempt.to, true)
-        return ask(403, { says, below }, other, 'Sign in with another account')
+        const stranger = {
+          name,
+          number,
+          asks: AsksIn.by({ origin, path: attempt.to, reader: { name, number } }),
+          account: AsksIn.accountIn(attempt.to),
+          again,
+          other: signInAt(attempt.to, true),
+        }
+        return page(403, WayInHtml.ofStranger(stranger, files))
       }
 
       // Its cookie is about to go, and its frames are not to outlive it.

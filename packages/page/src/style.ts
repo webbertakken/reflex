@@ -11,6 +11,7 @@ import { Palette } from './palette.ts'
 import { PROBLEM_STYLE } from './problem-style.ts'
 import { PROJECT_STYLE } from './project-style.ts'
 import { THINGS_STYLE } from './things-style.ts'
+import { WAY_IN_STYLE } from './way-in-style.ts'
 
 type Motif = (typeof Palette)[keyof typeof Palette]
 
@@ -218,6 +219,7 @@ export const styleOfRounds = inOneLine(ROUNDS_STYLE)
 export const styleOfMeasured = inOneLine(`${NEWS_STYLE}${ROUNDS_STYLE}${MEASURED_STYLE}`)
 
 /** The same of an account. */
+export const styleOfWayIn = inOneLine(WAY_IN_STYLE)
 export const styleOfAccount = inOneLine(ACCOUNT_STYLE)
 
 /** The same of what was found, which the sheet over any other page takes from there. */

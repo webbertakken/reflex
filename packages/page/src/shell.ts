@@ -19,6 +19,7 @@ import {
   styleOfRounds,
   styleOfTimed,
   styleOfThings,
+  styleOfWayIn,
   styleWith,
   type Faces,
 } from './style.ts'
@@ -78,6 +79,7 @@ const STYLES = {
   measured: styleOfMeasured,
   nowhere: styleOfNowhere,
   found: styleOfFound,
+  wayIn: styleOfWayIn,
 }
 
 /** Every style that a page may have, for whoever says that it may have no other. */

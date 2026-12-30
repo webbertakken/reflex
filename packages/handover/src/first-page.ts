@@ -1,11 +1,11 @@
 import type { News } from '@reflex/ledger'
-import { Begins } from './begins.ts'
+import { Beginning } from './beginning.ts'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
 import { Lane } from './lane.ts'
 import { MessagesOfMonth } from './messages-of-month.ts'
 import { Parts, type Part, type Told } from './parts.ts'
-import { say, type Wording } from './wording.ts'
+import type { Wording } from './wording.ts'
 
 /** How many things each part shows: docs/specs/004-interface-design/pages.md. */
 const MOST = { Decide: 4, 'Can wait': 4, Look: 6 } as const
@@ -32,13 +32,7 @@ export type FirstPage = {
   /** Only those that have something in them. */
   readonly parts: readonly Part[]
   /** What somebody at home hands to an agent for their first project, or null once there is one. */
-  readonly begins: string | null
-}
-
-/** What it says at home while there is no project. */
-const BEFORE_THE_FIRST = {
-  headline: say`No project yet.`,
-  below: say`An agent sets up the first one, with a few words of yours.`,
+  readonly begins: Beginning | null
 }
 
 const isTold = (answer: Answer): answer is Answer & Told => answer.news !== null
@@ -60,7 +54,10 @@ export const FirstPage = {
     const messages = told.flatMap(({ news: { lastMessage } }) => lastMessage ?? [])
 
     const lanes = answers.map(({ project, news }) => Lane.of(project, news, clock))
-    const begins = home !== null && answers.length === 0 ? Begins.project(home, null) : null
+    const begins =
+      home !== null && answers.length === 0
+        ? Beginning.next({ origin: home, account: null, hasKey: false, clock })
+        : null
     const opening = Handover.opening(
       {
         isSilent: told.length === 0 && answers.length > 0,
@@ -75,7 +72,8 @@ export const FirstPage = {
       },
       clock,
     )
-    const { headline, below } = begins === null ? opening : BEFORE_THE_FIRST
+    const { headline, below } =
+      begins === null ? opening : { headline: begins.says, below: begins.below }
     return {
       headline,
       below,

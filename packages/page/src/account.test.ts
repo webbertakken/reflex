@@ -13,6 +13,12 @@ const usedBy = (came: number): UsesOf => ({
   uses: { lastMessage: now, messages: { month, came, refused: 0, nearest: came } },
 })
 const harbour = usedBy(402)
+const waiting: UsesOf = {
+  project: 'mona/harbour',
+  uses: { lastMessage: null, messages: { month, came: 0, refused: 0, nearest: 0 } },
+}
+/** So that it is a project of today. */
+const begun = { projects: [{ name: 'harbour', object: 'a', since: now, gone: null }] }
 const key = { since: now, olderUntil: null, uses: [], olderUses: [] }
 
 const files = {
@@ -49,6 +55,11 @@ const drawn = ({ told = [harbour], cameOf, setting, ...whole }: Told = {}): stri
   )
   return PageHtml.ofAccount(page, cameOf ?? null, { files, asked: {}, zone: 'UTC', ...setting })
 }
+
+const stepsIn = (page: string): readonly string[] =>
+  [...page.matchAll(/<li\s+class="([^"]*)"\s+data-step="([^"]*)"/g)].map(
+    ([, stands, is]) => `${stands} ${is}`,
+  )
 
 /** What each button does, and what it says, also to whoever does not see it. */
 const buttonsIn = (page: string): readonly string[] =>
@@ -87,25 +98,67 @@ describe('the page of an account', () => {
     }
   })
 
-  it('shows the steps from those words to the first message, whether there is a project or not', () => {
-    for (const told of [[], [harbour]]) {
-      const [, steps = ''] = /<ol class="steps">([^]*?)<\/ol>/.exec(drawn({ told })) ?? []
-      const all = [...steps.matchAll(/<li>([^]*?)<\/li>/g)].map(([, step = '']) =>
-        step
-          .replaceAll(/<[^>]*>/g, '')
-          .replaceAll(/\s+/g, ' ')
-          .trim(),
-      )
-      expect(all).toEqual([
-        'Keep the key for agents and releases at hand, for the agent will ask for it.',
-        'Hand the words below to an agent that works in the repository of the project.',
-        'It sets up what needs no choice, such as the errors that nothing caught.',
-        'It shows you what more can be counted, and you choose.',
-        'It hands over all that the project may tell. From then on the project stands on this page.',
-        'You bring out that version. This page says when its first message came.',
-        'Set up agents for its tasks, once for all projects.',
-      ])
-    }
+  it('has one step to do now on the way to the first message', () => {
+    const none = { makers: null, sites: null }
+    expect(stepsIn(drawn({ told: [], keys: none }))).toEqual([
+      'now key',
+      'yet agent',
+      'yet message',
+    ])
+    expect(stepsIn(drawn({ told: [] }))).toEqual(['done key', 'now agent', 'yet message'])
+    expect(stepsIn(drawn({ told: [waiting] }))).toEqual(['done key', 'done agent', 'now message'])
+    expect(stepsIn(drawn({ told: [harbour], ...begun }))).toEqual([
+      'done key',
+      'done agent',
+      'done message',
+      // One more begins below.
+      'done key',
+      'now agent',
+      'yet message',
+    ])
+    expect(stepsIn(drawn())).toEqual(['done key', 'now agent', 'yet message'])
+  })
+
+  it('is watched for as long as the first message is waited for, and leads on once it came', () => {
+    expect(drawn({ told: [waiting] })).toContain('data-stands="message" data-at="/mona"')
+    expect(drawn({ told: [waiting] })).toContain(
+      'aria-label="The words for an agent where nothing comes"',
+    )
+    expect(drawn({ told: [harbour], ...begun })).toMatch(
+      /data-stands="told" .*<a class="choice first" href="\/mona\/harbour"/s,
+    )
+    expect(drawn()).not.toContain('data-stands="')
+  })
+
+  it('tells of no messages before the first one', () => {
+    expect(drawn({ told: [waiting] })).not.toContain('Messages in December')
+    expect(drawn({ told: [harbour], ...begun })).toContain('Messages in December')
+  })
+
+  it('shows the key in the step that made it, and any other among the keys', () => {
+    const says = [{ is: 'words', text: 'It is shown this once.' }] as const
+    const shown = (of: 'makers' | 'sites') =>
+      drawn({ told: [], cameOf: { at: 'keys', says, secret: 'a-secret', of } })
+    const inStep = /data-step="key".*a-secret.*data-step="agent"/s
+
+    expect(shown('makers')).toMatch(inStep)
+    expect(shown('makers')).not.toMatch(/id="keys">\s*<div class="once"/)
+    expect(shown('makers')).not.toContain('Is it lost?')
+    expect(shown('sites')).not.toMatch(inStep)
+    expect(shown('sites')).toMatch(/id="keys">\s*<div class="once"/)
+    expect(drawn({ told: [] })).toContain('Is it lost?')
+  })
+
+  it('says beside the button why no key was made', () => {
+    const cameOf = { at: 'keys', refused: 'a newer one was made' } as const
+    const keys = { makers: null, sites: null }
+
+    expect(drawn({ told: [], keys, cameOf })).toMatch(
+      /data-step="key".*newer one.*data-step="agent"/s,
+    )
+    expect(drawn({ told: [], cameOf })).toMatch(
+      /data-step="message".*id="keys">\s*<p class="wrong"/s,
+    )
   })
 
   it('shows how full each project is, and how many there may be', () => {

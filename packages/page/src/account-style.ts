@@ -1,9 +1,11 @@
+import { BEGINNING_STYLE } from './beginning-style.ts'
 import { FACE_STYLE } from './face-style.ts'
 
 /** What the page of an account looks like besides: docs/specs/014-accounts/accounts.md, "Its page". */
 export const ACCOUNT_STYLE = `
 .account { grid-template-columns: minmax(0, 1fr) 520px; align-items: start; margin-top: 12px }
 .account h2 { font-size: 18px; color: var(--ink) } .account section + section { margin-top: 38px }
+${BEGINNING_STYLE}
 ${FACE_STYLE} .account .face { grid-row: auto; align-self: start }
 .fill { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 4px 18px; padding: 15px 0; border-top: 1px solid var(--line) }
 .account .fill .face { grid-row: span 3 } .fill h3 { font-size: 21px } .fill h3 a, .part h3 a { color: inherit; text-decoration: none } .fill h3 a:hover, .part h3 a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px }

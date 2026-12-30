@@ -1,5 +1,6 @@
 import type { Face } from '@reflex/messages'
 import type { AccountPage } from './account-page.ts'
+import type { Beginning } from './beginning.ts'
 import { cameForIn } from './came-for-text.ts'
 import { capital } from './capital.ts'
 import { Count } from './count.ts'
@@ -113,6 +114,15 @@ const badlyIn = ({ rows, more, versions }: WentBadly): readonly string[] =>
     ...versions.map(({ name, at }) => `- version: ${name}, out at ${at}`),
   ])
 
+/** The way to the first message, with which step of it is to be done now. */
+const beginningIn = ({ steps, missed, ...begins }: Beginning): string =>
+  [
+    '## To begin a project',
+    steps.map(({ stands, name, says }) => `- ${stands}: ${text(name)}. ${text(says)}`).join('\n'),
+    begins.words,
+    ...(missed === null ? [] : ['## When no message comes', missed]),
+  ].join('\n\n')
+
 /** What three of four stayed within, and where that stands. */
 const fastIn = ({ first, rest }: HowFast): readonly string[] =>
   section(
@@ -177,9 +187,7 @@ export const PageText = {
   of: (page: FirstPage, faces: ReadonlyMap<string, Face> = new Map()): string => {
     const { headline, below, since, nearing, parts, begins } = page
     if (begins !== null) {
-      return [`# ${text(headline)}`, text(below), '## To begin a project', `${begins}\n`].join(
-        '\n\n',
-      )
+      return [`# ${text(headline)}`, text(below), `${beginningIn(begins)}\n`].join('\n\n')
     }
 
     return [
@@ -195,7 +203,7 @@ export const PageText = {
   },
 
   /** An account, for an agent that has the key of its makers. */
-  ofAccount: ({ says, below, projects, room, before, begins, ...page }: AccountPage): string =>
+  ofAccount: ({ says, below, projects, room, before, ...page }: AccountPage): string =>
     [
       `# ${text(says)}`,
       '',
@@ -219,9 +227,7 @@ export const PageText = {
             `All that is kept of a project is at /${page.account}/<name>/kept.json.`,
             '',
           ]),
-      '## To begin a project',
-      '',
-      begins,
+      beginningIn(page.beginning ?? page.next),
       '',
       '## Who and what gets in',
       '',
