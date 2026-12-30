@@ -130,7 +130,7 @@ export const Stories = {
       .slice(0, MOST)
       .map((one) => storyOf(one, 'went wrong', 'worse'))
     // How much there was of what the project is there for, the page says by itself.
-    const ofVital = VitalSaid.groupOf(its)?.events ?? []
+    const ofVital = VitalSaid.eventsOf(its)
     const told = new Set([...ofVital, ...[...wrong, ...suddenly].map(({ at }) => at)])
     const hours = new Set(suddenly.map(({ beganAgo }) => beganAgo))
     const well = ofGoodness('good')

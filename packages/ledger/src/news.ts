@@ -358,6 +358,10 @@ export const News = {
         }
       },
 
+      /** Whether a problem is open, or has its repair by now. */
+      standsNow: (now: number): ((problem: number) => StandsNow) =>
+        standings(now, now, 0).standsNow,
+
       of: (since: number, now: number, most: number): News =>
         newsOf(standings(since, now, most), since, now, most),
     }

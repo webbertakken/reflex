@@ -158,6 +158,8 @@ export const nothingThere: HappenedThere = {
   names: { names: [], groups: [] },
   began: null,
   hoursKeptSince: null,
+  visits: null,
+  erred: [],
   versions: [],
   problems: [],
   errors: Course.sum([]),

@@ -82,7 +82,7 @@ export type {
 } from './happenings.ts'
 export type { FieldOfHours, InField } from './field-of-hours.ts'
 export type { GroupAnswer, PartOfAnswer } from './group-answer.ts'
-export type { ErrorsCame } from './errors-came.ts'
+export type { ErrorsCame, ErrorsOf } from './errors-came.ts'
 export type { Turn } from './how-much.ts'
 export type { MeasuredLead } from './measured-lead.ts'
 export type { MeasuredNews } from './measured-news.ts'

@@ -9,13 +9,12 @@ import {
   type DaysOfPage,
   type Doer,
   type HappenedGroup,
-  type HeldAgainst,
   type HappenedHead,
   type NamedCount,
   type Release,
 } from './happenings.ts'
-import { HowMuch } from './how-much.ts'
 import { NamesShown } from './names-shown.ts'
+import { SaidOften } from './said-often.ts'
 import { Share } from './share.ts'
 import { Stories, type Story } from './stories.ts'
 import type { Stretch } from './stretch.ts'
@@ -103,16 +102,6 @@ const shareOf = ({ name, total, now }: HappenedGroup, at: string, its: number) =
   return isPart ? [{ group: name, says: Share.says(its / now) }] : []
 }
 
-/** As in `Files sent, 71 times in 24 hours, 12 % more than the day before.` */
-const oftenOf = (
-  name: string,
-  { now, was }: HeldAgainst,
-  { within, than }: Pick<Stretch, 'within' | 'than'>,
-): Wording => {
-  const often = now === 0 ? 'not once' : Count.times(now)
-  return say`${name}, ${often} ${within}${was === null || now + was === 0 ? '' : HowMuch.beside(now, was, than)}.`
-}
-
 export const HappenedEventPage = {
   /** Null for what did not happen in the last year. */
   of: (
@@ -144,7 +133,10 @@ export const HappenedEventPage = {
         there.names.timings?.find(({ ranges }) =>
           ranges.some(({ events }) => events.some((other) => addressOf(other) === at)),
         )?.name ?? null,
-      says: story?.came === 'changed' ? story.says : oftenOf(capital(is.name), counts, its.stretch),
+      says:
+        story?.came === 'changed'
+          ? story.says
+          : SaidOften.times(capital(is.name), counts, its.stretch),
       below: say`${said.length > 0 ? said.join(' ') : path ? `People opened ${path}.` : ''}`,
       until: say`This event alone. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
       times: its.times(course),

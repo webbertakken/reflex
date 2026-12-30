@@ -32,7 +32,7 @@ describe('what happens in a project', () => {
 
     const [status, text] = await ask('/mona/harbour/happened', { headers: mona })
     expect(status).toBe(200)
-    expect(text).toContain('# Pages opened: 30 in the first hour.\n')
+    expect(text).toContain('# Pages opened, 30 times in the first hour.\n')
     expect(text).toContain('It stands beside the day before from 27 December, 17:00 on.')
     expect(text).toContain('- page: 30.\n')
 
@@ -51,7 +51,7 @@ describe('what happens in a project', () => {
     const headers = { ...mona, accept: 'text/html' }
 
     const [, page] = await ask('/mona/harbour/happened', { headers })
-    expect(page).toContain('<h1>Pages opened: 30 in the first hour.</h1>')
+    expect(page).toContain('<h1>Pages opened, 30 times in the first hour.</h1>')
     const [, event] = await ask('/mona/harbour/happened/page/open', { headers })
     expect(event).toContain('<h1>Pages opened, 30 times in the first hour.</h1>')
     const [, group] = await ask('/mona/harbour/happened/page', { headers })
@@ -79,7 +79,7 @@ describe('what happens in a project', () => {
       200,
       expect.stringContaining('# Nothing stands out anywhere.\n'),
     ])
-    expect(text).toContain('## mona/harbour\n\n- Pages opened: 30 in the first hour.\n')
+    expect(text).toContain('## mona/harbour\n\n- Pages opened, 30 times in the first hour.\n')
     expect(await at('/_/field?days=1')).toEqual([status, text])
     expect((await at('/_/field', 'text/html'))[1]).toContain('class="hours-of"')
     expect((await ask('/_/happened'))[0]).toBe(401)

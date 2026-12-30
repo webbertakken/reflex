@@ -461,6 +461,8 @@ A group of names as its makers made it: its name, its number, the question that 
   Weeks have no versions, for in a year there are too many.
 - **Aloud**: the large ones say what the sentence beside them says, and small ones are silent beside their numbers.
 - **Text**: what came out when, and the numbers.
+- **A few**: with fewer than five at once each stands there as a mark on a line of time (default).
+  A column of one would look like a peak.
 - **Never**: fewer than four, of which one is running. A sentence says more than those.
 
 ## The answers

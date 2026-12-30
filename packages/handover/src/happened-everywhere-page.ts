@@ -2,7 +2,7 @@ import type { HappenedThere } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { FieldOfHours } from './field-of-hours.ts'
-import { Handover } from './handover.ts'
+import { capital, Handover } from './handover.ts'
 import { HappenedPage } from './happened-page.ts'
 import {
   Happenings,
@@ -79,6 +79,7 @@ const groupOf = ({ its, at }: One): HappenedGroup => {
     name: at.project,
     means: null,
     called: null,
+    isSeen: false,
     events: [],
     ...often,
     isQuiet: Happenings.isQuiet(often),
@@ -120,7 +121,11 @@ const belowOf = (all: readonly One[], span: DaysOfPage): Wording => {
 const youngOf = (all: readonly One[], span: DaysOfPage): Wording => {
   const young = span === 365 ? [] : all.filter(({ its }) => its.isEarly)
   if (young.length === 0) return say``
-  return say` ${namesOf(young)} ${young.length === 1 ? 'is' : 'are'} too young to stand beside the time before.`
+  const names =
+    young.length > NAMED
+      ? say`${capital(Count.ofInWords(young.length, 'project'))}`
+      : namesOf(young)
+  return say` ${names} ${young.length === 1 ? 'is' : 'are'} too young to stand beside the time before.`
 }
 
 const byStory = (one: Story | null, other: Story | null): number =>

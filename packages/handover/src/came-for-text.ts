@@ -1,0 +1,17 @@
+import type { CameFor, PageSeen } from './came-for.ts'
+import { Count } from './count.ts'
+import { section } from './text-parts.ts'
+
+const seenIn = ({ name, within, at, visits, isBroken }: PageSeen): string =>
+  `${name}${within === null ? '' : ` (${within})`}${isBroken ? ', broken' : ''}: ${Count.inDigits(visits)}, event ${at}`
+
+/** What people came for as an agent reads it, on whichever page it stands. */
+export const cameForIn = ({ within, parts, more }: CameFor): readonly string[] =>
+  section(`What people came for, by their visits ${within}`, [
+    ...parts.flatMap(({ pages, more: others, ...part }) => [
+      `- ${seenIn(part)}`,
+      ...pages.map((page) => `  - ${seenIn(page)}`),
+      ...(others === null ? [] : [`  - ${others}`]),
+    ]),
+    ...(more === null ? [] : [`- ${more}`]),
+  ])

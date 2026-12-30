@@ -101,7 +101,7 @@ export const answersOf = (page: HappenedPage): Html | false => {
   return (
     page.answers.length > 0 &&
     html`<section class="answers">
-      <h2>${page.isAsked ? 'What its makers ask' : 'What people did'}</h2>
+      <h2>${page.isAsked ? 'Your questions' : 'What people did'}</h2>
       <ul class="whole">
         ${whole.map((one) => answerOf(page, one))}
       </ul>

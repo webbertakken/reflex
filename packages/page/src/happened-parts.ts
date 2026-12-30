@@ -1,6 +1,5 @@
 import {
   Wording,
-  type ErrorsCame,
   type HappenedEventPage,
   type HappenedGroup,
   type HappenedHead,
@@ -180,25 +179,6 @@ export const mostFirst = (
     }${quiet.length > 0 && html`<p class="rest">Not in these days: ${linked(quiet)}.</p>`}`,
   }
 }
-
-/** How many errors came, over the same hours or days, and what that is beside what the project is there for. */
-export const errorsOf = (
-  errors: ErrorsCame | null,
-  often: Wording | null,
-  { span }: HeadOfAny,
-): Html | null =>
-  errors &&
-  partOf(
-    'Errors',
-    html`<div class="errors-came">
-      <p class="says">
-        <b>${many(errors.now)} ${errors.now === 1 ? 'error' : 'errors'}</b
-        >${markedBy(errors.verdict)}${turnOf(errors.turn, errors.verdict)}
-      </p>
-      ${smallColumns({ each: errors.each, span })}
-      ${often !== null && html`<p>${Wording.text(often)}</p>`}
-    </div>`,
-  )
 
 export const partOf = (name: string, within: Html): Html =>
   html`<section>

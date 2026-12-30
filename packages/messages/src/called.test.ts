@@ -75,6 +75,7 @@ describe('a group', () => {
         total: [buy('day'), buy('month')],
         counts: ['Tickets sold'],
         inOrder: false,
+        isSeen: false,
         called: null,
       },
     ])
@@ -110,6 +111,14 @@ describe('a group', () => {
       ['Parts of the site', [part]],
       ['visit', [began, bare]],
     ])
+    const named = { name: 'Late', means: 'How many?', holds: ['Came late'] }
+    const late = { events: [began], name: 'Came late', means: 'It was late.' }
+    const beside = calledBy([late], [named]).groups([part, began, page])
+    expect(beside.map((one) => [one.name, one.isSeen])).toEqual([
+      ['Late', false],
+      ['Pages opened', true],
+      ['Parts of the site', true],
+    ])
   })
 
   it('is one for what is in no group, which comes last', () => {
@@ -126,6 +135,7 @@ describe('a group', () => {
       total: [buy('day'), buy('month')],
       counts: null,
       inOrder: false,
+      isSeen: false,
       called: null,
     })
   })

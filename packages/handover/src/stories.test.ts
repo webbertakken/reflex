@@ -90,7 +90,10 @@ describe('the news of a young project', () => {
       'link view': [1, 1, 1, 1, 95, 1, 1, 1, 1, 1, 1, 1],
     })
 
-    expect(says).toEqual(['Files sent: 30 in the first 13 hours.', 'About as many every hour.'])
+    expect(says).toEqual([
+      'Files sent, 30 times in the first 13 hours.',
+      'About as many every hour.',
+    ])
     expect(told).toEqual([
       ['at once', 'Link view, 106 times.', '95 of them came from 07:00 to 08:00.'],
     ])
@@ -176,10 +179,10 @@ describe('the news of a young project', () => {
     const once = young(3, { 'send start': [1] })
     const none = young(400, { 'send start': [...evenly(20, 1), ...evenly(28, 0)] })
 
-    expect(once.says).toEqual(['Files sent: 1 in the first 4 hours.', 'It only began.'])
+    expect(once.says).toEqual(['Files sent, once in the first 4 hours.', 'It only began.'])
     expect(none.says).toEqual([
       'Files sent, not once.',
-      'Files sent: 0 in 24 hours, and 20 the day before.',
+      'Files sent, not once in 24 hours, and 20 the day before.',
     ])
   })
 

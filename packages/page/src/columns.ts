@@ -33,6 +33,13 @@ const NARROWEST = 320
 const LETTER = 7.8
 const FREE = 10
 
+/** With fewer than these at once a column would look like a peak, so each stands there by itself. */
+const FEW = 5
+
+/** How high one of a few is, and how high all of them are. */
+const MARK = 11
+const MARKS = MARK * (FEW - 1) + 4
+
 const heightOf = (count: number, most: number): number =>
   count === 0 ? 0 : Math.max(LOWEST, Math.round((100 * count) / most))
 
@@ -63,22 +70,57 @@ const drawn = (columns: Columns): Html => {
     }<path class="floor" d="M0 100H${all * PLACE}" />`
 }
 
+const isFew = (columns: Columns): boolean => mostOf(columns) < FEW
+
+/** Each of a few as a mark on a line of time. */
+const marksOf = (columns: Columns): Html => {
+  const { each, places = each.length, story, before = null, span } = columns
+  const about = before === null && span > 1 ? Math.max(0, each.length - span) : 0
+  const turns = story ? each.length - 1 - story.beganAgo : each.length
+  const toneAt = (nth: number): string => {
+    if (story && nth >= turns) return toneOf(story.verdict)
+    return nth < about ? 'old' : ''
+  }
+  return html`<line
+      class="floor"
+      x1="${(100 * (places - each.length)) / places}%"
+      x2="100%"
+      y1="${MARKS}"
+      y2="${MARKS}"
+    />${each.map((count, nth) =>
+      Array.from(
+        { length: count },
+        (_, high) =>
+          html`<circle
+            class="${toneAt(nth)}"
+            cx="${((100 * (places - each.length + nth + 0.5)) / places).toFixed(1)}%"
+            cy="${MARKS - MARK * (high + 0.6)}"
+            r="4"
+          />`,
+      ),
+    )}`
+}
+
 /** Those of a young project begin further on, where its first hour is among those of the others. */
 const boxOf = ({ each, places = each.length }: Columns): string =>
   `${(each.length - places) * PLACE} 0 ${places * PLACE} 100`
 
 /** Beside a name, where they say nothing that the numbers do not. Null of too few. */
-export const smallColumns = (columns: Columns): Html | null =>
-  columns.each.length < FEWEST
-    ? null
-    : html`<svg
-        class="cols"
-        viewBox="${boxOf(columns)}"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        ${drawn(columns)}
-      </svg>`
+export const smallColumns = (columns: Columns): Html | null => {
+  if (columns.each.length < FEWEST) return null
+  if (isFew(columns))
+    return html`<svg class="cols marks" height="${MARKS + 1}" aria-hidden="true">
+      ${marksOf(columns)}
+    </svg>`
+  return html`<svg
+    class="cols"
+    viewBox="${boxOf(columns)}"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    ${drawn(columns)}
+  </svg>`
+}
 
 /** The versions whose names have room, for a busy project has more than anybody could read. */
 const withRoom = ({ each, story, releases = [] }: Columns): readonly Release[] => {
@@ -110,25 +152,25 @@ export const largeColumns = (columns: Columns & Ends, says: string): Html | null
   const [releases, most] = [withRoom(columns), Math.max(...each)]
   const placeOf = (nth: number): number => Math.round((1000 * (nth + 0.5)) / each.length) / 10
   const highest = each.indexOf(most)
-  const top = HEAD + HEIGHT - (HEIGHT * heightOf(most, mostOf(columns))) / 100
-  const all = HEAD + HEIGHT + FOOT
+  const few = isFew(columns)
+  const height = few ? MARKS : HEIGHT
+  const top = HEAD + height - (height * heightOf(most, mostOf(columns))) / 100
+  const all = HEAD + height + FOOT
   return html`<div class="chart-of">
     <svg class="cols large" height="${all}" role="img" aria-label="${says}">
-      <svg y="${HEAD}" height="${HEIGHT}" viewBox="${boxOf(columns)}" preserveAspectRatio="none">
-        ${drawn({ ...columns })}
-      </svg>
+      ${few ? html`<svg class="marks" y="${HEAD}" height="${height + 1}">${marksOf(columns)}</svg>` : html`<svg y="${HEAD}" height="${height}" viewBox="${boxOf(columns)}" preserveAspectRatio="none">${drawn(columns)}</svg>`}
       ${releases.map(({ ago, says: name }) => {
         const place = placeOf(each.length - 1 - ago)
-        return html`<line x1="${place}%" x2="${place}%" y1="20" y2="${HEAD + HEIGHT}" /><g class="v"
+        return html`<line x1="${place}%" x2="${place}%" y1="20" y2="${HEAD + height}" /><g class="v"
             ><text class="scale" x="${place}%" y="13" text-anchor="${anchorOf(place)}"
               >${shortOf(name)}</text
             ></g
           >`
       })}
-      ${most > 0 && html`<g class="top"><text class="scale" x="${placeOf(highest)}%" y="${Math.round(top) - 6}" text-anchor="${anchorOf(placeOf(highest))}">${most.toLocaleString('en-GB')}</text></g>`}
+      ${most > 0 && !few && html`<g class="top"><text class="scale" x="${placeOf(highest)}%" y="${Math.round(top) - 6}" text-anchor="${anchorOf(placeOf(highest))}">${most.toLocaleString('en-GB')}</text></g>`}
       <text class="scale" y="${all - 5}">${ends[0]}</text>
       <text class="scale" x="100%" y="${all - 5}" text-anchor="end">${ends[1]}</text>
     </svg>
-    ${before !== null && html`<p class="was-then"><i></i>The same hours of the day before</p>`}
+    ${before !== null && !few && html`<p class="was-then"><i></i>The same hours of the day before</p>`}
   </div>`
 }

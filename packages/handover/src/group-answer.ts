@@ -17,7 +17,7 @@ export type PartOfAnswer = Pick<NamedCount, 'at' | 'now' | 'path' | 'verdict' | 
 /** What a group says to the question of its makers: a number, and what that is made of most. */
 export type GroupAnswer = Pick<
   HappenedGroup,
-  'name' | 'now' | 'was' | 'says' | 'turn' | 'changed' | 'each' | 'isQuiet'
+  'name' | 'now' | 'was' | 'says' | 'turn' | 'changed' | 'each' | 'isQuiet' | 'isSeen'
 > & {
   /** The question, or null of what nobody named. */
   readonly question: string | null
@@ -60,8 +60,21 @@ export const shortNames = (names: readonly string[]): ((name: string) => string)
 
 export const GroupAnswer = {
   of: (group: HappenedGroup): GroupAnswer => {
-    const { name, means, now, was, says, turn, changed, each, isQuiet, counts, holds, counted } =
-      group
+    const {
+      name,
+      means,
+      now,
+      was,
+      says,
+      turn,
+      changed,
+      each,
+      isQuiet,
+      isSeen,
+      counts,
+      holds,
+      counted,
+    } = group
     // A number that is one name alone is made of nothing, so the others stand beside it.
     const parts =
       counted.length > 1 || counts === null
@@ -82,6 +95,7 @@ export const GroupAnswer = {
       changed,
       each,
       isQuiet,
+      isSeen,
       counts: counts && Wording.text(NamesShown.counted(counts)),
       most: most.map((one) => {
         const share = isWhole ? one.now / now : null
