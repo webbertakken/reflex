@@ -1,6 +1,7 @@
 import { LinePage, LinesPage } from '@reflex/handover'
 import { lineSeen } from '@reflex/handover/fault'
-import { linePageOf, linesPageOf } from '@reflex/handover/lines'
+import { linePageOf, linesPageOf, now } from '@reflex/handover/lines'
+import type { Level } from '@reflex/lines'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
@@ -10,6 +11,8 @@ const setting = { files, zone: 'UTC', asked: {} }
 const htmlOf = (...of: Parameters<typeof linesPageOf>) =>
   PageHtml.ofLines(linesPageOf(...of), setting)
 
+const rowOf = (level: Level) => htmlOf([{ ...lineSeen, level }]).replace(/^[^]*<ol>/, '')
+
 describe('the page of lines', () => {
   it('has a row for each, which leads to it', () => {
     const html = htmlOf([{ ...lineSeen, line: '<b>no</b> room\nfor\nAda', fieldsAt: null }])
@@ -17,7 +20,7 @@ describe('the page of lines', () => {
     expect(html).toContain('<title>Lines of harbour · Reflex</title>')
     expect(html).toContain('href="/harbour/logs/500?"')
     expect(html).toContain('&lt;b&gt;no&lt;/b&gt; room')
-    expect(readOf(html)).toContain('09:00:00.123 ERR api')
+    expect(readOf(html)).toContain('09:00:00.123 api Error &lt;b')
     expect(html).not.toContain('class="again"')
   })
 
@@ -44,7 +47,38 @@ describe('the page of lines', () => {
     expect(html).toContain('<a href="?olderThan=500">Older lines</a>')
     expect(html).toContain('<a href="?newerThan=500">Newer lines</a>')
     expect(html).toMatch(/<a href="\/harbour\/errors\?">Errors/)
-    expect(readOf(htmlOf([]))).toContain('No line came from harbour in the last 24 hours.')
+    expect(htmlOf([])).toContain('<a href="?within=7d">Look in the last 7 days</a>')
+  })
+
+  it('says first whether lines still come, and marks a source that went silent', () => {
+    const lasting = [{ name: 'harbour-jobs', last: now - 5 * 3_600_000, longest: 3_600_000 }]
+    const read = readOf(htmlOf([lineSeen], { still: { lasting } }))
+
+    expect(read).toMatch(/^\s*jobs went silent\. Its last line came 5 hours ago\./)
+    expect(read).toContain('jobs 0 silent for 5 hours')
+  })
+
+  it('has a shape and a word for what is grave, and nothing for info', () => {
+    const [sign, word] = ['<svg class="sign', 'class="grave"']
+
+    expect(rowOf('warn')).toContain(sign)
+    expect(rowOf('warn')).toMatch(/class="grave"\s*>Warning</)
+    expect(rowOf('debug')).not.toContain(sign)
+    expect(rowOf('debug')).toMatch(/class="grave"\s*>Debug</)
+    expect(rowOf('info')).not.toContain(word)
+  })
+
+  it('leads past those that wrote nearly all of it', () => {
+    const sources = ['api', 'web', 'jobs', 'gate'].map((name, nth) => ({
+      name,
+      isLasting: true,
+      came: nth === 0 ? 97 : 1,
+    }))
+    const html = htmlOf([lineSeen], { counted: { sources }, asked: { most: 1 } })
+
+    expect(readOf(html)).toContain('The newest 1 came within 1 second. api wrote 97 of every 100')
+    expect(html).toContain('<a href="?not-from=api">Without them</a>')
+    expect(readOf(htmlOf([lineSeen], { asked: { most: 1 } }))).not.toContain('Without them')
   })
 
   it('says under its columns that they are of all lines, once words are looked for', () => {

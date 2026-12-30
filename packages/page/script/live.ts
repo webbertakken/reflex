@@ -114,7 +114,7 @@ export const goLive = (): { readonly toggle: () => void; readonly toEnd: () => v
     }
     // Whoever is at a row would lose their place, so a list stays as it is until they leave it.
     const isInList = first('.list')?.contains(document.activeElement) === true
-    for (const part of ['.when', '.both > aside', '.tab']) {
+    for (const part of ['.how-now', '.when', '.both > aside', '.tab']) {
       if (first(part)?.contains(document.activeElement) !== true) replace(part, page)
     }
     if (!ofLines && !isInList) replace('.list', page)

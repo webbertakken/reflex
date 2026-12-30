@@ -133,7 +133,7 @@ export class Project extends DurableObject<Env> {
   }
 
   tellSources(text: string) {
-    return this.#ledger.kept()?.tellSources(text, Date.now()) ?? null
+    return this.#ledger.kept()?.tellSources(text) ?? null
   }
 
   errors(chosen: Chosen, time: Stretches, asked: FaultsAsked) {

@@ -1,8 +1,7 @@
 import type { ErrorsPage, FaultRow } from '@reflex/handover'
 import { courseOf } from './course.ts'
 import { html, type Html } from './html.ts'
-import { aroundLines, DIGITS, tabsOf } from './lines-head.ts'
-import { Sentence } from './sentence.ts'
+import { aroundLines, DIGITS, howNowOf, tabsOf } from './lines-head.ts'
 import { signOf } from './sign.ts'
 
 const rowOf = (fault: FaultRow): Html =>
@@ -46,14 +45,11 @@ export const errorsPageOf = (page: ErrorsPage): Html =>
           ignored</a
         >
       </div>
-      ${page.none !== null && html`<p class="none">${page.none}</p>`}
+      ${page.longer !== null && html`<p class="none"><a href="${page.longer.to}">${page.longer.says}</a></p>`}
       <ol>
         ${page.faults.map(rowOf)}
       </ol>
       ${page.more !== null && html`<p class="none">${page.more}</p>`}
     </section>`,
-    html`<header class="how-now">
-      <h1>${Sentence.plain(page.now.says)}</h1>
-      <p>${page.now.below}</p>
-    </header>`,
+    howNowOf(page.now),
   )

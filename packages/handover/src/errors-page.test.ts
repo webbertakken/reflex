@@ -6,6 +6,7 @@ import { LinesAmong } from './lines-among.ts'
 import { LinesTime, type FaultsLookedFor } from './lines-asked.ts'
 import type { LinesWhose } from './lines-head.ts'
 import { problem } from './night.ts'
+import { Wording } from './wording.ts'
 
 const now = Date.parse('2026-12-26T10:00:00Z')
 const HOUR = 3_600_000
@@ -126,17 +127,23 @@ describe('the page of errors', () => {
     expect(pageOf({}, '', { faults: [{ ...fault, sources: [] }] }).faults[0]?.source).toBe('')
   })
 
-  it('says so when there is none, and whether that is so for what was looked for', () => {
+  it('says once that there is none, and leads to a longer time', () => {
     const empty = { faults: [] }
+    const said = (...of: Parameters<typeof pageOf>) => Wording.text(pageOf(...of).now.says)
 
-    expect(pageOf().none).toBeNull()
-    expect(pageOf({}, '', empty).none).toBe(
-      'Nothing went wrong in mona/harbour in the last 24 hours.',
+    expect(pageOf().longer).toBeNull()
+    expect(said({}, '', empty)).toBe('Nothing went wrong in the last 24 hours.')
+    expect(pageOf({}, '', empty).longer).toEqual({
+      says: 'Look in the last 7 days',
+      to: '?within=7d',
+    })
+    const narrowed = 'No fault is like that.'
+    expect(said({ within: '7d', words: 'tide' }, '', empty)).toBe(narrowed)
+    expect(said({ within: '7d' }, 'from=api', empty)).toBe(narrowed)
+    expect(said({ within: '7d', levels: ['warn'] }, '', empty)).toBe(narrowed)
+    expect(ErrorsPage.text(pageOf({}, '', empty))).toContain(
+      '\nLook in the last 7 days: ?within=7d\n',
     )
-    const narrowed = 'Nothing in the last 7 days is like that.'
-    expect(pageOf({ within: '7d', words: 'tide' }, '', empty).none).toBe(narrowed)
-    expect(pageOf({ within: '7d' }, 'from=api', empty).none).toBe(narrowed)
-    expect(pageOf({ within: '7d', levels: ['warn'] }, '', empty).none).toBe(narrowed)
   })
 
   it('leads to every other time, and says which it is about', () => {
@@ -288,7 +295,7 @@ describe('the text of it', () => {
     ])
       expect(text).toContain(says)
     const nothingThere = pageOf({}, '', { faults: [], counted: { sources: [] } })
-    expect(ErrorsPage.text(nothingThere)).toContain('Nothing went wrong in mona/harbour')
+    expect(ErrorsPage.text(nothingThere)).toContain('No error and no warning came in mona/harbour.')
     expect(ErrorsPage.text(nothingThere)).not.toContain('- sources')
   })
 })

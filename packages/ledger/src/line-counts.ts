@@ -7,6 +7,15 @@ const QUARTER = 15 * MINUTE
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
+/** So long ago a silence still tells how long the next one may be. */
+const A_WEEK = 7 * DAY
+
+/** After so many silences the next is longer than all of them less than once in 20 times. */
+const SILENCES = 20
+
+/** The name of all sources together, for none has this number. */
+const EVERY_SOURCE = 0
+
 /** From how long a time on whole hours are exact enough. */
 const LONG = 48 * HOUR
 
@@ -133,6 +142,30 @@ export const LineCounts = {
           )
           .map((row) => [Column.number(row, 'source'), Column.number(row, 'came')]),
       )
+    },
+
+    /**
+     * How long each source was silent at most in the last week, and all of them together, by its number.
+     * One that was silent too seldom to know is not there.
+     */
+    longestSilences: (
+      now: number,
+    ): { readonly ofAll: number | null; readonly of: ReadonlyMap<number, number> } => {
+      const rows = sql.run(
+        `WITH wrote AS (SELECT DISTINCT source, at FROM line_quarters WHERE at >= ?),
+        every AS (SELECT source, at FROM wrote UNION SELECT ${EVERY_SOURCE}, at FROM wrote),
+        silences AS (
+          SELECT source, at - lag(at) OVER (PARTITION BY source ORDER BY at) AS silence FROM every
+        )
+        SELECT source, max(silence) AS longest FROM silences
+        GROUP BY source HAVING count(silence) >= ${SILENCES}`,
+        now - A_WEEK,
+      )
+      // A line at the start of one quarter and one at the end of the next are nearly two apart.
+      const of = new Map(
+        rows.map((row) => [Column.number(row, 'source'), Column.number(row, 'longest') + QUARTER]),
+      )
+      return { ofAll: of.get(EVERY_SOURCE) ?? null, of }
     },
 
     /** A statement that gives each fault with how many lines it has, for whoever joins it. */

@@ -1,15 +1,7 @@
-import type { Column, LinesHead, SourceGroup, Tick } from '@reflex/handover'
-import type { Level } from '@reflex/lines'
+import type { Column, LinesHead, LinesNow, SourceGroup, Tick } from '@reflex/handover'
 import { html, type Html } from './html.ts'
-
-/** A level in as few letters as stand in a row. */
-export const SHORT = {
-  error: 'ERR',
-  warn: 'WRN',
-  info: 'INF',
-  debug: 'DBG',
-} as const satisfies Record<Level, string>
-const CALLED = { error: 'Error', warn: 'Warning', info: 'Info', debug: 'Debug' } as const
+import { LevelSign } from './level.ts'
+import { Sentence } from './sentence.ts'
 
 export const DIGITS = new Intl.NumberFormat('en-GB')
 
@@ -57,11 +49,16 @@ const readOut = (columns: readonly Column[]): Html | false => {
   )
 }
 
-const tickOf = ({ name, says, came, isOn, to }: Tick, called = says, tone = ''): Html =>
+const tickOf = (
+  { name, says, came, isOn, silent, to }: Tick,
+  called: Html | string = says,
+  tone = '',
+): Html =>
   html`<li>
     <a class="tick ${isOn && 'on'} ${tone}" href="${to}"
       ><i></i><span class="vh">${isOn ? 'Leave out' : 'Show'} </span
-      ><span class="name" title="${name}">${called}</span> <b>${DIGITS.format(came)}</b></a
+      ><span class="name" title="${name}">${called}</span>
+      <b>${DIGITS.format(came)}</b>${silent !== undefined && html`<em>${silent}</em>`}</a
     >
   </li>`
 
@@ -82,7 +79,14 @@ const besideOf = ({ levels, sources, quieter, silent }: LinesHead): Html =>
   html`<aside aria-label="Which lines">
     <h2>Level</h2>
     <ul>
-      ${levels.map((level) => tickOf(level, CALLED[level.name], level.name))}
+      ${levels.map((level) =>
+        tickOf(
+          level,
+          html`${LevelSign.called(level.name)}
+            <span class="level">${LevelSign.of(level.name)}</span>`,
+          level.name,
+        ),
+      )}
     </ul>
     ${sources.map(groupOf)} ${quieter !== null && html`<p class="note">${quieter}</p>`}
     ${silent !== null && html`<p class="note">${silent}</p>`}
@@ -107,13 +111,19 @@ const scopeOf = ({ project, scopes }: LinesHead): Html | false =>
   </details>`
 
 /** The names of both lists, which lead to each other. */
-export const tabsOf = ({ open, otherList }: LinesHead, on: 'Errors' | 'Lines'): Html => {
-  const errors = html`Errors <span>${DIGITS.format(open)}</span>`
-  return html`<nav class="tab" aria-label="Errors or lines">
-    ${on === 'Errors' ? html`<b>${errors}</b>` : html`<a href="${otherList}">${errors}</a>`}
-    ${on === 'Lines' ? html`<b>Lines</b>` : html`<a href="${otherList}">Lines</a>`}
+export const tabsOf = ({ otherList }: LinesHead, on: 'Errors' | 'Lines'): Html =>
+  html`<nav class="tab" aria-label="Errors or lines">
+    ${(['Errors', 'Lines'] as const).map((name) =>
+      name === on ? html`<b>${name}</b>` : html`<a href="${otherList}">${name}</a>`,
+    )}
   </nav>`
-}
+
+/** What a list answers before it shows anything. */
+export const howNowOf = ({ says, below }: LinesNow): Html =>
+  html`<header class="how-now">
+    <h1>${Sentence.plain(says)}</h1>
+    <p>${below}</p>
+  </header>`
 
 /** What stands above and beside a list, or what is shown in its place. */
 export const aroundLines = (head: LinesHead, within: Html, first: Html | null = null): Html =>

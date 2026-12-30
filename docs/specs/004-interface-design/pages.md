@@ -436,7 +436,7 @@ It needs nobody: whatever has to be decided stands on the first page.
    - The last seen comes first; the most lines and the newest can be asked for, and so can those set aside.
 
 - Errors and warnings are ticked at first.
-- Without a fault it says "Nothing went wrong in harbour in the last 24 hours."
+- Without a fault the first sentence says so, and a press looks in the next longer time.
 
 ## The page of a fault
 
@@ -471,7 +471,23 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 
 `/harbour/logs` has the lines themselves, and `/_/logs` those of all projects, with the same bar, strip and columns.
 
-- A line is one row: its time, its level, its source and its words, its part and its fields fainter.
+- **The first sentence** says whether lines still come: "Lines are coming in.", "ferry-jobs went silent.",
+  "Two sources went silent.", "Lines stopped coming." or "No line came yet."
+  Under it stand when the last one came, how long a silent source was silent at most [before](../011-logs/logs.md#silence),
+  how many others still write, and which never wrote.
+  - Where the last line came more than 10 minutes ago and that may be right, it says only when: "The last line came 3 hours ago."
+  - Where somebody looks for some of them it says when the last of those came, and how many did:
+    "The last error came 5 minutes ago.", "The last line of ferry-jobs came 5 hours ago."
+    Nobody counts by words or fields.
+  - A time that is over has how many came, and a page of older or newer lines from when to when they are.
+- **Above the lines** stands how far the newest reach back, once there are more: "The newest 200 came within 3 seconds."
+  Where three sources or fewer wrote 80 of every 100 lines, it names them, and a press leaves them out (default).
+- A source that went silent stands first beside the list, with for how long.
+  It stands there even when it wrote nothing in this time.
+- A line is one row: its time, its source and its words, its part and its fields fainter.
+  An error or a warning has its shape before that and its word in its colour; info has neither, for most lines are that.
+  Its first six fields stand as names with their values, each cut to 32 letters, and a path keeps its end (default).
+  All of them, and all of each, stand on the page of that line and in the text.
 - The newest stands at the bottom, 200 on a page (default), and the way to older ones at the top.
 - Lines of one source in a row that say the same beside their fields are one row, with how often it came: "× 42".
   So are those of one fault.
@@ -481,7 +497,7 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 - Each day has its name above its lines, once there is more than one.
 - Every level is ticked at first.
 - A row leads to the page of that line, `/harbour/logs/1798512290000000`, which has it as the page of a fault does.
-- When no line came for 10 minutes, it says so, for silence may be a fault as well (default).
+- Where no line is, a press looks in the next longer time.
 
 ### Live
 
@@ -495,7 +511,7 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 
 ### Both pages
 
-- An error is red and a warning yellow, each with its word, `ERR` or `WRN`. All else has quiet ink.
+- An error is red and a warning yellow, each with its shape and its word.
   Nothing is orange, for these pages ask nothing of anybody.
 - Their rows are closer together than elsewhere, for a person looks through many of them.
 - All that is chosen stands in the address, so a link shows the same again.

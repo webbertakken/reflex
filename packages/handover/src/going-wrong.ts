@@ -39,7 +39,10 @@ export const GoingWrong = {
   of: ({ faults, whose, time, isNarrowed }: Asked, clock: Clock): GoingWrong => {
     if (isNarrowed) {
       return {
-        says: say`${capital(Count.ofInWords(faults.length, 'fault'))} ${faults.length === 1 ? 'is' : 'are'} like that.`,
+        says:
+          faults.length === 0
+            ? say`No fault is like that.`
+            : say`${capital(Count.ofInWords(faults.length, 'fault'))} ${faults.length === 1 ? 'is' : 'are'} like that.`,
         below: `In ${whose}, in ${time}.`,
       }
     }

@@ -4,7 +4,14 @@ import { FaultStanding, type ProblemOfFault } from './fault-standing.ts'
 import { GoingWrong } from './going-wrong.ts'
 import { LinesAmong, type FaultsAt, type LinesAt } from './lines-among.ts'
 import type { FaultsLookedFor } from './lines-asked.ts'
-import { LinesHead, LinesQuery, listAt, shortSource, type LinesSetting } from './lines-head.ts'
+import {
+  LinesHead,
+  LinesQuery,
+  listAt,
+  shortSource,
+  type LinesSetting,
+  type Longer,
+} from './lines-head.ts'
 import { State } from './state.ts'
 import { Wording } from './wording.ts'
 
@@ -41,7 +48,8 @@ export type ErrorsPage = LinesHead & {
   readonly faults: readonly FaultRow[]
   /** How many there are besides those that are shown. */
   readonly more: string | null
-  readonly none: string | null
+  /** Where to look when nothing went wrong: the next longer time. */
+  readonly longer: Longer | null
   readonly orders: readonly { readonly says: string; readonly isOn: boolean; readonly to: string }[]
   readonly all: { readonly isOn: boolean; readonly to: string }
 }
@@ -112,12 +120,7 @@ export const ErrorsPage = {
         }
       }),
       more: more === 0 ? null : `${Count.of(more, 'more fault')}. Look for fewer to see them.`,
-      none:
-        faults.length > 0
-          ? null
-          : isNarrowed
-            ? `Nothing in ${head.time} is like that.`
-            : `Nothing went wrong in ${head.whose} in ${head.time}.`,
+      longer: faults.length > 0 ? null : LinesHead.longer(head),
       orders: ORDERS.map(([name, says]) => ({
         says,
         isOn: asked.order === name,
@@ -143,7 +146,7 @@ export const ErrorsPage = {
       '',
       ...LinesHead.text(page),
       '',
-      ...(page.none === null ? [] : [page.none]),
+      ...(page.longer === null ? [] : [`${page.longer.says}: ${page.longer.to}`]),
       ...page.faults.map(
         ({ number, problem, project, level, state, words, arose, source, times, last, first }) =>
           `- ${project === null ? '' : `${project} `}${problem === null ? number : `problem ${problem.number}`} ${level}, ${state.toLowerCase()}: \`${words.map(({ text }) => text).join('')}\` at ${arose}, from ${source}: ${Count.of(times, 'time')}, last ${last}, first ${first}`,
