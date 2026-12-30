@@ -210,6 +210,16 @@ describe('the page of a group in order', () => {
 `)
   })
 
+  it('says so where more came to the second step than to the first', () => {
+    const page = pageOf('The tour', there(5, 20, 10))
+
+    expect(page?.steps?.map(({ wentOn }) => wentOn)).toEqual([
+      null,
+      'more came here',
+      '50 of 100 went on',
+    ])
+  })
+
   it('has a step to which nobody came, and nobody can go on from there', () => {
     const page = pageOf('The tour', there(0, 5))
 

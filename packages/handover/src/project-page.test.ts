@@ -494,13 +494,19 @@ Nothing got worse or better by more than one week differs from the next, so no v
     const { doings } = page
     const crowded = doings && {
       ...doings,
-      groups: doings.groups.map((group) => ({ ...group, others: 3, byFew: 'Without Red.' })),
+      groups: doings.groups.map((group) => ({
+        ...group,
+        others: 3,
+        byFew: 'Without Red.',
+        late: ['Red: 1, counted later.'],
+        ended: 'How they ended.',
+      })),
       others: ['Lights'],
       unused: { names: ['Bells'], others: 2 },
     }
     const other = PageText.ofProject({ ...page, doings: crowded })
     expect(other).toContain('\n  - 3 more\n')
-    expect(other).toContain('\n  - Without Red.\n')
+    expect(other).toContain('\n  - Without Red.\n  - How they ended.\n  - Red: 1, counted later.\n')
     const steps = doings && {
       ...doings,
       groups: doings.groups.map((group) => ({ ...group, isInOrder: true, often: '10 of 42' })),

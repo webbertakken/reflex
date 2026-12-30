@@ -229,6 +229,14 @@ describe('what is done in a project', () => {
     expect(shown(of([did(['horn', 'blown'], { person: 4 })], called))).toEqual([
       ['Coming in', 4, 'Horns blown 4', 'Lights lit 0', 'Ships greeted 0'],
     ])
+    // What was left out is said with its number.
+    const [lit, blown] = [
+      did(['light', 'lit'], { person: 1 }),
+      did(['horn', 'blown'], { person: 9 }),
+    ]
+    expect(
+      of([blown, lit, did(['ship', 'greeted'], { person: 6 })], called)?.groups[0]?.late,
+    ).toEqual(['Lights lit: 1, counted later than the others.'])
     // The first step began to be counted later than the last one.
     expect(of(daily, called)?.groups[0]).toMatchObject({ isInOrder: true, others: 0, often: '6' })
   })
