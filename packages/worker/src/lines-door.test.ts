@@ -162,7 +162,7 @@ describe('the errors of a project at home', () => {
       200,
       expect.stringContaining('Errors in harbour, the last hour.'),
     ])
-    expect(text).toContain('`[berths] no room for <num> ships`, from api: 2 times')
+    expect(text).toContain('`[berths] no room for 5 ships`, from api: 2 times')
     expect(await ask('/harbour/errors', html)).toEqual([
       200,
       expect.stringContaining('<title>Errors in harbour'),
@@ -253,7 +253,7 @@ describe('one thing that goes wrong in a project at home', () => {
 
     const [status, text] = await ask(`${at}?within=7d`)
     expect(status).toBe(200)
-    expect(text).toContain('# Fault 1 in harbour: `no room for <num> ships`')
+    expect(text).toContain('Its words are `no room for <num> ships`.')
     expect(text).toMatch(/ info api: up\n/)
     expect((await ask(at, html))[1]).toContain('Before and after it, from the same source')
     expect((await ask(`${at}?line=first&around=every`))[1]).toContain('of every source')

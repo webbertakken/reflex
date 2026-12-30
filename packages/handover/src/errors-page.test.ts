@@ -37,6 +37,7 @@ const counted: LinesCounted = {
 const fault: FaultShown = {
   number: 7,
   problem: null,
+  looked: null,
   words: 'no room for <num>',
   row: 'no room for 3',
   arose: 'berths.ts:4 in moor',
@@ -91,6 +92,11 @@ const pageOf = (
 
 const rowsIn = ({ groups }: ErrorsPage) => groups.flatMap(({ faults }) => faults)
 
+const flagOf = (looked: FaultShown['looked']) => {
+  const [row] = rowsIn(pageOf({}, '', { faults: [{ ...fault, state: 'ongoing', looked }] }))
+  return [row?.state, row?.isUsual, row?.isYours]
+}
+
 describe('the page of errors', () => {
   it('has a row for each fault', () => {
     expect(rowsIn(pageOf())).toEqual([
@@ -104,7 +110,7 @@ describe('the page of errors', () => {
         problem: null,
         words: [
           { text: 'no room for ', isBlank: false },
-          { text: '<num>', isBlank: true },
+          { text: '3', isBlank: true },
         ],
         arose: 'berths.ts:4 in moor',
         source: 'api',
@@ -115,6 +121,12 @@ describe('the page of errors', () => {
         to: '/mona/harbour/errors/7?',
       },
     ])
+  })
+
+  it('says what an agent makes of one, and which waits for a person', () => {
+    expect(flagOf(null)).toEqual(['Ongoing', true, false])
+    expect(flagOf('answered')).toEqual(['Answered', false, false])
+    expect(flagOf('asking')).toEqual(['Waits for you', false, true])
   })
 
   it('says what its problem says of one that is a problem, and leads there', () => {
@@ -156,10 +168,10 @@ describe('the page of errors', () => {
 
     expect(pageOf({}, '', of).groups.map(({ says, faults }) => [says, faults[0]?.number])).toEqual([
       ['One error', 7],
-      ['89 warnings that differ', 8],
+      ['89 different warnings', 8],
     ])
     expect(ErrorsPage.text(pageOf({}, '', of))).toContain(
-      '\n\n## 89 warnings that differ\n\n- 8 warn',
+      '\n\n## 89 different warnings\n\n- 8 warn',
     )
   })
 
@@ -252,17 +264,17 @@ describe('the page of errors', () => {
 
     expect(page.sources).toMatchObject([
       {
-        called: 'Sources',
+        called: 'Only from',
         folds: false,
         ticks: [{ name: 'api', isOn: true, to: '/mona/harbour/errors?' }],
       },
       {
-        called: '1 passing',
+        called: '1 that comes and goes',
         folds: true,
         ticks: [{ name: 'test-1', isOn: false, to: '/mona/harbour/errors?from=api&from=test-1' }],
       },
     ])
-    expect(pageOf().sources.map(({ called }) => called)).toEqual(['Sources'])
+    expect(pageOf().sources.map(({ called }) => called)).toEqual(['Only from'])
     const without = { counted: { sources: [] } }
     expect(pageOf({}, '', without).sources).toEqual([])
   })
@@ -327,7 +339,7 @@ describe('the text of it', () => {
       '- levels: error 2 (asked for), warn 1 (asked for), info 1,200, debug 0\n- sources: harbour-api 3\n',
     )
     expect(text).toContain(
-      '- 7 error, came back: `no room for <num>` at berths.ts:4 in moor, from api: 3 times, last 1 hour ago, first 5 hours ago',
+      '- 7 error, came back: `no room for 3` at berths.ts:4 in moor, from api: 3 times, last 1 hour ago, first 5 hours ago',
     )
   })
 

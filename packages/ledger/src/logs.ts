@@ -16,6 +16,7 @@ import { NotKept } from './not-kept.ts'
 import type { ProblemNow, Refused } from './repairs.ts'
 import { Sources, type CodeHome, type Source } from './sources.ts'
 import type { Sql } from './sql.ts'
+import type { StandingOfFault, WhyState } from './whys.ts'
 
 const DAY = 86_400_000
 
@@ -90,6 +91,8 @@ export type LinesCounted = {
 }
 
 export type FaultShown = Fault & {
+  /** How it stands with the agent that somebody asked to look into it, or null where nobody did. */
+  readonly looked: WhyState | null
   /** The problem that it is, once a known sentence stands in it. Then that has the say, and this has none. */
   readonly problem: ProblemNow | null
   /** How many lines of it came in the time that was asked for. */
@@ -166,7 +169,10 @@ export type CodeSeen = CodeHome & {
 /** One line, with its fault if it has one. */
 export type LineSeen = {
   readonly line: LogLineShown
-  readonly fault: Pick<FaultShown, 'number' | 'words' | 'state' | 'problem' | 'all'> | null
+  readonly fault: Pick<
+    FaultShown,
+    'number' | 'words' | 'state' | 'problem' | 'looked' | 'all'
+  > | null
   readonly around: LinesAround
   readonly code: CodeSeen
 }
@@ -200,7 +206,7 @@ const end = ({ since, stretch, many }: Stretches): number => since + stretch * m
 
 /** Whole log lines, which only a Reflex at home keeps: docs/adr/0011-whole-logs-stay-at-home.md. */
 export const Logs = {
-  in: (sql: Sql, keptFor: number, known: KnownProblems) => {
+  in: (sql: Sql, keptFor: number, known: KnownProblems, lookedInto: () => StandingOfFault) => {
     const [days, counts, faults] = [LineDays.in(sql), LineCounts.in(sql), Faults.in(sql)]
     const [sources, notKept] = [Sources.in(sql), NotKept.in(sql)]
 
@@ -251,6 +257,7 @@ export const Logs = {
       points: number,
     ): (<One extends Fault>(fault: One) => Omit<FaultShown, 'times'> & One) => {
       const names = new Map(sources.all().map(({ number, name }) => [number, name]))
+      const looked = lookedInto()
       const inOne = (stretch * many) / points
       const all = Map.groupBy(
         counts.ofFaults(some, { ...asked, since }, inOne),
@@ -263,6 +270,7 @@ export const Logs = {
         return {
           ...fault,
           problem: known.of(fault.row),
+          looked: looked(fault.number),
           course: Array.from({ length: points }, (_, nth) => sum((one) => one.nth === nth)),
           sources: [...new Set(its.map(({ source }) => source))]
             .map((source) => ({
@@ -519,6 +527,7 @@ export const Logs = {
             words: fault.words,
             state: fault.state,
             problem: known.of(fault.row),
+            looked: lookedInto()(fault.number),
             all: fault.all,
           },
           around: aroundLine(line, around),

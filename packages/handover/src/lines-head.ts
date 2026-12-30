@@ -8,6 +8,9 @@ import { LinesWhen } from './lines-when.ts'
 
 const MOST_SOURCES = 50
 
+/** While none of them is ticked all are shown, so its name says what a tick does. */
+const SOURCES = 'Only from'
+
 /** Lines are kept by the day of UTC, whose noon is in the same day for nearly everybody. */
 export const HALF_A_DAY = 12 * 3_600_000
 
@@ -169,10 +172,15 @@ const groupsOf = (project: string | null, ticks: readonly TickAt[]): readonly So
   const passing = ticks.filter(({ isLasting }) => !isLasting)
   const groups =
     lasting.length === 0
-      ? [{ called: 'Sources', folds: false, ticks: passing }]
+      ? [{ called: SOURCES, folds: false, ticks: passing }]
       : [
-          { called: 'Sources', folds: false, ticks: lasting },
-          { called: `${passing.length} passing`, folds: true, ticks: passing },
+          { called: SOURCES, folds: false, ticks: lasting },
+          {
+            called:
+              passing.length === 1 ? '1 that comes and goes' : `${passing.length} that come and go`,
+            folds: true,
+            ticks: passing,
+          },
         ]
   return groups.filter((group) => group.ticks.length > 0)
 }
@@ -285,7 +293,7 @@ export const LinesHead = {
   }: LinesHead): readonly string[] => [
     `- levels: ${ticked(levels)}`,
     ...sources.map(
-      ({ called, ticks }) => `- ${called === 'Sources' ? 'sources' : called}: ${ticked(ticks)}`,
+      ({ called, ticks }) => `- ${called === SOURCES ? 'sources' : called}: ${ticked(ticks)}`,
     ),
     ...(quieter === null ? [] : [`- ${quieter}`]),
     ...chips.map(({ says }) => `- only ${says}`),

@@ -22,6 +22,7 @@ const none = { debug: 0, info: 0, warn: 0, error: 0 }
 const fault: FaultShown = {
   number: 7,
   problem: null,
+  looked: null,
   words: 'no <b>room</b> for <num>',
   row: 'no room for 3',
   arose: 'berths.ts:4 in moor',
@@ -147,7 +148,7 @@ describe('the page of errors', () => {
       { name: 'test-1', isLasting: false, came: 3 },
     ]
 
-    expect(htmlOf({}, '', sources)).toMatch(/<details\s*>\s*<summary>1 passing/)
+    expect(htmlOf({}, '', sources)).toMatch(/<details\s*>\s*<summary>1 that comes and goes/)
     expect(htmlOf({ from: ['test-1'] }, 'from=test-1', sources)).toMatch(/<details open\s*>/)
     expect(htmlOf()).not.toContain('<details')
   })

@@ -9,6 +9,7 @@ const fault = {
   words: 'no room for <num>',
   state: 'ongoing',
   problem: null,
+  looked: null,
   all: 49,
 } as const
 const query = 'within=7d&level=error&field=ships:3'
@@ -48,13 +49,13 @@ describe('the page of one line', () => {
     expect(linePageOf({ fault }, query).fault).toEqual({
       state: 'Ongoing.',
       says: 'It came 49 times in all.',
-      whole: 'See the whole error',
+      whole: 'See this error, and what to do with it',
       to: '/harbour/errors/12?within=7d',
     })
     const warning = { ...lineSeen, level: 'warn' } as const
     expect(linePageOf({ line: warning, fault: { ...fault, all: 1 } }).fault).toMatchObject({
       says: 'It came this once.',
-      whole: 'See the whole warning',
+      whole: 'See this warning, and what to do with it',
     })
     expect(linePageOf({ fault: { ...fault, problem: problem(51) } }, query).fault).toMatchObject({
       state: 'Repair it?',

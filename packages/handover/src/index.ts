@@ -45,12 +45,13 @@ export type { Mark, Thing } from './thing.ts'
 export { Fact, type FactName } from './fact.ts'
 export { FactPage } from './fact-page.ts'
 export { ErrorsPage, type FaultRow } from './errors-page.ts'
-export type { ProblemOfFault } from './fault-standing.ts'
+export { FaultStanding, type FaultSaid, type ProblemOfFault } from './fault-standing.ts'
 export {
   FaultPage,
   type CourseOfFault,
   type Divided,
   type FaultSetting,
+  type Investigation,
   type LineOfFault,
 } from './fault-page.ts'
 export type { LinesWhen } from './lines-when.ts'

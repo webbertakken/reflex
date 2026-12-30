@@ -177,12 +177,12 @@ export const Choice = {
 
   resolve: {
     ...choice('resolve', 'Resolve', { does: 'resolve' }),
-    brings: 'It is over. The next line of it brings it back.',
+    brings: 'You say that it is over. If it comes again, it is back in the list.',
   },
   unresolve: { ...choice('unresolve', 'Unresolve', { does: 'unresolve' }), brings: OPEN_AGAIN },
   ignore: {
     ...choice('ignore', 'Ignore', { does: 'ignore' }),
-    brings: 'It leaves the list for 24 hours, or until 100 more came.',
+    brings: 'It leaves the list for 24 hours, or until 100 more of it came.',
   },
   unignore: { ...choice('unignore', 'Unignore', { does: 'unignore' }), brings: OPEN_AGAIN },
 

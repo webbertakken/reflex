@@ -21,6 +21,8 @@ const short = (value: string): string => {
 }
 
 export const LinePieces = {
+  short,
+
   /** A value of a field as a person reads it. */
   inWords: (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value)),
 

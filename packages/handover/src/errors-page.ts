@@ -1,6 +1,6 @@
-import { FaultWords, type Level } from '@reflex/lines'
+import type { Level } from '@reflex/lines'
 import { Count } from './count.ts'
-import { FaultStanding, type ProblemOfFault } from './fault-standing.ts'
+import { FaultStanding, type FaultSaid, type ProblemOfFault } from './fault-standing.ts'
 import { GoingWrong } from './going-wrong.ts'
 import { LinesAmong, type FaultsAt, type LinesAt } from './lines-among.ts'
 import type { FaultsLookedFor } from './lines-asked.ts'
@@ -26,7 +26,7 @@ export type FaultRow = {
   readonly isYours: boolean
   /** The problem that it is. Then its row says what that says, and leads there. */
   readonly problem: ProblemOfFault | null
-  readonly words: ReturnType<typeof FaultWords.parts>
+  readonly words: FaultSaid
   /** Where it arose, or null where its words begin with that, or where it is what wrote it. */
   readonly arose: string | null
   /** The one that wrote it, or how many. */
@@ -41,7 +41,7 @@ export type FaultRow = {
 /** The faults of one level, under how many of them differ. */
 export type FaultsOfLevel = {
   readonly level: Level
-  /** As in `25 errors that differ`. */
+  /** As in `25 different errors`. */
   readonly says: string
   readonly faults: readonly FaultRow[]
 }
@@ -99,13 +99,13 @@ export const ErrorsPage = {
         project: head.project === null ? fault.project : null,
         level: fault.level,
         state: FaultStanding.word(fault),
-        isUsual: problem === null && (isAllNew || fault.state === 'ongoing'),
-        isYours: fault.problem !== null && ASKING.has(State.of(fault.problem)),
+        isUsual:
+          problem === null && fault.looked === null && (isAllNew || fault.state === 'ongoing'),
+        isYours:
+          fault.problem === null ? fault.looked === 'asking' : ASKING.has(State.of(fault.problem)),
         problem,
         words:
-          problem === null
-            ? FaultWords.parts(fault.words)
-            : [{ text: problem.says, isBlank: false }],
+          problem === null ? FaultStanding.said(fault) : [{ text: problem.says, isBlank: false }],
         arose: FaultStanding.arose(fault),
         source:
           others.length === 0
@@ -139,7 +139,7 @@ export const ErrorsPage = {
         const those = rows.filter((row) => row.level === level)
         const differ = level === 'error' ? errors : many - errors
         const says =
-          differ === 1 ? `One ${namesOf[level]}` : `${Count.of(differ, namesOf[level])} that differ`
+          differ === 1 ? `One ${namesOf[level]}` : Count.of(differ, `different ${namesOf[level]}`)
         return those.length === 0 ? [] : [{ level, says, faults: those }]
       }),
       more: more === 0 ? null : `${Count.of(more, 'more fault')}. Look for fewer to see them.`,
@@ -177,7 +177,7 @@ export const ErrorsPage = {
         '',
         ...faults.map(
           ({ number, problem, project, level, state, words, arose, source, times, last, first }) =>
-            `- ${project === null ? '' : `${project} `}${problem === null ? number : `problem ${problem.number}`} ${level}, ${state.toLowerCase()}: \`${words.map(({ text }) => text).join('')}\`${arose === null ? '' : ` at ${arose}`}, from ${source}: ${Count.of(times, 'time')}, last ${last}, first ${first}`,
+            `- ${project === null ? '' : `${project} `}${problem === null ? number : `problem ${problem.number}`} ${level}, ${state.toLowerCase()}: \`${FaultStanding.inText(words)}\`${arose === null ? '' : ` at ${arose}`}, from ${source}: ${Count.of(times, 'time')}, last ${last}, first ${first}`,
         ),
       ]),
       ...(page.more === null ? [] : ['', page.more]),

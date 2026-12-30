@@ -53,7 +53,7 @@ const faultOf = (
   return {
     state,
     says: fault.all === 1 ? 'It came this once.' : `It came ${Count.times(fault.all)} in all.`,
-    whole: `See the whole ${level === 'error' ? 'error' : 'warning'}`,
+    whole: `See this ${level === 'error' ? 'error' : 'warning'}, and what to do with it`,
     to: `${listAt(project, 'errors')}/${fault.number}${written(without(query, 'field', 'not-field', 'level'))}`,
   }
 }

@@ -1,10 +1,10 @@
 import type { FaultSeen, FaultShown, FaultState } from '@reflex/ledger'
-import { FaultWords, type Level } from '@reflex/lines'
+import type { Level } from '@reflex/lines'
 import { Choice } from './choice.ts'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { FactPage } from './fact-page.ts'
-import { FaultStanding, type ProblemOfFault } from './fault-standing.ts'
+import { FaultStanding, type FaultSaid, type ProblemOfFault } from './fault-standing.ts'
 import { LineRead } from './line-read.ts'
 import { AroundOne } from './lines-around.ts'
 import type { LineLookedAt } from './lines-asked.ts'
@@ -56,7 +56,13 @@ export type CourseOfFault = LinesWhen & {
 }
 
 /** What somebody asked an agent to look into, and how that stands. */
-export type Investigation = FactPage & { readonly stands: Wording }
+export type Investigation = FactPage & {
+  readonly stands: Wording
+  /** As in `Ada, an agent, asks you:`, before what it said. Null while it said nothing. */
+  readonly tells: string | null
+  /** Whether it waits for a choice, and goes on with that. */
+  readonly isAsking: boolean
+}
 
 /** One fault by itself: docs/specs/004-interface-design/pages.md, "The page of a fault". */
 export type FaultPage = {
@@ -67,7 +73,10 @@ export type FaultPage = {
   readonly state: string
   /** The problem that it is, which has choices of its own. */
   readonly problem: ProblemOfFault | null
-  readonly said: ReturnType<typeof FaultWords.parts>
+  /** As it last came. */
+  readonly said: FaultSaid
+  /** The same with a blank for each thing that differs, which is what an agent looks for. */
+  readonly words: string
   /** The one that wrote it, or how many. */
   readonly source: string
   /** Null where its words say it, or its source. */
@@ -105,9 +114,25 @@ const FEWEST = 3
 /** What puts it on the queue stands beside the other choices, and what follows from that with the answer. */
 const isToBegin = ({ name }: Choice): boolean => name === Choice.investigate.name
 
-const investigationIn = ({ stands, said, choices }: Investigation): readonly string[] => [
+const investigationOf = (
+  looking: FactPage | null,
+  looked: FaultShown['looked'],
+): Investigation | null => {
+  if (looking?.stands === undefined) return null
+  const { said, stands, choices } = looking
+  const does = looked === 'asking' ? 'asks you' : looked === 'answered' ? 'answers' : 'gave it back'
+  return {
+    ...looking,
+    stands,
+    tells: said === undefined ? null : `${said.by}, an agent, ${does}:`,
+    isAsking: looked === 'asking',
+    choices: choices.filter((choice) => !isToBegin(choice)),
+  }
+}
+
+const investigationIn = ({ stands, tells, said, choices }: Investigation): readonly string[] => [
   `Somebody asked an agent to look into it. ${Wording.text(stands)}`,
-  ...(said === undefined ? [] : [`${said.by} said, ${said.at}: "${said.words}"`]),
+  ...(said === undefined ? [] : [`${tells} "${said.words}", ${said.at}.`]),
   ...choices.map(({ says, asks }) => `- ${says}: \`${new URLSearchParams({ ...asks })}\``),
   '',
 ]
@@ -186,8 +211,6 @@ const courseOf = (
   }
 }
 
-const textOf = (said: FaultPage['said']): string => said.map(({ text }) => text).join('')
-
 /** The lines of a fault, one at a time. */
 const lineOf = (
   { project, query, clock }: FaultSetting,
@@ -210,14 +233,14 @@ const lineOf = (
   const said = LineRead.said(read)
   return {
     says: kept === 1 ? 'Its only line' : `Line ${Count.inDigits(nth)} of ${Count.inDigits(kept)}`,
-    said: textOf(FaultWords.parts(fault.words)).endsWith(said) ? null : said,
+    said: FaultStanding.inText(FaultStanding.said(fault)).endsWith(said) ? null : said,
     steps:
       kept === 1
         ? []
         : [
             step('First', nth > 1, ['line', 'first']),
-            step('Older', nth > 1, ['before', `${line.number}`]),
-            step('Newer', nth < kept, ['after', `${line.number}`]),
+            step('‹ Older', nth > 1, ['before', `${line.number}`]),
+            step('Newer ›', nth < kept, ['after', `${line.number}`]),
             step('Latest', nth < kept),
           ],
     read,
@@ -238,7 +261,8 @@ export const FaultPage = {
       level: fault.level,
       state: FaultStanding.word(fault),
       problem: FaultStanding.problem(fault, project),
-      said: FaultWords.parts(fault.words),
+      said: FaultStanding.said(fault),
+      words: fault.words,
       source:
         others.length === 0
           ? shortSource(project, source?.name ?? line?.from ?? '')
@@ -249,14 +273,7 @@ export const FaultPage = {
         fault.problem === null
           ? [...(looking?.choices ?? []).filter(isToBegin), ...CHOICES[fault.state]]
           : [],
-      investigation:
-        looking?.stands === undefined
-          ? null
-          : {
-              ...looking,
-              stands: looking.stands,
-              choices: looking.choices.filter((choice) => !isToBegin(choice)),
-            },
+      investigation: investigationOf(looking, fault.looked),
       course: courseOf(setting, fault),
       line: lineOf(setting, seen, looked),
       around:
@@ -278,8 +295,9 @@ export const FaultPage = {
   text: (page: FaultPage): string => {
     const { line, around, course } = page
     return [
-      `# Fault ${page.number} in ${page.project}: \`${textOf(page.said)}\``,
+      `# Fault ${page.number} in ${page.project}: \`${FaultStanding.inText(page.said)}\``,
       '',
+      `Its words are \`${page.words}\`.`,
       ...(page.problem === null
         ? []
         : [

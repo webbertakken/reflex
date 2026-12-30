@@ -1,7 +1,7 @@
 import type { FaultSeen, FaultShown, FaultState, LogLineShown } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { FaultPage } from './fault-page.ts'
-import { faultSeen, lineSeen, faultPageOf } from './fault-story.ts'
+import { faultSeen, lineSeen, faultPageOf, lookedInto } from './fault-story.ts'
 import { problem } from './night.ts'
 
 const steps = (seen: Partial<FaultSeen>, query = '') =>
@@ -25,7 +25,7 @@ describe('the page of a fault', () => {
       problem: null,
       said: [
         { text: 'no room for ', isBlank: false },
-        { text: '<num>', isBlank: true },
+        { text: '3', isBlank: true },
       ],
       source: '2 sources',
       arose: 'berths.ts:41 in moor',
@@ -193,6 +193,45 @@ const line = (number: number, says = `line ${number}`): LogLineShown => ({
   line: says,
 })
 
+const tellsOf = (seen: Partial<FaultSeen>) => {
+  const { state, investigation, choices: some } = faultPageOf(seen)
+  return [state, investigation?.tells, some.map(({ says }) => says)]
+}
+
+const stateOf = (state: FaultState, looked: FaultShown['looked']) => pageOf({ state, looked }).state
+
+describe('a fault that an agent looks into', () => {
+  it('says who asks or answers, and is asked for once at a time', () => {
+    const rest = ['Resolve', 'Ignore']
+
+    expect(tellsOf(lookedInto.waiting)).toEqual(['Looked into', null, rest])
+    expect(tellsOf(lookedInto.givenBack)).toEqual([
+      'Looked into',
+      'Ada, an agent, gave it back:',
+      rest,
+    ])
+    expect(tellsOf(lookedInto.asking)).toEqual(['Waits for you', 'Ada, an agent, asks you:', rest])
+    expect(tellsOf(lookedInto.answered)).toEqual([
+      'Answered',
+      'Ada, an agent, answers:',
+      ['Investigate again', ...rest],
+    ])
+  })
+
+  it('stands as somebody decided, or as new lines have it after an answer', () => {
+    expect(stateOf('resolved', 'answered')).toBe('Resolved')
+    expect(stateOf('ignored', 'asking')).toBe('Ignored')
+    expect(stateOf('came back', 'answered')).toBe('Came back')
+    expect(stateOf('came back', 'in hand')).toBe('Looked into')
+  })
+
+  it('has the same in its text', () => {
+    expect(FaultPage.text(faultPageOf(lookedInto.asking))).toContain(
+      'Ada, an agent, asks you: "Off the map, or grey?", 09:00.\n- Off the map: `does=choose&choice=0`',
+    )
+  })
+})
+
 describe('the lines around one of a fault', () => {
   const around = { number: 500, lines: [line(499), line(500, 'no room\n at moor'), line(501)] }
   const looked = { around: 'same', earlier: 1, later: 1 } as const
@@ -243,7 +282,8 @@ describe('the text of a fault', () => {
     const text = FaultPage.text(faultPageOf())
 
     for (const says of [
-      '# Fault 7 in mona/harbour: `no room for <num>`',
+      '# Fault 7 in mona/harbour: `no room for 3`',
+      'Its words are `no room for <num>`.',
       'error, new, from 2 sources. It arose at berths.ts:41 in moor.',
       'It came 4 times in the last 24 hours, and 2,434 times in all. The last time was 1 hour ago, the first 5 hours ago.',
       '- when it came in the last 24 hours: 10:30: once, 10:45: 3 times',
@@ -253,7 +293,7 @@ describe('the text of a fault', () => {
       'Number 500, 26 December, 09:00:00.123, error, from harbour-api, part berths.',
       '    [berths] no room for 3 {"ships":3,"quay":"north"}\n      at moor (src/berths.ts:41:7)',
       '- quay: north',
-      'POST to this address: `does=resolve` or `does=ignore`.\n- resolve: It is over. The next line of it brings it back.\n',
+      'POST to this address: `does=resolve` or `does=ignore`.\n- resolve: You say that it is over. If it comes again, it is back in the list.\n',
     ])
       expect(text).toContain(says)
   })

@@ -1,6 +1,12 @@
 import { Called, type Vocabulary } from '@reflex/messages'
 import type { Task } from '@reflex/tasks'
-import { FactAt, type FactCounted, type FactOfEvent, type FactOfMeasurement } from './fact-at.ts'
+import {
+  FactAt,
+  FAULTS,
+  type FactCounted,
+  type FactOfEvent,
+  type FactOfMeasurement,
+} from './fact-at.ts'
 import type { MeasuredWhen } from './measured-when.ts'
 import { NamesOfEvents } from './names-of-events.ts'
 import { Problems, type AboutProblem } from './problems.ts'
@@ -14,6 +20,9 @@ export type WhyState =
   | 'answered'
   | 'in hand'
   | 'waiting'
+
+/** How it stands with the agent that somebody asked to look into a fault. */
+export type StandingOfFault = (fault: number) => WhyState | null
 
 type AskedAt = {
   /** What the fact said when somebody asked, for its count goes on. */
@@ -158,6 +167,18 @@ export const Whys = {
             `${problem}/*`,
           )
           .map((row) => ({ ...whyIn(row), about: aboutProblem(problem) })),
+
+      /** How it stands with each fault by its number, or null where nobody had it looked into. */
+      ofFaults: (): StandingOfFault => {
+        const rows = sql.run(
+          `SELECT value, put, fact, measured, task FROM tasks JOIN whys USING (id)
+          WHERE id IN (${LAST} AND fact GLOB '${FAULTS}/*' GROUP BY fact)`,
+        )
+        const states = new Map(
+          rows.map((row) => [Column.text(row, 'fact'), stateOf(whyIn(row), 0)]),
+        )
+        return (fault) => states.get(FactAt.address({ fault, name: 'lines' })) ?? null
+      },
 
       /** What is open, and what was answered since a moment, with at most so many of each. */
       since: (since: number, most: number): { readonly [state in WhyState]: WhyInState } => {

@@ -21,11 +21,13 @@ export const linesAroundOf = (around: AroundOne): Html =>
   html`<section id="around" class="around ${around.isWide && 'wide'}">
     <header>
       <h2>Before and after it, from ${around.isWide ? 'every source' : 'the same source'}</h2>
-      <a href="${around.other}">${around.isWide ? 'Only the same source' : 'Every source'}</a>
+      <a href="${around.other}"
+        >${around.isWide ? 'Show only the same source' : 'Show every source'}</a
+      >
     </header>
-    ${edgeOf(around.earlier, 'Earlier lines')}
+    ${edgeOf(around.earlier, '↑ Earlier lines')}
     <ol>
       ${around.lines.map((row) => rowOf(row, around.isWide))}
     </ol>
-    <div id="later">${edgeOf(around.later, 'Later lines')}</div>
+    <div id="later">${edgeOf(around.later, '↓ Later lines')}</div>
   </section>`

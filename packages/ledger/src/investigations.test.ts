@@ -17,6 +17,9 @@ const vocabulary = {
   sentences: [{ words: 'no route', means: 'x', owner: 'project' }],
 }
 
+const all = { levels: [], from: [], notFrom: [] }
+const listed = { order: 'last', words: null, withAll: false, most: 9 } as const
+
 const open = () => {
   const ledger = Ledger.open(memory(), { atHome: true })
   ledger.publish(JSON.stringify(vocabulary), 0)
@@ -44,6 +47,9 @@ describe('looking into a fault', () => {
     expect(ledger.queue(now).whys).toMatchObject([{ fact: fault, value: 2, about }])
     expect(ledger.untold()).toMatchObject([{ why: { fact: fault, about } }])
     expect(ledger.news(0, now, 4).whys.waiting).toMatchObject({ all: 1, first: [{ about }] })
+    expect(ledger.logs.faults(all, { ...looked.time, many: 25 }, listed, now).faults).toMatchObject(
+      [{ number: 1, looked: 'waiting' }],
+    )
     expect(ledger.fault(1, looked, now)?.lookedInto).toMatchObject({
       about,
       value: 2,

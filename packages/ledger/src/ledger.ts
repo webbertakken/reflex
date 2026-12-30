@@ -49,6 +49,7 @@ import { Untold } from './untold.ts'
 import { Users, type Used } from './users.ts'
 import { Versions } from './versions.ts'
 import { Visitors } from './visitors.ts'
+import { Whys } from './whys.ts'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -166,7 +167,12 @@ const keptOf = (
   const [batches, rounds] = [Batches.in(sql), Rounds.in(sql)]
   const measuredTasks = MeasuredTasks.in(sql, rounds.judgeOne)
   const [logs, news] = [
-    Logs.in(sql, linesFor, KnownProblems.in(sql, vocabulary, repairs.find)),
+    Logs.in(
+      sql,
+      linesFor,
+      KnownProblems.in(sql, vocabulary, repairs.find),
+      Whys.in(sql, vocabulary).ofFaults,
+    ),
     News.in(sql, vocabulary, users, messages, measuredTasks, namesOfEvents),
   ]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]

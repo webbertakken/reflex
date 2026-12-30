@@ -1,18 +1,20 @@
 import type {
   CourseOfFault,
   Divided,
-  FactPage,
   FaultPage,
+  FaultSaid,
+  Investigation,
   LineOfFault,
   ProblemOfFault,
 } from '@reflex/handover'
+import { FaultStanding, Wording } from '@reflex/handover'
 import { fullFormsOf } from './choices.ts'
-import { askedOf } from './fact.ts'
 import { html, type Html } from './html.ts'
 import { LevelSign } from './level.ts'
 import { whatItCarriesOf } from './line-read.ts'
 import { linesAroundOf } from './lines-around.ts'
 import { DIGITS, edgesOf, isLong, timesOf } from './lines-head.ts'
+import { storyOf } from './story.ts'
 
 const HIGH = 40
 
@@ -59,8 +61,33 @@ const courseOf = (course: CourseOfFault): Html =>
     ${course.columns.length > 0 && html`${stripOf(course)} ${edgesOf(course)}`}
   </section>`
 
-const investigationOf = (page: FactPage): Html =>
-  html`<section class="investigation" aria-label="Its investigation">${askedOf(page)}</section>`
+/** Who says what, and what a person can do about that. */
+const investigationOf = ({
+  address,
+  tells,
+  said,
+  stands,
+  isAsking,
+  choices,
+  done,
+}: Investigation): Html =>
+  html`<section class="investigation" aria-label="What an agent makes of it">
+    ${
+      said === undefined
+        ? html`<p>${Wording.text(stands)}</p>`
+        : html`<p class="quiet"><b>${tells}</b> <time>${said.at}</time></p>
+            <blockquote>${said.words}</blockquote>`
+    }
+    ${choices.length > 0 && fullFormsOf(choices, { to: `/${address}`, first: isAsking ? 'first' : '', next: '' })}
+    ${isAsking && html`<p class="quiet">The agent goes on with what you choose.</p>`}
+    ${
+      done.length > 0 &&
+      html`<details>
+        <summary>What was done so far</summary>
+        ${storyOf(done)}
+      </details>`
+    }
+  </section>`
 
 const problemOf = ({ number, says, to }: ProblemOfFault): Html =>
   html`<p class="is-problem">It is problem ${number}: <a href="${to}">${says}</a></p>`
@@ -99,23 +126,26 @@ const dividedOf = ({ called, between }: Divided): Html =>
       )}
     </ul>`
 
+/** What it says, with a line under what another one may say otherwise. */
+const wordsOf = (said: FaultSaid): readonly (Html | string)[] =>
+  said.map(({ text, isBlank }) =>
+    isBlank ? html`<i title="Differs from line to line">${text}</i>` : text,
+  )
+
 /** One fault by itself: docs/specs/004-interface-design/pages.md, "The page of a fault". */
 export const faultPageOf = (page: FaultPage): Html => {
-  const { level, state, said, source, arose, came, problem, investigation, course, choices } = page
-  const { line, around, divided } = page
+  const { number, level, state, said, source, arose, came, problem, investigation } = page
+  const { course, choices, line, around, divided } = page
   return html`<div class="lines">
-    <header
-      class="how-now one-fault ${level} ${isLong(said.map(({ text }) => text).join('')) && 'long'}"
-    >
+    <header class="how-now one-fault ${level} ${isLong(FaultStanding.inText(said)) && 'long'}">
       <div>
         <p class="stands">
-          <a class="back" href="${page.back}">‹ Errors</a>
           <span class="level">${LevelSign.of(level)}</span>
-          <b>${LevelSign.called(level)}, ${state.toLowerCase()}</b>
+          <b>${LevelSign.called(level)} ${number}, ${state.toLowerCase()}</b>
           <span>from ${source}</span>
           ${arose !== null && html`<span>${arose}</span>`}
         </p>
-        <h1>${said.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</h1>
+        <h1>${wordsOf(said)}</h1>
         <p>${came}</p>
         ${problem !== null && problemOf(problem)}
         ${investigation !== null && investigationOf(investigation)}

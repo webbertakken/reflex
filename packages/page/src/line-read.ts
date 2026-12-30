@@ -44,7 +44,7 @@ const runOf = (run: StackRun, drawn: Drawn): Html =>
       </ul>`
     : html`<details>
         <summary>
-          ${run.rows.length} ${run.rows.length === 1 ? 'place' : 'places'} in the runtime
+          ${run.rows.length} ${run.rows.length === 1 ? 'call' : 'calls'} outside your code
         </summary>
         <pre>${run.rows.join('\n')}</pre>
       </details>`

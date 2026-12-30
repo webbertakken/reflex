@@ -42,7 +42,7 @@ const MONTHLY: ReadonlySet<string> = new Set(['three-months', 'folders'])
 const BY_WAY: ReadonlySet<string> = new Set(['used', 'folders'])
 
 /** Behind this lie the faults of a project. */
-const FAULTS = 'errors'
+export const FAULTS = 'errors'
 
 /** Behind this lies what is measured of it. */
 const MEASURED = 'measured'

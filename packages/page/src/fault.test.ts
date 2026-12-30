@@ -1,5 +1,5 @@
 import { FaultPage } from '@reflex/handover'
-import { faultPageOf, faultSeen, lineSeen } from '@reflex/handover/fault'
+import { faultPageOf, faultSeen, lineSeen, lookedInto } from '@reflex/handover/fault'
 import { problem } from '@reflex/handover/night'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
@@ -15,16 +15,16 @@ describe('the page of a fault', () => {
   it('has its words as its heading, and no word of a line as a tag', () => {
     const html = lineOf('<b>no</b> room')
 
-    expect(html).toMatch(/<h1\s*>no room for <i>&lt;num&gt;<\/i>/)
+    expect(html).toMatch(/<h1\s*>no room for <i title="Differs from line to line"\s*>3<\/i>/)
     expect(html).toContain('&lt;b&gt;no&lt;/b&gt; room')
-    expect(html).toContain('<title>no room for &lt;num&gt; · mona/harbour · Reflex</title>')
+    expect(html).toContain('<title>no room for 3 · mona/harbour · Reflex</title>')
   })
 
   it('says of which kind it is by a shape and a word', () => {
     const warning = htmlOf({ fault: { ...faultSeen.fault, level: 'warn', state: 'came back' } })
 
-    expect(warning).toContain('<b>Warning, came back</b>')
-    expect(htmlOf()).toContain('<b>Error, new</b>')
+    expect(warning).toContain('<b>Warning 7, came back</b>')
+    expect(htmlOf()).toContain('<b>Error 7, new</b>')
   })
 
   it('has its numbers in its text', () => {
@@ -44,7 +44,9 @@ describe('the page of a fault', () => {
 
     expect(html).toMatch(/<form method="post" action="\/mona\/harbour\/errors\/7"\s*>/)
     expect(html).toContain('<input type="hidden" name="does" value="resolve" />')
-    expect(readOf(html)).toContain('Resolve. It is over. The next line of it brings it back.')
+    expect(readOf(html)).toContain(
+      'Resolve. You say that it is over. If it comes again, it is back in the list.',
+    )
     expect(html).toContain('href="/mona/harbour/errors/7?within=7d&amp;as=text"')
     expect(html).toContain('class="back" href="/mona/harbour/errors?within=7d"')
   })
@@ -76,6 +78,28 @@ describe('the page of a fault', () => {
     expect(saying('a'.repeat(120))).not.toMatch(/one-fault error long/)
   })
 
+  it('says who asks what, what comes of an answer, and what the agent would choose', () => {
+    const html = htmlOf(lookedInto.asking)
+    const read = readOf(html)
+
+    expect(html).toContain('<b>Error 7, waits for you</b>')
+    expect(read).toContain('Ada, an agent, asks you: 09:00 Off the map, or grey?')
+    expect(read).toContain('The agent goes on with what you choose.')
+    expect(html).toMatch(/<button class="choice first full"\s*><b>Grey</)
+    expect(html).toMatch(/<button class="choice full"\s*><b>Off the map</)
+    expect(html).toContain('What was done so far')
+  })
+
+  it('has the answer of an agent, or that one was asked', () => {
+    expect(readOf(htmlOf(lookedInto.answered))).toContain(
+      'Ada, an agent, answers: 09:00 The quay is shut.',
+    )
+    const waiting = htmlOf(lookedInto.waiting)
+    expect(readOf(waiting)).toContain('Asked 1 hour ago. It waits for an agent.')
+    expect(waiting).toMatch(/<button class="choice full"\s*><b>Take it back</)
+    expect(waiting).not.toContain('The agent goes on')
+  })
+
   it('says how it divides only where it does', () => {
     expect(readOf(htmlOf())).toMatch(/Sources api 3 jobs 1/)
     const sources = [{ name: 'harbour-api', came: 4 }]
@@ -85,8 +109,8 @@ describe('the page of a fault', () => {
   })
 
   it('leads to the other lines, where there are any', () => {
-    expect(htmlOf()).toContain('<a href="?before=500#line">Older</a>')
-    expect(htmlOf({ nth: 1 })).toContain('<span aria-disabled="true">Older</span>')
+    expect(htmlOf()).toContain('<a href="?before=500#line">‹ Older</a>')
+    expect(htmlOf({ nth: 1 })).toContain('<span aria-disabled="true">‹ Older</span>')
     expect(htmlOf({ kept: 1, nth: 1 })).not.toContain('aria-label="Which line"')
     expect(readOf(htmlOf({ line: null, around: null }))).toContain(
       'That line is not kept any more.',
@@ -110,13 +134,14 @@ const codeAt = (file: string, line: number, row: string) => ({
 })
 
 describe('a line on its page', () => {
-  it('has what it says, then what it carries, and folded as it was written', () => {
+  it('has what it says where the heading has another, what it carries, and folded as it was written', () => {
     const html = htmlOf()
 
-    expect(html).toContain('<p class="its-words">no room for 3</p>')
+    expect(html).not.toContain('class="its-words"')
     expect(html).toMatch(/<pre tabindex="0"\s*>\[berths\] no room for 3 \{&quot;ships&quot;/)
-    const same = { ...faultSeen.fault, words: 'no room for 3' }
-    expect(htmlOf({ fault: same })).not.toContain('class="its-words"')
+    expect(htmlOf({ fault: { ...faultSeen.fault, row: 'no room for 4' } })).toContain(
+      '<p class="its-words">no room for 3</p>',
+    )
   })
 
   it('is a stack, whose places of others are folded', () => {
@@ -124,10 +149,10 @@ describe('a line on its page', () => {
     const read = readOf(one)
 
     expect(read).toContain('moor src/berths.ts:4')
-    expect(read).toContain('1 place in the runtime')
+    expect(read).toContain('1 call outside your code')
     const many = readOf(lineOf('no\n  at src/a.ts:4:1\n  at node:fs:9:1\n  at node:fs:8:1'))
     expect(many).toContain('src/a.ts:4')
-    expect(many).toContain('2 places in the runtime')
+    expect(many).toContain('2 calls outside your code')
     expect(lineOf('no\n  at src/a.ts:4:1\nfor the tide is low')).toMatch(
       /src\/a\.ts:4[^]*<pre>for the tide is low<\/pre/,
     )
@@ -178,14 +203,14 @@ describe('the lines around one on its page', () => {
     expect(html).toMatch(/<li class="row-of-line error" aria-current="true"\s*>/)
     expect(readOf(html)).toMatch(/up .*\+2 rows/)
     expect(readOf(html)).toMatch(/no .*\+1 row/)
-    expect(html).toContain('>Earlier lines</a>')
+    expect(html).toContain('>↑ Earlier lines</a>')
   })
 
   it('can be those of every source', () => {
     const read = readOf(htmlOf({ around }, '', { around: 'every' }))
 
     expect(read).toContain('Before and after it, from every source')
-    expect(read).toContain('Only the same source')
+    expect(read).toContain('Show only the same source')
     expect(read).not.toContain('Earlier lines')
   })
 })

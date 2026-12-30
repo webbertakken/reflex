@@ -144,9 +144,9 @@ describe('the page of lines', () => {
   })
 
   it('says how far the newest lines reach back, where there are more', () => {
-    expect(reach(0)).toBe('The newest 2 came within 1 second.')
-    expect(reach(2100)).toBe('The newest 2 came within 3 seconds.')
-    expect(reach(5 * MINUTE)).toBe('The newest 2 came within 5 minutes.')
+    expect(reach(0)).toBe('The newest 2 lines go back 1 second.')
+    expect(reach(2100)).toBe('The newest 2 lines go back 3 seconds.')
+    expect(reach(5 * MINUTE)).toBe('The newest 2 lines go back 5 minutes.')
     expect(reach(0, { most: 3 })).toBeNull()
     expect(reach(0, { most: 2, words: 'tide' })).toBeNull()
   })
@@ -289,7 +289,7 @@ describe('the text of it', () => {
     )
 
     expect(text).toContain(
-      '- The newest 1 came within 1 second.\n- api wrote 97 of every 100 lines. Without them: ?not-from=api\n',
+      '- The newest 1 line goes back 1 second.\n- api wrote 97 of every 100 lines. Without them: ?not-from=api\n',
     )
   })
 })

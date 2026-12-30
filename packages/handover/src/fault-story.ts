@@ -1,4 +1,5 @@
-import type { FaultSeen, LogLineShown } from '@reflex/ledger'
+import type { FaultSeen, FaultShown, LogLineShown } from '@reflex/ledger'
+import type { Task } from '@reflex/tasks'
 import { Clock } from './clock.ts'
 import { FaultPage } from './fault-page.ts'
 import { LinesTime, type LineLookedAt } from './lines-asked.ts'
@@ -26,6 +27,7 @@ export const faultSeen: FaultSeen = {
   fault: {
     number: 7,
     problem: null,
+    looked: null,
     words: 'no room for <num>',
     row: 'no room for 3',
     arose: 'berths.ts:41 in moor',
@@ -53,6 +55,54 @@ export const faultSeen: FaultSeen = {
   around: { number: 500, lines: [lineSeen] },
   lookedInto: null,
   code: { folders: [], editor: 'vscode', around: [] },
+}
+
+const lookedAs = (looked: FaultShown['looked'], task: Task, value = 2434): Partial<FaultSeen> => {
+  const fact = { fault: faultSeen.fault.number, name: 'lines' } as const
+  return {
+    fault: { ...faultSeen.fault, looked },
+    lookedInto: {
+      fact,
+      about: { words: faultSeen.fault.words },
+      by: null,
+      users: 'visits',
+      value,
+      isCounted: true,
+      why: { fact, value, asked: now - HOUR, measured: null, task },
+      history: [{ at: now - HOUR, did: { does: 'put', byItself: false } }],
+    },
+  }
+}
+
+const question = { words: 'Off the map, or grey?', choices: ['Off the map', 'Grey'], pick: 1 }
+const taken = {
+  asks: 'why',
+  state: 'in hand',
+  agent: 'Ada',
+  since: now - HOUR,
+  lastSign: now - HOUR,
+} as const
+
+/** The same fault once somebody asked an agent to look into it. */
+export const lookedInto = {
+  waiting: lookedAs('waiting', { asks: 'why', state: 'waiting', since: now - HOUR }),
+  givenBack: lookedAs('waiting', {
+    asks: 'why',
+    state: 'waiting',
+    since: now - HOUR,
+    givenBack: { agent: 'Ada', why: 'No key to the quay.' },
+  }),
+  asking: lookedAs('asking', {
+    ...taken,
+    question: { ...question, at: now - HOUR, chosen: null },
+  }),
+  answered: lookedAs('answered', {
+    asks: 'why',
+    state: 'answered',
+    agent: 'Ada',
+    at: now - HOUR,
+    answer: 'The quay is shut.',
+  }),
 }
 
 export const faultPageOf = (

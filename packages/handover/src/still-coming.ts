@@ -54,6 +54,12 @@ const neverWrote = (some: readonly HeardAt[], isOfAll: boolean): Sentences => {
   return [`${who} never wrote a line.`]
 }
 
+/** As in `at 05:47` and `yesterday, 23:10`. */
+const momentOf = (at: number, clock: Clock): string => {
+  const isToday = clock.day(at) === clock.day(clock.now)
+  return `${isToday ? 'at ' : ''}${clock.moment(at)}`
+}
+
 const howLongOf = (
   [first, ...others]: readonly [Silent, ...Silent[]],
   isOfAll: boolean,
@@ -61,7 +67,7 @@ const howLongOf = (
 ): Sentences => {
   if (others.length === 0) {
     return [
-      `Its last line came ${clock.ago(first.last)}.`,
+      `Its last line came ${clock.ago(first.last)}, ${momentOf(first.last, clock)}.`,
       `It was never silent for longer than ${Clock.span(first.longest)} in the week before.`,
     ]
   }
@@ -77,11 +83,11 @@ const howLongOf = (
   ]
 }
 
-const othersOf = (many: number): Sentences => {
-  if (many === 0) return []
-  return [
-    many === 1 ? 'The other one still writes.' : `The other ${Count.inDigits(many)} still write.`,
-  ]
+const othersOf = (others: readonly HeardAt[], isOfAll: boolean): Sentences => {
+  if (others.length === 0) return []
+  const names = listed(others.map((one) => sourceCalled(one, isOfAll)))
+  const who = others.length > NAMED ? `The other ${Count.inWords(others.length)}` : names
+  return [`${who} still ${others.length === 1 ? 'writes' : 'write'}.`]
 }
 
 const asUsual = (many: number): Sentences => {
@@ -147,7 +153,13 @@ export const StillComing = {
         says: say`${who} ${worse('went silent')}.`,
         below: [
           ...howLongOf([first, ...others], isOfAll, clock),
-          ...othersOf(wrote.length - silent.length),
+          ...othersOf(
+            wrote.filter(
+              (one) =>
+                !silent.some(({ name, project: its }) => name === one.name && its === one.project),
+            ),
+            isOfAll,
+          ),
           ...never,
         ].join(' '),
       }
