@@ -5,6 +5,7 @@ import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { addressOf } from './happenings.ts'
 import type { LastHours } from './last-hours.ts'
+import { MadeOf } from './made-of.ts'
 
 const HOUR = 3_600_000
 const HOURS = 24
@@ -20,6 +21,8 @@ export type BadHours = {
   readonly name: string
   readonly means: string
   readonly count: number
+  /** Which kinds of it came, as in `Cut off by a restart 187, Stopped by a quota 17`, or null without any. */
+  readonly madeOf: string | null
   /** How long all of it lasted together, as in `about 14 hours`, or null where nobody tells. */
   readonly lasted: string | null
   /** How often it came in each hour, or how long it lasted where that is told. */
@@ -34,7 +37,7 @@ export type BadHours = {
 export type HeldUp = {
   /** As in `about 14 hours`, added up over all who waited. */
   readonly lasted: string
-  /** What took the most of it, and how much, or null where there is but one. */
+  /** What took the most of it, and how much, as in `nearly all`, or null where there is but one. */
   readonly most: { readonly name: string; readonly lasted: string } | null
   /** As in `The most between 03:00 and 04:00`, or null until nearly all are timed. */
   readonly when: string | null
@@ -138,14 +141,17 @@ const betweenOf = (hours: readonly number[], from: number, clock: Clock): string
 
 const shownOf = (
   { its, events, count, lasted, hours }: Told,
+  kindsOf: (events: readonly ProjectEvent[]) => Parameters<typeof MadeOf.of>[1],
   from: number,
   clock: Clock,
 ): BadHours => {
   const [only, ...others] = events
+  const made = MadeOf.of(its.name, kindsOf(events))
   return {
     name: its.name,
     means: its.means,
     count,
+    madeOf: made && MadeOf.says(made),
     lasted: lasted === null ? null : saidOf([lasted]),
     hours,
     at: only === undefined || others.length > 0 ? null : addressOf(only),
@@ -161,9 +167,16 @@ const heldUpBy = (rows: readonly Told[], from: number, clock: Clock): HeldUp | n
   const [first, ...others] = timed
   if (first === undefined) return null
   const isAll = all.every((one) => one.isAll)
+  const mostOf = sumOf(first.lasted.hours) >= NEARLY_ALL * sumOf(all.flatMap(({ hours }) => hours))
   return {
     lasted: saidOf(all),
-    most: others.length === 0 ? null : { name: first.name, lasted: saidOf([first.lasted]) },
+    most:
+      others.length === 0
+        ? null
+        : {
+            name: first.name,
+            lasted: mostOf ? 'nearly all' : saidOf([first.lasted]),
+          },
     when: isAll
       ? `The most ${betweenOf(inHours(all.map(({ hours }) => hours)), from, clock)}`
       : null,
@@ -181,6 +194,12 @@ export const WentBadly = {
     const called = Called.by(names)
     const known: readonly ProjectEvent[] = daily.map(({ event }) => event)
     const hoursOf = new Map(events.map(({ event, hours }) => [JSON.stringify(event), hours]))
+    const kindsOf = (those: readonly ProjectEvent[]) =>
+      those.flatMap((event) => {
+        const hours = hoursOf.get(JSON.stringify(event))
+        const { name } = called.event(event)
+        return hours === undefined ? [] : [{ name, event, count: sumOf(hours) }]
+      })
     /** How long those lasted that were timed, by the timing with this name, or null without any. */
     const lastingOf = (name: string | undefined, often: readonly number[]): Lasted | null => {
       const timing = names.timings?.find((one) => one.name === name)
@@ -244,7 +263,7 @@ export const WentBadly = {
     const last = out.at(-1)
     return {
       held: heldUpBy(rows, from, clock),
-      rows: rows.slice(0, MOST.rows).map((one) => shownOf(one, from, clock)),
+      rows: rows.slice(0, MOST.rows).map((one) => shownOf(one, kindsOf, from, clock)),
       more:
         others.length === 0
           ? null

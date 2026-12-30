@@ -121,7 +121,9 @@ export const doingsOf = (
       </details>`
     }`
   return stands === 'folded'
-    ? html`<div class="doings">${foldOf('doings', 'What is done here', says, within)}</div>`
+    ? html`<div class="doings">
+        ${foldOf('doings', 'What is done here', `In 7 days: ${says}`, within)}
+      </div>`
     : html`<section class="doings" aria-labelledby="doings">
         <h2 id="doings">What is done here <span>in 7 days</span></h2>
         ${within}

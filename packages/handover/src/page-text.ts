@@ -20,7 +20,7 @@ import type { Head, ProjectPage } from './project-page.ts'
 import type { QueuePage } from './queue-page.ts'
 import { choicesIn, line, measuredIn, quote, section, storyIn } from './text-parts.ts'
 import type { Thing } from './thing.ts'
-import type { WentBadly } from './went-badly.ts'
+import type { HeldUp, WentBadly } from './went-badly.ts'
 import { Wording } from './wording.ts'
 
 const { text } = Wording
@@ -91,23 +91,15 @@ const countedIn = (vital: VitalTold | null, beat: Beat | null): string | undefin
   return said.length === 0 ? undefined : said.join(' ')
 }
 
+/** For how long somebody was held up, which is the first thing to know after how it is. */
+const heldIn = ({ lasted, most, when }: HeldUp): string =>
+  `- held up in 24 hours: ${lasted}, all who waited added up.${when === null ? '' : ` ${when}.`}${most === null ? '' : ` ${most.name} took ${most.lasted} of it.`}`
+
 /** What should not have happened in 24 hours, and what came out meanwhile. */
-const badlyIn = ({
-  held,
-  rows,
-  more,
-  spared,
-  versions,
-  lastVersion,
-}: WentBadly): readonly string[] =>
+const badlyIn = ({ rows, more, spared, versions, lastVersion }: WentBadly): readonly string[] =>
   section('What went badly in 24 hours', [
-    ...(held === null
-      ? []
-      : [
-          `- held up: ${held.lasted}, all who waited added up.${held.when === null ? '' : ` ${held.when}.`}${held.most === null ? '' : ` ${held.most.name} took ${held.most.lasted} of it.`}`,
-        ]),
-    ...rows.flatMap(({ name, count, lasted, when, means, at }) => [
-      `- ${name}: ${Count.inDigits(count)}${lasted === null ? '' : `, ${lasted} together`}. ${when}. ${means}`,
+    ...rows.flatMap(({ name, count, madeOf, lasted, when, means, at }) => [
+      `- ${name}: ${Count.inDigits(count)}${lasted === null ? '' : `, ${lasted} together`}.${madeOf === null ? '' : ` ${madeOf}.`} ${when}. ${means}`,
       ...line('event', at ?? undefined),
     ]),
     ...(more === null ? [] : [`- ${more}`]),
@@ -283,6 +275,7 @@ export const PageText = {
       '',
       `- project: ${project}`,
       `- how it is: ${text(top.lane.says)}`,
+      ...(badly?.held ? [heldIn(badly.held)] : []),
       ...[top.week, top.usual, top.saysDays, words(top.lane.beat?.says)].flatMap((one) =>
         one ? [`- ${one}`] : [],
       ),

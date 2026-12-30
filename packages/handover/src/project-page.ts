@@ -279,7 +279,10 @@ export const ProjectPage = {
             ]
           : []),
         ...(changed?.events.length === 0 ? [changed.says] : []),
-        ...(badly?.rows.length === 0 ? [say`Nothing went badly in 24 hours.`] : []),
+        // Where an error came it would deny what stands at the top.
+        ...(badly?.rows.length === 0 && top.lane.health === 'well'
+          ? [say`Nothing went badly in 24 hours.`]
+          : []),
         ...(months.length === 0 ? [say`Who comes back is told once a whole month is over.`] : []),
       ],
     }

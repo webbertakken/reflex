@@ -1,4 +1,4 @@
-import type { ProjectPage } from '@reflex/handover'
+import type { HeldUp, ProjectPage } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { KnownBy } from './known-by.ts'
 import { beatOf, columns, healthOf, vitalOf } from './lanes.ts'
@@ -31,6 +31,17 @@ const daysOf = ({ days, saysDays }: ProjectPage['top']): Html => {
   </figure>`
 }
 
+/** For how long people and agents were held up, which no number of times says. */
+const heldOf = ({ lasted, most, when }: HeldUp): Html =>
+  html`<p class="held-up">
+    <b>${lasted}</b>
+    <span>
+      held up in 24 hours, all who waited added up.
+      ${most !== null && html`<b>${most.name}</b> took ${most.lasted} of it.`}
+      ${when !== null && `${when}.`}
+    </span>
+  </p>`
+
 /** The lane of the first page, grown: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const topOf = ({ project, top, needs, badly, isForItsPages }: ProjectPage): Html => {
   const { lane, week, usual, days } = top
@@ -59,6 +70,7 @@ export const topOf = ({ project, top, needs, badly, isForItsPages }: ProjectPage
         </figure>`
       }
     </div>
+    ${badly?.held && heldOf(badly.held)}
     <p class="reason">
       ${Sentence.plain(lane.says)}
       ${needs && html`<a class="you" href="#yours">${Sentence.plain(needs)}</a>`}

@@ -120,7 +120,8 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
      A usual day is the middle one of those that were seen whole, and it takes three of them (default).
    - The days are columns once there are three of them, and the running one is the brightest, for it is not over.
      Beside them stand the last 24 hours, with the hours in which errors came.
-   - Under it one or two sentences say why it is so, and how many things need this person.
+   - Under it stands for how long people and agents were [held up](parts.md#held-up), where its makers tell that.
+   - Then one or two sentences say why it is so, and how many things need this person.
    - Where the number is that of a group, the hours are those of the group: how often a server was asked says less.
 
 Two kinds of people read it, and each asks in an order of their own.
@@ -144,11 +145,10 @@ does it run well, what held it up and for how long, and what got worse since whi
 The parts are the same for both:
 
 - **What went badly**: [the clock](parts.md#the-clock) of the last 24 hours, where its makers call something bad.
-  It begins with how long people and agents were [held up](parts.md#held-up), in hours, and what took most of that.
   It has a row for each thing of which [they say](../006-counting/names.md#a-name) that more is bad, five at most.
   Under it stand the versions that came out, so that a bad hour and a release are seen together.
   What did not happen is named in one line, for that is good to know.
-  When nothing of all that came, there is no clock, and the foot says so.
+  When nothing of all that came, there is no clock, and the foot of a project that is well says so.
 - **What changed**: up to six events that [came more or less often](parts.md#what-changed) than before.
   They are of the last 7 days, or of the last 24 hours until two weeks can be compared, and it says which.
   When nothing did, the foot says so, and while nothing can be compared it says from when on that can be told.
@@ -156,9 +156,11 @@ The parts are the same for both:
   All others are one line, which says how many could be better and how many are good, and opens to their scales.
 - **Decide** and **Check** hold twelve and six things, and the first that needs somebody is open, with its choices.
   A problem of a site says on which page it came, by its name, for many of them read alike.
+  No problem says whose it is, for the page does.
 - **What agents do** goes back 30 days, for whoever comes here wants more than what is new (default).
 - **Only counted** is folded, for nobody is asked to repair what stands there.
 - **What is done here**: [each group](parts.md#what-is-done) of its makers in the last 7 days, eight at most (default).
+  Folded, its line says who did how much of the first one, as in "Turns 9, of which 6 by agents and 3 by people".
   It leads to [all that happens](#the-page-of-what-happens), and so does a word in the bar of the page.
   Under it stands, behind one press, what its makers named and nobody ever did.
 - **Who comes back**: which share of a month's users came back in the next, for the last whole month.

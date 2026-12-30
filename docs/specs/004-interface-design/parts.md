@@ -404,6 +404,8 @@ How long people and agents were held up in the last 24 hours: one number in hour
 
 - It adds up what waited, so ten jobs that stood in line for an hour each are ten hours.
 - Beside it stands what took the most of it, and the hour in which it was worst.
+  Nine of ten hours are "nearly all of it", for the same number twice says nothing.
+- It stands in the top of the page, before why it is so, for it is the first thing that somebody asks of a tool.
 - Each wait is known by its range alone, and counts as the geometric middle of that, for most lie near its shorter end.
   Held against waits that were known to the millisecond this came within 5 of 100 on a usual day.
 - It says "about" when nine of ten were timed, and "over" while fewer were, or when some lie beyond the last bound.
@@ -413,7 +415,9 @@ How long people and agents were held up in the last 24 hours: one number in hour
 
 The last 24 hours of several things, one under the other, so that what came together is seen together.
 
-- Each row has its name and what it means, how often it came, and a column for each hour.
+- Each row has its name and what it is made of, how often it came, and a column for each hour.
+  That is its three most frequent kinds by their own names, as in "Cut off by a restart 187, Stopped by a quota 17".
+  Where nobody can tell its kinds apart, it says what the name means.
 - All rows stand on the hours of the top of the page, with a mark every six hours in the time of the reader.
 - Each row goes by its own scale: when it was worst says more than how it compares with something of another kind.
 - Where [its makers say](../006-counting/names.md#a-name) how long it lasted, that is the number, in hours or minutes.
@@ -456,10 +460,12 @@ A group of names as its makers made it: its name, its number, the question that 
 
 - It has the four most frequent names (default), and says how many more there are.
 - A group in which each name follows on the one before it keeps their order, also with one that nobody came to.
+  A step before one to which more came is left out: it was counted later, and would say that nobody took it.
   Its number is how many came to the end of those who began, as in "10 of 42", for a sum over steps says nothing.
   When the first step was counted later than the last, it is how many came to the end alone.
   Opening a page can be such a step.
 - Where a question has one or two answers, the kinds of the first are the answer: "Where people come from" names sites.
+  One kind alone is told as well, for "Google 9" says more than "Where people come from 9".
 - What is bad stands on [the clock](#the-clock), and a timing beside what is good, so neither stands here again.
 - A visit to a page is no bar here, for [the ranking](#the-ranking) has it.
 - When more than one of people, agents and the project itself did something, each bar is in pieces by who did it.

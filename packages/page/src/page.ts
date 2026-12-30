@@ -92,6 +92,9 @@ const nameOf = (thing: Thing): string =>
 /** Where the facts of a thing are, as in `/harbour/51`. */
 const factsOf = (thing: Thing): string => `/${thing.project}/${withinOf(thing).replace(/\/.*/, '')}`
 
+/** Whether its sentence names the page of a site on which it came. */
+const isPlaced = ({ says, on = '' }: Thing): boolean => Wording.text(says).includes(on)
+
 const whoOf = ({ project, number, on }: Thing): Html =>
   html`<div class="who">
     ${on === undefined && KnownBy.smallFace(project)}<span
@@ -121,10 +124,15 @@ const evidenceOf = ({ chart, line, held }: Thing, away: number): Html | null => 
   return chart === undefined ? null : dots(chart, 'small', away)
 }
 
-type Place = { readonly away: number; readonly isOpen: boolean; readonly next: string }
+type Place = {
+  readonly away: number
+  readonly isOpen: boolean
+  readonly next: string
+  readonly isAtHome: boolean
+}
 
 /** What needs a person: one sentence with its evidence, which opens. */
-const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
+const thingOf = (thing: Thing, { away, isOpen, next, isAtHome }: Place): Html => {
   const { number, mark, says, about, stands, words, counted, chart, line, said, withoutYou } = thing
   const whose = factsOf(thing)
   const at = number === undefined ? thing.fact && `/${thing.project}/${thing.fact}` : whose
@@ -132,7 +140,7 @@ const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
   return html`<li class="thing" id="${nameOf(thing)}">
     <details${isOpen && html` open`}>
       <summary>
-        ${whoOf(thing)}
+        ${!(isAtHome && isPlaced(thing)) && whoOf(thing)}
         <div class="says">
           <h3>${mark === 'failed' && markOf(mark)}${Sentence.plain(says)}</h3>
           ${about && html`<p class="quiet">${Sentence.plain(about)}</p>`}
@@ -161,7 +169,7 @@ const rowOf = (thing: Thing, away: number): Html => {
     ${markOf(mark)}
     <div>
       <h3><a href="${whose}">${Sentence.plain(says)}</a></h3>
-      ${on !== undefined && html`<p>On ${on}</p>`}
+      ${on !== undefined && !isPlaced(thing) && html`<p>On ${on}</p>`}
       <p>
         ${on === undefined && html`${KnownBy.smallFace(project)}${Sentence.name(project)}`}
         <span class="id">${number}</span>. ${Sentence.of(stands, whose)}
@@ -189,8 +197,11 @@ const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
   </li>`
 }
 
+/** On the page of its project nothing says whose it is, and of a tool what goes on is folded. */
+type Stands = { readonly isAtHome: boolean; readonly isFolded: boolean }
+
 /** What goes on without anybody: what agents do with each problem, and what was asked at a fact. */
-const lookOf = (part: Part, isFolded: boolean): Html => {
+const lookOf = (part: Part, { isAtHome, isFolded }: Stands): Html => {
   const rows = part.things.flatMap((thing) => {
     const { progress, says, project, number, on, said } = thing
     if (progress === undefined) return []
@@ -202,6 +213,7 @@ const lookOf = (part: Part, isFolded: boolean): Html => {
       project,
       number: String(number),
       on,
+      isKnown: isAtHome && isPlaced(thing),
     }
     const more = html`${said && html`<p>${saidOf(said)}</p>`}${choicesOf(thing, '', 'usage')}`
     return [{ progress, drawn: workOf(whose, progress, more) }]
@@ -224,7 +236,7 @@ const isToDo = ({ name }: Part): boolean => name === 'Decide' || name === 'Check
 const partsOf = (
   parts: readonly Part[],
   away: number,
-  isFolded = false,
+  stands: Stands = { isAtHome: false, isFolded: false },
 ): { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] } => {
   const toDo = parts.filter(isToDo)
   // Later leads to the next thing, whichever part that is in, and after the last to who uses it.
@@ -235,6 +247,7 @@ const partsOf = (
       away,
       isOpen: at === 0,
       next: String(inOrder[at + 1]),
+      isAtHome: stands.isAtHome,
     }
   }
 
@@ -249,7 +262,7 @@ const partsOf = (
       .filter((part) => !isToDo(part))
       .map((part) =>
         part.name === 'Look'
-          ? lookOf(part, isFolded)
+          ? lookOf(part, stands)
           : foldedOf(
               part,
               part.things.map((thing) => rowOf(thing, away)),
@@ -383,7 +396,10 @@ export const PageHtml = {
         asText: `/${page.project}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
         happened: `/${page.project}/happened`,
         // It tells of no time that somebody was away.
-        main: projectOf(page, partsOf(page.parts, Infinity, !page.isForItsPages)),
+        main: projectOf(
+          page,
+          partsOf(page.parts, Infinity, { isAtHome: true, isFolded: !page.isForItsPages }),
+        ),
       },
       setting,
     ),
