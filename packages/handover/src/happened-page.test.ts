@@ -39,14 +39,14 @@ describe('the page of what happens', () => {
       `# The receiver was asleep, 6.1 times as often.
 
 Files sent, 793 times in 7 days, as many as the 7 days before.
-Files sent in each time. Days are in UTC. Today is counted until 14:00, and so is the day that it stands beside.
+How often that was, in each time. Days are in UTC. Today is counted until 14:00, and so is the day that it stands beside.
 
 ## In each time
 
-- 24 hours: 122, was 122, as often as before
-- 7 days: 793, was 793, as often as before
-- 30 days: 3,599, was 3,599, as often as before
-- Since 28 August: 7,259
+- 24 hours: 43, was 43, as often as before
+- 7 days: 159, was 26, 6.1 times as often
+- 30 days: 251, was 118, 2.1 times as often
+- Since 28 August: 371
 
 ## What went wrong
 
@@ -470,13 +470,15 @@ describe('the errors', () => {
     const harm = { harm: 'could not send a file', sentence: null }
     const pageWith = (errors: number, span: DaysOfPage) =>
       pageOf({ daily: [sent], erred: [erredAt(37, course(4), { ...harm, errors })] }, span)
-    const { lead } = pageWith(9, 7)
+    const { lead, times } = pageWith(9, 7)
 
     expect(Wording.text(lead?.says ?? [])).toBe(
       'In about 1 in 100 runs somebody could not send a file.',
     )
     expect(lead?.means).toMatch(/^Something went wrong/)
     expect(Wording.text(lead?.began ?? [])).toBe('28 errors in 7 days.')
+    // The number beside each time is of that problem, and of nothing else.
+    expect(times.find(({ span }) => span === 7)?.now).toBe(28)
     // Of an error that came once the first sentence says it all.
     expect(pageWith(1, 1).lead?.began).toEqual([])
   })

@@ -1,3 +1,4 @@
+import { Course } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { Begins, type Awaits } from './begins.ts'
 import { Broken, CameFor } from './came-for.ts'
@@ -133,6 +134,16 @@ const besideLead = ({ stretch, isEarly }: Happenings, lead: Story, vital: VitalS
   return say`${became}${often === null ? '' : say`${often} `}${known}${vital.says}`
 }
 
+/** How often what the page begins with came in each time, for a number of anything else would answer another question. */
+const timesOf = (its: Happenings, vital: VitalSaid, lead: Story | null): HappenedPage['times'] => {
+  if (lead === null) return vital.times
+  const courses =
+    lead.problem === null
+      ? its.bySelf.filter(({ at }) => lead.events.includes(at)).map(({ course }) => course)
+      : its.erred.filter(({ number }) => number === lead.problem).map(({ came }) => came)
+  return its.times(Course.together(courses))
+}
+
 /** What the numbers of the times are, and from when on what is told beside them. */
 const untilOf = (
   { stretch, isEarly }: Happenings,
@@ -142,7 +153,9 @@ const untilOf = (
   const isOfYear = stretch.span === 365
   const isOnceADay = vital.isWhoCame && vital.noun === 'visitors' && stretch.span > 1
   const parts = [
-    `${vital.title} in each time${isOnceADay ? ', each of them once a day' : ''}.`,
+    lead === null
+      ? `${vital.title} in each time${isOnceADay ? ', each of them once a day' : ''}.`
+      : 'How often that was, in each time.',
     isEarly && !isOfYear && lead === null
       ? `Whether ${vital.counts.was === null ? 'that' : 'anything else'} is more than usual is known ${stretch.canBeCompared}.`
       : '',
@@ -182,7 +195,7 @@ export const HappenedPage = {
       return {
         says: lead === null ? vital.says : lead.says,
         below: say`${lead === null ? besideVital(its, vital) : besideLead(its, lead, vital)}${turned}`,
-        times: vital.times,
+        times: timesOf(its, vital, lead),
       }
     }
 

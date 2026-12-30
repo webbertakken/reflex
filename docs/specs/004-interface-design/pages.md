@@ -253,7 +253,8 @@ What went wrong comes first, by how many of those it met whom the project is the
 2. **Under it**: how much there was, where the first sentence tells a change.
    Otherwise whether that much is usual, whether anything else changed, and which hour or day was the busiest.
    Where nobody can tell anything yet, nothing stands there.
-3. **The times**: the same number in 24 hours, in 7 days, in 30 days and in a year.
+3. **The times**: how often what the first sentence tells came in 24 hours, in 7 days, in 30 days and in a year.
+   A number of anything else there would answer another question.
    Each but the year stands beside the time before it.
    The page is about one of these. That is 7 days once those can be compared, and 24 hours until then (default).
    `?days=` with 1, 7, 30 or 365 asks for one of them, and every way from there keeps to it.
