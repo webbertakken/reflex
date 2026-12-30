@@ -46,7 +46,7 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
 - 24 hours: 122, was 122, as often as before
 - 7 days: 793, was 793, as often as before
 - 30 days: 3,599, was 3,599, as often as before
-- A year: 7,259
+- Since 28 August: 7,259
 
 ## What went wrong
 
@@ -260,10 +260,11 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
 
   it('offers no time that would only say the same as a shorter one', () => {
     expect(namesAt(today)).toEqual(['24 hours'])
-    expect(namesAt(today - 1)).toEqual(['24 hours', '7 days'])
+    expect(namesAt(today - 1)).toEqual(['24 hours', 'Since 25 November'])
     expect(namesAt(today - 6)).toEqual(['24 hours', '7 days'])
-    expect(namesAt(today - 7)).toEqual(['24 hours', '7 days', '30 days'])
-    expect(namesAt(today - 30)).toEqual(['24 hours', '7 days', '30 days', 'A year'])
+    expect(namesAt(today - 7)).toEqual(['24 hours', '7 days', 'Since 19 November'])
+    expect(namesAt(today - 30)).toEqual(['24 hours', '7 days', '30 days', 'Since 27 October'])
+    expect(namesAt(today - 400)).toEqual(['24 hours', '7 days', '30 days', 'A year'])
   })
 
   it('says in one line of which groups nothing came, unless something did before', () => {

@@ -1,5 +1,6 @@
 import { Day, ProjectEvent } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
+import { Answered } from './answered.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
@@ -24,6 +25,11 @@ import { say, type Wording } from './wording.ts'
 
 /** How often one event happened: docs/specs/004-interface-design/pages.md, "The page of one event". */
 export type HappenedEventPage = HappenedHead & {
+  readonly answer: Answered
+  /** What became of it and what it means, for whoever sees by its mark whether it is good. */
+  readonly about: string
+  /** All of its kinds that came, the most first, or null of a single event. */
+  readonly kinds: readonly NamedCount[] | null
   /** Its address behind that of what happens, which is its words. */
   readonly at: string
   readonly words: readonly string[]
@@ -100,6 +106,23 @@ const shareOf = ({ name, total, now, steps }: HappenedGroup, at: string, its: nu
 const ofWhat = ({ isWhole }: OneThere): string =>
   isWhole ? 'All of its kinds together' : 'This event alone'
 
+/** What became of it and what it means, or the path of a page that nobody has words for. */
+const saidOf = ({ event, is }: OneThere, became: string | null, isWrong: boolean) => {
+  const about = [became, is.means].filter((part) => part !== null)
+  const all = [...about, ...(is.more ? [GOODNESS[is.more]] : [])]
+  const path = ProjectEvent.visited(event) === null ? undefined : event[2]
+  const ofPath = path === undefined ? '' : `People opened ${path}.`
+  return {
+    below: say`${all.join(' ') || ofPath}`,
+    about: (isWrong ? about : all).join(' ') || ofPath,
+  }
+}
+
+const timingOf = ({ names }: HappenedThere, at: string): string | null =>
+  names.timings?.find(({ ranges }) =>
+    ranges.some(({ events }) => events.some((one) => addressOf(one) === at)),
+  )?.name ?? null
+
 export const HappenedEventPage = {
   /** Null for what did not happen in the last year. */
   of: (
@@ -113,13 +136,11 @@ export const HappenedEventPage = {
     const one = its.eventNamed(words)
     if (one === undefined) return null
 
-    const { event, at, course, is } = one
+    const { at, course, is } = one
     const story = Stories.of(its).find(({ events }) => events.includes(at)) ?? null
-    const path = ProjectEvent.visited(event) === null ? null : event[2]
     const counts = its.counted(course)
     const each = its.stretch.each(course)
     const became = story?.became ?? its.becameOf(is.name, counts.now)
-    const said = [became, is.means, is.more && GOODNESS[is.more]].filter((part) => part !== null)
     return {
       project,
       span,
@@ -127,15 +148,12 @@ export const HappenedEventPage = {
       at,
       words,
       name: is.name,
-      timing:
-        there.names.timings?.find(({ ranges }) =>
-          ranges.some(({ events }) => events.some((other) => addressOf(other) === at)),
-        )?.name ?? null,
+      timing: timingOf(there, at),
       says:
         story?.came === 'changed'
           ? story.says
           : SaidOften.times(capital(is.name), counts, its.stretch),
-      below: say`${said.length > 0 ? said.join(' ') : path ? `People opened ${path}.` : ''}`,
+      ...saidOf(one, became, story?.isWrong === true),
       until: say`${ofWhat(one)}. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
       times: its.times(course),
       story,
@@ -144,11 +162,16 @@ export const HappenedEventPage = {
       before: its.stretch.before(course),
       // In which hour most of it came is told already.
       swing:
-        story !== null && story.came !== 'changed' && story.began.length > 0
+        story !== null && story.came !== 'changed' && story.when.length > 0
           ? null
           : swingOf(each, its.stretch, clock.now),
       ask: story?.ask ?? its.askOfLast(one),
-      who: its.who([one]),
+      answer: Answered.of(capital(is.name), counts, its.stretch, {
+        number: Count.inDigits(counts.now),
+        noun: counts.now === 1 ? 'time' : 'times',
+      }),
+      kinds: one.isWhole ? its.kindsOf(at) : null,
+      who: its.who(one),
       beside: its.groups.filter(({ events }) => events.includes(at)).map(besideIn),
       releases: its.releases,
     }

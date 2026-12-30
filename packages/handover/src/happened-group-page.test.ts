@@ -58,7 +58,7 @@ This group alone. Days are in UTC. Today is counted until 14:00, and so is the d
 - 24 hours: 122, was 122, as often as before
 - 7 days: 793, was 793, as often as before
 - 30 days: 3,599, was 3,599, as often as before
-- A year: 7,259
+- Since 28 August: 7,259
 
 ## What is in it
 

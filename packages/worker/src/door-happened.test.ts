@@ -53,9 +53,9 @@ describe('what happens in a project', () => {
     const [, page] = await ask('/mona/harbour/happened', { headers })
     expect(page).toContain('<h1>Pages opened, 30 times in the first hour.</h1>')
     const [, event] = await ask('/mona/harbour/happened/page/open', { headers })
-    expect(event).toContain('<h1>Pages opened, 30 times in the first hour.</h1>')
+    expect(event).toMatch(/<h1 class="answer">\s*<span>Pages opened[^]*<b>30<\/b>/)
     const [, group] = await ask('/mona/harbour/happened/page', { headers })
-    expect(group).toContain('<h1>Page: 30 in the first hour.</h1>')
+    expect(group).toMatch(/<h1 class="answer">\s*<span>Page<[^]*<b>30<\/b>/)
   })
 
   it('is a field as well, which an agent reads as it reads the news', async () => {

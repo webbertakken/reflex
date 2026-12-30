@@ -251,6 +251,7 @@ What went wrong comes first, by how many of those it met whom the project is the
    The page is about one of these. That is 7 days once those can be compared, and 24 hours until then (default).
    `?days=` with 1, 7, 30 or 365 asks for one of them, and every way from there keeps to it.
    A time that goes back further than the first which holds everything is not offered, for it would say the same again.
+   That first one is called by the day on which the project began, as in "Since 28 December", where it is longer than that.
 4. **What went wrong**: said once, as the heading of that part, and never above each thing in it.
    What stands beside the first of them is "What else went wrong".
    - Each open problem by its name with [its harm](parts.md#the-harm), and what came after a repair that did not hold.
@@ -364,19 +365,23 @@ It is for who wants to see everything at once, and how unusual a change is besid
 Every event has a page behind that, by its own words: `/harbour/happened/build/end/badly`.
 It answers what somebody wonders who saw it change.
 
-1. **The first sentence**: how much more or less often it came, or how often and what that is beside the time before.
+1. [One large number](parts.md#one-large-number): how often it came, and what that is beside the time before.
    Above it stands what the [news](#the-page-of-what-happens) tells of it, such as "Went wrong", in the same words.
-   Under it stand what its makers say of it, whether more of it is good, and its words.
+   Under it stand what became of it and what its makers say of it, and whether more of it is good where no mark says so.
    Of a page of a site that is its path.
 2. **The times**: as above, of this event alone.
 3. **The hours or days**: its [columns](parts.md#columns), with the versions that came out.
-4. **What is known**: since when it changed or when most of it came, what came out then and which problems began,
+4. **What is known**: once, and nothing that stands above: since when it changed or when most of it came, what came out then and which problems began,
    which share of its group it is, the most in one hour or on one day, and the average. A range of a [timing](../006-counting/names.md#a-timing) leads to that.
 5. **Find out why**: leads to [the fact](parts.md#a-fact) of the day on which it changed, where an agent is asked.
    Within 24 hours it is the one of both days on which more of it came, and else the last on which any did.
 6. **Its group**: each group that it is in, in the order of [its page](#the-page-of-a-group), and the way there.
    A small one stands whole, and of a larger one the first seven (default). The event itself stands out in it.
-7. **Who did it**: people, agents and what runs automatically, each with their number.
+   All kinds of something together have each of them there first, with the way to it.
+7. **Who did it**: people, agents and what runs automatically, each with their number and its share.
+   Where one of them did all of it a sentence says so. They stand beside nothing,
+   for a project can begin to tell who did it in another way, and nobody writes that down.
+8. **In the code**: its words, for whoever looks for them there.
 
 - What did not come in the last year has no such page, whatever the vocabulary says.
 - All kinds of something have one together, at `/harbour/happened/build/end`, where its makers have a name for that.
@@ -386,13 +391,14 @@ It answers what somebody wonders who saw it change.
 
 A group has a page as well, by its name: `/harbour/happened/Why%20builds%20failed`.
 
-1. **The first sentence**: how much there was, and what that is beside the time before.
+1. [One large number](parts.md#one-large-number): how much there was, and what that is beside the time before.
    Under it stand the question of its makers, and how many things in it changed.
 2. **The times** and **the days**: as above, of what the number of the group counts.
 3. **What is in it**: each name with its columns, its number and its [share](parts.md#the-answers) of all.
    Up to twelve stand as their makers wrote them, for those can be seen at once (default).
    Of more, what changed comes first and then what comes most.
    Forty have a row (default), and what the others came to is said in one sentence.
+   A name that is the number itself and leads nowhere has none.
 4. **What did not come**: the names that came in the last year, but not in these.
 
 - A name of several events has no page of its own, so it leads nowhere.
@@ -405,8 +411,8 @@ A group has a page as well, by its name: `/harbour/happened/Why%20builds%20faile
 
 A timing has a page as well, by its name: `/harbour/happened/Opening%20the%20timetable`.
 
-1. **The first sentence**: a time and whether that is good, or that there are too few to tell.
-   Under it stands what its makers say of it, and that three of four took at most this.
+1. [One large number](parts.md#one-large-number): what three of four took at most, or that there are too few to tell.
+   Above it stands how good that is, and under it what its makers say of it.
 2. **The times**: as above, each with how long three of four took.
 3. **How good they were**: one bar with the share of those that were good, could be better and were poor.
    A range that reaches over a bound of its makers is as good as its worse end.
@@ -415,7 +421,8 @@ A timing has a page as well, by its name: `/harbour/happened/Opening%20the%20tim
 5. **What is known**: up to where it is good and from where on it is poor, half of them, 19 of 20,
    the highest whole day, and how many there were.
    It also says that these numbers are estimates.
-6. **In which range**: each range with its number and its bar, in the colour of how good it is, the shortest first.
+6. **In which range**: each range with its number and its bar, in the colour of how good it is, the shortest first,
+   until the last one into which anything fell.
 
 - A line of a timing begins at nought, and lower is better on it.
 

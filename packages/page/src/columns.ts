@@ -1,4 +1,4 @@
-import type { Release, Verdict } from '@reflex/handover'
+import { Releases, type Release, type Verdict } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { toneOf } from './line.ts'
 import { shortOf } from './to-the-letter.ts'
@@ -146,10 +146,11 @@ export type Ends = { readonly ends: readonly [from: string, to: string] }
 
 /** The same large, with the versions by name and the highest by its number: parts.md, "Columns". Null of too few. */
 export const largeColumns = (columns: Columns & Ends, says: string): Html | null => {
-  const { each, before = null, ends } = columns
+  const { each, before = null, ends, span, releases: came = [] } = columns
   if (each.length < FEWEST) return null
 
-  const [releases, most] = [withRoom(columns), Math.max(...each)]
+  const areMany = Releases.areMany(came)
+  const [releases, most] = [areMany ? [] : withRoom(columns), Math.max(...each)]
   const placeOf = (nth: number): number => Math.round((1000 * (nth + 0.5)) / each.length) / 10
   const highest = each.indexOf(most)
   const few = isFew(columns)
@@ -174,6 +175,6 @@ export const largeColumns = (columns: Columns & Ends, says: string): Html | null
       <text class="scale" y="${all - 5}">${ends[0]}</text>
       <text class="scale" x="100%" y="${all - 5}" text-anchor="end">${ends[1]}</text>
     </svg>
-    ${releases.length > 0 && html`<p class="was-then came-out"><i></i>A new version came out</p>`}${before !== null && !few && html`<p class="was-then"><i></i>The same hours of the day before</p>`}
+    ${releases.length > 0 && html`<p class="was-then came-out"><i></i>A new version came out</p>`}${areMany && html`<p class="was-then">${Releases.inShort(came, span === 1)}</p>`}${before !== null && !few && html`<p class="was-then"><i></i>The same hours of the day before</p>`}
   </div>`
 }

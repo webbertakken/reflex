@@ -293,6 +293,12 @@ export const Stretch = {
       /** As in `in 24 hours`, or since when, for a project that is younger. */
       within: saysWithin(),
 
+      /** What so many days are called of a project that is younger, as in `Since 28 December`, or null of an older one. */
+      nameOf: (days: DaysOfPage): string | null =>
+        days === 1 || firstDay === today || today - firstDay + 1 >= days
+          ? null
+          : `Since ${Times.name({ day: firstDay }, now)}`,
+
       /** What its first column is called, and its last one. */
       ends: saysEnds(),
 

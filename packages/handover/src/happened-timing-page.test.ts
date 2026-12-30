@@ -83,15 +83,14 @@ describe('the page of a timing', () => {
       - 24 hours: 2.8 s, was 2.8 s
       - 7 days: 1.1 s, was 750 ms
       - 30 days: 800 ms, was 750 ms
-      - A year: 780 ms
+      - Since 28 August: 780 ms
 
       ## What is known
 
       - timing: Opening a file
       - worse: it was 750 ms before
       - Up to 1 s is good, and over 4 s is poor.
-      - Half of them took at most 710 ms.
-      - 19 of 20 took at most 3.4 s.
+      - Half of them took at most 710 ms, and 19 of 20 took at most 3.4 s.
       - Its highest day was 25 November, with 2.8 s.
       - It was counted 140 times in 7 days. All of these numbers are estimates, for only the range of each is counted.
 
@@ -147,7 +146,10 @@ describe('the page of a timing', () => {
     expect(Wording.text(young?.until ?? [])).toContain(
       'Whether that is more than usual is known from',
     )
-    expect(pageOf(opening(), 365)?.times.at(-1)).toMatchObject({ name: 'A year', was: null })
+    expect(pageOf(opening(), 365)?.times.at(-1)).toMatchObject({
+      name: 'Since 28 August',
+      was: null,
+    })
   })
 
   it('is told in milliseconds, seconds, minutes or without a unit', () => {
@@ -257,7 +259,9 @@ describe('the page of a timing', () => {
   it('says from where on it is good or poor, as far as its makers do', () => {
     expect(boundsOf({ poor: undefined })).toBe('Up to 1 s is good.')
     expect(boundsOf({ good: undefined })).toBe('Over 4 s is poor.')
-    expect(boundsOf({ good: undefined, poor: undefined })).toBe('Half of them took at most 710 ms.')
+    expect(boundsOf({ good: undefined, poor: undefined })).toBe(
+      'Half of them took at most 710 ms, and 19 of 20 took at most 3.4 s.',
+    )
   })
 
   it('is no page of what has another name, and says of one that never came that there are too few', () => {

@@ -60,19 +60,19 @@ describe('the page of how long something takes', () => {
 
     expect(missingIn(text, html)).toEqual([])
     expect(readOf(html)).toContain(
-      'Opening a file: 1.1 s, which could be better. Opening a file, from the press on. Three of four',
+      'Opening a file : 1.1 s at most, for three of four in 7 days The 7 days before it was 750 ms. Opening a file, from the press on.',
     )
     expect(html).toMatch(/<b>1.1 s<\/b\s*><span class="turn">was 750 ms</)
     expect(html).toContain('Got worse')
     expect(html).toContain('29 days ago')
   })
 
-  it('has a bar for each range, and none for one into which nothing fell', () => {
+  it('has a bar for each range, until the last one into which anything fell', () => {
     const { html } = timingHtml()
 
     expect(
       html.match(/<li>\s*<div\s*class="[a-z]+"\s*>\s*<span>(up to |over |[\d.]+ (ms )?to )/g),
-    ).toHaveLength(4)
+    ).toHaveLength(3)
     expect(html.match(/<rect width="\d+%"/g)).toHaveLength(3)
   })
 
