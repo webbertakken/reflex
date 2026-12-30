@@ -109,7 +109,7 @@ describe('a fault', () => {
     expect(found({}, { from: ['api'] })).toEqual(['[berths] no room'])
     expect(found({}, { notFrom: ['api'] })).toEqual(['tide is late'])
     expect(found({}, { from: ['nobody'] })).toEqual([])
-    expect(ledger.faults({}, { from: ['nobody'] }).many).toBe(0)
+    expect(ledger.faults({}, { from: ['nobody'] })).toEqual({ faults: [], many: 0, errors: 0 })
   })
 
   it('stands in the order that is asked for, and those that are over the most are counted', () => {
@@ -124,6 +124,17 @@ describe('a fault', () => {
     expect(first('most')).toBe('often: new')
     expect(first('newest')).toBe('newest: new')
     expect(ledger.faults({ most: 1 })).toMatchObject({ faults: [{ words: 'last' }], many: 3 })
+  })
+
+  it('has the errors before the warnings in every order, and says how many of each differ', () => {
+    const ledger = open()
+    ledger.send('broken', { at: now - 5 * HOUR })
+    ledger.send('late', { at: now, level: 'warn' }, 9)
+
+    for (const order of ['last', 'most', 'newest'] as const) {
+      expect(ledger.words({ order })).toEqual(['broken: new', 'late: new'])
+    }
+    expect(ledger.faults({ most: 1 })).toMatchObject({ many: 2, errors: 1 })
   })
 })
 

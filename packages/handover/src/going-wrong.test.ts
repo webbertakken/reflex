@@ -28,9 +28,13 @@ const faultOf = (more: Partial<FaultShown> = {}) => ({
   ...more,
 })
 
-const saysOf = (faults: readonly ReturnType<typeof faultOf>[], isNarrowed = false) => {
+const saysOf = (
+  faults: readonly ReturnType<typeof faultOf>[],
+  isNarrowed = false,
+  besides = { errors: 0, warnings: 0 },
+) => {
   const { says, below } = GoingWrong.of(
-    { faults, whose: 'harbour', time: 'the last 24 hours', isNarrowed },
+    { faults, besides, whose: 'harbour', time: 'the last 24 hours', isNarrowed },
     clock,
   )
   return `${Wording.text(says)} ${below}`
@@ -47,11 +51,11 @@ describe('whether anything goes wrong now', () => {
       [faultOf()],
     ],
     [
-      'Nothing goes wrong now. "no room for <num>" came 3 times, the last time 1 hour ago. It is new. One warning came besides.',
+      'Nothing goes wrong now. "no room for <num>" came 3 times, the last time 1 hour ago. One warning came besides. That error is new.',
       [faultOf({ ...late, state: 'new' }), warning],
     ],
     [
-      'Something goes wrong now. "no berth" came once, 3 minutes ago. Three errors that differ came in the last 24 hours. One of them is new. Two warnings came besides.',
+      'Something goes wrong now. "no berth" came once, 3 minutes ago. Three errors that differ came in the last 24 hours, and two warnings. One of the errors is new.',
       [
         faultOf({ ...late, state: 'new' }),
         faultOf({ words: 'no berth', times: 1 }),
@@ -67,7 +71,30 @@ describe('whether anything goes wrong now', () => {
   it('counts how many are new', () => {
     const fresh = faultOf({ state: 'new' })
     expect(saysOf([fresh, fresh])).toContain('All of them are new.')
-    expect(saysOf([fresh, fresh, faultOf()])).toContain('Two of them are new.')
+    expect(saysOf([fresh, fresh, faultOf()])).toContain('Two of the errors are new.')
+    expect(saysOf([fresh, fresh], true)).toMatch(
+      /In harbour, in the last 24 hours\. All of them are new\.$/,
+    )
+  })
+
+  it('names the one that came most once it is over, and the last one while it goes on', () => {
+    const [often, lately] = [
+      faultOf({ ...late, words: 'often', times: 40 }),
+      faultOf({ words: 'lately', times: 2 }),
+    ]
+    expect(saysOf([often, lately])).toContain('"lately" came twice, the last time 3 minutes ago.')
+    const over = { ...lately, last: now - 38 * MINUTE }
+    expect(saysOf([over, often])).toBe(
+      'Nothing goes wrong now. "often" came most: 40 times, the last time 1 hour ago. Two errors that differ came in the last 24 hours.',
+    )
+  })
+
+  it('counts those that are not shown as well', () => {
+    const more = { errors: 7, warnings: 2 }
+    expect(saysOf([faultOf()], false, more)).toContain(
+      'Eight errors that differ came in the last 24 hours, and two warnings.',
+    )
+    expect(saysOf([faultOf()], true, more)).toMatch(/^Ten faults are like that\./)
   })
 
   it('names a problem as everything else does', () => {

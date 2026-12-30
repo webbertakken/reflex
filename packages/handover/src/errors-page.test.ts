@@ -51,6 +51,9 @@ const fault: FaultShown = {
   levels: { ...none, error: 3 },
 }
 
+const errorsIn = (faults: readonly FaultShown[]): number =>
+  faults.filter(({ level }) => level === 'error').length
+
 const pageOf = (
   asked: Partial<FaultsLookedFor> = {},
   query = '',
@@ -58,6 +61,7 @@ const pageOf = (
     readonly counted?: Partial<LinesCounted>
     readonly faults?: readonly FaultShown[]
     readonly many?: number
+    readonly errors?: number
     readonly projects?: LinesWhose['projects']
   } = {},
 ) => {
@@ -75,14 +79,21 @@ const pageOf = (
     },
     {
       counted: [{ project: 'mona/harbour', counted: { ...counted, ...of.counted } }],
-      found: [{ project: 'mona/harbour', found: { faults, many: of.many ?? faults.length } }],
+      found: [
+        {
+          project: 'mona/harbour',
+          found: { faults, many: of.many ?? faults.length, errors: of.errors ?? errorsIn(faults) },
+        },
+      ],
     },
   )
 }
 
+const rowsIn = ({ groups }: ErrorsPage) => groups.flatMap(({ faults }) => faults)
+
 describe('the page of errors', () => {
   it('has a row for each fault', () => {
-    expect(pageOf().faults).toEqual([
+    expect(rowsIn(pageOf())).toEqual([
       {
         number: 7,
         project: null,
@@ -108,23 +119,57 @@ describe('the page of errors', () => {
 
   it('says what its problem says of one that is a problem, and leads there', () => {
     const page = pageOf({}, '', { faults: [{ ...fault, state: 'ongoing', problem: problem(51) }] })
-    const [row] = page.faults
+    const [row] = rowsIn(page)
 
     expect(row?.problem?.number).toBe(51)
     expect(row).toMatchObject({ state: 'Repair it?', isUsual: false, to: '/mona/harbour/51' })
     expect(row?.words).toEqual([{ text: row?.problem?.says, isBlank: false }])
     expect(ErrorsPage.text(page)).toContain('- problem 51 error, repair it?: ')
     const usual = pageOf({}, '', { faults: [{ ...fault, state: 'ongoing' }] })
-    expect(usual.faults[0]).toMatchObject({ state: 'Ongoing', isUsual: true })
+    expect(rowsIn(usual)[0]).toMatchObject({ state: 'Ongoing', isUsual: true })
   })
 
   it('says how many sources a fault has, and how many faults it does not show', () => {
     const two = { ...fault, sources: [...fault.sources, { name: 'jobs', came: 1 }] }
     const page = pageOf({}, '', { faults: [two], many: 1201 })
 
-    expect(page.faults[0]?.source).toBe('2 sources')
+    expect(rowsIn(page)[0]?.source).toBe('2 sources')
     expect(page.more).toBe('1,200 more faults. Look for fewer to see them.')
-    expect(pageOf({}, '', { faults: [{ ...fault, sources: [] }] }).faults[0]?.source).toBe('')
+    expect(rowsIn(pageOf({}, '', { faults: [{ ...fault, sources: [] }] }))[0]?.source).toBe('')
+  })
+
+  it('has the errors before the warnings, under how many of each differ', () => {
+    const warning = { ...fault, number: 8, level: 'warn' as const }
+    const of = { faults: [warning, fault], many: 90, errors: 1 }
+
+    expect(pageOf({}, '', of).groups.map(({ says, faults }) => [says, faults[0]?.number])).toEqual([
+      ['One error', 7],
+      ['89 warnings that differ', 8],
+    ])
+    expect(ErrorsPage.text(pageOf({}, '', of))).toContain(
+      '\n\n## 89 warnings that differ\n\n- 8 warn',
+    )
+  })
+
+  it('says of none that it is new where all of them are, for the first sentence does', () => {
+    const fresh = { ...fault, state: 'new' as const }
+    const page = pageOf({}, '', { faults: [fresh, { ...fresh, number: 8 }] })
+
+    expect(rowsIn(page).map(({ isUsual }) => isUsual)).toEqual([true, true])
+    expect(page.now.below).toContain('All of them are new.')
+    expect(rowsIn(pageOf({}, '', { faults: [fresh, fault] }))[0]?.isUsual).toBe(false)
+  })
+
+  it('leaves out where it arose if its words begin with that, or if it is what wrote it', () => {
+    const aroseIn = (more: Partial<FaultShown>) =>
+      rowsIn(pageOf({}, '', { faults: [{ ...fault, ...more }] }))[0]?.arose
+
+    expect(aroseIn({ words: '[berths] no room', arose: 'berths' })).toBeNull()
+    expect(aroseIn({ words: 'berths.ts:4 has no room', arose: 'berths.ts:4' })).toBeNull()
+    expect(aroseIn({ arose: fault.sources[0]?.name ?? '' })).toBeNull()
+    expect(
+      ErrorsPage.text(pageOf({}, '', { faults: [{ ...fault, words: '[b] no', arose: 'b' }] })),
+    ).toContain('`[b] no`, from')
   })
 
   it('says once that there is none, and leads to a longer time', () => {
@@ -338,10 +383,10 @@ const allOf = (order: 'last' | 'most' | 'newest' = 'last') => {
         { project: 'ferry', counted: null },
       ],
       found: [
-        { project: 'harbour', found: { faults: [faultOf(1, 60, 5, 3)], many: 1 } },
+        { project: 'harbour', found: { faults: [faultOf(1, 60, 5, 3)], many: 1, errors: 1 } },
         {
           project: 'tram',
-          found: { faults: [faultOf(1, 90, 1, 3), faultOf(2, 30, 9, 8)], many: 202 },
+          found: { faults: [faultOf(1, 90, 1, 3), faultOf(2, 30, 9, 8)], many: 202, errors: 2 },
         },
       ],
     },
@@ -349,7 +394,7 @@ const allOf = (order: 'last' | 'most' | 'newest' = 'last') => {
 }
 
 const rowsOf = (order?: 'last' | 'most' | 'newest') =>
-  allOf(order).faults.map(({ project, number }) => `${project} ${number}`)
+  rowsIn(allOf(order)).map(({ project, number }) => `${project} ${number}`)
 
 describe('the errors of all projects', () => {
   it('stand together in the order that is asked for', () => {
@@ -357,7 +402,7 @@ describe('the errors of all projects', () => {
     expect(rowsOf('most')).toEqual(['tram 2', 'tram 1', 'harbour 1'])
     expect(rowsOf('newest')).toEqual(['tram 2', 'harbour 1', 'tram 1'])
     expect(allOf().more).toBe('200 more faults. Look for fewer to see them.')
-    expect(allOf().faults[0]?.to).toBe('/tram/errors/1?from=tram-web&words=tide')
+    expect(rowsIn(allOf())[0]?.to).toBe('/tram/errors/1?from=tram-web&words=tide')
   })
 
   it('are counted together, with the sources of each project by themselves', () => {

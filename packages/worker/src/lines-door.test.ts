@@ -162,7 +162,7 @@ describe('the errors of a project at home', () => {
       200,
       expect.stringContaining('Errors in harbour, the last hour.'),
     ])
-    expect(text).toContain('`[berths] no room for <num> ships` at berths, from api: 2 times')
+    expect(text).toContain('`[berths] no room for <num> ships`, from api: 2 times')
     expect(await ask('/harbour/errors', html)).toEqual([
       200,
       expect.stringContaining('<title>Errors in harbour'),

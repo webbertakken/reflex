@@ -72,7 +72,12 @@ const pageOf = (
         { project: 'harbour', counted },
         ...(project === null ? [{ project: 'tram', counted: null }] : []),
       ],
-      found: [{ project: 'harbour', found: { faults, many } }],
+      found: [
+        {
+          project: 'harbour',
+          found: { faults, many, errors: faults.filter(({ level }) => level === 'error').length },
+        },
+      ],
     },
   )
 }
@@ -92,6 +97,19 @@ describe('the page of errors', () => {
 
     expect(read).toMatch(/ error Came back\s+no/)
     expect(read).toMatch(/ warn\s+no/)
+  })
+
+  it('has the errors and the warnings each under a heading, and what wrote one for a narrow screen', () => {
+    const html = htmlOf()
+    expect(
+      [...html.matchAll(/<h2 id="(\w+)">([^<]+)</g)].map(([, id, says]) => [id, says]),
+    ).toEqual([
+      ['errors', 'One error'],
+      ['warns', 'One warning'],
+    ])
+    expect(readOf(html)).toContain('berths.ts:4 in moor · api')
+    const own = htmlOf({}, '', [], [{ ...fault, arose: 'api' }])
+    expect(own).toMatch(/<p class="arose by">\s*<span class="by"\s*>api</)
   })
 
   it('has the number of a problem, and leads there', () => {

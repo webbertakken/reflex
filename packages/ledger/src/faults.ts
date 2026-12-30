@@ -51,6 +51,7 @@ const stateAt = (now: number): string => `CASE WHEN faults.resolved IS NOT NULL 
 
 const STATES = ['new', 'ongoing', 'resolved', 'came back', 'ignored'] as const
 
+/** What is broken comes before what only may be, in every order. */
 const ORDERS = {
   last: 'last DESC, number DESC',
   most: 'times DESC, last DESC',
@@ -154,14 +155,17 @@ export const Faults = {
       ): {
         readonly faults: readonly (Fault & { readonly times: number })[]
         readonly many: number
+        /** How many of all those are errors. The others are warnings. */
+        readonly errors: number
       } => {
         const rows = sql.run(
-          `SELECT *, count(*) OVER () AS many FROM (
+          `SELECT *, count(*) OVER () AS many,
+            sum(level = ${Level.rank('error')}) OVER () AS errors FROM (
             SELECT ${columnsAt(now)}, counts.came AS times
             FROM (${counts}) AS counts JOIN faults ON faults.number = counts.fault
             WHERE ? IS NULL OR instr(lower(faults.words || ' ' || faults.arose), lower(?)) > 0
           ) ${withAll ? '' : `WHERE state NOT IN ('resolved', 'ignored')`}
-          ORDER BY ${ORDERS[order]} LIMIT ?`,
+          ORDER BY level DESC, ${ORDERS[order]} LIMIT ?`,
           ...values,
           words,
           words,
@@ -171,6 +175,7 @@ export const Faults = {
         return {
           faults: rows.map((row) => ({ ...faultIn(row), times: Column.number(row, 'times') })),
           many: first === undefined ? 0 : Column.number(first, 'many'),
+          errors: first === undefined ? 0 : Column.number(first, 'errors'),
         }
       },
 

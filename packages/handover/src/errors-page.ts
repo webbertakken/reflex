@@ -32,7 +32,8 @@ export type FaultRow = {
   /** The problem that it is. Then its row says what that says, and leads there. */
   readonly problem: ProblemOfFault | null
   readonly words: ReturnType<typeof FaultWords.parts>
-  readonly arose: string
+  /** Where it arose, or null where its words begin with that, or where it is what wrote it. */
+  readonly arose: string | null
   /** The one that wrote it, or how many. */
   readonly source: string
   readonly times: number
@@ -42,10 +43,19 @@ export type FaultRow = {
   readonly to: string
 }
 
+/** The faults of one level, under how many of them differ. */
+export type FaultsOfLevel = {
+  readonly level: Level
+  /** As in `25 errors that differ`. */
+  readonly says: string
+  readonly faults: readonly FaultRow[]
+}
+
 export type ErrorsPage = LinesHead & {
   /** Whether anything goes wrong now. */
   readonly now: GoingWrong
-  readonly faults: readonly FaultRow[]
+  /** The errors, and after them the warnings. */
+  readonly groups: readonly FaultsOfLevel[]
   /** How many there are besides those that are shown. */
   readonly more: string | null
   /** Where to look when nothing went wrong: the next longer time. */
@@ -63,6 +73,12 @@ const ORDERS = [
   ['newest', 'Newest'],
 ] as const
 
+/** As in `[berths] no room`, which arose at `berths`. */
+const beginsWith = (words: string, arose: string): boolean =>
+  words.startsWith(`[${arose}]`) || words.startsWith(arose)
+
+const namesOf = { error: 'error', warn: 'warning' } as const
+
 /** What goes wrong in a project, by its log lines: docs/specs/004-interface-design/pages.md. */
 export const ErrorsPage = {
   /** The levels that it is about while nobody chose any. */
@@ -78,46 +94,58 @@ export const ErrorsPage = {
     const { asked, query, time, clock } = setting
     const { written, without, withOne } = LinesQuery
     const head = LinesHead.of(setting, GRAVE, LinesAmong.counted(all.counted, time.many))
-    const { faults, many } = LinesAmong.faults(all.found, asked.order, ErrorsPage.most)
+    const { faults, many, errors } = LinesAmong.faults(all.found, asked.order, ErrorsPage.most)
+    // The first sentence says it once then, for on every row it would tell none from another.
+    const isAllNew = GoingWrong.isAllNew(faults)
     const more = many - faults.length
+    const errorsShown = faults.filter(({ level }) => level === 'error').length
+    const rows = faults.map((fault) => {
+      const [source, ...others] = fault.sources
+      const problem = FaultStanding.problem(fault, fault.project)
+      return {
+        number: fault.number,
+        project: head.project === null ? fault.project : null,
+        level: fault.level,
+        state: FaultStanding.word(fault),
+        isUsual: problem === null && (isAllNew || fault.state === 'ongoing'),
+        isYours: fault.problem !== null && ASKING.has(State.of(fault.problem)),
+        problem,
+        words:
+          problem === null
+            ? FaultWords.parts(fault.words)
+            : [{ text: problem.says, isBlank: false }],
+        arose:
+          beginsWith(fault.words, fault.arose) || fault.arose === source?.name ? null : fault.arose,
+        source:
+          others.length === 0
+            ? shortSource(fault.project, source?.name ?? '')
+            : Count.of(fault.sources.length, 'source'),
+        times: fault.times,
+        course: fault.course,
+        last: clock.ago(fault.last),
+        first: clock.ago(fault.first),
+        to: problem?.to ?? `${listAt(fault.project, 'errors')}/${fault.number}${written(query)}`,
+      }
+    })
     const isNarrowed = head.words !== '' || head.chips.length > 0 || asked.levels.length > 0
     return {
       ...head,
       now: GoingWrong.of(
         {
           faults,
+          besides: { errors: errors - errorsShown, warnings: more - (errors - errorsShown) },
           whose: head.whose,
           time: head.time,
           isNarrowed: isNarrowed || asked.until !== null,
         },
         clock,
       ),
-      faults: faults.map((fault) => {
-        const [source, ...others] = fault.sources
-        const problem = FaultStanding.problem(fault, fault.project)
-        return {
-          number: fault.number,
-          project: head.project === null ? fault.project : null,
-          level: fault.level,
-          state: FaultStanding.word(fault),
-          isUsual: problem === null && fault.state === 'ongoing',
-          isYours: fault.problem !== null && ASKING.has(State.of(fault.problem)),
-          problem,
-          words:
-            problem === null
-              ? FaultWords.parts(fault.words)
-              : [{ text: problem.says, isBlank: false }],
-          arose: fault.arose,
-          source:
-            others.length === 0
-              ? shortSource(fault.project, source?.name ?? '')
-              : Count.of(fault.sources.length, 'source'),
-          times: fault.times,
-          course: fault.course,
-          last: clock.ago(fault.last),
-          first: clock.ago(fault.first),
-          to: problem?.to ?? `${listAt(fault.project, 'errors')}/${fault.number}${written(query)}`,
-        }
+      groups: GRAVE.flatMap((level) => {
+        const those = rows.filter((row) => row.level === level)
+        const differ = level === 'error' ? errors : many - errors
+        const says =
+          differ === 1 ? `One ${namesOf[level]}` : `${Count.of(differ, namesOf[level])} that differ`
+        return those.length === 0 ? [] : [{ level, says, faults: those }]
       }),
       more: more === 0 ? null : `${Count.of(more, 'more fault')}. Look for fewer to see them.`,
       longer: faults.length > 0 ? null : LinesHead.longer(head),
@@ -147,11 +175,16 @@ export const ErrorsPage = {
       ...LinesHead.text(page),
       '',
       ...(page.longer === null ? [] : [`${page.longer.says}: ${page.longer.to}`]),
-      ...page.faults.map(
-        ({ number, problem, project, level, state, words, arose, source, times, last, first }) =>
-          `- ${project === null ? '' : `${project} `}${problem === null ? number : `problem ${problem.number}`} ${level}, ${state.toLowerCase()}: \`${words.map(({ text }) => text).join('')}\` at ${arose}, from ${source}: ${Count.of(times, 'time')}, last ${last}, first ${first}`,
-      ),
-      ...(page.more === null ? [] : [page.more]),
+      ...page.groups.flatMap(({ says, faults }) => [
+        '',
+        `## ${says}`,
+        '',
+        ...faults.map(
+          ({ number, problem, project, level, state, words, arose, source, times, last, first }) =>
+            `- ${project === null ? '' : `${project} `}${problem === null ? number : `problem ${problem.number}`} ${level}, ${state.toLowerCase()}: \`${words.map(({ text }) => text).join('')}\`${arose === null ? '' : ` at ${arose}`}, from ${source}: ${Count.of(times, 'time')}, last ${last}, first ${first}`,
+        ),
+      ]),
+      ...(page.more === null ? [] : ['', page.more]),
       '',
       `Read one with its lines at \`/${page.project ?? 'project'}/errors/\` and its number.`,
       'Ask for others by `within` (15m, 1h, 24h, 7d, 30d) or `since` and `until`, `level`, `from`, `not-from`,',
