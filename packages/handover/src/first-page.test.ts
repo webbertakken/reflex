@@ -272,7 +272,7 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     const text = textOf(answer('harbour', { repaired: [repaired], waiting: [waiting] }))
 
     expect(text).toContain(`- harbour/1, said: Downloads run out of disk while they unpack.
-  - stands: The repair did not run yet.
+  - stands: The repair is out, and nobody ran it since.
 - harbour/2, waiting: Downloads run out of disk while they unpack.
   - stands: It waits for an agent. It went onto the queue by itself.
 `)

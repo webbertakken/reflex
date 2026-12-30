@@ -1,13 +1,14 @@
 import type { ProjectEvent } from '@reflex/counting'
 import type { EventNames } from '@reflex/messages'
 import { capital } from './capital.ts'
+import { withProperNames } from './proper-names.ts'
 
 const UNREADABLE = /^[\da-f]{16,}$/
 
 /** Words of a path, which are no name yet. */
 const SLUG = /^[a-z\d]+(-[a-z\d]+)+$/
 
-const inWords = (word: string): string => word.replaceAll(/[-_]+/g, ' ').trim()
+const inWords = (word: string): string => withProperNames(word.replaceAll(/[-_]+/g, ' ').trim())
 
 const decoded = (path: string): string => {
   try {

@@ -24,8 +24,18 @@ const saysOf = (errors: number, runs: number, run: string): string => {
   return `${errors === 1 ? '' : 'About '}1 in ${Count.of(each, run)}`
 }
 
+/** What it is that nobody used something since a moment. */
+const NONE = {
+  machine: 'nobody ran it since',
+  browser: 'nobody visited since',
+  server: 'nothing ran since',
+  measured: 'no round came since',
+} as const
+
 /** How often it comes for whoever uses a project: docs/specs/004-interface-design/parts.md, "How many meet it". */
 export const InRuns = {
+  none: (place: keyof typeof NONE): string => NONE[place],
+
   /** As in `47 visits`. */
   many: (runs: number, place: keyof typeof RUN): string =>
     Count.of(runs, place === 'server' ? 'run' : RUN[place]),

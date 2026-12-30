@@ -1,4 +1,5 @@
 import { Task } from '@reflex/tasks'
+import { agentName } from './agent-name.ts'
 import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
 
@@ -21,7 +22,7 @@ export const InHand = {
   onOneLine,
 
   /** The name of an agent, which it chose itself. */
-  shortName: short,
+  shortName: (name: string): string => agentName(short(name)),
 
   short: ({ words, ...said }: Said): Said => ({ ...said, words: short(words) }),
 
@@ -37,7 +38,7 @@ export const InHand = {
 
     const { words, choices, pick, at } = task.question
     return {
-      said: { words, by: short(task.agent), at: clock.moment(at) },
+      said: { words, by: InHand.shortName(task.agent), at: clock.moment(at) },
       choices: choices.map((offered, nth) => Choice.offered(short(offered), nth, nth === pick)),
     }
   },
@@ -45,11 +46,15 @@ export const InHand = {
   /** The answer to a why, or why the agent gave the task back. */
   said: (task: Task, clock: Clock): Said | null => {
     if (task.state === 'answered') {
-      return { words: task.answer.trim(), by: short(task.agent), at: clock.moment(task.at) }
+      return {
+        words: task.answer.trim(),
+        by: InHand.shortName(task.agent),
+        at: clock.moment(task.at),
+      }
     }
     if (task.state !== 'waiting' || task.givenBack === undefined) return null
     const { why, agent } = task.givenBack
-    return { words: why.trim(), by: short(agent), at: clock.moment(task.since) }
+    return { words: why.trim(), by: InHand.shortName(agent), at: clock.moment(task.since) }
   },
 
   /** What a person can take back: a task until an agent has it, a choice until that heard it. */

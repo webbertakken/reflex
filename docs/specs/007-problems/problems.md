@@ -44,6 +44,7 @@ A problem is called by what went wrong and where, on every page and in every tex
 - **What** is what its sentence means, or else its known words.
   The name of a log line is made a sentence: `mail.call.failed` reads as "Mail call failed".
   Its own words stand beside it on its page, to the letter.
+  A name in it is written as people write it, such as GitHub and API.
 - Of an unknown error it is "Something went wrong", with the file of the makers from which it came.
 - **Where** is what the makers [call its step](../006-counting/names.md#a-step), or the name of its page.
   Without either it is the best that the step says: `/relay/webhook` reads as "relay webhook" (default).

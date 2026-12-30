@@ -68,6 +68,14 @@ describe('what a problem is called', () => {
     )
   })
 
+  it('writes a name as people write it', () => {
+    const failed = says('github.call.failed')
+
+    expect(nameOf({ step: '/api/activity', ...failed })).toBe(
+      'GitHub call failed in "API activity".',
+    )
+  })
+
   it('says the place first where the meaning has a second clause', () => {
     const drawn = says('Error #418', 'The page differs, so it is drawn again.')
 

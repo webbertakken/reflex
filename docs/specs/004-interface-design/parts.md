@@ -104,18 +104,18 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: where a problem stands, before anything is read. It serves saying go, and judging.
 - **Words**: one or two, as large as there is room for: at least four times the running text on a wide screen.
 
-| Word       | When                                              | Ground | Shape                               |
-| ---------- | ------------------------------------------------- | ------ | ----------------------------------- |
-| Repair it? | it waits for the go of a person                   | you    | a dotted ring, with a sign to go    |
-| Answer it? | its agent asks something                          | you    | a dotted ring, with a question mark |
-| Came back  | its repair did not hold                           | you    | a dotted ring, with an arrow back   |
-| Waiting    | it is on the queue                                | calm   | a ring, with an hourglass           |
-| In repair  | an agent has it                                   | calm   | a ring, with a spanner              |
-| Repaired   | an agent said so, and its version did not run yet | calm   | a ring, with a tick                 |
-| Holding    | no error came since its repair, and proof is due  | calm   | a ring that fills by thirds         |
-| Solved     | the repair is proven                              | good   | a solid disc, with a tick           |
-| Counted    | a person chose to only count it                   | calm   | a solid disc, with a tally          |
-| Not ours   | its makers say that they cannot mend it           | calm   | a solid disc, with a person         |
+| Word       | When                                             | Ground | Shape                               |
+| ---------- | ------------------------------------------------ | ------ | ----------------------------------- |
+| Repair it? | it waits for the go of a person                  | you    | a dotted ring, with a sign to go    |
+| Answer it? | its agent asks something                         | you    | a dotted ring, with a question mark |
+| Came back  | its repair did not hold                          | you    | a dotted ring, with an arrow back   |
+| Waiting    | it is on the queue                               | calm   | a ring, with an hourglass           |
+| In repair  | an agent has it                                  | calm   | a ring, with a spanner              |
+| Repaired   | an agent said so, and nobody used it yet         | calm   | a ring, with a tick                 |
+| Holding    | no error came since its repair, and proof is due | calm   | a ring that fills by thirds         |
+| Solved     | the repair is proven                             | good   | a solid disc, with a tick           |
+| Counted    | a person chose to only count it                  | calm   | a solid disc, with a tally          |
+| Not ours   | its makers say that they cannot mend it          | calm   | a solid disc, with a person         |
 
 - **Looks**: the whole top of the page in the colour of the ground, and the shape of the [mark](#the-mark) drawn large.
   Under the word stands what broke, then what an agent said, what happens without this person, and the choices.
@@ -298,10 +298,14 @@ A part is designed when each of these is answered, or left out because it does n
 | Asked    |                      | somebody let an agent repair it, or it went by itself            |
 | Taken    | Waiting for an agent | an agent took it, by its name                                    |
 | Repaired | In repair            | its agent said in which version, and how long it took            |
-| Out      | Coming out           | somebody used that version                                       |
+| Out      |                      | somebody used that version, or it told that it runs              |
 | Watched  | Being watched        | enough runs came without the error, or it came back              |
 | Proven   |                      | chance is no explanation any more, or else **Came back** ends it |
 
+- No time stands above an earlier one: a version that was out before its agent said so makes one stage of both,
+  "Repaired and out", with how much later it was said.
+- Later versions hold the repair as well. **Out** says how many there are, and one visit to any of them counts.
+  Until then it is being watched, and says that nobody visited since.
 - **Looks**: from the top down on one line, each with a shape: a disc with a tick, a blue ring that turns for the one
   that is alive, a hollow ring for what is to come, and a red triangle where it came back. Only the proof is green.
   Its time stands at the right. What is watched has a bar for how much of its proof is there.
@@ -318,6 +322,8 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: how a problem, or a why, came to stand where it stands. It serves judging, and the next agent.
 - **Words**: who did what, one sentence each: "mender-1 took it.", "Somebody chose "Use the mirror"."
   Reflex knows an agent by its name, and of a person only that it was one.
+  What a program added to that name stays away, such as the moment of a task: `runa-0f0c` is Runa.
+  The queue has the whole name, for an agent has to know its own.
 - **Looks**: the time at the left in faint ink, the sentence beside it, and what was said under it as a quote.
 - **States**: the last one first; the first error of all stands at the end.
   At a fact it has every why that an agent ever took there, down to when the first of them was asked.

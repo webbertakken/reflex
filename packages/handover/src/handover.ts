@@ -63,7 +63,7 @@ export type WaitsFor =
 
 /** Where a repair stands: what `Problem.standing` tells, and what only the page needs to know. */
 export type RepairStanding = { readonly version: string } & (
-  | { readonly state: 'repaired' }
+  | { readonly state: 'repaired'; readonly place: ProblemInNews['place'] }
   | {
       readonly state: 'being proven'
       readonly place: ProblemInNews['place']
@@ -235,7 +235,9 @@ export const Handover = {
   /** Where a repair stands, by the errors that came after it, or did not. */
   repair: (standing: RepairStanding, clock: Clock): Wording => {
     const its = version(standing.version)
-    if (standing.state === 'repaired') return say`The repair is in ${its}, which did not run yet.`
+    if (standing.state === 'repaired') {
+      return say`The repair is out, and ${InRuns.none(standing.place)}.`
+    }
     if (standing.state === 'being proven') {
       return beingProven(standing, clock)
     }
