@@ -134,10 +134,12 @@ A part is designed when each of these is answered, or left out because it does n
 
 | Verdict                | When                                                                                                                   |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| It began 2 hours ago   | its first error is no older than 7 hours, so there is nothing to compare with                                          |
 | Getting worse          | the last 6 hours had more than the 6 before, beyond chance                                                             |
 | Getting better         | they had fewer, beyond chance                                                                                          |
 | It stopped             | they had none, and the 6 before at least five; or the repair is proven; or chance hardly explains that none came since |
 | Only in older versions | what still comes is from before the repair, or from before versions that run without it                                |
+| It comes and goes      | it is quiet for no longer than it once was before it came back                                                         |
 | It goes on             | chance explains the difference                                                                                         |
 | Now and then           | both together had fewer than five                                                                                      |
 | Once so far            | the first error is the only one                                                                                        |
@@ -146,6 +148,8 @@ A part is designed when each of these is answered, or left out because it does n
 - Beyond chance is what equal hours would bring in one of twenty cases at most (default).
 - The running hour counts for as much of it as is over.
 - One that stopped says since when none came, and no other time: "none since 08:00".
+  So does one that comes and goes. For how long it was quiet before stands with [what waiting costs](#a-thing-to-decide).
+- What is younger than the 12 hours is compared with as many hours as it had before the last 6.
 - Where few came it says when the last one did: "4 in 12 hours, the last one 3 hours ago".
 - **Looks**: an arrow or a line before it. Only what gets worse is red, and only what is proven is green.
 - **Text**: `trend`, with its counts.
@@ -177,6 +181,7 @@ A part is designed when each of these is answered, or left out because it does n
   Who repaired it knows better, and takes their place there: "Somebody saw an empty room, says mender-1, in …".
   On its own page the first part stands alone under its name, for the counts stand beside it.
 - **States**: [it goes on](../007-problems/problems.md#what-goes-on), it stopped, it came now and then, or once.
+  Where it comes and goes: "18 errors in 24 hours. It was quiet for 14 hours before, and came back."
 - What goes on hurts more than what does not, and among those the one that more people meet.
   Where nobody knows how often it ran, it comes after what is broken,
   and is called that only when nothing ran in 24 hours.

@@ -30,6 +30,8 @@ const TRENDS: Readonly<Record<Trend['goes'], Icon>> = {
   once: 'few',
   few: 'few',
   quiet: 'few',
+  began: 'began',
+  returns: 'returns',
 }
 
 /** The number at the head of a sentence stands large, and the rest of that sentence under it. */

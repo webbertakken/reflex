@@ -168,6 +168,14 @@ describe('Problem.standing on a server', () => {
     expect(Problem.standing(repairedAt(12, 2), counts)).toMatchObject({ expected: 4 / 20 })
   })
 
+  it('takes as long as they ever stayed away before they came back', () => {
+    const counts = onServer([50, 100, 0, 12], [0, 900, 12, 17])
+    const standing = (pause: number) => Problem.standing(repairedAt(12), counts, pause)
+
+    expect(standing(4)).toMatchObject({ state: 'proven' })
+    expect(standing(10)).toMatchObject({ state: 'being proven', thirds: 1, lasts: 10 })
+  })
+
   it('goes by the runs alone when the repair was out before the first error', () => {
     const counts = onServer([5, 100, 12, 12], [0, 112, 12, 12])
 

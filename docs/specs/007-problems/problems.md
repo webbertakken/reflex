@@ -123,6 +123,8 @@ This goes for a browser, and for a server that tells where in its code an error 
   The first error only starts the clock, so it is not among them.
 - A repair is proven once chance would explain the silence only once in twenty times (default).
   So a proof can be wrong, and an error that comes later still brings the problem back.
+- Errors that stayed away before and came back prove nothing by staying away for as long again (default).
+  So on a server a repair is proven after its longest such pause at the earliest.
 - After many errors that is when three more were to be expected.
   After few it takes longer, and an error that came once is never proven: [the measurements](../../research/proof.md).
 
@@ -145,6 +147,8 @@ This goes for a browser, and for a server that tells where in its code an error 
 
 - Errors can stop though nobody told of a repair. Then Reflex asks whether to close the problem, and not to repair it.
 - They stopped when none came for an hour or more, and chance would explain that only once in twenty times (default).
+  Nor did they stop while that is no longer than they once stayed away before they came back (default).
+  Then a page says so: "It was quiet for 14 hours before, and came back."
 - They stopped as well when newer versions ran without them for so long that it would prove a repair (default).
   Then an older version may still have them.
 - What a user of a project does wrong never asks, and [what is measured](../015-measurements/measurements.md)

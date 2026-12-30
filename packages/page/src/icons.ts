@@ -18,6 +18,8 @@ const PATHS = {
   better: 'M3 7l6 6 4-4 8 9M15 18h6v-6',
   same: 'M4 9h16M4 15h16',
   few: 'M6 12h12',
+  began: 'M3 17h8V8h10',
+  returns: 'M2 16h4V8h4v8h5V8h4v8h3',
   tick: 'M5 12.5l5 5L19.5 7',
   go: 'M9 6.5l8.5 5.5L9 17.5z',
   back: 'M10 6l-4.5 4.5L10 15M5.5 10.5h9a4 4 0 0 1 0 8H11',

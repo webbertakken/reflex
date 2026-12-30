@@ -73,15 +73,18 @@ export const Problem = {
   /** Whether an error makes a problem, by its known sentence, or null for an unknown error. */
   isMadeBy: (sentence: KnownSentence | null): boolean => sentence?.owner !== 'user',
 
-  /** Where a problem stands. An agent only says that it is repaired; what was counted decides. */
-  standing: (handling: Handling, counts: readonly InVersion[]): Standing => {
+  /**
+   * Where a problem stands. An agent only says that it is repaired; what was counted decides.
+   * The pause is the longest that no error came before another one did.
+   */
+  standing: (handling: Handling, counts: readonly InVersion[], pause = 0): Standing => {
     if (typeof handling === 'string') return { state: handling }
 
     const { repairedIn, foundProven } = handling
     const has = isIn(repairedIn)
     const having = counts.filter((count) => has(count) && (count.runs > 0 || count.errors > 0))
     const { errors, runs } = total(having)
-    const before = without(repairedIn, counts)
+    const before = { ...without(repairedIn, counts), pause }
     const since = { runs, ...lasted(having) }
     const expected = Proof.expected(before, since)
     if (errors > 0) return { state: 'back', expected, came: errors }

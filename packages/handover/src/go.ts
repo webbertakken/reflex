@@ -6,8 +6,8 @@ import { State } from './state.ts'
 const HOUR = 3_600_000
 
 /** How long nothing may come until a repair is proven, if it is used as it is now. */
-const proofLasts = ({ errors, first }: ProblemInNews, now: number): number =>
-  Proof.lastsNeeded({ errors, runs: 0, during: Math.max(now - first, HOUR) })
+const proofLasts = ({ errors, first, pause = 0 }: ProblemInNews, now: number): number =>
+  Proof.lastsNeeded({ errors, runs: 0, during: Math.max(now - first, HOUR), pause })
 
 const proofOf = (problem: ProblemInNews, now: number): string => {
   if (problem.measured) return 'Enough rounds within the budget prove it.'

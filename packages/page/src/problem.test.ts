@@ -17,6 +17,7 @@ import { lettersOf, missingIn, readOf } from './read-page.ts'
 import { toTheLetter, versionOf } from './to-the-letter.ts'
 
 const HOUR = 3_600_000
+const DAY = 24 * HOUR
 
 const files = {
   sentences: '/_/sentences.woff2',
@@ -243,8 +244,12 @@ describe('the page of a problem', () => {
     const standing = { state: 'proven', expected: 6 } as const
     const proven = whole({ hours, standing, task: repairedIn('1.0.5') })
 
-    expect(problemIn(full)).toMatch(/<b class="bad"><svg[^]*?<\/svg>Getting worse/)
-    expect(problemIn(whole({ hours }))).toMatch(/<b class=""><svg[^]*?<\/svg>It stopped/)
+    const worse = whole({ first: now - 3 * DAY })
+    expect(problemIn(worse)).toMatch(/<b class="bad"><svg[^]*?<\/svg>Getting worse/)
+    expect(problemIn(full)).toMatch(/<b class=""><svg[^]*?<\/svg>It began 5½ hours ago/)
+    expect(problemIn(whole({ hours, first: now - 3 * DAY }))).toMatch(
+      /<b class=""><svg[^]*?<\/svg>It stopped/,
+    )
     expect(problemIn(proven)).toMatch(/<b class="good"><svg[^]*?<\/svg>It stopped/)
   })
 

@@ -12,6 +12,16 @@ describe('Proof.expected', () => {
 
     expect(Proof.expected(before, { runs: 1000, during: 5 })).toBeCloseTo(10)
     expect(Proof.expected(before, { runs: 1000, during: 40 })).toBeCloseTo(20)
+  })
+
+  it('takes longer than any pause from which they came back', () => {
+    const before = { errors: 101, runs: 5000, during: 50, pause: 20 }
+    const shareOf = (during: number) => Proof.share(before, { runs: 9000, during })
+
+    expect(Proof.lastsNeeded(before)).toBe(20)
+    expect([shareOf(10), shareOf(20)]).toEqual([0.5, 1])
+    expect(Proof.lastsNeeded({ ...before, pause: 1 })).toBeCloseTo(1.52, 2)
+    expect(Proof.lastsNeeded({ errors: 101, runs: 5000, pause: 20 })).toBe(0)
     expect(Proof.expected(before, { runs: 1000 })).toBeCloseTo(20)
   })
 

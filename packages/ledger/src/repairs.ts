@@ -60,10 +60,10 @@ export const Repairs = {
     const [rounds, measured] = [Rounds.in(sql), MeasuredProblems.in(sql)]
 
     const standingOf = (
-      { number, place, step, onlyCounted, versions: counted }: ProblemKept,
+      { number, place, step, onlyCounted, versions: counted, pause }: ProblemKept,
       kept: TaskKept | null,
     ): Standing => {
-      const handling = (said: Handling): Standing => Problem.standing(said, counted)
+      const handling = (said: Handling): Standing => Problem.standing(said, counted, pause)
       if (onlyCounted) return handling('only counted')
       if (closings.current(number) !== null) return handling('closed')
 

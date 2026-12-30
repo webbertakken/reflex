@@ -238,6 +238,10 @@ export const Handover = {
       const nobody = isCounted ? 'It is only counted' : 'Nobody repairs it'
       return say`${nobody}, and none came for ${Clock.span(silentFor)}.`
     }
+    if (Silence.isBetweenBursts(thing)) {
+      const before = `It was quiet for ${Clock.span(thing.pause)} before, and came back`
+      return isCounted ? say`It is only counted. ${before}.` : say`It stays broken. ${before}.`
+    }
     const [rate, itIs] = [errors / during, isCounted ? 'It is only counted' : 'It stays broken']
     if (Often.isHardlyEver(rate)) return say`${itIs}.`
 

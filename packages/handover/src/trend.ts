@@ -17,6 +17,7 @@ const FEWEST = 5
 const BEYOND_CHANCE = 2.7
 
 const SAYS = {
+  returns: 'It comes and goes',
   worse: 'Getting worse',
   better: 'Getting better',
   stopped: 'It stopped',
@@ -27,7 +28,7 @@ const SAYS = {
   quiet: 'None lately',
 } as const
 
-type Goes = keyof typeof SAYS
+type Goes = keyof typeof SAYS | 'began'
 
 /** Whether it still happens, and faster than before: docs/specs/004-interface-design/parts.md, "Whether it grows". */
 export type Trend = {
@@ -41,20 +42,23 @@ const sum = (counts: readonly number[]): number => counts.reduce((all, count) =>
 
 const many = (count: number): string => (count === 0 ? 'none' : Count.inDigits(count))
 
-/** The hour after which none came. The ledger looked a moment later than the clock of the page. */
-const silentSince = (now: number, silentFor: number): number =>
-  Math.round((now - silentFor) / MINUTE) * MINUTE
+/** Since which hour none came. The ledger looked a moment later than the clock of the page. */
+const noneSince = (silentFor: number, clock: Clock): string =>
+  `none since ${clock.moment(Math.round((clock.now - silentFor) / MINUTE) * MINUTE)}`
 
 /** When the last one came. A ledger knows the hour of it, and no more. */
 const lastOf = (silentFor: number): string =>
   silentFor < HOUR ? 'within the last hour' : `${Clock.span(silentFor)} ago`
 
-/** How these hours compare with those before, of which the first have only begun in part. */
-const compared = (lately: number, before: number, over: number): Goes => {
+/** How these hours compare with those before, by how much of each is over since the first error. */
+const compared = (
+  { lately, before }: { readonly lately: number; readonly before: number },
+  { over, overBefore }: { readonly over: number; readonly overBefore: number },
+): keyof typeof SAYS => {
   const all = lately + before
   if (lately === 0) return 'stopped'
 
-  const share = over / (over + SPAN)
+  const share = over / (over + overBefore)
   const beyond = lately - all * share
   if (beyond ** 2 <= BEYOND_CHANCE * all * share * (1 - share)) return 'same'
   return beyond > 0 ? 'worse' : 'better'
@@ -67,29 +71,41 @@ const isOfOlder = (problem: ProblemInNews): boolean =>
 
 export const Trend = {
   of: (problem: ProblemInNews, clock: Clock): Trend => {
-    const { errors, hours, standing, rate } = problem
+    const { errors, first, hours, standing, rate } = problem
     const { from, came } = hours
     const [lately, before] = [sum(came.slice(-SPAN)), sum(came.slice(-2 * SPAN, -SPAN))]
-    const since = from + (came.length - SPAN) * HOUR
-    const isSilent = lately + before >= FEWEST && Silence.isBeyondChance(rate)
     const all = lately + before
-    const hasStopped = isSilent || (standing.state === 'proven' && lately === 0)
+    const isSilent = all >= FEWEST && Silence.isBeyondChance(rate)
     if (!isSilent && lately > 0 && isOfOlder(problem)) {
-      const how = `${many(lately)} in the last ${SPAN} hours`
-      return { goes: 'older', says: SAYS.older, how }
+      return { goes: 'older', says: SAYS.older, how: `${many(lately)} in the last ${SPAN} hours` }
     }
-    if (!hasStopped && all < FEWEST) {
-      const last = lastOf(rate.silentFor)
-      if (errors === 1) return { goes: 'once', says: SAYS.once, how: `it came ${last}` }
+    if (isSilent || (standing.state === 'proven' && lately === 0)) {
+      return { goes: 'stopped', says: SAYS.stopped, how: noneSince(rate.silentFor, clock) }
+    }
+
+    const last = lastOf(rate.silentFor)
+    if (errors === 1) return { goes: 'once', says: SAYS.once, how: `it came ${last}` }
+    if (Silence.isBetweenBursts(rate)) {
+      return { goes: 'returns', says: SAYS.returns, how: noneSince(rate.silentFor, clock) }
+    }
+    const since = from + (came.length - SPAN) * HOUR
+    const overBefore = Math.min(SPAN, (since - first) / HOUR)
+    // Hours are compared with one at least.
+    if (overBefore < 1) {
+      const says = `It began ${Clock.span(clock.now - first)} ago`
+      return { goes: 'began', says, how: `the last one ${last}` }
+    }
+    if (all < FEWEST) {
       const goes = all === 0 ? 'quiet' : 'few'
       const counted = all === 0 ? '' : `${all} in 12 hours, `
       return { goes, says: SAYS[goes], how: `${counted}the last one ${last}` }
     }
 
-    const goes = hasStopped ? 'stopped' : compared(lately, before, (clock.now - since) / HOUR)
+    const over = (clock.now - since) / HOUR
+    const goes = compared({ lately, before }, { over, overBefore })
     const how =
       goes === 'stopped'
-        ? `none since ${clock.moment(silentSince(clock.now, rate.silentFor))}`
+        ? noneSince(rate.silentFor, clock)
         : `${many(lately)} in the last ${SPAN} hours, ${many(before)} in the ${SPAN} before`
     return { goes, says: SAYS[goes], how }
   },

@@ -3,11 +3,22 @@ import { Clock } from './clock.ts'
 import { clock, hoursOf, now, problem, rateOf } from './night.ts'
 import { Trend } from './trend.ts'
 
-const HOUR = 3_600_000
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+
+const DAY = 24 * HOUR
+
+/** A problem that is older than the hours that are compared. */
+const old = (about: Parameters<typeof problem>[1] = {}) =>
+  problem(51, { first: now - 3 * DAY, ...about })
 
 /** So many errors in the last six hours, of which the running one is two thirds over, and in the six before. */
 const trendOf = (lately: number, before: number, at = clock) =>
-  Trend.of(problem(51, { hours: hoursOf({ 18: lately, 12: before }) }), at)
+  Trend.of(old({ hours: hoursOf({ 18: lately, 12: before }) }), at)
+
+/** One whose first error came so many hours ago. */
+const began = (hoursAgo: number, came: Record<number, number>) =>
+  Trend.of(problem(51, { first: now - hoursAgo * HOUR, hours: hoursOf(came) }), clock)
 
 // docs/specs/004-interface-design/parts.md, "Whether it grows"
 describe('whether a problem grows', () => {
@@ -33,7 +44,7 @@ describe('whether a problem grows', () => {
   it('has stopped once chance hardly explains the silence, also within the last six hours', () => {
     const silent = (errors: number, silentFor: number) =>
       Trend.of(
-        problem(51, {
+        old({
           hours: hoursOf({ 19: errors }),
           rate: rateOf(errors - 1, 6 * HOUR, silentFor),
         }),
@@ -70,6 +81,31 @@ describe('whether a problem grows', () => {
       goes: 'once',
       says: 'Once so far',
       how: 'it came 9 hours ago',
+    })
+  })
+
+  it('began where there are no hours before it to compare with', () => {
+    const says = 'the last one within the last hour'
+
+    expect(began(1, { 22: 14 })).toEqual({ goes: 'began', says: 'It began 1 hour ago', how: says })
+    expect(began(5.5, { 18: 2 })).toMatchObject({ says: 'It began 5½ hours ago' })
+    expect(began(6.5, { 18: 30, 17: 1 }).goes).toBe('began')
+  })
+
+  it('is compared with as many hours before as it is old', () => {
+    // Three in the hour before are as many as twenty in six hours.
+    expect(began(3 * 24, { 18: 20, 17: 3 }).goes).toBe('worse')
+    expect(began(6.7, { 18: 20, 17: 3 }).goes).toBe('same')
+  })
+
+  it('comes and goes while it is quiet for no longer than it once was before', () => {
+    const rate = { ...rateOf(17, 21 * HOUR, 2 * HOUR + 40 * MINUTE), pause: 14 * HOUR }
+    const hours = hoursOf({ 8: 5, 20: 2 })
+
+    expect(Trend.of(old({ rate, hours }), clock)).toEqual({
+      goes: 'returns',
+      says: 'It comes and goes',
+      how: 'none since 06:00',
     })
   })
 

@@ -87,7 +87,7 @@ describe('the page of a problem', () => {
 - lately: In the last 24 hours 103 errors came, and about 9 that were expected did not.
 - without you: It stays broken, and about 34 more errors come an hour.
 - choices: repair | only count | later
-- trend: Getting worse, 103 in the last 6 hours, none in the 6 before
+- trend: It began 5½ hours ago, the last one within the last hour
 - often: About 1 in 5 runs: 188 of 900, in versions with this error
 
 ## Where in the code

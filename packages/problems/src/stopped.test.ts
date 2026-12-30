@@ -34,6 +34,22 @@ describe('an error that stopped', () => {
     })
   })
 
+  it('is none that newer versions ran without for no longer than it stayed away before', () => {
+    const those = [
+      { from: 0, to: 18, errors: 18 },
+      { from: 18, to: 23, errors: 0 },
+    ].map(({ from, to, errors }) => ({
+      version: { name: `1.0.${from}`, cameOut: from * HOUR },
+      errors,
+      runs: 900,
+      told: { from: from * HOUR, to: to * HOUR },
+    }))
+    const isStopped = (pause: number) =>
+      Stopped.of({ versions: those, rate: { ...goesOn, pause: pause * HOUR } }) !== null
+
+    expect([isStopped(0), isStopped(4), isStopped(14)]).toEqual([true, true, false])
+  })
+
   it.each([
     ['whose newer versions hardly ran yet', versions([11, 100], [0, 5])],
     ['that the newest version has', versions([5, 100], [0, 900], [1, 900])],

@@ -182,7 +182,7 @@ export const News = {
           `WITH ${Rates.COUNTED}
           SELECT number, place, step, words, file, first, only_counted,
             coalesce(in_a_day, 0) AS in_a_day, coalesce(in_a_month, 0) AS in_a_month,
-            coalesce(last_began, 0) AS last_began,
+            coalesce(last_began, 0) AS last_began, coalesce(pause, 0) AS pause,
             EXISTS (SELECT 1 FROM closings WHERE problem = number AND came_back IS NULL) AS is_closed,
             tasks.*
           FROM problems LEFT JOIN counted ON counted.problem = number
