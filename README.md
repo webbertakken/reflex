@@ -11,7 +11,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/first-page-on-dark.png">
-  <img alt="The first page of Reflex. Its headline: tram is failing, one thing needs you. Below it three projects, each with its state, how many used it today and its last 24 hours: tram is failing, harbour is in repair, ferry is well. Then the one thing to decide: the timetable stays empty after a change of trams, with 14 errors, and the choices to let an agent repair it or to only count it." src="docs/assets/readme/first-page-on-light.png">
+  <img alt="The first page of Reflex. Its headline: City trams is failing, one thing needs you. Below it the one thing to decide: the timetable stays empty after a change of trams, 14 errors in 24 hours, about 1 in 22 runs, and the choices to let an agent repair it or to only count it. Then three projects, each with its state, how many used it and its last 24 hours: City trams is failing, The harbour is in repair, Ferry line is well." src="docs/assets/readme/first-page-on-light.png">
 </picture>
 
 Reflex turns problems into a **structured task queue** that your own AI agents can pick up via webhooks and resolve through a clean CLI, leaving execution entirely under your control. 

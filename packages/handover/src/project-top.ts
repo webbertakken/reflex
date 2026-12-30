@@ -6,6 +6,7 @@ import { capital } from './handover.ts'
 import { addressOf, type Happenings } from './happenings.ts'
 import { Lane, type Health } from './lane.ts'
 import type { LastHours } from './last-hours.ts'
+import { UsualDay } from './usual-day.ts'
 import { say, type Wording } from './wording.ts'
 
 /** A chart of fewer days than these would say nothing. */
@@ -42,9 +43,6 @@ const IS: Readonly<Record<Health, string>> = {
 }
 
 const WEEKDAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' })
-
-const middleOf = (counts: readonly number[]): number =>
-  Number(counts.toSorted((one, other) => one - other)[Math.floor(counts.length / 2)])
 
 /** As in `Mon 41, Tue 49`. */
 const aloud = (days: readonly DayColumn[]): string =>
@@ -89,7 +87,8 @@ export const ProjectTop = {
       .reduce((sum, count) => sum + count, 0)
     const week = typeof counts === 'string' ? thisWeek : inGroup
     const lane = beatingBy(Lane.of(project, news, clock), group && group.total, lastHours)
-    const [now = 0, ...before] = each.toReversed()
+    const now = each.at(-1) ?? 0
+    const usual = UsualDay.of(news.pulse.vital, LEAST_BEFORE)
     const days =
       each.length < LEAST_DAYS
         ? []
@@ -102,8 +101,7 @@ export const ProjectTop = {
       // On the first day of a week the week is that day.
       week:
         days.length > 0 && week !== null && week > now ? `${Count.inDigits(week)} this week` : null,
-      usual:
-        before.length >= LEAST_BEFORE ? `${Count.inDigits(middleOf(before))} on a usual day` : null,
+      usual: usual === null ? null : `${Count.inDigits(usual)} on a usual day`,
       days,
       saysDays: days.length === 0 ? null : aloud(days),
     }

@@ -69,6 +69,7 @@ Its **health** is one word, the first of these that holds:
   Its sentence says that an agent works on it.
 - What comes once a day may be an hour late before it is called silent (default).
 - They stand in the order of the table, and those that are alike by how many meet what hurts most there.
+  Of those that are well the ones with something to say come first.
 - The first sentence names the projects that are worst off, up to three, and counts more of them.
   With nothing worse than a budget it says "No project fails.", and "All is well." only where every one of them is.
 
@@ -77,11 +78,12 @@ Its **health** is one word, the first of these that holds:
 - first the problem that hurts most, by its name, with [its harm](parts.md#the-harm) and whether its repair held.
   Of those that go on it is the one that most people meet, and else the one of which an error came last.
   So it never speaks of an older error than the last one in its columns that nobody mends;
+- then whether it is [a day like the others](../006-counting/pulse.md#a-usual-day), where it is far from that;
 - then [what its makers call bad](../006-counting/pulse.md#what-its-makers-call-bad), where that is often enough to be felt.
   It is no error, so it changes nothing of the health;
 - where neither is there: when it was last heard, what is over its budget, and what agents do about it.
 
-- Each of the first two leads to its own page.
+- Each of the first three leads to its own page.
 
 - A lane leads to the page of its project as a whole.
 
