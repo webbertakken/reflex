@@ -326,8 +326,11 @@ export const Happenings = {
       }),
     ).filter(({ ago }) => ago >= 0 && ago < (isByHour ? columns : columns - 1))
 
-    const askAt = (event: ProjectEvent, daysAgo: number): string =>
-      FactAt.address({ day: today - daysAgo, name: 'happened', event })
+    /** Where somebody can ask why, or null of a day that is not over, or was not seen from its beginning. */
+    const askAt = (event: ProjectEvent, daysAgo: number): string | null =>
+      daysAgo === 0 || today - daysAgo <= firstDay
+        ? null
+        : FactAt.address({ day: today - daysAgo, name: 'happened', event })
 
     const ofOthers = Change.swingOfOthers(bySelf.map(({ compared }) => compared))
 
@@ -353,7 +356,7 @@ export const Happenings = {
           )
           .map((one) => ({ number: one.number, says: Handover.heading(one) })),
         releases,
-        ask: daysAgo === 0 ? null : askAt(event, daysAgo),
+        ask: askAt(event, daysAgo),
       }
     }
     const changedOf = (one: OneThere): Changed => {
