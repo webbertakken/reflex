@@ -292,9 +292,10 @@ const MENDED_TOLD = 10
 /** That there were more errors than those that are open, for the columns show them. */
 const mendedIn = ({ pulse }: News): Wording | null => {
   const [open, mended] = [sumOf(pulse.errors), sumOf(pulse.mended)]
-  return mended < Math.max(MENDED_TOLD, open)
-    ? null
-    : say`In all ${ErrorsTold.of({ open, mended })}.`
+  if (mended < Math.max(MENDED_TOLD, open)) return null
+  const told = ErrorsTold.of({ open, mended })
+  // Those that are open are told before it, by how many of them each problem had.
+  return open === 0 ? say`${told}.` : say`In all ${told}.`
 }
 
 const allOf = (sentences: readonly (Wording | null)[]): Wording | null => {

@@ -127,7 +127,7 @@ describe('why it is so', () => {
     ['', answer('tram', {})],
     ['', answer('tram', {}, { pulse: pulseOf({}, { mended: { 3: 9 } }) })],
     [
-      'In all 588 errors of what is repaired by now.',
+      '588 errors of what is repaired by now.',
       answer('tram', {}, { pulse: pulseOf({}, { mended: { 3: 500, 4: 88 } }) }),
     ],
     [
