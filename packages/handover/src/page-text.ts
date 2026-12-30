@@ -33,6 +33,7 @@ const thingIn = ({ project, number, fact, mark, says, ...thing }: Thing): string
 
   return [
     `- ${mark === 'needs a person' ? name : `${name}, ${mark}`}: ${text(says)}`,
+    ...line('on', thing.on),
     ...line('about', words(thing.about)),
     ...line('stands', words(thing.stands)),
     ...line('agent', thing.agent),
@@ -152,8 +153,8 @@ const doingsIn = (project: string, { groups, others, doers, unused }: Doings): r
     ...line('more', `reflex show ${project}/happened`),
   ])
 
-const seenIn = ({ name, within, at, visits }: PageSeen): string =>
-  `${name}${within === null ? '' : ` (${within})`}: ${Count.inDigits(visits)}, event ${at}`
+const seenIn = ({ name, within, at, visits, isBroken }: PageSeen): string =>
+  `${name}${within === null ? '' : ` (${within})`}${isBroken ? ', broken' : ''}: ${Count.inDigits(visits)}, event ${at}`
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {

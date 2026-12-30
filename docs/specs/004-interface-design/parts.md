@@ -350,6 +350,7 @@ What people came for, in order: each part of a site with its pages within it.
 - A page has [the name](../006-counting/names.md#a-page) that people know, never its path.
   Where it lies deeper, the words in between stand small beside it, as in "Hook" with "home port, cranes".
 - A part that is one page has no list, for it would say the same again.
+- A red triangle marks a page on which an error came that nobody repaired yet, or its part where the page has no row.
 - It is of the last 7 days, or of all there is where that is less, and says so. Today counts as well.
 
 ## The clock

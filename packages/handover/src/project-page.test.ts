@@ -24,6 +24,9 @@ const chartOf = (...args: Parameters<typeof pageOf>) => pageOf(...args).months?.
 const visit = (kind: string, path: string, count: number) =>
   ferry.event(['visit', kind, path], ferry.course(0, count, 0))
 const textOf = (fast: ProjectPage['fast']) => PageText.ofProject({ ...pageOf(), fast })
+const cameOn = (...pages: readonly string[]) => ({
+  pages: pages.map((path) => ({ page: path, errors: 1 })),
+})
 const footOf = (page: ProjectPage) => page.foot.map(Wording.text)
 const comesBack = ({ months }: ProjectPage) => months && Wording.text(months.says)
 
@@ -148,6 +151,33 @@ describe('the problems on the page of a project', () => {
 - tram/5, only counted: Downloads run out of disk while they unpack.
   - stands: 188 errors since 03:12, all from 1.0.4. Somebody chose to only count it.
 `)
+  })
+
+  it('say on which pages they came, and mark those in the ranking until they are repaired', () => {
+    const { news: ofFerry } = answer('ferry', {
+      waiting: [problem(7, cameOn('/notes/hook', '/notes/', '/news'))],
+      repaired: [problem(8, cameOn('/notes/'))],
+    })
+    const daily = [
+      visit('part', '/notes', 9),
+      visit('page', '/notes/hook', 5),
+      visit('page', '/notes/', 4),
+    ]
+    const there = ferry.thereWith({ daily })
+    const text = PageText.ofProject(
+      ProjectPage.of(
+        'ferry',
+        wholeOf(ofFerry ?? {}, {}, [problem(5)]),
+        there,
+        Clock.at(ferry.now, 'UTC'),
+      ),
+    )
+
+    expect(text).toContain('  - on: Hook and 2 other pages\n')
+    expect(text).toContain('  - on: Notes\n')
+    expect(text.match(/- on: /g)).toHaveLength(2)
+    expect(text).toContain('  - Hook, broken: 5, event')
+    expect(text).toContain('  - Overview, broken: 4, event')
   })
 
   it('are more than on the first page, and what has no room is counted without a name', () => {

@@ -132,6 +132,7 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
    Look goes back 30 days, for whoever comes here wants more than what is new (default).
    On a phone the raised block comes right under the top.
    Only counted is folded, for nobody is asked to repair what stands there.
+   A problem of a site says on which page it came, by its name, for many of them read alike.
 6. **Who comes back**: which share of a month's users came back in the next, for the last whole month.
    Under it stand the last four whole ones as [columns](parts.md#the-months).
    It is there from the first whole month on.
