@@ -38,7 +38,9 @@ export const asked = event(['status', 'ask'], course(10, 90, 95, 45))
 export const problemsAt = (...moments: readonly string[]): HappenedThere['problems'] =>
   moments.map((moment, nth) => ({
     number: 37 + nth,
+    place: 'machine',
     step: 'send',
+    called: null,
     file: null,
     sentence: {
       words: 'no answer from [machine]',

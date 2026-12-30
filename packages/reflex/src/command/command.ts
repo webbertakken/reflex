@@ -67,7 +67,7 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
 
   reflex vocabulary <project> <file>
                                     hand over all that a project may tell
-  reflex names <project> <file>     hand over what its events are called, their groups and timings
+  reflex names <project> <file>     hand over what its events are called, their groups, timings and steps
   reflex measured <project> <file>  send what you measured, with the commit that it was measured at
   reflex maps <project> <version> <folder>
                                     hand over the source maps of a site, without its code

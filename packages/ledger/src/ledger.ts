@@ -126,7 +126,7 @@ const keptOf = (
     Events.in(sql, vocabulary.events),
   ]
   const dailyEvents = DailyEvents.in(sql, vocabulary.events)
-  const namesOfEvents = NamesOfEvents.in(sql, vocabulary.events)
+  const namesOfEvents = NamesOfEvents.in(sql, vocabulary.events, vocabulary.steps)
   const eventsFound = EventsFound.in(sql, vocabulary.events, namesOfEvents.all)
   const [visitors, repositories, users] = [
     Visitors.in(sql),

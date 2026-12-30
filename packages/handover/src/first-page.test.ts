@@ -49,7 +49,7 @@ Since yesterday, 23:10.
   - lately: In the last 24 hours 188 errors came.
   - without you: It waits, and about 34 more errors come an hour.
   - choices: repair | only count | later
-- harbour/48: too many requests: [registry]
+- harbour/48: Too many requests: [registry].
   - counted: 240 errors since 24 December, from 3 versions.
   - said: "Wait and try again, or download from the mirror instead?" by mender-1, 07:52
   - without you: The agent stands still.
@@ -61,7 +61,7 @@ Since yesterday, 23:10.
 
 ## Check
 
-- tram/49, failed: cannot read parentNode of null
+- tram/49, failed: Cannot read parentNode of null.
   - stands: The repair in 2.31.0 did not hold: 6 errors came after it, where 6 were expected without it.
   - without you: It waits, and about 6 more errors come a day.
   - choices: repair | only count | later
@@ -73,7 +73,7 @@ Since yesterday, 23:10.
   - lately: In the last 24 hours about 31 errors were expected, and none came.
 - tram/46, proving 1 of 3: Downloads run out of disk while they unpack.
   - stands: No error came in 300 runs of 4.8.1. It is proven about 14:40, if none comes.
-- harbour/50, in hand: An unknown error in the step "unpack".
+- harbour/50, in hand: Something went wrong in the step "unpack".
   - stands: An agent has it, and gave a sign 40 seconds ago. It went onto the queue by itself.
 `)
   })

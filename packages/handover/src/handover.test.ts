@@ -1,4 +1,3 @@
-import type { KnownSentence } from '@reflex/problems'
 import { Task, type Act } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
@@ -158,34 +157,6 @@ describe('what stands beside the things', () => {
       text: 'harbour',
       part: 'Decide',
     })
-  })
-})
-
-describe('the heading of a problem', () => {
-  const words = "can't load [file]"
-
-  it('is what its sentence means, or else its known words', () => {
-    const sentence: KnownSentence = { words, owner: 'project', means: 'Pictures are gone.' }
-
-    expect(text(Handover.heading({ sentence, file: null, step: 'Show' }))).toBe(
-      'Pictures are gone.',
-    )
-    expect(
-      text(Handover.heading({ sentence: { words, owner: 'project' }, file: null, step: 'Show' })),
-    ).toBe(words)
-  })
-
-  it('names the file of the makers in which an unknown error arose, where that is known', () => {
-    const heading = Handover.heading({ sentence: null, file: 'src/board.ts', step: '/timetable' })
-
-    expect(text(heading)).toBe('An unknown error in src/board.ts, in the step "/timetable".')
-    expect(heading[1]).toEqual({ is: 'version', text: 'src/board.ts' })
-  })
-
-  it('names the step of an unknown error, for that is all there is', () => {
-    expect(text(Handover.heading({ sentence: null, file: null, step: 'Pull the image' }))).toBe(
-      'An unknown error in the step "Pull the image".',
-    )
   })
 })
 

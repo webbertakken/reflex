@@ -288,6 +288,7 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
     `ALTER TABLE whys ADD COLUMN measured TEXT`,
     `ALTER TABLE measurements ADD COLUMN later INTEGER`,
   ],
+  [`CREATE TABLE steps_called (step TEXT PRIMARY KEY, name TEXT NOT NULL) WITHOUT ROWID`],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

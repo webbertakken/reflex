@@ -98,7 +98,7 @@ describe('why it is so', () => {
       answer('tram', { new: [once] }),
     ],
     [
-      "can't load [file]. It came twice in 24 hours.",
+      "Can't load [file]. It came twice in 24 hours.",
       answer('tram', {
         new: [coming({ 3: 2 }, {}, { sentence: { words: "can't load [file]", owner: 'project' } })],
       }),
@@ -131,7 +131,7 @@ describe('why it is so', () => {
       'Downloads run out of disk while they unpack. It came 30 times in 24 hours, and about 5 more errors come an hour. Two other problems came as well.',
     )
     expect(saysOf(answer('tram', { new: [once], asking: [stopped] }))).toMatch(
-      /^An unknown error in the step "unpack"\. It came 900 times in 24 hours\. One other problem came/,
+      /^Something went wrong in the step "unpack"\. It came 900 times in 24 hours\. One other problem came/,
     )
   })
 

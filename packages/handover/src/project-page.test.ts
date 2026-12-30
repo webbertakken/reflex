@@ -141,7 +141,7 @@ describe('the problems on the page of a project', () => {
     expect(text).toContain('## Decide\n\n- tram/9: Downloads run out of disk while they unpack.\n')
     expect(text).toContain(`## Only counted
 
-- tram/3, only counted: not your file: [file]
+- tram/3, only counted: Not your file: [file].
   - stands: 1 error since 03:12, from 1.0.4. It is an error of its user.
 - tram/5, only counted: Downloads run out of disk while they unpack.
   - stands: 188 errors since 03:12, all from 1.0.4. Somebody chose to only count it.

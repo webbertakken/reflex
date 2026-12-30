@@ -3,13 +3,14 @@ import { Task, type Act } from '@reflex/tasks'
 import { Events } from './events.ts'
 import type { FactCounted, FactOfEvent, FactOfFault, FactOfProblem, FactOfUse } from './fact-at.ts'
 import { History, type Happening } from './history.ts'
+import type { AboutProblem } from './problems.ts'
 import { Rates } from './rates.ts'
 import { Repairs, type Done, type Refused } from './repairs.ts'
 import { Repositories } from './repositories.ts'
 import type { ByCause } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
 import type { Users } from './users.ts'
-import { Whys, type AboutFault, type AboutProblem, type WhyOfCounted } from './whys.ts'
+import { Whys, type AboutFault, type WhyOfCounted } from './whys.ts'
 
 /** A fact as it is now, and what somebody asked there last. */
 export type FactNow = (

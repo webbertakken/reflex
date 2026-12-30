@@ -15,6 +15,7 @@ import { InHand, type Said } from './in-hand.ts'
 import { MeasuredAsk } from './measured-ask.ts'
 import { MeasuredWords } from './measured-words.ts'
 import { MeasurementTold } from './measurement-told.ts'
+import { ProblemName } from './problem-name.ts'
 import { RoundsLine } from './rounds-line.ts'
 import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
@@ -86,7 +87,9 @@ const problemIn = ({ project, problem }: Found, clock: Clock) => {
     project,
     number,
     says: Handover.heading(problem),
-    ...(sentence?.means === undefined || problem.measured ? {} : { words: sentence.words }),
+    ...(sentence !== null && !problem.measured && ProblemName.isInOtherWords(sentence)
+      ? { words: sentence.words }
+      : {}),
     ...(chart === null ? {} : { chart }),
     ...(furthest ? { line: RoundsLine.of(furthest, furthest.lately, clock) } : {}),
   }

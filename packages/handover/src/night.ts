@@ -81,6 +81,7 @@ export const problem = (number: number, about: Partial<ProblemInNews> = {}): Pro
   number,
   place: 'machine',
   step: 'unpack',
+  called: null,
   file: null,
   measured: null,
   sentence: {
@@ -179,14 +180,14 @@ export const why = (
     },
     Task.put('why', asked),
   )
-  const { step, sentence } = problem(51)
+  const { place, step, sentence } = problem(51)
   return {
     fact,
     value,
     asked,
     task,
     measured: null,
-    about: 'problem' in fact ? { step, file: null, sentence } : null,
+    about: 'problem' in fact ? { place, step, called: null, file: null, sentence } : null,
   }
 }
 
@@ -221,9 +222,9 @@ type Told = Pick<FactNow, 'users' | 'value' | 'isCounted' | 'by' | 'why' | 'hist
 
 /** A fact of harbour as its project tells of it. */
 export const factNow = (fact: CountedInNews['fact'], more: Partial<Told> = {}): FactNow => {
-  const { step, sentence } = problem(51)
+  const { place, step, sentence } = problem(51)
   const { about, ...told } = {
-    about: { step, file: null, sentence },
+    about: { place, step, called: null, file: null, sentence },
     users: 'repositories',
     value: 188,
     isCounted: true,

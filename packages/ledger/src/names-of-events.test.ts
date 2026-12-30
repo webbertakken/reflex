@@ -40,3 +40,46 @@ describe('what the events of a project are called', () => {
     expect(ledger.kept()?.names()).toEqual({ names: [day], groups: [] })
   })
 })
+
+const pageCalled = (path: string, name: string) => ({
+  events: [['visit', 'page', path]],
+  name,
+  means: 'Somebody read it.',
+})
+
+// docs/specs/006-counting/names.md, "A step"
+describe('the name of a step', () => {
+  const site = {
+    users: 'visits',
+    events: { visit: { page: ['/fares/', '/times', '/'] } },
+    steps: ['/', '/fares', '/times', '/object/Quay'],
+  }
+
+  /** What the step of an error is called, once its makers handed over these names. */
+  const calledAt = (step: string, names: object) => {
+    const ledger = Ledger.open(memory(), { atHome: false })
+    ledger.publish(JSON.stringify(site), now)
+    const kept = ledger.kept()
+    kept?.takeNames(JSON.stringify({ names: [], ...names }))
+    kept?.take(
+      JSON.stringify({ place: 'browser', version: '1.0.0', by: 'person', errors: [{ step }] }),
+      now,
+    )
+    return kept?.problem(1)?.called
+  }
+
+  it('is what its makers call it', () => {
+    const quay = { steps: ['/object/Quay'], name: 'the page where people board' }
+
+    expect(calledAt('/object/Quay', { steps: [quay] })).toBe('the page where people board')
+    expect(calledAt('/object/Quay', {})).toBeNull()
+  })
+
+  it('is that of its page, unless the step has one', () => {
+    const names = [pageCalled('/fares/', 'Fares'), pageCalled('/times', 'Times')]
+    const steps = [{ steps: ['/times'], name: 'the timetable' }]
+
+    expect(calledAt('/fares', { names })).toBe('Fares')
+    expect(calledAt('/times', { names, steps })).toBe('the timetable')
+  })
+})
