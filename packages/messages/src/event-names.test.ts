@@ -204,6 +204,32 @@ describe('the timings of a project', () => {
   })
 })
 
+const readAt = (changesAt: unknown) => EventNames.read(JSON.stringify({ names: [], changesAt }), {})
+
+describe('where the makers show what changed', () => {
+  it('is an address with two versions in it', () => {
+    const changesAt = 'https://code.example/tram/compare/v{from}...v{to}'
+
+    expect(readAt(changesAt)).toEqual({ read: { names: [], groups: [], changesAt } })
+  })
+
+  it.each([
+    'http://code.example/{from}...{to}',
+    'javascript:alert("{from}{to}")',
+    'https://code.example/compare/{from}',
+    'https://code.example/compare/{to}',
+    'https://{from}/{to}',
+    'https://code.example/{from} {to}',
+    `https://code.example/{from}...{to}${'o'.repeat(400)}`,
+    7,
+  ])('is not %s', (wrong) => {
+    expect(readAt(wrong)).toHaveProperty(
+      'refused',
+      expect.stringMatching(/^changesAt has to be an https address with \{from\} and \{to\}/),
+    )
+  })
+})
+
 const readSteps = (...steps: readonly unknown[]) =>
   EventNames.read(JSON.stringify({ names: [], steps }), {}, ['/object/Quay', '/fares'])
 

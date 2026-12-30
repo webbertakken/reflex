@@ -114,6 +114,15 @@ export const steps = [{ steps: ['/object/Quay'], name: 'the hall where people wa
 - A step that is one page of a site has the name of that page, unless it has one of its own.
 - One name may be that of several steps. A step has one at most.
 
+## What changed
+
+- **`changesAt`** may say where somebody sees what changed between two versions, beside `names`:
+  `"changesAt": "https://github.com/tram/app/compare/{from}...{to}"`.
+- It is an https address, with `{from}` and `{to}` where the names of the versions go. A version that is a commit fits as it is.
+- The page of errors that stopped without a repair then leads to
+  [what changed in the first version without them](../004-interface-design/parts.md#how-it-stopped).
+- Reflex never opens that address itself, so what stands there is for whoever may see it.
+
 ## A group
 
 - A group holds names that answer one question, in the order in which the makers wrote them.

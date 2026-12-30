@@ -19,6 +19,8 @@ export type Stage = {
   readonly says: Wording
   /** What was wrong, letter for letter as its agent said it. */
   readonly found?: string
+  /** The address outside of Reflex at which somebody sees more of it, and what is there. */
+  readonly leads?: { readonly says: string; readonly to: string }
   /** How much of a proof is there, from 0 to 1, where that can be known. */
   readonly share?: number
 }
