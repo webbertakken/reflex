@@ -210,14 +210,14 @@ export const Happenings = {
         ? alone(stretch.alone(course, days))
         : heldAgainst(stretch.compared(course, days))
 
-    const pageCalled = PageName.by(names)
+    const [partCalled, pageCalled] = [PageName.by(names), PageName.alone(names)]
     const kindCalled = PageName.ofKind(names)
     /** Its name, for which the words of a page do where nobody gave one. */
     const isCalled = (event: ProjectEvent): CalledEvent => {
       const is = called.event(event)
       const [seen, path] = [ProjectEvent.visited(event), event[2]]
       return is.name === event.join(' ') && seen !== null && path !== undefined
-        ? { ...is, name: pageCalled(seen, path) }
+        ? { ...is, name: seen === 'page' ? pageCalled(path) : partCalled(seen, path) }
         : is
     }
 

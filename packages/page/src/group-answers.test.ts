@@ -54,7 +54,7 @@ describe('the answers', () => {
     expect(html).toMatch(
       /<li title="\/a\/">\s*<a href="\/mona\/ferry\/happened\/visit\/page\/%2Fa%2F\?days=7"/,
     )
-    expect(readOf(html)).toMatch(/Overview 31 %.*and 2 more/)
+    expect(readOf(html)).toMatch(/A 31 %.*and 2 more/)
   })
 
   it('stand whole up to nine, and of more the others are a name with a number', () => {
