@@ -72,6 +72,8 @@ export type RepairStanding = { readonly version: string } & (
       readonly state: 'being proven'
       readonly place: ProblemInNews['place']
       readonly runs: number
+      /** Since when, where its errors come in no run, so that its runs say nothing. */
+      readonly outsideRunsSince?: number
       /** When it is proven if things go on like this, or null when nobody can say. */
       readonly provenAt: number | null
       /** Whether it came too seldom to say when, and not only once. */
@@ -157,10 +159,20 @@ const headline = ({ needYou, canWait, health }: Meanwhile, silence: number): Wor
 }
 
 const beingProven = (
-  { place, runs, provenAt, isUnforeseen }: Extract<RepairStanding, { state: 'being proven' }>,
+  {
+    place,
+    runs,
+    provenAt,
+    isUnforeseen,
+    outsideRunsSince,
+  }: Extract<RepairStanding, { state: 'being proven' }>,
   clock: Clock,
 ): Wording => {
-  const none = say`The repair holds so far: no error came in ${fact('runs', InRuns.many(runs, place))}.`
+  const amid =
+    outsideRunsSince === undefined
+      ? say`${fact('runs', InRuns.many(runs, place))}`
+      : say`${Clock.span(clock.now - outsideRunsSince)}`
+  const none = say`The repair holds so far: no error came in ${amid}.`
 
   if (isUnforeseen === true) {
     return say`${none} It came too seldom before to say when it is proven.`
@@ -260,10 +272,16 @@ export const Handover = {
   },
 
   /** What happens to an error that stopped by itself when this person does nothing. */
-  stopped: (stop: Stop, place: ProblemInNews['place']): Wording =>
-    stop.is === 'silent'
-      ? say`It stays open, though none came for ${Clock.span(stop.for)}.`
-      : say`It stays open, though none came in ${InRuns.many(stop.runs, place)} of newer versions.`,
+  stopped: (stop: Stop, problem: ProblemInNews, now: number): Wording => {
+    if (stop.is === 'silent') {
+      return say`It stays open, though none came for ${Clock.span(stop.for)}.`
+    }
+    const amid = InRuns.amid(stop.runs, now - stop.since.cameOut, problem)
+    return say`It stays open, though none came in ${amid} of newer versions.`
+  },
+
+  /** The same of one that came a single time. */
+  once: say`It stays open, though it came only once.`,
 
   /** Where a repair stands, by the errors that came after it, or did not. */
   repair: (standing: RepairStanding, clock: Clock): Wording => {

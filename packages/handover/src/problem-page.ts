@@ -9,6 +9,7 @@ import { HowItStopped } from './how-it-stopped.ts'
 import { InRuns } from './in-runs.ts'
 import { inWhole } from './in-whole.ts'
 import { MeasuredWords, type MeasuredThere } from './measured-words.ts'
+import { Pressing } from './pressing.ts'
 import { Quiet } from './quiet.ts'
 import { Stages } from './stages.ts'
 import { State } from './state.ts'
@@ -63,6 +64,10 @@ const shareOf = (errors: number, all: number): number => errors / Math.max(all, 
 export type ProblemPage = {
   readonly thing: WholeThing
   readonly state: State
+  /** The same as a word. What needs nobody now says that it can wait. */
+  readonly word: string
+  /** Whether it needs a person now, by the rule of the first page. */
+  readonly presses: boolean
   /** What somebody could not do, and how often. Null where nobody said so. */
   readonly felt: Wording | null
   /** Why its repair proves less than it seems to, or null. */
@@ -124,6 +129,17 @@ const hoursOf = (problem: ProblemWhole['problem'], clock: Clock): HourTold[] => 
   })
 }
 
+/** Where a problem asks something of a person. */
+const ASKS: ReadonlySet<State> = new Set(['new', 'asking', 'back'])
+
+const stateIn = (
+  problem: ProblemWhole['problem'],
+): Pick<ProblemPage, 'state' | 'word' | 'presses'> => {
+  const state = State.of(problem)
+  const presses = ASKS.has(state) && Pressing.problem(problem)
+  return { state, presses, word: state === 'new' && !presses ? 'Can wait' : State.word(state) }
+}
+
 /** What the way of a repair tells, each once. */
 const ON_THE_WAY: ReadonlySet<Did['does']> = new Set(['put', 'take', 'done', 'prove', 'fail'])
 
@@ -179,7 +195,7 @@ export const ProblemPage = {
         says: `${Count.of(all, 'line')}, the last ${clock.ago(last)}`,
         to: `/${project}/errors/${number}`,
       })),
-      state: State.of(problem),
+      ...stateIn(problem),
       felt: Harm.felt(problem),
       doubt: Quiet.doubt(problem, clock.now),
       measured: measured && MeasuredWords.there(measured, clock),

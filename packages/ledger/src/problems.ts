@@ -26,6 +26,8 @@ export type ProblemKept = {
   readonly called: string | null
   /** What somebody cannot do when it goes wrong there, by its makers' word, or null. */
   readonly harm: string | null
+  /** Whether its errors come in no run that is counted, by its makers' word, as in a job of a server. */
+  readonly isOutsideRuns?: true
   /** The file of the makers that tells an unknown error of a browser apart, or null. */
   readonly file: string | null
   /** What was measured, where no error told it; else null. */
@@ -72,6 +74,9 @@ const CALLED = `coalesce((SELECT name FROM steps_called WHERE steps_called.step 
 
 const HARM = `coalesce((SELECT harm FROM steps_called WHERE steps_called.step = problems.step), '')
   AS harm`
+
+const OUTSIDE_RUNS = `(SELECT outside_runs FROM steps_called WHERE steps_called.step = problems.step)
+  AS outside_runs`
 
 /** From when until when a version told something. */
 const toldIn = (row: Row) => ({
@@ -158,7 +163,10 @@ export const Problems = {
         .filter((row) => Problem.isMadeBy(sentenceOf(row)))
 
     const find = (number: number): ProblemKept | null => {
-      const [row] = sql.run(`SELECT *, ${CALLED}, ${HARM} FROM problems WHERE number = ?`, number)
+      const [row] = sql.run(
+        `SELECT *, ${CALLED}, ${HARM}, ${OUTSIDE_RUNS} FROM problems WHERE number = ?`,
+        number,
+      )
       if (row === undefined) return null
 
       const about = aboutOf(row)
@@ -170,6 +178,7 @@ export const Problems = {
         ...about,
         number,
         harm: Column.text(row, 'harm') || null,
+        ...(Column.orNull(row, 'outside_runs') === null ? {} : { isOutsideRuns: true }),
         measured,
         first,
         onlyCounted: Column.orNull(row, 'only_counted') !== null,

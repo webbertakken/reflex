@@ -41,6 +41,24 @@ describe('how many meet an error', () => {
     })
   })
 
+  it('counts all that ran since for a single error, which says nothing of its own version', () => {
+    expect(of(version(0, 8), version(1, 20), version(0, 1690), version(0, 17))).toEqual({
+      says: '1 in 1,700 runs',
+      how: '1 of 1,727, since the version that had it',
+      within: '1 in 1,700 runs',
+      among: '1,700 runs',
+      each: 1700,
+    })
+  })
+
+  it('is not told of what comes in no run, which has hours in the place of runs', () => {
+    const outside = { place: 'server', isOutsideRuns: true } as const
+
+    expect(InRuns.of({ versions: [version(5, 90)], ...outside })).toBeNull()
+    expect(InRuns.amid(90, 9 * 3_600_000, outside)).toBe('9 hours')
+    expect(InRuns.amid(90, 9 * 3_600_000, { place: 'server' })).toBe('90 requests')
+  })
+
   it.each([
     ['browser', '1 in 16 visits'],
     ['server', '1 in 16 requests'],

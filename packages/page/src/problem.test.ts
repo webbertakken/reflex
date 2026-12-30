@@ -243,6 +243,15 @@ describe('the page of a problem', () => {
     expect(problemIn(full)).not.toContain('class="felt"')
   })
 
+  it('has no orange where the first page says that it can wait', () => {
+    const html = problemIn(
+      whole({ rate: { errors: 1, during: 9 * HOUR, silentFor: 0, goesOn: false } }),
+    )
+
+    expect(html).toMatch(/class="state calm">[^]*class="word">Can wait<\/p>/)
+    expect(html).toMatch(/<button class="choice first"\s*>Let an agent repair it</)
+  })
+
   it('says why a repair proves less, in the page and in its text', () => {
     const page = whole({
       first: now - 9 * HOUR,

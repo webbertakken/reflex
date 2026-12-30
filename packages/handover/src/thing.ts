@@ -163,8 +163,10 @@ const quietAfter = (name: string, problem: ProblemInNews, now: number): { quietF
 const repairIn = (version: string, problem: ProblemInNews, now: number): RepairStanding => {
   const { standing, place } = problem
   if (standing.state === 'being proven') {
-    const { state, runs, isUnforeseen = false } = standing
-    return { version, state, place, runs, isUnforeseen, provenAt: Proof.provenAt(standing, now) }
+    const { state, runs, since, isUnforeseen = false } = standing
+    const provenAt = Proof.provenAt(standing, now)
+    const outside = problem.isOutsideRuns ? { outsideRunsSince: since } : {}
+    return { version, state, place, runs, isUnforeseen, provenAt, ...outside }
   }
   if (standing.state === 'proven')
     return { version, ...standing, ...quietAfter(version, problem, now) }
@@ -182,12 +184,20 @@ const standsOf = (problem: ProblemInNews, clock: Clock): Wording => {
 }
 
 /** What can be done about a problem that waits for a go, and what happens when nobody does. */
-const askedOf = (problem: ProblemInNews): Required<Pick<Thing, 'withoutYou' | 'choices'>> => {
-  const { measured, rate, place } = problem
+const askedOf = (
+  problem: ProblemInNews,
+  now: number,
+): Required<Pick<Thing, 'withoutYou' | 'choices'>> => {
+  const { measured, rate, errors } = problem
   const stop = State.stopped(problem)
   if (stop) {
     const choices = [Choice.close, Choice.repair, Choice.onlyCount, Choice.later]
-    return { withoutYou: Handover.stopped(stop, place), choices }
+    return { withoutYou: Handover.stopped(stop, problem, now), choices }
+  }
+  // An error that comes again asks again, so a single one can be closed at once.
+  if (errors === 1 && !measured) {
+    const choices = [Choice.close, Choice.repair, Choice.onlyCount, Choice.later]
+    return { withoutYou: Handover.once, choices }
   }
   return {
     withoutYou: measured?.isOpen
@@ -209,7 +219,7 @@ export const Thing = {
       counted: countedOf(found.problem, clock),
     } as const
     if (!asking) {
-      return { ...thing, ...askedOf(found.problem) }
+      return { ...thing, ...askedOf(found.problem, clock.now) }
     }
 
     return {
@@ -290,7 +300,7 @@ export const Thing = {
     mark: 'failed',
     presses: Pressing.problem(found.problem),
     stands: standsOf(found.problem, clock),
-    ...askedOf(found.problem),
+    ...askedOf(found.problem, clock.now),
   }),
 
   /** Tells of what goes on, or went well, without anybody. */

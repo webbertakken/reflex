@@ -1,12 +1,13 @@
 import type { Did, ProblemWhole } from '@reflex/ledger'
 import { Task } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
-import { clock, hoursOf, inHand, now, problem, repairedIn, whys } from './night.ts'
+import { clock, hoursOf, inHand, now, problem, rateOf, repairedIn, whys } from './night.ts'
 import { PageText } from './page-text.ts'
 import { ProblemPage } from './problem-page.ts'
 import { Wording } from './wording.ts'
 
 const MINUTE = 60_000
+const HOUR = 60 * MINUTE
 const agent = 'mender-1'
 const question = { words: 'Wait,\n or go on?', choices: ['Wait', 'Go  on'], pick: 0 }
 
@@ -44,6 +45,17 @@ const version = (nth: number) => ({
   version: { name: `1.0.${nth}`, cameOut: now },
   errors: 1,
   runs: 9,
+})
+
+const wordOf = (about: Partial<ProblemWhole['problem']>) => {
+  const { word, presses } = pageOf(about)
+  return [word, presses]
+}
+
+const came = (hours: number, errors: number, runs: number) => ({
+  version: { name: `1.0.${10 - hours}`, cameOut: now - hours * HOUR },
+  errors,
+  runs,
 })
 
 const some = (count: number) =>
@@ -240,6 +252,51 @@ describe('where a problem stands on its page', () => {
       withoutYou: waits,
       choices: ['Let an agent repair it', 'Only count it', 'Later'],
     })
+  })
+
+  // docs/specs/004-interface-design/parts.md, "A thing to decide"
+  it('is that it can wait, where the first page says so', () => {
+    expect(wordOf({ rate: rateOf(188, 6 * HOUR) })).toEqual(['Repair it?', true])
+    expect(wordOf({ rate: rateOf(1, 9 * HOUR) })).toEqual(['Can wait', false])
+    expect(wordOf({ standing: { state: 'waiting' } })).toEqual(['Waiting', false])
+  })
+
+  it('is that a single error can be closed, for it asks again once it comes again', () => {
+    const { thing } = pageOf({ errors: 1, rate: rateOf(0, HOUR) })
+
+    expect(thing.choices?.map(({ name }) => name)).toEqual([
+      'close',
+      'repair',
+      'only count',
+      'later',
+    ])
+    expect(Wording.text(thing.withoutYou ?? [])).toBe('It stays open, though it came only once.')
+  })
+
+  it('has the hours in the place of runs, where its errors come in none', () => {
+    const about = {
+      isOutsideRuns: true,
+      errors: 14,
+      versions: [came(9, 14, 90), came(6, 0, 900)],
+    } as const
+    const stopped = pageOf({ ...about, rate: rateOf(14, 9 * HOUR) })
+    const standing = {
+      state: 'being proven',
+      expected: 2,
+      thirds: 1,
+      runs: 90,
+      needed: 900,
+      since: now - 6 * HOUR,
+    } as const
+    const proving = pageOf({ ...about, standing, task: repairedIn('1.0.4') })
+
+    expect(stopped.inRuns).toBeNull()
+    expect(Wording.text(stopped.thing.withoutYou ?? [])).toBe(
+      'It stays open, though none came in 6 hours of newer versions.',
+    )
+    expect(Wording.text(proving.thing.stands ?? [])).toMatch(
+      /^The repair holds so far: no error came in 6 hours\. It is proven/,
+    )
   })
 
   // docs/specs/007-problems/problems.md, "What stopped"
