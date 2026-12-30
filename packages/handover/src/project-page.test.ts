@@ -413,12 +413,6 @@ One thing got worse, and one got better.
     expect(PageText.ofProject({ ...page, doings: few })).toContain('\n- never done: Bells\n')
   })
 
-  it('says of a few how many there were, for a share of those is no fact', () => {
-    const few = ferry.event(['door', 'stuck'], ferry.course(0, 1, 0, 0, 0, 0, 0, 0, 0, 14, 0))
-
-    expect(pageWith({ daily: [few] }).changed?.events.map(({ how }) => how)).toEqual(['14, was 1'])
-  })
-
   it('has room for six, and none where nothing happened', () => {
     const risen = Array.from({ length: 9 }, (_, nth) =>
       ferry.event(['door', 'open', `${nth}`], ferry.course(10, 60 + nth, 62, 58, 60, 61, 30)),

@@ -24,6 +24,10 @@ export type ShortNews = {
   }[]
 }
 
+/** How much more or less, or both counts of so few that a share says nothing. */
+const howOf = ({ now, was, says }: HeldAgainst): string =>
+  String([HowMuch.of(now, Number(was)), says].find((one) => one !== null))
+
 export const ShortNews = {
   /** Null while nothing can be compared. */
   of: ({ changed, isEarly }: Happenings): ShortNews | null =>
@@ -37,7 +41,7 @@ export const ShortNews = {
             verdict,
             means,
             counts,
-            how: capital(HowMuch.of(counts.now, Number(counts.was)) ?? counts.says),
+            how: capital(howOf(counts)),
             since,
           })),
         },
