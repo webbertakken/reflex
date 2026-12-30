@@ -225,8 +225,8 @@ describe('the page of a project', () => {
     expect(html).toMatch(/<a href="\/mona\/ferry\/happened">All that happens here<\/a\s*>/)
     expect(html).toMatch(/id="to-happened"\s+href="\/mona\/ferry\/happened"/)
     expect(html).not.toContain('to-errors')
-    expect(html).toContain('<th scope="col">Before</th>')
-    expect(drawn(ferry.today - 2)).not.toContain('<th scope="col">Before</th>')
+    expect(readOf(html)).toContain('was 26')
+    expect(drawn(ferry.today - 2)).not.toContain('id="what-changed"')
   })
 
   it('begins with what is done where that is what it is there for', () => {
@@ -240,7 +240,7 @@ describe('the page of a project', () => {
     const at = Clock.at(ferry.now, 'UTC')
     const html = htmlOf(ProjectPage.of('ferry', crowd, ferry.thereWith({ daily }), at))
 
-    expect(namesIn(html)).toEqual(['what-changed', 'doings', 'came-for', 'only-counted'])
+    expect(namesIn(html)).toEqual(['doings', 'came-for', 'only-counted'])
     expect(readOf(html)).toContain('19 more are only counted.')
   })
 
@@ -250,7 +250,8 @@ describe('the page of a project', () => {
     const hours = Array.from({ length: 24 }, () => 1)
     const lastHours = { from: ferry.now, events: [{ event: ferry.lost.event, hours }] }
     const of = (its: Partial<ProjectWhole>) =>
-      htmlOf(ProjectPage.of('ferry', { ...wholeOf(news ?? {}), ...its }, ferry.thereWith(), at))
+      htmlOf(ProjectPage.of('ferry', { ...wholeOf(news ?? {}), ...its }, young, at))
+    const young = ferry.thereWith({ since: ferry.today - 2 })
     const [busy, calm] = [of({ lastHours }), of({})]
 
     expect(busy.indexOf('id="yours"')).toBeLessThan(busy.indexOf('id="badly"'))

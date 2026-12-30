@@ -254,11 +254,11 @@ describe('what happened, on the page of a project', () => {
     expect(PageText.ofProject(pageWith())).toContain(`## What changed
 
 One thing got worse, and one got better.
-- worse: The receiver was asleep: 159, was 26, 6.1 times as often
+- worse: The receiver was asleep: 159, was 26, 6.1 times as often, since 2.8.0
   - event: send/fail/asleep
-- better: Links opened: 351, was 130, 2.7 times as often
+- better: Links opened: 351, was 130, 2.7 times as often, since 21 November
   - event: link/open
-- neither: Status ask: 270, was 65, 4.2 times as often
+- neither: Status ask: 270, was 65, 4.2 times as often, since 24 November
   - event: status/ask
   - more: reflex show ferry/happened
 `)
@@ -381,7 +381,8 @@ One thing got worse, and one got better.
     const calm = PageText.ofProject(pageWith({ daily: [ferry.sent, ferry.lost] }))
     const early = pageWith({ since: ferry.today - 2 })
 
-    expect(calm).toContain('## What changed\n\nNothing changed more than usual.\n')
+    expect(calm).toContain('- Nothing changed more than usual.\n')
+    expect(calm).not.toContain('## What changed')
     expect(early.changed).toBeNull()
     expect(PageText.ofProject(early)).not.toContain('## What changed')
   })
@@ -410,6 +411,12 @@ One thing got worse, and one got better.
     expect(other).toContain('\n- as well: Lights\n- never done: Bells and 2 more\n')
     const few = doings && { ...doings, unused: { names: ['Bells'], others: 0 } }
     expect(PageText.ofProject({ ...page, doings: few })).toContain('\n- never done: Bells\n')
+  })
+
+  it('says of a few how many there were, for a share of those is no fact', () => {
+    const few = ferry.event(['door', 'stuck'], ferry.course(0, 14, 0))
+
+    expect(pageWith({ daily: [few] }).changed?.events.map(({ how }) => how)).toEqual(['14, was 0'])
   })
 
   it('has room for six, and none where nothing happened', () => {
