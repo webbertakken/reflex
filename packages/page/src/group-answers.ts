@@ -1,6 +1,6 @@
 import { capital, type GroupAnswer, type HappenedPage, type PartOfAnswer } from '@reflex/handover'
 import { smallColumns } from './columns.ts'
-import { behind, groupAt, many, markedBy, shapeOf, turnOf } from './happened-parts.ts'
+import { behind, groupAt, judgedTurnOf, many, markedBy, shapeOf } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 
 /** So many answers stand whole, the first of its makers. The others are behind a press, each with its number. */
@@ -75,7 +75,7 @@ const stepsOf = (page: Within, { most }: GroupAnswer): Html =>
 
 /** What a group says to its question: the number, how it went, and what it is made of. */
 const answerOf = (page: Within, one: GroupAnswer): Html => {
-  const { name, question, often, turn, changed, each, isInOrder, of, byFew } = one
+  const { name, question, often, turn, judged, changed, each, isInOrder, of, byFew } = one
   const isInBar = areParts(one)
   return html`<li>
     <div class="asked">
@@ -85,7 +85,8 @@ const answerOf = (page: Within, one: GroupAnswer): Html => {
       ${question !== null && html`<p>${question.replace(/(?<=[.?!])\s.*$/s, '')}</p>`}
     </div>
     <p class="says">
-      <b>${often}</b>${of !== null && html`<span class="of">${of}</span>`}${turnOf(turn)}
+      <b>${often}</b
+      >${of !== null && html`<span class="of">${of}</span>`}${judgedTurnOf(turn, judged)}
     </p>
     ${isInOrder ? stepsOf(page, one) : html`${isInBar ? '' : smallColumns({ each, span: page.span })}${madeOf(page, one)}`}${byFew !== null && html`<p class="by-few">${byFew}</p>`}
   </li>`
@@ -94,11 +95,11 @@ const answerOf = (page: Within, one: GroupAnswer): Html => {
 const listOf = (page: Within, all: readonly GroupAnswer[]): Html =>
   html`<ul class="briefly">
     ${all.map(
-      ({ name, often, turn, changed }) =>
+      ({ name, often, turn, judged, changed }) =>
         html`<li>
           <a href="${groupAt(page, name)}"
             ><span>${capital(name)}${changed.slice(0, 1).map(shapeOf)}</span
-            ><b>${often}</b>${turnOf(turn)}</a
+            ><b>${often}</b>${judgedTurnOf(turn, judged)}</a
           >
         </li>`,
     )}

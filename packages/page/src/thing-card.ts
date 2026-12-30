@@ -52,6 +52,12 @@ const choicesOf = (thing: Thing, choices: readonly Choice[], { looks, next }: Pl
   </div>`
 }
 
+/** Who looks into what can wait, and how bad it is, while it is not opened. */
+const waitingOf = ({ agent, harm }: Thing): Html =>
+  html`${agent !== undefined && html`<p class="quiet">${agent} looks into it.</p>`}${
+    harm?.brief && html`<p class="quiet brief">${Sentence.plain(harm.brief)}</p>`
+  }`
+
 /** A kind of repair has no page of its own. */
 const moreOf = (thing: Thing): Html | false =>
   (thing.number !== undefined || thing.fact !== undefined) &&
@@ -120,7 +126,7 @@ export const ThingCard = {
           <div class="says">
             <h3>${Sentence.plain(says)}</h3>
             ${about && html`<p class="quiet">${Sentence.plain(about)}</p>`}
-            ${isWaiting && thing.harm?.brief && html`<p class="quiet brief">${Sentence.plain(thing.harm.brief)}</p>`}
+            ${isWaiting && waitingOf(thing)}
           </div>
         </summary>
         <div class="body">

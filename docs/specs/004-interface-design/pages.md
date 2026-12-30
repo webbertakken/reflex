@@ -31,6 +31,9 @@
 - From 1,240 px on Decide and Can wait stand at the right, and the lanes with what agents do at the left.
   The orange words of the first sentence lead there, and "Ten more" under it to what can wait.
 - A repair that did not hold is no part of its own: it is a reason, and stands in the sentence of its problem.
+- Can wait says once whether anybody works on what stands there: "Nobody works on any of these."
+  Where an agent looks into one of them, that one names it, and the line is about the others.
+- A thing that can wait has an arrow at its end, for a press on its row opens its choices.
 - A part with nothing in it is not there, so the page gets shorter as things go well.
   The lanes stand from the first project on.
 - Who came back in a month is told by the page of the project: it changes once a month, and this page is read each day.
@@ -103,6 +106,7 @@ Its **health** is one word, the first of these that holds:
 - A project that is well may still have something that went badly. Without that its word says it all, and nothing follows.
 
 - A lane leads to the page of its project as a whole.
+- The line above the lanes says that the worst stands first, where there are more than one.
 
 ## The page of a problem
 
@@ -444,6 +448,8 @@ It is for who has several, and wonders at which of them something is going on.
   Beside that stands its story in the words of [its own news](#the-page-of-what-happens), with when that was.
   Two more stories stand under it, and how many errors came (default).
   A project without one says how it was, and when it was busiest.
+- **A press** anywhere on its row leads to its own news, and an arrow at the end of the row shows that.
+  What is said in it leads to all about that, and is underlined.
 - **The columns** are those of its story, or else of what it is there for.
   All rows stand over the same hours, so a young project begins further on.
 - What went wrong comes first, the furthest before the others, then what else stands out, then what got better.

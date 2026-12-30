@@ -114,8 +114,8 @@ export type HappenedGroup = HeldAgainst & {
   readonly holds: readonly NamedCount[]
   /** What the makers call one of what its number counts, and many, or null when they do not say. */
   readonly called: CalledGroup['called']
-  /** Whether its makers call all that its number counts bad, which stands under what went wrong. */
-  readonly isBad: boolean
+  /** What more of its number is, where its makers say the same of all that it counts. What is bad stands under what went wrong. */
+  readonly more: CalledEvent['more']
   /** What one or two did over and over, which nothing here counts, or null without any. */
   readonly byFew: string | null
   /** Whether it is of what visits saw, which has its own way to be told. */
@@ -477,7 +477,7 @@ export const Happenings = {
         means,
         called: noun,
         byFew,
-        isBad: those(total).length > 0 && those(total).every(({ is }) => is.more === 'bad'),
+        more: Called.moreOfAll(those(total).map(({ is }) => is.more)),
         isSeen,
         course,
         events,

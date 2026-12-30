@@ -1,5 +1,6 @@
 import { Count } from './count.ts'
 import type { HappenedGroup, NamedCount } from './happenings.ts'
+import { HowMuch, type Judged } from './how-much.ts'
 import { NamesShown } from './names-shown.ts'
 import { Share } from './share.ts'
 import { takenOf, throughOf } from './through.ts'
@@ -30,6 +31,8 @@ export type GroupAnswer = Pick<
   readonly isInOrder: boolean
   /** The question, or null of what nobody named. */
   readonly question: string | null
+  /** Whether it turned for the better, where its makers say what more of it is. */
+  readonly judged: Judged
   /** Which names its number counts, when that is not all of them. */
   readonly counts: string | null
   /** What came most in it, or none where that is all one thing. */
@@ -75,7 +78,7 @@ export const shortNames = (names: readonly string[]): ((name: string) => string)
 }
 
 const ofSteps = (group: HappenedGroup, steps: readonly NamedCount[]): GroupAnswer => {
-  const { name, means, now, was, says, turn, changed, each, isQuiet, isSeen, byFew } = group
+  const { name, means, now, was, says, turn, changed, each, isQuiet, isSeen, byFew, more } = group
   const most = Math.max(1, ...steps.map((step) => step.now))
   return {
     of: null,
@@ -92,6 +95,7 @@ const ofSteps = (group: HappenedGroup, steps: readonly NamedCount[]): GroupAnswe
     isSeen,
     often: throughOf(steps.map((step) => step.now)),
     isInOrder: true,
+    judged: HowMuch.judged(turn?.to ?? null, more),
     question: means,
     counts: null,
     most: takenOf(steps, (step) => step.now).map((step) => ({
@@ -133,7 +137,7 @@ export const GroupAnswer = {
       steps,
       called,
       byFew,
-      isBad,
+      more,
     } = group
     if (steps !== null) return ofSteps(group, steps)
     // A number that is one name alone is made of nothing, so the others stand beside it.
@@ -151,10 +155,11 @@ export const GroupAnswer = {
     return {
       of: nounOf(called, now),
       byFew,
-      isTelling: means !== null && !isBad && now >= FEWEST,
+      isTelling: means !== null && more !== 'bad' && now >= FEWEST,
       name,
       often: Count.inDigits(now),
       isInOrder: false,
+      judged: HowMuch.judged(turn?.to ?? null, more),
       question: means,
       now,
       was,

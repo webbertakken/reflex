@@ -43,6 +43,15 @@ const daily = [event(sent.event, course(6))]
 
 // docs/specs/004-interface-design/pages.md, "The page of what happens"
 describe('what a project is there for, in one sentence', () => {
+  it('turned for the better where its makers call more of it good', () => {
+    const its = named({ called: ['file', 'files'] })
+    const good = { ...its, names: its.names.map((one) => ({ ...one, more: 'good' as const })) }
+    const rose = [event(sent.event, course(3, 9))]
+
+    expect(vitalOf({ daily: rose, names: good })?.judged).toBe('better')
+    expect(vitalOf({ daily: rose, names: its })?.judged).toBeNull()
+  })
+
   it('is said by the word of its makers, or else by a title, which is no noun', () => {
     const called = named({ called: ['file', 'files'] })
 

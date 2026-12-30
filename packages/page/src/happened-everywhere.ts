@@ -5,10 +5,10 @@ import {
   allAbout,
   cameOf,
   headOf,
+  judgedTurnOf,
   many,
   rowAt,
   shapeOf,
-  turnOf,
   unbroken,
   viewsOf,
 } from './happened-parts.ts'
@@ -84,7 +84,7 @@ const rowOf = (page: HappenedEverywherePage, its: HappenedAt): Html => {
       <h2><a href="${rowAt(page, project)}">${Sentence.name(project)}</a></h2>
       <p class="vital">
         ${vital.isAbout && 'about '}<b>${many(vital.now)}</b>
-        <span>${vital.of}</span> ${turnOf(vital.counts.turn)}
+        <span>${vital.of}</span> ${judgedTurnOf(vital.counts.turn, vital.judged)}
       </p>
     </div>
     ${talesOf(page, its, first, others)}

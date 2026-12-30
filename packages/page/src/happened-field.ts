@@ -6,16 +6,18 @@ import type {
   HeldAgainst,
   SideBySide,
 } from '@reflex/handover'
+import { HowMuch } from '@reflex/handover'
 import {
   behind,
   cameOf,
   headOf,
   many,
+  markedBy,
   mostFirst,
   nameOf,
   rowAt,
-  shapeOf,
   turnOf,
+  shapeOf,
   viewsOf,
 } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
@@ -115,6 +117,12 @@ const outOf = ({ span }: Field, one: ChangedBeside): Html => {
   >`
 }
 
+/** The row is narrow, so what it was for the better or the worse has its shape there, and its word aloud. */
+const turnInRow = ({ turn, more }: HappenedGroup): Html => {
+  const judged = HowMuch.judged(turn?.to ?? null, more)
+  return html`<span>${markedBy(judged)}${turnOf(turn, judged)}</span>`
+}
+
 const rowOf = (page: Field, group: HappenedGroup): Html => {
   const its = isIn(page, group)
   const left = page.changed.slice(OUT).filter(its).length
@@ -129,7 +137,7 @@ const rowOf = (page: Field, group: HappenedGroup): Html => {
       ${left > 0 && html`<a class="left" href="${to}">${many(left)} more changed</a>`}
     </div>
     <b class="no">${many(group.now)}</b
-    >${group.beside === null ? html`<span class="turn">too new</span>` : turnOf(group.turn)}
+    >${group.beside === null ? html`<span class="turn">too new</span>` : turnInRow(group)}
   </li>`
 }
 

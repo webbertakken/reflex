@@ -2,6 +2,7 @@ import type { Beat, FirstPage, Health, Lane, VitalTold } from '@reflex/handover'
 import { Wording } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { KnownBy } from './known-by.ts'
+import { toneOf } from './line.ts'
 import { Sentence } from './sentence.ts'
 
 const RING = html`<circle cx="8" cy="8" r="6" class="open" />`
@@ -37,7 +38,7 @@ const ARROWS = { up: 'M2 11L8 4l6 7z', down: 'M2 5l6 7 6-7z' }
 
 /** Among the lanes the heading says of which hours it is, and nowhere else. */
 export const vitalOf = (
-  { is, count, isAbout, of, when, before, to }: VitalTold,
+  { is, count, isAbout, of, when, before, to, judged }: VitalTold,
   { isAmongLanes }: { readonly isAmongLanes: boolean },
 ): Html =>
   html`<p class="vital">
@@ -46,7 +47,7 @@ export const vitalOf = (
       >${of}${isAmongLanes && when === 'in 24 hours' ? html`<span class="vh"> in 24 hours</span>` : `${is === 'time' ? ', ' : ' '}${when}`}</span
     >${before !== null && html`<span class="vh">,</span>`}
     <small
-      >${to && html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROWS[to]}" /></svg>`}${before}</small
+      >${to && html`<svg viewBox="0 0 16 16" aria-hidden="true" class="${judged && toneOf(judged)}"><path d="${ARROWS[to]}" /></svg>`}${judged !== null && html`<b class="${toneOf(judged)}">${judged}</b>, `}${before}</small
     >
   </p>`
 
@@ -152,8 +153,8 @@ export const lanesOf = ({ lanes }: FirstPage): Html | false =>
     <h2 id="projects">
       Projects
       <small
-        >in the last 24 hours<span aria-hidden="true"
-          >, each column an hour, taller when busier</span
+        >${lanes.length > 1 && 'the worst first, '}in the last 24 hours<span aria-hidden="true"
+          >, taller when busier</span
         ></small
       >
     </h2>

@@ -26,10 +26,11 @@ export const foldedOf = ({ name, things, more }: Part, drawn: readonly Html[]): 
       ${more && html`<p class="more">${Sentence.of(more)}</p>`}`,
   )
 
-export const inPart = ({ name, more }: Part, title: string, drawn: Html | false): Html =>
+export const inPart = ({ name, more, works }: Part, title: string, drawn: Html | false): Html =>
   html`<section aria-labelledby="${idOf(name)}">
     <h2 id="${idOf(name)}">${title}</h2>
-    ${drawn} ${more && html`<p class="more">${Sentence.of(more)}</p>`}
+    ${works !== null && html`<p class="works">${works}</p>`} ${drawn}
+    ${more && html`<p class="more">${Sentence.of(more)}</p>`}
   </section>`
 
 export const partOf = (part: Part, drawn: readonly Html[]): Html =>

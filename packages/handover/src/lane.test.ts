@@ -327,6 +327,11 @@ describe('what the makers of a project call bad', () => {
   })
 })
 
+const muchOf = (more: Vital['more'], came: number) => {
+  const vital = vitalOf({ ...turns(came, 100), ...(more !== undefined && { more }) })
+  return vital && Lane.much(vital)
+}
+
 describe('the number that a project is there for', () => {
   it.each<[string, Partial<Vital>]>([
     ['1,861 turns in 24 hours, the day before 1,490, up', turns(1861, 1490)],
@@ -358,6 +363,13 @@ describe('the number that a project is there for', () => {
     const beside = its?.before ?? null
 
     expect([said, beside, its?.to].filter((part) => part !== null).join(', ')).toBe(told)
+  })
+
+  it('turns for the better or for the worse where its makers say what more of it is', () => {
+    expect(muchOf('good', 300)).toBe('300 turns in 24 hours, better, the day before 100')
+    expect(muchOf('good', 50)).toBe('50 turns in 24 hours, worse, the day before 100')
+    expect(muchOf('bad', 50)).toBe('50 turns in 24 hours, better, the day before 100')
+    expect(muchOf(undefined, 50)).toBe('50 turns in 24 hours, the day before 100')
   })
 
   it('is not known where there were too many to tell', () => {

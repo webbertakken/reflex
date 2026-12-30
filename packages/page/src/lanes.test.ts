@@ -30,10 +30,10 @@ const drawn = (...answers: readonly Answer[]) =>
 
 const lanesIn = (page: string) => page.split('<li class="lane">').slice(1)
 
-const turned = (came: number, before: number | null) =>
-  drawn(
-    answer('ferry', {}, { pulse: pulseOf({ lately: { now: came, before, isWorkedOut: false } }) }),
-  )
+const turned = (came: number, before: number | null, more: 'good' | 'bad' | null = null) => {
+  const lately = { now: came, before, isWorkedOut: false }
+  return drawn(answer('ferry', {}, { pulse: pulseOf({ lately, more }) }))
+}
 
 const stopped = (number: number, hours: number, errors: number) =>
   problem(number, {
@@ -154,9 +154,7 @@ describe('the lanes', () => {
     const page = drawn(harbour, tram)
 
     expect(page).toContain('<p class="legend" aria-hidden="true">')
-    expect(page).toMatch(
-      /<span aria-hidden="true"\s*>, each column an hour, taller when busier<\/span/,
-    )
+    expect(page).toMatch(/<span aria-hidden="true"\s*>, taller when busier<\/span/)
   })
 
   it('stand between what is to decide and what can wait, and agents after those', () => {
@@ -173,6 +171,15 @@ describe('the lanes', () => {
     expect(turned(80, 40)).toMatch(/<path d="M2 11L8 4l6 7z" \/><\/svg>the day before 40</)
     expect(turned(40, 80)).toMatch(/<path d="M2 5l6 7 6-7z" \/><\/svg>the day before 80</)
     expect(turned(40, null)).not.toContain('the day before')
+  })
+
+  it('point in the colour of better or worse, with that word, where the makers say what more is', () => {
+    const beside = (more: 'good' | 'bad') => readOf(turned(80, 40, more))
+
+    expect(turned(80, 40, 'good')).toContain('class="good"')
+    expect(beside('good')).toContain('better , the day before 40')
+    expect(turned(80, 40, 'bad')).toContain('class="bad"')
+    expect(beside('bad')).toContain('worse , the day before 40')
   })
 
   it('have a column for each hour that had something, red from below as far as it went wrong', () => {

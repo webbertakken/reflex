@@ -40,6 +40,8 @@ export type Vital = {
     /** Visitors are told apart by the day, so how many came in some hours of it is worked out. */
     readonly isWorkedOut: boolean
   } | null
+  /** What more of it is, where its makers say so of all that it counts. */
+  readonly more?: 'good' | 'bad' | null
   /** On how many of those days it came at about the time at which it came last, where it came once in 24 hours at most. */
   readonly onTime?: number
 }
@@ -166,6 +168,7 @@ export const Pulse = {
       const lately = sumOf(cameNow)
       return {
         counts: { group: name, called },
+        more: Called.moreOfAll(total.map((one) => Called.by(names.all()).event(one).more)),
         each: inTurn.map((day) => sumOf(on(day))),
         ...(lately <= 1 && { onTime: eventsLately.onTime(today - DAYS + 1, total) }),
         lately: {

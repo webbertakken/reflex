@@ -114,6 +114,12 @@ const together = (
 
 /** What the events of a project are called: docs/specs/006-counting/names.md. */
 export const Called = {
+  /** What more of a number is that is made of all of these, or null unless each of them is the same. */
+  moreOfAll: (all: readonly More[]): More => {
+    const [first = null] = all
+    return all.every((more) => more === first) ? first : null
+  },
+
   by: ({ names, groups, timings = [] }: EventNames) => {
     const ofTimings = new Set(
       timings.flatMap(({ ranges }) =>

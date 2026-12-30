@@ -130,6 +130,8 @@ describe('a budget that is too close to tell', () => {
     expect(Wording.text(page.headline)).toBe('All is well. Nothing needs you now.')
     expect(PageText.of(page)).toContain(`## Can wait
 
+Nobody works on it.
+
 - tram/measured/${PATH}: Moving a stop, City map, whole is too close to its budget to tell.
   - counted: It was over its budget of 50 ms in 4 of the last 20 rounds. 60 ms would hold 19 of 20 rounds.
   - its last rounds: over its budget in 4 of 20 rounds

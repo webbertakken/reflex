@@ -116,7 +116,7 @@ export type {
 export type { FieldOfHours, InField } from './field-of-hours.ts'
 export type { GroupAnswer, PartOfAnswer } from './group-answer.ts'
 export type { ErrorsInAll, ErrorsOf } from './errors-came.ts'
-export type { Turn } from './how-much.ts'
+export { HowMuch, type Judged, type Turn } from './how-much.ts'
 export { MeasuredRow, type MeasuredNear, type WhatToDo } from './measured-row.ts'
 export type { MeasuredTurned } from './measured-turned.ts'
 export type { OnRuler } from './on-ruler.ts'

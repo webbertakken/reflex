@@ -15,6 +15,7 @@ import {
   repairedIn,
   since,
   tram,
+  why,
 } from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
@@ -34,7 +35,7 @@ describe('the first page as text', () => {
 Six repairs held at harbour, and one at tram did not. Agents work on one thing now. One more can wait.
 Since yesterday, 23:10.
 
-## Projects in the last 24 hours
+## Projects, the worst first, in the last 24 hours
 
 - harbour, failing: Problem 51 goes on, and waits for you.
   - all of it: reflex show harbour/51
@@ -64,6 +65,8 @@ Since yesterday, 23:10.
   - choices: Wait (its own pick) | Use the mirror | later
 
 ## Can wait
+
+Nobody works on it.
 
 - tram: Five repairs of one kind held. May the next go without you?
   - kind: a picture that is gone
@@ -108,6 +111,23 @@ const meeting = (number: number, each: number) =>
 /** Problems that cost so many errors an hour each. */
 const costing = (...errors: number[]) =>
   errors.map((each, nth) => problem(nth + 1, { rate: rateOf(each, HOUR) }))
+
+const quietOnes = (...all: number[]) =>
+  all.map((number) => problem(number, { rate: rateOf(1, 9 * HOUR) }))
+
+const looksInto = (...facts: Parameters<typeof why>[0][]) => {
+  const first = facts.map((fact) => why(fact, 6, [{ does: 'take', agent: 'finder-1' }]))
+  const none = { all: 0, first: [] }
+  const whys = { asking: none, answered: none, waiting: none }
+  return { whys: { ...whys, 'in hand': { all: first.length, first } } }
+}
+
+const waitingOf = (...answers: Answer[]) => {
+  const part = pageOf(...answers).parts.find(({ name }) => name === 'Can wait')
+  return [part?.works, part?.things.map(({ agent }) => agent)]
+}
+
+const errorsOf = (number: number) => ({ problem: number, name: 'errors' }) as const
 
 // pages.md, "In every state"
 describe('the first page', () => {
@@ -263,6 +283,29 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
       'Can wait': ['tram'],
     })
     expect(mores(page)).toEqual(['2 more need you: 1 at harbour, and 1 at tram.', null])
+  })
+
+  it('says whether anybody works on what can wait, once for all of them', () => {
+    expect(waitingOf(answer('tram', { new: quietOnes(1) }))).toEqual([
+      'Nobody works on it.',
+      [undefined],
+    ])
+    expect(waitingOf(answer('tram', { new: quietOnes(1, 2) }))[0]).toBe(
+      'Nobody works on any of these.',
+    )
+    expect(waitingOf(answer('tram', { new: quietOnes(1, 2) }, looksInto(errorsOf(2))))).toEqual([
+      'Nobody works on the other.',
+      expect.arrayContaining([undefined, 'finder-1']),
+    ])
+    expect(waitingOf(answer('tram', { new: quietOnes(1, 2, 3) }, looksInto(errorsOf(2))))[0]).toBe(
+      'Nobody works on the others.',
+    )
+    expect(waitingOf(answer('tram', { new: quietOnes(1) }, looksInto(errorsOf(1))))[0]).toBeNull()
+    // A question about something else of the project says nothing of what can wait.
+    const month = { month: 24_322, name: 'used' } as const
+    expect(waitingOf(answer('tram', { new: quietOnes(1) }, looksInto(month)))[0]).toBe(
+      'Nobody works on it.',
+    )
   })
 
   it('looks at one of each kind first, and then at more of them', () => {

@@ -2,7 +2,7 @@ import { Change, type Course } from '@reflex/counting'
 import type { ThereFor } from '@reflex/messages'
 import { capital, uncapital } from './capital.ts'
 import type { Counting, GroupThere, Happenings, HeldAgainst, InSpan } from './happenings.ts'
-import { HowMuch } from './how-much.ts'
+import { HowMuch, type Judged } from './how-much.ts'
 import { SaidOften } from './said-often.ts'
 import { VitalWords, type Words } from './vital-words.ts'
 import type { Wording } from './wording.ts'
@@ -20,6 +20,9 @@ export type VitalSaid = {
   /** Whether it is worked out, for visitors are told apart by the day alone. */
   readonly isAbout: boolean
   readonly counts: HeldAgainst
+  readonly more: GroupThere['more']
+  /** Whether it turned for the better, or null where its makers do not say what more of it is. */
+  readonly judged: Judged
   /** Whether it is more or less than it usually swings, or null where nothing stands beside it. */
   readonly moved: 'more' | 'less' | 'as usual' | null
   /** Whether it is of who came to a site, of whom more is good. */
@@ -39,6 +42,7 @@ type Told = {
   readonly isOne: boolean
   readonly isAbout?: boolean
   readonly isWhoCame: boolean
+  readonly more: GroupThere['more']
 }
 
 /** What a group is called where its number is one thing alone, and what it is one of. */
@@ -74,7 +78,7 @@ const movedOf = ({ stretch }: Counting, course: Course): VitalSaid['moved'] => {
 const told = (
   counting: Counting,
   course: Course,
-  { title, words, isOne, isAbout = false, isWhoCame }: Told,
+  { title, words, isOne, isAbout = false, isWhoCame, more }: Told,
 ): VitalSaid => {
   const { stretch, counted, times } = counting
   const [counts, before] = [counted(course), stretch.before(course)]
@@ -91,6 +95,8 @@ const told = (
         ? inTitle(title, counts, stretch)
         : SaidOften.many(words, counts, stretch, isAbout),
     counts,
+    more,
+    judged: HowMuch.judged(counts.turn?.to ?? null, more),
     moved: movedOf(counting, course),
     isWhoCame,
     times: times(course),
@@ -126,6 +132,7 @@ export const VitalSaid = {
         words,
         isOne,
         isWhoCame: ofPeople !== null,
+        more: group.more,
       })
     }
     if (its.people === null) return null
@@ -136,6 +143,7 @@ export const VitalSaid = {
       isOne: true,
       isAbout: counts === 'visitors' && counting.stretch.isByHour,
       isWhoCame: true,
+      more: null,
     })
   },
 } as const
