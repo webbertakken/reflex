@@ -68,6 +68,7 @@ describe('what is done in a project', () => {
       name: 'Ships',
       means: 'What came in?',
       count: 18,
+      often: '18',
       by: { person: 12, agent: 6, pipeline: 0 },
       holds: [
         { name: 'Grain', count: 7, by: { person: 2, agent: 5, pipeline: 0 } },
@@ -106,7 +107,8 @@ describe('what is done in a project', () => {
     expect(shown(of(daily, called))).toEqual([
       ['Coming in', 10, 'Horns blown 4', 'Lights lit 0', 'Ships greeted 6'],
     ])
-    expect(of(daily, called)?.groups[0]).toMatchObject({ isInOrder: true, others: 0 })
+    // The first step began to be counted later than the last one.
+    expect(of(daily, called)?.groups[0]).toMatchObject({ isInOrder: true, others: 0, often: '6' })
   })
 
   it('calls a kind as the page that is about it, or by its words', () => {
@@ -140,6 +142,7 @@ describe('what is done in a project', () => {
     const daily = [did(page, { person: 9 }), did(['light', 'lit'], { person: 4 })]
 
     expect(shown(of(daily, called))).toEqual([['The way', 13, 'Tool opened 9', 'Lights lit 4']])
+    expect(of(daily, called)?.groups[0]?.often).toBe('4 of 9')
   })
 
   it('leaves visits to what people came for, and how long something took to the timings', () => {

@@ -138,7 +138,7 @@ const byWhom = ({ by }: Doing, doers: Doings['doers']): string => {
 const doingsIn = (project: string, { groups, others, doers, unused }: Doings): readonly string[] =>
   section('What is done here in 7 days', [
     ...groups.flatMap((group) => [
-      `- ${group.name}: ${Count.inDigits(group.count)}${byWhom(group, doers)}`,
+      `- ${group.name}: ${group.often}${group.isInOrder ? '' : byWhom(group, doers)}`,
       ...group.holds.map(
         (one) => `  - ${one.name}: ${Count.inDigits(one.count)}${byWhom(one, doers)}`,
       ),

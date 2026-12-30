@@ -438,6 +438,7 @@ A group of names as its makers made it: its name, its number, the question that 
 - It has the four most frequent names (default), and says how many more there are.
 - A group in which each name follows on the one before it keeps their order, also with one that nobody came to.
   Its number is how many came to the end of those who began, as in "10 of 42", for a sum over steps says nothing.
+  When the first step was counted later than the last, it is how many came to the end alone.
   Opening a page can be such a step.
 - Where a question has one or two answers, the kinds of the first are the answer: "Where people come from" names sites.
 - What is bad stands on [the clock](#the-clock), and a timing beside what is good, so neither stands here again.
