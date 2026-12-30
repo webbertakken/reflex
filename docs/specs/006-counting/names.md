@@ -108,6 +108,8 @@ export const steps = [{ steps: ['/object/Quay'], name: 'the hall where people wa
   It goes on after "Somebody", with a small letter and without a full stop, in at most 120 characters.
   It is said of an [unknown error](../007-problems/problems.md) alone, for a known one says itself what went wrong.
   Reflex adds [how often that was](../004-interface-design/parts.md#the-harm), for that is counted.
+- **`outsideRuns: true`** says that what goes wrong there comes in no run that is counted, such as in a job of a server.
+  Then no page says [how many meet it](../004-interface-design/parts.md#how-many-meet-it), for nobody counts those jobs.
 - A step that is one page of a site has the name of that page, unless it has one of its own.
 - One name may be that of several steps. A step has one at most.
 

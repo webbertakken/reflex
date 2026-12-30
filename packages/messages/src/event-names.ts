@@ -26,6 +26,8 @@ export type NameOfSteps = {
   readonly name: string
   /** What somebody cannot do when it goes wrong there, as in `could not open a room`. */
   readonly harm?: string
+  /** That its errors come in no run that is counted, as in a job of a server. */
+  readonly outsideRuns?: true
 }
 
 /** One name for some events, which are counted together under it. */
@@ -141,6 +143,7 @@ const read = Reader.ofJson(
           steps: some(shortText, MOST_NAMES),
           name: shortText,
           harm: v.exactOptional(clause),
+          outsideRuns: v.exactOptional(v.literal(true, 'has to be true')),
         }),
         MOST_NAMES,
       ),

@@ -302,6 +302,7 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
     ) WITHOUT ROWID`,
   ],
   [`ALTER TABLE steps_called ADD COLUMN harm TEXT`],
+  [`ALTER TABLE steps_called ADD COLUMN outside_runs INTEGER`],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

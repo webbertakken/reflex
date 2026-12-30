@@ -197,7 +197,8 @@ const watchedIn = (problem: ProblemInNews, history: readonly Happening[], clock:
   const ended = isProven ? clock.now : (lastIn(history)('fail')?.at ?? clock.now)
   const span = Clock.span(ended - outSince(problem, task))
   const { runs } = holdingOf(problem, task)
-  const says = say`For ${span} by now${runs === 0 ? '' : `, in ${InRuns.many(runs, place)}`}.`
+  const isCounted = runs > 0 && !problem.isOutsideRuns
+  const says = say`For ${span} by now${isCounted ? `, in ${InRuns.many(runs, place)}` : ''}.`
   return {
     name,
     is: 'done',

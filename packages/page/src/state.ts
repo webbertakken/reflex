@@ -1,4 +1,4 @@
-import { State, type Choice, type ProblemPage, type Thing } from '@reflex/handover'
+import { type Choice, type ProblemPage, type State, type Thing } from '@reflex/handover'
 import { formsOf, saidOf, type Forms } from './choices.ts'
 import { html, type Html } from './html.ts'
 import { linesOfIcon, type Icon } from './icons.ts'
@@ -59,21 +59,22 @@ const doesOf = (choices: readonly Choice[], how: Forms): Html =>
   </ul>`
 
 /** What a problem asks or tells before anything is read: docs/specs/004-interface-design/parts.md, "The state". */
-export const stateOf = ({ thing, state, felt, doubt }: ProblemPage): Html => {
-  const look = LOOKS[state]
+export const stateOf = ({ thing, state, word, presses, felt, doubt }: ProblemPage): Html => {
+  const { icon, ...rest } = LOOKS[state]
+  const look = rest.ground === 'asks' && !presses ? calm('dotted', icon) : { ...rest, icon }
   const address = `/${thing.project}/${thing.number}`
   const choices = thing.choices?.filter(({ asks: does }) => does !== null) ?? []
   // The word itself says that it waits for this person.
   const stands = state === 'new' || state === 'stopped' ? undefined : thing.stands
   const how = {
     to: address,
-    first: look.ground === 'asks' || state === 'stopped' ? 'first' : '',
+    first: look.ground === 'asks' || state === 'stopped' || state === 'new' ? 'first' : '',
     next: '',
   } as const
   const drawn = choices.some(({ brings }) => brings !== undefined) ? doesOf : formsOf
   return html`<div class="state ${look.ground}">
     ${emblemOf(look, thing.mark)}
-    <p class="word">${State.word(state)}</p>
+    <p class="word">${word}</p>
     <h1>${Sentence.plain(thing.says)}</h1>
     ${felt && html`<p class="felt">${Sentence.plain(felt)}</p>`}
     ${stands && html`<p>${Sentence.of(stands, address)}</p>`}

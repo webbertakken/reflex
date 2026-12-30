@@ -106,7 +106,8 @@ A part is designed when each of these is answered, or left out because it does n
 
 | Word       | When                                                           | Ground | Shape                               |
 | ---------- | -------------------------------------------------------------- | ------ | ----------------------------------- |
-| Repair it? | it waits for the go of a person                                | you    | a dotted ring, with a sign to go    |
+| Repair it? | it goes on, and waits for the go of a person                   | you    | a dotted ring, with a sign to go    |
+| Can wait   | it waits for that as well, and does not go on                  | calm   | a dotted ring, with a sign to go    |
 | Close it?  | its errors [stopped](../007-problems/problems.md#what-stopped) | calm   | a dotted ring, with a tick          |
 | Answer it? | its agent asks something                                       | you    | a dotted ring, with a question mark |
 | Came back  | its repair did not hold                                        | you    | a dotted ring, with an arrow back   |
@@ -119,6 +120,8 @@ A part is designed when each of these is answered, or left out because it does n
 | Counted    | a person chose to only count it                                | calm   | a solid disc, with a tally          |
 | Not ours   | its makers say that they cannot mend it                        | calm   | a solid disc, with a person         |
 
+- The colour of the person is there where the first page has it under [Decide](#a-thing-to-decide), and nowhere else.
+  So "Came back" is calm too once nothing comes any more.
 - **Looks**: the whole top of the page in the colour of the ground, and the shape of the [mark](#the-mark) drawn large.
   Under the word stands what broke, then what an agent said, what happens without this person, and the choices.
 - **States**: it changes with the fact, never by itself: an open page counts that as [new](#the-bar).
@@ -164,7 +167,10 @@ A part is designed when each of these is answered, or left out because it does n
   Every page that says a share says this one.
   From a hundred on it is rounded to two figures.
 - **Looks**: that many dots, of which one is red, from 3 to 100 of them. Below and above that the words stand alone.
-- **States**: a server that had more errors than runs has none, for those came in no run.
+- **States**: a single error says nothing of its own version, so it stands beside all that ran since that came out:
+  "1 in 1,700 requests", "1 of 1,727, since the version that had it".
+  What comes [in no run](../006-counting/names.md#a-step) by the word of its makers has none, and hours in the place of runs.
+  Nor has a server that had more errors than runs.
 - **Aloud**: the words. The dots are silent.
 - **Text**: `often`.
 - **Never**: a share in per cent, which nobody can see before them.
@@ -262,7 +268,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: what a person can do, and what follows.
 - **Words**: a verb and its object, such as "Let an agent repair it"; the consequence stands beside it.
-  One of them is the best, by the harm: repair what goes on, close what stopped, leave what came once,
+  One of them is the best, by the harm: repair what goes on, close what stopped or came once,
   and repair a budget that most of its rounds are over (default). It says why: "Best: close it, for it stopped."
   On the page of a problem that of a repair says how long its proof takes, or why no count can prove it.
 - **Looks**: 44 px high at least. The first is filled with orange, the others have an edge.

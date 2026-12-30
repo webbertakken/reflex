@@ -227,6 +227,16 @@ describe('the names of steps', () => {
       )
   })
 
+  it('may say that their errors come in no run', () => {
+    expect(readSteps({ ...quay, outsideRuns: true })).toMatchObject({
+      read: { steps: [{ outsideRuns: true }] },
+    })
+    expect(readSteps({ ...quay, outsideRuns: 'yes' })).toHaveProperty(
+      'refused',
+      'steps.0.outsideRuns has to be true',
+    )
+  })
+
   it('are read beside those of events', () => {
     expect(readSteps(quay)).toEqual({ read: { names: [], groups: [], steps: [quay] } })
   })
