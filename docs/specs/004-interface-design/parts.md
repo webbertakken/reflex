@@ -515,6 +515,7 @@ How far something that is measured is from its budget, so that a disaster and a 
 A group of names as its makers made it: its name, its number, the question that it answers, and a bar for each answer.
 
 - It has the four most frequent names (default), and says how many more there are.
+  Where there is but one more, that has its row as well.
 - A group in which each name follows on the one before it keeps their order, also with one that nobody came to.
   A step before one to which more came is left out: it was counted later, and would say that nobody took it.
   Its number is how many came to the end of those who began, as in "10 of 42", for a sum over steps says nothing.

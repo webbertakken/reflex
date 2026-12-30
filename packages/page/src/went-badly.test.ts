@@ -75,6 +75,17 @@ describe('the clock of what went badly', () => {
     ).toContain('over 14 hours 10 times, 4 of them timed')
   })
 
+  it('leaves the time to the top of the page where that has all of it', () => {
+    const [row] = badly.rows
+    const held = { lasted: 'about 14 hours', before: null, when: null, whose: null }
+    const rows = row ? [{ ...row, lasted: 'about 14 hours' }] : []
+
+    expect(readOf(drawn({ rows, held: { ...held, most: null } }))).not.toContain('14 hours')
+    expect(
+      readOf(drawn({ rows, held: { ...held, most: { name: 'Late', lasted: 'nearly all' } } })),
+    ).toContain('14 hours')
+  })
+
   it('names what has no room, and has no hours when nothing came', () => {
     expect(readOf(drawn())).toMatch(/Lost: 1 $/)
     expect(readOf(drawn({ rows: [], more: null, versions: [] }))).not.toContain('15:00')

@@ -25,4 +25,10 @@ How a page, a command or a message of Reflex gets its design: think first, concl
 - A headline that counts is the first thing to go wrong when a row is added.
 - Evidence slips behind the buttons on a phone, because the columns fall under each other.
 - A line through six errors draws a trend that is not there; six dots do not.
+- A layout that suits one project tells another one number four times: draw it with the real counts of each.
+- Where a page says one thing in several rows, look first at the names that its makers gave: the cure is often there.
+- A number without its other half says nothing. While that is not known, say from when on it will be.
+- What somebody can act on stands beside what they came for, never at the end of the page.
+- Before something that ended badly gets a high place, count how many began: it may have begun long before.
+- A mark that something is wrong leads to what is wrong, and says it.
 - Figures in a typeface with a slashed zero read well in a version and badly in a sentence.
