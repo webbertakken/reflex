@@ -1,38 +1,60 @@
-import { EventsFound, type FoundHere } from '@reflex/ledger'
+import { EventsFound, type EventFound, type FoundHere } from '@reflex/ledger'
+import { Alike } from './alike.ts'
 import { Amount } from './amount.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
 import { addressOf } from './happenings.ts'
 import { MeasurementTold } from './measurement-told.ts'
+import { PageName } from './page-name.ts'
 import { Thing } from './thing.ts'
 import { say, type Wording } from './wording.ts'
 
-/** How many problems and how many events are shown, of all projects together. */
-const MOST = 8
+/** What can be found, in the order in which it stands: what people have a name for comes first. */
+const KINDS = ['projects', 'pages', 'problems', 'events', 'measurements'] as const
+export type FoundKind = (typeof KINDS)[number]
+
+/** So many of each kind are shown together, and so many of the one kind that somebody chose. */
+const [MOST, MOST_OF_ONE] = [5, 24]
+
+export type FindAsked = {
+  readonly words: string
+  /** The one kind, and the one project, that somebody chose. */
+  readonly kind: FoundKind | null
+  readonly project: string | null
+}
 
 /** What a project has by the words that are left once its own name is taken out, or null when it did not answer. */
 export type FoundIn = { readonly project: string; readonly found: FoundHere | null }
 
-/** An event, a group, a timing or a measurement that was found, by what its makers call it, and where its page is. */
+/** A page, an event, a group, a timing or a measurement that was found, by its name, and where its page is. */
 export type FoundEvent = {
   readonly project: string
   readonly at: string
+  readonly is: 'page' | EventFound['is'] | 'measurement'
   readonly name: string
+  /** What its makers' own words for it are, where that is not its name. */
+  readonly words: string | null
   readonly says: Wording
 }
 
 /** What some words mean: docs/specs/004-interface-design/parts.md, "Find". */
 export type FindPage = {
-  /** What was asked for, as it was written. */
-  readonly asked: string
+  readonly asked: FindAsked
+  /** The words themselves, for they are marked in what was found. */
+  readonly words: readonly string[]
   readonly says: Wording
   readonly projects: readonly { readonly project: string; readonly says: Wording }[]
+  /** Whether nothing was found, and these projects only have a name that is nearly it. */
+  readonly isNearly: boolean
+  readonly pages: readonly FoundEvent[]
   readonly problems: readonly Thing[]
   readonly events: readonly FoundEvent[]
   readonly measurements: readonly FoundEvent[]
-  /** How much there is besides, or null when this is all. */
-  readonly more: Wording | null
+  /** The kinds of which there is something, in the order in which they stand, with how many there are. */
+  readonly kinds: readonly { readonly kind: FoundKind; readonly all: number }[]
+  /** The projects in which something was found. */
+  readonly within: readonly string[]
   /** One for each project that did not answer. */
   readonly silent: readonly Wording[]
 }
@@ -48,80 +70,132 @@ const wordsOf = (asked: string): readonly string[] =>
     .split(/[\s/]+/)
     .filter((word) => word !== '')
 
-/** Of an account only its whole name counts, for a piece of it would find all that is in it. */
+const bare = (name: string): string => name.replaceAll(/[^\p{L}\d]+/gu, '')
+
+/**
+ * Of an account only its whole name counts, for a piece of it would find all that is in it. A project
+ * is found by the address of its site as well, as `harbour.example` for `harbour`.
+ */
 const isInName = (project: string) => (word: string) => {
-  const [account, its] = project.split('/')
-  return its === undefined ? project.includes(word) : its.includes(word) || account === word
+  const [account, own] = project.split('/')
+  const its = own ?? project
+  return (
+    its.includes(word) ||
+    (bare(word).length > 2 && bare(its).includes(bare(word))) ||
+    word.startsWith(`${its}.`) ||
+    (own !== undefined && account === word)
+  )
 }
 
-const headline = (asked: string, all: number): Wording => {
-  if (wordsOf(asked).length === 0) return say`Find a project, a problem or an event.`
-  const its = `"${asked.trim()}"`
-  return all === 0 ? say`Nothing found for ${its}.` : say`${Count.inDigits(all)} found for ${its}.`
+const ONE = {
+  projects: 'project',
+  pages: 'page',
+  problems: 'problem',
+  events: 'event',
+  measurements: 'measurement',
+} as const satisfies Record<FoundKind, string>
+
+const headline = ({ words }: FindAsked, kinds: FindPage['kinds']): Wording => {
+  if (wordsOf(words).length === 0) return say`Find a project, a page or a problem.`
+  const its = `"${words.trim()}"`
+  if (kinds.length === 0) return say`Nothing has ${its} in it.`
+  const each = kinds.map(({ kind, all }) => say`${Count.of(all, ONE[kind])}`)
+  const [last = [], ...before] = each.toReversed()
+  const all = before
+    .toReversed()
+    .reduce<Wording>((sum, one) => (sum.length === 0 ? one : say`${sum}, ${one}`), [])
+  const isOne = kinds.length === 1 && kinds[0]?.all === 1
+  return say`${all.length === 0 ? last : say`${all} and ${last}`} ${isOne ? 'has' : 'have'} ${its}.`
 }
 
 const costOf = ({ rate }: FoundHere['problems']['first'][number]): number =>
   rate.errors / rate.during
 
-const problemsIn = (told: readonly Told[], words: readonly string[], clock: Clock) =>
+/** The number itself first, and after it what waiting for costs most. */
+const problemsIn = (told: readonly Told[], words: readonly string[], clock: Clock, most: number) =>
   told
     .flatMap(({ project, found }) => found.problems.first.map((problem) => ({ project, problem })))
     .toSorted((one, other) => {
       const isIt = ({ problem }: typeof one) => Number(words.includes(String(problem.number)))
       return isIt(other) - isIt(one) || costOf(other.problem) - costOf(one.problem)
     })
-    .slice(0, MOST)
+    .slice(0, most)
     .map((found) => {
       // It is only shown the way: what can be done about it is on its own page.
       const { choices: _, ...thing } = Thing.whole(found, clock)
       return thing
     })
 
-const eventsIn = (told: readonly Told[]): readonly FoundEvent[] =>
-  told
-    .flatMap(({ project, found }) => found.events.first.map((one) => ({ project, ...one })))
-    .toSorted((one, other) => other.count - one.count)
-    .slice(0, MOST)
-    .map(({ project, ...one }) => {
-      const { name, count } = one
-      const many = `${Count.of(count, 'time')} in the last ${EventsFound.days} days`
-      if (one.is !== 'event') {
-        return {
-          project,
-          at: `${project}/happened/${encodeURIComponent(name)}`,
-          name,
-          says: say`A ${one.is}: ${many}.`,
-        }
-      }
-      const { event } = one
-      const words = event.join(' ')
-      return {
-        project,
-        at: `${project}/happened/${addressOf(event)}`,
-        name: name === words ? name : capital(name),
-        says: say`${name === words ? 'It happened' : `${words}:`} ${many}.`,
-      }
-    })
+const pathOf = (path: string): string =>
+  decodeURIComponent(path.replaceAll(/%(?![\da-f]{2})/gi, '%25'))
 
-const measurementsIn = (told: readonly Told[]): readonly FoundEvent[] =>
+const eventIn = (project: string, one: EventFound): FoundEvent => {
+  const { name, count } = one
+  const often = say`${Count.of(count, 'time')} in ${Count.inDigits(EventsFound.days)} days`
+  if (one.is !== 'event') {
+    const at = `${project}/happened/${encodeURIComponent(name)}`
+    return { project, at, is: one.is, name, words: null, says: often }
+  }
+  const { event } = one
+  const [own, at] = [event.join(' '), `${project}/happened/${addressOf(event)}`]
+  const [category, action, page] = event
+  if (category === 'visit' && action === 'page' && page !== undefined) {
+    const path = pathOf(page)
+    return {
+      project,
+      at,
+      is: 'page',
+      name: name === own ? PageName.alone({ names: [], groups: [] })(path) : name,
+      words: path,
+      says: say`${Count.of(count, 'visit')} in ${Count.inDigits(EventsFound.days)} days`,
+    }
+  }
+  return {
+    project,
+    at,
+    is: 'event',
+    name: capital(name),
+    words: name === own ? null : own,
+    says: often,
+  }
+}
+
+/** The nearest names first, and of those the most frequent. */
+const eventsIn = (
+  told: readonly Told[],
+  kind: 'pages' | 'events',
+  most: number,
+): readonly FoundEvent[] =>
+  told
+    .flatMap(({ project, found }) => found[kind].first.map((one) => ({ project, one })))
+    .toSorted((a, b) => a.one.far - b.one.far || b.one.count - a.one.count)
+    .slice(0, most)
+    .map(({ project, one }) => eventIn(project, one))
+
+const measurementsIn = (told: readonly Told[], most: number): readonly FoundEvent[] =>
   told
     .flatMap(({ project, found }) => found.measurements.first.map((one) => ({ project, one })))
-    .slice(0, MOST)
+    .slice(0, most)
     .map(({ project, one }) => {
       const { latest, path, unit } = one
       return {
         project,
         at: `${project}/measured/${path}`,
+        is: 'measurement',
         name: MeasurementTold.nameOf(one),
+        words: null,
         says:
           latest === null
-            ? say`Measured, and none of its rounds counts yet.`
-            : say`Measured: ${Amount.beside(latest.measured, latest.budget, unit)}, ${MeasurementTold.stands(one)}.`,
+            ? say`no round counts yet`
+            : say`${Amount.beside(latest.measured, latest.budget, unit)}, ${MeasurementTold.stands(one)}`,
       }
     })
 
 export const FindPage = {
-  most: MOST,
+  kinds: KINDS,
+
+  /** How many of each kind have to be asked for. */
+  mostOf: ({ kind }: FindAsked): number => (kind === null ? MOST : MOST_OF_ONE),
 
   /** The words that something within a project has to have, when these are asked for. */
   within: (project: string, asked: string): readonly string[] => {
@@ -129,38 +203,47 @@ export const FindPage = {
     return wordsOf(asked).filter((word) => !isIn(word))
   },
 
-  of: (asked: string, answers: readonly FoundIn[], clock: Clock): FindPage => {
-    const words = wordsOf(asked)
-    const told = answers.filter(isTold)
-    // Without a word there is nothing to go by, but for which projects there are.
-    const within = words.length === 0 ? [] : told
-
-    const projects = told.filter(
-      ({ project }) => words.length === 0 || words.some(isInName(project)),
+  of: (asked: FindAsked, answers: readonly FoundIn[], clock: Clock): FindPage => {
+    const words = wordsOf(asked.words)
+    const [told, most] = [answers.filter(isTold), FindPage.mostOf(asked)]
+    const named = told.filter(({ project }) => words.length === 0 || words.some(isInName(project)))
+    const countOf = ({ project, found }: Told, kind: FoundKind): number => {
+      if (kind === 'projects') return Number(named.some((one) => one.project === project))
+      // Without a word there is nothing to go by, but for which projects there are.
+      return words.length === 0 ? 0 : found[kind].all
+    }
+    const its = told.filter(({ project }) => asked.project === null || project === asked.project)
+    const isIt = its.some(({ found }) =>
+      found.problems.first.some(({ number }) => words.includes(String(number))),
     )
-    const [problems, events, measurements] = [
-      problemsIn(within, words, clock),
-      eventsIn(within),
-      measurementsIn(within),
-    ]
-    const all =
-      projects.length +
-      within.reduce(
-        (sum, { found }) => sum + found.problems.all + found.events.all + found.measurements.all,
-        0,
-      )
-    const more = all - projects.length - problems.length - events.length - measurements.length
+    const kinds = (isIt ? (['problems', ...KINDS] as const) : KINDS)
+      .filter((kind, nth, all) => all.indexOf(kind) === nth)
+      .map((kind) => ({ kind, all: its.reduce((sum, one) => sum + countOf(one, kind), 0) }))
+      .filter(({ all }) => all > 0)
+
+    const has = (kind: FoundKind): boolean =>
+      words.length > 0 && (asked.kind === null || asked.kind === kind)
+    const isNearly = kinds.length === 0
+    const nearly = Alike.to(words.join(''), told, ({ project }) => [
+      project.slice(project.indexOf('/') + 1),
+    ])
+    const projects = isNearly ? nearly : its.filter((one) => named.includes(one))
     return {
       asked,
-      says: headline(asked, all),
-      projects: projects.map(({ project, found }) => ({
-        project,
-        says: Handover.lastCame(found.lastMessage, clock),
-      })),
-      problems,
-      events,
-      measurements,
-      more: more === 0 ? null : say`${Count.inDigits(more)} more. Another word makes them fewer.`,
+      words,
+      says: headline(asked, kinds),
+      isNearly,
+      projects: (asked.kind === null || asked.kind === 'projects' ? projects : []).map(
+        ({ project, found }) => ({ project, says: Handover.lastCame(found.lastMessage, clock) }),
+      ),
+      pages: has('pages') ? eventsIn(its, 'pages', most) : [],
+      problems: has('problems') ? problemsIn(its, words, clock, most) : [],
+      events: has('events') ? eventsIn(its, 'events', most) : [],
+      measurements: has('measurements') ? measurementsIn(its, most) : [],
+      kinds,
+      within: told
+        .filter((one) => KINDS.some((kind) => countOf(one, kind) > 0))
+        .map(({ project }) => project),
       silent: answers
         .filter((one) => !isTold(one))
         .map(({ project }) => Handover.didNotAnswer(project)),

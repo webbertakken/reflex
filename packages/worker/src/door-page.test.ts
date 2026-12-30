@@ -316,10 +316,10 @@ describe('what is found', () => {
     expect(await ask('/?find=mona/harbour%20load', { headers: key })).toEqual([
       200,
       expect.stringMatching(
-        /^# 2 found for "mona\/harbour load"\.\n\n- mona\/harbour: [^\n]*\n- mona\/harbour\/1: /,
+        /^# 1 project and 1 problem have "mona\/harbour load"\.\n\n- mona\/harbour: [^\n]*\n- mona\/harbour\/1: /,
       ),
     ])
-    expect(await page.text()).toContain('<h1>1 found for &quot;load&quot;.</h1>')
+    expect(await page.text()).toContain('<h1>1 problem has &quot;load&quot;.</h1>')
     expect(await ask('/?find=load')).toHaveProperty('0', 401)
     expect(await ask(`/?find=${'x'.repeat(201)}`, { headers: key })).toEqual([
       400,
@@ -333,7 +333,7 @@ describe('what is found', () => {
 
     expect(await (await withProblem()).ask('/?find=', { headers: key })).toEqual([
       200,
-      '# Find a project, a problem or an event.\n\n- mona/harbour: The last message came just now.\n',
+      '# Find a project, a page or a problem.\n\n- mona/harbour: The last message came just now.\n',
     ])
     const [, text] = await opened.ask('/?find=load', { headers: key })
     expect(text).toContain('- mona/tram did not answer, so it may have more.')

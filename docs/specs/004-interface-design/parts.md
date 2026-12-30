@@ -562,19 +562,24 @@ A group of names as its makers made it: its name, its number, the question that 
 
 ## Find
 
-- **Tells**: which project, problem or event somebody means by a few words. It serves wondering.
+- **Tells**: which project, page, problem or event somebody means by a few words. It serves wondering.
 - **Words**: a field, and under it each that was found, by its own name and with where it stands.
   All words have to be in a thing, in any order: "harbour disk", "51", "harbour/51", "end badly".
+  A project is found by the address of its site as well, as "harbour.example".
   A problem is found by its number, its step, its known words, what it means and its kind of repair.
-  An event is found by its words, by [what its makers call it](../006-counting/names.md) and by its groups,
-  when it happened in the last 30 days, today among them. It leads to its own page.
+  A page is found by its name and its path. An event is found by its words, by
+  [what its makers call it](../006-counting/names.md) and by its groups.
+  Both count when they happened in the last 30 days, today among them, and lead to their own page.
   A group and a timing are found by their own names, and stand among the events.
   A [measurement](../015-measurements/measurements.md) is found by its group and its name, however long ago it was taken.
-- **Order**: projects, then problems, then events, then measurements.
-  The problem of that very number stands first, and after it the others by what waiting costs.
-- **Looks**: a sheet of 640 px at the top of the page, with the field at its head and at most 8 of each kind (default).
+- **Order**: projects, pages, problems, what happened, what is measured. With the number of a problem, problems come first.
+  In a kind the nearest name comes first: that very name, one that begins so, a word of it that does, any other.
+  Of names that are as near, what came most often stands first.
+- **Looks**: a sheet of 680 px at the top of the page, with the field at its head and at most 5 of each kind (default).
+  Each kind has a shape of its own, and the words that were looked for are bold and underlined in it.
+- **Choices**: the kinds that have something, and the projects that do. One kind alone shows 24.
 - **States**: without a word it shows the projects.
-  When nothing is found it says so; what has no room is counted, for another word makes it fewer.
+  When nothing is found it says so, and leads to a project with nearly that name.
   A project that does not answer is named, for what was asked may be there.
 - **Hands**: it finds while somebody types. The arrows walk through what was found, and `Enter` opens the first.
   `Escape` closes it, and leaves the page as it was.

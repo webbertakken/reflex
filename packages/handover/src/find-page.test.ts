@@ -1,6 +1,6 @@
 import type { FoundHere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
-import { FindPage, type FoundIn } from './find-page.ts'
+import { FindPage, type FindAsked, type FoundIn } from './find-page.ts'
 import { clock, NONE, now, problem, rateOf } from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
@@ -8,7 +8,14 @@ import { Wording } from './wording.ts'
 const HOUR = 3_600_000
 const foundIn = (project: string, found: Partial<FoundHere> = {}): FoundIn => ({
   project,
-  found: { lastMessage: now - 2000, problems: NONE, events: NONE, measurements: NONE, ...found },
+  found: {
+    lastMessage: now - 2000,
+    problems: NONE,
+    pages: NONE,
+    events: NONE,
+    measurements: NONE,
+    ...found,
+  },
 })
 
 /** A problem that brings so many errors in this time. */
@@ -16,18 +23,21 @@ const costing = (number: number, errors: number, during = HOUR) =>
   problem(number, { rate: rateOf(errors, during) })
 
 const happened = (count: number, ...event: [string, string, string]) => ({
+  far: 0,
   is: 'event' as const,
   event,
   name: event.join(' '),
   count,
 })
 
-const pageOf = (asked: string, ...answers: FoundIn[]) => FindPage.of(asked, answers, clock)
+const asking = (words: string, chosen: Partial<FindAsked> = {}): FindAsked => ({
+  words,
+  kind: null,
+  project: null,
+  ...chosen,
+})
+const pageOf = (asked: string, ...answers: FoundIn[]) => FindPage.of(asking(asked), answers, clock)
 const problemsOf = (page: FindPage) => page.problems.map((one) => `${one.project}/${one.number}`)
-
-/** Eight events that each happened so often. */
-const eight = (count: number) =>
-  Array.from({ length: 8 }, () => happened(count, 'page', 'open', 'map'))
 
 // docs/specs/004-interface-design/parts.md, "Find"
 describe('what a project is asked for', () => {
@@ -48,55 +58,86 @@ describe('what a project is asked for', () => {
     ['mona disk', ['disk']],
     ['mon disk', ['mon', 'disk']],
     ['harb disk', ['disk']],
+    ['harbour.example disk', ['disk']],
+    ['har-bour disk', ['disk']],
   ])('is %j without its own name and that of its account', (asked, words) => {
     expect(FindPage.within('mona/harbour', asked)).toEqual(words)
   })
 })
 
 describe('what was found', () => {
-  it('is an event by the name that its makers gave it, with its words beside that', () => {
-    const badly = { ...happened(3, 'build', 'end', 'badly'), name: 'a build failed' }
-    const { events } = pageOf('failed', foundIn('harbour', { events: { all: 1, first: [badly] } }))
+  it('is a page, an event, a group, a timing or a measurement, each by its name', () => {
+    const page = pageOf(
+      'fail',
+      foundIn('harbour', {
+        pages: {
+          all: 2,
+          first: [
+            happened(1, 'visit', 'page', '/how-it-fails/'),
+            { ...happened(4, 'visit', 'page', '/100%/'), name: 'Failures' },
+          ],
+        },
+        events: {
+          all: 4,
+          first: [
+            { ...happened(3, 'build', 'end', 'badly'), name: 'a build failed' },
+            happened(2, 'build', 'end', 'failed'),
+            { is: 'group', name: 'Why builds failed', count: 9, far: 2 },
+            { is: 'timing', name: 'A failure', count: 1, far: 2 },
+          ],
+        },
+      }),
+    )
 
-    expect(events.map(({ name, says }) => [name, Wording.text(says)])).toEqual([
-      ['A build failed', 'build end badly: 3 times in the last 30 days.'],
+    expect(
+      [...page.pages, ...page.events].map((one) => [
+        one.is,
+        one.name,
+        one.words,
+        Wording.text(one.says),
+      ]),
+    ).toEqual([
+      ['page', 'Failures', '/100%/', '4 visits in 30 days'],
+      ['page', 'How it fails', '/how-it-fails/', '1 visit in 30 days'],
+      ['event', 'A build failed', 'build end badly', '3 times in 30 days'],
+      ['event', 'Build end failed', null, '2 times in 30 days'],
+      ['group', 'Why builds failed', null, '9 times in 30 days'],
+      ['timing', 'A failure', null, '1 time in 30 days'],
     ])
+    expect(page.events[2]?.at).toBe('harbour/happened/Why%20builds%20failed')
   })
 
-  it('is a group or a timing by its name, which has a page as well', () => {
-    const first = [
-      { is: 'group' as const, name: 'Why builds failed', count: 9 },
-      { is: 'timing' as const, name: 'A build', count: 1 },
+  it('stands by how near its name is, and then by how often it came', () => {
+    const [near, often] = [
+      { ...happened(1, 'a', 'b', 'near'), far: 0 },
+      { ...happened(99, 'a', 'b', 'often'), far: 3 },
     ]
-    const { events } = pageOf('build', foundIn('harbour', { events: { all: 2, first } }))
+    const page = pageOf(
+      'x',
+      foundIn('harbour', { events: { all: 1, first: [often] } }),
+      foundIn('tram', { events: { all: 1, first: [near] } }),
+    )
 
-    expect(events.map(({ at, name, says }) => [at, name, Wording.text(says)])).toEqual([
-      [
-        'harbour/happened/Why%20builds%20failed',
-        'Why builds failed',
-        'A group: 9 times in the last 30 days.',
-      ],
-      ['harbour/happened/A%20build', 'A build', 'A timing: 1 time in the last 30 days.'],
-    ])
+    expect(page.events.map(({ project }) => project)).toEqual(['tram', 'harbour'])
   })
 
-  it('is told to an agent by the address of each, projects first and events last', () => {
+  it('is told to an agent by the address of each, with how to have more of one kind', () => {
     const page = pageOf(
       'harbour end',
       foundIn('harbour', {
         problems: { all: 9, first: [problem(51)] },
-        events: { all: 1, first: [happened(1193, 'build', 'end', 'badly')] },
+        events: { all: 1, first: [{ ...happened(1193, 'build', 'end', 'badly'), name: 'Broken' }] },
       }),
       foundIn('tram'),
     )
 
-    expect(PageText.ofFound(page)).toBe(`# 11 found for "harbour end".
+    expect(PageText.ofFound(page)).toBe(`# 1 project, 9 problems and 1 event have "harbour end".
 
 - harbour: The last message came 2 seconds ago.
 - harbour/51: Downloads run out of disk while they unpack.
   - stands: It waits for you.
-- harbour/happened/build/end/badly: build end badly. It happened 1,193 times in the last 30 days.
-- 8 more. Another word makes them fewer.
+- harbour/happened/build/end/badly: Broken (build end badly), 1,193 times in 30 days.
+- 8 more problems: add &kind=problems
 `)
   })
 
@@ -110,42 +151,60 @@ describe('what was found', () => {
     expect(problemsOf(pageOf('51', ...answers))).toEqual(['harbour/51', 'tram/7', 'harbour/1'])
   })
 
-  it('has room for eight problems and eight found, the most frequent of them', () => {
-    const problems = Array.from({ length: 8 }, (_, nth) => problem(nth + 1))
-    const page = pageOf(
-      'open',
-      foundIn('harbour', { events: { all: 8, first: eight(5) } }),
-      foundIn('tram', {
-        problems: { all: 8, first: problems },
-        events: { all: 8, first: eight(6) },
-      }),
-      foundIn('ferry', { problems: { all: 8, first: problems } }),
-    )
+  it('has the problem of that very number before anything else', () => {
+    const one = foundIn('harbour', {
+      problems: { all: 1, first: [problem(51)] },
+      events: { all: 1, first: [happened(1, 'a', 'b', '51')] },
+    })
 
-    expect([page.problems.length, page.events.length]).toEqual([8, 8])
-    expect(new Set(page.events.map(({ project }) => project))).toEqual(new Set(['tram']))
-    expect(Wording.text(page.more ?? [])).toBe('16 more. Another word makes them fewer.')
+    expect(pageOf('51', one).kinds.map(({ kind }) => kind)).toEqual(['problems', 'events'])
+    expect(pageOf('disk', one).kinds.map(({ kind }) => kind)).toEqual(['problems', 'events'])
+    expect(pageOf('5', foundIn('tram', one.found ?? {})).kinds[0]?.kind).toBe('problems')
+  })
+
+  it('is one kind of one project for whoever chose them, and more of it', () => {
+    const first = Array.from({ length: 30 }, () => happened(6, 'page', 'open', 'map'))
+    const answers = [
+      foundIn('harbour', { events: { all: 40, first }, problems: { all: 1, first: [problem(1)] } }),
+      foundIn('tram', { events: { all: 40, first } }),
+    ]
+    const chosen = asking('map', { kind: 'events', project: 'tram' })
+    const page = FindPage.of(chosen, answers, clock)
+
+    expect(pageOf('map', ...answers).events).toHaveLength(5)
+    expect(page.events.map(({ project }) => project)).toEqual(
+      Array.from({ length: 24 }, () => 'tram'),
+    )
+    expect([page.problems, page.within, page.kinds]).toEqual([
+      [],
+      ['harbour', 'tram'],
+      [{ kind: 'events', all: 40 }],
+    ])
   })
 
   it('is every project while nothing is asked for, and no more', () => {
-    const { says, projects, problems, events, more } = pageOf(
+    const page = pageOf(
       ' ',
       foundIn('harbour', { problems: { all: 1, first: [problem(51)] } }),
       foundIn('tram', { lastMessage: null }),
     )
 
-    expect(Wording.text(says)).toBe('Find a project, a problem or an event.')
-    expect(projects.map((one) => `${one.project}: ${Wording.text(one.says)}`)).toEqual([
+    expect(Wording.text(page.says)).toBe('Find a project, a page or a problem.')
+    expect(page.projects.map((one) => `${one.project}: ${Wording.text(one.says)}`)).toEqual([
       'harbour: The last message came 2 seconds ago.',
       'tram: No message came yet.',
     ])
-    expect([problems, events, more]).toEqual([[], [], null])
+    expect([page.problems, page.events]).toEqual([[], []])
   })
 
-  it('says so when it is nothing, and names a project that did not answer', () => {
+  it('says so when it is nothing, and which project has nearly that name', () => {
     expect(PageText.ofFound(pageOf(' disk ', { project: 'tram', found: null }))).toBe(
-      '# Nothing found for "disk".\n\n- Tram did not answer, so it may have more.\n',
+      '# Nothing has "disk" in it.\n\n- Tram did not answer, so it may have more.\n',
     )
+    expect(PageText.ofFound(pageOf('harbor', foundIn('mona/harbour')))).toBe(
+      '# Nothing has "harbor" in it.\n\nDid you mean:\n\n- mona/harbour: The last message came 2 seconds ago.\n',
+    )
+    expect(Wording.text(pageOf('tram', foundIn('tram')).says)).toBe('1 project has "tram".')
   })
 
   it('offers nothing to decide, for that is on the page of a problem', () => {

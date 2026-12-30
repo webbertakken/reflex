@@ -1,4 +1,4 @@
-import { FindPage, type Decided } from '@reflex/handover'
+import type { Decided } from '@reflex/handover'
 import {
   Ledger,
   type FactAt,
@@ -232,8 +232,8 @@ export class Project extends DurableObject<Env> {
   }
 
   /** What it has by some words. */
-  find(words: readonly string[]) {
-    return this.#ledger.kept()?.find(words, Date.now(), FindPage.most) ?? null
+  find(words: readonly string[], most: number) {
+    return this.#ledger.kept()?.find(words, Date.now(), most) ?? null
   }
 
   /** What the first page tells of it. Its repairs are judged first, so it tells how they stand now. */

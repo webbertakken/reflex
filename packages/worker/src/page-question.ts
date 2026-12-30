@@ -1,4 +1,4 @@
-import { Clock, type DaysOfPage } from '@reflex/handover'
+import { Clock, FindPage, type DaysOfPage, type FindAsked } from '@reflex/handover'
 import { fields, Reader, shortText, type Reading } from '@reflex/reading'
 import * as v from 'valibot'
 import { moment } from './moment.ts'
@@ -8,6 +8,10 @@ const read = Reader.by(
     since: v.exactOptional(moment),
     zone: v.exactOptional(shortText),
     find: v.exactOptional(v.pipe(v.string(), v.maxLength(200, 'has to be at most 200 characters'))),
+    kind: v.exactOptional(
+      v.picklist(FindPage.kinds, `has to be one of ${FindPage.kinds.join(', ')}`),
+    ),
+    in: v.exactOptional(shortText),
     days: v.exactOptional(v.picklist(['1', '7', '30', '365'], 'has to be 1, 7, 30 or 365')),
     as: v.exactOptional(v.picklist(['text'], 'has to be text')),
   }),
@@ -22,7 +26,7 @@ export type Question = {
   readonly since: number
   readonly zone: string
   readonly asText: boolean
-  readonly find: string | null
+  readonly find: FindAsked | null
   /** How many days it is about, where it tells of days, or null when nobody says so. */
   readonly days: DaysOfPage | null
 }
@@ -43,7 +47,14 @@ export const PageQuestion = {
         since: Math.min(since, reader.now),
         zone: Clock.zone(zone),
         asText: question.read.as === 'text',
-        find: question.read.find ?? null,
+        find:
+          question.read.find === undefined
+            ? null
+            : {
+                words: question.read.find,
+                kind: question.read.kind ?? null,
+                project: question.read.in ?? null,
+              },
         days: question.read.days === undefined ? null : DAYS[question.read.days],
       },
     }

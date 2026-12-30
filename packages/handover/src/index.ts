@@ -24,7 +24,13 @@ export {
   type RepairStanding,
   type WaitsFor,
 } from './handover.ts'
-export { FindPage, type FoundIn } from './find-page.ts'
+export {
+  FindPage,
+  type FindAsked,
+  type FoundEvent,
+  type FoundIn,
+  type FoundKind,
+} from './find-page.ts'
 export { TaskTold } from './new-task.ts'
 export { ForAgent } from './for-agent.ts'
 export { QueuePage, type QueueOf } from './queue-page.ts'

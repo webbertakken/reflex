@@ -1,4 +1,5 @@
 import { ACCOUNT_STYLE } from './account-style.ts'
+import { FOUND_STYLE } from './found-style.ts'
 import { ANSWERS_STYLE } from './group-answers-style.ts'
 import { EVERYWHERE_STYLE } from './happened-everywhere-style.ts'
 import { FIELD_STYLE, HAPPENED_STYLE, NEWS_STYLE, TIMED_STYLE } from './happened-style.ts'
@@ -150,7 +151,7 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 .finder { inset: 56px 0 auto; margin: 0 auto; width: 680px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 72px); overflow: auto; padding: 4px 20px 20px; border-radius: 14px; background: var(--page); color: inherit; border: 1px solid var(--edge) }
 .finder::backdrop { background: rgb(0 0 0 / .45) }
 .found { max-width: 880px }
-.plain > div { grid-column: 2 }
+${FOUND_STYLE}
 
 .dots { display: block; width: 100%; --row: 10px; --dot: 7.4px; --hole: 4.6px }
 .tiny { height: 31px; --row: 5px; --dot: 3.8px; --hole: 1.8px }
