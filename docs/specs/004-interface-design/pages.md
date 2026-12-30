@@ -123,7 +123,8 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
    Under it stand the versions that came out, so that a bad hour and a release are seen together.
    What did not happen is named in one line, for that is good to know.
    When nothing of all that came, there is no clock, and the foot says so.
-3. **What changed**: up to six events of the last 7 days that [came more or less often](parts.md#what-changed) than before.
+3. **What changed**: up to six events that [came more or less often](parts.md#what-changed) than before.
+   They are of the last 7 days, or of the last 24 hours until two weeks can be compared, and it says which.
    When nothing did, the foot says so, and while nothing can be compared it says from when on that can be told.
 4. **How fast it is**: [the scale](parts.md#the-scale) of each timing that has a bound for good and one for poor.
    Five stand there at most (default): what got slower first, and then what is furthest from good.

@@ -13,6 +13,7 @@ import { PageName } from './page-name.ts'
 import { Parts, type Part } from './parts.ts'
 import { ProjectTop } from './project-top.ts'
 import { ShortNews } from './short-news.ts'
+import { Stretch } from './stretch.ts'
 import type { Thing } from './thing.ts'
 import { Times } from './times.ts'
 import { usageIn } from './usage.ts'
@@ -232,7 +233,10 @@ export const ProjectPage = {
     const { months, weeks, days } = whole.usedOverTime
     const { parts, needYou } = Parts.of([{ project, news }], { most: MOST, isAlone: true }, clock)
     const its = Happenings.of(project, there, DAYS_LATELY, clock)
-    const changed = ShortNews.of(its)
+    // What got worse since yesterday can be told long before a week can be held against another.
+    const span = Stretch.atFirst(there.began, clock)
+    const recent = span === DAYS_LATELY ? its : Happenings.of(project, there, span, clock)
+    const changed = ShortNews.of(recent)
     const badly = WentBadly.of(whole.lastHours, there, clock)
     const top = ProjectTop.of(project, whole, its, clock)
     const problems = [...Object.values(news.problems), onlyCounted].flatMap(({ first }) => first)
@@ -267,9 +271,9 @@ export const ProjectPage = {
       foot: [
         // A silent one says so at the top.
         ...(top.lane.health === 'silent' ? [] : [Handover.lastCame(lastMessage, clock)]),
-        ...(its.isEarly && its.all.length > 0
+        ...(recent.isEarly && recent.all.length > 0
           ? [
-              say`What changed is told once there is enough to compare: it ${its.stretch.canBeCompared}.`,
+              say`What changed is told once there is enough to compare: it ${recent.stretch.canBeCompared}.`,
             ]
           : []),
         ...(changed?.events.length === 0 ? [changed.says] : []),

@@ -193,7 +193,7 @@ export const HappenedText = {
   inShort: (project: string, news: ShortNews | null): readonly string[] =>
     news === null
       ? []
-      : section('What changed', [
+      : section(`What changed ${news.within}`, [
           text(news.says),
           ...news.events.flatMap(({ name, at, verdict, counts, since }) => [
             `- ${verdict}: ${name}: ${counts.says}, ${text(since)}`,
