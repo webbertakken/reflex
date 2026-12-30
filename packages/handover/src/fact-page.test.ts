@@ -121,9 +121,16 @@ describe('what somebody asked at a fact', () => {
   it('waits for an agent, with what the fact said when that differs from now', () => {
     const [why, once] = [whys.waiting, 'Asked 9 hours ago']
 
-    expect(stands({ why })).toBe(`${once}, when it said 66 errors. It waits for an agent.`)
+    expect(stands({ why })).toBe(`${once}. Now it says 188 errors. It waits for an agent.`)
     expect(stands({ why, value: 66 })).toBe(`${once}. It waits for an agent.`)
     expect(choices({ why })).toEqual(['Take it back'])
+  })
+
+  it('is not said twice, for its question says who used it, and when', () => {
+    const text = PageText.ofFact(pageOf({ fact: whys.asking.fact, why: whys.asking }))
+
+    expect(text).toMatch(/^# Why .* in November\?\n/)
+    expect(text).not.toContain('- about:')
   })
 
   it('is still there when the fact is not', () => {

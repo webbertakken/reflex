@@ -296,13 +296,16 @@ A part is designed when each of these is answered, or left out because it does n
 - **States**: pressed, it says how it was counted, in place, and offers **Find out why**, with what comes of that.
   Within what is pressed as a whole it is only a word in bold.
   Asked, it says so until the answer is there: "Asked 9 hours ago. It waits for an agent."
-  Then the answer stands there whole, with who said it and when, and what the fact said when that differs from now.
-  Once an agent took it, [what was done](#what-was-done) stands under it, folded until somebody opens it.
+  Then the answer stands there whole, with who said it and when, and what the fact says now when that differs.
+  It comes before all else, and its first sentence is the largest of it, up to 200 letters (default).
+  Once an agent took it, [what was done](#what-was-done) stands beside it, or below it on a small screen,
+  and so does how it is counted.
 - **Without a why**: what went on, in the line under the first sentence, for each problem in it has facts of its own;
   and how many repairs of a kind held, for that is a question already (default).
 - **Small**: the same, on a sheet from the foot of the screen.
 - **Without a script**: the fact leads to its address, a small page that says and offers the same.
-  Its number is the largest there.
+  Once somebody asked, its heading is that question: "Why 188 errors?", with the number that stood there then.
+  The number is the largest there, and below it the problem leads back to its own page.
 - **Text**: its address gives an agent the same, and `reflex why <address>` asks.
 - **Never**: a number that cannot say where it comes from.
 

@@ -308,7 +308,7 @@ describe('a fact', () => {
     for (const summary of summaries) expect(summary).not.toMatch(/<button|<a /)
   })
 
-  it('has what was done folded under it, once an agent had it', () => {
+  it('has what was done beside it, once an agent had it', () => {
     const did = { does: 'answer', agent: 'finder-1', words: 'In 1.0.3.\n\nNot before.' } as const
     const fact = factNow({ problem: 51, name: 'versions' }, { history: [{ at: since, did }] })
     const html = PageHtml.ofFact(FactPage.of('harbour', fact, clock), {
@@ -317,7 +317,7 @@ describe('a fact', () => {
       asked: {},
     })
 
-    expect(html).toMatch(/<details>\s*<summary>What was done<\/summary>/)
+    expect(html).toMatch(/<h2>What was done<\/h2>/)
     expect(html).toContain('<p>finder-1 answered.</p>')
     expect(html).toContain('<q>In 1.0.3.\n\nNot before.</q>')
     expect(drawnOf(whys.waiting)).not.toContain('What was done')
@@ -327,12 +327,17 @@ describe('a fact', () => {
     const fact = factOf(whys.answered)
     const html = PageHtml.ofFact(fact, { files, zone: 'UTC', asked: { zone: 'UTC' } })
 
-    expect(html).toContain('<title>3 versions, harbour. Reflex</title>')
+    expect(html).toContain('<title>Why from 3 versions? harbour. Reflex</title>')
     expect(html).toContain('href="/harbour/51/versions?zone=UTC&amp;as=text"')
     expect(readOf(html)).toContain(
       'harbour problem 51. Downloads run out of disk while they unpack.',
     )
-    expect(html).toContain('1.0.3.\n\nIt is never emptied.</q>')
+    // What somebody asked for comes first, and its first sentence largest.
+    expect(html).toMatch(
+      /<p class="gist"><q>The cache grew by 2 GB in 1\.0\.3\.<\/q><\/p>\s*<p><q>It is never/,
+    )
+    expect(html.indexOf('The cache grew')).toBeLessThan(html.indexOf('How it is counted'))
+    expect(html).toMatch(/<a href="\/harbour\/51["?]/)
     expect(html).toMatch(
       /<form method="post" action="\/harbour\/51\/versions">\s*<input type="hidden" name="does" value="why" \/>/,
     )
@@ -342,8 +347,30 @@ describe('a fact', () => {
 
   it('fills the first choice in orange only while an agent waits for one', () => {
     expect(drawnOf(whys.asking)).toMatch(/<button class="choice first"\s*>Yes</)
-    expect(drawnOf(whys.asking)).toContain('<p class="below"> harbour. Who used it in November.')
+    expect(readOf(drawnOf(whys.asking))).toMatch(/Why did 95 % come back in November\?\s+harbour\./)
     expect(drawnOf(whys.waiting)).toMatch(/<button class="choice"\s*>Take it back</)
+  })
+
+  it('says an answer whole where its first sentence is too long for a glance, or none', () => {
+    const { answered } = whys
+    if (answered.task.state !== 'answered') throw new Error('it is not answered')
+    const { task } = answered
+    const drawnAs = (words: string) => drawnOf({ ...answered, task: { ...task, answer: words } })
+    const long = `${'It grew and '.repeat(20)}stopped. It is over.`
+
+    expect(drawnAs(long)).toContain(`<p><q>${long}</q></p>`)
+    expect(drawnAs('the cache')).toContain('<p><q>the cache</q></p>')
+    expect(drawnAs('It is full.')).toMatch(/<q>It is full\.<\/q><\/p>\s*<\/blockquote>/)
+    expect(drawnAs(long)).not.toContain('class="gist"')
+  })
+
+  it('says how it is counted first where nobody asked why', () => {
+    const page = FactPage.of('harbour', factNow({ problem: 51, name: 'errors' }), clock)
+    const html = PageHtml.ofFact(page, { files, zone: 'UTC', asked: {} })
+
+    expect(html).toContain('<title>188 errors. harbour. Reflex</title>')
+    expect(html).not.toContain('How it is counted')
+    expect(html).toContain('<p>Counted from the first error on.')
   })
 
   it('offers nothing where nothing can be done', () => {
