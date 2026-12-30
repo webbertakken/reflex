@@ -93,7 +93,9 @@ export type ProblemPage = {
   readonly repairedIn: string | null
   /** The newest first. */
   readonly versions: readonly VersionTold[]
-  /** How many versions there are besides, or null when these are all. */
+  /** How many of all versions had it, those that are not told as well. */
+  readonly inVersions: { readonly having: number; readonly all: number }
+  /** How many versions there are besides, and what came in them, or null when these are all. */
   readonly moreVersions: Wording | null
   readonly platforms: readonly PlatformTold[]
   /** The same in a sentence, where all errors came on each of them. Else null. */
@@ -166,6 +168,22 @@ const onAllOf = ({ ranOn, errors: all }: ProblemWhole['problem']): Wording | nul
   return all === 1 ? say`It came on ${on}.` : say`All of them came on ${on}.`
 }
 
+const havingIn = (versions: readonly InVersion[]): number =>
+  versions.filter(({ errors }) => errors > 0).length
+
+/** The versions for which there is no room, and how many of the errors came in them. */
+const moreVersionsOf = (older: readonly InVersion[]): Wording | null => {
+  if (older.length === 0) return null
+  const errors = older.reduce((sum, one) => sum + one.errors, 0)
+  const having = havingIn(older)
+  const came = Count.of(errors, 'error')
+  const within =
+    errors === 0 || older.length === 1
+      ? `, with ${errors === 0 ? 'no error' : came}`
+      : `. ${came} came in ${having} of them`
+  return say`${Count.of(older.length, 'version')} came out before those${within}.`
+}
+
 const versionIn = (
   { version, runs, errors }: InVersion,
   { errors: all, task }: ProblemWhole['problem'],
@@ -185,7 +203,6 @@ export const ProblemPage = {
     const { problem, whys, users, written } = whole
     const { place, versions, ranOn, spots, pages, first, measured } = problem
     const newest = versions.toReversed()
-    const more = newest.length - MOST_VERSIONS
     const morePages = pages.length - MOST_PAGES
     const stages = Stages.of(whole, clock)
     const onPlatforms = ranOn.reduce((all, { errors }) => all + errors, 0)
@@ -211,7 +228,8 @@ export const ProblemPage = {
       done: [...storyOf(whole, clock), Story.began(first, measured !== null, clock)],
       whys: whys.map((why) => Thing.ofWhy({ project, users, why }, clock)),
       versions: newest.slice(0, MOST_VERSIONS).map((one) => versionIn(one, problem, clock)),
-      moreVersions: more > 0 ? say`${Count.of(more, 'version')} came out before those.` : null,
+      inVersions: { having: havingIn(versions), all: versions.length },
+      moreVersions: moreVersionsOf(newest.slice(MOST_VERSIONS)),
       onAll: onAllOf(problem),
       platforms: ranOn.map(({ platform, version, errors }) => ({
         platform,

@@ -169,7 +169,7 @@ describe('the page of a problem', () => {
       whole({ versions, task: inHand(question), standing: { state: 'in hand' } }),
     )
 
-    expect(html).toContain('<p class="more">1 version came out before those.</p>')
+    expect(html).toContain('<p class="more">1 version came out before those, with no error.</p>')
     expect(html).toContain('<p class="word">Answer it?</p>')
     expect(html).toContain('<q>Wait?\n\nOr not?</q>')
   })
@@ -291,7 +291,15 @@ describe('the page of a problem', () => {
       runs: 9,
     }))
 
-    expect(problemIn(whole({ versions }))).toMatch(/<summary>2 of the last 4 had it<\/summary>/)
+    expect(problemIn(whole({ versions }))).toMatch(/<summary>2 of 4 had it<\/summary>/)
+    const older = Array.from({ length: 12 }, (_, nth) => ({
+      version: { name: `1.1.${nth}`, cameOut: at + 9 + nth },
+      errors: 0,
+      runs: 9,
+    }))
+    expect(problemIn(whole({ versions: [...versions, ...older] }))).toMatch(
+      /<summary>2 of 16 had it<\/summary>/,
+    )
     expect(problemIn(whole({ versions: versions.slice(1) }))).not.toContain('<summary>')
   })
 

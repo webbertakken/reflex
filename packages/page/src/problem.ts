@@ -123,13 +123,16 @@ const ranOf = ({ place, platforms, onAll }: ProblemPage): Told => {
 /** So many versions stand there at once, and more of them behind a press. */
 const FEW_VERSIONS = 3
 
-const versionsOf = ({ versions, moreVersions }: ProblemPage): Told => {
+const versionsOf = ({
+  versions,
+  inVersions: { having, all: many },
+  moreVersions,
+}: ProblemPage): Told => {
   const rows = versions.map(({ name, cameOut, runs, errors, share, hasRepair }): Row => ({
     name: html`${versionOf(name)}${hasRepair && html` <span class="faint">the repair</span>`}`,
     cells: [cameOut, runs, shareOf(errors, share)],
   }))
   const all = html`${table(['Version', 'Came out', 'Runs', 'Errors'], rows)}${moreOf(moreVersions)}`
-  const having = versions.filter(({ errors }) => errors !== '0').length
   return {
     id: 'versions',
     icon: 'versions',
@@ -138,7 +141,7 @@ const versionsOf = ({ versions, moreVersions }: ProblemPage): Told => {
       rows.length <= FEW_VERSIONS
         ? all
         : html`<details class="all">
-            <summary>${having} of the last ${versions.length} had it</summary>
+            <summary>${having} of ${many} had it</summary>
             ${all}
           </details>`,
   }
