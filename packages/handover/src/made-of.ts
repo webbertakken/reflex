@@ -19,14 +19,17 @@ type Kind = Pick<CalledEvent, 'name'> & { readonly event: ProjectEvent; readonly
 /** As in `before round six` for `BeforeRoundSix`, and any other word as it is. */
 export const inWords = (word: string): string => withProperNames(JoinedWords.apart(word))
 
+/** What a name says more than that of the whole that it begins with, as in `GitHub` of `Keys used · GitHub`. */
+export const withoutWhole = (whole: string, name: string): string =>
+  name.startsWith(whole) ? name.slice(whole.length).replace(/^[\s·:,]+/, '') : name
+
 /** What tells a kind from the whole that it is of, or null where nobody has a word for that. */
 const wordFor = (whole: string, { name, event }: Kind): string | null => {
   const [, , type] = event
   if (name === whole || type === undefined) return null
   // Without a name of its own it is called by the words of its event.
   if (name === event.join(' ')) return inWords(type)
-  if (!name.startsWith(whole)) return name
-  return inWords(name.slice(whole.length).replace(/^[\s·:,]+/, ''))
+  return name.startsWith(whole) ? inWords(withoutWhole(whole, name)) : name
 }
 
 /** What a number is made of: docs/specs/004-interface-design/parts.md, "The clock". */
