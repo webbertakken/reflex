@@ -11,6 +11,7 @@ describe('what one or two did over and over', () => {
   it('is told by its busiest hour, and how many came in that', () => {
     expect(of([48, 20, 11, 90, 7], [4.5, 3, 1.5, 1.5, 0.8])).toEqual({ most: 90, visitors: 2 })
     expect(of([25, 0], [0, 0])).toEqual({ most: 25, visitors: 1 })
+    expect(of([25, 90], [0, 2])).toEqual({ most: 90, visitors: 2 })
   })
 
   it('is not told of what as many people did as one would think, or of a few', () => {

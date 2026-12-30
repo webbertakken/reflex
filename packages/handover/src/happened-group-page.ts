@@ -1,6 +1,7 @@
 import type { HappenedThere } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { nounOf } from './group-answer.ts'
 import { capital } from './handover.ts'
 import {
   Happenings,
@@ -93,7 +94,7 @@ const headline = (
     const through = throughOf(steps.map((step) => step.now))
     return say`${capital(name)}: ${through} ${when.within}.`
   }
-  return SaidOften.count(capital(name), counts, when, called && called[counts.now === 1 ? 0 : 1])
+  return SaidOften.count(capital(name), counts, when, nounOf(called, counts.now))
 }
 
 export const HappenedGroupPage = {

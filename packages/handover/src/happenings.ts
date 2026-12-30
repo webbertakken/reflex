@@ -449,7 +449,8 @@ export const Happenings = {
       const { holds, total, byFew } = ByFew.apart(group, {
         those,
         now: (its) => counted(its).now,
-        came: whoCame && whoCame.course,
+        // Where agents do the work as well, nobody has to come for it.
+        came: typeof whatCounts === 'string' ? whoCame && whoCame.course : null,
         kindCalled,
       })
       const inTotal = new Set(total.map(addressOf))

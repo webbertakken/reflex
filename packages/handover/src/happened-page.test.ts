@@ -461,6 +461,21 @@ describe('the errors', () => {
     expect(leadWith(course(0, 1), 2)).toEqual({ lead: 'send fail lost', wrong: ['37'] })
   })
 
+  it('say first what somebody could not do, and then what broke', () => {
+    const harm = { harm: 'could not send a file', sentence: null }
+    const pageWith = (errors: number, span: DaysOfPage) =>
+      pageOf({ daily: [sent], erred: [erredAt(37, course(4), { ...harm, errors })] }, span)
+    const { lead } = pageWith(9, 7)
+
+    expect(Wording.text(lead?.says ?? [])).toBe(
+      'In about 1 in 100 runs somebody could not send a file.',
+    )
+    expect(lead?.means).toMatch(/^Something went wrong/)
+    expect(Wording.text(lead?.began ?? [])).toBe('28 errors in 7 days.')
+    // Of an error that came once the first sentence says it all.
+    expect(pageWith(1, 1).lead?.began).toEqual([])
+  })
+
   it('say how many meet it, and what came after a repair that did not hold', () => {
     const erred = [erredAt(37, course(4), { standing: { state: 'back', expected: 4, came: 2 } })]
     const of = (span: DaysOfPage) =>

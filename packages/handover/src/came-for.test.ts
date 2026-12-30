@@ -18,6 +18,21 @@ const cameFor = (
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"
 describe('what people came for', () => {
+  it('has no row for a part with one visit, but where nothing had more, or something broke', () => {
+    const [tools, notes] = [visits('part', '/tools', 9), visits('part', '/notes', 1)]
+    const hook = visits('page', '/notes/hook', 1)
+    const broken = new Map([['/notes/hook', { number: 3, says: 'It broke.' }]])
+    const partsOf = (...asked: Parameters<typeof cameFor>) =>
+      cameFor(...asked)?.parts.map(({ name }) => name)
+
+    expect(cameFor([tools, notes])).toMatchObject({
+      parts: [{ name: 'Tools' }],
+      more: '1 other part',
+    })
+    expect(partsOf([notes])).toEqual(['Notes'])
+    expect(partsOf([tools, notes, hook], undefined, broken)).toEqual(['Tools', 'Notes'])
+  })
+
   it('has no row for a page with one visit, but for one that is broken', () => {
     const daily = [
       visits('part', '/tools', 9),
@@ -112,7 +127,7 @@ describe('what people came for', () => {
       visits('part', '/news', 0),
       visits('part', '/help', 2),
       visits('page', '/help/ropes', 2),
-      visits('part', '/about', 1),
+      visits('part', '/about', 2),
     ])
 
     expect(its?.parts.map(({ name, pages }) => [name, ...pages.map((page) => page.name)])).toEqual([

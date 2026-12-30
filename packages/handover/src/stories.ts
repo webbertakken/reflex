@@ -99,10 +99,16 @@ const problemsOf = ({ erred, line, stretch, project }: Happenings): readonly Sto
   erred.flatMap(({ open, came, now, number }) => {
     if (open === null) return []
     const each = line(came)
-    const began = (many: Wording) =>
-      say`${stretch.span === 1 ? Harm.of(open).says : many}${afterOf(open)}`
-    const share = InRuns.of(open)
+    const { what, errors } = Harm.told(open)
+    // In 24 hours it says the same as every other page, and else how many came in these days.
+    const isFelt = Harm.felt(open) !== null
+    const share = isFelt ? null : InRuns.of(open)
     const many = say`${Count.of(now, 'error')} ${stretch.within}${share === null ? '' : `, ${share.within}`}.`
+    const after = afterOf(open)
+    const began = Wording.after([
+      stretch.span === 1 ? errors : many,
+      after === '' ? null : say`${after.trim()}`,
+    ])
     return [
       {
         ...plainly,
@@ -114,11 +120,13 @@ const problemsOf = ({ erred, line, stretch, project }: Happenings): readonly Sto
         at: String(number),
         events: [],
         name: `problem ${number}`,
-        says: Handover.heading(open),
+        says: what,
+        // What it is called stands below what somebody could not do.
+        means: isFelt ? Wording.text(Handover.heading(open)) : null,
         counts: { now, was: null, partly: null, says: Count.of(now, 'error'), turn: null },
         among: Harm.each(open),
-        began: began(many),
-        brief: began(many),
+        began,
+        brief: began,
         each,
         beganAgo: each.length - 1,
       },
