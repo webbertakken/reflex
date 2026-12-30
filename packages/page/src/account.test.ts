@@ -211,7 +211,7 @@ describe('the page of an account', () => {
     expect(html.indexOf('class="there"')).toBeLessThan(html.indexOf('Make the key'))
     // The step that is not needed to begin has no number.
     expect(html).toMatch(
-      /data-step="message".*aria-hidden="true">3<.*data-step="repairs".*aria-hidden="true">\+</s,
+      /data-step="message".*aria-hidden="true"\s*>\s*3\s*<.*data-step="repairs".*aria-hidden="true"\s*>\s*\+\s*</s,
     )
   })
 
