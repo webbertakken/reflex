@@ -2,7 +2,7 @@ import type { HappenedThere } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { FieldOfHours } from './field-of-hours.ts'
-import { capital, Handover } from './handover.ts'
+import { Handover } from './handover.ts'
 import { HappenedPage } from './happened-page.ts'
 import {
   Happenings,
@@ -122,15 +122,11 @@ const belowOf = (all: readonly One[], span: DaysOfPage): Wording => {
     : say`Nothing stands out at ${namesOf(calm)}.`
 }
 
-/** Those that are too young to stand beside the time before, as a footnote. */
+/** Those of which nobody knows yet what is usual, as a footnote. */
 const youngOf = (all: readonly One[], span: DaysOfPage): Wording => {
   const young = span === 365 ? [] : all.filter(({ its }) => its.isEarly)
   if (young.length === 0) return say``
-  const names =
-    young.length > NAMED
-      ? say`${capital(Count.ofInWords(young.length, 'project'))}`
-      : namesOf(young)
-  return say` ${names} ${young.length === 1 ? 'is' : 'are'} too young to stand beside the time before.`
+  return say` What is usual at ${namesOf(young)} is not known yet.`
 }
 
 const byStory = (one: Story | null, other: Story | null): number =>

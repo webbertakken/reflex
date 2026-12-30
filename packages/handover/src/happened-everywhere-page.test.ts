@@ -89,15 +89,15 @@ describe('what happens in all projects', () => {
     expect(saysOf([...all(CALM, 'a'), ...all(YOUNG, 'b')], 1)).toEqual([
       'Nothing stands out anywhere.',
       'Each of them was about as on other days.',
-      'Counted until now. b is too young to stand beside the time before.',
+      'Counted until now. What is usual at b is not known yet.',
     ])
     expect(saysOf(all(quiet, 'a', 'b', 'c', 'd'), 1)[2]).toBe(
-      'Counted until now. Four projects are too young to stand beside the time before.',
+      'Counted until now. What is usual at four projects is not known yet.',
     )
     expect(saysOf(all(quiet, 'a', 'b'), 1)).toEqual([
       'Nothing stands out anywhere.',
       'It is too early to know what is usual.',
-      'Counted until now. a and b are too young to stand beside the time before.',
+      'Counted until now. What is usual at a and b is not known yet.',
     ])
   })
 

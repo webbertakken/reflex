@@ -93,7 +93,7 @@ describe('the news of what happens', () => {
 
     expect(html).toContain('<h1>The receiver was asleep, 6.1 times as often.</h1>')
     expect(readOf(html)).toContain('Files sent, 793 times in 7 days, as many as the 7 days before.')
-    expect(readOf(html)).toMatch(/Got worse The receiver was asleep, .* 159 was 26 before/)
+    expect(readOf(html)).toMatch(/What went wrong 159 was 26 before/)
     expect(readOf(html)).toContain(
       'The other machine did not wake up. It began on 23 November, when 2.8.0',
     )

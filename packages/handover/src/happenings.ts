@@ -247,7 +247,9 @@ export const Happenings = {
           }
         }
         const partly = days === 1 ? by.partly(course) : null
-        return partly === null ? HeldAgainst.whole(compared) : HeldAgainst.inPart(many, compared, partly)
+        return partly === null
+          ? HeldAgainst.whole(compared)
+          : HeldAgainst.inPart(many, compared, partly)
       }
       return {
         stretch: by,

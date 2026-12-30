@@ -5,7 +5,7 @@ export const NEWS_STYLE = `
 .whose b { color: var(--ink); overflow: hidden; text-overflow: ellipsis }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
 .kick { display: flex; align-items: center; font-size: 15px; font-weight: 600 } .kick.ink { color: var(--quiet) }
-.lead h2 { font-size: 32px; line-height: 1.14; letter-spacing: -.02em; color: var(--ink); margin: 4px 0 12px; text-wrap: balance; overflow-wrap: anywhere }
+.lead h2 { font-size: 21px; color: var(--ink); margin: 4px 0 14px }
 .tale { display: flex; gap: 6px 24px; align-items: center; margin-bottom: 20px }
 .huge { font-size: 64px; line-height: 1; font-weight: 700; letter-spacing: -.045em; white-space: nowrap; margin-left: -.05em }
 .was { font-size: 19px; color: var(--quiet) } .was b { color: var(--ink) } .means { color: var(--quiet); max-width: 44ch }
@@ -71,7 +71,7 @@ export const HAPPENED_STYLE = `
 }
 @media (max-width: 820px) {
   .head { margin-bottom: 18px } @media (max-width: 480px) { .times { grid-template-columns: repeat(2, 1fr) } } .times a { padding: 9px 10px 10px } .times b { font-size: 20px }
-  .lead h2 { font-size: 26px } .huge { font-size: 76px } .tale { flex-wrap: wrap }
+  .huge { font-size: 76px } .tale { flex-wrap: wrap }
   .top .bar { padding: 0 9px } .top kbd { display: none }
   .also a { grid-template-columns: minmax(0, 1fr) 96px; gap: 0 14px } .also .nm { font-size: 17px } .also .when { grid-column: 1; grid-row: auto; white-space: normal; overflow-wrap: anywhere } .also .cols { grid-row: 1 / 4; align-self: center }
   .rows li > * { grid-template-columns: minmax(0, 1fr) auto 76px; gap: 4px 12px } .rows li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) auto } .rows .cols, .rows .line { grid-column: 1 / -1; grid-row: 2; height: 26px } .rows small, .rows i { display: none } .rows .turn { font-size: 13px }

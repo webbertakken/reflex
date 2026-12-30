@@ -77,11 +77,11 @@ describe('what happens in all projects', () => {
     const { news, field } = ofAll(ferry, tram)
 
     expect(readOf(news)).toMatch(
-      /mona\/ ferry 793 files sent .*Got worse The receiver was asleep, 6\.1 times/,
+      /mona\/ ferry 793 files sent .*Went wrong: The receiver was asleep, 6\.1 times/,
     )
     expect(news).toContain('went wrong at <span class="its">mona/</span>ferry')
     expect(news).toMatch(
-      /class="tale-of"\s*>\s*<a href="\/mona\/ferry\/happened\/send\/fail\/asleep\?days=7"/,
+      /class="tale-of"[^]*?<a href="\/mona\/ferry\/happened\/send\/fail\/asleep\?days=7"/,
     )
     expect(news).toContain('href="/mona/tram/happened/door/open/2?days=7"')
     expect(news).toMatch(/<h2>\s*<a href="\/mona\/tram\/happened\?days=7"/)
