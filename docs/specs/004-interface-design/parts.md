@@ -180,7 +180,7 @@ A part is designed when each of these is answered, or left out because it does n
 - What goes on hurts more than what does not, and among those the one that more people meet.
   Where nobody knows how often it ran, it comes after what is broken,
   and is called that only when nothing ran in 24 hours.
-- The lane of a project says that of the problem that hurts most there, and never a share of all that it ran.
+- The lane of a project says that of the problem that hurts most there, by its name, and never a share of all that ran.
 - **Never**: "times" without saying of what, or a number of people from anybody's words: only what is counted has one.
 
 ## The dots
@@ -207,41 +207,48 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: how the projects are, and how many things need this person. It serves all five acts.
 - **Words**: "Tram is failing. Four things need you.", or "All is well. Nothing needs you."
   A project is called by its name there, so "tram" stays as its makers write it.
-  Numbers up to twelve are words. The next line counts what came, what was proven and what did not hold.
+  Numbers up to twelve are words. The next line is the news: which repairs held, which did not, what came, and whether an agent works now.
 - **Looks**: 44 px at 600, at most two lines; only the number and its noun are orange, and they lead to those things.
 - **States**: while somebody decides, it counts down; at nought it says so and loses its orange.
-- **Small**: 31 px.
+  "Nothing needs you now." where something is left that can wait.
+- **Small**: 34 px.
 - **Never**: a number that differs from the rows under it, a greeting, or an exclamation mark.
 
 ## A thing to decide
 
 - **Tells**: one fact, what it costs to wait, and the choices. It serves saying go and answering.
-- **Words**: the fact in one sentence, the counts, and the choices, each with what comes of it.
-  Opened, the error's known words and **Without you** stand between them.
+- **Words**: the fact in one sentence, [the harm](#the-harm), whether its repair held, and the choices.
+  Opened, the error's known words and what comes of each choice stand there as well.
+  What happens without a person is what comes of Later.
   How many more errors come follows from the last 24 hours, or from the last 30 days when none came in those.
   It never follows from less than an hour, for a burst says nothing of the hours to come (default).
   Once chance would explain only once in twenty times that none came for an hour or more, no more are
   expected.
   Then it may be closed, and says for how long none came: "It stays open, though none came for 2 hours." (default)
   It keeps its place in the order, for what comes in bursts may come back (default).
-- **Looks**: the project and the number of the problem at the left, the words in the middle, the evidence at the right.
-- **States**: its choices stand at each, open or not, for nobody should have to search for what can be done.
-  On the first page the first is open. On the page of its project none is, and nothing says there whose it is.
+- **Looks**: the project and the number of the problem, and under them the fact, the harm and the choices in one row.
+- **States**: one stands in full: the first to decide.
+  It is larger, its first choice is filled, and under them stands which choice is best, why, and what comes of it.
+  Each other one is small, for the same words under each of four things say nothing.
+  What comes of its choices is there on focus and under a pointer until `Escape`, for a screen reader, and once it is opened.
+  What can wait is its name with why it can, such as "Stopped", and has its choices once it is opened.
+  On the page of its project nothing says whose it is.
   Opening another one closes none, for then it would move away from under the finger.
   Decided, it folds to one line with **Undo**, which stands until an agent takes the task.
 - **Hands**: its sentence opens it; `j`, `k` and `Enter` do the same.
-- **Aloud**: a heading, then the text in that order, then the buttons.
-- **Small**: the choices stand under each other.
-- **Text**: `words`, `counted`, `said`, `without you` and `choices`, each on a line.
+- **Aloud**: a heading, then the text in that order, then the buttons, each with what comes of it.
+- **Text**: `how bad`, `stands`, `words`, `counted`, `said`, `without you` and `choices`, each on a line.
 - **Never**: a button that has to be pressed to learn what it does.
 
 ## A choice
 
 - **Tells**: what a person can do, and what follows.
 - **Words**: a verb and its object, such as "Let an agent repair it"; the consequence stands beside it.
+  One of them is the best, by the harm: repair what goes on, close what stopped, leave what came once,
+  and repair a budget that most of its rounds are over (default). It says why: "Best: close it, for it stopped."
   On the page of a problem that of a repair says how long its proof takes, or why no count can prove it.
 - **Looks**: 44 px high at least. The first is filled with orange, the others have an edge.
-  One filled button in each thing that is open.
+  One filled button on a page, at the thing that stands in full.
   On the ground of a [state](#the-state) it is filled with the ink of that ground.
 - **States**: pressed, it answers within 100 ms by what it did: "On the queue, first in line".
   Refused, it says why, in the same place.
@@ -310,7 +317,7 @@ A part is designed when each of these is answered, or left out because it does n
   others are linked.
   Its own logo stands on a light tile of 22 px before it, once a project can hand one over (default).
 - **Hands**: a sentence under Look leads to the page of its problem, and so does the number of the problem of a why.
-  What is open under Decide or Check has a quiet link for it: "More about it".
+  What stands under Decide, and what is open under Can wait, has a quiet link for it: "More about it".
 - **Aloud**: its name, and "on this machine".
 - **Never**: a colour for each project, for every colour has a meaning of its own.
 
@@ -381,15 +388,15 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: how one project is, how much of it there is, and why. It serves wondering, and what to look at first.
 - **Words**: the [health](pages.md#the-lanes) in one or two words, the [vital](../006-counting/pulse.md#the-vital)
-  with what it counts and what the day before was, as in "46 visitors, the day before 41", and one or two sentences.
-- **Looks**: a face, the name with its health, the number at 34 px, and the hours over the reason, each in a column.
+  with what it counts and what the day before was, as in "46 visitors, the day before 41", and why.
+- **Looks**: a face, the name with its health, the number at 28 px, and the hours over the reason, each in a column.
   The face is a square with one or two letters of the name.
   Every health has a shape of its own: a triangle, a diamond, an open ring, a hollow ring, a square, a disc.
 - **States**: a project that did not answer has neither a number nor hours, for nobody knows them.
-- **Hands**: the whole lane leads to the page of its project.
+- **Hands**: the whole lane leads to the page of its project, and each reason in it to its own.
 - **Aloud**: the name, the health, the number and the reason; the hours are one sentence.
 - **Small**: the face, the name and the number stand beside each other, and the hours and the reason under them.
-- **Text**: a point for each lane with its health and the reason, and a line with its number and its hours.
+- **Text**: a point for each lane with its health and the reason, a line for where all of that is, and a line with its number and its hours.
 - **Never**: a sum over projects, for a visitor of two is counted twice; or a card, for cards do not compare.
 
 ## The beat

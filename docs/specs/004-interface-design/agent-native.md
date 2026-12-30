@@ -17,7 +17,8 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 ## 1. Attention is what is scarce
 
 - A page is as long as what needs a person.
-- Everything on it is there to **decide**, to **check** or to **look** at, in that order.
+- Everything on it is there to **decide**, to **look** at, or **can wait**.
+  Only what goes on, or what an agent asks, is to decide. What stopped by itself does not shout.
 - How the projects are comes before that: "Is everything all right?" is what somebody asks first.
   Until that is answered nobody can tell what may wait, and on most days it is the whole answer.
   It takes one line for each project, so it never pushes away what needs somebody by more than that.
@@ -49,8 +50,7 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 
 ## 5. Without you
 
-- Every choice says what happens without it, and says so before the buttons.
-- Doing nothing is a choice with a name: **Later**.
+- Doing nothing is a choice with a name: **Later**. What comes of it is told as that of every other choice.
 - It holds when a person can leave any question open, knowing what that costs.
 
 ## 6. A fact is a handle

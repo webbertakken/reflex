@@ -8,7 +8,7 @@ import { Parts, type Part, type Told } from './parts.ts'
 import { say, type Wording } from './wording.ts'
 
 /** How many things each part shows: docs/specs/004-interface-design/pages.md. */
-const MOST = { Decide: 4, Check: 2, Look: 6 } as const
+const MOST = { Decide: 4, 'Can wait': 4, Look: 6 } as const
 
 /** What a project answered, or null when it did not. */
 export type Answer = {
@@ -56,21 +56,22 @@ export const FirstPage = {
     const total = (count: (news: News) => number) =>
       told.reduce((sum, { news }) => sum + count(news), 0)
 
-    const { parts, needYou } = Parts.of(told, { most: MOST, isAlone: false }, clock)
+    const { parts, needYou, canWait } = Parts.of(told, { most: MOST, isAlone: false }, clock)
     const messages = told.flatMap(({ news: { lastMessage } }) => lastMessage ?? [])
 
     const lanes = answers.map(({ project, news }) => Lane.of(project, news, clock))
     const begins = home !== null && answers.length === 0 ? Begins.project(home, null) : null
     const opening = Handover.opening(
       {
-        since,
         isSilent: told.length === 0 && answers.length > 0,
         lastMessage: messages.length === 0 ? null : Math.max(...messages),
         needYou,
+        canWait,
         health: Lane.together(lanes),
         came: total(({ came }) => came),
-        proven: total(({ proven }) => proven),
-        failed: total(({ failed }) => failed),
+        working: total(({ problems, whys }) => problems['in hand'].all + whys['in hand'].all),
+        proven: told.map(({ project, news }) => ({ project, count: news.proven })),
+        failed: told.map(({ project, news }) => ({ project, count: news.failed })),
       },
       clock,
     )

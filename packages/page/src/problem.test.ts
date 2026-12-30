@@ -130,7 +130,7 @@ describe('the page of a problem', () => {
 
     expect(html).toContain('<title>Downloads run out of disk while they unpack. harbour 51. Reflex')
     expect(html).toContain('<a class="fact" href="/harbour/51/errors">188</a>')
-    expect(html).toMatch(/action="\/harbour\/51">[^]*?<button class="choice first">Let an agent/)
+    expect(html).toMatch(/action="\/harbour\/51">[^]*?<button class="choice first"\s*>Let an agent/)
     expect(html).not.toContain('class="later"')
     expect(html).toContain('href="/harbour/51?as=text"')
   })
@@ -138,7 +138,7 @@ describe('the page of a problem', () => {
   it('has no orange button where nothing needs a person', () => {
     const html = problemIn(whole({ onlyCounted: true, standing: { state: 'only counted' } }))
 
-    expect(html).toContain('<button class="choice">Let an agent repair it</button>')
+    expect(html).toMatch(/<button class="choice"\s*>Let an agent repair it</)
     expect(html).toContain('<div class="state calm">')
   })
 
@@ -190,7 +190,7 @@ describe('the page of a problem', () => {
     const back = { state: 'back', expected: 3, came: 9 } as const
     const html = problemIn(whole({ standing: back, task: repairedIn('1.0.5') }))
 
-    expect(html).toContain('<button class="choice first">Let an agent repair it</button>')
+    expect(html).toMatch(/<button class="choice first"\s*>Let an agent repair it</)
     expect(html).toContain('<div class="state asks">')
     expect(html).toContain('<p class="word">Came back</p>')
   })
@@ -215,7 +215,7 @@ describe('the page of a problem', () => {
 
     expect(html).toMatch(/class="state calm">[^]*class="word">Close it\?<\/p>\s*<h1>/)
     expect(
-      [...html.matchAll(/<button class="([^"]*)">([^<]*)<[^]*?<p>([^<]*)</g)].map((one) =>
+      [...html.matchAll(/<button class="([^"]*)"\s*>([^<]*)<[^]*?<p>([^<]*)</g)].map((one) =>
         one.slice(1),
       ),
     ).toEqual([

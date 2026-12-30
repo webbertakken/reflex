@@ -1,7 +1,7 @@
 import type { HeldUp, ProjectPage } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { KnownBy } from './known-by.ts'
-import { beatOf, columns, healthOf, legendOf, marksIn, vitalOf } from './lanes.ts'
+import { beatOf, columns, healthOf, legendOf, marksIn, vitalOf, whyOf } from './lanes.ts'
 import { Sentence } from './sentence.ts'
 
 const WIDE = 10
@@ -74,8 +74,7 @@ export const topOf = ({ project, top, needs, badly, isForItsPages }: ProjectPage
     ${legendOf([...marksIn([lane]), ...(days.length > 0 ? (['now'] as const) : [])])}
     ${badly?.held && heldOf(badly.held)}
     <p class="reason">
-      ${Sentence.plain(lane.says)}
-      ${needs && html`<a class="you" href="#yours">${Sentence.plain(needs)}</a>`}
+      ${whyOf(lane)} ${needs && html`<a class="you" href="#yours">${Sentence.plain(needs)}</a>`}
     </p>
   </header>`
 }

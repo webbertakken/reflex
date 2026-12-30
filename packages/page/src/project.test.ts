@@ -143,9 +143,9 @@ describe('the page of a project', () => {
     expect(html).not.toMatch(/<details\s+open/)
     const brings = page.parts[0]?.things[0]?.choices?.flatMap((one) => one.brings ?? []) ?? []
     expect(brings.length).toBeGreaterThan(1)
-    expect(brings.filter((one) => !html.includes(`<p>${one}</p>`))).toEqual([])
+    expect(brings.filter((one) => !html.includes(one))).toEqual([])
     // After the last of them Later leads to who uses it.
-    expect(html).toContain('<a class="later" href="#usage">')
+    expect(html).toMatch(/<a class="later" href="#usage"[^>]*>/)
     expect(html).toContain('<div id="usage">')
     expect(html.indexOf('id="yours"')).toBeLessThan(html.indexOf('id="look"'))
     // Nobody was away here, so no hours are marked as such.

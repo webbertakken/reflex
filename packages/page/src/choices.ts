@@ -21,16 +21,20 @@ export type Forms = {
   readonly first: 'first' | ''
   /** The name of what Later leads to. */
   readonly next: string
+  /** The element that tells what comes of it. */
+  readonly toldBy?: string | false
 }
 
 /** A choice as a form that works without a script as well, or Later as the way to the next thing. */
-export const formOf = (choice: Choice, { to, first, next }: Forms): Html => {
-  if (choice.asks === null) return html`<a class="later" href="#${next}">${choice.says}</a>`
+export const formOf = (choice: Choice, { to, first, next, toldBy = false }: Forms): Html => {
+  const tells = toldBy !== false && html` aria-describedby="${toldBy}"`
+  if (choice.asks === null)
+    return html`<a class="later" href="#${next}" ${tells}>${choice.says}</a>`
 
   const look = `choice ${first}`.trim()
   const pick = choice.isPick && html`<span class="pick">what the agent would do</span>`
   return html`<form method="post" action="${to}">
-    ${fieldsOf(choice.asks)}<button class="${look}">${choice.says}</button>${pick}
+    ${fieldsOf(choice.asks)}<button class="${look}" ${tells}>${choice.says}</button>${pick}
   </form>`
 }
 

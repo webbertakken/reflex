@@ -62,6 +62,8 @@ export type Choice = {
   readonly isPick: boolean
   /** What comes of it, where its words do not say so. */
   readonly brings?: string
+  /** Why it is the best one, as in `it goes on`. Of the others nothing is said. */
+  readonly because?: string
 }
 
 const choice = (name: string, says: string, asks: Asked | null): Choice => ({

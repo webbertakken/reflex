@@ -13,16 +13,21 @@ const clock = Clock.at(now, 'UTC')
 
 const { text } = Wording
 
+const some = (project: string, count: number) => ({ project, count })
+
 const night: Meanwhile = {
-  since: at('2026-12-25T23:10:00Z'),
   isSilent: false,
   lastMessage: now - 2000,
   needYou: 4,
+  canWait: 0,
   health: say`All is well.`,
   came: 9,
-  proven: 6,
-  failed: 1,
+  proven: [some('harbour', 5), some('ferry', 0), some('tram', 1)],
+  failed: [some('tram', 1)],
+  working: 2,
 }
+
+const still = { came: 0, proven: [], failed: [], working: 0 }
 
 const opening = (counts: Partial<Meanwhile>) => {
   const { headline, below } = Handover.opening({ ...night, ...counts }, clock)
@@ -57,10 +62,15 @@ describe('the first sentence', () => {
     )
   })
 
+  it('counts what can wait apart, for that is no burden of now', () => {
+    expect(opening({ canWait: 3 })[0]).toBe('All is well. Four things need you.')
+    expect(opening({ needYou: 0, canWait: 3 })[0]).toBe('All is well. Nothing needs you now.')
+  })
+
   it('says that nothing needs anybody, and when the last message came', () => {
-    expect(opening({ needYou: 0 })).toEqual([
+    expect(opening({ ...still, needYou: 0 })).toEqual([
       'All is well. Nothing needs you.',
-      'In 9½ hours 9 problems came, 6 repairs were proven, and 1 did not hold. The last message came 2 seconds ago.',
+      'No new problem came. No agent works now. The last message came 2 seconds ago.',
     ])
   })
 
@@ -70,9 +80,9 @@ describe('the first sentence', () => {
     expect(opening({ lastMessage: now - HOUR })[0]).toBe(
       'No message came for one hour. Four things need you.',
     )
-    expect(opening({ needYou: 0, lastMessage: now - 14.9 * HOUR })).toEqual([
+    expect(opening({ ...still, needYou: 0, lastMessage: now - 14.9 * HOUR })).toEqual([
       'No message came for 14 hours. Nothing needs you.',
-      'In 9½ hours 9 problems came, 6 repairs were proven, and 1 did not hold.',
+      'No new problem came. No agent works now.',
     ])
     expect(opening({ needYou: 0, lastMessage: now - HOUR })[1]).not.toContain('last message')
     expect(opening({ needYou: 0, lastMessage: now - 50 * HOUR })[0]).toBe(
@@ -88,41 +98,44 @@ describe('the first sentence', () => {
   })
 })
 
-const line = (came: number, proven: number, failed: number) => opening({ came, proven, failed })[1]
-
 describe('the line under it', () => {
-  it('counts what came, what was proven and what did not hold', () => {
-    expect(line(9, 6, 1)).toBe(
-      'In 9½ hours 9 problems came, 6 repairs were proven, and 1 did not hold.',
-    )
-    expect(line(1, 1, 2)).toBe(
-      'In 9½ hours 1 problem came, 1 repair was proven, and 2 did not hold.',
-    )
-  })
-
-  it('leaves out what did not happen', () => {
-    expect(line(9, 0, 0)).toBe('In 9½ hours 9 problems came.')
-    expect(line(0, 6, 0)).toBe('In 9½ hours 6 repairs were proven.')
-    expect(line(9, 6, 0)).toBe('In 9½ hours 9 problems came, and 6 repairs were proven.')
-    expect(line(9, 0, 1)).toBe('In 9½ hours 9 problems came, and 1 repair did not hold.')
-    expect(line(0, 0, 2)).toBe('In 9½ hours 2 repairs did not hold.')
-    expect(line(0, 0, 0)).toBe('In 9½ hours no problem came.')
+  it.each<[string, Partial<Meanwhile>]>([
+    [
+      'Six repairs held at harbour and tram, and one at tram did not. Nine new problems came. Agents work on two things now.',
+      {},
+    ],
+    [
+      'One repair held at harbour. No new problem came. No agent works now.',
+      { ...still, proven: [some('harbour', 1)] },
+    ],
+    [
+      'Two repairs at tram did not hold. No new problem came. No agent works now.',
+      { ...still, failed: [some('tram', 2)] },
+    ],
+    [
+      'Three repairs held. No new problem came. No agent works now.',
+      { ...still, proven: ['a', 'b', 'c'].map((one) => some(one, 1)) },
+    ],
+    ['One new problem came. Agents work on one thing now.', { ...still, came: 1, working: 1 }],
+    ['No new problem came. No agent works now.', still],
+  ])('is the news: %s', (says, meanwhile) => {
+    expect(opening(meanwhile)[1]).toBe(says)
   })
 
   it('has a fact behind each of its numbers', () => {
     const { below } = Handover.opening(night, clock)
 
     expect(below.filter(({ is }) => is === 'fact')).toEqual([
-      { is: 'fact', text: '9 problems', fact: 'came' },
-      { is: 'fact', text: '6 repairs', fact: 'proven' },
-      { is: 'fact', text: '1', fact: 'failed' },
+      { is: 'fact', text: 'Six repairs', fact: 'proven' },
+      { is: 'fact', text: 'one', fact: 'failed' },
+      { is: 'fact', text: 'Nine new problems', fact: 'came' },
     ])
   })
 })
 
 describe('what stands beside the things', () => {
   it('says since when the page tells, and who did not answer', () => {
-    expect(text(Handover.since(night.since, clock))).toBe('Since yesterday, 23:10.')
+    expect(text(Handover.since(at('2026-12-25T23:10:00Z'), clock))).toBe('Since yesterday, 23:10.')
     expect(text(Handover.silent('harbour'))).toBe(
       'Harbour did not answer, so nothing of it is counted here.',
     )
@@ -131,8 +144,8 @@ describe('what stands beside the things', () => {
   it.each([
     ['Decide', 1, '1 more needs you.'],
     ['Decide', 2, '2 more need you.'],
-    ['Check', 1, '1 more needs you.'],
-    ['Check', 2, '2 more need you.'],
+    ['Can wait', 1, '1 more can wait.'],
+    ['Can wait', 2, '2 more can wait.'],
     ['Look', 1, '1 more goes on without you.'],
     ['Look', 1200, '1,200 more go on without you.'],
     ['Only counted', 1, '1 more is only counted.'],
@@ -148,7 +161,7 @@ describe('what stands beside the things', () => {
       { project: 'ferry', count: 1200 },
     ]
 
-    expect(text(Handover.moreAt('Check', [harbour]))).toBe('1 more needs you at harbour.')
+    expect(text(Handover.moreAt('Can wait', [harbour]))).toBe('1 more can wait at harbour.')
     expect(text(Handover.moreAt('Look', [harbour, tram, ferry]))).toBe(
       '1,203 more go on without you: 1 at harbour, 2 at tram, and 1,200 at ferry.',
     )
@@ -395,13 +408,20 @@ describe('what can be pressed or copied', () => {
 
 describe('every sentence', () => {
   const counts = [0, 1, 2, 13]
-  const some = counts.flatMap((came) =>
-    counts.flatMap((proven) => counts.map((failed) => ({ came, proven, failed }))),
+  const all = counts.flatMap((came) =>
+    counts.flatMap((proven) =>
+      counts.map((failed) => ({
+        came,
+        proven: [some('harbour', proven)],
+        failed: [some('tram', failed)],
+      })),
+    ),
   )
-  const told = some.map((each) => Handover.opening({ ...night, ...each }, clock).below)
+  const told = all.map((each) => Handover.opening({ ...night, ...each }, clock).below)
 
   it('has one and many right', () => {
-    const wrong = /\b1 (?:problems|repairs)\b|\b(?:0|2|13) (?:problem|repair)\b/
+    const wrong =
+      /\b(?:1|one) (?:new problems|repairs)\b|\b(?:0|2|two|13) (?:new problem|repair)\b/i
 
     expect(told.map(text).filter((sentence) => wrong.test(sentence))).toEqual([])
   })

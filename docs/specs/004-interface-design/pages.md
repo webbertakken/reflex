@@ -11,24 +11,28 @@
 ## The first page is the handover
 
 1. **The first sentence**: how the projects are, and how many things need this person.
-   The line under it counts what went on without them.
+   The line under it is the news since they last looked: which repairs held, what came, and who works now.
 2. **[The lanes](#the-lanes)**: every project with how it is, how much of it there is, its last 24 hours, and why.
-3. **Decide**: the first thing is open, and the others are one sentence each.
-4. **Check**: a repair that did not hold.
-5. **Look**: [what agents do](parts.md#work-in-hand): what they work on, what is watched and what held,
+3. **Decide**: what goes on and what an agent asks, the worst first.
+   The first one says all that is needed, and each other its name, its harm and its choices.
+4. **Look**: [what agents do](parts.md#work-in-hand): what they work on, what is watched and what held,
    and what was answered.
+5. **Can wait**: what came once or stopped by itself, a budget, and a kind of repair that asks for trust.
+   Each is its name until it is opened, and none of them counts in the first sentence.
 
 - **What happened** stands in its bar, and leads to [that of all projects](#what-happens-in-all-projects),
   or to that of the only one.
 
 - They stand in this order from top to bottom, on one page without tabs.
-- From 1,180 px on Decide and Check stand beside the lanes, on ground of their own, and Look under both.
-  On less they come after the lanes, and the orange words of the first sentence lead there.
+- From 1,180 px on Decide and Can wait stand at the right, and the lanes with what agents do at the left.
+  On less Decide comes before the lanes, for what fails and needs somebody is read first on a phone.
+  The orange words of the first sentence lead there.
+- A repair that did not hold is no part of its own: it is a reason, and stands in the sentence of its problem.
 - A part with nothing in it is not there, so the page gets shorter as things go well.
   The lanes stand from the first project on.
 - Who came back in a month is told by the page of the project: it changes once a month, and this page is read each day.
-- Within a part the first is what waiting costs most: the errors that come of it in an hour.
-- Decide holds four things, Check two and Look six (default).
+- Within a part the first is [what hurts most](parts.md#the-harm), and what is only over a budget comes last.
+- Decide and Can wait hold four things each, and Look six (default).
   One row under them says how many more there are at which project, and leads to the same part of its page.
 - Problems without an error in the last 30 days are in no list, for nothing is left to go by (default).
   Their own page stays, and find leads to it.
@@ -49,7 +53,7 @@ Its **health** is one word, the first of these that holds:
 | No answer   | the project did not answer Reflex                                                          |
 | Has errors  | errors of a problem go on, whoever has it, and fewer meet them                             |
 | Had errors  | errors came in 24 hours of a problem that nobody mends: it waits for a go, or did not hold |
-| Silent      | nothing ran in 24 hours, unless it is a project that was only ever measured                |
+| Silent      | nothing ran in 24 hours and no message came in 25, unless it was only ever measured        |
 | In repair   | an agent has a problem of it, or is to take one                                            |
 | Over budget | something [measured](../015-measurements/measurements.md) is over its budget               |
 | Well        | none of these                                                                              |
@@ -62,16 +66,21 @@ Its **health** is one word, the first of these that holds:
   It goes by the versions that have the problem, for what broke an hour ago is broken, however good the day was before it.
 - That an agent has a problem does not make it better for whoever uses the project, so its health stays.
   Its sentence says that an agent works on it.
+- What comes once a day may be an hour late before it is called silent (default).
 - They stand in the order of the table, and those that are alike by how many meet what hurts most there.
 - The first sentence names the projects that are worst off, up to three, and counts more of them.
   With nothing worse than a budget it says "No project fails.", and "All is well." only where every one of them is.
 
 **Why** it is so stands beside it, in one or two sentences:
 
-- first [the harm](parts.md#the-harm) of the problem that hurts most, in the words of its own page;
-- then what agents do about it, and which repairs held or are watched.
+- first the problem that hurts most, by its name, with [its harm](parts.md#the-harm) and whether its repair held.
+  Of those that go on it is the one that most people meet, and else the one of which an error came last.
+  So it never speaks of an older error than the last one in its columns that nobody mends;
+- then [what its makers call bad](../006-counting/pulse.md#what-its-makers-call-bad), where that is often enough to be felt.
+  It is no error, so it changes nothing of the health;
+- where neither is there: when it was last heard, what is over its budget, and what agents do about it.
 
-- It never says what broke, for that stands beside it under Decide, where somebody chooses.
+- Each of the first two leads to its own page.
 
 - A lane leads to the page of its project as a whole.
 
@@ -133,7 +142,7 @@ Two kinds of people read it, and each asks in an order of their own.
 
 **A site**, which counts its visitors: who came, what for, from where, do the tools work, and what is broken.
 
-1. The top, and right under it what needs this person: **Decide** and **Check** on the raised block.
+1. The top, and right under it what needs this person: **Decide** on the raised block, and **Can wait** under it.
 2. **What people came for**, the [ranking](parts.md#the-ranking) of its pages.
    Beside it stands **What went badly** where something of that came, for it is what somebody can act on.
    Below that stands **What people do here**, and then **Repairs**, which says what agents do about its problems.
@@ -142,7 +151,7 @@ Two kinds of people read it, and each asks in an order of their own.
 **A tool or a server**, of which a [group](../006-counting/names.md#a-group) says what it is there for:
 does it run well, what held it up and for how long, and what got worse since which version.
 
-1. The top, and right under it **Decide** and **Check**.
+1. The top, and right under it **Decide** and **Can wait**.
 2. What went badly, what changed and how fast it is.
 3. **What people and agents do**, open, for that is what somebody asks next of a tool.
 4. The rest is folded, each with one line that says what is in it: its pages, and its repairs.
@@ -162,7 +171,7 @@ The parts are the same for both:
 - **How fast it is**: [the scale](parts.md#the-scale) of each timing that got slower or is poor, the worst first.
   All others are one line, which says how many could be better and how many are good, and opens to their scales.
   How long something bad lasted stands at that, and what came too rarely to tell is left out.
-- **Decide** and **Check** hold twelve and six things, each with its choices and what comes of them.
+- **Decide** and **Can wait** hold twelve things each, which look as they do on the first page.
   A problem of a site says on which page it came, by its name, for many of them read alike.
   No problem says whose it is, for the page does.
 - **What agents do** goes back 30 days, for whoever comes here wants more than what is new (default).

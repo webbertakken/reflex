@@ -388,11 +388,10 @@ describe('a problem that rounds told', () => {
     expect(html).not.toContain('<form')
   })
 
-  it('has its line on the first page, small and once it is open, with the style for that', () => {
+  it('has its line on the first page once it is open, with the style for that', () => {
     const html = firstIn(measuring([over]))
 
-    expect(html).toMatch(/<div class="evidence">\s*<svg\s+class="rounds"/)
-    expect(html).toMatch(/<div class="chart">\s*<div class="rounds-of/)
+    expect(html).toMatch(/<div class="body">[^]*?<div class="rounds-of/)
     expect(html).toContain('.rounds .over{')
     expect(firstIn(measuring([within]))).not.toContain('.rounds .over{')
   })

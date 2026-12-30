@@ -27,10 +27,10 @@ const open = async (options: BrowserContextOptions = {}) => {
     reflex.ask('POST', '/harbour', { body: { ...run, errors: [{ step, ...told }] } })
 
   await reflex.ask('PUT', '/harbour', { body: { users: 'visits', steps, sentences: [sentence] } })
+  // Each goes on, for what came once can wait.
   for (let nth = 0; nth < 3; nth++) await meets('unpack', { words })
-  await meets('fetch')
-  await meets('fetch')
-  await meets('sign')
+  for (let nth = 0; nth < 3; nth++) await meets('fetch')
+  for (let nth = 0; nth < 3; nth++) await meets('sign')
 
   const context = await browser.newContext({ colorScheme: 'dark', ...options })
   onTestFinished(() => context.close())
@@ -66,7 +66,8 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
   // parts.md, "Focus, keys and motion"
   it('can be gone through by key, and every decision undone', async () => {
     const { page, faults } = await open()
-    expect(await openThings(page)).toEqual(['harbour-1'])
+    // The first one says all that is needed as it stands.
+    expect(await openThings(page)).toEqual([])
 
     await page.keyboard.press('1')
     await page.getByText('It is on the queue, for the next agent that is free.').waitFor()
@@ -84,10 +85,31 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     expect(faults).toEqual([])
   })
 
+  // parts.md, "A choice"
+  it('says what comes of a choice to whoever is about to press it, until Escape', async () => {
+    const { page, faults } = await open()
+    const shown = () =>
+      page
+        .locator('.choose p')
+        .evaluateAll((all) =>
+          all.filter((one) => getComputedStyle(one).opacity === '1').map(({ id }) => id),
+        )
+    expect(await shown()).toEqual(['harbour-1-0'])
+
+    await page.locator('#harbour-2 .choice').nth(1).focus()
+    expect(await shown()).toEqual(['harbour-1-0', 'harbour-2-1'])
+    await page.keyboard.press('Escape')
+    expect(await shown()).toEqual(['harbour-1-0'])
+
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([])
+    expect(faults).toEqual([])
+  })
+
   // parts.md, "A fact"
   it('lets somebody ask why at a fact, in place', async () => {
     const { page, faults } = await open()
-    const fact = page.getByRole('link', { name: '3 errors' })
+    const fact = page.getByRole('link', { name: '3 errors' }).first()
     const sheet = page.getByRole('dialog', { name: '3 errors' })
 
     await fact.click()
@@ -111,7 +133,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
 
   it('lets somebody ask why without a script as well', async () => {
     const { page } = await open({ javaScriptEnabled: false })
-    await page.getByRole('link', { name: '3 errors' }).click()
+    await page.getByRole('link', { name: '3 errors' }).first().click()
     expect(await headline(page)).toBe('3 errors')
 
     await page.getByRole('button', { name: 'Find out why' }).click()
@@ -127,10 +149,8 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByRole('link', { name: /Three things need you\.$/ }).click()
     await isAt(page, 'harbour#yours')
     expect(new URL(page.url()).hash).toBe('#yours')
-    // What can be done stands at each, so none is open. A key opens the first before it chooses.
+    // What can be done stands at each, so none is open, and a key means the first.
     expect(await openThings(page)).toEqual([])
-    await page.keyboard.press('2')
-    expect(await openThings(page)).toEqual(['harbour-1'])
     await page.keyboard.press('2')
     await page.getByRole('link', { name: /Two things need you\.$/ }).waitFor()
     expect(await openThings(page)).toEqual(['harbour-2'])
@@ -171,7 +191,6 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     // Nor did the 2 choose anything on the page behind it.
     await page.reload()
     expect(await headline(page)).toBe('harbour is failing. Three things need you.')
-    expect(await openThings(page)).toEqual(['harbour-1'])
 
     await page.keyboard.press('/')
     await sheet.getByRole('searchbox').fill('1')
@@ -295,7 +314,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
 
   it('counts what is new, and changes nothing until that is pressed', async () => {
     const { page, meets } = await open()
-    await meets('publish')
+    for (let nth = 0; nth < 3; nth++) await meets('publish')
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 
     const news = page.getByRole('button', { name: '1 new' })

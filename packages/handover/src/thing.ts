@@ -13,6 +13,7 @@ import { Choice } from './choice.ts'
 import { Clock } from './clock.ts'
 import { Go } from './go.ts'
 import { Handover, type RepairStanding } from './handover.ts'
+import type { Harm } from './harm.ts'
 import { InHand, type Said } from './in-hand.ts'
 import { MeasuredAsk } from './measured-ask.ts'
 import { MeasuredWords } from './measured-words.ts'
@@ -78,6 +79,8 @@ export type Thing = {
   readonly says: Wording
   /** On which pages of a site its errors came, as in `News` and `News and 2 other pages`. */
   readonly on?: string
+  /** How bad it is for whoever uses the project. */
+  readonly harm?: { readonly is: Harm['is'] | 'over budget'; readonly says: Wording }
   /** What somebody asked after. */
   readonly about?: Wording
   /** Where its repair stands, or the finding out. */
@@ -101,6 +104,9 @@ export type Thing = {
 
 /** All that a problem is, of which it is always told what was counted. */
 export type WholeThing = Thing & Required<Pick<Thing, 'counted'>>
+
+/** A thing that asks something of a person, with what happens until they answer. */
+export type AskingThing = Thing & Required<Pick<Thing, 'withoutYou' | 'choices'>>
 
 /** A problem, as its project tells of it. */
 export type Found = { readonly project: string; readonly problem: ProblemInNews }
@@ -178,7 +184,7 @@ const askedOf = (problem: ProblemInNews): Required<Pick<Thing, 'withoutYou' | 'c
 
 export const Thing = {
   /** Asks whether a problem is to be repaired, or what its agent wants to know. */
-  toDecide: (found: Found, clock: Clock): Thing => {
+  toDecide: (found: Found, clock: Clock): AskingThing => {
     const { task } = found.problem
     const asking = task && InHand.asking(task, clock)
     const thing = {
@@ -237,7 +243,7 @@ export const Thing = {
   },
 
   /** Asks what becomes of a budget that is too close to tell. */
-  tooClose: (project: string, one: MeasurementAsking, clock: Clock): Thing => ({
+  tooClose: (project: string, one: MeasurementAsking, clock: Clock): AskingThing => ({
     project,
     fact: FactAt.address({ measurement: one.path, name: 'measured' }),
     mark: 'needs a person',
@@ -249,7 +255,7 @@ export const Thing = {
   }),
 
   /** Asks whether the next repair of a kind may go without a person. */
-  ofTrust: (project: string, { kind, held }: Asking): Thing => ({
+  ofTrust: (project: string, { kind, held }: Asking): AskingThing => ({
     project,
     mark: 'needs a person',
     says: Handover.trust(held),
@@ -260,7 +266,7 @@ export const Thing = {
   }),
 
   /** Tells of a repair that did not hold. */
-  toCheck: (found: Found, clock: Clock): Thing => ({
+  toCheck: (found: Found, clock: Clock): AskingThing => ({
     ...problemIn(found, clock),
     mark: 'failed',
     stands: standsOf(found.problem, clock),

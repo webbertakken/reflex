@@ -37,7 +37,7 @@ const numbersOf = ({ project, tables }: ProjectPage): Html | false =>
 /** A project on a page of its own: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const projectOf = (
   page: ProjectPage,
-  { toDo, goesOn }: { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] },
+  { decide, canWait, goesOn }: Readonly<Record<'decide' | 'canWait' | 'goesOn', readonly Html[]>>,
 ): Html => {
   const { project, badly, fast, cameFor, doings, changed, measured, months: back, foot } = page
   const { isForItsPages } = page
@@ -52,7 +52,7 @@ export const projectOf = (
         ${back.chart.length > 0 && months(back.chart)}`,
     )
   }${measuredOf(project, measured)}`
-  const yours = toDo.length > 0 && html`<div class="yours" id="yours">${toDo}</div>`
+  const yours = html`${decide.length > 0 && html`<div class="yours" id="yours">${decide}</div>`}${canWait.length > 0 && html`<div class="can-wait">${canWait}</div>`}`
   const howFast = fast && fastOf(project, fast)
   // With nothing that is worth a look it is folded, among what is there for whoever asks.
   const [slow, calm] = fast?.first.length === 0 ? [null, howFast] : [howFast, null]

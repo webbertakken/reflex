@@ -32,7 +32,7 @@ const desk = async (isNamed: boolean, options: BrowserContextOptions = {}) => {
   const reflex = await Reflex.start(await Reflex.newFolder(), folder)
   onTestFinished(reflex.stop)
   await reflex.ask('PUT', '/harbour', { body: { users: 'visits', steps: ['fetch', 'pull'] } })
-  for (const step of ['fetch', 'pull'])
+  for (const step of ['fetch', 'pull', 'fetch', 'pull', 'fetch', 'pull'])
     await reflex.ask('POST', '/harbour', { body: { ...run, errors: [{ step }] } })
 
   const context = await browser.newContext({ colorScheme: 'dark', ...options })
@@ -84,7 +84,7 @@ describe('a view of Reflex in other software', { timeout: 20_000 }, () => {
     const [named, stranger] = await Promise.all([desk(true), desk(false)])
     const [{ frame }, refused] = await Promise.all([named.showing('/'), stranger.showing('/')])
 
-    expect(await headline(frame)).toBe('harbour had errors. Two things need you.')
+    expect(await headline(frame)).toBe('harbour is failing. Two things need you.')
     await expect.poll(() => refused.frame.url()).toMatch(/^chrome-error:/)
   })
 

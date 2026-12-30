@@ -1,6 +1,7 @@
 import type { ProblemInNews } from '@reflex/ledger'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { fact } from './handover.ts'
 import { InHand } from './in-hand.ts'
 import { InRuns } from './in-runs.ts'
 import { State } from './state.ts'
@@ -73,11 +74,13 @@ export const Harm = {
     const begin = felt === null ? '' : `${often === '' ? felt.replace(/,$/, '') : felt}${often}: `
     const share = met === null || felt !== null ? '' : `, ${met.within}`
     if (is === 'goes on') {
-      const more = say`${Count.of(today, 'error')} in 24 hours${share}, and more come.`
+      const more = say`${fact('errors', Count.of(today, 'error'))} in 24 hours${share}, and more come.`
       return { is, says: say`${begin}${more}` }
     }
     const many =
-      today > 0 ? `${Count.of(today, 'error')} in 24 hours` : Count.of(problem.errors, 'error')
+      today > 0
+        ? say`${fact('errors', Count.of(today, 'error'))} in 24 hours`
+        : say`${fact('errors', Count.of(problem.errors, 'error'))}`
     return { is, says: say`${begin}${many}${share}. The last one came ${agoOf(problem)}.` }
   },
 

@@ -1,5 +1,7 @@
 import { Day, ProjectEvent, type Period } from '@reflex/counting'
 import { Called, type CalledGroup, type Vocabulary } from '@reflex/messages'
+import { BadLately } from './bad-lately.ts'
+import { EventsLately } from './events-lately.ts'
 import type { NamesOfEvents } from './names-of-events.ts'
 import { Runs, type Span } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
@@ -46,6 +48,8 @@ export type Pulse = {
   readonly errors: readonly number[]
   /** The errors of problems that have their repair by now. */
   readonly mended: readonly number[]
+  /** What came most of all that its makers call bad, or null when nothing of it came. */
+  readonly bad: BadLately | null
 }
 
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
@@ -77,6 +81,8 @@ export const Pulse = {
     users: ReturnType<typeof Users.in>,
     names: ReturnType<typeof NamesOfEvents.in>,
   ) => {
+    const [eventsLately, badLately] = [EventsLately.in(sql), BadLately.in(sql, events)]
+
     // Of old versions there are many, so those that were heard lately lead to their hours.
     const ranSince = (from: number): readonly number[] =>
       byHour(
@@ -132,38 +138,9 @@ export const Pulse = {
 
     const ofGroup = ({ name, called, total }: CalledGroup, now: number): Vital => {
       const [days, today] = [wholeDays(now), Day.of(new Date(now))]
-      const those = JSON.stringify(
-        total.map(([category, action, type = '']) => JSON.stringify([category, action, type])),
-      )
-      const isAmong = `json_array(category, action, type) IN (SELECT value FROM json_each(?1))`
-      const counts = new Map(
-        sql
-          .run(
-            `SELECT day, sum(person + pipeline + agent) AS count FROM events
-            WHERE day >= ?2 AND ${isAmong} GROUP BY day`,
-            those,
-            today - DAYS + 1,
-          )
-          .map((row) => [Column.number(row, 'day'), Column.number(row, 'count')]),
-      )
+      const counts = eventsLately.since(today - DAYS + 1, total)
       const on = (day: Day): number => counts.get(day) ?? 0
-      /** What came on a day in the hours that the beat has of it. */
-      const laterOn = (day: Day): number =>
-        sumOf(
-          sql
-            .run(
-              `SELECT day_before.count - coalesce(earlier.count, 0) AS count FROM
-                (SELECT category, action, type, person + pipeline + agent AS count FROM events
-                  WHERE day = ?2 AND ${isAmong}) AS day_before
-              JOIN (SELECT category, action, type, min(hour), person + pipeline + agent AS count
-                FROM earlier WHERE day = ?2 AND hour >= ?3 GROUP BY category, action, type) AS earlier
-              USING (category, action, type)`,
-              those,
-              day,
-              (Math.floor(now / HOUR) % HOURS) + 1,
-            )
-            .map((row) => Column.number(row, 'count')),
-        )
+      const laterOn = (day: Day): number => sumOf(eventsLately.laterOn(day, now, total))
       const [yesterday, later] = [today - 1, laterOn(today - 1)]
       const isSeen = days.includes(today - 2)
       return {
@@ -233,9 +210,8 @@ export const Pulse = {
       return chosenOf(counted, Called.by(called).groups(ProjectEvent.all(events)))
     }
 
-    const vital = (now: number): Vital => {
+    const vital = (now: number, group: CalledGroup | undefined): Vital => {
       if (counted === 'repositories') return ofRepositories(now)
-      const group = chosen()
       return group === undefined ? ofDays(now) : ofGroup(group, now)
     }
 
@@ -246,9 +222,10 @@ export const Pulse = {
       },
 
       of: (now: number, standsNow: (problem: number) => StandsNow): Pulse => {
-        const from = beganAt(now)
+        const [from, group] = [beganAt(now), chosen()]
         return {
-          vital: vital(now),
+          vital: vital(now, group),
+          bad: badLately.of(now, names.all(), group?.total ?? []),
           from,
           ran: ranSince(from),
           ...errorsSince(from, standsNow),

@@ -130,8 +130,7 @@ describe('the problems on the page of a project', () => {
     expect(
       page.parts.map(({ name, things }) => [name, ...things.map(({ number }) => number)]),
     ).toEqual([
-      ['Decide', 9],
-      ['Check', 41],
+      ['Decide', 9, 41],
       ['Look', 7],
       ['Only counted', 3, 5],
     ])
@@ -187,15 +186,19 @@ describe('the problems on the page of a project', () => {
   it('are more than on the first page, and what has no room is counted without a name', () => {
     const { problems } = wholeOf({}).news
     const crowd = {
-      ...wholeOf({ problems: { ...problems, new: many(1), back: many(21), waiting: many(41) } }),
+      ...wholeOf({
+        problems: { ...problems, new: many(1), back: many(21), waiting: many(41) },
+        goingOn: { new: 20, back: 15 },
+        trusts: [{ kind: 'x', held: 5 }],
+      }),
       onlyCounted: many(61),
     }
     const { needs, parts } = ProjectPage.of('tram', crowd, nothingThere, clock)
 
-    expect(Wording.text(needs ?? [])).toBe('40 things need you.')
+    expect(Wording.text(needs ?? [])).toBe('35 things need you.')
     expect(parts.map(({ things, more }) => [things.length, Wording.text(more ?? [])])).toEqual([
-      [12, '8 more need you.'],
-      [6, '14 more need you.'],
+      [12, '23 more need you.'],
+      [1, '5 more can wait.'],
       [12, '8 more go on without you.'],
       [12, '8 more are only counted.'],
     ])

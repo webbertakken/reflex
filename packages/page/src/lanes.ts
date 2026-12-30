@@ -106,8 +106,18 @@ export const marksIn = (lanes: readonly Lane[]): readonly ('wrong' | 'mended')[]
   ]
 }
 
+/** Why it is as it is, where each reason leads to all of it. */
+export const whyOf = ({ project, reasons, says }: Lane): Html =>
+  html`${reasons.map(
+    (one) =>
+      html`<span class="reason-of"
+        ><a href="/${project}/${one.at}">${Sentence.plain(one.about)}</a
+        >${Sentence.plain(one.says)}</span
+      > `,
+  )}${says && Sentence.plain(says)}`
+
 const laneOf = (lane: Lane): Html => {
-  const { project, says, vital, beat } = lane
+  const { project, vital, beat } = lane
   return html`<li class="lane">
     ${KnownBy.face(project)}
     <div class="named">
@@ -115,7 +125,7 @@ const laneOf = (lane: Lane): Html => {
       ${healthOf(lane)}
     </div>
     ${vital && vitalOf(vital, { isAmongLanes: true })} ${beat && beatOf(beat)}
-    <p class="why">${Sentence.plain(says)}</p>
+    <p class="why">${whyOf(lane)}</p>
   </li>`
 }
 

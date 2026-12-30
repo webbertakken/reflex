@@ -42,7 +42,7 @@ describe('the face of a project', () => {
     await post({ ...visit, errors: [{ step: 'pull' }] })
 
     expect((await ask('/', { headers: person }))[1]).toContain(
-      '<title>The harbour had errors. One thing needs you. Reflex</title>',
+      '<title>The harbour had errors. Nothing needs you now. Reflex</title>',
     )
   })
 
