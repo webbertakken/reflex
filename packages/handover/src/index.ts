@@ -1,4 +1,11 @@
-export { AccountPage, type CameOf, type UsesOf } from './account-page.ts'
+export {
+  AccountPage,
+  type CameOf,
+  type KeyShown,
+  type KeyUsed,
+  type ProjectOfAccount,
+  type UsesOf,
+} from './account-page.ts'
 export { EndedAccount } from './ended-account.ts'
 export { Begins } from './begins.ts'
 export type { Chart } from './chart.ts'

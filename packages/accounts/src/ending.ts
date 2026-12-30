@@ -1,4 +1,5 @@
 import { Column, onlyRow, type Row, type Sql } from '@reflex/ledger'
+import { KeyUses } from './key-uses.ts'
 import type { Refused } from './refused.ts'
 
 const DAY = 86_400_000
@@ -122,6 +123,7 @@ export const Ending = {
             )
             sql.run(`DELETE FROM former WHERE account = ?`, Column.number(row, 'id'))
           }
+          KeyUses.in(sql).forget()
           return gone.map((row) => Column.text(row, 'name'))
         }),
     }

@@ -170,11 +170,11 @@ describe('the page of an account', () => {
 
     const { status, page } = await browse('/mona')
     expect(status).toBe(200)
-    expect(page).toContain('<h1>One project in mona.</h1>')
+    expect(page).toMatch(/<h1><span class="its">mona\/<\/span>harbour has room\.<\/h1>/)
     expect(await ask('/mona', { headers: mona })).toEqual([
       200,
       expect.stringMatching(
-        /^# One project in mona\.\n\nOne person in it\. The last message came just now\.\n/,
+        /^# mona\/harbour has room\.\n\nIt told under 1 % of the messages that it may in December\./,
       ),
     ])
     for (const path of ['/hubot', '/nobody']) {
@@ -293,7 +293,7 @@ describe('the page of an account', () => {
 
     expect(status).toBe(409)
     expect(page).toMatch(
-      /<h2 id="people">People<\/h2>\s*<p class="wrong" role="alert">Nothing changed: the last one cannot be taken out/,
+      /<div id="people">\s*<p class="wrong" role="alert">Nothing changed: the last one cannot be taken out/,
     )
     expect(logged).toEqual([
       {

@@ -9,16 +9,16 @@ const most = 1_000_000
 // docs/specs/014-accounts/accounts.md, "What it may cost"
 describe('the messages of a month', () => {
   it.each([
-    [0, 0, '0 messages in December.'],
-    [1, 0, '1 message in December.'],
-    [999, 1, '999 messages in December. 1 more was refused.'],
-    [1000, 0, 'About 1,000 messages in December.'],
-    [812_400, 0, 'About 812,000 messages in December.'],
-    [1_000_000, 12_310, 'About 1,000,000 messages in December. About 12,300 more were refused.'],
+    [0, 0, '0 of 1,000,000 messages.'],
+    [1, 0, '1 of 1,000,000 messages.'],
+    [999, 1, '999 of 1,000,000 messages. 1 more was refused.'],
+    [1000, 0, 'About 1,000 of 1,000,000 messages.'],
+    [812_400, 0, 'About 812,000 of 1,000,000 messages.'],
+    [1_000_000, 12_310, 'About 1,000,000 of 1,000,000 messages. About 12,300 more were refused.'],
   ])('are told as they are known: %i and %i', (came, refused, says) => {
-    expect(Wording.text(MessagesOfMonth.says({ month, came, refused, nearest: came }, clock))).toBe(
-      says,
-    )
+    expect(
+      Wording.text(MessagesOfMonth.says({ month, came, refused, nearest: came }, 1_000_000)),
+    ).toBe(says)
   })
 
   it.each([

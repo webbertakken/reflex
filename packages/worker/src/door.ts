@@ -501,7 +501,7 @@ export const Door = {
     ): Promise<Coming> => {
       if (request.method === 'POST' && address?.project && address.within === null) {
         const { account, project: its } = address
-        const isKnown = atHome || (await wayIn.isOf(account, request))
+        const isKnown = atHome || (await wayIn.isOf(account, its, request))
         return { is: 'message', of: { account, project: its }, isKnown }
       }
       if (request.method === 'PUT' && address?.project === null) {

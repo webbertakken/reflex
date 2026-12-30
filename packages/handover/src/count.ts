@@ -22,7 +22,7 @@ const inWords = (count: number): string => WORDS[count] ?? inDigits(count)
 
 const noun = (count: number, one: string): string => {
   if (count === 1) return one
-  return one === 'person' ? 'people' : `${one.replace(/(?<=[^aeiou])y$/, 'ie')}s`
+  return `${one.replace(/(?<=[^aeiou])y$/, 'ie')}s`
 }
 
 export const Count = {

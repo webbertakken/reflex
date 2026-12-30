@@ -1,5 +1,6 @@
 import { Column, onlyRow, type Row, type Sql } from '@reflex/ledger'
 import { Ending, goneIn } from './ending.ts'
+import { KeyUses, type KeyUse } from './key-uses.ts'
 import type { KeyOf } from './key.ts'
 import { Name } from './name.ts'
 import type { Refused } from './refused.ts'
@@ -43,7 +44,13 @@ export type AccountSeen = {
 }
 
 /** Since when a key is there, and until when an older one still opens, or null when none does. */
-export type KeyKept = { readonly since: number; readonly olderUntil: number | null }
+export type KeyKept = {
+  readonly since: number
+  readonly olderUntil: number | null
+  /** Where it was used, and where those before it still are. */
+  readonly uses: readonly KeyUse[]
+  readonly olderUses: readonly KeyUse[]
+}
 
 export type Opened = { readonly by: KeyOf; readonly account: AccountSeen }
 
@@ -160,6 +167,7 @@ const mostIn = (row: Row): Most => ({
 export const Accounts = {
   on: (sql: Sql) => {
     for (const table of TABLES) sql.run(table)
+    const keyUses = KeyUses.in(sql)
 
     const rowOf = (name: string): Row | null =>
       sql.run(`SELECT * FROM accounts WHERE id = ${CALLED}`, name)[0] ?? null
@@ -239,16 +247,16 @@ export const Accounts = {
           .map(seen),
 
       /** What a key opens, by its digest, or null when it opens nothing. */
-      openedBy: (digest: string, now: number): Opened | null => {
+      openedBy: (digest: string, now: number, project: string | null = null): Opened | null => {
         const [row] = sql.run(
           `SELECT accounts.*, keys.of FROM keys JOIN accounts ON accounts.id = keys.account
           WHERE digest = ? AND coalesce(until > ?, 1) AND ended IS NULL`,
           digest,
           now,
         )
-        return row === undefined
-          ? null
-          : { by: Column.oneOf(row, 'of', ['makers', 'sites']), account: seen(row) }
+        if (row === undefined) return null
+        keyUses.write(digest, Column.number(row, 'id'), project, now)
+        return { by: Column.oneOf(row, 'of', ['makers', 'sites']), account: seen(row) }
       },
 
       /** Where a message goes, and how many a month may, or null when there is no such project. */
@@ -304,7 +312,12 @@ export const Accounts = {
           )
           return key === undefined
             ? null
-            : { since: Column.number(key, 'since'), olderUntil: Column.orNull(key, 'older') }
+            : {
+                since: Column.number(key, 'since'),
+                olderUntil: Column.orNull(key, 'older'),
+                uses: keyUses.of(id, of, { isOlder: false, now }),
+                olderUses: keyUses.of(id, of, { isOlder: true, now }),
+              }
         }
         const [listener] = sql.run(`SELECT address FROM listeners WHERE account = ?`, id)
         return {
@@ -491,6 +504,7 @@ export const Accounts = {
           return { refused: 'a newer one was made since you loaded this page' }
         }
         sql.run(`DELETE FROM keys WHERE until <= ?`, now)
+        keyUses.forget()
         const there = sql.run(`SELECT 1 FROM keys WHERE account = ? AND of = ?`, id, of).length
         if (there >= MOST_KEYS) {
           return { refused: `${MOST_KEYS} of them open something already, and that is the most` }
@@ -520,6 +534,7 @@ export const Accounts = {
           idOf(name),
           of,
         )
+        keyUses.forget()
       },
 
       /** Has this address hear of each new task, or nobody. */

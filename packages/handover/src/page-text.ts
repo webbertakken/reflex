@@ -149,6 +149,8 @@ const doingsIn = (
   ])
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
+const keyUsedBy = (project: string | null): string => project ?? 'the list of tasks'
+
 export const PageText = {
   of: (page: FirstPage, faces: ReadonlyMap<string, Face> = new Map()): string => {
     const { headline, below, since, nearing, parts, begins } = page
@@ -171,20 +173,26 @@ export const PageText = {
   },
 
   /** An account, for an agent that has the key of its makers. */
-  ofAccount: ({ says, below, projects, most, before, begins, ...page }: AccountPage): string =>
+  ofAccount: ({ says, below, projects, room, before, begins, ...page }: AccountPage): string =>
     [
       `# ${text(says)}`,
       '',
       text(below),
       '',
-      ...projects.map(({ project, says: last, follows }) =>
-        [`- ${project}: ${text(last)}`, ...(follows === null ? [] : [text(follows)])].join(' '),
+      ...(projects.length === 0 ? [] : [`## Messages in ${page.month}`, '']),
+      ...projects.map(({ project, percent, says: its, follows }) =>
+        [
+          `- ${project}:`,
+          ...(percent === '' ? [] : [`${percent} of what it may tell.`]),
+          text(its),
+          ...(follows === null ? [] : [text(follows)]),
+        ].join(' '),
       ),
       ...(projects.length === 0
         ? []
         : [
             '',
-            text(most),
+            text(room.says),
             ...(before === null ? [] : [text(before)]),
             `All that is kept of a project is at /${page.account}/<name>/kept.json.`,
             '',
@@ -193,27 +201,28 @@ export const PageText = {
       '',
       begins,
       '',
-      '## Keys',
+      '## Who and what gets in',
       '',
-      ...page.keys.map(({ name, is, says: stands, older }) =>
-        [`- ${name}: ${text(stands)}`, ...(older === null ? [] : [text(older)]), is].join(' '),
-      ),
+      ...[...page.people, ...page.expected].map(({ name, says: its }) => `- ${name}: ${text(its)}`),
+      ...page.keys.flatMap(({ name, says: stands, may, goesTo, uses, older }) => [
+        `- ${name}: ${text(stands)} ${may} ${goesTo}`,
+        ...uses.map(({ project, says: when }) => `  - ${keyUsedBy(project)}: ${text(when)}`),
+        ...(older === null ? [] : [`  - ${text(older.says)}`]),
+        ...(older?.still ?? []).map(
+          ({ project, says: when }) =>
+            `  - ${keyUsedBy(project)} used the old one ${text(when)}, and has no new one yet`,
+        ),
+      ]),
       '',
-      '## People',
+      '## What starts an agent',
       '',
-      ...[...page.people, ...page.expected].map(
-        ({ name, says: since }) => `- ${name}: ${text(since)}`,
-      ),
-      '',
-      '## Who listens',
-      '',
-      [page.listener.address ?? 'Nobody', text(page.listener.says)].join(': '),
+      [page.listener.address ?? 'Nothing', text(page.listener.says)].join(': '),
       '',
       '## To set up agents',
       '',
       page.setsUpAgents,
       '',
-      ...(page.ended.length === 0 ? [] : ['## Ended', '']),
+      ...(page.ended.length === 0 ? [] : ['## Deleted', '']),
       ...page.ended.map(({ project, says: gone }) => `- ${project}: ${text(gone)}`),
       ...(page.ended.length === 0 ? [] : ['']),
     ].join('\n'),

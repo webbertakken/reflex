@@ -92,7 +92,7 @@ describe('an account', () => {
       projects: [{ name: 'harbour', object: 'object-1', since: now, gone: null }],
       people: [{ ...mona, since: now }],
       expected: [{ name: 'hubot', until: now + 14 * DAY }],
-      keys: { makers: { since: now + 5, olderUntil: null }, sites: null },
+      keys: { makers: { since: now + 5, olderUntil: null, uses: [], olderUses: [] }, sites: null },
       listener: 'https://relay.example/',
     })
   })
@@ -205,7 +205,7 @@ describe('the keys of an account', () => {
     expect(accounts.openedBy('first', now + 2 * DAY)).toBeNull()
     expect(accounts.openedBy('second', now + 99 * DAY)).not.toBeNull()
     expect(accounts.openedBy('of a site', now + 99 * DAY)).not.toBeNull()
-    expect(accounts.whole('mona', now + 2 * DAY - 1).keys).toEqual({
+    expect(accounts.whole('mona', now + 2 * DAY - 1).keys).toMatchObject({
       makers: { since: now + DAY, olderUntil: now + 2 * DAY },
       sites: { since: now, olderUntil: null },
     })

@@ -1,12 +1,14 @@
-import type { AccountWhole } from '@reflex/accounts'
+import type { AccountWhole, KeyKept } from '@reflex/accounts'
 import { describe, expect, it } from 'vitest'
 import { AccountPage, type UsesOf } from './account-page.ts'
+import { Clock } from './clock.ts'
 import { EndedAccount } from './ended-account.ts'
 import { clock, now } from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
-const DAY = 86_400_000
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
 const mona = { number: 583231, name: 'mona', since: now - 40 * DAY }
 
 const empty: AccountWhole = {
@@ -33,6 +35,16 @@ const pageOf = (whole: Partial<AccountWhole> = {}, told: readonly UsesOf[] = [])
     reader: mona.number,
     clock,
   })
+
+const headOf = (...told: readonly UsesOf[]) => {
+  const { says, below } = pageOf({}, told)
+  return [Wording.text(says), Wording.text(below)]
+}
+
+const replacing = (...uses: KeyKept['uses']) =>
+  pageOf({
+    keys: { sites: null, makers: { since: 1, olderUntil: null, uses, olderUses: [] } },
+  }).keys[0]?.replacing.map(Wording.text)[1]
 
 const BEGINS = `Set up Reflex for the project in this repository, by these steps:
 https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md
@@ -69,18 +81,15 @@ An agent sets up the first one, with a key and a few words of yours.
 
 ${BEGINS}
 
-## Keys
+## Who and what gets in
 
-- For agents and releases: There is none yet. They call it REFLEX_KEY.
-- For sites: There is none yet. With it a site passes on all that its visitors tell, and reads nothing.
+- mona: You, since 16 November.
+- The key for agents and releases: There is none yet. It reads everything, says what projects may tell, and takes tasks. It goes into REFLEX_KEY, where your agents and your releases run.
+- The key for sites: There is none yet. It sends what the visitors of your sites meet, and reads nothing. It goes into REFLEX_KEY of the server that hands on what your site tells.
 
-## People
+## What starts an agent
 
-- mona: In it since 16 November.
-
-## Who listens
-
-Nobody: Nobody hears of a new task, so it waits until an agent looks.
+Nothing: Nobody is told. A task waits until an agent looks.
 
 ## To set up agents
 
@@ -94,8 +103,20 @@ ${AGENTS}
         people: [mona, { number: 480938, name: 'hubot', since: now - 60_000 }],
         expected: [{ name: 'octocat', until: now + 14 * DAY }],
         keys: {
-          makers: { since: now, olderUntil: now + DAY },
-          sites: { since: now - 3 * DAY, olderUntil: null },
+          makers: {
+            since: now - 60_000,
+            olderUntil: now + DAY,
+            uses: [
+              { project: 'harbour', at: now },
+              { project: null, at: now - 1 },
+              { project: 'tram', at: now - 2 },
+            ],
+            olderUses: [
+              { project: 'buoy', at: now - 2 * HOUR },
+              { project: 'harbour', at: now - DAY },
+            ],
+          },
+          sites: { since: now - 3 * DAY, olderUntil: null, uses: [], olderUses: [] },
         },
         listener: 'https://relay.example/',
         projects: [
@@ -111,52 +132,115 @@ ${AGENTS}
       ],
     )
 
-    expect(PageText.ofAccount(page)).toBe(`# Four projects in mona.
+    expect(PageText.ofAccount(page)).toBe(`# mona/harbour may run out of messages.
 
-Two people in it. The last message came 2 minutes ago.
+As it goes now, it told all that it may about 30 December. Then the rest is refused until the next month begins.
 
-- mona/harbour: The last message came 2 minutes ago. About 850,000 messages in December. That is most of what it may tell. After that the rest is refused.
-- mona/buoy: The last message came 3 minutes ago. 402 messages in December.
-- mona/tram: No message came yet.
+## Messages in December
+
+- mona/harbour: 85 % of what it may tell. About 850,000 of 1,000,000 messages. The last message came 2 minutes ago. That is most of what it may tell. After that the rest is refused.
+- mona/buoy: under 1 % of what it may tell. 402 of 1,000,000 messages. The last message came 3 minutes ago.
+- mona/tram: 0 % of what it may tell. No message came yet.
 - mona/ferry: mona/ferry did not answer, so it may have more.
 
-It may have 20 projects, and each may tell 1,000,000 messages a month.
+4 of 20 projects.
 All that is kept of a project is at /mona/<name>/kept.json.
 
 ## To begin a project
 
 ${BEGINS}
 
-## Keys
+## Who and what gets in
 
-- For agents and releases: It is from 08:40. An older one still opens too, until tomorrow. They call it REFLEX_KEY.
-- For sites: It is from 23 December. With it a site passes on all that its visitors tell, and reads nothing.
+- mona: You, since 16 November.
+- hubot: Since 08:39.
+- octocat: Not here yet. They get in by signing in, until about 9 January 2027.
+- The key for agents and releases: Last used in the last hour. It is from 08:39. It reads everything, says what projects may tell, and takes tasks. It goes into REFLEX_KEY, where your agents and your releases run.
+  - mona/harbour: in the last hour
+  - the list of tasks: in the last hour
+  - mona/tram: in the last hour
+  - The old one still opens, until tomorrow. Not everything has the new one yet:
+  - mona/buoy used the old one 2 hours ago, and has no new one yet
+- The key for sites: Not used yet. It is from 23 December. It sends what the visitors of your sites meet, and reads nothing. It goes into REFLEX_KEY of the server that hands on what your site tells.
 
-## People
+## What starts an agent
 
-- mona: In it since 16 November.
-- hubot: In it since 08:39.
-- octocat: In it from their next sign-in, until about 9 January 2027.
-
-## Who listens
-
-https://relay.example/: It hears of each new task at once.
+https://relay.example/: It is told at once, and starts an agent.
 
 ## To set up agents
 
 ${AGENTS}
 
-## Ended
+## Deleted
 
-- mona/raft: It was ended, and is gone for good about 25 January 2027.
+- mona/raft: Deleted, and gone for good about 25 January 2027.
 `)
     expect(page.people.map(({ isReader }) => isReader)).toEqual([true, false])
   })
 
-  it('says so when none of its projects ever told anything', () => {
-    const page = pageOf({}, [using('mona/harbour', null, 0)])
+  it('says first whether anything runs out', () => {
+    expect(headOf(using('mona/harbour', now, 20_000))).toEqual([
+      'mona/harbour has room.',
+      'It told 2 % of the messages that it may in December. Reflex costs nothing.',
+    ])
+    expect(headOf(using('mona/tram', now, 3), using('mona/harbour', now, 20_000))).toEqual([
+      'Both projects of mona have room.',
+      'The fullest is mona/harbour, with 2 % of the messages that it may tell in December. Reflex costs nothing.',
+    ])
+    expect(headOf(...['a', 'b', 'c'].map((one) => using(one, now)))[0]).toBe(
+      'All three projects of mona have room.',
+    )
+    expect(headOf(using('mona/harbour', now, 1_000_000))).toEqual([
+      'mona/harbour told all that it may in December.',
+      'The rest is refused until the next month begins. Reflex costs nothing.',
+    ])
+  })
 
-    expect(Wording.text(page.says)).toBe('One project in mona.')
-    expect(Wording.text(page.below)).toBe('One person in it. No message came yet.')
+  it('foresees nothing in the first days of a month, and names the one that is full first', () => {
+    const early = Clock.at(Date.parse('2026-12-02T12:00:00Z'), 'UTC')
+    const told = [using('mona/tram', now, 830_000), using('mona/harbour', now, 900_000)]
+    const page = AccountPage.of(empty, told, {
+      origin: 'https://reflex.example',
+      reader: null,
+      clock: early,
+    })
+
+    expect(Wording.text(page.says)).toBe('Both projects of mona have room.')
+    expect(headOf(...told)[0]).toBe('mona/harbour may run out of messages.')
+  })
+
+  it('says what has to get the new key before the old one is closed', () => {
+    const olderOf = (uses: KeyKept['uses'], olderUses: KeyKept['uses']) => {
+      const makers = { since: now - 60_000, olderUntil: now + DAY, uses, olderUses }
+      const older = pageOf({ keys: { makers, sites: null } }).keys[0]?.older
+      return [
+        Wording.text(older?.says ?? []).replace(/^.*?tomorrow\. /, ''),
+        older?.still.map(({ project }) => project),
+        older?.moved.map(({ project }) => project),
+      ]
+    }
+    const [before, after] = [
+      { project: 'harbour', at: now - DAY },
+      { project: 'harbour', at: now },
+    ]
+
+    expect(olderOf([], [])).toEqual(['Nothing used it lately.', [], []])
+    expect(olderOf([after], [before])).toEqual([
+      'All that used it have the new one, so you can close it.',
+      [],
+      ['mona/harbour'],
+    ])
+    expect(olderOf([before], [after])).toEqual([
+      'Not everything has the new one yet:',
+      ['mona/harbour'],
+      [],
+    ])
+  })
+
+  it('says where the old key is, before a new one takes its place', () => {
+    expect(replacing()).toBe('Put it wherever the old one is.')
+    expect(replacing(...['a', 'b', 'c'].map((project) => ({ project, at: now })))).toBe(
+      'Put it wherever the old one is: mona/a, mona/b and mona/c used it.',
+    )
   })
 })

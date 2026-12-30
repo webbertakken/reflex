@@ -22,9 +22,9 @@ const about = (count: number, one = ''): string => {
 
 /** What a project uses of the messages that it may tell: docs/specs/014-accounts/accounts.md, "What it may cost". */
 export const MessagesOfMonth = {
-  /** As in `About 812,000 messages in December.` */
-  says: ({ month, came, refused }: MessagesTaken, clock: Clock): Wording => {
-    const told = say`${capital(about(came, 'message'))} ${Times.within({ month }, clock.now)}.`
+  /** As in `About 812,000 of 1,000,000 messages.`, where the month is said already. */
+  says: ({ came, refused }: MessagesTaken, most: number): Wording => {
+    const told = say`${capital(about(came))} of ${Count.of(most, 'message')}.`
     const more = `${capital(about(refused))} more ${refused === 1 ? 'was' : 'were'} refused.`
     return refused === 0 ? told : say`${told} ${more}`
   },

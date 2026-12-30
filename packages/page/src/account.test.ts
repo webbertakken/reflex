@@ -13,7 +13,7 @@ const usedBy = (came: number): UsesOf => ({
   uses: { lastMessage: now, messages: { month, came, refused: 0, nearest: came } },
 })
 const harbour = usedBy(402)
-const key = { since: now, olderUntil: null }
+const key = { since: now, olderUntil: null, uses: [], olderUses: [] }
 
 const files = {
   sentences: '/s',
@@ -108,7 +108,47 @@ describe('the page of an account', () => {
     }
   })
 
-  it('hands somebody the words that set up agents, where it says who listens', () => {
+  it('shows how full each project is, and how many there may be', () => {
+    const page = drawn({ told: [usedBy(20_000)] })
+
+    expect(page).toContain('<b class="percent">2 %</b>')
+    expect(page).toContain('d="M0 .5H2.0"')
+    expect(page.match(/<i class="has">/g)).toHaveLength(1)
+    expect(page).toContain('1 of 20 projects.')
+    expect(drawn({ told: [usedBy(0)] })).toContain('d="M0 .5H0.0"')
+    expect(drawn({ told: [{ project: 'mona/harbour', uses: null }] })).not.toContain(
+      'class="bar-of"',
+    )
+    expect(drawn({ most: { projects: 500, messages: 1 } })).not.toContain('class="pips"')
+  })
+
+  it('says where each key was used, and what has no new one yet', () => {
+    const page = drawn({
+      keys: {
+        sites: null,
+        makers: {
+          since: now - 1,
+          olderUntil: now + 1,
+          uses: [
+            { project: 'harbour', at: now },
+            { project: null, at: now },
+          ],
+          olderUses: [
+            { project: 'harbour', at: now - 2 },
+            { project: 'tram', at: now - 2 },
+          ],
+        },
+      },
+    })
+      .replaceAll(/<[^>]*>/g, ' ')
+      .replaceAll(/\s+/g, ' ')
+
+    expect(page).toContain('Used by H mona/ harbour the list of tasks')
+    expect(page).toContain('T mona/ tram used the old one in the last hour')
+    expect(page).toContain('H mona/ harbour has the new one')
+  })
+
+  it('hands somebody the words that set up agents, where it says what starts one', () => {
     expect(drawn()).toMatch(
       /id="listener"[^]*<summary>Set up agents for the tasks<\/summary>[^]*aria-label="The words that set up agents">Set up agents that do the tasks of mona at Reflex/,
     )
@@ -118,30 +158,32 @@ describe('the page of an account', () => {
     const page = drawn({
       people: [mona, hubot],
       expected: [{ name: 'octocat', until: now }],
-      keys: { makers: { since: now, olderUntil: now }, sites: null },
+      keys: { makers: { ...key, olderUntil: now }, sites: null },
       listener: 'https://relay.example/',
       projects: [{ name: 'raft', object: 'b', since: now, gone: now }],
     })
 
     expect(buttonsIn(page)).toEqual([
-      `/mona does=key of=makers after=${now} Make a new one For agents and releases`,
-      '/mona does=end old keys of=makers End the older one now For agents and releases',
-      '/mona does=key of=sites after=0 Make it For sites',
       '/mona does=take out number=583231 Leave mona',
       '/mona does=take out number=480938 Take out hubot',
       '/mona does=expect no more name=octocat Take back octocat',
       '/mona does=let in Let in',
-      '/mona does=listen address= Tell nobody',
+      '/mona does=end old keys of=makers Close the old one now The key for agents and releases',
+      `/mona does=key of=makers after=${now} Make the new key The key for agents and releases`,
+      '/mona does=key of=sites after=0 Make it The key for sites',
+      '/mona does=listen address= Tell it no more',
       '/mona does=listen Tell it',
-      '/mona does=take back what=mona/raft Take it back mona/raft',
-      '/mona does=end End it',
+      '/mona does=take back what=mona/raft Restore mona/raft',
+      '/mona does=end Delete it',
     ])
   })
 
   it('says what to type to end something', () => {
-    expect(drawn()).toContain('Type mona/harbour to end that project, or mona to end all of it')
-    expect(drawn({ told: [] })).toContain('Type mona to end the account')
-    expect(drawn({ told: [] })).toMatch(/<summary>\s*End the account\s*<\/summary>/)
+    expect(drawn()).toContain(
+      'Type mona/harbour to delete that project, or mona to delete all of it',
+    )
+    expect(drawn({ told: [] })).toContain('Type mona to delete the account')
+    expect(drawn({ told: [] })).toMatch(/<summary>\s*Delete this account\s*<\/summary>/)
   })
 
   it('keeps that folded away, but for whoever just tried it', () => {
@@ -160,9 +202,9 @@ describe('the page of an account', () => {
 
   it('says loudly when a project has told nearly all that it may', () => {
     expect(drawn({ told: [usedBy(900_000)] })).toContain(
-      '<b>That is most of what it may tell. After that the rest is refused.</b>',
+      '<b class="bad">That is most of what it may tell. After that the rest is refused.</b>',
     )
-    expect(drawn()).not.toContain('<b>That is')
+    expect(drawn()).not.toContain('class="bad"')
   })
 
   it('lets nobody leave who is the last one, and has nobody to tell no more', () => {
@@ -176,14 +218,14 @@ describe('the page of an account', () => {
     const refused = drawn({ cameOf: { at: 'people', refused: 'hubot is in it already' } })
 
     expect(shown).toMatch(
-      /<h2 id="keys">Keys<\/h2>\s*<div class="once" role="status">\s*<p>It is shown this once\.<\/p>.*reflex-makers-1/s,
+      /<div id="keys">\s*<div class="once" role="status">\s*<p>It is shown this once\.<\/p>.*reflex-makers-1/s,
     )
     expect(shown).not.toContain('role="alert"')
     expect(shown).toContain('aria-label="The secret"')
-    expect(known).toMatch(/<h2 id="people">People<\/h2>\s*<div class="once" role="status">/)
+    expect(known).toMatch(/<div id="people">\s*<div class="once" role="status">/)
     expect(known).not.toContain('aria-label="The secret"')
     expect(refused).toMatch(
-      /<h2 id="people">People<\/h2>\s*<p class="wrong" role="alert">Nothing changed: hubot is in it already\.<\/p>/,
+      /<div id="people">\s*<p class="wrong" role="alert">Nothing changed: hubot is in it already\.<\/p>/,
     )
     expect(refused).not.toContain('class="once"')
   })
@@ -221,7 +263,7 @@ describe('the page of an account that was ended', () => {
     const page = PageHtml.ofEnded(ended, null, setting)
 
     expect(page).toContain('<h1>mona was ended.</h1>')
-    expect(buttonsIn(page)).toEqual(['/mona does=take back what=mona Take it back'])
+    expect(buttonsIn(page)).toEqual(['/mona does=take back what=mona Restore it'])
     expect(page).not.toContain('role="alert"')
   })
 
