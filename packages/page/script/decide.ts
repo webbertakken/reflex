@@ -55,15 +55,19 @@ export const goOnAfter = (thing: HTMLElement): boolean => {
 }
 
 /** Folds a thing to one line that says what follows, and lets that be undone. */
-const fold = (thing: HTMLElement, form: HTMLFormElement, fields: URLSearchParams, says: string) => {
+const fold = (
+  thing: HTMLElement,
+  form: HTMLFormElement,
+  fields: URLSearchParams,
+  follows: string,
+) => {
   const line = make('div', { className: 'done' })
   const undo = make('button', { className: 'choice', text: 'Undo' })
   undo.type = 'button'
-  line.append(
-    make('h3', { text: first('h3', thing)?.textContent ?? '' }),
-    make('p', { className: 'quiet', text: says, role: 'status' }),
-    undo,
-  )
+  // As it stands, for its blanks are boxes and no words.
+  const says = make('h3')
+  says.append(...(first('h3', thing)?.cloneNode(true).childNodes ?? []))
+  line.append(says, make('p', { className: 'quiet', text: follows, role: 'status' }), undo)
   const its = [...thing.children].filter((one) => one instanceof HTMLElement)
   for (const one of its) one.hidden = true
   thing.dataset['decided'] = ''
