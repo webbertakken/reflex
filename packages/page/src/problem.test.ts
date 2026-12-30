@@ -240,10 +240,13 @@ describe('the page of a problem', () => {
   })
 
   it('says under its name what somebody could not do', () => {
-    const html = problemIn(whole({ harm: 'could not start', sentence: null }))
+    const task = { ...repairedIn('1.0.5'), noticed: 'could not start' }
 
-    expect(html).toMatch(
-      /<\/h1>\s*<p class="felt">In about 1 in \d+ runs somebody could not start\.<\/p>/,
+    expect(problemIn(whole({ task }))).toMatch(
+      /<\/h1>\s*<p class="felt">In about 1 in \d+ runs somebody could not start, says mender-1\.<\/p>/,
+    )
+    expect(problemIn(whole({ harm: 'could not start', sentence: null }))).toMatch(
+      /<h1[^>]*>\s*Somebody could not start\./,
     )
     expect(problemIn(full)).not.toContain('class="felt"')
   })

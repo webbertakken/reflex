@@ -176,7 +176,7 @@ describe('what people came for', () => {
   })
 
   it('says of a page what hurts most of all that broke it', () => {
-    const about = { place: 'browser', step: '/news', called: null, file: null } as const
+    const about = { place: 'browser', step: '/news', called: null, harm: null, file: null } as const
     const lost = {
       ...about,
       number: 7,

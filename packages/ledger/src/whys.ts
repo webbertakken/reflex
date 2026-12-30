@@ -109,8 +109,8 @@ export const Whys = {
     const names = NamesOfEvents.in(sql, vocabulary.events, vocabulary.steps)
 
     const aboutProblem = (number: number): AboutProblem => {
-      const { place, step, called, file, sentence } = problems.get(number)
-      return { place, step, called, file, sentence }
+      const { place, step, called, harm, file, sentence } = problems.get(number)
+      return { place, step, called, harm, file, sentence }
     }
     /** Null once its last line was forgotten. */
     const aboutFault = (number: number): AboutFault | null => {

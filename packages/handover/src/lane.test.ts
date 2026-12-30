@@ -4,7 +4,7 @@ import { Task } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
 import type { Answer } from './first-page.ts'
 import { Lane, type Health } from './lane.ts'
-import { answer, clock, hoursOf, inHand, now, problem, pulseOf } from './night.ts'
+import { answer, clock, hoursOf, inHand, now, problem, pulseOf, repairedIn } from './night.ts'
 import { measuring, nights } from './rounds-story.ts'
 import { say, Wording } from './wording.ts'
 
@@ -210,10 +210,17 @@ describe('why it is so', () => {
     const inPeople = { sentence: null, harm: 'could not get off' }
 
     expect(saysOf(having({ ...seldom, ...inPeople }))).toMatch(
-      /^In about 1 in 3,300 runs somebody could not get off\. 30 errors in 24 hours/,
+      /^Somebody could not get off\. 30 errors in 24 hours, about 1 in 3,300 runs/,
     )
     expect(saysOf(having({ ...once, ...inPeople }))).toBe(
-      'Once in 5 runs, 19 hours ago, somebody could not get off.',
+      'Somebody could not get off. An error came once in 5 runs, 19 hours ago.',
+    )
+
+    // Whoever repaired it says all of it in one sentence.
+    const task = { ...repairedIn('1.0.5'), noticed: 'saw an empty tram' }
+    const back = { ...once, task, standing: { state: 'back', came: 1, expected: 4 } } as const
+    expect(saysOf(answer('tram', { back: [back] }))).toBe(
+      'Once in 5 runs, 19 hours ago, somebody saw an empty tram, says mender-1. Its repair did not hold.',
     )
   })
 
