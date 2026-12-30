@@ -18,6 +18,7 @@ export type Health =
   | 'had errors'
   | 'silent'
   | 'in repair'
+  | 'being renewed'
   | 'over budget'
   | 'well'
 
@@ -28,6 +29,7 @@ const WORDS: Readonly<Record<Health, string>> = {
   'had errors': 'Had errors',
   silent: 'Silent',
   'in repair': 'In repair',
+  'being renewed': 'Being renewed',
   'over budget': 'Over budget',
   well: 'Well',
 }
@@ -275,24 +277,32 @@ const TOGETHER = {
   'had errors': { one: 'had errors', many: 'had errors' },
   silent: { one: 'is silent', many: 'are silent' },
   'in repair': { one: 'is in repair', many: 'are in repair' },
+  'being renewed': { one: 'is being renewed', many: 'are being renewed' },
 } as const
 
+/** Of a project that told nothing. */
+const unseen = (project: string, health: Health, says: string): Lane => ({
+  project,
+  health,
+  word: WORDS[health],
+  reasons: [],
+  says: say`${says}`,
+  each: Infinity,
+  vital: null,
+  beat: null,
+})
+
 export const Lane = {
+  /** Of a project whose new version is being put in place, which says nothing of how it is. */
+  renewed: (project: string): Lane =>
+    unseen(
+      project,
+      'being renewed',
+      'Its new version is being put in place, which takes some seconds.',
+    ),
+
   of: (project: string, news: News | null, clock: Clock): Lane => {
-    const told = { project }
-    if (news === null) {
-      const health = 'no answer'
-      return {
-        ...told,
-        health,
-        word: WORDS[health],
-        reasons: [],
-        says: say`Nothing of it is counted here.`,
-        each: Infinity,
-        vital: null,
-        beat: null,
-      }
-    }
+    if (news === null) return unseen(project, 'no answer', 'Nothing of it is counted here.')
 
     const hurting = hurtingIn(news)
     const health = healthOf(news, hurting, clock)
@@ -309,7 +319,7 @@ export const Lane = {
       ...badIn(news),
     ]
     return {
-      ...told,
+      project,
       health,
       word: WORDS[health],
       reasons,

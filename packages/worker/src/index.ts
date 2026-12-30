@@ -27,12 +27,15 @@ const exports = Strangers.count(Date.now, 3)
 const places = Remembered.of<Taken>(Date.now)
 const keys = Remembered.of<readonly string[]>(Date.now)
 
+/** For so long somebody waits who can be told something else meanwhile. */
+const SOON = 1500
+
 /**
  * How an object is waited for that still runs the code before a deploy. A browser is soon told what goes
  * on, and asks again by itself. Whoever else asks waits until it is there.
  */
 const patienceOf = (request: Request) => ({
-  most: wantsHtml(request) ? 1500 : 25_000,
+  most: wantsHtml(request) ? SOON : 25_000,
   now: Date.now,
   wait: (time: number) => new Promise<void>((resolve) => setTimeout(resolve, time)),
   note,
@@ -99,11 +102,13 @@ export default {
       framedBy: framedBy(env),
       now: Date.now,
       zone: env.AT_HOME === 'yes' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
-      project: (object) =>
+      project: (object, isOneOfSeveral = false) =>
         SameCode.asking(env.PROJECT.getByName(object), {
           code: { version: versions.project, built: versions.built },
-          ofAnyCode: ['take'],
+          // What a project is called is the same in any code.
+          ofAnyCode: ['take', 'face'],
           ...patience,
+          ...(isOneOfSeveral && { most: SOON }),
         }),
       files: pageFiles,
       note,

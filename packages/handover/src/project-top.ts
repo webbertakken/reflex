@@ -38,6 +38,7 @@ const IS: Readonly<Record<Health, string>> = {
   'had errors': 'had errors',
   silent: 'is silent',
   'in repair': 'is in repair',
+  'being renewed': 'is being renewed',
   'over budget': 'is over budget',
   well: 'is well',
 }

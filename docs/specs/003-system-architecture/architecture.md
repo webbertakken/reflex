@@ -105,7 +105,11 @@
 - For some 45 seconds a Worker of the former code may still get a request, while the object runs the new one.
   Each says when it was built, so such a Worker does not wait for what never comes.
   It sends whoever asks to the same address, where the next Worker answers. A browser asks again by itself.
-- A browser is told after a second and a half that a new version is being put in its place.
+- One project that is late shuts no page that tells of several.
+  It is waited for a second and a half there, and its lane says that its new version is being put in place.
+  What it is called is the same in any code, so it goes by its own name meanwhile.
+- On the page of that project itself, or where no other can be shown, a browser is told after a second and a half
+  that a new version is being put in its place.
   It asks again by itself, and shows the page once it is there.
   A page that is open says nothing of it.
 - The version is a digest of the code that an object runs.

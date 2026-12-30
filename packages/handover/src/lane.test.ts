@@ -9,7 +9,8 @@ import { Wording } from './wording.ts'
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
-const laneOf = ({ project, news }: Answer) => Lane.of(project, news, clock)
+const laneOf = ({ project, news, isRenewing }: Answer) =>
+  isRenewing ? Lane.renewed(project) : Lane.of(project, news, clock)
 const saysOf = (one: Answer) => Wording.text(Lane.why(laneOf(one)))
 
 /** A problem of which so many errors came in these hours, and of which more come at this rate. */
@@ -330,6 +331,7 @@ const named: Readonly<Record<Health, (project: string) => Answer>> = {
   'had errors': (project) => answer(project, { new: [once] }),
   silent: (project) => ({ ...silent, project }),
   'in repair': (project) => answer(project, { 'in hand': [once] }),
+  'being renewed': (project) => ({ project, news: null, isRenewing: true }),
   'over budget': (project) => answer(project, {}, { measured }),
   well: (project) => answer(project, {}),
 }
@@ -369,6 +371,7 @@ describe('all projects', () => {
     ['tram had errors.', [named['had errors']('tram'), named.silent('ferry')]],
     ['tram has errors.', [named['has errors']('tram'), named['had errors']('ferry')]],
     ['tram and ferry have errors.', ['tram', 'ferry'].map(named['has errors'])],
+    ['tram is being renewed.', [named['being renewed']('tram'), named['over budget']('ferry')]],
     ['tram did not answer.', [named['no answer']('tram'), named['had errors']('ferry')]],
     ['tram is failing.', [named['no answer']('ferry'), named.failing('tram')]],
     ['a, b and c are failing.', ['a', 'b', 'c'].map(named.failing)],

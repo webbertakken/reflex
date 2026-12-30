@@ -528,12 +528,12 @@ describe('the door', () => {
 
   // docs/specs/003-system-architecture/architecture.md, "While a new version comes"
   it('has a browser ask again by itself while a project is being renewed', async () => {
-    const { door, logged, enlist } = open({ broken: { news: renewing, face: renewing } })
+    const { door, logged, enlist } = open({ broken: { news: renewing, whole: renewing } })
     enlist('harbour')
     const ask = (path: string, accept: string) =>
       door(new Request(`https://reflex.example${path}`, { headers: { ...mona, accept } }))
 
-    for (const path of ['/', '/mona']) {
+    for (const path of ['/', '/mona/harbour']) {
       const answer = await ask(path, 'text/html')
 
       expect(answer.status).toBe(503)
@@ -547,8 +547,28 @@ describe('the door', () => {
     expect(logged).toEqual([])
   })
 
+  it('shows the other projects while one is being renewed, which says so', async () => {
+    const objects = new Set<string>()
+    const { door, logged, put } = open({
+      broken: { news: renewing },
+      // The second one that is asked something.
+      isBroken: (object) => objects.add(object).size > 1,
+    })
+    for (const name of ['harbour', 'tram']) await put(vocabulary, mona, name)
+    const ask = (path: string, accept: string) =>
+      door(new Request(`https://reflex.example${path}`, { headers: { ...mona, accept } }))
+    const [page, text] = [await ask('/', 'text/html'), await (await ask('/', '*/*')).text()]
+
+    expect(page.status).toBe(200)
+    expect(text).toContain('- mona/harbour, ')
+    expect(text).toContain(
+      '- mona/tram, being renewed: Its new version is being put in place, which takes some seconds.',
+    )
+    expect(logged.filter(({ level }) => level !== 'info')).toEqual([])
+  })
+
   it('sends whoever asks an older Worker to the same address, where the next one answers', async () => {
-    const { door, logged, enlist } = open({ broken: { news: older, face: older } })
+    const { door, logged, enlist } = open({ broken: { news: older } })
     enlist('harbour')
     const ask = (accept: string) =>
       door(new Request('https://reflex.example/?as=text', { headers: { ...mona, accept } }))
