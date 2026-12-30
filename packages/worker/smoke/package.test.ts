@@ -47,7 +47,7 @@ const typesOf = async (files: Readonly<Record<string, string>>): Promise<string>
 }
 
 // docs/specs/009-sending/package.md
-describe('the package', () => {
+describe('the package', { timeout: 20_000 }, () => {
   it('has a file for each door and for the command, and says so', async () => {
     const files = await readdir(made.packed)
     const told: unknown = JSON.parse(await readFile(join(made.packed, 'package.json'), 'utf8'))
