@@ -28,25 +28,25 @@ A part is designed when each of these is answered, or left out because it does n
 
 ### Colour
 
-| Name                 | Dark      | Light     | Used for                                              |
-| -------------------- | --------- | --------- | ----------------------------------------------------- |
-| page                 | `#0f1a1f` | `#f6f9f9` | the ground of everything                              |
-| raised               | `#17262c` | `#e9efef` | a choice, and the bar's own buttons                   |
-| away                 | `#14232a` | `#e6eded` | the hours this person was away, in charts             |
-| ink                  | `#eef4f3` | `#10201f` | what is settled                                       |
-| quiet ink            | `#b9c7ca` | `#3c5054` | what explains                                         |
-| faint ink            | `#93a7ad` | `#51666b` | units, numbers of problems, axes                      |
-| good                 | `#4fd08f` | `#0d6e42` | what went well: a repair that is proven               |
-| bad                  | `#ff7466` | `#bd2b1f` | what went wrong: an error, a repair that did not hold |
-| warning              | `#e2c65f` | `#705a00` | a warning in log lines, and nothing else              |
-| word in code         | `#c9b0ff` | `#5f35a8` | a word of the language, in rows of code               |
-| literal in code      | `#86dccb` | `#0a5c57` | a text or a number, in rows of code                   |
-| key                  | `#62b6ff` | `#0b62ab` | what to take in first: a count, and the way on        |
-| you                  | `#ffb357` | `#955000` | what needs this person, and nothing else              |
-| hollow, did not come | `#c9d6d8` | `#3c5054` | the edge of a dot                                     |
-| column of a count    | `#6d868f` | `#728a92` | how often something came, where that is neither       |
-| edge of a choice     | `#63808b` | `#6b838b` | a button that is not filled                           |
-| calm                 | `#22363e` | `#d3dfe1` | the ground of a state that needs nobody               |
+| Name                 | Dark      | Light     | Used for                                                |
+| -------------------- | --------- | --------- | ------------------------------------------------------- |
+| page                 | `#0f1a1f` | `#f6f9f9` | the ground of everything                                |
+| raised               | `#17262c` | `#e9efef` | a choice, and the bar's own buttons                     |
+| away                 | `#14232a` | `#e6eded` | the hours this person was away, in charts               |
+| ink                  | `#eef4f3` | `#10201f` | what is settled                                         |
+| quiet ink            | `#b9c7ca` | `#3c5054` | what explains                                           |
+| faint ink            | `#93a7ad` | `#51666b` | units, numbers of problems, axes                        |
+| good                 | `#4fd08f` | `#0d6e42` | what went well: a proven repair, a project              |
+| bad                  | `#ff7466` | `#bd2b1f` | what went wrong: an error, a repair that did not hold   |
+| warning              | `#e2c65f` | `#705a00` | between good and bad: has errors, went badly, a warning |
+| word in code         | `#c9b0ff` | `#5f35a8` | a word of the language, in rows of code                 |
+| literal in code      | `#86dccb` | `#0a5c57` | a text or a number, in rows of code                     |
+| key                  | `#62b6ff` | `#0b62ab` | what leads on: a count, a way, a repair, a version      |
+| you                  | `#ffb357` | `#955000` | what needs this person, and nothing else                |
+| hollow, did not come | `#c9d6d8` | `#3c5054` | the edge of a dot                                       |
+| column of a count    | `#6d868f` | `#728a92` | how often something came, where that is neither         |
+| edge of a choice     | `#63808b` | `#6b838b` | a button that is not filled                             |
+| calm                 | `#22363e` | `#d3dfe1` | the ground of a state that needs nobody                 |
 
 - Text has a contrast of 4.5 at least, and a shape 3, on each ground it stands on; a test works them out.
 - The light motif follows the system, by the same names and the same test (default).
@@ -625,7 +625,7 @@ A group of names as its makers made it: its name, its number, the question that 
 ## One large number
 
 - **Tells**: what the page of one event, of a group or of a timing is asked for, before anything else.
-- **Looks**: what it is of, as its makers call it, over the number at 64 px, and beside that what it counts and in which time:
+- **Looks**: what it is of, as its makers call it, over the number at 64 px, or 52 on a phone, and beside that what it counts and in which time:
   "Turns cut off by a restart", "217", "times in 24 hours".
   Under it stands how that is beside the time before, and what it means.
 - **Aloud**: one heading, which reads as a sentence. **Text**: that sentence.
