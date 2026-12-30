@@ -1,4 +1,5 @@
 import type { News } from '@reflex/ledger'
+import { Autofix } from './autofix.ts'
 import { Beginning } from './beginning.ts'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
@@ -31,6 +32,8 @@ export type FirstPage = {
   readonly nearing: readonly Wording[]
   /** How each project is, what needs a look first. */
   readonly lanes: readonly Lane[]
+  /** At which of them each problem goes to an agent by itself, or null where nothing came yet. */
+  readonly autofix: Wording | null
   /** Only those that have something in them. */
   readonly parts: readonly Part[]
   /** What somebody at home hands to an agent for their first project, or null once there is one. */
@@ -92,6 +95,7 @@ export const FirstPage = {
         )
         .filter((one) => one !== null),
       lanes: Lane.inOrder(lanes),
+      autofix: Autofix.together(told),
       parts,
       begins,
     }

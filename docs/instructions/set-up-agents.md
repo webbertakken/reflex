@@ -23,10 +23,14 @@ An agent can do these steps, and asks its person what is theirs to say.
 7. Do [the first task](#the-first-task) by hand, with the person watching.
 8. Set up what starts it, and do [the first task](#the-first-task) once more without a hand on it.
 9. Try what goes wrong: [the last checks](#the-last-checks).
+10. Offer to turn autofix on, on the page of the project: each problem then starts an agent by itself.
+    The person presses it, for it says yes to every repair that follows.
 
 ## How far an agent goes
 
-One press on "Let an agent repair it" is the only yes that a person gives, so what it allows is written down before.
+One press on "Let an agent repair it" is the only yes that a person gives for a repair, and with
+[autofix](../specs/008-tasks/tasks.md#autofix) one switch is the yes for all of them.
+So what it allows is written down before.
 Put this in the agent file of each repository, with one of the three:
 
 ```markdown

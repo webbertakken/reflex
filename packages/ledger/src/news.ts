@@ -2,6 +2,7 @@ import { Day } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Met, Problem, Stopped } from '@reflex/problems'
 import type { Task } from '@reflex/tasks'
+import type { AutofixNow } from './autofix.ts'
 import type { EventsKnown } from './events-found.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
@@ -55,6 +56,8 @@ export type News = Happened &
     readonly whys: { readonly [state in WhyState]: WhyInState }
     /** The kinds of repair that ask whether the next may go without a person. */
     readonly trusts: readonly Asking[]
+    /** Whether each problem goes to an agent by itself. */
+    readonly isAutofixed: boolean
     /** How many messages came in this month. */
     readonly messages: MessagesTaken
     /** How what is measured stands, and how much of it was measured since then, or null without any. */
@@ -68,6 +71,7 @@ export type News = Happened &
 export type ProjectWhole = {
   /** Of the last 30 days. */
   readonly news: News
+  readonly autofix: AutofixNow
   /** What nobody is asked to repair: a person chose so, or it is an error of its user. */
   readonly onlyCounted: ProblemsInState
   readonly usedOverTime: UsedOverTime
@@ -160,7 +164,7 @@ export const News = {
     names: ReturnType<typeof NamesOfEvents.in>,
   ) => {
     const { sentenceOf } = Problems.in(sql, vocabulary)
-    const { find, get, happened, trusts } = Repairs.in(sql, vocabulary)
+    const { find, get, happened, trusts, autofix, isAutofixed } = Repairs.in(sql, vocabulary)
     const [measured, counts] = [MeasuredProblems.in(sql), MeasuredBriefly.in(sql)]
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
     const pulse = Pulse.in(sql, vocabulary, users, names, whys.ofEvent)
@@ -319,6 +323,7 @@ export const News = {
       pressing: { new: pressing('new'), back: pressing('back') },
       whys: whys.since(since, most),
       trusts: trusts(),
+      isAutofixed: isAutofixed(),
       pulse: pulse.of(now, standsNow),
     })
 
@@ -332,6 +337,7 @@ export const News = {
         const standing = standings(since, now, most)
         return {
           news: newsOf(standing, since, now, most),
+          autofix: autofix(now),
           onlyCounted: standing.inState('only counted'),
           usedOverTime: users.overTime(vocabulary.users, now),
           ways: waysLately(now),

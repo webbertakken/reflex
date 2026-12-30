@@ -6,7 +6,7 @@ type Kept = { readonly id: number; readonly task: Task }
 /** The task of a problem, and what became of its repair. */
 export type TaskKept = Kept & {
   readonly problem: number
-  /** Whether it went onto the queue without a person, for its kind of repair was trusted. */
+  /** Whether it went onto the queue without a person, by autofix or since its kind of repair was trusted. */
   readonly wentByItself: boolean
   /** When its repair was found proven, and how many errors were to be expected by then. */
   readonly proven: number | null

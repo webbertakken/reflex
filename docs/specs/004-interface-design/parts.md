@@ -362,6 +362,22 @@ A part is designed when each of these is answered, or left out because it does n
 - **Aloud**: its name, and "on this machine".
 - **Never**: a colour for each project, for every colour has a meaning of its own.
 
+## Autofix
+
+- **Tells**: whether each problem of a project goes to an agent by itself. It serves setting the bounds.
+- **Words**: what happens now, then what the switch would change, with how many open ones go at once.
+  While as many went as may in a day it says how many wait for room.
+- **Looks**: a row between two lines under the top of the page: the name, a sentence, and a switch at its end.
+  On is green with the knob at the right, off is an outline with the knob at the left, and the word stands beside it.
+- **States**: once pressed the page is told anew, and the switch keeps the focus.
+- **Hands**: a press, Space or Enter. The keys 1, 2 and 3 never reach it, for they are for what needs somebody.
+- **Aloud**: a switch called Autofix that is on or off, described by its sentence.
+- **Small**: the sentence stands under the name and the switch.
+- **Text**: "autofix: on." or "autofix: off." with the same sentence.
+- **On the first page** one line under the lanes says at which projects it is on, and leads to where it can be turned on.
+  A project that never told anything is not in it.
+- **Never**: a switch that changes something without saying what it will do before.
+
 ## The way of a repair
 
 - **Tells**: who is on it, how far it is, and whether it held. It serves judging a repair.

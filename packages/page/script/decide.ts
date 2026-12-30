@@ -95,7 +95,7 @@ const wait = (thing: HTMLElement, isWaiting: boolean): void => {
 
 const decide = async (form: HTMLFormElement): Promise<void> => {
   const article = form.closest('article')
-  const thing = article ?? thingOf(form)
+  const thing = article ?? thingOf(form) ?? form.closest<HTMLElement>('.setting')
   const choices = form.closest('.choices')
   if (thing === null || choices === null || 'waiting' in thing.dataset) return
 
@@ -109,9 +109,11 @@ const decide = async (form: HTMLFormElement): Promise<void> => {
 
   document.dispatchEvent(new Event('decided'))
   if (thing === article) return answerAgain(thing, form.action)
-  if (thing.matches('.decision')) {
+  if (thing.matches('.decision, .setting')) {
     await showAgain()
-    return first('main')?.focus({ preventScroll: true })
+    // A switch stands where it was, so whoever pressed it can press it again.
+    const again = first(`#${thing.id} [role="switch"]`) ?? first('main')
+    return again?.focus({ preventScroll: true })
   }
   if (thing.matches('.row')) return showAgain()
   wait(thing, false)

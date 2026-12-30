@@ -1,4 +1,10 @@
-import type { FactCounted, FactOfMeasurement, FaultChoice, MeasuredDecision } from '@reflex/ledger'
+import type {
+  AutofixTurn,
+  FactCounted,
+  FactOfMeasurement,
+  FaultChoice,
+  MeasuredDecision,
+} from '@reflex/ledger'
 
 /** Null takes the choice back. */
 type Chosen = { readonly does: 'choose'; readonly choice: number | null }
@@ -21,7 +27,7 @@ type OfMeasurement = { readonly about: FactOfMeasurement } & (
   | Chosen
 )
 
-/** What a person decided: about a problem by its number, at a fact, of a fault, of a measurement, or about a kind of repair. */
+/** What a person decided: about a problem by its number, at a fact, of a fault, of a measurement, about a kind of repair, or about autofix. */
 export type Decided =
   | ({ readonly about: number } & (
       | { readonly does: 'repair' | 'only count' | 'close' | 'undo' }
@@ -31,6 +37,7 @@ export type Decided =
   | OfFault
   | OfMeasurement
   | { readonly about: 'trust'; readonly does: 'yes' | 'no' | 'undo'; readonly kind: string }
+  | { readonly about: 'autofix'; readonly does: AutofixTurn }
 
 /** What follows from what was decided, in the place where that was asked. */
 const FOLLOWS = {
@@ -44,6 +51,8 @@ const FOLLOWS = {
   investigate: 'It is on the queue, for the next agent that is free.',
   yes: 'The next of its kind go without you, at most 3 a day.',
   no: 'The next of its kind wait for you.',
+  on: 'Each problem goes to an agent by itself from now on.',
+  off: 'Each new problem waits for you again.',
   undo: 'It waits for you again.',
   resolve: 'It is over, until a line of it comes again.',
   unresolve: 'It is open again.',

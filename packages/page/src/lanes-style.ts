@@ -37,6 +37,7 @@ h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you
 .yours section + section { margin-top: 18px }
 .can-wait { padding: 0 20px }
 .goes-on section > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px } .goes-on > section { margin-top: 26px }
+.autofix-at { border-top: 1px solid var(--line); padding-top: 12px; font-size: 16px; line-height: 1.4; color: var(--quiet) } .autofix-at a { color: var(--ink); text-underline-offset: 4px }
 .goes-on .more { grid-column: 1 / -1 }
 @media (max-width: 820px) {
   .lane { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px 12px } .face { width: 44px; height: 44px; grid-row: auto }

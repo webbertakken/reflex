@@ -11,9 +11,10 @@ Follow the references below only as needed; never upfront.
 - ./0007-a-browser-counts-itself.md - when a visitor or a visit would get a number, or a cookie comes up
 - ./0008-a-reflex-reads-others.md - when one page must show projects of more than one Reflex
 - ./0009-errors-that-do-not-come-prove-a-repair.md - when asking whether a repair worked, or who may say so
-- ./0010-trust-is-earned-by-a-kind-of-repair.md - when a task would go onto the queue without a person
+- ./0010-trust-is-earned-by-a-kind-of-repair.md - when a task would go onto the queue without a person, in a project without autofix
 - ./0011-whole-logs-stay-at-home.md - when a log line would be sent, kept or shown
 - ./0012-reflex-signs-people-in-itself.md - when a library, a database or a second way to sign in comes up
 - ./0013-one-list-says-who-may-see-what.md - when what is known of accounts would move, or a page asks it more than once
 - ./0014-a-known-fault-is-its-problem.md - when lines and told errors speak of the same thing
 - ./0015-a-measurement-ends-in-a-problem.md - when a benchmark, a comparison of branches or a trace would come into Reflex
+- ./0016-autofix-sends-every-problem-once.md - when asking which problems go to an agent without a person, and why

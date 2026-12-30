@@ -8,6 +8,7 @@ import {
   type Standing,
 } from '@reflex/problems'
 import { Task, Trust, type Act } from '@reflex/tasks'
+import { Autofix, type AutofixNow, type AutofixTurn } from './autofix.ts'
 import { Closings } from './closings.ts'
 import { MEASURED, MeasuredProblems } from './measured-problems.ts'
 import { COMMIT, NO_COMMIT } from './measurements.ts'
@@ -66,6 +67,7 @@ export const Repairs = {
     const [problems, versions] = [Problems.in(sql, vocabulary), Versions.in(sql)]
     const [tasks, trusts, closings] = [Tasks.in(sql), Trusts.in(sql), Closings.in(sql)]
     const [rounds, measured] = [Rounds.in(sql), MeasuredProblems.in(sql)]
+    const autofix = Autofix.in(sql)
 
     const standingOf = (
       { number, place, step, onlyCounted, versions: counted, pause }: ProblemKept,
@@ -168,13 +170,38 @@ export const Repairs = {
       return { task, isMeasured: place === MEASURED, ...(newer === null ? {} : { newer }) }
     }
 
-    /** Puts a new problem on the queue by itself, when its kind of repair earned that, and says so. */
+    /** Whether errors of it may still come: of what stopped a person is asked whether it is over. */
+    const isGoingOn = (problem: ProblemKept, now: number): boolean =>
+      problem.place === MEASURED
+        ? measured.isListed(problem.step, now)
+        : Stopped.of({ versions: problem.versions, rate: Rates.of(sql, problem, now) }) === null
+
+    /** What autofix sends: every problem that nobody decided about, and that did not stop. */
+    const forAutofix = (now: number): number[] =>
+      autofix.undecided(now).filter((number) => {
+        const problem = problems.get(number)
+        return Problem.isMadeBy(problem.sentence) && isGoingOn(problem, now)
+      })
+
+    /** Puts them on the queue as far as there is room, and says whether any went. */
+    const sendOpen = (now: number): boolean => {
+      if (autofix.since() === null) return false
+      const room = autofix.room(now)
+      const those = room === 0 ? [] : forAutofix(now).slice(0, room)
+      for (const number of those) tasks.put(number, true, now)
+      return those.length > 0
+    }
+
+    /** Puts a new problem on the queue by itself, by autofix or since its kind of repair earned that, and says so. */
     const letGo = (
       { problem, isNew, sentence }: Pick<MetError, 'problem' | 'isNew' | 'sentence'>,
       now: number,
     ): boolean => {
+      if (!isNew) return false
+      if (autofix.since() !== null) return sendOpen(now)
+
       const kind = KnownSentence.kindOfRepair(sentence)
-      if (!isNew || kind === null || !Problem.isMadeBy(sentence)) return false
+      if (kind === null || !Problem.isMadeBy(sentence)) return false
 
       const trust = Trust.letGo(trusts.of(kind), now)
       if (trust === null) return false
@@ -224,6 +251,23 @@ export const Repairs = {
       },
 
       letGo,
+      sendOpen,
+
+      /** Whether each problem goes by itself, and how many are open that would. */
+      autofix: (now: number): AutofixNow => ({
+        since: autofix.since(),
+        open: forAutofix(now).length,
+        most: Autofix.mostInADay,
+        isFull: autofix.room(now) === 0,
+      }),
+
+      isAutofixed: (): boolean => autofix.since() !== null,
+
+      turnAutofix: (turn: AutofixTurn, now: number): Done => {
+        autofix.turn(turn, now)
+        sendOpen(now)
+        return DONE
+      },
 
       /**
        * Makes a problem of a group that went over its budget, or judges the repair of the one that it
@@ -266,8 +310,8 @@ export const Repairs = {
         ...tasks.judgedSince(since),
       }),
 
-      /** The kinds of repair that ask whether the next may go without a person. */
-      trusts: (): Asking[] => trusts.asking(),
+      /** The kinds of repair that ask whether the next may go without a person. With autofix all of them do. */
+      trusts: (): Asking[] => (autofix.since() === null ? trusts.asking() : []),
 
       /** What a person says to that. */
       trust: (kind: string, said: 'yes' | 'no' | 'undo'): Done | Refused => {

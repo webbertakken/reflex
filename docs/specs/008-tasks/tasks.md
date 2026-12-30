@@ -12,10 +12,27 @@
 - A core maintainer puts a problem on the queue with one press on its page.
 - They ask why at a fact with one press as well.
   A fact has one why at a time, and can be asked again once that is answered (default).
-- A kind of repair that earned it goes there by itself: [trust](#trust).
+- With [autofix](#autofix) each problem goes there by itself.
+  Without it only a kind of repair that earned that does: [trust](#trust).
 - No agent puts one there by itself (default).
 - They can take it back until an agent has it, or once that gave no sign for an hour.
 - [Whoever listens](#whoever-listens) is told by webhook.
+
+## Autofix
+
+- A person turns it on or off for a project, and it is off until they do (default).
+- While it is on each problem goes onto the queue as soon as its first error came:
+  [it is a decision of its own](../../adr/0016-autofix-sends-every-problem-once.md).
+- It goes once, however many errors it has. A log line, a fault and what the makers call bad never go by themselves.
+- An unknown error goes as well, and so does what is over its budget. An error of a user of the project does not.
+- Whoever turns it on sends those that are open already too, the oldest first.
+- What [stopped](../007-problems/problems.md#what-stopped) stays, for a person is asked whether it is over.
+  It goes once an error of it comes again, within the hour (default).
+- What a person decided about stays with them: closed, only counted, or taken back from the queue.
+  So does a repair that did not hold, and what an agent gave back stays on the queue (default).
+- At most 30 go in 24 hours from one project, and the others follow within the hour that there is room (default).
+  Anybody can send an error, and without a limit a stranger could start an agent for each step and sentence.
+- Whoever turns it off leaves on the queue what is there (default).
 
 ## Something bad
 
@@ -31,7 +48,7 @@ Once it [needs a decision](../006-counting/pulse.md#what-needs-a-decision) a per
 ## Whoever listens
 
 - An [account](../014-accounts/accounts.md#who-listens) of a hosted Reflex names one address, and that is told of each
-  new task, once: a repair or a why, put there by a person or by trust.
+  new task, once: a repair or a why, put there by a person, by autofix or by trust.
   That can start an agent, or pass it on to whatever does.
 - It tells what is asked and where, and no more: `task`, what it `asks`, what it `says`, and its `link`.
   Whoever wants to know more asks Reflex, with its key.
@@ -111,6 +128,7 @@ Once it [needs a decision](../006-counting/pulse.md#what-needs-a-decision) a per
 
 ## Trust
 
+- It is for a project without [autofix](#autofix). With that no kind asks for it, and what held is still counted.
 - Trust is given to a **kind of repair**, never to an agent:
   [it is earned](../../adr/0010-trust-is-earned-by-a-kind-of-repair.md).
 - Each known sentence names its kind, such as "a picture that is gone".
@@ -125,5 +143,5 @@ Once it [needs a decision](../006-counting/pulse.md#what-needs-a-decision) a per
   Where they once stayed away for as long and came back, it counts as any other.
 - A person can take the yes back, or give it after a no, at any time (default).
   Undo makes the question stand again.
-- An unknown error has no kind, so it always waits for a person (default).
+- An unknown error has no kind, so without autofix it always waits for a person (default).
 - What went by itself stands on the page like everything else, and says that it did.

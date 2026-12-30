@@ -149,10 +149,34 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByRole('heading', { name: 'Why 3 errors?' }).waitFor()
   })
 
+  // parts.md, "Autofix"
+  it('sends each problem to an agent by itself once its switch is on', async () => {
+    const { page, faults, meets } = await open()
+    await page.getByRole('link', { name: 'harbour', exact: true }).last().click()
+    await isAt(page, 'harbour#autofix')
+    const turned = page.getByRole('switch', { name: 'Autofix' })
+    expect(await turned.getAttribute('aria-checked')).toBe('false')
+
+    await turned.press('Space')
+    await page.getByRole('switch', { name: 'Autofix', checked: true }).waitFor()
+    expect(await turned.evaluate((its) => its === document.activeElement)).toBe(true)
+    expect(await page.getByRole('region', { name: 'Decide' }).count()).toBe(0)
+    await meets('publish')
+    await page.reload()
+    const repairs = page.getByRole('region', { name: 'Repairs' })
+    expect(await repairs.locator('.work').count()).toBe(4)
+
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([])
+    await turned.click()
+    await page.getByRole('switch', { name: 'Autofix', checked: false }).waitFor()
+    expect(faults).toEqual([])
+  })
+
   // pages.md, "The page of a project"
   it('lets somebody go through all that a project asks on its own page', async () => {
     const { page, faults } = await open()
-    await page.getByRole('link', { name: 'harbour', exact: true }).click()
+    await page.getByRole('heading', { name: 'harbour', exact: true }).getByRole('link').click()
     await isAt(page, 'harbour')
     const toDecide = page.getByRole('region', { name: 'Decide' }).locator('.thing')
     const first = await toDecide.first().getAttribute('id')
@@ -175,7 +199,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
 
   it('lays no text of a project over another, on a wide screen and on a phone', async () => {
     const { page } = await open()
-    await page.getByRole('link', { name: 'harbour', exact: true }).click()
+    await page.getByRole('heading', { name: 'harbour', exact: true }).getByRole('link').click()
     await isAt(page, 'harbour')
     await page.getByRole('region', { name: 'Decide' }).waitFor()
 

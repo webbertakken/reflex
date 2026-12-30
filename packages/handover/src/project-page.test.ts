@@ -45,6 +45,7 @@ describe('the page of a project', () => {
 - project: tram
 - Ran in all 24 hours.
 - The last message came 2 seconds ago.
+- autofix: off. Each problem waits for you. With autofix it goes to an agent by itself, once, however many errors it has.
 
 ## Who comes back
 
@@ -100,16 +101,14 @@ describe('the page of a project', () => {
   })
 
   it('says nothing of messages where none ever comes', () => {
-    const page = pageOf({}, { lastMessage: null })
-
-    expect(PageText.ofProject(page)).toBe(
-      `# tram is well. 612 visits in 24 hours, the day before 604.
+    expect(PageText.ofProject(pageOf({}, { lastMessage: null })))
+      .toBe(`# tram is well. 612 visits in 24 hours, the day before 604.
 
 - project: tram
 - Ran in all 24 hours.
 - Who comes back is told once a whole month is over.
-`,
-    )
+- autofix: off. Each problem waits for you. With autofix it goes to an agent by itself, once, however many errors it has.
+`)
   })
 })
 

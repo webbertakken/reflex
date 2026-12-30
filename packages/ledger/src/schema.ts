@@ -18,7 +18,8 @@ const TABLES = [
   `CREATE TABLE about (
     only INTEGER PRIMARY KEY CHECK (only = 1),
     vocabulary TEXT NOT NULL,
-    began INTEGER NOT NULL
+    began INTEGER NOT NULL,
+    autofix INTEGER -- since when each problem goes onto the queue by itself, or null
   )`,
 
   `CREATE TABLE former_words (
@@ -203,7 +204,7 @@ const TABLES = [
     id INTEGER PRIMARY KEY,
     problem INTEGER, -- that it repairs; none has a why
     put INTEGER NOT NULL, -- when it went onto the queue
-    by_itself INTEGER NOT NULL, -- 1 when its kind of repair had the trust to go without a person
+    by_itself INTEGER NOT NULL, -- 1 when it went without a person
     task TEXT NOT NULL, -- as it stands, in JSON
     proven INTEGER, -- when its repair was found proven
     expected REAL, -- how many errors were to be expected by then

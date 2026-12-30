@@ -1,5 +1,6 @@
 import { Period } from '@reflex/counting'
 import type { HappenedThere, News, ProblemInNews, ProjectWhole, UsedIn } from '@reflex/ledger'
+import { Autofix, type AutofixTold } from './autofix.ts'
 import { Broken, CameFor } from './came-for.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -68,6 +69,8 @@ export type ProjectPage = {
   readonly top: ProjectTop
   /** How many of its things need a person, or null when none does. */
   readonly needs: Wording | null
+  /** Whether each problem goes to an agent by itself. */
+  readonly autofix: AutofixTold
   /** What needs a person, what goes on without one, and what is only counted. */
   readonly parts: readonly Part[]
   /** What should not have happened, by the hour, or null when nothing of that did. */
@@ -272,6 +275,7 @@ export const ProjectPage = {
       top,
       says: ProjectTop.says(project, top),
       needs: needYou === 0 ? null : Handover.needs(needYou),
+      autofix: Autofix.of(whole.autofix),
       parts: withPages(
         [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
         problems,

@@ -12,6 +12,7 @@ import {
 import { Version } from '@reflex/problems'
 import type { Act } from '@reflex/tasks'
 import { AsJson } from './as-json.ts'
+import type { AutofixTurn } from './autofix.ts'
 import { Batches } from './batches.ts'
 import { courseOf } from './course-of-moments.ts'
 import { DailyEvents, type EventByDay } from './daily-events.ts'
@@ -202,6 +203,8 @@ const keptOf = (
       return wentByItself
     })
     if (isFirstInStretch) repairs.settle(now)
+    // What found no room goes once there is some, and what had stopped once it goes on.
+    const wentNow = isFirstInStretch && repairs.sendOpen(now)
     // A test is never among what is held against another day.
     if (told.by !== 'test') {
       dailyEvents.note(
@@ -218,7 +221,7 @@ const keptOf = (
     }
     logs.add(told.logs, now, told.code)
     return {
-      toTell: isOnQueue.includes(true),
+      toTell: wentNow || isOnQueue.includes(true),
       unmapped: errors.some(({ isUnmapped }) => isUnmapped) ? told.version : null,
     }
   }
@@ -439,6 +442,10 @@ const keptOf = (
 
     trust: repairs.trust,
 
+    /** Lets each problem go to an agent by itself, or has each wait for a person again. */
+    turnAutofix: (turn: AutofixTurn, now: number): Done =>
+      sql.whole(() => repairs.turnAutofix(turn, now)),
+
     runs: (place: Place, span: Span): ByCause => runs.during(place, span),
 
     /** All that the page of the project tells, with at most so many problems in each state. */
@@ -479,7 +486,8 @@ const keptOf = (
         messages.add('came', 'with key', now, Math.ceil(things / IN_ONE))
         const groups = new Set(outcome.taken.map(({ group }) => group))
         const wentByThemselves = [...groups].filter((group) => repairs.noticeMeasured(group, now))
-        return { ...outcome, toTell: wentByThemselves.length > 0 }
+        const wentNow = repairs.sendOpen(now)
+        return { ...outcome, toTell: wentNow || wentByThemselves.length > 0 }
       })
     },
 
