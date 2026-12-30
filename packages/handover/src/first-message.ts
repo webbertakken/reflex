@@ -29,7 +29,7 @@ export const FirstMessage = {
         }
       : {
           says: say`${name} has not told yet what people do in it.`,
-          below: say`The last message came ${clock.ago(lastMessage)}, and none has told of anything that somebody did. The first that does shows here at once.`,
+          below: say`The last message came ${clock.ago(lastMessage)}. So far they tell how often it ran and what went wrong, and not what somebody did. Nothing is broken: that has to be set up once.`,
         }
   },
 } as const

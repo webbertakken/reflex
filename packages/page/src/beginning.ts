@@ -28,13 +28,13 @@ const withinOf = (
   { key = false, repairs }: Within,
 ) => {
   if (is === 'key') {
-    return html`${key}${
+    return html`${
       there &&
       html`<div class="there">
         <p>${there.says}</p>
         ${toCopy(there.words, 'The address to open there')}
       </div>`
-    }`
+    }${key}`
   }
   if (stands !== 'now') return false
   if (is === 'repairs') return repairs !== undefined && toCopy(repairs, SETS_UP)
@@ -59,7 +59,9 @@ export const stepsOf = (beginning: Beginning, within: Within = {}): Html =>
           data-step="${step.is}"
           ${step.stands === 'now' && html` aria-current="step"`}
         >
-          <span class="disc" aria-hidden="true">${step.stands === 'done' ? CHECK : nth + 1}</span>
+          <span class="disc" aria-hidden="true"
+            >${step.stands === 'done' ? CHECK : step.is === 'repairs' ? '+' : nth + 1}</span
+          >
           <div>
             <h3><span class="vh">${STANDS[step.stands]}</span>${Sentence.plain(step.name)}</h3>
             <p>${Wording.text(step.says)}</p>

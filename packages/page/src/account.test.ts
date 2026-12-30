@@ -173,7 +173,7 @@ describe('the page of an account', () => {
   })
 
   it('leads to what goes wrong, for whoever came for that', () => {
-    expect(drawn()).toContain('<a href="/">See what goes wrong</a>')
+    expect(drawn()).toContain('<a class="choice" href="/">See what goes wrong</a>')
     expect(drawn({ told: [waiting] })).not.toContain('See what goes wrong')
   })
 
@@ -198,11 +198,21 @@ describe('the page of an account', () => {
 
   it('has the address for the computer of the agent, until the key is made', () => {
     const keys = { makers: null, sites: null }
-    const there =
-      /class="there">\s*<p>Does your agent work on another computer\?.*https:\/\/[^/]+\/mona</s
+    const there = /class="there">\s*<p>Do you hold a phone.*https:\/\/[^/]+\/mona</s
 
     expect(drawn({ told: [], keys })).toMatch(there)
     expect(drawn({ told: [] })).not.toMatch(there)
+  })
+
+  it('leads a phone to the computer of the agent before the button that makes the key', () => {
+    const html = drawn({ told: [], keys: { makers: null, sites: null }, listener: null })
+
+    expect(html.indexOf('class="there"')).toBeGreaterThan(0)
+    expect(html.indexOf('class="there"')).toBeLessThan(html.indexOf('Make the key'))
+    // The step that is not needed to begin has no number.
+    expect(html).toMatch(
+      /data-step="message".*aria-hidden="true">3<.*data-step="repairs".*aria-hidden="true">\+</s,
+    )
   })
 
   it('says beside the button why no key was made', () => {
@@ -275,7 +285,7 @@ describe('the page of an account', () => {
     expect(buttonsIn(page)).toEqual([
       '/mona does=take out number=583231 Leave mona',
       '/mona does=take out number=480938 Take out hubot',
-      '/mona does=expect no more name=octocat Take back octocat',
+      '/mona does=expect no more name=octocat Withdraw octocat',
       '/mona does=let in Let in',
       '/mona does=end old keys of=makers Close the old one now The key for agents and releases',
       `/mona does=replace a leaked key of=makers after=${now} Stop it and make a new one The key for agents and releases`,

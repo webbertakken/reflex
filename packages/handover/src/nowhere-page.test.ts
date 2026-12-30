@@ -36,8 +36,8 @@ describe('the page of an address at which nothing is', () => {
     expect(Wording.text(one.says)).toBe('Nothing opens for you at this address.')
     expect(addressIn(one)).toEqual([
       ['hubot', 'wrong', 'no account of yours'],
-      ['tram', 'unread', 'not looked for'],
-      ['5', 'unread', 'not looked for'],
+      ['tram', 'unread', 'Reflex stopped before it'],
+      ['5', 'unread', 'Reflex stopped before it'],
     ])
   })
 
@@ -66,11 +66,11 @@ describe('the page of an address at which nothing is', () => {
   it('says at which word the address goes wrong, and which project comes near', () => {
     const page = at('/mona/harbor/5')
 
-    expect(Wording.text(page.says)).toBe('mona has no project harbor.')
+    expect(Wording.text(page.says)).toBe('mona has no project called "harbor".')
     expect(addressIn(page)).toEqual([
       ['mona', 'there', 'an account of yours'],
       ['harbor', 'wrong', 'no project'],
-      ['5', 'unread', 'not looked for'],
+      ['5', 'unread', 'Reflex stopped before it'],
     ])
     expect(page.words.map((word) => word.at)).toEqual(['/mona', '/mona/harbor', '/mona/harbor/5'])
     expect(waysIn(page)).toEqual(['Did you mean', '/mona/harbour/5'])
@@ -84,7 +84,7 @@ describe('the page of an address at which nothing is', () => {
     expect(waysIn(page)).toEqual(['In mona', '/mona/harbour', '/mona/tram', '/mona/night-ferry'])
     expect(Wording.text(page.below)).toMatch(/^Is it new\?/)
     expect(page.find).toBe('lighthouse keeper')
-    expect(Wording.text(at('/mona/100%').says)).toBe('mona has no project 100%.')
+    expect(Wording.text(at('/mona/100%').says)).toBe('mona has no project called "100%".')
   })
 
   it('leads to where a project that was deleted can be restored', () => {
@@ -131,7 +131,7 @@ describe('the page of an address at which nothing is', () => {
   })
 
   it('has no account at home, and the pages of whole lines', () => {
-    expect(Wording.text(at('/tram', home).says)).toBe('This Reflex has no project tram.')
+    expect(Wording.text(at('/tram', home).says)).toBe('This Reflex has no project called "tram".')
     expect(waysIn(at('/tram', home))).toEqual(['Your projects', '/harbour'])
     expect(waysIn(at('/harbour/eror', { ...home, keepsLines: true }))).toEqual([
       'Did you mean',
@@ -140,7 +140,7 @@ describe('the page of an address at which nothing is', () => {
   })
 
   it('is a text for an agent that wrote a name wrong', () => {
-    expect(PageText.ofNowhere(at('/mona/harbor'))).toBe(`# mona has no project harbor.
+    expect(PageText.ofNowhere(at('/mona/harbor'))).toBe(`# mona has no project called "harbor".
 
 mona/harbour is called nearly the same.
 

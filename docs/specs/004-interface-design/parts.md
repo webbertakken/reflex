@@ -642,7 +642,7 @@ A group of names as its makers made it: its name, its number, the question that 
 ## The bar
 
 - **Tells**: since when this page tells, and the way to anything else.
-- **Words**: "Since yesterday, 23:10", "What happened", "Find", "As an agent reads it".
+- **Words**: "Since yesterday, 23:10", "What happened", "Find", "As text".
   What happened stands on the first page and on that of a project, and leads to [what changed](pages.md#the-page-of-what-happens) there.
 - **Hands**: pressing the moment sets it back: a day, a week, a month, or to when they last looked.
   `/` opens [find](#find).

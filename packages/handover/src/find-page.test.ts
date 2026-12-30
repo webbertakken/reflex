@@ -240,7 +240,7 @@ describe('what was found', () => {
     expect(FindPage.of(asking('harbour disk'), answers, clock).projects[0]?.ways).toEqual([])
 
     const ofAccount = FindPage.of(asking('mona'), answers, clock)
-    expect(Wording.text(ofAccount.says)).toBe('2 projects have "mona".')
+    expect(Wording.text(ofAccount.says)).toBe('2 projects have "mona" in their names.')
     expect(ofAccount.problems).toEqual([])
 
     const chosen = FindPage.of(asking('mona', { kind: 'problems' }), answers, clock)
@@ -254,7 +254,9 @@ describe('what was found', () => {
     expect(PageText.ofFound(pageOf('harbor', foundIn('mona/harbour')))).toBe(
       '# Nothing has "harbor" in it.\n\nDid you mean:\n\n- mona/harbour: The last message came 2 seconds ago.\n',
     )
-    expect(Wording.text(pageOf('tram', foundIn('tram')).says)).toBe('1 project has "tram".')
+    expect(Wording.text(pageOf('tram', foundIn('tram')).says)).toBe(
+      '1 project has "tram" in its name.',
+    )
   })
 
   it('offers nothing to decide, for that is on the page of a problem', () => {

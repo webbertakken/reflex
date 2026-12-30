@@ -13,6 +13,6 @@ export const BEGINNING_STYLE = `
 @keyframes listens { from { opacity: .9 } to { transform: scale(1.7); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .now .disc::after { animation: none !important; display: none } }
 .way .there { display: none; margin-top: 18px }
-@media (hover: none) and (pointer: coarse) { .way .there { display: block } }
+@media (hover: none) and (pointer: coarse) { .way .there { display: block } .there ~ form .choice.first { background: none; border-color: var(--edge); color: var(--ink) } }
 @media (max-width: 520px) { .way .once .copy { grid-template-columns: minmax(0, 1fr) } main:has([data-stands=told]) h1 { font-size: 40px } .way > li { grid-template-columns: 36px minmax(0, 1fr); gap: 0 14px } .disc { width: 36px; height: 36px; font-size: 17px } .way > li:not(:last-child)::before { left: 17px; top: 36px } .way h3 { font-size: 18px; padding-top: 6px } .way .now h3 { font-size: 21px; padding-top: 4px } }
 `

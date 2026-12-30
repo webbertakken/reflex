@@ -214,9 +214,7 @@ const around = (
             <a class="bar" id="to-find" href="/?find=" aria-label="Find"
               >${GLASS}<span class="wide">Find <kbd>/</kbd></span></a
             >
-            <a class="bar${bar && ' wide'}" id="as-text" href="${asText}"
-              >${whose || (happened && !bar) ? 'As text' : 'As an agent reads it'} <kbd>T</kbd></a
-            >
+            <a class="bar${bar && ' wide'}" id="as-text" href="${asText}">As text <kbd>T</kbd></a>
           </nav>
         </header>
         <main tabindex="-1">${main}</main>

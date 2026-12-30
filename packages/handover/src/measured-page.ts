@@ -211,7 +211,7 @@ export const MeasuredPage = {
         project,
         awaits: Begins.measurements(project),
         says: say`Nothing is measured in ${{ is: 'name', text: project }} yet.`,
-        below: say`How large or how fast it is stands here beside its budget, from the first round on.`,
+        below: say`That is fine, for it is up to you. How large or how fast it is would stand here, beside the most that you allow.`,
         isOld: false,
         rows: [],
         well: null,

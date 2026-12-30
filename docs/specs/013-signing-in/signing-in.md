@@ -42,6 +42,8 @@ At home nobody signs in, for that Reflex answers its own machine alone.
   What GitHub calls an error is written down as well.
 - Whoever is signed in already goes on at once, unless they ask for another account.
 - An address to go back to counts only within this Reflex.
+- Whoever is let in nowhere has words to send to whoever sent them the address.
+  For a project of their own they have their number for the owner of this Reflex, and the way to run one themselves.
 
 ## What GitHub is asked
 

@@ -47,7 +47,7 @@ describe('a page for whoever is not signed in', () => {
     expect(status).toBe(401)
     expect(page).toContain('<h1>Sign in to Reflex.</h1>')
     expect(page).toContain(
-      'Reflex shows what goes wrong in the sites, apps and tools that you make, and how they are used. Your own agent gets the repair. It costs nothing.</p>',
+      'Reflex shows what goes wrong in the sites, apps and tools that you make, and how they are used. Your own agent repairs it. Reflex costs nothing.</p>',
     )
     expect(page).toMatch(/href="https:\/\/github.com\/webbertakken\/reflex"[^>]*>What Reflex is</)
     expect(buttonIn(page)).toBe('/_/sign-in?to=%2F')
@@ -57,7 +57,7 @@ describe('a page for whoever is not signed in', () => {
     const { browse } = await withMona({ isOpen: true })
 
     expect((await browse('/')).page).toContain(
-      'It costs nothing. Whoever signs in can begin at once.',
+      'Reflex costs nothing. Whoever signs in can begin at once.',
     )
   })
 
@@ -199,7 +199,7 @@ describe('whoever is not let in', () => {
 
     expect(status).toBe(403)
     expect(page).toContain('Nobody has let mona in here yet.')
-    expect(page.replaceAll(/\s+/g, ' ')).toContain('your user number at GitHub: 583231.')
+    expect(page.replaceAll(/\s+/g, ' ')).toContain('by their number at GitHub. Yours is 583231.')
     const [again, other] = waysIn(page)
     expect(again).toBe('/_/sign-in?to=%2Fmona%2Fharbour%2F1')
     expect(other).toBe(`${again}&other=yes`)

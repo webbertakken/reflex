@@ -52,7 +52,7 @@ const nameOf = (text: string) => ({ is: 'name', text }) as const
 const KEY = {
   now: {
     name: say`Make a key`,
-    says: say`Your agent needs it to get in here. You see it once, so make it on the computer on which your agent works.`,
+    says: say`Your agent needs it to get in here. You see it once, so make it on the computer on which your agent works. If it is lost, you make another.`,
   },
   done: {
     name: say`The key is made`,
@@ -70,7 +70,7 @@ const agentIn = (stands: BeginningStep['stands'], began: Began | null) => {
   return stands === 'now'
     ? {
         name: say`Paste these words to your agent`,
-        says: say`Do it in the repository of your project. The agent has errors and use counted first, and then asks you what else is worth counting.`,
+        says: say`Do it in the repository of your project. Your agent counts errors and use first, and then asks you what else is worth counting.`,
       }
     : {
         name: say`Paste some words to your agent`,
@@ -82,13 +82,13 @@ const messageIn = (stands: BeginningStep['stands'], began: Began | null) => {
   if (began === null) {
     return {
       name: say`Use your project once`,
-      says: say`Opening it is enough, for a visit is a message too. It shows here by itself.`,
+      says: say`Release it with Reflex in it, and open or run it. That sends its first message, which shows here by itself.`,
     }
   }
   return stands === 'now'
     ? {
         name: say`Use ${nameOf(began.project)} once`,
-        says: say`Release the version that has Reflex in it, and open it yourself. Nothing has to go wrong for that: a visit is a message too. It shows here within seconds.`,
+        says: say`Release the version that has Reflex in it, and open or run it yourself. That sends its first message, which shows here within seconds. Nothing has to go wrong for it.`,
       }
     : { name: say`The first message came`, says: say`Reflex hears it from now on.` }
 }
@@ -101,8 +101,8 @@ const repairsIn = (stands: BeginningStep['stands']) => {
     name: say`Let agents do the repairs`,
     says:
       stands === 'later'
-        ? say`Once for all your projects, whenever you like.`
-        : say`Until then each repair waits for you. Paste these words to an agent on the computer on which the work is to be done, once for all your projects.`,
+        ? say`Not needed to begin. You do it once for all your projects, whenever you like.`
+        : say`Until then each repair waits for you. Paste these words to an agent on the computer on which the work is to be done, once for all your projects. It asks you how far a repair goes without you.`,
   }
 }
 
@@ -118,11 +118,11 @@ const headOf = (stands: Beginning['stands'], began: Began | null, { account, clo
   }
   if (began === null) {
     return {
-      says: say`Now hand it to your agent.`,
+      says: say`Now tell your agent.`,
       below:
         account === null
           ? say`Paste the words below to it. This page goes on by itself.`
-          : say`Keep the key where you keep secrets, and paste the words below to your agent. This page goes on by itself.`,
+          : say`Keep the key where you keep secrets, until your agent tells you where it goes. Paste the words below to it. This page goes on by itself.`,
     }
   }
   const name = nameOf(began.project)
