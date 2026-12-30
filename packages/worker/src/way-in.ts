@@ -17,6 +17,8 @@ export type Maker = (Reaching & { readonly by: 'home' | 'key' }) | SignedIn
 
 /** All that signing in takes: docs/specs/013-signing-in/signing-in.md. */
 export type SignIn = {
+  /** Whether everybody may open an account, so that a page can say so. */
+  readonly isForEverybody: boolean
   /** Whether somebody with this number at GitHub may open an account. */
   readonly mayOpen: (number: number) => boolean
   readonly github: ReturnType<typeof GitHub.as>
@@ -86,7 +88,7 @@ const begin = async (
 }
 
 const WHAT_IT_IS =
-  'Reflex tells makers what went wrong in their software, and hands the repair to an agent. Only the people of an account can read what is here.'
+  'Reflex shows what goes wrong in the sites, apps and tools that you make, and how they are used. Your own agent gets the repair. It costs nothing.'
 
 /** How somebody gets in: docs/specs/013-signing-in/signing-in.md. */
 export const WayIn = {
@@ -104,17 +106,23 @@ export const WayIn = {
       })
 
     /** For whoever comes to the address itself, and may not know what this is. */
-    const greet = (): Promise<Response> => {
+    const greet = ({ isForEverybody }: SignIn): Promise<Response> => {
       const button = 'Sign in with GitHub'
-      const why = { says: 'Sign in to Reflex.', below: WHAT_IT_IS }
-      const at = { button, to: signInAt('/'), isFramed: false, isFrontDoor: true }
+      const begins = isForEverybody ? ' Whoever signs in can begin at once.' : ''
+      const why = { says: 'Sign in to Reflex.', below: `${WHAT_IT_IS}${begins}` }
+      const at = { button, to: signInAt('/'), isFramed: false, isFirst: true }
       return page(401, WayInHtml.ofSignIn({ ...why, ...at }, files))
     }
 
     /** Asks somebody to sign in, and says why. */
     const ask = (
       status: number,
-      why: { readonly says: string; readonly below: string; readonly backAt?: string },
+      why: {
+        readonly says: string
+        readonly below: string
+        readonly backAt?: string
+        readonly isFirst?: boolean
+      },
       to: string,
       button = 'Sign in with GitHub',
       isFramed = false,
@@ -177,11 +185,12 @@ export const WayIn = {
         if (signIn === null) return page(401, WayInHtml.ofNobody(files))
 
         const says = 'Sign in to read this.'
-        const below = 'Every page here opens for the people of its account alone.'
+        const below =
+          'It opens for whom its makers let in. If they did not let you in yet, the next page says whom to ask.'
         const isFramed = request.headers.get('sec-fetch-dest') === 'iframe'
-        if (pathname === '/' && !isFramed) return greet()
+        if (pathname === '/' && !isFramed) return greet(signIn)
         const to = isFramed ? LET_IN : `${pathname}${search}`
-        const back = !isFramed && { backAt: `${host}${to}` }
+        const back = !isFramed && { backAt: `${host}${to}`, isFirst: true }
         return ask(401, { says, below, ...back }, signInAt(to), 'Sign in with GitHub', isFramed)
       }
       if (signIn !== null && request.headers.has('origin')) {

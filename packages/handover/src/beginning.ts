@@ -7,7 +7,7 @@ import { say, type Wording } from './wording.ts'
 const DAY = 86_400_000
 
 export type BeginningStep = {
-  readonly is: 'key' | 'agent' | 'message'
+  readonly is: 'key' | 'agent' | 'message' | 'repairs'
   readonly stands: 'done' | 'now' | 'later'
   readonly name: Wording
   readonly says: Wording
@@ -16,7 +16,7 @@ export type BeginningStep = {
 /** The way from nothing to the first message: docs/specs/014-accounts/accounts.md, "The first minute". */
 export type Beginning = {
   /** Which step it waits for, or that nothing is left to wait for. */
-  readonly stands: BeginningStep['is'] | 'told'
+  readonly stands: Exclude<BeginningStep['is'], 'repairs'> | 'told'
   /** The project that began, once an agent handed over what it may tell. */
   readonly project: string | null
   readonly says: Wording
@@ -40,6 +40,8 @@ type Known = {
   readonly origin: string
   /** The name of the account, or null at home, where nobody needs a key. */
   readonly account: string | null
+  /** Whether agents look for its tasks already, or nothing where that is no step of this way. */
+  readonly hasAgents?: boolean
   readonly clock: Clock
 }
 
@@ -48,22 +50,25 @@ const nameOf = (text: string) => ({ is: 'name', text }) as const
 const KEY = {
   now: {
     name: say`Make a key`,
-    says: say`Your agent shows it to get in here. You see it once.`,
+    says: say`Your agent needs it to get in here. You see it once, so make it on the computer on which your agent works.`,
   },
-  done: { name: say`The key is made`, says: say`Your agent asks you for it.` },
+  done: {
+    name: say`The key is made`,
+    says: say`Your agent tells you where to put it. It never belongs in a chat.`,
+  },
 }
 
 const agentIn = (stands: BeginningStep['stands'], began: Began | null) => {
   if (began !== null) {
     return {
       name: say`Your agent set up ${nameOf(began.project)}`,
-      says: say`It handed over what may be told.`,
+      says: say`Reflex knows what can be counted in it.`,
     }
   }
   return stands === 'now'
     ? {
         name: say`Paste these words to your agent`,
-        says: say`Do it in the repository of your project. The agent sets up what needs no choice, and asks you what else to count.`,
+        says: say`Do it in the repository of your project. The agent has errors and use counted first, and then asks you what else is worth counting.`,
       }
     : {
         name: say`Paste some words to your agent`,
@@ -75,21 +80,34 @@ const messageIn = (stands: BeginningStep['stands'], began: Began | null) => {
   if (began === null) {
     return {
       name: say`Use your project once`,
-      says: say`Its first message shows here by itself.`,
+      says: say`Opening it is enough, for a visit is a message too. It shows here by itself.`,
     }
   }
   return stands === 'now'
     ? {
         name: say`Use ${nameOf(began.project)} once`,
-        says: say`Bring out the version that has Reflex in it, and open it yourself. Its first message shows here within seconds.`,
+        says: say`Release the version that has Reflex in it, and open it yourself. Nothing has to go wrong for that: a visit is a message too. It shows here within seconds.`,
       }
-    : { name: say`The first message came`, says: say`From here on it goes by itself.` }
+    : { name: say`The first message came`, says: say`Reflex hears it from now on.` }
 }
 
-const STEPS = ['key', 'agent', 'message'] as const
+const repairsIn = (stands: BeginningStep['stands']) => {
+  if (stands === 'done') {
+    return { name: say`Agents do the repairs`, says: say`They look here for what is to be done.` }
+  }
+  return {
+    name: say`Let agents do the repairs`,
+    says:
+      stands === 'later'
+        ? say`Once for all your projects, whenever you like.`
+        : say`Until then each repair waits for you. Paste these words to an agent on the computer on which the work is to be done, once for all your projects.`,
+  }
+}
+
+const STEPS = ['key', 'agent', 'message', 'repairs'] as const
 
 /** What stands at the top, by what it waits for. */
-const headOf = (stands: Beginning['stands'], began: Began | null, clock: Clock) => {
+const headOf = (stands: Beginning['stands'], began: Began | null, { account, clock }: Known) => {
   if (stands === 'key') {
     return {
       says: say`Your first project is three steps away.`,
@@ -98,8 +116,11 @@ const headOf = (stands: Beginning['stands'], began: Began | null, clock: Clock) 
   }
   if (began === null) {
     return {
-      says: say`Now your agent takes over.`,
-      below: say`Paste the words below to it. This page goes on by itself.`,
+      says: say`Now hand it to your agent.`,
+      below:
+        account === null
+          ? say`Paste the words below to it. This page goes on by itself.`
+          : say`Keep the key where you keep secrets, and paste the words below to your agent. This page goes on by itself.`,
     }
   }
   const name = nameOf(began.project)
@@ -126,11 +147,16 @@ const beganOf = (projects: readonly Began[], { clock }: Known): Began | null => 
 }
 
 const stepsFrom = (stands: Beginning['stands'], began: Began | null, known: Known) => {
-  const its = STEPS.filter((step) => step !== 'key' || known.account !== null)
-  const at = stands === 'told' ? its.length : its.indexOf(stands)
+  const { account, hasAgents } = known
+  const its = STEPS.filter((step) =>
+    step === 'key' ? account !== null : step !== 'repairs' || hasAgents !== undefined,
+  )
+  const at = its.indexOf(stands === 'told' ? 'repairs' : stands)
   return its.map((is, nth): BeginningStep => {
-    const step = nth < at ? 'done' : nth === at ? 'now' : 'later'
+    const isDone = is === 'repairs' ? hasAgents === true : stands === 'told' || nth < at
+    const step = isDone ? 'done' : nth === at ? 'now' : 'later'
     if (is === 'key') return { is, stands: step, ...KEY[step === 'now' ? 'now' : 'done'] }
+    if (is === 'repairs') return { is, stands: step, ...repairsIn(step) }
     const said = is === 'agent' ? agentIn(step, began) : messageIn(step, began)
     return { is, stands: step, ...said }
   })
@@ -139,7 +165,7 @@ const stepsFrom = (stands: Beginning['stands'], began: Began | null, known: Know
 const wholeOf = (stands: Beginning['stands'], began: Began | null, known: Known): Beginning => ({
   stands,
   project: began?.project ?? null,
-  ...headOf(stands, began, known.clock),
+  ...headOf(stands, began, known),
   steps: stepsFrom(stands, began, known),
   words: Begins.project(known.origin, known.account),
   missed:

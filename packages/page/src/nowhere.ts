@@ -42,7 +42,7 @@ const asking = (asks: string, path: string, { signedInAs }: Setting): Html =>
       <a
         class="later"
         href="/_/sign-in?${new URLSearchParams({ to: path, other: 'yes' }).toString()}"
-        >Use another account</a
+        >Sign in as somebody else</a
       >
     </p>
   </section>`

@@ -136,14 +136,14 @@ Since yesterday, 23:10.
   it('says at home how the first project begins, for as long as there is none', () => {
     const at = 'http://localhost:8787'
 
-    expect(PageText.of(FirstPage.of([], since, clock, at))).toBe(`# Now your agent takes over.
+    expect(PageText.of(FirstPage.of([], since, clock, at))).toBe(`# Now hand it to your agent.
 
 Paste the words below to it. This page goes on by itself.
 
 ## To begin a project
 
-- now: Paste these words to your agent. Do it in the repository of your project. The agent sets up what needs no choice, and asks you what else to count.
-- later: Use your project once. Its first message shows here by itself.
+- now: Paste these words to your agent. Do it in the repository of your project. The agent has errors and use counted first, and then asks you what else is worth counting.
+- later: Use your project once. Opening it is enough, for a visit is a message too. It shows here by itself.
 
 Set up Reflex for the project in this repository, by these steps:
 https://github.com/webbertakken/reflex/blob/main/docs/instructions/set-up-telemetry.md

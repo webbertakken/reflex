@@ -198,7 +198,7 @@ describe('the page of an account', () => {
 
     expect(await reflex.ask('/', { headers: mona })).toEqual([
       200,
-      expect.stringMatching(/^# Now your agent takes over\.\n/),
+      expect.stringMatching(/^# Now hand it to your agent\.\n/),
     ])
     await reflex.put(vocabulary)
     expect((await reflex.ask('/', { headers: mona }))[1]).toMatch(/^# No message came yet\.\n/)
@@ -425,7 +425,9 @@ describe('somebody who may open an account', () => {
   it('opens one, beside those that others let them in to', async () => {
     const { browse, does } = await signedIn({ mayOpen: true })
 
-    expect((await browse('/mona')).page).toContain('<a href="/_/account">Open an account</a>')
+    expect((await browse('/mona')).page).toContain(
+      '<a href="/_/account">Open an account of your own</a>',
+    )
     await does({ name: 'octocat' }, '/_/account')
     expect((await browse('/octocat')).page).not.toContain('Open an account')
     expect(await does({ name: 'octocat-2' }, '/_/account')).toMatchObject({ status: 404 })

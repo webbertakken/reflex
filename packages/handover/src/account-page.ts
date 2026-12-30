@@ -336,8 +336,12 @@ export const AccountPage = {
     const shown = told
       .map((one) => projectOf(one, most.messages, clock))
       .toSorted((one, other) => fullness(other) - fullness(one))
+    const hasAgents =
+      listener !== null || (keys.makers?.uses ?? []).some(({ project }) => project === null)
     const known = { origin, account, clock }
-    const next = Beginning.next(known, keys.makers !== null)
+    // Once for all projects, so it is a step of the first one alone.
+    const isFirst = told.length === 0
+    const next = Beginning.next({ ...known, ...(isFirst && { hasAgents }) }, keys.makers !== null)
     const beganAt = new Map(projects.map(({ name, since }) => [`${account}/${name}`, since]))
     const began = told.map(({ project, uses }) => ({
       project,
@@ -348,7 +352,7 @@ export const AccountPage = {
       const [fullest, ...others] = shown
       if (fullest === undefined) return { says: next.says, below: next.below, beginning: next }
 
-      const beginning = Beginning.first(known, began)
+      const beginning = Beginning.first({ ...known, hasAgents }, began)
       const paces = pacesOf(told, beganAt, most.messages, clock)
       const { says, below } =
         beginning ?? headOf(account, [fullest, ...others], paces, { month, clock })

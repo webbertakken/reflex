@@ -134,20 +134,26 @@ At home there are no accounts, and nothing on this page counts there.
 
 ## The first minute
 
-From a new account to the first message there are three steps, and one of them is to be done now:
+From a new account to the first message there are three steps, and one of them is to be done now.
+A fourth one leads on from there:
 
 1. **Make a key**: a button, and then the key itself, which stands there once.
 2. **Paste some words to an agent**, in the repository of the project.
    They hold the address and no key, for what is pasted stays in a transcript.
-   The agent sets up what needs no choice, and asks what else to count.
+   So the agent says where the key goes, and the person puts it there.
+   It sets up what needs no choice, and asks what else to count.
 3. **Use the project once**: the version that has Reflex in it sends its first message.
    The page says since when it waits, and has words for the agent where nothing comes.
+4. **Let agents do the repairs**, once for all projects, with the words that set them up.
+   It is done once an address hears of new tasks, or an agent asked for them.
+   Until then each repair waits for a person, and the page says so.
 
 - The first sentence says what is to be done now. A step that is done has a green disc, and what comes later is quiet.
 - The page goes on by itself: it takes the headline and the steps from the server once another one is to be done.
   It asks every four seconds at first, and less often the longer nothing comes (default).
   While nobody sees the page it does not ask at all.
 - A step that shows a key is never taken anew, for no page has that key twice.
+- Who gets in, the other key and deleting are folded away until the first message came.
 - Once the first message came it says so large, and leads to the project.
   That stands for a day after the project began (default).
 - A second project that told nothing yet is no first one, so the page then tells of messages as it always does.

@@ -12,11 +12,13 @@ export const mona: Person = { number: 583231, name: 'mona' }
 export const withMona = async ({
   isExpected = true,
   mayOpen = false,
+  isOpen = false,
   says = mona,
   hasNoPass = false,
 }: {
   readonly isExpected?: boolean
   readonly mayOpen?: boolean
+  readonly isOpen?: boolean
   readonly says?: Person | null
   readonly hasNoPass?: boolean
 } = {}) => {
@@ -36,6 +38,7 @@ export const withMona = async ({
   })
   const opened = open({
     signIn: {
+      isForEverybody: isOpen,
       mayOpen: (number) => mayOpen && number === mona.number,
       github,
     },

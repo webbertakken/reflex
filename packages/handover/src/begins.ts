@@ -6,6 +6,10 @@ const STEPS = `${DOCS}/instructions`
 /** What is not there yet, and what somebody hands to an agent so that it comes. */
 export type Awaits = { readonly says: string; readonly words: string }
 
+/** How a key gets where it belongs, without a transcript that holds it. */
+const HAND_OVER =
+  'Once you need it, tell me the command or the page with which I put it there myself. It never stands in this chat, nor in a file of a repository.'
+
 /** What somebody hands to an agent. No key is in it, for it ends up in a transcript. */
 export const Begins = {
   /** The steps that set up what does the tasks. */
@@ -22,7 +26,7 @@ REFLEX_URL: ${origin}
 ${
   account === null
     ? 'This Reflex runs on this machine, hears nothing else, and asks for no key.'
-    : `REFLEX_KEY: the key of ${account} for agents and releases. Ask me for it once you need it, and write it in no file here.`
+    : `REFLEX_KEY: the key of ${account} for agents and releases. ${HAND_OVER}`
 }`,
 
   /** Where a project was set up, and no message of it comes. */
@@ -59,5 +63,5 @@ ${DOCS}/specs/015-measurements/measurements.md`,
 ${STEPS}/set-up-agents.md
 
 REFLEX_URL: ${origin}
-REFLEX_KEY: the key of ${account} for agents and releases. Ask me for it once you need it, and write it in no file of a repository.`,
+REFLEX_KEY: the key of ${account} for agents and releases. ${HAND_OVER}`,
 } as const
