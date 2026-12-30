@@ -74,7 +74,7 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
 ## What is new
 
 - 1 thing only began in these 14 days.
-- plan take: 17, was 0
+- plan take: 17
   - event: plan/take
 
 ## Your questions
@@ -171,8 +171,8 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
 
     expect(fresh && Wording.text(fresh.says)).toBe('2 things only began in these 14 days.')
     expect(fresh?.events.map(({ name, at: address, says }) => [name, address, says])).toEqual([
-      ['plan leave', 'plan/leave', '9, was 0'],
-      ['plan take', 'plan/take', '2, was 0'],
+      ['plan leave', 'plan/leave', '9'],
+      ['plan take', 'plan/take', '2'],
     ])
     const without = pageOf({ daily: [sent] })
     expect(without.fresh).toBeNull()

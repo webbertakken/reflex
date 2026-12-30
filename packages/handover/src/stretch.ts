@@ -20,6 +20,9 @@ const FEWEST_HOURS = 6
 /** For so many days nearly everything that comes is there for the first time. */
 const NEARLY_ALL_NEW = 7
 
+/** What is less of a sum than this changes nothing of it (default). */
+const SLIGHT = 1 / 20
+
 /** Until then everything in a project began within the two days that are compared. */
 const YOUNG = 72
 
@@ -37,6 +40,9 @@ const heldFor = (days: DaysOfPage): SpanOfDays => (days === YEAR ? LINE : days)
 const none = (many: number): readonly number[] => Array.from({ length: many }, () => 0)
 
 const hourOf = (moment: number): number => Math.floor(moment / HOUR)
+
+/** What it is the sum of, for each of those may be told since another moment. */
+const partsOf = (course: Course): readonly Course[] => course.of ?? [course]
 
 /**
  * The time that a page is about: how much of it is known, what it is held against, and what its
@@ -67,9 +73,43 @@ export const Stretch = {
       return days === 1 ? beside < FEWEST_HOURS : firstDay > today - 2 * days
     }
 
+    /** The hour of its first message, or null of what came before the hours that are kept, or never. */
+    const toldFrom = ({ days, hours }: Course): number | null => {
+      const nth = hours.findIndex((count) => count > 0)
+      // What the days have and the hours do not came before those.
+      const isOlder =
+        days.reduce((sum, one) => sum + one, 0) > hours.reduce((sum, one) => sum + one, 0)
+      return nth < 0 || isOlder ? null : running - (hours.length - 1 - nth)
+    }
+
+    /** Those that are enough of the whole for it to be another thing without them. */
+    const weighty = (parts: readonly Course[], days: DaysOfPage): readonly Course[] => {
+      const each = parts.map((one) => ({ one, now: alone(one, days) }))
+      const all = each.reduce((sum, { now: its }) => sum + its, 0)
+      return parts.length === 1
+        ? parts
+        : each.filter((it) => it.now > SLIGHT * all).map((it) => it.one)
+    }
+
+    /**
+     * How many hours have the same ones of the day before beside them in which all of it was told
+     * already. What a version began to tell this night did not come "none" yesterday: nobody knows.
+     */
+    const besideOf = (parts: readonly Course[]): number => {
+      const from = weighty(parts, 1).flatMap((one) => toldFrom(one) ?? [])
+      // The hour of its first message counts as a whole one.
+      return Math.max(0, Math.min(beside, ...from.map((hour) => running - hour + 1 - DAY_OF_HOURS)))
+    }
+
     const compared = (course: Course, days: DaysOfPage): Compared => {
-      if (days === 1) return Change.ofHours(course, beside, age < YOUNG)
-      return Change.of(course, heldFor(days))
+      const parts = partsOf(course)
+      if (days === 1) {
+        const many = besideOf(parts)
+        const its = Change.ofHours(course, many, age < YOUNG)
+        return many < FEWEST_HOURS ? { ...its, isNew: true } : its
+      }
+      const isAnyNew = weighty(parts, days).some((one) => Change.of(one, heldFor(days)).isNew)
+      return { ...Change.of(course, heldFor(days)), isNew: isAnyNew }
     }
 
     /** So many hours of the last day are known, the running one among them. */
@@ -144,10 +184,19 @@ export const Stretch = {
        * Since when the hours of the day before are known, while that is not all of them, as in
        * `since 01:00`. The number is of 24 hours all the same, and what it is held against of those alone.
        */
-      partly:
-        isByHour && !isAlone && beside < DAY_OF_HOURS
-          ? `since ${timeOf(begins(beside - 1))}`
-          : null,
+      partly: (course: Course): string | null => {
+        const many = besideOf(partsOf(course))
+        return isByHour && many >= FEWEST_HOURS && many < DAY_OF_HOURS
+          ? `since ${timeOf(begins(many - 1))}`
+          : null
+      },
+
+      /** Since when it is told at all, where that is too late to hold it against the time before, as in `since 03:00`. */
+      toldSince: (course: Course): string | null => {
+        const [only, ...others] = partsOf(course)
+        const from = only === undefined || others.length > 0 ? null : toldFrom(only)
+        return from === null ? null : `since ${timeOf(from * HOUR)}`
+      },
 
       /** How often it came in each column, of which the last one is now. */
       each,
@@ -168,7 +217,7 @@ export const Stretch = {
 
       /** In how many columns before the last one it began to come more often, or less. */
       beganAgo: (course: Course): number => {
-        if (isByHour) return Change.beganHoursAgo(course, beside) - 1
+        if (isByHour) return Change.beganHoursAgo(course, besideOf(partsOf(course))) - 1
         return Change.beganDaysAgo(course, heldFor(span))
       },
 

@@ -215,7 +215,6 @@ const heldAgainst = (compared: Pick<Compared, 'now' | 'was'>): HeldAgainst => {
 /** The number of 24 hours, beside what is known of the hours that the day before has as well. */
 const heldInPart = (count: number, compared: Compared, since: string): HeldAgainst => {
   const [now, was] = [Math.round(compared.now), Math.round(compared.was)]
-  if (now + was === 0) return alone(count)
   const beside = HowMuch.beside(now, was, 'in the same hours of the day before')
   return {
     ...alone(count),
@@ -270,11 +269,18 @@ export const Happenings = {
 
     const countingBy = (by: Stretch): Counting => {
       const counted = (course: Course, days = span): HeldAgainst => {
-        if (by.isEarly(days)) return alone(by.alone(course, days))
+        const many = by.alone(course, days)
+        if (by.isEarly(days)) return alone(many)
         const compared = by.compared(course, days)
-        return days === 1 && by.partly !== null
-          ? heldInPart(by.alone(course, days), compared, by.partly)
-          : heldAgainst(compared)
+        const since = days === 1 ? by.toldSince(course) : null
+        if (compared.isNew && many > 0) {
+          return {
+            ...alone(many),
+            partly: since && `It is told ${since}, so the day before is not known.`,
+          }
+        }
+        const partly = days === 1 ? by.partly(course) : null
+        return partly === null ? heldAgainst(compared) : heldInPart(many, compared, partly)
       }
       return {
         stretch: by,
@@ -372,7 +378,7 @@ export const Happenings = {
       const after = called.after(name)
       if (after === null) return null
       const those = all.filter(({ event }) => after.isIt(event)).map(({ course }) => course)
-      return BadTold.became(now, { count: counted(Course.sum(those)).now, says: after.says })
+      return BadTold.became(now, { count: counted(Course.together(those)).now, says: after.says })
     }
 
     const ofOthers = Change.swingOfOthers(bySelf.map(({ compared }) => compared))
@@ -436,7 +442,7 @@ export const Happenings = {
       const [first] = kinds
       if (!isNamed || first === undefined) return null
       const [category, action] = first.event
-      const course = Course.sum(kinds.map((one) => one.course))
+      const course = Course.together(kinds.map((one) => one.course))
       return changedOf({
         event: [category, action],
         at: whole,
@@ -451,7 +457,7 @@ export const Happenings = {
     const named = (name: string, events: readonly OneThere[]): NamedCount => {
       const [first, ...others] = events
       const only = others.length === 0 ? first : undefined
-      const course = Course.sum(events.map((one) => one.course))
+      const course = Course.together(events.map((one) => one.course))
       return {
         project,
         // What nobody named is called as everywhere else.
@@ -492,7 +498,7 @@ export const Happenings = {
       const each = itsNames.map(({ said }) => said)
       const events = [...new Set(holds.flatMap((one) => one.events).map(addressOf))]
       const last = isInOrder ? holds.at(-1) : undefined
-      const course = Course.sum(those(last?.events ?? total).map((one) => one.course))
+      const course = Course.together(those(last?.events ?? total).map((one) => one.course))
       const often = last === undefined ? counted(course) : throughSteps(counted(course), each)
       const [only, ...more] = holds.filter(({ events: its }) =>
         its.every((event) => inTotal.has(addressOf(event))),
@@ -578,7 +584,7 @@ export const Happenings = {
             wasOf: (course, days) => stretch.compared(course, days).was,
             counted,
             line: inLine,
-            courseOf: (events) => Course.sum(those(events).map((one) => one.course)),
+            courseOf: (events) => Course.together(those(events).map((one) => one.course)),
           }),
         )
         .toSorted(
@@ -606,7 +612,12 @@ export const Happenings = {
        */
       people:
         whoCame !== null && Course.inYear(whoCame.course) > 0
-          ? { ...whoCame, counting: countingBy(Stretch.of(began, span, clock)) }
+          ? {
+              ...whoCame,
+              // Who comes is counted from the first visit on, whether anybody did or not.
+              course: { ...whoCame.course, of: [] },
+              counting: countingBy(Stretch.of(began, span, clock)),
+            }
           : null,
 
       /** The problems of which errors came in these hours or days, the most first. */
@@ -632,7 +643,11 @@ export const Happenings = {
         WHO.map(([doer, name]) => ({
           doer,
           name,
-          ...counted(Course.sum(events.map(({ by }) => by[doer]))),
+          ...counted({
+            ...Course.sum(events.map(({ by }) => by[doer])),
+            // Who did it may be told otherwise since a moment, and it was told all the same.
+            of: events.map(({ course }) => course),
+          }),
         })).filter((one) => one.now > 0 || Number(one.was) > 0),
 
       releases,

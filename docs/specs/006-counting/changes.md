@@ -13,6 +13,12 @@ has to look for it.
 - Of a project that is younger than 48 hours only those hours are compared that have the same ones of the day before.
   With fewer than six of these nothing is (default).
 - A year is held against nothing: what changed is told of fewer days (default).
+- An event is held only against hours in which it was told: from the hour of its first message on.
+  What a version began to tell this night did not come "none" yesterday, for nobody knows whether it did.
+  With fewer than six such hours beside those of the day before, its page says since when it is told, and no change.
+  Nothing opens a page because it is new.
+- A sum, such as the number of a group, is held against the time before only where all that is
+  more than one in 20 of it (default) was told then.
 - An event that happened fewer than 10 times in both together is left out (default).
 - One that began within the two is **new**, and in a project younger than three days one that did not come before.
   It has nothing to be held against, so it is told apart from what changed.
