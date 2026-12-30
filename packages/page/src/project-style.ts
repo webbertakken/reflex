@@ -53,7 +53,7 @@ ${RANKING_STYLE}
 @media (max-width: 1180px) { .visited { grid-template-columns: minmax(0, 1fr); row-gap: 28px } }
 @media (max-width: 820px) {
   .lately .days figcaption:has(:nth-child(3)) { justify-content: center } .lately .days figcaption:has(:nth-child(3)) :nth-child(odd) { display: none } .grown .legend { grid-column: 1 / -1 } .thing details + .choose { padding-top: 10px }
-  .grown + .yours .thing { display: block } .grown + .yours .choose { padding-top: 0 } .choose > div { max-width: none; width: 100% } .choose { gap: 14px }
+  .grown + .yours .thing { display: block } .grown + .yours .choose { padding-top: 0 } .choose > div { max-width: none } .choose > div:has(p) { width: 100% } .choose { gap: 14px }
   .held-up { display: block } .held-up > b { display: block; margin-bottom: 8px }
   .grown { gap: 14px 12px; padding-top: 6px } .grown .face { width: 48px; height: 48px; font-size: 21px } .grown .who { gap: 12px; padding: 0 } .grown h1 { font-size: 21px } .grown .vital b { font-size: 44px }
   .grown .vital { text-align: right } .much p { text-align: right } .lately .beat { height: 48px } .lately { gap: 16px } .lately .days { flex: 0 1 34% } .reason { font-size: 17px }
