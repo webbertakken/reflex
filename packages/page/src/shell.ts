@@ -76,6 +76,15 @@ const STYLES = {
   measured: styleOfMeasured,
 }
 
+/** Every style that a page may have, for whoever says that it may have no other. */
+export const stylesWith = (faces: Faces): readonly string[] => [
+  styleWith(faces),
+  styleOfThings,
+  ...Object.values(STYLES),
+  styleOfTimed,
+  styleOfRounds,
+]
+
 /** The pages without a thing to decide, which need no style for any. */
 const HAS_NO_THINGS: ReadonlySet<string | undefined> = new Set([
   'everywhere',
