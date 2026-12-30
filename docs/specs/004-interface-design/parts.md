@@ -392,6 +392,17 @@ What people came for, in order: each part of a site with its pages within it.
 - A red triangle marks a page on which an error came that nobody repaired yet, or its part where the page has no row.
 - It is of the last 7 days, or of all there is where that is less, and says so. Today counts as well.
 
+## Held up
+
+How long people and agents were held up in the last 24 hours: one number in hours, at 44 px.
+
+- It adds up what waited, so ten jobs that stood in line for an hour each are ten hours.
+- Beside it stands what took the most of it, and the hour in which it was worst.
+- Each wait is known by its range alone, and counts as the geometric middle of that, for most lie near its shorter end.
+  Held against waits that were known to the millisecond this came within 5 of 100 on a usual day.
+- It says "about" when nine of ten were timed, and "over" while fewer were, or when some lie beyond the last bound.
+  What was not timed is never made up from the others: a busy hour is no measure of a quiet one.
+
 ## The clock
 
 The last 24 hours of several things, one under the other, so that what came together is seen together.
@@ -401,7 +412,7 @@ The last 24 hours of several things, one under the other, so that what came toge
 - Each row goes by its own scale: when it was worst says more than how it compares with something of another kind.
 - Where [its makers say](../006-counting/names.md#a-name) how long it lasted, that is the number, in hours or minutes.
   How often it came stands small under it, and each column is as high as the hour was long for whoever waited.
-  It takes a timing of four in five of them, for one that began later would tell too little (default).
+  Until nearly all of them were timed the columns say how often it came.
 - What lasted longest stands first, then the most frequent, and what has no room is named with its number.
 - Nothing is counted twice. A name for one type of another name stands within that.
   When two names came to the same number, the one for fewer types stands, for it says better what it was.
@@ -430,6 +441,7 @@ How long one thing takes, as a place between good and poor, so that nobody has t
 - A word says it as well: "Good", "Could be better" or "Poor".
   Under it stands that it got slower or faster, and what it was, once it can be held against the days before.
 - A timing without a bound for good and one for poor has no scale. It has a page of its own like any other.
+- Only what got slower or is poor stands open. Five that all could be better would tell nobody where to look.
 - What came too rarely to tell is folded, by name.
 
 ## What is done

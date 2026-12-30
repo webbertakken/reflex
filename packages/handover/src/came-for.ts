@@ -2,6 +2,7 @@ import { ProjectEvent } from '@reflex/counting'
 import type { EventNames } from '@reflex/messages'
 import { Count } from './count.ts'
 import type { Happenings } from './happenings.ts'
+import { inALine } from './in-a-line.ts'
 import { PageName } from './page-name.ts'
 
 /** So many pages of a part have a row, and so many parts. */
@@ -28,6 +29,8 @@ export type PartSeen = PageSeen & {
 }
 
 export type CameFor = {
+  /** The most visited in a line, as in `Tools 44, Home 34, Blog 18 and 3 more.` */
+  readonly says: string
   /** As in `since 27 December`. */
   readonly within: string
   /** The most visited first. */
@@ -87,6 +90,7 @@ export const CameFor = {
     })
     if (parts.length === 0) return null
     return {
+      says: inALine(parts.map(({ name, visits }) => `${name} ${Count.inDigits(visits)}`)),
       within: there.within,
       parts: parts.slice(0, MOST.parts),
       more: others(parts.length - MOST.parts, 'part'),

@@ -92,8 +92,20 @@ const countedIn = (vital: VitalTold | null, beat: Beat | null): string | undefin
 }
 
 /** What should not have happened in 24 hours, and what came out meanwhile. */
-const badlyIn = ({ rows, more, spared, versions, lastVersion }: WentBadly): readonly string[] =>
+const badlyIn = ({
+  held,
+  rows,
+  more,
+  spared,
+  versions,
+  lastVersion,
+}: WentBadly): readonly string[] =>
   section('What went badly in 24 hours', [
+    ...(held === null
+      ? []
+      : [
+          `- held up: ${held.lasted}, all who waited added up.${held.when === null ? '' : ` ${held.when}.`}${held.most === null ? '' : ` ${held.most.name} took ${held.most.lasted} of it.`}`,
+        ]),
     ...rows.flatMap(({ name, count, lasted, when, means, at }) => [
       `- ${name}: ${Count.inDigits(count)}${lasted === null ? '' : `, ${lasted} together`}. ${when}. ${means}`,
       ...line('event', at ?? undefined),
@@ -106,13 +118,12 @@ const badlyIn = ({ rows, more, spared, versions, lastVersion }: WentBadly): read
   ])
 
 /** What three of four stayed within, and where that stands. */
-const fastIn = ({ first, others, few }: HowFast): readonly string[] =>
+const fastIn = ({ first, rest, few }: HowFast): readonly string[] =>
   section('How fast it is, by what three of four stayed within', [
-    ...first.map(
+    ...[...first, ...rest].map(
       ({ name, now, was, rating, verdict, bounds: [good, poor] }) =>
         `- ${name}: ${now}, ${rating}. Good up to ${good}, poor over ${poor}.${verdict === null || was === null ? '' : ` It got ${verdict}, was ${was}.`}`,
     ),
-    ...(others.length > 0 ? [`- as well: ${others.join(', ')}`] : []),
     ...(few.length > 0 ? [`- too few to tell: ${few.join(', ')}`] : []),
   ])
 

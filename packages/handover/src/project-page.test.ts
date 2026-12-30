@@ -312,7 +312,9 @@ One thing got worse, and one got better.
       at: null,
       when: 'Between 03:00 and 04:00',
     }
+    const held = { lasted: 'about 3 hours', most: null, when: 'The most between 03:00 and 04:00' }
     const badly = {
+      held,
       rows: [row],
       more: 'Lost: 1',
       spared: null,
@@ -322,6 +324,14 @@ One thing got worse, and one got better.
     }
     const crowded = PageText.ofProject({ ...pageWith(), badly })
     expect(crowded).toContain('\n- Lost: 1\n')
+    expect(crowded).toContain(
+      '\n- held up: about 3 hours, all who waited added up. The most between 03:00 and 04:00.\n',
+    )
+    const most = { name: 'Ships that waited', lasted: 'over 2 hours' }
+    const early = { ...badly, held: { ...held, most, when: null } }
+    expect(PageText.ofProject({ ...pageWith(), badly: early })).toContain(
+      'all who waited added up. Ships that waited took over 2 hours of it.\n',
+    )
     expect(crowded).toContain('- Ships that waited: 9, about 3 hours together. Between 03:00')
   })
 
@@ -338,19 +348,17 @@ One thing got worse, and one got better.
     } as const
     const lift = { ...door, name: 'A lift', was: null, verdict: null }
 
-    expect(textOf({ first: [door, lift], others: ['A gate'], few: ['A crane'] })).toContain(
+    expect(textOf({ first: [door], rest: [lift], says: null, few: ['A crane'] })).toContain(
       `## How fast it is, by what three of four stayed within
 
 - A door: 140 ms, could be better. Good up to 100 ms, poor over 400 ms. It got worse, was 90 ms.
 - A lift: 140 ms, could be better. Good up to 100 ms, poor over 400 ms.
-- as well: A gate
 - too few to tell: A crane
 `,
     )
-    expect(textOf({ first: [door], others: [], few: [] })).not.toContain('- as well')
-    expect(textOf({ first: [{ ...door, was: null }], others: [], few: [] })).not.toContain(
-      'got worse',
-    )
+    expect(
+      textOf({ first: [{ ...door, was: null }], rest: [], says: null, few: [] }),
+    ).not.toContain('got worse')
   })
 
   it('leaves the visits to what people came for', () => {

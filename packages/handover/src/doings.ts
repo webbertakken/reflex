@@ -3,6 +3,7 @@ import type { HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, type CalledTogether, type EventNames } from '@reflex/messages'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
+import { inALine } from './in-a-line.ts'
 import { kindsOf } from './kinds.ts'
 import { PageName } from './page-name.ts'
 
@@ -39,6 +40,8 @@ export type DoingsInGroup = Doing & {
 }
 
 export type Doings = {
+  /** What is in it, in a line, as in `Turns 2,114, Sessions 599 and 7 more.` */
+  readonly says: string
   readonly groups: readonly DoingsInGroup[]
   /** The names of the groups that have no room, though something came of them. */
   readonly others: readonly string[]
@@ -163,6 +166,7 @@ export const Doings = {
     )
     const unused = unusedIn(names, (event) => used.has(JSON.stringify(event)))
     return {
+      says: inALine(came.map(({ name, often }) => `${capital(name)} ${often}`)),
       groups: came.slice(0, MOST.groups),
       others: came.slice(MOST.groups).map(({ name }) => name),
       doers: doers.length > 1 ? doers : [],

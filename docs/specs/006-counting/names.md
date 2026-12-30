@@ -64,7 +64,7 @@ The three words of an event tell it apart; a name says it to a person.
   An event with neither is called by its own words.
 
 What holds people up can say how long it lasted: `lasts` has the name of the [timing](#a-timing) that tells it.
-Then how long all of it lasted together is said before how often it came, as an estimate by the middle of each range.
+How long all of it lasted is then said before how often it came, as [an estimate](../004-interface-design/parts.md#held-up).
 
 ## A page
 

@@ -1,6 +1,7 @@
 import type { ByDoers, Doing, DoerOf, Doings, DoingsInGroup } from '@reflex/handover'
 import { many } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
+import { foldOf } from './in-part.ts'
 import { Sentence } from './sentence.ts'
 
 const WHO: Readonly<Record<DoerOf, string>> = {
@@ -79,18 +80,33 @@ const groupOf = (all: string, group: DoingsInGroup, doers: readonly DoerOf[]): H
   </section>`
 }
 
+/** So many groups stand beside the pages of a site, and the others behind one press. */
+const BESIDE = 3
+
 /** What is done in a project: docs/specs/004-interface-design/parts.md, "What is done". */
-export const doingsOf = (project: string, { groups, others, doers, unused }: Doings): Html => {
+export const doingsOf = (
+  project: string,
+  { says, groups, others, doers, unused }: Doings,
+  /** Beside the pages of a site it says what came of the visits. Else it is there for whoever asks. */
+  stands: 'beside the pages' | 'folded',
+): Html => {
   const all = `/${project}/happened`
-  return html`<section class="doings" aria-labelledby="doings">
-    <h2 id="doings">What is done here <span>in 7 days</span></h2>
-    ${
+  const drawn = groups.map((group) => groupOf(all, group, doers))
+  const shown = stands === 'folded' ? drawn.length : BESIDE
+  const within = html`${
       doers.length > 0 &&
       html`<p class="doers">
         ${doers.map((doer) => html`<span>${swatch(doer)}${WHO[doer]}</span>`)}
       </p>`
     }
-    <div>${groups.map((group) => groupOf(all, group, doers))}</div>
+    <div class="groups">${drawn.slice(0, shown)}</div>
+    ${
+      drawn.length > shown &&
+      html`<details class="unused">
+        <summary>${drawn.length - shown} more questions with their answers</summary>
+        <div class="groups">${drawn.slice(shown)}</div>
+      </details>`
+    }
     <p class="more">
       <a href="${all}">All that happens here</a
       >${others.length > 0 && html`<span>With ${others.join(', ')} as well.</span>`}
@@ -103,6 +119,11 @@ export const doingsOf = (project: string, { groups, others, doers, unused }: Doi
           ${unused.names.join(', ')}${unused.others > 0 && html` and ${many(unused.others)} more`}.
         </p>
       </details>`
-    }
-  </section>`
+    }`
+  return stands === 'folded'
+    ? html`<div class="doings">${foldOf('doings', 'What is done here', says, within)}</div>`
+    : html`<section class="doings" aria-labelledby="doings">
+        <h2 id="doings">What is done here <span>in 7 days</span></h2>
+        ${within}
+      </section>`
 }

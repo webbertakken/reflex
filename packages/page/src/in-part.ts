@@ -1,18 +1,30 @@
-import type { Part } from '@reflex/handover'
+import { Count, type Part } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { idOf, Sentence } from './sentence.ts'
 
-/** What nobody is asked to repair is there for whoever asks, and is folded until then. */
-export const foldedOf = ({ name, more }: Part, drawn: readonly Html[]): Html =>
-  html`<section aria-labelledby="${idOf(name)}">
+/** A part that is there for whoever asks. Its line says whether it is worth opening. */
+export const foldOf = (id: string, title: string, says: string, within: Html): Html =>
+  html`<section aria-labelledby="${id}">
     <details class="folded">
-      <summary><h2 id="${idOf(name)}">${name}</h2></summary>
-      <ul>
-        ${drawn}
-      </ul>
-      ${more && html`<p class="more">${Sentence.of(more)}</p>`}
+      <summary>
+        <h2 id="${id}">${title}</h2>
+        <p>${says}</p>
+      </summary>
+      ${within}
     </details>
   </section>`
+
+/** What nobody is asked to repair. */
+export const foldedOf = ({ name, things, more }: Part, drawn: readonly Html[]): Html =>
+  foldOf(
+    idOf(name),
+    name,
+    `${Sentence.capital(Count.inWords(things.length))}${more === null ? '' : ' and more'} that nobody is asked to repair.`,
+    html`<ul>
+        ${drawn}
+      </ul>
+      ${more && html`<p class="more">${Sentence.of(more)}</p>`}`,
+  )
 
 export const inPart = ({ name, more }: Part, title: string, drawn: Html | false): Html =>
   html`<section aria-labelledby="${idOf(name)}">

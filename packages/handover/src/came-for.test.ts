@@ -28,6 +28,7 @@ describe('what people came for', () => {
     ])
 
     expect(its).toEqual({
+      says: 'Tools 9, Home 3.',
       within: 'since 23 November',
       parts: [
         {

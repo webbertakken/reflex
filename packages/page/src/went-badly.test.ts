@@ -6,6 +6,7 @@ import { badlyOf } from './went-badly.ts'
 const hours = Array.from({ length: 24 }, (_, nth) => [0, 8, 2][nth] ?? 0)
 
 const badly: WentBadly = {
+  held: null,
   rows: [
     {
       name: 'Late',
@@ -61,7 +62,19 @@ describe('the clock of what went badly', () => {
     const [row] = badly.rows
     const html = drawn({ rows: row ? [{ ...row, lasted: 'about 14 hours' }] : [] })
 
-    expect(readOf(html)).toContain('A ship was late. 14 hours estimated, 10 times')
+    expect(readOf(html)).toContain('A ship was late. 14 hours 10 times')
+  })
+
+  it('begins with how long people were held up, and what took most of it', () => {
+    const held = { lasted: 'over 4 hours', most: null, when: null }
+    const most = { name: 'Late', lasted: 'over 3 hours' }
+    const when = 'The most between 03:00 and 04:00'
+
+    expect(readOf(drawn({ held }))).toContain('over 4 hours held up, all who waited added up. Late')
+    expect(readOf(drawn({ held: { ...held, most, when } }))).toContain(
+      'added up. Late took over 3 hours of it. The most between 03:00 and 04:00. Late',
+    )
+    expect(drawn()).not.toContain('class="held-up"')
   })
 
   it('says what did not happen, and has no hours when nothing did', () => {

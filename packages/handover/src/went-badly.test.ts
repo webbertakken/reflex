@@ -154,7 +154,7 @@ describe('what went badly in the last 24 hours', () => {
     ]
     const waits = { ...bad('Ships that waited', ['ship', 'waited']), lasts: 'A wait' }
     const others = bad('Ships that were late', ['ship', 'late'])
-    const lastedOf = (soonest: number, latest: number, waited = soonest + latest) =>
+    const heldBy = (soonest: number, latest: number, waited = soonest + latest) =>
       badlyOf(
         [
           [['ship', 'waited'], 2, waited],
@@ -164,18 +164,67 @@ describe('what went badly in the last 24 hours', () => {
         ],
         [others, waits],
         { timings },
-      )?.rows.map(({ name, lasted, when }) => [name, lasted, when])
+      )
+    const [timed, few] = [heldBy(20, 0), heldBy(20, 0, 100)]
 
     // It comes before what is more frequent, and its worst hour is the longest one.
-    expect(lastedOf(20, 0)?.[0]).toEqual([
-      'Ships that waited',
-      'about 10 minutes',
-      'The most between 19:00 and 20:00',
-    ])
-    expect(lastedOf(1, 0)?.[0]?.[1]).toBe('under a minute')
-    expect(lastedOf(0, 300)?.[0]?.[1]).toBe('about 5 hours')
-    // A timing that began later than the count would tell too little.
-    expect(lastedOf(20, 0, 100)?.map(([, lasted]) => lasted)).toEqual([null, null])
+    expect(timed?.rows[0]).toMatchObject({
+      name: 'Ships that waited',
+      lasted: 'about 10 minutes',
+      when: 'The most between 19:00 and 20:00',
+    })
+    expect(timed?.held).toEqual({
+      lasted: 'about 10 minutes',
+      most: null,
+      when: 'The most between 19:00 and 20:00',
+    })
+    // What is only known to be over a bound was longer than that.
+    expect(heldBy(0, 300)?.held?.lasted).toBe('over 5 hours')
+    // Of those that nobody timed nothing is made up: a busy hour is no measure of a quiet one.
+    expect(few?.rows[0]).toMatchObject({
+      lasted: 'over 10 minutes',
+      when: 'The most between 17:00 and 18:00',
+    })
+    expect(few?.held?.when).toBeNull()
+    expect(heldBy(0, 0, 100)?.held).toBeNull()
+  })
+
+  it('goes by the geometric middle of a range, for most of it is near its shorter end', () => {
+    const [soon, long]: readonly [ProjectEvent, ProjectEvent] = [
+      ['wait', 'took', 'in 1 min'],
+      ['wait', 'took', 'in 1 h'],
+    ]
+    const ranges = [
+      { events: [soon], upTo: 60_000 },
+      { events: [long], upTo: 3_600_000 },
+    ]
+    const timings = [{ name: 'A wait', means: 'How long.', ranges }]
+    const each = ['Ships', 'Cranes'].map((name) => ({
+      ...bad(name, [name, 'waited']),
+      lasts: name,
+    }))
+    const both = each.map(({ lasts }, nth) => ({
+      name: lasts,
+      means: 'How long.',
+      ranges:
+        nth === 0 ? ranges : [{ events: [['crane', 'took', 'in 1 min']] as const, upTo: 60_000 }],
+    }))
+    const held = badlyOf(
+      [
+        [['Ships', 'waited'], 1, 60],
+        [['Cranes', 'waited'], 1, 60],
+        [long, 1, 60],
+        [['crane', 'took', 'in 1 min'], 1, 60],
+      ],
+      each,
+      { timings: [...timings, ...both] },
+    )?.held
+
+    expect(held).toEqual({
+      lasted: 'about 8 hours',
+      most: { name: 'Ships', lasted: 'about 8 hours' },
+      when: 'The most between 16:00 and 17:00',
+    })
   })
 
   it('has each version where it came out, and none from before', () => {
