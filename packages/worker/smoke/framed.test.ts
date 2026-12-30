@@ -134,7 +134,15 @@ describe('a view of Reflex in other software', { timeout: 20_000 }, () => {
     const style = (css: string) =>
       page.locator('iframe').evaluate((one, now) => one.setAttribute('style', now), css)
     await style('display:none')
-    await frame.waitForFunction(() => document.body.getClientRects().length === 0)
+    // A browser tells its observers in the order in which they came, so the page knows it by then.
+    await frame.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          new IntersectionObserver((changes) => {
+            if (changes.at(-1)?.isIntersecting === false) resolve()
+          }).observe(document.body)
+        }),
+    )
     await context.clock.runFor(10 * MINUTE)
     expect(looks()).toBe(before + 1)
     await style('')
