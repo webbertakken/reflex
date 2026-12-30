@@ -266,7 +266,7 @@ One thing got worse, and one got better.
   })
 
   it('stands under what went badly in 24 hours, with what came out meanwhile', () => {
-    const hours = Array.from({ length: 24 }, (_, nth) => (nth === 3 ? 7 : 0))
+    const inOneHour = ferry.hourly(7, ...Array.from({ length: 20 }, () => 0))
     const from = ferry.at('2026-11-25T15:00')
     const textWith = (
       events: readonly EventByDay['event'][],
@@ -275,11 +275,9 @@ One thing got worse, and one got better.
       PageText.ofProject(
         ProjectPage.of(
           'ferry',
-          {
-            ...wholeOf({}),
-            lastHours: { from, events: events.map((event) => ({ event, hours })) },
-          },
+          wholeOf({}),
           ferry.thereWith({
+            daily: events.map((event) => ferry.event(event, inOneHour)),
             versions,
             names: {
               groups: [],
@@ -378,15 +376,14 @@ One thing got worse, and one got better.
   it('says at the end what cannot be told yet', () => {
     const whole = wholeOf({ users: 'visitors' }, { months: [month(0)] })
 
-    expect(footOf(pageWith({ since: ferry.today })).slice(1)).toEqual([
+    expect(footOf(pageWith({ since: ferry.today, daily: [ferry.sent] })).slice(1)).toEqual([
       'What changed is told once there is enough to compare: it stands beside the day before from 27 November, 06:00 on.',
       'Nothing went badly in 24 hours.',
       'Who comes back is told once a whole month is over.',
     ])
-    expect(footOf(ProjectPage.of('ferry', whole, ferry.thereWith(), at))).toEqual([
-      'The last message came just now.',
-      'Nothing went badly in 24 hours.',
-    ])
+    expect(
+      footOf(ProjectPage.of('ferry', whole, ferry.thereWith({ daily: [ferry.opened] }), at)),
+    ).toEqual(['The last message came just now.', 'Nothing went badly in 24 hours.'])
   })
 
   it('stands beside the day before until two weeks can be held against each other', () => {

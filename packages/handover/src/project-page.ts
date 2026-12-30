@@ -8,6 +8,7 @@ import { Fact } from './fact.ts'
 import { capital, fact, Handover } from './handover.ts'
 import { Happenings } from './happenings.ts'
 import { HowFast } from './how-fast.ts'
+import { LastHours } from './last-hours.ts'
 import { MeasuredShort } from './measured-short.ts'
 import { PageName } from './page-name.ts'
 import { Parts, type Part } from './parts.ts'
@@ -237,8 +238,9 @@ export const ProjectPage = {
     const span = Stretch.atFirst(there.began, clock)
     const recent = span === DAYS_LATELY ? its : Happenings.of(project, there, span, clock)
     const changed = ShortNews.of(recent)
-    const badly = WentBadly.of(whole.lastHours, there, clock)
-    const top = ProjectTop.of(project, whole, its, clock)
+    const lastHours = LastHours.in(there.daily, clock)
+    const badly = WentBadly.of(lastHours, there, clock)
+    const top = ProjectTop.of(project, { ...whole, lastHours }, its, clock)
     const problems = [...Object.values(news.problems), onlyCounted].flatMap(({ first }) => first)
     const broken = UNREPAIRED.flatMap((state) => news.problems[state].first).flatMap(({ pages }) =>
       pages.map(({ page }) => page),

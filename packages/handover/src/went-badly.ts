@@ -1,9 +1,10 @@
 import type { ProjectEvent } from '@reflex/counting'
-import type { HappenedThere, LastHours } from '@reflex/ledger'
+import type { HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, type NameOfEvents, type TimingOfEvents } from '@reflex/messages'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { addressOf } from './happenings.ts'
+import type { LastHours } from './last-hours.ts'
 
 const HOUR = 3_600_000
 const HOURS = 24

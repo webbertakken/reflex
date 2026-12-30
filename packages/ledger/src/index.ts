@@ -31,7 +31,7 @@ export {
   type Uses,
 } from './ledger.ts'
 export type { EventByDay } from './daily-events.ts'
-export type { LastHours } from './event-hours.ts'
+
 export { EventsFound, type EventFound } from './events-found.ts'
 export type { ProblemBegun } from './problems.ts'
 export type { Hours } from './hours.ts'
