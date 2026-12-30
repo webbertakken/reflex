@@ -44,7 +44,7 @@ const changesIn = (
   const to = changesAt
     .replaceAll('{from}', () => encodeURIComponent(last))
     .replaceAll('{to}', () => encodeURIComponent(first))
-  return { leads: { says: 'See what changed in it', to } }
+  return { leads: { says: 'See what changed by then', to } }
 }
 
 const goneIn = (problem: ProblemInNews, clock: Clock, changesAt?: string): Stage | null => {
@@ -59,7 +59,7 @@ const goneIn = (problem: ProblemInNews, clock: Clock, changesAt?: string): Stage
   const later = versions.length - 1 - versions.findIndex(({ version }) => version === stop.since)
   const after =
     later === 0 ? '' : `, or in the ${later === 1 ? 'one' : Count.inDigits(later)} after it`
-  const says = say`No error came in the version of that moment${after}. Something that changed in it may have mended it.`
+  const says = say`No error came in the version of that moment${after}. Something that changed by then may have mended it.`
   return {
     name: 'Gone',
     is: 'done',

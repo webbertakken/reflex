@@ -7,12 +7,13 @@ const HOUR = 3_600_000
 /** How it is known that errors stopped, though nobody told of a repair. */
 export type Stop =
   | { readonly is: 'silent'; readonly for: number }
-  /** So many runs of the versions after the last one that had it, of which this is the first. */
+  /** So many runs of the versions after the last one that had it, of which this is the first that ran. */
   | { readonly is: 'only in older versions'; readonly runs: number; readonly since: Version }
 
 const sinceTheLast = (versions: readonly InVersion[], pause?: number): Stop | null => {
   const last = versions.findLastIndex(({ errors }) => errors > 0)
-  const [next] = versions.slice(last + 1)
+  // One that never ran says nothing of its errors, whatever came out with it.
+  const next = versions.slice(last + 1).find(({ runs }) => runs > 0)
   if (last < 0 || next === undefined) return null
 
   const standing = Problem.standing(

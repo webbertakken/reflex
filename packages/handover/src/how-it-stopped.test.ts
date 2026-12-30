@@ -40,7 +40,7 @@ describe('how errors stopped that nobody repaired', () => {
     expect(wayOf({ versions: those })?.name).toBe('How it stopped')
     expect(linesOf({ versions: those })).toEqual([
       'The last error | done | 01:58 to 02:58 | In the version that came out 01:40.',
-      'Gone | done | 02:40 | No error came in the version of that moment, or in the one after it. Something that changed in it may have mended it.',
+      'Gone | done | 02:40 | No error came in the version of that moment, or in the one after it. Something that changed by then may have mended it.',
       'Not repaired | ahead | Nobody told Reflex of a repair.',
     ])
     const more = [...those, ...versions([4, 0, 10], [3, 0, 10])]
@@ -55,7 +55,7 @@ describe('how errors stopped that nobody repaired', () => {
     const at = 'https://code.example/tram/compare/v{from}...v{to}'
 
     expect(leadsOf(those, at)).toEqual({
-      says: 'See what changed in it',
+      says: 'See what changed by then',
       to: 'https://code.example/tram/compare/v1.0.1...v1.0.2',
     })
     expect(leadsOf(those)).toBeUndefined()

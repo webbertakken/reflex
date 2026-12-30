@@ -391,7 +391,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: what is known of errors that [stopped](../007-problems/problems.md#what-stopped) though nobody repaired them.
   It serves closing them, or having them repaired after all.
 - **Words**: three stages. **The last error**: in which hour, and in which version.
-  **Gone**: the first version without them, for something that changed in it may have mended it.
+  **Gone**: the first version that ran without them, for something that changed by then may have mended it.
   It leads to what changed since the last one that had them, where its makers say [where that is](../006-counting/names.md#what-changed).
   Where no version is known to be without them it is **Quiet**, and says whether a newer one came out at all.
   **Not repaired**: nobody told of a repair, or the last one did not hold.

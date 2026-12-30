@@ -120,7 +120,7 @@ export const steps = [{ steps: ['/object/Quay'], name: 'the hall where people wa
   `"changesAt": "https://github.com/tram/app/compare/{from}...{to}"`.
 - It is an https address, with `{from}` and `{to}` where the names of the versions go. A version that is a commit fits as it is.
 - The page of errors that stopped without a repair then leads to
-  [what changed in the first version without them](../004-interface-design/parts.md#how-it-stopped).
+  [what changed by the first version that ran without them](../004-interface-design/parts.md#how-it-stopped).
 - Reflex never opens that address itself, so what stands there is for whoever may see it.
 
 ## A group
