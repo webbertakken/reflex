@@ -1,11 +1,19 @@
 import type { Place, Vocabulary } from '@reflex/messages'
-import { KnownSentence, Problem, Version, type Handling, type Standing } from '@reflex/problems'
+import {
+  KnownSentence,
+  Problem,
+  Stopped,
+  Version,
+  type Handling,
+  type Standing,
+} from '@reflex/problems'
 import { Task, Trust, type Act } from '@reflex/tasks'
 import { Closings } from './closings.ts'
 import { MEASURED, MeasuredProblems } from './measured-problems.ts'
 import { COMMIT, NO_COMMIT } from './measurements.ts'
 import type { MetError } from './met-errors.ts'
 import { Problems, type ProblemKept } from './problems.ts'
+import { Rates } from './rates.ts'
 import { Rounds } from './rounds.ts'
 import type { Sql } from './sql.ts'
 import { Tasks, type TaskKept } from './tasks.ts'
@@ -89,6 +97,16 @@ export const Repairs = {
       follow(sentence, Trust.failed)
     }
 
+    /** Whether its errors stayed away before its repair was out already, so that they may have stopped by themselves. */
+    const hadStopped = (problem: ProblemKept, { task }: TaskKept, now: number): boolean => {
+      // Of what is measured alone no error tells when it stopped.
+      if (task.state !== 'repaired' || problem.place === MEASURED) return false
+      const lastError = now - Rates.of(sql, problem, now).silentFor
+      const { versions: counted, pause } = problem
+      const repairedIn = task.version
+      return Stopped.beforeRepair({ repairedIn, versions: counted, lastError, pause }) !== null
+    }
+
     /** Judges a repair by all that was counted, when that is enough to judge by. */
     const weigh = (kept: TaskKept, now: number): void => {
       const problem = problems.get(kept.problem)
@@ -97,7 +115,7 @@ export const Repairs = {
       if (standing.state === 'back') fail(kept, problem.sentence, now)
       if (standing.state === 'proven' && kept.proven === null) {
         tasks.prove(kept, standing.expected, now)
-        follow(problem.sentence, Trust.proven)
+        if (!hadStopped(problem, kept, now)) follow(problem.sentence, Trust.proven)
       }
     }
 

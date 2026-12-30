@@ -109,6 +109,9 @@
 - A yes counts for that kind alone, and for at most 3 tasks a day; a fourth waits for a person.
   A day is any 24 hours, so no night brings more than three (default).
 - A repair of that kind that does not hold takes the yes back, and the counting begins again (default).
+- A repair whose errors stayed away for an hour or more before it was out is no reason for trust, when it is proven.
+  They may have stopped by themselves, so it is not counted, and the counting goes on after it (default).
+  Where they once stayed away for as long and came back, it counts as any other.
 - A person can take the yes back, or give it after a no, at any time (default).
   Undo makes the question stand again.
 - An unknown error has no kind, so it always waits for a person (default).

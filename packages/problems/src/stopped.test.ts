@@ -14,6 +14,32 @@ const versions = (...counts: [errors: number, runs: number][]): InVersion[] =>
 const goesOn = { errors: 10, during: 10 * HOUR, silentFor: 0 }
 const silent = { errors: 10, during: 10 * HOUR, silentFor: 5 * HOUR }
 
+// docs/specs/008-tasks/tasks.md, "Trust"
+describe('an error that stopped before its repair was out', () => {
+  const those = [
+    { version: { name: '1.0.0', cameOut: 0 }, errors: 9, runs: 90 },
+    { version: { name: '1.0.1', cameOut: 9 * HOUR }, errors: 0, runs: 90 },
+  ]
+  const before = (about: Partial<Parameters<typeof Stopped.beforeRepair>[0]> = {}) =>
+    Stopped.beforeRepair({ repairedIn: '1.0.1', versions: those, lastError: 7 * HOUR, ...about })
+
+  it('did not come for an hour or more, and for longer than it ever stayed away', () => {
+    expect(before()).toBe(2 * HOUR)
+    expect(before({ lastError: 8 * HOUR })).toBe(HOUR)
+    expect(before({ pause: HOUR })).toBe(2 * HOUR)
+  })
+
+  it('is none that came within the hour, that stayed away as long before, or that came after it', () => {
+    expect(before({ lastError: 8 * HOUR + 1 })).toBeNull()
+    expect(before({ pause: 2 * HOUR })).toBeNull()
+    expect(before({ lastError: 12 * HOUR })).toBeNull()
+  })
+
+  it('is not known of a version that told nothing', () => {
+    expect(before({ repairedIn: '1.0.2' })).toBeNull()
+  })
+})
+
 // docs/specs/007-problems/problems.md, "What stopped"
 describe('an error that stopped', () => {
   it('is one that did not come for longer than chance explains', () => {
