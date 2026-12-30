@@ -19,6 +19,10 @@ How a page, a command or a message of Reflex gets its design: think first, concl
 14. Write down each fault with what it breaks and what changed, and draw again until a round finds none.
 15. Put what stands into the specs, in the present tense; the rounds themselves stay in the plan.
 16. Offer the layouts to a person as pictures cut alike, with one recommendation and what each one costs.
+17. Give its pictures and the questions of its readers to somebody who never saw Reflex, and nothing else.
+18. Have them mark each answer as sure, as a guess or as not found, and say what stood in the way.
+19. Mend what they guessed or did not find, and let another stranger read the pictures after that.
+20. Walk it live as each of its readers, on a wide screen and on a phone, for a mend can break the page beside it.
 
 ## Gotchas
 
@@ -31,4 +35,12 @@ How a page, a command or a message of Reflex gets its design: think first, concl
 - What somebody can act on stands beside what they came for, never at the end of the page.
 - Before something that ended badly gets a high place, count how many began: it may have begun long before.
 - A mark that something is wrong leads to what is wrong, and says it.
+- Two pages that count the same thing share one function, for two rules name two numbers.
+- What does the most harm is one rule for all pages: what never got done goes before what was only late.
+- A time is held against only those hours in which the thing was told, and the page says since when that is.
+- What came once has no rhythm, and what a test did is no use of a project.
+- No share is better than a share of something else: its makers say what a run of it is.
+- Within one screen a thing is told once, where somebody can press it.
+- A sentence stands as somebody would say it aloud, even where its number is the largest word on the page.
+- The longest real name beside the longest comparison belongs in the drawing for a phone.
 - Figures in a typeface with a slashed zero read well in a version and badly in a sentence.

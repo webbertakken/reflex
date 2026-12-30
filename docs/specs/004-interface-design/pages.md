@@ -96,8 +96,9 @@ Its **health** is one word, the first of these that holds:
   and "Two more on its page." leads to them.
 - [How many errors](parts.md#how-many-errors) there were in all follows where at least ten,
   and more than the open ones, are of what is repaired by now (default).
-- Where no problem is there: when it was last heard or is due again, and what agents do about it.
-- Of a project that is well its word says it all, and nothing follows.
+- Where no problem is there: when it was last heard, or when it is due again once
+  [that is known](../006-counting/pulse.md#when-it-is-due), and what agents do about it.
+- A project that is well may still have something that went badly. Without that its word says it all, and nothing follows.
 
 - A lane leads to the page of its project as a whole.
 
