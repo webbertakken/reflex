@@ -2,8 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { ErrorsTold } from './errors-told.ts'
 import { Wording } from './wording.ts'
 
+const told = (open: number, mended: number) =>
+  Wording.text(ErrorsTold.of({ open, mended, last: '2 hours ago' }))
+
 // docs/specs/004-interface-design/parts.md, "How many errors"
 describe('how many errors came', () => {
+  it('is said with when the last open one came, where nothing beside it says so', () => {
+    expect(told(17, 0)).toBe('17 errors, the last one 2 hours ago')
+    expect(told(12, 466)).toBe(
+      '12 errors, the last one 2 hours ago, and 466 of what is repaired by now',
+    )
+    expect(told(0, 5)).toBe('5 errors of what is repaired by now')
+  })
+
   it.each([
     [0, 0, 'No error'],
     [1, 0, '1 error'],

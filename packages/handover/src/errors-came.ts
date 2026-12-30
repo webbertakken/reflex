@@ -3,6 +3,7 @@ import { Count } from './count.ts'
 import { ErrorsTold } from './errors-told.ts'
 import { capital, Handover } from './handover.ts'
 import type { Happenings, HeldAgainst } from './happenings.ts'
+import { Harm } from './harm.ts'
 import { PageName } from './page-name.ts'
 import type { Stretch } from './stretch.ts'
 import { say, type Wording } from './wording.ts'
@@ -32,7 +33,7 @@ const TWO = 2
 const sumOf = (erred: Happenings['erred']): number => erred.reduce((sum, { now }) => sum + now, 0)
 
 export const ErrorsSaid = {
-  /** As in `In 24 hours: 2 errors, and 588 of what is repaired by now. The day before it was 40.` */
+  /** As in `In 24 hours: 2 errors, the last one 3 hours ago, and 588 of what is repaired by now. The day before it was 40.` */
   inAll: (
     { was }: HeldAgainst,
     erred: Happenings['erred'],
@@ -42,10 +43,13 @@ export const ErrorsSaid = {
     const nameOf = PageName.alone(names)
     const mended = erred.filter(({ open }) => open === null)
     const [all, over] = [sumOf(erred), sumOf(mended)]
+    const open = erred.flatMap((one) => one.open ?? [])
+    // Of one problem its own line says when it came last.
+    const last = open.length > 1 ? Harm.lastOfAll(open) : null
     const many =
       all === 0
         ? say`No error ${within}`
-        : say`${capital(within)}: ${ErrorsTold.of({ open: all - over, mended: over })}`
+        : say`${capital(within)}: ${ErrorsTold.of({ open: all - over, mended: over, last })}`
     const before = was === null ? '' : ` ${capital(than)} it was ${Count.inDigits(was)}.`
     return {
       said: say`${many}.${before}`,

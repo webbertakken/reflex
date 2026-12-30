@@ -168,6 +168,8 @@ const doingsIn = (
     ...groups.flatMap((group) => [
       `- ${group.name}: ${group.often}${group.isInOrder ? '' : byWhom(group, doers)}`,
       ...(group.byFew === null ? [] : [`  - ${group.byFew}`]),
+      ...(group.ended === null ? [] : [`  - ${group.ended}`]),
+      ...group.late.map((one) => `  - ${one}`),
       ...group.holds.map(
         (one) => `  - ${one.name}: ${Count.inDigits(one.count)}${byWhom(one, doers)}`,
       ),

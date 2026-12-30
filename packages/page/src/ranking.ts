@@ -44,7 +44,7 @@ const partOf = (project: string, part: PartSeen, most: number): Html =>
 /** The pages of a site by their visits, each within its part: docs/specs/004-interface-design/parts.md, "The ranking". */
 export const rankingOf = (
   project: string,
-  { says, within, parts, more }: CameFor,
+  { says, within, parts, more, several }: CameFor,
   /** Whether the pages are what it is there for, or only where somebody presses something. */
   isForItsPages: boolean,
 ): Html => {
@@ -52,13 +52,14 @@ export const rankingOf = (
   const drawn = html`<ul>
       ${parts.map((part) => partOf(project, part, most))}
     </ul>
-    ${more !== null && html`<p class="quiet">${more}</p>`}`
+    ${more !== null && html`<p class="quiet">${more}</p>`}
+    ${several !== null && html`<p class="quiet">${several}</p>`}`
   return isForItsPages
     ? html`<section class="came-for" aria-labelledby="came-for">
         <h2 id="came-for">What people came for <span>visits ${within}</span></h2>
         ${drawn}
       </section>`
     : html`<div class="came-for">
-        ${foldOf('came-for', 'Which pages were opened', says, drawn)}
+        ${foldOf('came-for', 'Which pages were opened', `By visits ${within}: ${says}`, drawn)}
       </div>`
 }

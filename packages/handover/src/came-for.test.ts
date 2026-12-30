@@ -52,6 +52,13 @@ describe('what people came for', () => {
     })
   })
 
+  it('says why its pages come to more than a part, for one visit opens several', () => {
+    const [tools, knots] = [visits('part', '/tools', 9), visits('page', '/tools/knots', 8)]
+
+    expect(cameFor([tools, knots, visits('page', '/tools/', 2)])?.several).toMatch(/^A visit that/)
+    expect(cameFor([tools, knots, visits('page', '/tools/', 1)])?.several).toBeNull()
+  })
+
   it('is each part by its visits, with its pages within it, for both are one visit', () => {
     const its = cameFor([
       visits('part', '/', 3),
@@ -100,6 +107,8 @@ describe('what people came for', () => {
         },
       ],
       more: null,
+      several:
+        'A visit that opened several pages of a part is counted at each of them, and once at the part.',
     })
   })
 

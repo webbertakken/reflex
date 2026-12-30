@@ -78,6 +78,30 @@ export const EventsLately = {
       return events.map((event) => counts.get(keyOf(event)) ?? 0)
     },
 
+    /** All of them together in each of 24 hours, of which this is the first. */
+    inHours: (from: number, events: readonly ProjectEvent[]): readonly number[] => {
+      const first = Math.floor(from / HOUR)
+      const counts = new Map(
+        sql
+          .run(
+            `SELECT nth, sum(count) AS count FROM (
+              SELECT day * ${HOURS} + hour - ?3 AS nth,
+                lead(earlier.person + earlier.pipeline + earlier.agent, 1,
+                  events.person + events.pipeline + events.agent) OVER its
+                  - (earlier.person + earlier.pipeline + earlier.agent) AS count
+              FROM earlier JOIN events USING (day, category, action, type)
+              WHERE day >= ?2 AND ${IS_AMONG}
+              WINDOW its AS (PARTITION BY day, category, action, type ORDER BY hour))
+            WHERE nth BETWEEN 0 AND ${HOURS - 1} GROUP BY nth`,
+            JSON.stringify(events.map(keyOf)),
+            Math.floor(first / HOURS),
+            first,
+          )
+          .map((row) => [Column.number(row, 'nth'), Column.number(row, 'count')]),
+      )
+      return Array.from({ length: HOURS }, (_, nth) => counts.get(nth) ?? 0)
+    },
+
     /** Each of them on a day so far. */
     on: (day: Day, events: readonly ProjectEvent[]): readonly number[] => {
       const counts = new Map(

@@ -173,7 +173,10 @@ const heldBefore = (
   // The day before begins 47 hours before the running one.
   if (since > from - HOURS * HOUR) {
     const known = clock.hour(since + (2 * HOURS - 1) * HOUR)
-    return { before: null, knownFrom: `How long it was the day before is known from ${known} on.` }
+    return {
+      before: null,
+      knownFrom: `How long anybody waited the day before is not known yet. It is from ${known} on.`,
+    }
   }
   if (untimed.length > 0) return { before: null, knownFrom: null }
   const [longest] = lasting.flatMap(({ earlier }) => earlier.waits ?? []).toSorted(byFurthest)

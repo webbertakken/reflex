@@ -225,6 +225,22 @@ describe('what a project is there for', () => {
     expect(lately('2026-12-26T11:00')).toMatchObject({ now: 8, before: 34 })
   })
 
+  it('is by the hour what the columns under it come to, and nothing of who came', () => {
+    const { sells, pulse } = counter()
+    sells('2026-12-25T09:59', 30)
+    sells('2026-12-25T10:00', 4)
+    sells('2026-12-25T23:59', 8)
+    sells('2026-12-26T00:10', 5)
+    sells('2026-12-26T00:50', 1)
+
+    for (const moment of ['2026-12-25T23:59', '2026-12-26T00:59', '2026-12-26T10:00']) {
+      const { did, vital } = pulse(at(moment))
+      expect(did?.reduce((sum, count) => sum + count, 0)).toBe(vital.lately?.now)
+    }
+    expect(ago(pulse(at('2026-12-26T09:00')).did ?? [])).toEqual({ 23: 4, 10: 8, 9: 6 })
+    expect(open('visits').pulse().did).toBeNull()
+  })
+
   it('has nothing beside it until the 24 hours before those were seen whole', () => {
     const { sells, pulse } = counter('2026-12-25T08:00')
     sells('2026-12-25T09:00', 30)

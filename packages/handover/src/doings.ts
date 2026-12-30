@@ -1,4 +1,4 @@
-import { Course, ProjectEvent } from '@reflex/counting'
+import { Course, Day, ProjectEvent } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import {
   BLANK,
@@ -10,6 +10,7 @@ import {
 import { ByFew } from './by-few.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { FirstCame } from './first-came.ts'
 import { nounOf } from './group-answer.ts'
 import { capital } from './handover.ts'
 import { kindsOf } from './kinds.ts'
@@ -56,6 +57,10 @@ export type DoingsInGroup = Doing & {
   readonly others: number
   /** What one or two did over and over, which nothing here counts, or null without any. */
   readonly byFew: string | null
+  /** How those that began have ended, and how many of them nobody told an end of, or null. */
+  readonly ended: string | null
+  /** What of it is told for a shorter time than the rest, a sentence for each. */
+  readonly late: readonly string[]
 }
 
 export type Doings = {
@@ -134,6 +139,20 @@ const unusedIn = (
     .map(({ name }) => name)
 }
 
+/** As in `How they ended: Turns done 90, Turns that failed 7. The other 3 run still, or told no end.` */
+const endedIn = (began: number, ends: readonly Doing[]): string | null => {
+  const told = ends.filter(({ count }) => count > 0)
+  if (told.length === 0) return null
+  const rest = began - told.reduce((sum, { count }) => sum + count, 0)
+  const each = told.map(({ name, count }) => `${name} ${Count.inDigits(count)}`).join(', ')
+  // Some of those that ended can have begun before these days.
+  const others =
+    rest > 0
+      ? ` The other ${rest === 1 ? 'one runs' : `${Count.inDigits(rest)} run`} still, or told no end.`
+      : ''
+  return `How they ended: ${each}.${others}`
+}
+
 const titleOf = ({ person, agent }: ByDoers): string => {
   if (person === 0) return 'What is done here'
   return agent === 0 ? 'What people do here' : 'What people and agents do'
@@ -155,6 +174,7 @@ export const Doings = {
   ): Doings | null => {
     const called = Called.by(names)
     const kindOf = PageName.ofKind(names)
+    const today = Day.of(new Date(clock.now))
 
     const lately = daily.map(({ event, by }) => ({
       event,
@@ -204,8 +224,27 @@ export const Doings = {
       return isTold ? kinds : doings
     }
 
+    const known = daily.map(({ event }) => event)
+    const endedOf = (those: readonly CalledTogether[]): string | null => {
+      const [ended] = those.flatMap(({ name, events }) => {
+        const ends = called.endsOf(name, known).map(doingOf)
+        return ends.length === 0 ? [] : [{ began: countOf(done(events)), ends }]
+      })
+      return ended === undefined ? null : endedIn(ended.began, ended.ends)
+    }
+
+    // Of a day everything is told by the hour, and what began within it is said there.
+    const knownDays = Math.min(span, today - Day.of(new Date(began ?? clock.now)) + 1)
+    const lateOf = (total: readonly ProjectEvent[]): readonly string[] => {
+      const course = Course.sum(
+        all.filter(({ event }) => total.includes(event)).map((one) => one.course),
+      )
+      const late = FirstCame.late(course, knownDays, clock.now)
+      return late === null ? [] : [late]
+    }
+
     const came = called
-      .groups(daily.map(({ event }) => event))
+      .groups(known)
       .map(withoutFew)
       .map(({ name, means, holds, total, inOrder, called: noun, byFew }): DoingsInGroup => {
         // What is bad stands by the hour, and how long something took beside what is good.
@@ -232,6 +271,10 @@ export const Doings = {
           holds: inOrder ? shown : shown.slice(0, most),
           isInOrder: inOrder,
           others: inOrder ? 0 : Math.max(0, shown.length - most),
+          ended: endedOf(holds),
+          late: inOrder
+            ? steps.filter((one) => one.count > 0 && !shown.includes(one)).map(FirstCame.step)
+            : lateOf(total),
         }
       })
       .filter(({ holds }) => holds.some(({ count }) => count > 0))

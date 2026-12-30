@@ -198,8 +198,15 @@ type Reader = { readonly origin: string; readonly reader: number | null; readonl
 
 const DAY = 86_400_000
 
-const percentOf = (share: number): string =>
-  share > 0 && share < 0.01 ? 'under 1 %' : `${Math.min(100, Math.floor(share * 100))} %`
+/** In tenths, so that somebody who reckons it from the counts beside it comes to the same. */
+const percentOf = (share: number): string => {
+  if (share > 0 && share < 0.01) return 'under 1 %'
+  return share < 1 ? `${Math.min(99.9, Math.round(share * 1000) / 10)} %` : '100 %'
+}
+
+/** What a whole month comes to is a guess, so it is told in no tenths. */
+const paceIn = (share: number): string =>
+  share < 0.01 ? percentOf(share) : `about ${Math.min(100, Math.floor(share * 100))} %`
 
 const projectOf = ({ project, uses }: UsesOf, most: number, clock: Clock): ProjectOfAccount => {
   if (uses === null) {
@@ -292,7 +299,7 @@ const ofWholeMonth = (paces: readonly Pace[], fullest: string, clock: Clock): Wo
   const { project, ofMonth } = fastest
   const name = { is: 'name', text: project } as const
   const its = project === fullest ? say` ` : say` ${name} is the fastest. `
-  const percent = `${ofMonth < 0.01 ? '' : 'about '}${percentOf(ofMonth)}`
+  const percent = paceIn(ofMonth)
   return ofMonth >= 1
     ? say`${its}${paceOf(fastest, clock)} it sends more than it may in a whole month.`
     : say`${its}${paceOf(fastest, clock)} it uses ${percent} in a whole month.`

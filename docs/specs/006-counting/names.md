@@ -85,6 +85,21 @@ What goes wrong can say what becomes of it, for that decides how bad it is:
 - It is said as "All but 2 of them went on by themselves. The other 2 stood still until somebody wrote to them.", in [every place that tells it](../004-interface-design/parts.md#what-went-wrong).
 - `says` begins with a small letter and goes on in that sentence, as the harm of a [step](#a-step) does.
 
+What begins can say how it ends, so that a number and those beside it add up:
+
+```json
+{
+  "events": [["turn", "start"]],
+  "name": "Turns started",
+  "means": "A message started a turn.",
+  "ends": ["Turns done", "Turns that failed", "Turns cancelled"]
+}
+```
+
+- `ends` has the names that count how each of them ended, and each that ended is in one of them alone.
+- It is said as "How they ended: Turns done 1,809, Turns that failed 265. The other 23 run still, or told no end."
+  Where more ended than began, some began before that time, and nothing is said of others.
+
 ### What did the most harm
 
 Of all that its makers call bad each page leads with the same, by one rule:

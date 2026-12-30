@@ -98,6 +98,15 @@ describe('what the makers call the events of a project', () => {
     })
   })
 
+  it('says how each of them ended by other names, which have to be there', () => {
+    expect(read([sold, { ...back, ends: ['Tickets sold'] }])).toHaveProperty('read.names.1.ends', [
+      'Tickets sold',
+    ])
+    expect(read([sold, { ...back, ends: ['Tickets sold', 'Tickets kept'] }])).toEqual({
+      refused: 'names.1: there is no name Tickets kept',
+    })
+  })
+
   it('says what became of them by another name, which has to be there', () => {
     const became = { name: 'Tickets sold', says: 'bought another one' }
 

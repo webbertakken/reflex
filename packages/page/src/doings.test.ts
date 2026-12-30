@@ -13,6 +13,8 @@ const ships: DoingsInGroup = {
   of: null,
   shares: [],
   byFew: null,
+  ended: null,
+  late: [],
   by: by(300, 900),
   holds: [
     { name: 'Loaded', count: 1000, by: by(250, 750) },
@@ -45,12 +47,13 @@ describe('what is done, as bars', () => {
 
   it('says who did how much of it in the place of the question, and what its number counts', () => {
     const byFew = 'Without Loaded, 90 times.'
-    const group = { ...ships, shares: ['agents 75 %', 'people 25 %'], of: 'landings', byFew }
+    const ended = 'How they ended: Sunk 3.'
+    const group = { ...ships, shares: ['agents 75 %', 'people 25 %'], of: 'landings', byFew, ended }
     const read = readOf(drawn({ groups: [group], within: 'in 24 hours', days: 1 }))
 
     expect(read).toContain('What people and agents do in 24 hours')
     expect(read).toContain('1,200 landings Agents 75 %, people 25 % Loaded 1,000')
-    expect(read).toContain(`3 more ${byFew}`)
+    expect(read).toContain(`3 more ${ended} ${byFew}`)
     expect(drawn({ days: 1 })).toContain('boats?days=1"')
   })
 

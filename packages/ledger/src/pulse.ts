@@ -52,6 +52,11 @@ export type Pulse = {
   /** When the first hour of the beat began. */
   readonly from: number
   readonly ran: readonly number[]
+  /**
+   * How much of what the makers count came in each of them, which together is the vital of 24 hours. It
+   * is null of who came, for those are told apart by the day.
+   */
+  readonly did: readonly number[] | null
   /** The errors of problems that are open: nobody has repaired those yet. */
   readonly errors: readonly number[]
   /** The errors of problems that have their repair by now. */
@@ -262,6 +267,7 @@ export const Pulse = {
           ...badNow(now),
           from,
           ran: ranSince(from),
+          did: group === undefined ? null : eventsLately.inHours(from, group.total),
           ...errorsSince(from, standsNow),
         }
       },

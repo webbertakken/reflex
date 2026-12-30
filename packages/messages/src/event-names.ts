@@ -49,6 +49,8 @@ export type NameOfEvents = {
     /** What the others did, as in `stood still until somebody wrote to them`. */
     readonly others?: string
   }
+  /** The names that count how each of them ended, so that nobody has to guess what became of the rest. */
+  readonly ends?: readonly string[]
 }
 
 export type GroupOfNames = {
@@ -120,6 +122,7 @@ const read = Reader.ofJson(
         became: v.exactOptional(
           fields({ name: shortText, says: clause, others: v.exactOptional(clause) }),
         ),
+        ends: v.exactOptional(some(shortText, MOST_NAMES)),
       }),
       MOST_NAMES,
     ),
@@ -283,6 +286,10 @@ export const EventNames = {
       firstWrong('names', names, ({ became }) =>
         became === undefined || isName(became.name) ? null : `there is no name ${became.name}`,
       ) ??
+      firstWrong('names', names, ({ ends = [] }) => {
+        const unknown = ends.find((one) => !isName(one))
+        return unknown === undefined ? null : `there is no name ${unknown}`
+      }) ??
       firstWrong('groups', groups, (group) => wrongIn(isName, group)) ??
       firstWrong('timings', timings, wrongAt(list)) ??
       firstWrong('steps', steps, wrongOf(known, steps))

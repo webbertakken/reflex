@@ -6,7 +6,7 @@ import type { Answer } from './first-page.ts'
 import { Lane, type Health } from './lane.ts'
 import { answer, clock, hoursOf, inHand, now, problem, pulseOf } from './night.ts'
 import { measuring, nights } from './rounds-story.ts'
-import { Wording } from './wording.ts'
+import { say, Wording } from './wording.ts'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -171,6 +171,31 @@ describe('why it is so', () => {
     const later = coming({ 20: 1 }, { silentFor: 3 * HOUR })
     expect(saysOf(having(stopped, later))).toMatch(
       / 900 errors .* 5 hours ago\. .* An error came once .* 3 hours ago\.$/,
+    )
+  })
+
+  it('says when the last error came where its columns end later than its first reason', () => {
+    const stopped = coming({ 2: 900 }, { silentFor: 5 * HOUR }, met(900, 1000))
+    const later = coming({ 20: 1 }, { silentFor: 3 * HOUR })
+    const pulse = pulseOf({}, { errors: [900, 1] })
+    const lane = laneOf(answer('tram', { new: [stopped, later] }, { pulse }))
+    const reason = { about: say`Far fewer than usual`, at: null, ask: null, says: say`.` }
+    const inShort = Lane.inShort({ ...lane, reasons: [...lane.reasons, reason] })
+
+    expect(lane.says).toBeNull()
+    expect(Wording.text(Lane.why(inShort))).toMatch(
+      /5 hours ago\. Two more on its page\. In all 901 errors, the last one 3 hours ago\.$/,
+    )
+
+    const back = { ...goesOn, rate: { ...goesOn.rate, silentFor: 5 * HOUR, pause: 9 * HOUR } }
+    const asked = Lane.of(
+      'tram',
+      answer('tram', { new: [back, later] }, { pulse }).news,
+      clock,
+      [1],
+    )
+    expect(Wording.text(Lane.why(asked))).toBe(
+      'Problem 1 comes and goes, and waits for you. The last one came 5 hours ago. In all 901 errors, the last one 3 hours ago.',
     )
   })
 
@@ -385,7 +410,16 @@ describe('the number that a project is there for', () => {
   })
 })
 
+const columnsOf = (pulse: News['pulse']) => laneOf(answer('tram', {}, { pulse })).beat?.ran
+
 describe('the last 24 hours', () => {
+  it('has the columns of what it is there for, on every page, or else of how often it ran', () => {
+    const did = Array.from({ length: 24 }, (_, nth) => nth)
+
+    expect(columnsOf(pulseOf({}, { did }))).toEqual(did)
+    expect(columnsOf(pulseOf({}))).toEqual(did.map(() => 25))
+  })
+
   it.each([
     ['Errors came in 2 of 24 hours.', { errors: { 3: 9, 7: 1 } }],
     [

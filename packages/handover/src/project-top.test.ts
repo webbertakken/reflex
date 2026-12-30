@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
 import * as ferry from './ferry.ts'
 import { Happenings } from './happenings.ts'
-import type { LastHours } from './last-hours.ts'
 import { answer, clock, hoursOf, nothingThere, problem, rateOf, wholeOf } from './night.ts'
 import { ProjectPage } from './project-page.ts'
 import { ProjectTop } from './project-top.ts'
@@ -12,17 +11,12 @@ import { Wording } from './wording.ts'
 const { pulse } = wholeOf({}).news
 
 // The day of ferry is a Thursday.
-const topOf = (
-  vital: Partial<News['pulse']['vital']>,
-  thisWeek: number | null = null,
-  lastHours: LastHours = { from: 0, knownFrom: 0, events: [] },
-) =>
+const topOf = (vital: Partial<News['pulse']['vital']>, thisWeek: number | null = null) =>
   ProjectTop.of(
     'ferry',
     {
       ...wholeOf({ pulse: { ...pulse, vital: { ...pulse.vital, ...vital } } }),
       thisWeek,
-      lastHours,
     },
     Happenings.of('ferry', ferry.thereWith(), 7, ferry.clock),
     Clock.at(ferry.now, 'UTC'),
@@ -60,23 +54,6 @@ describe('the top of the page of a project', () => {
     ])
     expect([three.saysDays, three.usual]).toEqual(['Tue 40, Wed 41, Thu 49', null])
     expect(four.usual).toBe('41 on a usual day')
-  })
-
-  it('beats by the hours of a group, for how often a server was asked says less', () => {
-    const hours = Array.from({ length: 24 }, (_, nth) => nth)
-    const lastHours = {
-      from: 0,
-      knownFrom: 0,
-      events: [
-        { event: ['send', 'start'] as const, hours, byPeople: hours, before: hours },
-        { event: ['link', 'open'] as const, hours, byPeople: hours, before: hours },
-      ],
-    }
-    const beatOf = (counts: News['pulse']['vital']['counts']) =>
-      topOf({ counts, each: [61, 30] }, null, lastHours).lane.beat?.ran
-
-    expect(beatOf({ group: 'Sending', called: null })).toEqual(hours)
-    expect(beatOf('visits')).toEqual(pulse.ran)
   })
 
   it('has no day of what is counted by the month', () => {

@@ -24,6 +24,7 @@ const cameFor: CameFor = {
     { ...page('Help', 0.01), pages: [page('Ropes', 0.01)], more: null },
   ],
   more: null,
+  several: null,
 }
 
 // docs/specs/004-interface-design/parts.md, "The ranking"
@@ -51,8 +52,15 @@ describe('the ranking of what people came for', () => {
 
   it('says of a tool only which of its pages were opened', () => {
     expect(readOf(rankingOf('ferry', cameFor, false).html)).toContain(
-      'Which pages were opened Tools 40, Home 20. Tools',
+      'Which pages were opened By visits since 23 November: Tools 40, Home 20. Tools',
     )
+  })
+
+  it('says why pages come to more than their part, where they do', () => {
+    const several = 'A visit that opened several pages stands at each of them.'
+
+    expect(readOf(rankingOf('ferry', { ...cameFor, several }, true).html)).toContain(several)
+    expect(html).not.toContain('several')
   })
 
   it('says how many parts have no room', () => {

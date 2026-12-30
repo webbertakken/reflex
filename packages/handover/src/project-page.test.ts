@@ -367,7 +367,8 @@ One thing got worse, and one got better.
     const early = {
       ...badly,
       rows: [{ ...row, waited: null, beside: 'the day before 1,200' }],
-      heldKnownFrom: 'How long it was the day before is known from 27 November on.',
+      heldKnownFrom:
+        'How long anybody waited the day before is not known yet. It is from 27 November on.',
       held: {
         ...held,
         half: 'half of them took 9 minutes or less',
@@ -381,7 +382,9 @@ One thing got worse, and one got better.
       'Ships that waited, over 4 hours, half of them took 9 minutes or less, by 1,200 that were timed, the day before up to 1 hour. Agents 7 times, people 2 times.\n',
     )
     expect(earlier).toContain('- Ships that waited: 9, the day before 1,200. For the tide 6')
-    expect(earlier).toContain('\n- How long it was the day before is known from 27 November on.\n')
+    expect(earlier).toContain(
+      '\n- How long anybody waited the day before is not known yet. It is from 27 November on.\n',
+    )
     expect(crowded).toContain(
       '- Ships that waited: 9, up to 1 hour, half of them took 2 minutes or less. For the tide 6, For a pilot 3. Between 03:00',
     )

@@ -212,6 +212,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: how many errors came, in the same words on every page.
 - **Words**: what is open first, and beside it what is repaired by now: "2 errors, and 588 of what is repaired by now".
   Where only one of the two came it is said alone: "588 errors of what is repaired by now".
+  Where nothing beside it says when the last open one came, it does: "17 errors, the last one 2 hours ago".
 - **Never**: one of the two alone where both came, for two pages would then tell two numbers of the same hours.
 
 ## The dots
@@ -462,8 +463,9 @@ A part is designed when each of these is answered, or left out because it does n
 ## The beat
 
 - **Tells**: when a project ran in the last 24 hours, and when something went wrong.
-- **Looks**: a column for each hour, and from below how much of it went wrong: red and whole of a problem that is open,
-  green and in slices of what is repaired by now. One error in a busy hour is still seen.
+- **Looks**: a column for each hour, of [the number above it](#a-lane) where its makers count that by the hour, and else
+  of how often it ran. It is the same on every page.
+  From below it shows how much of it went wrong: red and whole of a problem that is open, green and in slices of what is repaired by now. One error in a busy hour is still seen.
   Its height is the root of its count, so that a quiet hour is still seen beside a busy one.
 - **Aloud**: "Errors came in 6 of 24 hours."
 - Under the first ones of a page one line says what the colours mean, of those that are there.
@@ -496,6 +498,8 @@ What people came for, in order: each part of a site with its pages within it.
   Beside it stands what went wrong there, which leads to the problem that hurts most of those.
   Only where more than four pages of a part are broken, the part has it as well.
 - It is of the last 7 days, or of all there is where that is less, and says so. Today counts as well.
+  Of a tool it is of 24 hours, as all else on its page.
+- A visit that opened two pages of a part stands at both, so they can come to more than the part. Then it says so.
 
 ## Held up
 
@@ -510,7 +514,8 @@ How long the longest wait of the last 24 hours was, as in "The longest wait was 
   What was not timed is never made up from the others: a busy hour is no measure of a quiet one.
 - It says whose work that was, agents or people, by how often, where both waited.
 - Behind it stands how long that was the day before, once nearly all of that day was timed.
-  Until then the foot of [the clock](#the-clock) says from when on that is known.
+  Until then the foot of [the clock](#the-clock) says from when on that is known:
+  "How long anybody waited the day before is not known yet. It is from 1 January, 00:00 on."
 - It stands in the top of the page, before why it is so, for it is the first thing that somebody asks of a tool.
 
 ## The clock
@@ -614,9 +619,14 @@ A group of names as its makers made it: its name, its number, the question that 
   Where there is but one more, that has its row as well.
 - A group in which each name follows on the one before it keeps their order, also with one that nobody came to.
   A step before one to which more came is left out: it was counted later, and would say that nobody took it.
+  Under the group that is said with its number: "Dive logs given: 1, counted later than the others."
   Its number is how many came to the end of those who began, as in "10 of 42", for a sum over steps says nothing.
   When the first step was counted later than the last, it is how many came to the end alone.
   Opening a page can be such a step.
+- Where a name says [how it ends](../006-counting/names.md#a-name), that stands under the group with what is left:
+  "How they ended: Turns done 1,809, Turns that failed 265. The other 23 run still, or told no end."
+- What began to be told later than the project says so, where chance would explain that only once in twenty times:
+  "The first of them came today, so those before it are not told."
 - Where a question has one or two answers, the kinds of the first are the answer: "Where people come from" names sites.
   One kind alone is told as well, for "Google 9" says more than "Where people come from 9".
 - What is bad stands on [the clock](#the-clock), and a timing beside what is good, so neither stands here again.
