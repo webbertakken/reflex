@@ -21,6 +21,7 @@ import {
 } from './ferry.ts'
 import { HappenedPage } from './happened-page.ts'
 import type { DaysOfPage } from './happenings.ts'
+import { repairedIn } from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
@@ -466,19 +467,25 @@ describe('the errors', () => {
     expect(leadWith(course(0, 1), 2)).toEqual({ lead: 'send fail lost', wrong: ['37'] })
   })
 
-  it('say first what somebody could not do, and then what broke', () => {
+  it('say first what somebody noticed who repaired it, and then what it is called', () => {
+    const task = { ...repairedIn('1.0.5'), noticed: 'saw an empty room' }
+    const erred = [erredAt(37, course(4), { task, errors: 1 })]
+    const { lead } = pageOf({ daily: [sent], erred }, 1)
+
+    expect(Wording.text(lead?.says ?? [])).toMatch(/somebody saw an empty room, says mender-1\.$/)
+    expect(lead?.means).toMatch(/^The other machine/)
+    // Of an error that came once the first sentence says it all.
+    expect(lead?.began).toEqual([])
+  })
+
+  it('say first what somebody could not do', () => {
     const harm = { harm: 'could not send a file', sentence: null }
     const pageWith = (errors: number, span: DaysOfPage) =>
       pageOf({ daily: [sent], erred: [erredAt(37, course(4), { ...harm, errors })] }, span)
     const { lead } = pageWith(9, 7)
 
-    expect(Wording.text(lead?.says ?? [])).toBe(
-      'In about 1 in 100 runs somebody could not send a file.',
-    )
-    expect(lead?.means).toMatch(/^Something went wrong/)
-    expect(Wording.text(lead?.began ?? [])).toBe('28 errors in 7 days.')
-    // Of an error that came once the first sentence says it all.
-    expect(pageWith(1, 1).lead?.began).toEqual([])
+    expect(Wording.text(lead?.says ?? [])).toBe('Somebody could not send a file.')
+    expect(Wording.text(lead?.began ?? [])).toBe('28 errors in 7 days, about 1 in 100 runs.')
   })
 
   it('say how many meet it, and what came after a repair that did not hold', () => {

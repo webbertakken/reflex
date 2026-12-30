@@ -260,6 +260,9 @@ describe('the page of a problem', () => {
     ['server', 'On a server'],
   ] as const)('says where it goes wrong: %s', (place, where) => {
     expect(Wording.text(pageOf({ place }).where)).toBe(`${where}, in the step unpack.`)
+    const called = 'the hall'
+    const its = place === 'browser' ? 'on the hall' : 'in the hall'
+    expect(Wording.text(pageOf({ place, called }).where)).toBe(`${where}, ${its}, the step unpack.`)
   })
 })
 

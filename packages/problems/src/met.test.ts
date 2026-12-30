@@ -10,7 +10,7 @@ const version = (errors: number, runs: number, told?: InVersion['told']): InVers
 })
 
 const isByFew = (errors: number, runs: number): boolean =>
-  Met.isByFew({ versions: [version(errors, runs)], harm: null })
+  Met.isByFew({ versions: [version(errors, runs)], harm: null, sentence: null })
 
 const told = { from: 0, to: 1 }
 
@@ -35,9 +35,17 @@ describe('who meets a problem', () => {
     expect([isByFew(6, 36_000), isByFew(6, 6001), isByFew(6, 6000)]).toEqual([true, true, false])
   })
 
+  it('is nobody where the makers say that nobody notices, unless its words are known', () => {
+    const its = { versions: [version(6, 6000)], harm: 'nobody noticed, for it runs again' }
+    const sentence = { words: 'no room left', owner: 'project' } as const
+
+    expect(Met.isByFew({ ...its, sentence: null })).toBe(true)
+    expect(Met.isByFew({ ...its, sentence })).toBe(false)
+  })
+
   it('is no hardly anybody where its makers say what somebody could not do, or nobody counted', () => {
     const versions = [version(6, 36_000)]
-    expect(Met.isByFew({ versions, harm: 'could not open a room' })).toBe(false)
-    expect(Met.isByFew({ versions, harm: null, isOutsideRuns: true })).toBe(false)
+    expect(Met.isByFew({ versions, harm: 'could not open a room', sentence: null })).toBe(false)
+    expect(Met.isByFew({ versions, harm: null, sentence: null, isOutsideRuns: true })).toBe(false)
   })
 })

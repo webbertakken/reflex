@@ -62,7 +62,10 @@ export type ErrorsOfHours = AboutProblem &
 export type ProblemBegun = AboutProblem & Pick<ProblemKept, 'number' | 'first'>
 
 /** What tells a problem from every other one. */
-export type AboutProblem = Pick<ProblemKept, 'place' | 'step' | 'called' | 'file' | 'sentence'>
+export type AboutProblem = Pick<
+  ProblemKept,
+  'place' | 'step' | 'called' | 'harm' | 'file' | 'sentence'
+>
 
 type Since = Pick<ProblemKept, 'number' | 'first'> & { readonly place: Place }
 
@@ -102,6 +105,7 @@ export const Problems = {
       place: Column.oneOf(row, 'place', PLACES),
       step: Column.text(row, 'step'),
       called: Column.text(row, 'called') || null,
+      harm: Column.text(row, 'harm') || null,
       file: Column.text(row, 'file') || null,
       sentence: sentenceOf(row),
     })
@@ -161,7 +165,7 @@ export const Problems = {
     const toRepair = (): readonly Row[] =>
       sql
         .run(
-          `SELECT number, place, step, ${CALLED}, file, words, first FROM problems
+          `SELECT number, place, step, ${CALLED}, ${HARM}, file, words, first FROM problems
           WHERE only_counted IS NULL ORDER BY first, number`,
         )
         .filter((row) => Problem.isMadeBy(sentenceOf(row)))
@@ -181,7 +185,6 @@ export const Problems = {
       return {
         ...about,
         number,
-        harm: Column.text(row, 'harm') || null,
         ...(Column.orNull(row, 'outside_runs') === null ? {} : { isOutsideRuns: true }),
         measured,
         first,

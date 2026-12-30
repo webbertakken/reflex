@@ -37,16 +37,13 @@ const isOf = (problem: ProblemInNews): Harm['is'] => {
 }
 
 /**
- * What somebody could not do, as in `somebody could not open a room`: by the word of whoever repaired
- * it, for that is the more exact one, or else of its makers. Theirs is of all that can go wrong at a
- * step, so it is not said of an error whose words say more. How many it hit is always counted.
+ * What somebody noticed, as in `somebody saw an empty room, says mender-1`, by the word of whoever
+ * repaired it. What the makers say of a step is the name of the problem already.
  */
-const whoCouldNot = ({ task, harm, sentence }: ProblemInNews): string | null => {
-  if (task?.state === 'repaired' && task.noticed !== undefined) {
-    return `somebody ${task.noticed}, says ${InHand.shortName(task.agent)}`
-  }
-  return harm === null || sentence !== null ? null : `somebody ${harm}`
-}
+const whoCouldNot = ({ task }: ProblemInNews): string | null =>
+  task?.state === 'repaired' && task.noticed !== undefined
+    ? `somebody ${task.noticed}, says ${InHand.shortName(task.agent)}`
+    : null
 
 const amongOf = (problem: ProblemInNews): string => {
   const met = InRuns.of(problem)

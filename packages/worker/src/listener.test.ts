@@ -11,7 +11,7 @@ const task: NewTask = {
   put,
   users: 'visits',
   problem: 51,
-  about: { place: 'machine', step: 'pull', called: null, file: null, sentence: null },
+  about: { place: 'machine', step: 'pull', called: null, harm: null, file: null, sentence: null },
 }
 
 const secret = Buffer.alloc(24, 7).toString('base64')

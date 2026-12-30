@@ -184,12 +184,10 @@ A part is designed when each of these is answered, or left out because it does n
   "15 errors in 24 hours, about 1 in 72 requests, and more come."
   "15 errors in 24 hours, about 1 in 72 requests. The last one came 5 hours ago."
   "An error came once in 730 visits, 2½ hours ago."
-  Where its makers said [what somebody cannot do](../006-counting/names.md#a-step) there, a sentence of that comes first.
-  How many meet it stands before their words, which can end in anything:
-  "In about 1 in 72 requests somebody could not open a room. 15 errors in 24 hours, and more come."
-  That is of all that can go wrong there, so it stands with an error that nobody knows, and not with one
-  whose own words say more (default).
-  Who repaired it knows better, and takes their place there: "… somebody saw an empty room, says mender-1."
+  What somebody cannot do because of it is [its name](../007-problems/problems.md#what-it-is-called) already,
+  where its makers say that.
+  Who repaired it knows better, so a sentence of that comes first, with how many meet it before their words:
+  "In about 1 in 72 requests somebody saw an empty room, says mender-1. 15 errors in 24 hours, and more come."
   On its own page the first part stands alone under its name, for the counts stand beside it.
   In a list of what can wait it is one line: that first part, or "15 errors, about 1 in 72 requests."
   Of what came once it says when that was: "8½ hours ago."

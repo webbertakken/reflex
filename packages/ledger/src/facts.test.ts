@@ -65,7 +65,7 @@ describe('a fact by its address', () => {
       users: 'visitors',
       value: 5,
       isCounted: true,
-      about: { place: 'browser', step: '/start', called: null, file: null, sentence },
+      about: { place: 'browser', step: '/start', called: null, harm: null, file: null, sentence },
       by: null,
       why: null,
       history: [],

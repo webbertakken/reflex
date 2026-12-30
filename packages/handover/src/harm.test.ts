@@ -28,22 +28,17 @@ const feltOf = (one: ProblemInNews) => {
 
 // docs/specs/004-interface-design/parts.md, "The harm"
 describe('what somebody could not do', () => {
-  it('is said by the makers of a step, with how often that was counted', () => {
-    expect(feltOf({ ...met(15, 1086, DAY), harm })).toBe(
-      'In about 1 in 72 requests somebody could not open a room.',
+  it('is said with how often that was counted', () => {
+    expect(feltOf({ ...met(15, 0, DAY), task })).toBe(
+      '15 times somebody saw an empty room, says mender-1.',
     )
-    expect(feltOf({ ...met(15, 0, DAY), harm })).toBe('15 times somebody could not open a room.')
-    expect(feltOf({ ...met(1, 730, DAY), harm })).toBe(
-      'Once in 730 requests somebody could not open a room.',
+    expect(feltOf({ ...met(1, 730, DAY), task })).toBe(
+      'Once in 730 requests somebody saw an empty room, says mender-1.',
     )
-    expect(feltOf(met(15, 1086, DAY))).toBeNull()
   })
 
-  it('is not said by the makers of an error whose words say more', () => {
-    const known = { words: 'the visitor left', owner: 'project' } as const
-
-    expect(feltOf({ ...met(15, 1086, DAY), harm, sentence: known })).toBeNull()
-    expect(feltOf({ ...met(15, 1086, DAY), harm, sentence: known, task })).toContain('saw an empty')
+  it('is not said where the makers do, for that is the name of the problem', () => {
+    expect(feltOf({ ...met(15, 1086, DAY), harm, sentence: null })).toBeNull()
   })
 
   it('is said by whoever repaired it, for that is the more exact one', () => {
@@ -51,9 +46,7 @@ describe('what somebody could not do', () => {
 
     expect(feltOf({ ...met(15, 1086, DAY), harm, task })).toBe(says)
     expect(feltOf({ ...met(15, 1086, DAY), harm: null, task })).toBe(says)
-    expect(feltOf({ ...met(15, 1086, DAY), harm, task: repairedIn('1.0.5') })).toContain(
-      'could not open',
-    )
+    expect(feltOf({ ...met(15, 1086, DAY), harm, task: repairedIn('1.0.5') })).toBeNull()
   })
 })
 
@@ -64,8 +57,8 @@ const briefOf = (one: ProblemInNews) => {
 
 describe('the harm in one line', () => {
   it('is how many meet it, for where only the name of a problem stands', () => {
-    expect(briefOf({ ...met(15, 1086, DAY), harm })).toBe(
-      'In about 1 in 72 requests somebody could not open a room.',
+    expect(briefOf({ ...met(15, 1086, DAY), task })).toBe(
+      'In about 1 in 72 requests somebody saw an empty room, says mender-1.',
     )
     expect(briefOf(met(15, 1086, DAY))).toBe('15 errors, about 1 in 72 requests.')
     expect(briefOf(met(15, 0, DAY))).toBe('15 errors.')
@@ -73,8 +66,8 @@ describe('the harm in one line', () => {
 
   it('is when it came, of what came once', () => {
     expect(briefOf(met(1, 730, 5 * HOUR, 5 * HOUR))).toBe('5 hours ago.')
-    expect(briefOf({ ...met(1, 730, HOUR), harm })).toBe(
-      'Within the last hour somebody could not open a room.',
+    expect(briefOf({ ...met(1, 730, HOUR), task })).toBe(
+      'Within the last hour somebody saw an empty room, says mender-1.',
     )
   })
 })
@@ -150,16 +143,6 @@ describe('the harm of a problem', () => {
     ['once', 'An error came once, within the last hour.', met(1, 0, HOUR)],
     ['once', 'An error came once, within the last hour.', met(1, 1, HOUR)],
     [
-      'goes on',
-      'In about 1 in 72 requests somebody could not open a room. 15 errors in 24 hours, and more come.',
-      { ...met(15, 1086, DAY), harm },
-    ],
-    [
-      'goes on',
-      'Somebody could not open a room. 9 errors in 24 hours, and more come.',
-      { ...met(9, 0, HOUR), harm },
-    ],
-    [
       'stopped',
       'In about 1 in 72 requests somebody saw an empty room, says mender-1. 15 errors in 24 hours. The last one came 5 hours ago.',
       { ...met(15, 1086, DAY, 5 * HOUR), harm, task },
@@ -171,8 +154,8 @@ describe('the harm of a problem', () => {
     ],
     [
       'once',
-      'Once in 730 requests, 5 hours ago, somebody could not open a room.',
-      { ...met(1, 730, 5 * HOUR, 5 * HOUR), harm },
+      'Once in 730 requests, 5 hours ago, somebody saw an empty room, says mender-1.',
+      { ...met(1, 730, 5 * HOUR, 5 * HOUR), task },
     ],
   ])('%s: %s', (is, says, one) => {
     const told = Harm.of(one)

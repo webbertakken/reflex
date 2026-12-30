@@ -9,6 +9,7 @@ const nameOf = (about: Partial<AboutProblem>): string =>
       place: 'server',
       step: '/',
       called: null,
+      harm: null,
       file: null,
       sentence: null,
       ...about,
@@ -50,6 +51,24 @@ describe('what a problem is called', () => {
     expect(nameOf({ ...gone, place: 'browser', step, called: 'Fares of a day' })).toBe(
       'A piece of a page did not load on "Fares of a day".',
     )
+  })
+
+  it('is what somebody lost there, or that nobody noticed, of an error that nobody knows', () => {
+    const room = { step: '/object/Room', called: 'a room where people play' }
+    const harm = 'could not get into a room'
+    const unnoticed = 'nobody noticed, for the round after it did the same'
+
+    expect(nameOf({ ...room, harm })).toBe('Somebody could not get into a room.')
+    expect(nameOf({ ...room, harm, file: 'src/room.ts' })).toBe(
+      'Somebody could not get into a room, by an error in src/room.ts.',
+    )
+    expect(nameOf({ ...room, harm: unnoticed })).toBe(
+      'Nobody noticed, for the round after it did the same.',
+    )
+    expect(nameOf({ ...room, ...gone, harm })).toBe(
+      'A piece of a page did not load in a room where people play.',
+    )
+    expect(ProblemName.what({ harm, sentence: null })).toBe('Somebody could not get into a room')
   })
 
   it('leaves the stage of a tool to what the sentence means, and names it when nothing is known', () => {

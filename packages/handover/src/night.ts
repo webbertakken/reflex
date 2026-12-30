@@ -225,7 +225,8 @@ export const why = (
     asked,
     task,
     measured: null,
-    about: 'problem' in fact ? { place, step, called: null, file: null, sentence } : null,
+    about:
+      'problem' in fact ? { place, step, called: null, harm: null, file: null, sentence } : null,
   }
 }
 
@@ -262,7 +263,7 @@ type Told = Pick<FactNow, 'users' | 'value' | 'isCounted' | 'by' | 'why' | 'hist
 export const factNow = (fact: CountedInNews['fact'], more: Partial<Told> = {}): FactNow => {
   const { place, step, sentence } = problem(51)
   const { about, ...told } = {
-    about: { place, step, called: null, file: null, sentence },
+    about: { place, step, called: null, harm: null, file: null, sentence },
     users: 'repositories',
     value: 188,
     isCounted: true,

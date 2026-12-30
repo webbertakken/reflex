@@ -78,6 +78,7 @@ const problemOf = (number: number, first: number): HappenedThere['problems'][num
   place: 'machine',
   step: 'send',
   called: null,
+  harm: null,
   file: null,
   sentence: {
     words: 'no answer from [machine]',
