@@ -62,6 +62,29 @@ describe('what happens in all projects', () => {
     project: 'mona/tram',
     there: thereWith({ daily: [sent, lost, ...risen(3)], names: { names: [], groups: [] } }),
   }
+  it('judges how much there was by what the makers say, in a colour and in a word', () => {
+    const names = {
+      names: [{ events: [sent.event], name: 'Files sent', means: 'Sent.', more: 'good' as const }],
+      groups: [
+        {
+          name: 'Sending',
+          means: 'Do they?',
+          holds: ['Files sent'],
+          called: ['file', 'files'] as const,
+        },
+      ],
+    }
+    const daily = [event(sent.event, course(3, 9, 9, 9, 9, 9, 9, 9))]
+    const there = thereWith({ daily, names })
+    const { news } = ofAll({ project: 'mona/ferry', there })
+    const own = HappenedPage.of('mona/ferry', there, 7, clock)
+    const field = readOf(PageHtml.ofField(own, setting))
+    expect(field).toContain('Got better: 3.2 times')
+    expect(readOf(PageHtml.ofHappened(own, setting))).toContain('3.2 times, better')
+
+    expect(news).toMatch(/<span class="turn up good"\s*>[^<]+, better<\/span/)
+  })
+
   it('has no number that its text does not have, in both looks', () => {
     const { page, news, field } = ofAll(ferry, tram)
     const text = PageText.ofHappenedEverywhere(page)

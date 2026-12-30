@@ -11,6 +11,7 @@ const partOf = (...all: readonly (Progress | undefined)[]): Part => ({
     ...(progress && { progress }),
   })),
   more: null,
+  works: null,
 })
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"

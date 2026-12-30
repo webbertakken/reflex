@@ -57,9 +57,10 @@ const thingIn = ({ project, number, fact, mark, says, ...thing }: Thing): string
 const whereMoreIs = (more: Wording): string[] =>
   more.flatMap((part) => (part.is === 'project' ? line('more', `reflex show ${part.text}`) : []))
 
-const partIn = ({ name, things, more }: Part): string[] => [
+const partIn = ({ name, things, more, works }: Part): string[] => [
   `## ${name}`,
   '',
+  ...(works === null ? [] : [works, '']),
   ...things.flatMap(thingIn),
   ...(more === null ? [] : [`- ${text(more)}`, ...whereMoreIs(more)]),
   '',
@@ -73,7 +74,7 @@ const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): read
   lanes.length === 0
     ? []
     : [
-        '## Projects in the last 24 hours',
+        `## Projects${lanes.length > 1 ? ', the worst first,' : ''} in the last 24 hours`,
         '',
         ...lanes.flatMap((lane) => [
           `- ${lane.project}${calledIn(faces.get(lane.project))}, ${[lane.word.toLowerCase(), text(Lane.why(lane))].filter((one) => one !== '').join(': ')}`,

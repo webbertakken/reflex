@@ -20,6 +20,7 @@ import {
   problem,
   since,
   tram,
+  why,
   whys,
 } from '@reflex/handover/night'
 import type { WhyInNews } from '@reflex/ledger'
@@ -45,11 +46,11 @@ const drawn = (page: FirstPage, asked: Record<string, string> = {}) =>
 const wondering = FirstPage.of([answer('harbour', {}, { whys: askedWhys })], since, clock)
 
 /** The page of a fact at which somebody asked this. */
-const factOf = (why: Extract<WhyInNews, { readonly measured: null }>) =>
-  FactPage.of('harbour', factNow(why.fact, { value: why.value, why }), clock)
+const factOf = (asked: Extract<WhyInNews, { readonly measured: null }>) =>
+  FactPage.of('harbour', factNow(asked.fact, { value: asked.value, why: asked }), clock)
 
-const drawnOf = (why: Parameters<typeof factOf>[0]) =>
-  PageHtml.ofFact(factOf(why), { files, zone: 'UTC', asked: {} })
+const drawnOf = (asked: Parameters<typeof factOf>[0]) =>
+  PageHtml.ofFact(factOf(asked), { files, zone: 'UTC', asked: {} })
 
 // agent-native.md, 3: "It holds when every number on the page is in the text."
 describe('the page and its text', () => {
@@ -110,6 +111,21 @@ describe('the page', () => {
       'harbour-48, small',
       'tram-a-picture-that-is-gone, one-line',
     ])
+  })
+
+  it('names the agent that looks into what can wait, and else says that nobody does', () => {
+    const quiet = [1, 2].map((number) => problem(number, { rate: rateOf(1, 9 * HOUR) }))
+    const fact = { problem: 1, name: 'errors' } as const
+    const looking = why(fact, 6, [{ does: 'take', agent: 'finder-1' }])
+    const inHands = { ...askedWhys, 'in hand': { all: 1, first: [looking] } }
+
+    const readAt = (more: Parameters<typeof answer>[2]) =>
+      readOf(drawn(FirstPage.of([answer('harbour', { new: quiet }, more)], since, clock)))
+
+    expect(readAt({})).toContain('Can wait Nobody works on any of these.')
+    const page = readAt({ whys: inHands })
+    expect(page).toContain('Can wait Nobody works on the other.')
+    expect(page).toContain('finder-1 looks into it.')
   })
 
   it('says how many things need a person in orange, and in its name', () => {
@@ -445,7 +461,7 @@ describe('a thing that goes on', () => {
     const things = [{ ...one, chart: CHART }]
     const measured = [{ ...one, line: LINE }]
     const page = (its: readonly Thing[]) =>
-      drawn({ ...night, parts: [{ name: 'Only counted', things: its, more: null }] })
+      drawn({ ...night, parts: [{ name: 'Only counted', works: null, things: its, more: null }] })
 
     expect(page(things)).toContain('dots tiny')
     expect(page(measured)).not.toContain('dots tiny')

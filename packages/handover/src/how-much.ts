@@ -22,8 +22,17 @@ const times = (ratio: number): string => {
 /** How much more or less in a word or two, as in `4.5 times` with an arrow that points up. */
 export type Turn = { readonly to: 'up' | 'down' | null; readonly says: string }
 
+/** Whether that is good or bad news, by what the makers say of more of it. */
+export type Judged = 'better' | 'worse' | null
+
 /** How much more or less often something came than before, as people say it. */
 export const HowMuch = {
+  /** Null of what did not turn, and where the makers do not say what more of it is. */
+  judged: (to: Turn['to'], more: 'good' | 'bad' | null = null): Judged => {
+    if (to === null || more === null) return null
+    return (to === 'up') === (more === 'good') ? 'better' : 'worse'
+  },
+
   /** Null of so few that only their counts say something. */
   of: (now: number, was: number): string | null => {
     if (now + was < FEWEST) return null

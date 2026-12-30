@@ -1,9 +1,16 @@
-import type { News, ProblemsInState, ProblemState, WhyState } from '@reflex/ledger'
+import {
+  FactAt,
+  type News,
+  type ProblemsInState,
+  type ProblemState,
+  type WhyState,
+} from '@reflex/ledger'
 import { BadAsk } from './bad-ask.ts'
 import { Best } from './best.ts'
 import type { Clock } from './clock.ts'
 import { capital, Handover } from './handover.ts'
 import { Harm } from './harm.ts'
+import { InHand } from './in-hand.ts'
 import { Later } from './later.ts'
 import { Pressing } from './pressing.ts'
 import { Thing, type AskingThing, type Found, type FoundWhy } from './thing.ts'
@@ -15,6 +22,8 @@ export type PartName = 'Decide' | 'Can wait' | 'Look' | 'Only counted'
 export type Part = {
   readonly name: PartName
   readonly things: readonly Thing[]
+  /** Whether anybody works on what can wait, or null of any other part. */
+  readonly works: string | null
   /** How many more there are, or null when these are all. */
   readonly more: Wording | null
 }
@@ -140,6 +149,27 @@ const leftOut = (all: readonly HowMany[], shown: readonly Thing[]): readonly How
     return count === 0 ? [] : [{ project, count }]
   })
 
+/** Said once for the whole list, for a name stands only where somebody works on one of them. */
+const worksOn = (shown: readonly Thing[], all: number): string | null => {
+  const idle = all - shown.filter(({ agent }) => agent !== undefined).length
+  if (idle === 0) return null
+  if (idle < all) return `Nobody works on the other${idle === 1 ? '' : 's'}.`
+  return all === 1 ? 'Nobody works on it.' : 'Nobody works on any of these.'
+}
+
+/** The agents that find something out about a problem or a measurement of a project, by where that stands. */
+const askedAbout = (told: readonly Told[]): ReadonlyMap<string, string> =>
+  new Map(
+    told.flatMap(({ project, news }) =>
+      [...news.whys['in hand'].first, ...news.whys.waiting.first].flatMap(({ fact, task }) => {
+        // Nobody has yet what only waits.
+        if (task.state !== 'in hand') return []
+        const at = 'problem' in fact ? String(fact.problem) : FactAt.address(fact)
+        return [[`${project}/${at}`, InHand.shortName(task.agent)] as const]
+      }),
+    ),
+  )
+
 const partOf = (
   name: PartName,
   shown: readonly Thing[],
@@ -148,7 +178,14 @@ const partOf = (
 ): Part[] => {
   const left = leftOut(all, shown)
   if (sumOf(all) === 0) return []
-  return [{ name, things: shown, more: left.length === 0 ? null : tellsMore(name, left) }]
+  return [
+    {
+      name,
+      things: shown,
+      works: name === 'Can wait' ? worksOn(shown, sumOf(all)) : null,
+      more: left.length === 0 ? null : tellsMore(name, left),
+    },
+  ]
 }
 
 /** On its own page a project is not named. */
@@ -259,10 +296,14 @@ export const Parts = {
       ...inPlace(pressing.toSorted(byHarm), bad.first, clock),
       ...wondering.first.filter(isAsking).map((one) => Later.told(one)),
     ]
+    const agents = askedAbout(told)
     const canWait = [
       ...waiting.map((found) => weighed(found, clock)),
       ...[...trusts.first, ...close.first].filter(isAsking).map((one) => Later.told(one)),
-    ]
+    ].map((thing) => {
+      const agent = agents.get(`${thing.project}/${thing.number ?? thing.fact}`)
+      return agent === undefined ? thing : { ...thing, agent }
+    })
     const [decide, wait, goOn] = [
       [...bad.all, ...thatGoOn(told), ...asking.all, ...wondering.all],
       [...thatWait(told), ...trusts.all, ...close.all],

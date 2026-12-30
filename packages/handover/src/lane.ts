@@ -10,7 +10,7 @@ import { FirstMessage } from './first-message.ts'
 import { capital, Handover, listed } from './handover.ts'
 import { addressOf } from './happenings.ts'
 import { Harm } from './harm.ts'
-import { HowMuch } from './how-much.ts'
+import { HowMuch, type Judged } from './how-much.ts'
 import { MeasuredShort } from './measured-short.ts'
 import { UsualDay } from './usual-day.ts'
 import { VitalWords } from './vital-words.ts'
@@ -60,6 +60,8 @@ export type VitalTold = {
   readonly when: string
   /** Whether it is more or less than in the 24 hours before those, or null when nobody can tell. */
   readonly to: 'up' | 'down' | null
+  /** Whether that is good or bad news, where its makers say what more of it is. */
+  readonly judged: Judged
   /** As in `the day before 41`, or null when that was not seen whole. */
   readonly before: string | null
 }
@@ -269,6 +271,7 @@ const runOf = (
     of: counts.group.toLowerCase(),
     when: day,
     to: null,
+    judged: null,
     before: null,
   }
 }
@@ -309,14 +312,18 @@ const allOf = (sentences: readonly (Wording | null)[]): Wording | null => {
 const ALIKE = 0.05
 
 /** What was before it, and whether that is more or less by more than chance brings. */
-const besideBefore = (now: number, was: number | null): Pick<VitalTold, 'to' | 'before'> => {
-  if (was === null) return { to: null, before: null }
+const besideBefore = (
+  now: number,
+  was: number | null,
+  more: Vital['more'],
+): Pick<VitalTold, 'to' | 'judged' | 'before'> => {
+  if (was === null) return { to: null, judged: null, before: null }
   const isTold = now > 0 && was > 0 && HowMuch.of(now, was) !== null
   const to = !isTold || Math.abs(now / was - 1) < ALIKE ? null : now > was ? 'up' : 'down'
-  return { to, before: `the day before ${Count.inDigits(was)}` }
+  return { to, judged: HowMuch.judged(to, more), before: `the day before ${Count.inDigits(was)}` }
 }
 
-const vitalOf = ({ counts, each, lately: last24 }: Vital): VitalTold | null => {
+const vitalOf = ({ counts, each, lately: last24, more: isMore }: Vital): VitalTold | null => {
   const [one, more] = VitalWords.namesOf(counts)
   const toldOf = (count: number, when: string, isAbout: boolean) => ({
     is: 'count' as const,
@@ -327,7 +334,7 @@ const vitalOf = ({ counts, each, lately: last24 }: Vital): VitalTold | null => {
   })
   if (last24 !== null) {
     const { now, before, isWorkedOut } = last24
-    return { ...toldOf(now, 'in 24 hours', isWorkedOut), ...besideBefore(now, before) }
+    return { ...toldOf(now, 'in 24 hours', isWorkedOut), ...besideBefore(now, before, isMore) }
   }
 
   const [month = null, last = null] = each.toReversed()
@@ -336,6 +343,7 @@ const vitalOf = ({ counts, each, lately: last24 }: Vital): VitalTold | null => {
     : {
         ...toldOf(month, 'this month', true),
         to: null,
+        judged: null,
         before: last === null ? null : `last month ${Count.inDigits(last)}`,
       }
 }
@@ -453,9 +461,9 @@ export const Lane = {
 
   /** How much of it there is, in words, as in `about 60 visitors in 24 hours, the day before 41`. */
   much: (vital: VitalTold): string => {
-    const { count, isAbout, of, when, before } = vital
+    const { count, isAbout, of, when, before, judged } = vital
     if (vital.is === 'time') return `${of} at ${count}, ${when}`
-    return `${isAbout ? 'about ' : ''}${count} ${of} ${when}${before === null ? '' : `, ${before}`}`
+    return `${isAbout ? 'about ' : ''}${count} ${of} ${when}${judged === null ? '' : `, ${judged}`}${before === null ? '' : `, ${before}`}`
   },
 
   /** All that is said of it, for where nothing leads on. */

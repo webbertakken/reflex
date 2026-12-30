@@ -9,6 +9,7 @@ import {
   type TimingInSpan,
   type NamedCount,
   type Turn,
+  type Judged,
   type Verdict,
   type Came,
   type Story,
@@ -58,6 +59,14 @@ export const turnOf = (turn: Turn | null, verdict: Verdict | null = null): Html 
   html`<span class="turn ${turn?.to} ${verdict !== null && toneOf(verdict)}"
     >${turn && unbroken(turn.says)}</span
   >`
+
+/** The same of a number whose name says nothing of that, so the word stands behind it. */
+export const judgedTurnOf = (turn: Turn | null, judged: Judged): Html =>
+  judged === null
+    ? turnOf(turn)
+    : html`<span class="turn ${turn?.to} ${toneOf(judged)}"
+        >${turn && unbroken(turn.says)}, ${judged}</span
+      >`
 
 /** What stands above a page of one project, or of all of them, which is null. */
 export type HeadOfAny = Omit<HappenedHead, 'project' | 'times'> & {

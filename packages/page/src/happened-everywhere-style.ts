@@ -4,7 +4,9 @@ import { FACE_STYLE } from './face-style.ts'
 export const EVERYWHERE_STYLE = `
 ${FACE_STYLE}
 .ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--faint) } .over { margin: 0 0 4px auto; width: 36% }
-.everywhere > li { display: grid; grid-template-columns: 48px 210px minmax(0, 1fr) 36%; gap: 6px 22px; align-items: center; border-top: 1px solid var(--line); padding: 18px 0 }
+.everywhere > li { display: grid; grid-template-columns: 48px 210px minmax(0, 1fr) 36%; gap: 6px 22px; align-items: center; border-top: 1px solid var(--line); padding: 18px 26px 18px 0; position: relative }
+.everywhere > li:hover { background: linear-gradient(90deg, transparent, var(--raised) 12%, var(--raised) 88%, transparent) } .everywhere h2 a::after { content: ''; position: absolute; inset: 0 } .everywhere h2 a:focus-visible { outline: none } .everywhere > li:has(h2 a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px }
+.everywhere > li::after { content: ''; position: absolute; right: 6px; top: 32px; width: 8px; height: 8px; border: solid var(--quiet); border-width: 2px 2px 0 0; transform: rotate(45deg); pointer-events: none } .everywhere > li:hover::after { border-color: var(--ink) } .everywhere .tells a { position: relative; text-decoration: underline 1px var(--faint); text-underline-offset: 5px } .everywhere .tells a:hover { text-decoration-color: currentColor }
 .everywhere .face { align-self: start } .everywhere .named { align-self: start } .everywhere h2 { font-size: 21px; margin: 0; color: var(--ink) } .everywhere a { color: inherit; text-decoration: none } .everywhere a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px }
 .everywhere .vital { font-size: 15px; color: var(--quiet); margin-top: 6px; line-height: 1.3 } .everywhere .vital b { font-size: 28px; letter-spacing: -.02em; font-weight: 650; color: var(--ink) } .everywhere .vital .turn { display: block }
 .tells { color: var(--quiet); display: grid; gap: 3px } .tale-of { font-size: 21px; line-height: 1.25; font-weight: 650; color: var(--ink); overflow-wrap: anywhere }

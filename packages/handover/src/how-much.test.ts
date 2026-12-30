@@ -55,6 +55,17 @@ describe('how much more often something came', () => {
     expect(HowMuch.turn(now, was)).toEqual({ to, says })
   })
 
+  it.each([
+    ['up', 'good', 'better'],
+    ['down', 'good', 'worse'],
+    ['up', 'bad', 'worse'],
+    ['down', 'bad', 'better'],
+    ['up', null, null],
+    [null, 'good', null],
+  ] as const)('turned %s of what is %s, and so is %s', (to, more, judged) => {
+    expect(HowMuch.judged(to, more)).toBe(judged)
+  })
+
   it('is not said of a few', () => {
     expect(HowMuch.of(15, 4)).toBeNull()
     expect(HowMuch.of(0, 0)).toBeNull()

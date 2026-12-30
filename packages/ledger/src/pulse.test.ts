@@ -203,6 +203,7 @@ describe('what a project is there for', () => {
 
     expect(pulse().vital).toEqual({
       counts: { group: 'Tickets', called: ['ticket', 'tickets'] },
+      more: null,
       each: until(7, 42, 40),
       lately: { now: 52, before: 37, isWorkedOut: false },
     })
