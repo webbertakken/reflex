@@ -35,16 +35,16 @@ export type Mark =
 /** How far the work on a problem is, for who only looks. */
 export type Progress =
   | { readonly is: 'working' | 'silent' | 'waiting' | 'held' }
-  /** How much of its proof is there, of one. */
-  | { readonly is: 'watched'; readonly share: number }
+  /** How much of its proof is there, of one, or null while nobody can tell. */
+  | { readonly is: 'watched'; readonly share: number | null }
 
 const progressOf = ({ standing, task }: ProblemInNews, clock: Clock): Progress => {
   if (standing.state === 'proven') return { is: 'held' }
   if (task?.state === 'in hand')
     return { is: Task.isSilent(task, clock.now) ? 'silent' : 'working' }
   if (task?.state !== 'repaired') return { is: 'waiting' }
-  const share = standing.state === 'being proven' ? standing.runs / standing.needed : 0
-  return { is: 'watched', share: Math.min(1, share) }
+  const isToTell = standing.state === 'being proven' && Number.isFinite(standing.needed)
+  return { is: 'watched', share: isToTell ? Math.min(1, standing.runs / standing.needed) : null }
 }
 
 const wentBy = ({ wentByItself }: ProblemInNews, stands: Wording): Wording =>

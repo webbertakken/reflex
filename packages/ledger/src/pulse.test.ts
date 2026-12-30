@@ -78,7 +78,7 @@ const NAMES = {
     },
     { name: 'Regrets', means: 'What people give back.', holds: ['Tickets given back'] },
   ],
-}
+} as const
 
 const counter = (began?: string, sql?: Sql) => {
   const ledger = open('visits', began, sql)
@@ -143,11 +143,24 @@ describe('what a project is there for', () => {
     expect(open('visits', '2026-12-24T00:00').pulse().vital.lately?.before).toBe(0)
   })
 
-  it('is the first group of its makers before its visitors, for that they chose', () => {
+  it('is its visitors before a group, unless the makers said what the number of that counts', () => {
     const ledger = open('visitors')
-    ledger.takeNames(JSON.stringify(NAMES))
+    const [{ called, ...tickets }] = NAMES.groups
+    const vitalWith = (group: object) => {
+      ledger.takeNames(JSON.stringify({ ...NAMES, groups: [group] }))
+      return ledger.pulse().vital.counts
+    }
 
-    expect(ledger.pulse().vital.counts).toEqual({ group: 'Tickets', called: ['ticket', 'tickets'] })
+    expect(vitalWith(tickets)).toBe('visitors')
+    expect(vitalWith({ ...tickets, called })).toEqual({ group: 'Tickets', called })
+  })
+
+  it('is the first group whose number has a word, before one that has none', () => {
+    const ledger = open('visits')
+    const [tickets, regrets] = NAMES.groups
+    ledger.takeNames(JSON.stringify({ ...NAMES, groups: [regrets, tickets] }))
+
+    expect(ledger.pulse().vital.counts).toMatchObject({ group: 'Tickets' })
   })
 
   it.each([

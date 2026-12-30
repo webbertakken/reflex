@@ -23,7 +23,7 @@ const TICK = html`<svg class="tick" viewBox="0 0 16 16" aria-hidden="true">
 const farOf = (progress: Progress, stands: Html): Html => {
   if (progress.is === 'watched')
     return html`<div class="far">
-      ${proofBar(progress.share)}
+      ${progress.share !== null && proofBar(progress.share)}
       <p>${stands}</p>
     </div>`
   const sign = { working: RING, held: TICK, silent: '', waiting: '' }[progress.is]

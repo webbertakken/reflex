@@ -93,7 +93,8 @@ describe('what agents do', () => {
   it('draws how much of a proof is there', () => {
     expect(barOf({ standing: { ...proof, runs: 300 } })).toBe('33')
     expect(barOf({ standing: { ...proof, runs: 2000 } })).toBe('100')
-    expect(barOf({ standing: { state: 'repaired' } })).toBe('0')
+    expect(barOf({ standing: { state: 'repaired' } })).toBeUndefined()
+    expect(barOf({ standing: { ...proof, needed: Infinity, runs: 47 } })).toBeUndefined()
   })
 
   it('says so when a repair did not run yet, or can never be proven', () => {

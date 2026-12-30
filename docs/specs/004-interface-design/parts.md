@@ -347,7 +347,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Hands**: what broke leads to the page of the problem.
 - **Small**: the columns stand under each other, and the ring rests for whoever asked for less motion.
 - **Text**: the part is called Look there, and each has its state behind the address.
-- **Never**: a list of agents, or a bar that pretends to know how far one is: only a proof has one.
+- **Never**: a list of agents, or a bar that pretends to know how far one is: only a proof has one, once it can be told.
 
 ## A lane
 

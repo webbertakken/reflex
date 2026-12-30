@@ -100,10 +100,11 @@ export const steps = [{ steps: ['/object/Quay'], name: 'the hall where people wa
   Its page then says how many went on from each to the next.
   Each step is counted by itself, so more can come to one than to the step before it; then it says that alone.
   After a step to which fewer than 20 came nothing is said but how many came (default).
-- The first group is what the project is there for.
+- The first group is what the project is there for, where nobody is told apart.
   Its number stands for the project on the first page: [the vital](pulse.md#the-vital).
 - `"called": ["ticket", "tickets"]` says what its number counts, for one and for more of them.
-  Without it that is the name of the group in small letters.
+  Whoever says so chooses the group for the vital, also before the visitors of the project.
+  Without it the number goes by the name of the group in small letters.
 - A project that hands over no groups has its categories in their place.
   What visits saw is two of them: **Pages opened** and **Parts of the site**, for a page and its part are one thing.
 - What is in no group of its makers is in one that is called **Everything else**.
