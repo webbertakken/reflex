@@ -221,22 +221,22 @@ describe('the problems that a page tells of', () => {
     [
       'the last day, when there were some',
       [0, 39 * DAY + HOUR],
-      { errors: 1, during: DAY, silentFor: 22 * HOUR },
+      { errors: 1, during: DAY, silentFor: 22 * HOUR, pause: 39 * DAY },
     ],
     [
       'the last 30 days, when there were none',
       [0, 20 * DAY],
-      { errors: 1, during: 30 * DAY, silentFor: 20 * DAY - HOUR },
+      { errors: 1, during: 30 * DAY, silentFor: 20 * DAY - HOUR, pause: 20 * DAY - HOUR },
     ],
     [
       'a last day that began with it',
       [39 * DAY, 39.5 * DAY],
-      { errors: 1, during: DAY, silentFor: 11 * HOUR },
+      { errors: 1, during: DAY, silentFor: 11 * HOUR, pause: 11 * HOUR },
     ],
     [
       'all its time, when it is younger',
       [39.5 * DAY, 39.75 * DAY],
-      { errors: 1, during: DAY / 2, silentFor: 5 * HOUR },
+      { errors: 1, during: DAY / 2, silentFor: 5 * HOUR, pause: 5 * HOUR },
     ],
     // Ten errors in a second say nothing of the hours to come.
     [
@@ -267,6 +267,28 @@ describe('the problems that a page tells of', () => {
 
     expect(problems.new.first.map(({ rate }) => rate.goesOn)).toEqual([true, false])
     expect(goingOn).toEqual({ new: 1, back: 0 })
+  })
+
+  // Eleven errors, five of them 14 hours later, and two with a restart: they were quiet before.
+  it('go on while they are quiet for no longer than before they came back', () => {
+    const ledger = open()
+    const burst = (hour: number, many: number, version: string) => {
+      for (let nth = 0; nth < many; nth++)
+        ledger.visit(start + hour * HOUR + nth, [gone(1)], version)
+    }
+    burst(0, 11, '1.0.0')
+    burst(15, 5, '1.0.1')
+    burst(18, 2, '1.0.2')
+    const goesOnAfter = (hours: number): number => {
+      const { goingOn, problems } = ledger.news(start, start + (19 + hours) * HOUR, 10)
+      expect(problems.new.first[0]?.rate).toMatchObject({
+        silentFor: hours * HOUR,
+        pause: 14 * HOUR,
+      })
+      return goingOn.new
+    }
+
+    expect([goesOnAfter(3), goesOnAfter(4.9)]).toEqual([1, 1])
   })
 
   it('no longer count as going on what only an older version still has', () => {

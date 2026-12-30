@@ -3,6 +3,7 @@ import { Problem, type InVersion, type KnownSentence } from '@reflex/problems'
 import type { InHour } from './course-of-moments.ts'
 import { MEASURED, MeasuredProblems, type MeasuredWhole } from './measured-problems.ts'
 import { NOTHING, sentenceIn, type MetError } from './met-errors.ts'
+import { Pauses } from './pauses.ts'
 import { Spots, type SpotOfErrors } from './spots.ts'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
@@ -38,6 +39,8 @@ export type ProblemKept = {
   readonly errors: number
   /** How it fared since then in every version that spoke, in the order in which they came out. */
   readonly versions: readonly InVersion[]
+  /** The longest that none of its errors came before another one did, where that ever was. */
+  readonly pause?: number
   /** What it ran on, the most common first. */
   readonly ranOn: readonly RanOn[]
   /** Where in the makers' own code it arose, the most common first. */
@@ -172,6 +175,7 @@ export const Problems = {
         onlyCounted: Column.orNull(row, 'only_counted') !== null,
         errors: versions.reduce((sum, { errors }) => sum + errors, 0),
         versions,
+        pause: Pauses.longest(sql, number),
         ranOn: ranOn(number),
         spots: spots.of(number),
         pages: pages(number),

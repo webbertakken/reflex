@@ -1,4 +1,5 @@
 import { GoingOn, type Came } from '@reflex/problems'
+import { Pauses } from './pauses.ts'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
 const HOUR = 3_600_000
@@ -19,10 +20,12 @@ const rateIn = (row: Row, first: number, now: number): Rate => {
   // The stretch in which the last one came is over with its hour at the latest.
   const last = Column.number(row, 'last_began')
   const silentFor = Math.max(0, now - (last - (last % HOUR) + HOUR))
+  const pause = Column.number(row, 'pause')
   const within = (span: number, came: string): Came => ({
     errors: Column.number(row, came) - (age <= span ? 1 : 0),
     during: Math.min(Math.max(age, HOUR), span),
     silentFor,
+    ...(pause > 0 ? { pause } : {}),
   })
 
   const lately = within(DAY, 'in_a_day')
@@ -33,17 +36,17 @@ const rateIn = (row: Row, first: number, now: number): Rate => {
 /** How often the errors of a problem come. */
 export const Rates = {
   /**
-   * How many errors each problem had in the last day and in the last 30, as a table for a statement
-   * that is given these two moments first.
+   * How many errors each problem had in the last day and in the last 30, and its longest pause, as
+   * a table for a statement that is given these two moments first.
    */
   COUNTED: `counted AS (
     SELECT problem, sum(came - before_a_day) AS in_a_day, sum(came - before_a_month) AS in_a_month,
-      max(last_began) AS last_began
+      max(last_began) AS last_began, max(coalesce(max(pause), 0), 0) AS pause
     FROM (
-      SELECT problem, max(came) AS came, max(began) AS last_began,
+      SELECT problem, max(came) AS came, max(began) AS last_began, max(pause) AS pause,
         coalesce(max(came) FILTER (WHERE began < ?1), 0) AS before_a_day,
         coalesce(max(came) FILTER (WHERE began < ?2), 0) AS before_a_month
-      FROM errors GROUP BY problem, version
+      FROM ${Pauses.withPauses('errors')} GROUP BY problem, version
     ) GROUP BY problem
   )`,
 

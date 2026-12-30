@@ -7,12 +7,16 @@ export type Stop =
   /** So many runs of the versions after the last one that had it. */
   | { readonly is: 'only in older versions'; readonly runs: number }
 
-const sinceTheLast = (versions: readonly InVersion[]): Stop | null => {
+const sinceTheLast = (versions: readonly InVersion[], pause?: number): Stop | null => {
   const last = versions.findLastIndex(({ errors }) => errors > 0)
   const [next] = versions.slice(last + 1)
   if (last < 0 || next === undefined) return null
 
-  const standing = Problem.standing({ repairedIn: next.version, foundProven: null }, versions)
+  const standing = Problem.standing(
+    { repairedIn: next.version, foundProven: null },
+    versions,
+    pause,
+  )
   if (standing.state !== 'proven') return null
   const runs = versions.slice(last + 1).reduce((sum, one) => sum + one.runs, 0)
   return { is: 'only in older versions', runs }
@@ -28,6 +32,6 @@ export const Stopped = {
     readonly versions: readonly InVersion[]
     readonly rate: Came
   }): Stop | null =>
-    sinceTheLast(versions) ??
+    sinceTheLast(versions, rate.pause) ??
     (Silence.isBeyondChance(rate) ? { is: 'silent', for: rate.silentFor } : null),
 } as const

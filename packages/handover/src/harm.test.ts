@@ -72,6 +72,11 @@ describe('the harm of a problem', () => {
       '40 errors, nearly every request. The last one came 3 days ago.',
       met(40, 41, 30 * DAY, 3 * DAY, false),
     ],
+    [
+      'goes on',
+      '18 errors in 24 hours. It was quiet for 14 hours before, and came back.',
+      { ...met(18, 0, DAY), rate: { ...rateOf(17, DAY, 2 * HOUR), pause: 14 * HOUR } },
+    ],
     ['once', 'It came once in 730 requests, 5 hours ago.', met(1, 730, 5 * HOUR, 5 * HOUR)],
     ['once', 'It came once, within the last hour.', met(1, 0, HOUR)],
     ['once', 'It came once, within the last hour.', met(1, 1, HOUR)],

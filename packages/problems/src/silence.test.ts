@@ -21,4 +21,25 @@ describe('a silence', () => {
       isBeyond,
     )
   })
+
+  // Eleven errors within an hour, five of them 14 hours later, and two after those.
+  const inBursts = { errors: 17, during: 21 * HOUR, pause: 14 * HOUR }
+
+  it('says nothing while it is no longer than one from which they came back', () => {
+    const said = [5, 14, 14.1].map((hours) =>
+      Silence.isBeyondChance({ ...inBursts, silentFor: hours * HOUR }),
+    )
+
+    expect(said).toEqual([false, false, true])
+  })
+
+  it.each([
+    ['that is no longer than one before it', inBursts, 3, true],
+    ['of less than an hour', inBursts, 0.9, false],
+    ['that is longer than each before it', inBursts, 15, false],
+    ['after errors that chance spreads so', { ...inBursts, errors: 3 }, 3, false],
+    ['after errors without a pause', { errors: 17, during: 21 * HOUR }, 3, false],
+  ])('is one of errors that come and go: one %s', (_, came, silentFor, comesAndGoes) => {
+    expect(Silence.isBetweenBursts({ ...came, silentFor: silentFor * HOUR })).toBe(comesAndGoes)
+  })
 })

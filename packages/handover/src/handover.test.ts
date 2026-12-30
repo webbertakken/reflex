@@ -216,6 +216,18 @@ describe('what happens without this person', () => {
     )
   })
 
+  it('says that it came back from a silence as long as this one', () => {
+    const [silentFor, pause] = [3 * HOUR, 14 * HOUR]
+    const inBursts = { errors: 17, during: 21 * HOUR, silentFor, pause }
+    const says = (waitsFor: 'a go' | 'nothing') =>
+      text(Handover.withoutYou({ waitsFor, ...inBursts }))
+
+    expect(says('a go')).toBe('It stays broken. It was quiet for 14 hours before, and came back.')
+    expect(says('nothing')).toBe(
+      'It is only counted. It was quiet for 14 hours before, and came back.',
+    )
+  })
+
   it('says of one that is only counted whether it goes on', () => {
     const chosen = { waitsFor: 'nothing', errors: 10, during: 24 * HOUR } as const
 

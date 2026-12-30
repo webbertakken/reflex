@@ -1,4 +1,5 @@
 import type { ProblemInNews } from '@reflex/ledger'
+import { Silence } from '@reflex/problems'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { fact } from './handover.ts'
@@ -73,6 +74,11 @@ export const Harm = {
     const often = met === null ? '' : ` in ${met.within}`
     const begin = felt === null ? '' : `${often === '' ? felt.replace(/,$/, '') : felt}${often}: `
     const share = met === null || felt !== null ? '' : `, ${met.within}`
+    if (is === 'goes on' && Silence.isBetweenBursts(problem.rate)) {
+      const came = say`${fact('errors', Count.of(today, 'error'))} in 24 hours${share}`
+      const quiet = Clock.span(problem.rate.pause)
+      return { is, says: say`${begin}${came}. It was quiet for ${quiet} before, and came back.` }
+    }
     if (is === 'goes on') {
       const more = say`${fact('errors', Count.of(today, 'error'))} in 24 hours${share}, and more come.`
       return { is, says: say`${begin}${more}` }
