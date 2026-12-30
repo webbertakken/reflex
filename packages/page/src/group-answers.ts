@@ -37,10 +37,28 @@ const partOf = (page: Within, one: PartOfAnswer, isInBar: boolean, nth: number):
   </li>`
 }
 
+const areParts = ({ most }: GroupAnswer): boolean =>
+  most.length > 0 && most.every(({ share }) => share !== null)
+
+/** What a number is made of: one bar, and under it the largest parts by name. */
+const madeOf = (page: Within, answer: GroupAnswer): Html | false => {
+  const { most, others } = answer
+  const isInBar = areParts(answer)
+  return (
+    most.length > 0 &&
+    html`${isInBar && barOf(most)}
+      <ul class="made-of">
+        ${most.map((part, nth) => partOf(page, part, isInBar, nth))}${
+          others > 0 && html`<li><span>and ${many(others)} more</span></li>`
+        }
+      </ul>`
+  )
+}
+
 /** What a group says to its question: the number, how it went, and what it is made of. */
 const answerOf = (page: Within, one: GroupAnswer): Html => {
-  const { name, question, now, turn, changed, each, most, others } = one
-  const isInBar = most.length > 0 && most.every(({ share }) => share !== null)
+  const { name, question, now, turn, changed, each } = one
+  const isInBar = areParts(one)
   return html`<li>
     <div class="asked">
       <h3>
@@ -49,15 +67,7 @@ const answerOf = (page: Within, one: GroupAnswer): Html => {
       ${question !== null && html`<p>${question}</p>`}
     </div>
     <p class="says"><b>${many(now)}</b>${turnOf(turn)}</p>
-    ${isInBar ? barOf(most) : smallColumns({ each, span: page.span })}
-    ${
-      most.length > 0 &&
-      html`<ul class="made-of">
-        ${most.map((part, nth) => partOf(page, part, isInBar, nth))}${
-          others > 0 && html`<li><span>and ${many(others)} more</span></li>`
-        }
-      </ul>`
-    }
+    ${isInBar ? '' : smallColumns({ each, span: page.span })}${madeOf(page, one)}
   </li>`
 }
 

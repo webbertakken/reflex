@@ -60,7 +60,7 @@ describe('the page of how long something takes', () => {
 
     expect(missingIn(text, html)).toEqual([])
     expect(readOf(html)).toContain(
-      'Opening a file: three of four took at most 1.1 s, which could be better.',
+      'Opening a file: 1.1 s, which could be better. Opening a file, from the press on. Three of four',
     )
     expect(html).toMatch(/<b>1.1 s<\/b\s*><span class="turn">was 750 ms</)
     expect(html).toContain('Got worse')
@@ -70,15 +70,30 @@ describe('the page of how long something takes', () => {
   it('has a bar for each range, and none for one into which nothing fell', () => {
     const { html } = timingHtml()
 
-    expect(html.match(/<li>\s*<div>\s*<span>(up to |over |[\d.]+ (ms )?to )/g)).toHaveLength(4)
+    expect(
+      html.match(/<li>\s*<div\s*class="[a-z]+"\s*>\s*<span>(up to |over |[\d.]+ (ms )?to )/g),
+    ).toHaveLength(4)
     expect(html.match(/<rect width="\d+%"/g)).toHaveLength(3)
+  })
+
+  it('says how many of them were good, and marks up to where that is', () => {
+    const { html } = timingHtml()
+    const plain = { good: undefined, poor: undefined }
+    const names = { names: [], groups: [], timings: [timing('Opening a file', plain)] }
+
+    expect(readOf(html)).toMatch(/74 % ?good 26 % ?could be better/)
+    expect(html).toContain('class="good-up-to"')
+    expect(readOf(html)).toContain('Up to here it is good')
+    const unrated = timingHtml(thereWith({ names, daily: slower })).html
+    expect(unrated).not.toContain('class="how-good"')
+    expect(unrated).not.toContain('class="good-up-to"')
   })
 
   it('draws its line with a gap where there were too few, and none of a single day', () => {
     const few = taken('Opening a file', [course(8, 8, 2, 8), NONE, NONE, NONE])
     const one = taken('Opening a file', [course(0, 8), NONE, NONE, NONE])
 
-    expect(pathOf(timingHtml(thereOf(few)).html)).toMatch(/^M0 7(L\d+ 7)+M29 7h0$/)
+    expect(pathOf(timingHtml(thereOf(few)).html)).toMatch(/^M0 52(L\d+ 52)+M29 52h0$/)
     expect(pathOf(timingHtml(thereOf(one)).html)).toBeUndefined()
     expect(timingHtml(thereOf(one)).html).toMatch(/<b>too few<\/b/)
     expect(timingHtml(thereOf(one)).html).not.toContain('days ago')

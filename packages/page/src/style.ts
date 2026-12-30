@@ -1,5 +1,6 @@
 import { ACCOUNT_STYLE } from './account-style.ts'
 import { ANSWERS_STYLE } from './group-answers-style.ts'
+import { EVERYWHERE_STYLE } from './happened-everywhere-style.ts'
 import { FIELD_STYLE, HAPPENED_STYLE, NEWS_STYLE, TIMED_STYLE } from './happened-style.ts'
 import { LANES_STYLE } from './lanes-style.ts'
 import { LINES_STYLE } from './lines-style.ts'
@@ -196,14 +197,16 @@ export const styleOfProblem = inOneLine(PROBLEM_STYLE)
 export const styleOfLines = inOneLine(LINES_STYLE)
 
 /** The same of what happens in a project. */
-export const styleOfHappened = inOneLine(`${NEWS_STYLE}${HAPPENED_STYLE}${ANSWERS_STYLE}`)
+export const styleOfHappened = inOneLine(
+  `${NEWS_STYLE}${HAPPENED_STYLE}${ANSWERS_STYLE}${EVERYWHERE_STYLE}`,
+)
 
 /** What such a page needs besides where something takes its time, or has steps. */
 export const styleOfTimed = inOneLine(TIMED_STYLE)
 
 /** The same with every event by how much it changed. */
 export const styleOfField = inOneLine(
-  `${NEWS_STYLE}${HAPPENED_STYLE}${ANSWERS_STYLE}${FIELD_STYLE}`,
+  `${NEWS_STYLE}${HAPPENED_STYLE}${ANSWERS_STYLE}${EVERYWHERE_STYLE}${FIELD_STYLE}`,
 )
 
 /** What another page needs besides that has a line of rounds. */

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   asleep,
+  at,
   course,
   event,
+  hourly,
   inWeeks,
   lost,
   clock,
@@ -20,6 +22,18 @@ import { Wording } from './wording.ts'
 
 const pageOf = (words: readonly string[], there: ThereGiven = {}, span: DaysOfPage = 7) =>
   HappenedEventPage.of('ferry', thereWith(there), words, span, clock)
+
+const thenOf = (...hours: readonly number[]) =>
+  HappenedEventPage.of(
+    'ferry',
+    thereWith({
+      began: at('2026-11-26T05:00'),
+      daily: [event(asleep.event, hourly(...hours))],
+    }),
+    ['send', 'fail', 'asleep'],
+    1,
+    clock,
+  )
 
 // docs/specs/004-interface-design/pages.md, "The page of one event"
 describe('the page of one event', () => {
@@ -68,8 +82,10 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
     const rare = event(lost.event, course(0, ...Array.from({ length: 30 }, () => 2), 0, 0, 1))
     const page = pageOf(['send', 'fail', 'lost'], { daily: [sent, rare] })
 
-    expect(page && Wording.text(page.says)).toBe('Send fail lost: 9, was 13, 31 % less often.')
-    expect(page).toMatchObject({ changed: null, ask: '2026-11-23/happened/send/fail/lost' })
+    expect(page && Wording.text(page.says)).toBe(
+      'Send fail lost, 9 times in 7 days, 31 % fewer than the 7 days before.',
+    )
+    expect(page).toMatchObject({ story: null, ask: '2026-11-23/happened/send/fail/lost' })
     expect(page && Wording.text(page.below)).toBe('More of it is bad news.')
   })
 
@@ -82,11 +98,45 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
 
     expect(page).toMatchObject({ each: [1200], swing: null, ask: null, releases: [] })
     expect(page && [page.says, page.below, page.until].map(Wording.text)).toEqual([
-      'Page open: 1,200 times today.',
-      'Its makers say no more of it.',
+      'Page open, 1,200 times today.',
+      '',
       'This event alone. It stands beside the 7 days before from 10 December on. Days are in UTC.',
     ])
     expect(page && PageText.ofHappenedEvent(page)).not.toContain('- why')
+  })
+
+  it('says of a page of a site where that is, and which share of all pages', () => {
+    const daily = [
+      event(['visit', 'page', '/docks/'], course(30)),
+      event(['visit', 'page', '/'], course(10)),
+    ]
+    const page = pageOf(['visit', 'page', '/docks/'], {
+      daily,
+      names: { names: [], groups: [] },
+    })
+
+    expect(page && Wording.text(page.below)).toBe('People opened /docks/.')
+    expect(page?.shares).toEqual([{ group: 'Pages opened', says: '75 %' }])
+    expect(page && PageText.ofHappenedEvent(page)).toContain('- 75 % of Pages opened\n')
+  })
+
+  it('tells what the news does of a young one, and not twice in which hour most of it came', () => {
+    const once = thenOf(1, 1, 1, 40, 1, 1, 1, 1, 1, 1)
+    const steady = thenOf(...Array.from({ length: 10 }, () => 4))
+
+    expect(once && PageText.ofHappenedEvent(once)).toContain(
+      '- went wrong: 40 of them came from 08:00 to 09:00.\n',
+    )
+    expect(once?.swing).toBeNull()
+    expect(steady && PageText.ofHappenedEvent(steady)).toContain('- went wrong\n- At most 4 in')
+  })
+
+  it('says of what did not come that it did not', () => {
+    const page = pageOf(['send', 'fail', 'lost'], {
+      daily: [sent, event(lost.event, course(3, ...Array.from({ length: 20 }, () => 0)))],
+    })
+
+    expect(page && Wording.text(page.says)).toBe('Send fail lost, not once in 7 days.')
   })
 
   it('names seven of its group, and counts the others', () => {
@@ -143,7 +193,7 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
     const daily = [inWeeks(sent, 700, 900, 400)]
     const page = pageOf(['send', 'start'], { daily, since: today - 800 }, 365)
 
-    expect(Wording.text(page?.says ?? [])).toBe('Files sent: 36,300 times in a year.')
+    expect(Wording.text(page?.says ?? [])).toBe('Files sent, 36,300 times in a year.')
     expect(Wording.text(page?.swing ?? [])).toBe(
       'At most 900 in one week, from 13 November on, and 704 a week on average.',
     )

@@ -1,4 +1,4 @@
-import { Day } from '@reflex/counting'
+import { Day, ProjectEvent } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -6,15 +6,18 @@ import { capital } from './handover.ts'
 import {
   addressOf,
   Happenings,
-  type Changed,
   type DaysOfPage,
   type Doer,
   type HappenedGroup,
+  type HeldAgainst,
   type HappenedHead,
   type NamedCount,
   type Release,
 } from './happenings.ts'
+import { HowMuch } from './how-much.ts'
 import { NamesShown } from './names-shown.ts'
+import { Share } from './share.ts'
+import { Stories, type Story } from './stories.ts'
 import type { Stretch } from './stretch.ts'
 import { Times } from './times.ts'
 import { say, type Wording } from './wording.ts'
@@ -27,8 +30,10 @@ export type HappenedEventPage = HappenedHead & {
   readonly name: string
   /** The timing of which it is one range, or null. */
   readonly timing: string | null
-  /** What came of it, or null when it stayed within its usual swing. */
-  readonly changed: Changed | null
+  /** What the news tells of it: that it changed, went wrong or well, or came all at once. Null of what is as ever. */
+  readonly story: Story | null
+  /** How much of each group it is, as in `98 % of Turn failures`, where that says something. */
+  readonly shares: readonly { readonly group: string; readonly says: string }[]
   readonly each: readonly number[]
   /** The same hours of the day before, or null where nothing stands beside each. */
   readonly before: readonly number[] | null
@@ -90,6 +95,24 @@ const lastCame = (days: readonly number[]): number | null => {
   return last < 0 ? null : days.length - 1 - last
 }
 
+/** Of fewer than these in a group a share is no fact. */
+const ENOUGH = 20
+
+const shareOf = ({ name, total, now }: HappenedGroup, at: string, its: number) => {
+  const isPart = total.includes(at) && its < now && now >= ENOUGH
+  return isPart ? [{ group: name, says: Share.says(its / now) }] : []
+}
+
+/** As in `Files sent, 71 times in 24 hours, 12 % more than the day before.` */
+const oftenOf = (
+  name: string,
+  { now, was }: HeldAgainst,
+  { within, than }: Pick<Stretch, 'within' | 'than'>,
+): Wording => {
+  const often = now === 0 ? 'not once' : Count.times(now)
+  return say`${name}, ${often} ${within}${was === null || now + was === 0 ? '' : HowMuch.beside(now, was, than)}.`
+}
+
 export const HappenedEventPage = {
   /** Null for what did not happen in the last year. */
   of: (
@@ -104,7 +127,8 @@ export const HappenedEventPage = {
     if (one === undefined) return null
 
     const { event, at, course, is } = one
-    const changed = its.changed.find((other) => other.at === at) ?? null
+    const story = Stories.of(its).find((other) => other.at === at) ?? null
+    const path = ProjectEvent.visited(event) === null ? null : event[2]
     const counts = its.counted(course)
     const ago = lastCame(course.days)
     const each = its.stretch.each(course)
@@ -120,19 +144,20 @@ export const HappenedEventPage = {
         there.names.timings?.find(({ ranges }) =>
           ranges.some(({ events }) => events.some((other) => addressOf(other) === at)),
         )?.name ?? null,
-      says:
-        changed?.says ??
-        (its.isEarly
-          ? say`${capital(is.name)}: ${Count.of(counts.now, 'time')} ${its.within}.`
-          : say`${capital(is.name)}: ${counts.says}.`),
-      below: say`${said.length === 0 ? 'Its makers say no more of it.' : said.join(' ')}`,
+      says: story?.came === 'changed' ? story.says : oftenOf(capital(is.name), counts, its.stretch),
+      below: say`${said.length > 0 ? said.join(' ') : path ? `People opened ${path}.` : ''}`,
       until: say`This event alone. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
       times: its.times(course),
-      changed,
+      story,
+      shares: its.groups.flatMap((group) => shareOf(group, at, counts.now)),
       each,
       before: its.stretch.before(course),
-      swing: swingOf(each, its.stretch, clock.now),
-      ask: changed?.ask ?? (ago === null ? null : its.askAt(event, ago)),
+      // In which hour most of it came is told already.
+      swing:
+        story !== null && story.came !== 'changed' && story.began.length > 0
+          ? null
+          : swingOf(each, its.stretch, clock.now),
+      ask: story?.ask ?? (ago === null ? null : its.askAt(event, ago)),
       who: its.who([one]),
       beside: its.groups.filter(({ events }) => events.includes(at)).map(besideIn),
       releases: its.releases,

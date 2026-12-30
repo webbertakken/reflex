@@ -1,3 +1,5 @@
+import { FACE_STYLE } from './face-style.ts'
+
 /** How the first page looks: docs/specs/004-interface-design/pages.md, "The lanes". */
 export const LANES_STYLE = `
 .board { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 0 56px; align-items: start; margin-top: 22px }
@@ -7,8 +9,7 @@ export const LANES_STYLE = `
 .lanes h2 small { font-size: 14px; font-weight: 400; color: var(--quiet) } .vital i { font-size: 14px; font-style: normal; font-weight: 400; letter-spacing: 0; color: var(--quiet) }
 .lane { position: relative; display: grid; grid-template-columns: 48px 168px 184px minmax(0, 1fr); gap: 6px 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line) }
 .lane:hover { background: linear-gradient(90deg, transparent, var(--raised) 12%, var(--raised) 88%, transparent) }
-.face { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; background: var(--calm); font-size: 21px; font-weight: 750; grid-row: span 2 }
-svg.face { background: none; border-radius: 0 }
+${FACE_STYLE}
 .lane h3 { font-size: 21px } .lane h3 a { color: inherit; text-decoration: none }
 .lane h3 a::after { content: ''; position: absolute; inset: 0 }
 .lane h3 a:focus-visible { outline: none } .lane:has(a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px }

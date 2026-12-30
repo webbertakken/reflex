@@ -244,7 +244,7 @@ A project has news from its first hour on. That it cannot be compared yet is a f
 
 ## The field
 
-The page of what happens has a second look, at `/harbour/field`: every event by how much more or less often it came.
+The page of what happens has a second look, at `/harbour/field`: everything by how much more or less often it came.
 It is of the same days, one press away from the news and back, and an agent reads the same text at both.
 It is for who wants to see everything at once, and how unusual a change is beside all that did not change.
 
@@ -255,25 +255,32 @@ It is for who wants to see everything at once, and how unusual a change is besid
 - What stayed within its usual swing is a dot without a name, larger when it comes more often.
   An event that came fewer than 10 times in both together has none, for its place would say more than anybody knows.
 - A stroke says where the group as a whole is, and its number stands at the end of the row.
-- What only began has no place there. It is counted under it, as in the news, beside what happens most and who did it.
+- What only began has no place there. It is told in the news.
 - It has no time in it. When something began is on [the page of that event](#the-page-of-one-event).
-- Until there is something to hold these days against, the groups stand there with their numbers alone.
+- Until there is something to hold these days against, it has **everything by when it came**.
+  Each group has a strip with a place for every hour, day or week, filled the more the busier that was.
+  Below it stand the three things that it is made of most, each with a strip of its own.
+  Every strip goes by its own busiest place, and one that brought twice what they do on average is the brightest.
+  So it tells on the first day already at which hour something was not like the others.
+- A year has the same, by the week.
 
 ## The page of one event
 
 Every event has a page behind that, by its own words: `/harbour/happened/build/end/badly`.
 It answers what somebody wonders who saw it change.
 
-1. **The first sentence**: how much more or less often it came, or both counts when it stayed within its usual swing.
+1. **The first sentence**: how much more or less often it came, or how often and what that is beside the time before.
+   Above it stands what the [news](#the-page-of-what-happens) tells of it, such as "Went wrong", in the same words.
    Under it stand what its makers say of it, whether more of it is good, and its words.
+   Of a page of a site that is its path.
 2. **The times**: as above, of this event alone.
 3. **The hours or days**: its [columns](parts.md#columns), with the versions that came out.
-4. **What is known**: since when it changed, what came out then and which problems began, the most on one whole day,
-   and the average. A range of a [timing](../006-counting/names.md#a-timing) leads to that.
+4. **What is known**: since when it changed or when most of it came, what came out then and which problems began,
+   which share of its group it is, the most in one hour or on one day, and the average. A range of a [timing](../006-counting/names.md#a-timing) leads to that.
 5. **Find out why**: leads to [the fact](parts.md#a-fact) of the day on which it changed, where an agent is asked.
    Without a change it is the last whole day on which it came.
 6. **Its group**: each group that it is in, in the order of [its page](#the-page-of-a-group), and the way there.
-   A small one stands whole, and of a larger one the first seven (default).
+   A small one stands whole, and of a larger one the first seven (default). The event itself stands out in it.
 7. **Who did it**: people, agents and what runs automatically, each with their number.
 
 - What did not come in the last year has no such page, whatever the vocabulary says.
@@ -282,9 +289,10 @@ It answers what somebody wonders who saw it change.
 
 A group has a page as well, by its name: `/harbour/happened/Why%20builds%20failed`.
 
-1. **The first sentence**: how many of its events changed, of all that are in it.
+1. **The first sentence**: how much there was, and what that is beside the time before.
+   Under it stand the question of its makers, and how many things in it changed.
 2. **The times** and **the days**: as above, of what the number of the group counts.
-3. **What is in it**: each name with its line and its number.
+3. **What is in it**: each name with its columns, its number and its [share](parts.md#the-answers) of all.
    Up to twelve stand as their makers wrote them, for those can be seen at once (default).
    Of more, what changed comes first and then what comes most.
    Forty have a row (default), and what the others came to is said in one sentence.
@@ -300,33 +308,42 @@ A group has a page as well, by its name: `/harbour/happened/Why%20builds%20faile
 
 A timing has a page as well, by its name: `/harbour/happened/Opening%20the%20timetable`.
 
-1. **The first sentence**: how long three of four took at most and whether that is good, or that there are too few to tell.
-   Under it stands what its makers say of it.
+1. **The first sentence**: a time and whether that is good, or that there are too few to tell.
+   Under it stands what its makers say of it, and that three of four took at most this.
 2. **The times**: as above, each with how long three of four took.
-3. **The days**: the line of how long three of four took on each. A day with too few has no place on it.
-4. **What is known**: up to where it is good and from where on it is poor, half of them, 19 of 20,
+3. **How good they were**: one bar with the share of those that were good, could be better and were poor.
+   A range that reaches over a bound of its makers is as good as its worse end.
+4. **The hours or days**: the line of how long three of four took in each, with a mark up to where it is good.
+   One with too few has no place on it.
+5. **What is known**: up to where it is good and from where on it is poor, half of them, 19 of 20,
    the highest whole day, and how many there were.
    It also says that these numbers are estimates.
-5. **In which range**: each range with its bar and its number, the shortest first.
+6. **In which range**: each range with its number and its bar, in the colour of how good it is, the shortest first.
 
 - A line of a timing begins at nought, and lower is better on it.
 
 ## What happens in all projects
 
 One page has all projects of its reader, at `/_/happened`, and its field is at `/_/field`.
-It says the same things in the same places as that of one project, and each project stands where a group does there.
-It is for who has several, and wonders at which of them something changed.
+It is for who has several, and wonders at which of them something is going on.
 
-- The first sentence counts what got worse and better in all of them.
-  The one under it says at which projects it got worse, and at which nothing changed more than usual.
-- What changed is judged [within each project](../006-counting/changes.md), so this page and theirs name the same.
-  Together they stand by how far they went, and each says at which project it is.
-- **Every project** has a row with its shapes, its line and its number, which leads to its own page.
-- Beside it stand the errors of all of them beside what persons did, what goes wrong most, and who did it.
-  What only began and what happens most are on the page of each project, for the busiest one would fill them here.
-- A project that is too young is said to be, and the others are compared without it.
-  All events together have a number to stand beside only once every project can be compared.
+- **The first sentence** says at which projects something went wrong, or else stands out, or else got better.
+  It names three at most, and counts more of them (default). The one under it says where nothing does.
+- **The times** have no numbers, for a sum of turns and visits says nothing.
+  The page is about 24 hours at first (default), as that is what even a young project can tell.
+- **Each project** has a row: its face, its name, and the number that it is there for.
+  Beside that stands its story in the words of [its own news](#the-page-of-what-happens), with when that was.
+  Two more stories stand under it, and how many errors came (default).
+  A project without one says how it was, and when it was busiest.
+- **The columns** are those of its story, or else of what it is there for.
+  All rows stand over the same hours, so a young project begins further on.
+- What went wrong comes first, the furthest before the others, then what else stands out, then what got better.
+- What changed is judged [within each project](../006-counting/changes.md), so this page and theirs say the same.
+- Projects that are too young to be compared are named as a footnote.
 - A project that does not answer is named, and nothing of it is counted.
+- Its field has a row for each project in the place of a group.
+  Until most of them can be compared it has everything by when it came, with four groups of each project (default).
+- In the text each project has a part of its own, with the number of each of its groups.
 
 ## The page of errors
 

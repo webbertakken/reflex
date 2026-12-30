@@ -8,6 +8,8 @@ export type Columns = {
   readonly each: readonly number[]
   /** The same hours of the day before, or null where nothing stands beside each. */
   readonly before?: readonly number[] | null
+  /** How many the longest beside it has, so that the same hour is above the same hour. */
+  readonly places?: number
   /** So many of the last ones are what the page is about. The others are quieter. */
   readonly span: number
   /** What came of it and since when, for something that is told. */
@@ -61,7 +63,9 @@ const drawn = (columns: Columns): Html => {
     }<path class="floor" d="M0 100H${all * PLACE}" />`
 }
 
-const boxOf = ({ each }: Columns): string => `0 0 ${each.length * PLACE} 100`
+/** Those of a young project begin further on, where its first hour is among those of the others. */
+const boxOf = ({ each, places = each.length }: Columns): string =>
+  `${(each.length - places) * PLACE} 0 ${places * PLACE} 100`
 
 /** Beside a name, where they say nothing that the numbers do not. Null of too few. */
 export const smallColumns = (columns: Columns): Html | null =>

@@ -16,9 +16,9 @@ const steady = (many: number, type = (nth: number) => `${nth}`) =>
 
 const more = (type: string) => event(['page', 'open', type], course(10, 60, 62, 58, 60, 61, 30))
 
-const saysOf = (daily: HappenedThere['daily'], there: ThereGiven = {}) => {
+const saidOf = (daily: HappenedThere['daily'], there: ThereGiven = {}) => {
   const page = pageOf('page', { daily, names: unnamed, ...there })
-  return page && Wording.text(page.says)
+  return page && [page.says, page.below].map(Wording.text)
 }
 
 // docs/specs/004-interface-design/pages.md, "The page of a group"
@@ -27,9 +27,9 @@ describe('the page of a group', () => {
     const page = pageOf('Sending')
 
     expect(page && PageText.ofHappenedGroup(page)).toBe(
-      `# Sending: one of three changed.
+      `# Sending: 793 in 7 days, as many as the 7 days before.
 
-Does it arrive? It counts Files sent only.
+Does it arrive? One of its three things changed. It counts Files sent only.
 This group alone. Days are in UTC. Today is counted until 14:00, and so is the day that it stands beside.
 
 ## In each time
@@ -50,12 +50,30 @@ This group alone. Days are in UTC. Today is counted until 14:00, and so is the d
     )
   })
 
-  it('counts those that changed in its first sentence', () => {
-    expect(saysOf(steady(3))).toBe('page: nothing changed more than usual.')
-    expect(saysOf([more('a')])).toBe('page: it changed.')
-    expect(saysOf([more('a'), more('b')])).toBe('page: both changed.')
-    expect(saysOf(['a', 'b', 'c'].map(more))).toBe('page: all three changed.')
-    expect(saysOf(steady(3), { since: today })).toBe('page: 2,079 times today.')
+  it('says how much there was, and under it how many things changed', () => {
+    expect(saidOf(steady(3))).toEqual([
+      'Page: 2,079 in 7 days, 8 % more than the 7 days before.',
+      '',
+    ])
+    expect(saidOf([more('a')])?.[1]).toBe('It changed more than usual.')
+    expect(saidOf([more('a'), more('b')])?.[1]).toBe('Both things in it changed.')
+    expect(saidOf(['a', 'b', 'c'].map(more))?.[1]).toBe('All three things in it changed.')
+    expect(saidOf([...steady(2), more('9')])?.[1]).toBe('One of its three things changed.')
+    expect(saidOf(steady(3), { since: today })?.[0]).toBe('Page: 2,079 today.')
+  })
+
+  it('says how much of all each thing is, where that is a fact', () => {
+    const sharesOf = (daily: HappenedThere['daily'], span: 1 | 7 = 7) =>
+      pageOf('page', { daily, names: unnamed }, span)?.holds.map(({ share }) => share)
+    const two = [event(['page', 'open', 'a'], course(90)), event(['page', 'open', 'b'], course(10))]
+
+    expect(sharesOf(two)).toEqual(['90 %', '10 %'])
+    expect(sharesOf(two.slice(1))).toEqual([null])
+    expect(
+      sharesOf([event(['page', 'open', 'a'], course(1)), event(['page', 'open', 'b'], course(1))]),
+    ).toEqual([null, null])
+    const page = pageOf('page', { daily: two, names: unnamed })
+    expect(page && PageText.ofHappenedGroup(page)).toContain('  - of all: 90 %\n')
   })
 
   it('has what changed first and then what came most where there are too many to see at once', () => {
@@ -106,7 +124,7 @@ This group alone. Days are in UTC. Today is counted until 14:00, and so is the d
 
     expect(page?.holds).toHaveLength(40)
     expect(page?.more && Wording.text(page.more)).toBe('2 others had 833 together.')
-    expect(page && Wording.text(page.below)).toBe('All of its events together.')
+    expect(page && Wording.text(page.below)).toBe('')
   })
 
   it('names twelve of those that did not come in these days', () => {

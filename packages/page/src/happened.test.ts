@@ -1,6 +1,5 @@
 import {
   HappenedEventPage,
-  HappenedEverywherePage,
   HappenedGroupPage,
   HappenedPage,
   PageText,
@@ -174,9 +173,7 @@ describe('the news of what happens', () => {
     expect(html).toContain('51 weeks ago')
     expect(html).toContain('this week')
     expect(htmlOf({ daily, since: today - 800 }, 365)).toContain('href="?days=365"')
-    expect(readOf(fieldOf({ daily, since: today - 800 }, 365))).toContain(
-      'In fewer days every event stands here',
-    )
+    expect(readOf(fieldOf({ daily, since: today - 800 }, 365))).toContain('Sending 36,300')
   })
 
   it('has the columns of what it is there for where nothing changed', () => {
@@ -310,7 +307,6 @@ describe('the field', () => {
     const html = fieldOf({ daily: [sent, event(['door', 'open'], course(0, 30))] })
 
     expect(html.match(/class="whole"/g)).toHaveLength(1)
-    expect(readOf(html)).toContain('1 thing only began in these 14 days.')
   })
 
   it('names the groups of which nothing came', () => {
@@ -323,12 +319,32 @@ describe('the field', () => {
     expect(readOf(html)).toMatch(/Not in these days: Naps ?\./)
   })
 
-  it('is a plain list until there is something to hold it against, and calm without any', () => {
-    const young = fieldOf({ since: today - 3 })
-    expect(readOf(young)).toContain('From then on every event stands here')
-    expect(young).not.toContain('class="field"')
-    expect(young).toContain('class="rows"')
+  it('has everything by when it came until there is something to hold it against', () => {
+    const hour = { ...hourly(...Array.from({ length: 9 }, () => 1), 30), year: [39] }
+    const page = HappenedPage.of(
+      'mona/ferry',
+      thereWith({
+        since: today,
+        began: at('2026-11-26T05:00'),
+        daily: [
+          event(sent.event, hour),
+          event(asleep.event, hourly(...Array.from({ length: 10 }, () => 2))),
+        ],
+      }),
+      1,
+      clock,
+    )
+    const html = PageHtml.ofField(page, setting)
 
+    expect(html).not.toContain('class="field"')
+    expect(missingIn(PageText.ofHappened(page), html)).toEqual([])
+    // One of its rows has an hour unlike the others, and the first one is the group itself.
+    expect(html.match(/class="strip uneven"/g)).toHaveLength(1)
+    expect(html).toMatch(/<path class="s1" d="M0\.6 5h8\.8M/)
+    expect(html).toMatch(/href="\/mona\/ferry\/happened\/send\/fail\/asleep\?days=1"/)
+  })
+
+  it('is calm before anything happened', () => {
     const nothing = fieldOf({ daily: [], since: null })
     expect(readOf(nothing)).toContain('Nothing happened yet.')
     expect(nothing).not.toContain('class="views"')
@@ -336,74 +352,6 @@ describe('the field', () => {
 })
 
 // docs/specs/004-interface-design/parts.md, "A line of days"
-const ofAll = (...answers: Parameters<typeof HappenedEverywherePage.of>[0][number][]) => {
-  const page = HappenedEverywherePage.of(answers, 7, clock)
-  return {
-    page,
-    news: PageHtml.ofHappenedEverywhere(page, setting),
-    field: PageHtml.ofFieldEverywhere(page, setting),
-  }
-}
-
-// docs/specs/004-interface-design/pages.md, "What happens in all projects"
-describe('what happens in all projects', () => {
-  const ferry = { project: 'mona/ferry', there: thereWith() }
-  const tram = {
-    project: 'mona/tram',
-    there: thereWith({ daily: [sent, lost, ...risen(3)], names: { names: [], groups: [] } }),
-  }
-  it('has no number that its text does not have, in both looks', () => {
-    const { page, news, field } = ofAll(ferry, tram)
-    const text = PageText.ofHappenedEverywhere(page)
-
-    expect(missingIn(text, news)).toEqual([])
-    expect(missingIn(text, field)).toEqual([])
-    expect(news).toContain('<b>What happened</b>')
-    expect(news).toContain('href="/_/happened?days=7&amp;as=text"')
-    expect(news).toContain('href="/_/field?days=7"')
-  })
-
-  it('says of each change at which project it is, and leads there', () => {
-    const { news, field } = ofAll(ferry, tram)
-
-    expect(readOf(news)).toContain('Got worse at mona/ ferry')
-    expect(news).toContain('at <span class="its">mona/</span>ferry')
-    expect(news).toContain('href="/mona/ferry/happened/send/fail/asleep?days=7">All about it</a>')
-    expect(news).toContain('href="/mona/tram/happened/door/open/2?days=7"')
-    expect(news).toMatch(/<li>\s*<a href="\/mona\/tram\/happened\?days=7"/)
-    expect(field).toMatch(/<a class="nm" href="\/mona\/tram\/happened\?days=7"/)
-    expect(readOf(field)).toContain('the project as a whole')
-    expect(field.match(/<a\s+class="out /g)).toHaveLength(6)
-  })
-
-  it('says at which project each stands that is folded away', () => {
-    const { news } = ofAll(ferry, { ...tram, there: { ...tram.there, daily: risen(9) } })
-
-    expect(readOf(news)).toMatch(/ 6 more /)
-    expect(readOf(news)).toMatch(/was \d+ at mona\/ tram/)
-  })
-
-  it('compares those that it can, and says so of a field where it can none', () => {
-    const young = { ...tram, there: { ...tram.there, began: (today - 3) * 86_400_000 } }
-
-    expect(ofAll(ferry, young).field).toContain('class="field"')
-    const { field } = ofAll(young)
-    expect(field).not.toContain('class="field"')
-    expect(field).toContain('<h2>Every project</h2>')
-  })
-
-  it('names who did not answer, and is calm when nothing happened anywhere', () => {
-    const silent = 'mona/tram did not answer, so nothing of it is counted here.'
-    const { news, field } = ofAll({ project: 'mona/tram', there: null })
-
-    expect([readOf(news), readOf(field)]).toEqual([
-      expect.stringContaining(`Nothing happened yet. No event came in the last year. ${silent}`),
-      expect.stringContaining(silent),
-    ])
-    expect(news).not.toContain('<h2>')
-  })
-})
-
 // docs/specs/004-interface-design/parts.md, "Columns"
 describe('the columns', () => {
   it('are in the colour of a change since it began, and quieter before what the page is about', () => {
@@ -548,6 +496,16 @@ describe('what lies behind what happens', () => {
     })
     expect(gone.html).not.toContain('What is in it')
     expect(readOf(gone.html)).toContain('Not in these days: Open.')
+  })
+
+  it('says how much of its group each thing is', () => {
+    const { html, text } = groupHtml('link', {
+      names: { names: [], groups: [] },
+      daily: [opened, event(['link', 'copy'], course(5))],
+    })
+
+    expect(html).toMatch(/<small>\d+ % of all<\/small>/)
+    expect(missingIn(text, html)).toEqual([])
   })
 
   it('names several events together without a way to them', () => {

@@ -2,6 +2,7 @@ import type { HappenedThere } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { ErrorsSaid, type ErrorsCame } from './errors-came.ts'
+import { FieldOfHours } from './field-of-hours.ts'
 import { GroupAnswer } from './group-answer.ts'
 import { capital } from './handover.ts'
 import {
@@ -59,6 +60,8 @@ export type HappenedPage = HappenedHead & {
   readonly groups: readonly HappenedGroup[]
   /** The same as an answer to the question of each, the busiest things in it by name. */
   readonly answers: readonly GroupAnswer[]
+  /** Everything by when it came, or null once it can be held against the time before. */
+  readonly hours: FieldOfHours | null
   /** Whether its makers named the groups. Otherwise each stands for a word of the events. */
   readonly isAsked: boolean
   /** What else its makers call bad, by how often it came. */
@@ -123,10 +126,15 @@ const besideVital = (its: Happenings, vital: VitalSaid): Wording => {
 
 /** What happens in a project: docs/specs/004-interface-design/pages.md, "The page of what happens". */
 export const HappenedPage = {
-  of: (project: string, there: HappenedThere, span: DaysOfPage, clock: Clock): HappenedPage => {
-    const its = Happenings.of(project, there, span, clock)
+  of: (project: string, there: HappenedThere, span: DaysOfPage, clock: Clock): HappenedPage =>
+    HappenedPage.told(project, there, Happenings.of(project, there, span, clock)),
+
+  /** The same of what was worked out already. */
+  told: (project: string, there: HappenedThere, its: Happenings): HappenedPage => {
+    const { span } = its.stretch
     const { all, changed, groups, releases, until } = its
     const stories = Stories.of(its)
+    const answers = groups.map(GroupAnswer.of)
     const vital = VitalSaid.of(its)
     const [first] = stories
     const lead = first !== undefined && isNews(first) ? first : null
@@ -179,7 +187,8 @@ export const HappenedPage = {
             },
       fresh: freshIn(its, span),
       groups,
-      answers: groups.map(GroupAnswer.of),
+      answers,
+      hours: its.isEarly ? FieldOfHours.ofProject(answers) : null,
       isAsked: there.names.groups.length > 0,
       wrong: wrong.filter(({ at }) => !stories.some((one) => one.at === at)).slice(0, MOST),
       releases,

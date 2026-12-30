@@ -52,7 +52,7 @@ export const HAPPENED_STYLE = `
 .rows li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 150px 76px } .rank li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 70px }
 .rows .nm { overflow-wrap: anywhere } .rows .nm b { font-size: 17px } .rows .nm b + .shape { margin-left: 10px } .rows .nm .shape { margin-right: 6px }
 .rows small { display: block; font-size: 14.5px; color: var(--quiet) } .rows .no { text-align: right; font-size: 19px } .rows .turn, .rank .turn { text-align: right }
-.rank { list-style: none }
+.rank { list-style: none } .rank [aria-current] > span:first-child { font-weight: 650 } .rank [aria-current] rect { fill: var(--ink) }
 .rank li > * { display: grid; grid-template-columns: minmax(0, 1fr) 70px 86px; gap: 0 10px; align-items: baseline; padding: 6px 0; color: inherit; text-decoration: none } .rank span { overflow-wrap: anywhere }
 .rank small { font-size: 14px; color: var(--quiet) }
 .rank b { text-align: right } .rank svg { grid-column: 1 / -1; width: 100%; height: 4px; margin-top: 3px } .rank rect { fill: var(--faint) }
@@ -106,7 +106,10 @@ export const FIELD_STYLE = `
 export const TIMED_STYLE = `
 .gaps.tall { height: 128px } .gaps path { stroke-linecap: round }
 .ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: var(--faint) }
-.steps, .ranges { max-width: 760px } .steps li > *, .steps li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 70px 130px } .steps .turn:empty { display: block }
+.steps, .ranges { max-width: 760px } .line .good-up-to { stroke: var(--good); stroke-dasharray: 5 5 } .good-key i { border-color: var(--good); opacity: 1 }
+.how-good { margin: 0 0 26px } .how-good svg { display: block; width: 100%; height: 22px; border-radius: 4px } .how-good rect.good { fill: var(--good) } .how-good rect.fair { fill: var(--warning) } .how-good rect.bad { fill: var(--bad) }
+.how-good ul { display: flex; flex-wrap: wrap; gap: 6px 34px; margin-top: 12px } .how-good li { display: flex; align-items: baseline; gap: 10px } .how-good b { font-size: 28px; letter-spacing: -.02em }
+.ranges .good rect { fill: var(--good) } .ranges .fair rect { fill: var(--warning) } .ranges .bad rect { fill: var(--bad) } .steps li > *, .steps li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 70px 130px } .steps .turn:empty { display: block }
 @media (max-width: 820px) {
   .steps li > *, .steps li > :has(> .turn:empty) { grid-template-columns: minmax(0, 1fr) 52px 116px }
 }`
