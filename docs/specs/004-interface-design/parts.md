@@ -611,12 +611,21 @@ A group of names as its makers made it: its name, its number, the question that 
 - **Beside the day before**: a thin outline over the hours shows what the same ones had then.
 - **Large**: the highest one has its number, and the versions that came out stand over them by name.
   Where they have no room the one that came out with the change goes first, and then the newest.
+  With versions in more than eight of the hours or days (default) one sentence says in how many, for a line at each says nothing.
   Weeks have no versions, for in a year there are too many.
 - **Aloud**: the large ones say what the sentence beside them says, and small ones are silent beside their numbers.
 - **Text**: what came out when, and the numbers.
 - **A few**: with fewer than five at once each stands there as a mark on a line of time (default).
   A column of one would look like a peak.
 - **Never**: fewer than four, of which one is running. A sentence says more than those.
+
+## One large number
+
+- **Tells**: what the page of one event, of a group or of a timing is asked for, before anything else.
+- **Looks**: what it is of, as its makers call it, over the number at 64 px, and beside that what it counts and in which time:
+  "Turns cut off by a restart", "217", "times in 24 hours".
+  Under it stands how that is beside the time before, and what it means.
+- **Aloud**: one heading, which reads as a sentence. **Text**: that sentence.
 
 ## The answers
 

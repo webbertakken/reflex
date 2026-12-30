@@ -6,12 +6,14 @@ import {
   type DaysOfPage,
 } from '@reflex/handover'
 import {
+  asleep,
   clock,
   course,
   event,
   lost,
   names,
   opened,
+  sent,
   thereWith,
   today,
   type ThereGiven,
@@ -66,6 +68,29 @@ describe('what lies behind what happens', () => {
     })
     expect(gone.html).not.toContain('Find out why')
     expect(gone.html).not.toContain('Who did it')
+  })
+
+  it('has all kinds of something, each with the way to it, and the words of the code last', () => {
+    const { html, text } = eventHtml(['send', 'fail'], { daily: [asleep, lost] })
+
+    expect(readOf(html)).toMatch(/Which kinds Got worse: Asleep \d+/)
+    expect(html).toContain('href="/mona/ferry/happened/send/fail/asleep?days=7"')
+    expect(readOf(html)).toContain('People did all of it.')
+    expect(readOf(html)).toMatch(/In the code: send fail/)
+    expect(text).toMatch(/## Which kinds\n\n- Asleep: \d+/)
+    expect(missingIn(text, html)).toEqual([])
+  })
+
+  it('says in how many hours or days something came out, where a line at each would say nothing', () => {
+    const versions = Array.from({ length: 12 }, (_, nth) => ({
+      name: `2.${nth}`,
+      cameOut: clock.now - nth * 24 * 3_600_000,
+    }))
+    const { html, text } = eventHtml(['send', 'start'], { daily: [sent], versions }, 30)
+
+    expect(readOf(html)).toContain('New versions came out on 12 of these days.')
+    expect(html).not.toContain('A new version came out')
+    expect(text).toContain('- New versions came out on 12 of these days.')
   })
 
   it('tells of a group, where a name of several events leads nowhere', () => {

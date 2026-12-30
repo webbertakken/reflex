@@ -51,7 +51,7 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
 - 24 hours: 43, was 43, as often as before
 - 7 days: 159, was 26, 6.1 times as often
 - 30 days: 251, was 118, 2.1 times as often
-- A year: 371
+- Since 28 August: 371
 
 ## What is known
 
@@ -62,7 +62,7 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
 
 ## Who did it
 
-- People: 159, was 26, 6.1 times as often
+- People: 159, 100 %
 
 ## What came out
 

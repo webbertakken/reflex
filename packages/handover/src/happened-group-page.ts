@@ -1,4 +1,5 @@
 import type { HappenedThere } from '@reflex/ledger'
+import { Answered } from './answered.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { nounOf } from './group-answer.ts'
@@ -55,6 +56,8 @@ const stepsIn = (steps: readonly NamedCount[]): readonly StepTold[] =>
 
 /** What happened in one group: docs/specs/004-interface-design/pages.md, "The page of a group". */
 export type HappenedGroupPage = HappenedHead & {
+  /** Null of what never came. */
+  readonly answer: Answered | null
   readonly group: HappenedGroup
   /** Those of its names with a row: a few as their makers wrote them, and of many what changed and then what came most. */
   readonly holds: readonly InGroup[]
@@ -97,6 +100,17 @@ const headline = (
   return SaidOften.count(capital(name), counts, when, nounOf(called, counts.now))
 }
 
+const answerOf = (
+  { name, events, steps, called, ...counts }: HappenedGroup,
+  when: Pick<Stretch, 'within' | 'than'>,
+): Answered | null => {
+  if (events.length === 0) return null
+  const number =
+    steps === null ? Count.inDigits(counts.now) : throughOf(steps.map((step) => step.now))
+  const noun = steps === null ? nounOf(called, counts.now) : null
+  return Answered.of(capital(name), counts, when, { number, noun })
+}
+
 export const HappenedGroupPage = {
   /** Null for what is the name of no group. */
   of: (
@@ -110,23 +124,33 @@ export const HappenedGroupPage = {
     const group = its.groupNamed(name)
     if (group === undefined) return null
 
-    const shown = NamesShown.of(group, MOST)
+    // A name that is the number itself does not stand among what that is made of.
+    const isNumber = ({ name: called, at }: NamedCount): boolean =>
+      group.counts?.length === 1 &&
+      at === null &&
+      group.holds.length > 1 &&
+      called === group.counts[0]
+    const holding = { ...group, holds: group.holds.filter((one) => !isNumber(one)) }
+    const shown = NamesShown.of(holding, MOST)
     const isWhole = group.counted.reduce((sum, one) => sum + one.now, 0) === group.now
     const holds = shown.map((one): InGroup => {
       const isPart =
         isWhole && group.counted.length > 1 && group.now >= ENOUGH && group.counted.includes(one)
       return { ...one, share: isPart ? Share.says(one.now / group.now) : null }
     })
-    const rest = group.holds.filter((one) => !shown.includes(one))
+    const rest = holding.holds.filter((one) => !shown.includes(one))
     const left = rest.reduce((sum, one) => sum + one.now, 0)
-    const counts = group.counts && Wording.text(NamesShown.counted(group.counts))
+    // Where the number has a word of its own, that says what it counts.
+    const counts =
+      group.called === null && group.counts && Wording.text(NamesShown.counted(group.counts))
     const said = [group.means, changedIn(group), counts, group.byFew]
-    const about = said.filter((part) => part !== null).join(' ')
+    const about = said.filter(Boolean).join(' ')
     return {
       project,
       span,
       ends: its.stretch.ends,
       says: headline(group, its.stretch),
+      answer: answerOf(group, its.stretch),
       below: say`${about}`,
       until: say`This group alone. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
       times: its.times(group.course),

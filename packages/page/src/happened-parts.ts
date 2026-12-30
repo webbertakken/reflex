@@ -1,5 +1,6 @@
 import {
   Wording,
+  type Answered,
   type HappenedEventPage,
   type HappenedGroup,
   type HappenedHead,
@@ -114,18 +115,37 @@ export const viewsOf = (page: HeadOfAny, shown: 'news' | 'field'): Html => {
   </nav>`
 }
 
+/** One large number under the name of what it is of: docs/specs/004-interface-design/parts.md, "One large number". */
+const answerOf = ({ name, number, of, beside }: Answered): Html =>
+  html`<h1 class="answer">
+      <span>${name}<i class="vh">: </i></span><b>${unbroken(number)}</b> <small>${of}</small>
+    </h1>
+    ${beside !== null && html`<p class="beside">${Wording.text(beside)}</p>`}`
+
 /** The first sentence, and the times that the page can be about. */
 export const headOf = (
   { says, below, until, times, span: asked }: HeadOfAny,
-  { over, under }: { readonly over?: Html | null | false; readonly under?: Html | false } = {},
+  {
+    over,
+    under,
+    answer = null,
+    about,
+  }: {
+    readonly over?: Html | null | false
+    readonly under?: Html | false
+    /** What stands there in the place of the first sentence, as one large number. */
+    readonly answer?: Answered | null
+    /** What stands under that, in the place of all that is said to whoever sees no colours. */
+    readonly about?: string
+  } = {},
 ): Html => {
   // A project that is younger than what was asked for is told whole by the longest time that it has.
   const span = times.some((one) => one.span === asked) ? asked : times.at(-1)?.span
   return html`<div class="head">
     <div>
       ${over}
-      <h1>${Sentence.plain(says.map((part) => ({ ...part, text: unbroken(part.text) })))}</h1>
-      ${Wording.text(below) !== '' && html`<p class="below">${Sentence.plain(below)}</p>`}
+      ${answer === null ? html`<h1>${Sentence.plain(says.map((part) => ({ ...part, text: unbroken(part.text) })))}</h1>` : answerOf(answer)}
+      ${(about ?? Wording.text(below)) !== '' && html`<p class="below">${about ?? Sentence.plain(below)}</p>`}
       ${times.length === 1 && html`<p class="until">${Sentence.plain(until)}</p>`}${under}
     </div>
     ${
@@ -238,11 +258,26 @@ export const rowOf = (
 
 const DOERS = { person: 'person', pipeline: 'server', agent: 'code' } as const
 
+const ALONE = {
+  person: 'People did all of it.',
+  agent: 'Agents did all of it.',
+  pipeline: 'All of it was automatic.',
+} as const
+
+/** Who did all of it, or nothing where more than one did some. */
+export const aloneOf = ([one, ...others]: HappenedEventPage['who']): Html | false =>
+  one !== undefined &&
+  others.length === 0 &&
+  html`<li>${iconOf(DOERS[one.doer])}<span>${ALONE[one.doer]}</span></li>`
+
 /** Who did it, each with their number. */
 export const whoOf = (who: HappenedEventPage['who']): Html =>
   html`<ul class="who-did">
     ${who.map(
-      ({ doer, name, now, turn }) =>
-        html`<li>${iconOf(DOERS[doer])}<span>${name}</span><b>${many(now)}</b>${turnOf(turn)}</li>`,
+      ({ doer, name, now, share }) =>
+        html`<li>
+          ${iconOf(DOERS[doer])}<span>${name}</span><b>${many(now)}</b
+          ><span class="turn">${share}</span>
+        </li>`,
     )}
   </ul>`

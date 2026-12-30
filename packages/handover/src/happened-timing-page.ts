@@ -1,5 +1,6 @@
 import { Day } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
+import type { Answered } from './answered.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
@@ -14,6 +15,8 @@ export type TimingInSpan = InTime & Pick<InSpan, 'span' | 'name'>
 /** How long one thing takes: docs/specs/004-interface-design/pages.md, "The page of a timing". */
 export type HappenedTimingPage = Omit<HappenedHead, 'times'> & {
   readonly timing: TimingTold
+  /** Null of too few to tell. */
+  readonly answer: Answered | null
   readonly times: readonly TimingInSpan[]
   /** What half of them and 19 of 20 took at most, or that there are too few. */
   readonly known: readonly Wording[]
@@ -72,12 +75,24 @@ export const HappenedTimingPage = {
         says === null
           ? say`${capital(name)}: too few to tell.`
           : say`${capital(name)}: ${String(told.now)}${rated}.`,
+      answer:
+        told.now === null
+          ? null
+          : {
+              name: capital(name),
+              number: told.now,
+              of: `${told.isTime ? 'at most' : 'or less'}, for three of four ${its.within}`,
+              beside:
+                told.was === null || told.was === told.now
+                  ? null
+                  : say`${capital(its.stretch.than)} it was ${told.was}.`,
+            },
       below: say`${told.means}${says === null ? '' : ` ${capital(says)}.`}`,
       until: say`This timing alone. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
       times: its.spans.map(([days, called]) => ({ span: days, name: called, ...inTime(days) })),
       known: [
         ...(bounds === null ? [] : [say`${bounds}.`]),
-        ...saysMore.map((one) => say`${capital(one)}.`),
+        ...(saysMore.length === 0 ? [] : [say`${capital(saysMore.join(', and '))}.`]),
         ...highestIn(timing, its, clock.now),
         say`It was counted ${many} ${its.within}.${told.now === null ? '' : ' All of these numbers are estimates, for only the range of each is counted.'}`,
       ],

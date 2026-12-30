@@ -6,6 +6,7 @@ import { Handover } from './handover.ts'
 import { HappenedPage } from './happened-page.ts'
 import {
   Happenings,
+  SPANS,
   type ChangedBeside,
   type DaysOfPage,
   type HappenedGroup,
@@ -184,7 +185,8 @@ export const HappenedEverywherePage = {
       says: headline(all),
       below: belowOf(all, span),
       until: say`${oldest.its.until}${youngOf(all, span)}`,
-      times: oldest.its.spans.map(([days, name]) => ({ span: days, name })),
+      // Each project began on a day of its own, so none of them stands in the name of a time.
+      times: SPANS.slice(0, oldest.its.spans.length).map(([days, name]) => ({ span: days, name })),
       silent,
       projects: all.map(({ at }) => at),
       places: oldest.at.vital.each.length,

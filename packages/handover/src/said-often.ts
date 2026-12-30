@@ -1,3 +1,4 @@
+import { capital } from './capital.ts'
 import { Count } from './count.ts'
 import type { HeldAgainst } from './happenings.ts'
 import { HowMuch } from './how-much.ts'
@@ -16,6 +17,12 @@ const besideOf = ({ now, was, partly }: Counts, { than }: When): string => {
 
 /** How often something came, in words that fit whatever it is called: a title is no noun. */
 export const SaidOften = {
+  /** The same as a sentence of its own, as in `12 % more than the day before.`, or null where nobody can tell. */
+  beside: (counts: Counts, when: When): Wording | null => {
+    const said = besideOf(counts, when).replace(/^[,.] (?:and )?/, '')
+    return said === '.' ? null : say`${capital(said)}`
+  },
+
   /** As in `Files sent, 71 times in 24 hours, 12 % more than the day before.` */
   times: (title: string, counts: Counts, when: When): Wording => {
     const often = counts.now === 0 ? 'not once' : Count.times(counts.now)

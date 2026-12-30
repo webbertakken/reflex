@@ -25,6 +25,8 @@ export type Story = Changed & {
   readonly problem: number | null
   /** What matters most of what is known, for where it has one line: what became of it, or how it stands beside before. */
   readonly brief: Wording
+  /** When it began or most of it came, without how it stands beside the time before. */
+  readonly when: Wording
   /** Whether it stands under what went wrong: it broke, or its makers call it bad. */
   readonly isWrong: boolean
   /** One in so many meets it, of what the project is there for or of the runs in which a problem can come. */
@@ -128,6 +130,7 @@ const problemsOf = ({ erred, line, stretch, project }: Happenings): readonly Sto
         among: Harm.each(open),
         began,
         brief: began,
+        when: began,
         each,
         beganAgo: each.length - 1,
       },
@@ -192,6 +195,7 @@ const badOf = (its: Happenings): readonly Story[] => {
       beganAgo: each.length - 1,
       says: say`${capital(one.name)}, ${Count.times(now)}${was === null ? '' : HowMuch.beside(now, was, stretch.than)}.`,
       began: Wording.after([when, partly, madeOf]),
+      when: Wording.after([when, madeOf]),
       brief: became === null ? (partly ?? madeOf ?? when ?? say``) : say`${became}`,
       since: say``,
     }
@@ -218,6 +222,7 @@ const changedOf = (its: Happenings): readonly Story[] => {
     return {
       ...one,
       brief: say`${says}, ${one.since}.`,
+      when: one.began,
       at: at ?? encodeURIComponent(String(group?.name)),
       events,
       began: Wording.after([

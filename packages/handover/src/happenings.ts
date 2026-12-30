@@ -15,12 +15,15 @@ import { HowMuch } from './how-much.ts'
 import { kindsOf } from './kinds.ts'
 import { inWords } from './made-of.ts'
 import { PageName } from './page-name.ts'
+import { Releases, type Release } from './releases.ts'
+import { Share } from './share.ts'
 import { Stretch, type DaysOfPage } from './stretch.ts'
 import { throughOf } from './through.ts'
 import { Timings, type TimingThere } from './timings.ts'
 import { say, type Wording } from './wording.ts'
 
 export type { Counting, InSpan } from './counting.ts'
+export type { Release } from './releases.ts'
 export type { DaysOfPage } from './stretch.ts'
 export type { HeldAgainst, SideBySide } from './held-against.ts'
 
@@ -43,9 +46,12 @@ const WHO = [
 export type Verdict = 'worse' | 'better' | 'neither'
 
 /** How much of it one of those who do things did. */
-export type Doer = HeldAgainst & {
+export type Doer = {
   readonly doer: (typeof WHO)[number][0]
   readonly name: string
+  readonly now: number
+  /** How much of all of it, as in `84 %`. */
+  readonly share: string
 }
 
 /** What came under one name. */
@@ -125,14 +131,6 @@ export type HappenedGroup = HeldAgainst & {
   readonly isQuiet: boolean
   /** All of its names in their order, where each follows on the one before it, or null. */
   readonly steps: readonly NamedCount[] | null
-}
-
-/** The versions that came out in one hour or on one day. */
-export type Release = {
-  /** So many hours or days before the last one. */
-  readonly ago: number
-  /** The name of the version, or how many there were. */
-  readonly says: string
 }
 
 /** A problem that began on the day of a change. Nobody knows whether it belongs to that. */
@@ -230,7 +228,9 @@ export const Happenings = {
     const firstDay = Day.of(new Date(began ?? clock.now))
 
     /** A longer time than the first that holds all there ever was would only say the same again. */
-    const spans = SPANS.filter(([,], nth) => today - firstDay >= (SPANS[nth - 1]?.[0] ?? 0))
+    const spans = SPANS.filter(([,], nth) => today - firstDay >= (SPANS[nth - 1]?.[0] ?? 0)).map(
+      ([days, name]) => [days, stretch.nameOf(days) ?? name] as const,
+    )
 
     const counting = Counting.by(stretch, spans)
     const { counted } = counting
@@ -319,14 +319,7 @@ export const Happenings = {
     }
 
     /** In which of the last hours or days something came out, the first one first. */
-    const columns = inLine(Course.sum([])).length
-    const releases = Array.from(
-      Map.groupBy(span === YEAR ? [] : versions, ({ cameOut }) => stretch.agoOf(cameOut)),
-      ([ago, out]): Release => ({
-        ago,
-        says: out.length === 1 ? String(out[0]?.name) : Count.of(out.length, 'version'),
-      }),
-    ).filter(({ ago }) => ago >= 0 && ago < (isByHour ? columns : columns - 1))
+    const releases = Releases.of(versions, stretch, inLine(Course.sum([])).length)
 
     /** Where somebody can ask why, or null of a day before the project began. */
     const askAt = ({ event, isWhole }: OneThere, daysAgo: number): string | null =>
@@ -571,6 +564,18 @@ export const Happenings = {
         ),
       askOfLast,
 
+      /** Those of its kinds that came, the most first. */
+      kindsOf: (whole: string): readonly NamedCount[] =>
+        bySelf
+          .filter(({ at }) => at.startsWith(`${whole}/`))
+          .map((one) => ({
+            ...named(one.event.join(' '), [one]),
+            // Below the name of all of it a kind needs its own word alone.
+            name: capital(inWords(String(one.event[2]))),
+          }))
+          .filter(({ now }) => now > 0)
+          .toSorted((one, other) => other.now - one.now),
+
       becameOf,
 
       /** As in `In the last 7 days, beside the 7 before.` */
@@ -615,16 +620,11 @@ export const Happenings = {
 
       until: say`${stretch.until}`,
 
-      who: (events: readonly OneThere[]): readonly Doer[] =>
-        WHO.map(([doer, name]) => ({
-          doer,
-          name,
-          ...counted({
-            ...Course.sum(events.map(({ by }) => by[doer])),
-            // Who did it may be told otherwise since a moment, and it was told all the same.
-            of: events.map(({ course }) => course),
-          }),
-        })).filter((one) => one.now > 0 || Number(one.was) > 0),
+      /** Who does it may be told otherwise since a moment that nobody wrote down, so it stands beside nothing. */
+      who: ({ by, course }: OneThere): readonly Doer[] =>
+        WHO.map(([doer, name]) => ({ doer, name, now: stretch.alone(by[doer], span) }))
+          .filter(({ now }) => now > 0)
+          .map((one) => ({ ...one, share: Share.says(one.now / stretch.alone(course, span)) })),
 
       releases,
     }

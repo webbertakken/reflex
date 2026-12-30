@@ -9,6 +9,7 @@ import type { HappenedGroupPage } from './happened-group-page.ts'
 import type { HappenedPage } from './happened-page.ts'
 import type { HappenedTimingPage } from './happened-timing-page.ts'
 import { type Changed, type HappenedHead, type HeldAgainst, type NamedCount } from './happenings.ts'
+import { Releases } from './releases.ts'
 import type { ShortNews } from './short-news.ts'
 import type { Story } from './stories.ts'
 import { line, measuredIn, section } from './text-parts.ts'
@@ -131,7 +132,11 @@ const releasesOf = ({
 }: Pick<HappenedEventPage, 'releases' | 'span'>): readonly string[] =>
   section(
     'What came out',
-    releases.map(({ ago, says }) => `- ${says}: ${Count.of(ago, span === 1 ? 'hour' : 'day')} ago`),
+    Releases.areMany(releases)
+      ? [`- ${Releases.inShort(releases, span === 1)}`]
+      : releases.map(
+          ({ ago, says }) => `- ${says}: ${Count.of(ago, span === 1 ? 'hour' : 'day')} ago`,
+        ),
   )
 
 /** What happens in a project as an agent reads it: docs/specs/004-interface-design/pages.md. */
@@ -210,7 +215,7 @@ export const HappenedText = {
         ]),
 
   ofEvent: (page: HappenedEventPage): string => {
-    const { project, at, timing, story, shares, swing, ask, beside, who } = page
+    const { project, at, timing, story, shares, swing, ask, beside, who, kinds } = page
     return [
       ...headOf(page, 'In each time'),
       ...section('What is known', [
@@ -218,7 +223,7 @@ export const HappenedText = {
         ...(story === null
           ? []
           : [
-              `- ${story.came === 'changed' ? story.verdict : story.came}${story.began.length === 0 ? '' : `: ${text(story.began)}`}`,
+              `- ${story.came === 'changed' ? story.verdict : story.came}${story.when.length === 0 ? '' : `: ${text(story.when)}`}`,
               ...story.problems.map(
                 ({ number, says }) => `- began that day: ${project}/${number}, ${text(says)}`,
               ),
@@ -228,7 +233,14 @@ export const HappenedText = {
         ...(swing === null ? [] : [`- ${text(swing)}`]),
         ...(ask === null ? [] : [`- why: ${project}/${ask}`]),
       ]),
-      ...section('Who did it', who.map(countOf)),
+      ...section(
+        'Which kinds',
+        (kinds ?? []).flatMap((one) => namedOf(one)),
+      ),
+      ...section(
+        'Who did it',
+        who.map(({ name, now, share }) => `- ${name}: ${Count.inDigits(now)}, ${share}`),
+      ),
       ...releasesOf(page),
       ...beside.flatMap(({ group, holds, more: others }) =>
         section(group, [...holds.map(countOf), ...andMore(others)]),

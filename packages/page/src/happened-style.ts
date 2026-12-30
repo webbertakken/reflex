@@ -22,7 +22,8 @@ a:hover > .nm, a:hover > .nm > b, .rank a:hover > span:first-child { text-decora
 export const HAPPENED_STYLE = `
 .head { display: grid; grid-template-columns: minmax(0, 1fr) 560px; gap: 16px 56px; margin-bottom: 26px }
 .head h1 { margin-top: 6px } .below { text-wrap: balance }
-.times { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 9px; overflow: hidden; background: var(--away) }
+.head .answer { font-weight: 400; letter-spacing: 0; line-height: 1.25; margin: 4px 0 10px; text-wrap: wrap } .answer span { display: block; font-size: 24px; font-weight: 600; letter-spacing: -.01em } .answer b { font-size: 64px; line-height: 1.05; font-weight: 700; letter-spacing: -.035em } .answer small { font-size: 18px; color: var(--quiet) } .beside { font-size: 18px; max-width: 46ch; margin-bottom: 8px }
+.times { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: 9px; overflow: hidden; background: var(--away) }
 .times a { display: grid; align-content: start; padding: 11px 16px 12px; color: var(--quiet); text-decoration: none; border-top: 3px solid transparent; font-size: 15px; line-height: 1.35 }
 .times b { font-size: 24px; color: var(--ink); letter-spacing: -.01em; line-height: 1.25 }
 .times a:hover { background: var(--raised) } .times [aria-current] { background: var(--raised); border-color: var(--ink); color: var(--ink) }
@@ -59,7 +60,7 @@ export const HAPPENED_STYLE = `
 .news .fold { border-top: 1px solid var(--line); color: var(--quiet) } .fold li { padding: 5px 0 } .fold li > b { color: var(--ink); margin-left: 6px }
 .beside { color: var(--quiet) } .beside li { padding: 6px 0 10px } .beside b { font-size: 19px; color: var(--ink) } .beside .cols { height: 48px; margin-top: 6px }
 .who-did { color: var(--quiet) } .who-did li { display: grid; grid-template-columns: 18px 90px 76px 1fr; gap: 9px; align-items: center; min-height: 34px } .who-did b { color: var(--ink); text-align: right }
-.its-words { color: var(--faint); font-size: 15px; margin-top: 8px; overflow-wrap: anywhere } .its-words code + code::before { content: ' / ' }
+.its-words { color: var(--faint); font-size: 14px; margin-top: 28px; overflow-wrap: anywhere } .its-words code + code::before { content: ' / ' }
 
 .views { display: flex; gap: 6px; margin-top: 14px } .views a { display: flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 9px; color: var(--quiet); font-size: 15px; text-decoration: none }
 .views a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px } .views [aria-current] { background: var(--raised); color: var(--ink); font-weight: 600 }
@@ -70,7 +71,7 @@ export const HAPPENED_STYLE = `
   .also { margin-top: 22px } .also li:first-child { border-top: 1px solid var(--line) } .also li:first-child a { padding-top: 14px }
 }
 @media (max-width: 820px) {
-  .head { margin-bottom: 18px } @media (max-width: 480px) { .times { grid-template-columns: repeat(2, 1fr) } } .times a { padding: 9px 10px 10px } .times b { font-size: 20px }
+  .head { margin-bottom: 18px } @media (max-width: 480px) { .times { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr) } } .answer b { font-size: 52px } @media (max-width: 480px) { .answer small { display: block } } .times a { padding: 9px 10px 10px } .times b { font-size: 20px }
   .huge { font-size: 76px } .tale { flex-wrap: wrap }
   .top .bar { padding: 0 9px } .top kbd { display: none }
   .also a { grid-template-columns: minmax(0, 1fr) 96px; gap: 0 14px } .also .nm { font-size: 17px } .also .when { grid-column: 1; grid-row: auto; white-space: normal; overflow-wrap: anywhere } .also .cols { grid-row: 1 / 4; align-self: center }
