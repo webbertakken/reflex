@@ -33,6 +33,7 @@ import { fieldPageOf } from './happened-field.ts'
 import { behind, groupAt } from './happened-parts.ts'
 import { eventPageOf, everywherePageOf, groupPageOf, newsPageOf, timingPageOf } from './happened.ts'
 import { html, type Html } from './html.ts'
+import { foldedOf, inPart, partOf } from './in-part.ts'
 import { KnownBy } from './known-by.ts'
 import { lanesOf } from './lanes.ts'
 import { linePageOf } from './log-line.ts'
@@ -42,7 +43,7 @@ import { MeasuredHtml } from './measured-html.ts'
 import { problemOf } from './problem.ts'
 import { projectOf } from './project.ts'
 import { largeRoundsOf, roundsOf } from './rounds-line.ts'
-import { idOf, Sentence, withBlanks } from './sentence.ts'
+import { Sentence, withBlanks } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
 
 const DAY = 86_400_000
@@ -185,23 +186,8 @@ const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
   </li>`
 }
 
-const inPart = ({ name, more }: Part, title: string, drawn: Html | false): Html =>
-  html`<section aria-labelledby="${idOf(name)}">
-    <h2 id="${idOf(name)}">${title}</h2>
-    ${drawn} ${more && html`<p class="more">${Sentence.of(more)}</p>`}
-  </section>`
-
-const partOf = (part: Part, drawn: readonly Html[]): Html =>
-  inPart(
-    part,
-    part.name,
-    html`<ul>
-      ${drawn}
-    </ul>`,
-  )
-
 /** What goes on without anybody: what agents do with each problem, and what was asked at a fact. */
-const lookOf = (part: Part, away: number): Html => {
+const lookOf = (part: Part): Html => {
   const rows = part.things.flatMap((thing) => {
     const { progress, says, project, number, said } = thing
     if (progress === undefined) return []
@@ -220,10 +206,10 @@ const lookOf = (part: Part, away: number): Html => {
   const drawn = html`${rows.length > 0 && columnsOf(rows)}${
     others.length > 0 &&
     html`<ul>
-      ${others.map((thing) => (thing.fact === undefined ? rowOf(thing, away) : whyOf(thing, true)))}
+      ${others.map((thing) => whyOf(thing, true))}
     </ul>`
   }`
-  return inPart(part, part.name === 'Look' ? 'What agents do' : part.name, drawn)
+  return inPart(part, 'What agents do', drawn)
 }
 
 const isToDo = ({ name }: Part): boolean => name === 'Decide' || name === 'Check'
@@ -253,7 +239,16 @@ const partsOf = (
         part.things.map((thing) => thingOf(thing, placeOf(thing))),
       ),
     ),
-    goesOn: parts.filter((part) => !isToDo(part)).map((part) => lookOf(part, away)),
+    goesOn: parts
+      .filter((part) => !isToDo(part))
+      .map((part) =>
+        part.name === 'Look'
+          ? lookOf(part)
+          : foldedOf(
+              part,
+              part.things.map((thing) => rowOf(thing, away)),
+            ),
+      ),
   }
 }
 
