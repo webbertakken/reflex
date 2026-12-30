@@ -174,7 +174,7 @@ export const HappenedPage = {
     const head = (): Pick<HappenedPage, 'says' | 'below' | 'times'> => {
       if (all.length === 0 || vital === null) {
         return {
-          ...FirstMessage.noDoings(project, there.lastMessage, clock),
+          ...FirstMessage.noDoings(project, there, clock),
           times: [],
         }
       }

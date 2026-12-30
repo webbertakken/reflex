@@ -18,7 +18,7 @@ ${FACE_STYLE}
 .lane h3 a::after { content: ''; position: absolute; inset: 0 }
 .lane h3 a:focus-visible { outline: none } .lane:has(a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px }
 h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you:hover { text-decoration-thickness: 4px }
-.named, .vital { grid-row: span 2 }
+.named, .vital, .named + .why { grid-row: span 2 } .named + .why { grid-column: 3 / -1 }
 .health { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 16px }
 .health svg { width: 14px; height: 14px; fill: currentColor; flex: none } .health .open { fill: none; stroke: currentColor; stroke-width: 2.4 }
 .is-failing { color: var(--bad) } :is(.is-has-errors, .is-late) { color: var(--warning) } .is-in-repair { color: var(--key) } .is-well { color: var(--good) } .is-silent, .is-being-renewed, .is-no-answer, .is-quiet-again, .is-new, .is-over-budget { color: var(--quiet) }
@@ -40,10 +40,10 @@ h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you
 .goes-on .more { grid-column: 1 / -1 }
 @media (max-width: 820px) {
   .lane { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px 12px } .face { width: 44px; height: 44px; grid-row: auto }
-  .named, .vital { grid-row: auto } .vital { text-align: right }
+  .named, .vital, .named + .why { grid-row: auto } .vital { text-align: right }
   .lane:has(.is-well):not(:has(.reason-of)) { padding: 11px 0 } .lane:has(.is-well):not(:has(.reason-of)) :is(.beat, .why) { display: none }
   .below { font-size: 16px }
-  .beat, .why { grid-column: 1 / -1 }
+  .beat, .why, .named + .why { grid-column: 1 / -1 }
   .yours { margin: 0 -12px; padding: 16px 12px 4px } .can-wait { padding: 0 }
   .goes-on section > ul { grid-template-columns: minmax(0, 1fr) }
 }`

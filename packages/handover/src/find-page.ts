@@ -298,7 +298,7 @@ export const FindPage = {
       projects: (asked.kind === null || asked.kind === 'projects' ? projects : []).map(
         ({ project, found, ways }) => ({
           project,
-          says: Handover.lastCame(found.lastMessage, clock),
+          says: Handover.lastCame(found, clock),
           ways,
         }),
       ),

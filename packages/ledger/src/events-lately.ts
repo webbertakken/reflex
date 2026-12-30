@@ -9,9 +9,32 @@ const keyOf = ([category, action, type = '']: ProjectEvent): string =>
 
 const IS_AMONG = `json_array(category, action, type) IN (SELECT value FROM json_each(?1))`
 
+/** About the same time is within so many hours of the clock (default). */
+const ABOUT = 1
+
 /** How often some events came. What tests did is not in it. */
 export const EventsLately = {
   in: (sql: Sql) => ({
+    /** On how many days from this one on any of them came at about the time of day of the last one. */
+    onTime: (from: Day, events: readonly ProjectEvent[]): number => {
+      const came = sql
+        .run(
+          `SELECT DISTINCT day, hour FROM earlier WHERE day >= ?2 AND ${IS_AMONG}
+          ORDER BY day DESC, hour DESC`,
+          JSON.stringify(events.map(keyOf)),
+          from,
+        )
+        .map((row) => ({ day: Column.number(row, 'day'), hour: Column.number(row, 'hour') }))
+      const [last] = came
+      if (last === undefined) return 0
+      const apart = (hour: number): number => Math.abs(hour - last.hour)
+      return new Set(
+        came
+          .filter(({ hour }) => Math.min(apart(hour), HOURS - apart(hour)) <= ABOUT)
+          .map(({ day }) => day),
+      ).size
+    },
+
     /** Each of them on every day from this one on, or none of a day without any. */
     since: (from: Day, events: readonly ProjectEvent[]): ReadonlyMap<Day, readonly number[]> => {
       const rows = sql

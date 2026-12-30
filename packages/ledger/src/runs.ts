@@ -1,6 +1,6 @@
 import type { Cause, Place } from '@reflex/messages'
 import type { InHour } from './course-of-moments.ts'
-import { Column, type Row, type Sql } from './sql.ts'
+import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
 const HOUR = 3_600_000
 
@@ -31,6 +31,38 @@ type Run = {
   readonly runs: number
 }
 
+/** When a project told something, where what only a test did is no word of the project. */
+export type Heard = {
+  /** When the last message came that no test sent, or null before the first. */
+  readonly lastMessage: number | null
+  /** When the last test told something, where nothing else ever did. */
+  readonly onlyChecked?: number | undefined
+}
+
+/** So many by themselves, unlike those of a test. */
+const itselfIn = (table: string): string => `${table}.person + ${table}.pipeline + ${table}.agent`
+
+/** The newest stretches of all, which are found without reading the others. */
+const NEWEST = `AND runs.began = heard WHERE heard > (SELECT max(heard) FROM versions) - ${HOUR}`
+
+/** In a stretch in which only tests ran, nothing else grew. */
+const BY_ITSELF = `NOT EXISTS (
+  SELECT 1 FROM (SELECT 1) LEFT JOIN runs AS older ON older.place = runs.place
+    AND older.version = runs.version AND older.began = (SELECT max(began) FROM runs AS one
+      WHERE one.place = runs.place AND one.version = runs.version AND one.began < runs.began)
+  WHERE runs.test > coalesce(older.test, 0)
+    AND ${itselfIn('runs')} = coalesce(${itselfIn('older')}, 0))`
+
+/** When the last message of these stretches came, or null of none. */
+const lastIn = (sql: Sql, which: string): number | null =>
+  Column.orNull(
+    onlyRow(
+      sql.run(`SELECT max(runs.last) AS last FROM versions CROSS JOIN runs
+        ON runs.place = versions.place AND runs.version = name ${which}`),
+    ),
+    'last',
+  )
+
 export const Runs = {
   in: (sql: Sql) => ({
     /** Adds to the totals of a version. When a clock was put back, that is still to its newest. */
@@ -52,14 +84,11 @@ export const Runs = {
       )
     },
 
-    /** When the last message came, or null when none ever did: in the newest stretches of all. */
-    lastMessage: (): number | null => {
-      const [row] = sql.run(
-        `SELECT max(last) AS last FROM versions JOIN runs
-          ON runs.place = versions.place AND version = name AND began = heard
-        WHERE heard > (SELECT max(heard) FROM versions) - ${HOUR} HAVING last IS NOT NULL`,
-      )
-      return row === undefined ? null : Column.number(row, 'last')
+    heard: (): Heard => {
+      const last = lastIn(sql, NEWEST)
+      const lastMessage =
+        last && (lastIn(sql, `${NEWEST} AND ${BY_ITSELF}`) ?? lastIn(sql, `WHERE ${BY_ITSELF}`))
+      return { lastMessage, ...(lastMessage === null && last !== null && { onlyChecked: last }) }
     },
 
     /** How often people ran it in a place in each hour since a moment, all versions together. */

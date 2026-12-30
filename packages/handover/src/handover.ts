@@ -1,4 +1,4 @@
-import type { AboutEvent, AboutFault, AboutProblem, ProblemInNews } from '@reflex/ledger'
+import type { AboutEvent, AboutFault, AboutProblem, Heard, ProblemInNews } from '@reflex/ledger'
 import { Silence, Version, type Came, type Stop } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
 import { capital } from './capital.ts'
@@ -144,8 +144,10 @@ const needsOf = (needYou: number): Wording => {
   return say`${things} ${needYou === 1 ? 'needs' : 'need'} you`
 }
 
-const lastCame = (lastMessage: number | null, clock: Clock): Wording =>
-  lastMessage === null ? FirstMessage.says : say`The last message came ${clock.ago(lastMessage)}.`
+const lastCame = (heard: Heard, clock: Clock): Wording =>
+  heard.lastMessage === null
+    ? FirstMessage.checked(heard, clock)
+    : say`The last message came ${clock.ago(heard.lastMessage)}.`
 
 const moreOf = (part: PartName, count: number): string =>
   `${Count.inDigits(count)} more ${count === 1 ? MORE[part].one : MORE[part].many}`.trim()
@@ -225,7 +227,7 @@ export const Handover = {
       headline: headline(meanwhile, silence),
       below:
         needYou === 0 && silence < SILENCE
-          ? say`${wentOn} ${lastCame(lastMessage, clock)}`
+          ? say`${wentOn} ${lastCame({ lastMessage }, clock)}`
           : needYou > 0 && canWait > 0
             ? say`${wentOn} ${{ is: 'can wait', text: `${capital(Count.inWords(canWait))} more` }} can wait.`
             : wentOn,

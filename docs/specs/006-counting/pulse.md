@@ -42,10 +42,15 @@ One number says how much of a project there is, and nobody is asked for it.
   Until two such days are known it is held to be one day (default).
 - It is missed once it is later than an hour, or than a tenth of that time where that is longer (default).
   Then what runs by the clock is late, and any other project is silent.
+- It runs by the clock once it came at about the same time on three days, within an hour (default).
+  Before that nothing is due and nothing is late: one time says nothing of the next one.
+- What a test did is no such time, and no message of the project either.
+  Where only a test came, the project [waits for its first message](../014-accounts/accounts.md#the-first-minute).
 - A number whose name is of one thing, such as "The daily run", counts what runs by the clock:
   "0 times the daily run" would say nothing of whether that is wrong.
   So the lane says when it ran last, and when it is due again: "07:04, the daily run, yesterday. It is due again about 07:04."
-  From that moment on it says "It was due at 07:04, and has not come yet." More than one in 24 hours is a number again.
+  Until it runs by the clock it says "When it is due is told once it came at about the same time on three days."
+  From the moment on which it is due it says "It was due at 07:04, and has not come yet." More than one in 24 hours is a number again.
 
 ## The beat
 

@@ -20,8 +20,24 @@ describe('the first message of a project', () => {
   })
 
   it('is waited for since the project was set up', () => {
-    expect(Wording.text(FirstMessage.since(now - HOUR, clock))).toBe(
+    expect(Wording.text(FirstMessage.since({ since: now - HOUR }, clock))).toBe(
       'It has waited for its first message since 07:40.',
+    )
+  })
+
+  it('is still waited for after a test, of which it says when that was', () => {
+    const onlyChecked = now - 48 * HOUR
+    const says = 'Only a check came yet, on 24 December. '
+
+    expect(Wording.text(FirstMessage.checked({ onlyChecked }, clock))).toBe(
+      `${says}It waits for its first message.`,
+    )
+    expect(Wording.text(FirstMessage.since({ since: now - HOUR, onlyChecked }, clock))).toBe(
+      `${says}It has waited for its first message since 07:40.`,
+    )
+    const { below } = FirstMessage.noDoings('quay', { lastMessage: null, onlyChecked }, clock)
+    expect(Wording.text(below)).toBe(
+      `${says}What people do in it stands here by the day, from then on.`,
     )
   })
 })

@@ -58,11 +58,32 @@ describe('the news of a project', () => {
   it('tells when the last message came, whichever place or version it came from', () => {
     const ledger = open()
     ledger.visit(start + 10 * MINUTE)
-    ledger.take('{"place":"machine","version":"1.0.4","by":"test"}', start + 20 * MINUTE)
+    ledger.take('{"place":"machine","version":"1.0.4","by":"pipeline"}', start + 20 * MINUTE)
     // A new problem begins a stretch of its own, in its own place alone.
     ledger.visit(start + 15 * MINUTE, [gone(1)])
 
     expect(ledger.news(start, start + HOUR, 10).lastMessage).toBe(start + 20 * MINUTE)
+  })
+
+  it('takes no test for a message, and says when one came where nothing else did', () => {
+    const ledger = open()
+    const check = (now: number, version = '1.0.0') =>
+      ledger.take(JSON.stringify({ place: 'browser', version, by: 'test', runs: 1 }), now)
+    const heard = () => {
+      const { lastMessage, onlyChecked } = ledger.news(start, start + 9 * HOUR, 10)
+      return { lastMessage, onlyChecked }
+    }
+    check(start + MINUTE)
+    check(start + 2 * MINUTE, '0.9.0')
+    expect(heard()).toEqual({ lastMessage: null, onlyChecked: start + 2 * MINUTE })
+
+    ledger.visit(start + HOUR)
+    check(start + 5 * HOUR)
+    check(start + 6 * HOUR, '1.0.1')
+    expect(heard()).toEqual({ lastMessage: start + HOUR, onlyChecked: undefined })
+
+    ledger.visit(start + 6 * HOUR + MINUTE)
+    expect(heard().lastMessage).toBe(start + 6 * HOUR + MINUTE)
   })
 
   it('counts what came, what was proven and what did not hold since a moment', () => {

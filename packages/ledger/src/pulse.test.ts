@@ -238,6 +238,24 @@ describe('what a project is there for', () => {
       lately: { now: 0, before: 0 },
     })
   })
+
+  it('says on how many days it came at about the time of the last one, and nothing where it came more often', () => {
+    const { sells, tell, pulse } = counter()
+    const onTime = () => pulse().vital.onTime
+    expect(onTime()).toBe(0)
+
+    // Of a test and of any other time nobody learns when the next one is due.
+    tell('2026-12-20T23:00', { place: 'server', by: 'test', events: [{ event: sold, times: 1 }] })
+    sells('2026-12-21T12:00', 1)
+    sells('2026-12-22T22:00', 1)
+    expect(onTime()).toBe(1)
+    sells('2026-12-24T00:00', 1)
+    sells('2026-12-25T23:00', 1)
+    expect(onTime()).toBe(3)
+
+    sells('2026-12-26T09:00', 1)
+    expect(onTime()).toBeUndefined()
+  })
 })
 
 /** The hours in which something is, by how long ago they were. */

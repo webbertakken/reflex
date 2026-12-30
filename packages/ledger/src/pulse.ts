@@ -39,6 +39,8 @@ export type Vital = {
     /** Visitors are told apart by the day, so how many came in some hours of it is worked out. */
     readonly isWorkedOut: boolean
   } | null
+  /** On how many of those days it came at about the time at which it came last, where it came once in 24 hours at most. */
+  readonly onTime?: number
 }
 
 /** How a project lives: how much of it there is, and what went wrong by the hour. */
@@ -157,11 +159,13 @@ export const Pulse = {
       const before = beganAt(now) - HOURS * HOUR
       const earlier = on(today - 2).map((count, nth) => count - Number(laterBefore[nth]))
       const isSeen = days.includes(today - 2) && told.isNearlyAll(cameNow, before, earlier)
+      const lately = sumOf(cameNow)
       return {
         counts: { group: name, called },
         each: inTurn.map((day) => sumOf(on(day))),
+        ...(lately <= 1 && { onTime: eventsLately.onTime(today - DAYS + 1, total) }),
         lately: {
-          now: sumOf(cameNow),
+          now: lately,
           before: isSeen ? sumOf(on(today - 1)) - sumOf(later) + sumOf(laterBefore) : null,
           isWorkedOut: false,
         },

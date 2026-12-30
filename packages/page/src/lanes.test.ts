@@ -97,7 +97,11 @@ describe('the lanes', () => {
   })
 
   it('tell of what runs by the clock when it ran', () => {
-    const vital = { counts: { group: 'The daily run', called: null }, each: [1, 1, 0] } as const
+    const vital = {
+      counts: { group: 'The daily run', called: null },
+      each: [1, 1, 1, 0],
+      onTime: 3,
+    } as const
     const lately = { now: 0, before: 1, isWorkedOut: false }
     const [lane = ''] = lanesIn(
       drawn(

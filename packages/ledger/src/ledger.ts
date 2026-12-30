@@ -42,7 +42,7 @@ import type { Vital } from './pulse.ts'
 import { Repairs, type Acted, type Decision, type Done, type Refused } from './repairs.ts'
 import { Repositories } from './repositories.ts'
 import { Rounds, type Taken } from './rounds.ts'
-import { Runs, type ByCause, type Span } from './runs.ts'
+import { Runs, type ByCause, type Heard, type Span } from './runs.ts'
 import { Schema, type Updated } from './schema.ts'
 import { Spots, type MapOfFile } from './spots.ts'
 import { Column, onlyRow, type Sql } from './sql.ts'
@@ -88,11 +88,9 @@ const weightOf = (told: Told): number => {
 }
 
 /** What happens in a project, by the day, and in a year. */
-export type HappenedThere = {
+export type HappenedThere = Heard & {
   readonly daily: readonly EventByDay[]
   readonly names: EventNames
-  /** When its last message came, whatever that told, or null before the first. */
-  readonly lastMessage: number | null
   /** The hour of its first event, or null before that. */
   readonly began: number | null
   /** From when on it is known at which hour everything came, or null when it always was. */
@@ -121,7 +119,7 @@ export type ErrorsOfProblem = Omit<ErrorsOfHours, 'hours'> & {
 }
 
 /** What a project uses of what it may. */
-export type Uses = { readonly lastMessage: number | null; readonly messages: MessagesTaken }
+export type Uses = Heard & { readonly messages: MessagesTaken }
 
 export type Counted = {
   readonly counted: true
@@ -313,7 +311,7 @@ const keptOf = (
     },
 
     uses: (now: number): Uses => ({
-      lastMessage: runs.lastMessage(),
+      ...runs.heard(),
       messages: messages.of(now),
     }),
 
@@ -446,7 +444,7 @@ const keptOf = (
     happenedThere: (now: number, year: YearTold = 'in one number'): HappenedThere => ({
       daily: dailyEvents.of(now, year),
       names: namesOfEvents.all(),
-      lastMessage: runs.lastMessage(),
+      ...runs.heard(),
       began: dailyEvents.began(),
       hoursKeptSince: dailyEvents.hoursKeptSince(now),
       versions: versions.since(now - Course.days * DAY),
