@@ -70,7 +70,7 @@ body:has(.problem) .top kbd { display: none }
   .problem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; background: linear-gradient(90deg, var(--ground) 50%, transparent 50%) }
   body:has(.problem) .top { padding: 0 56px; height: 64px; width: 50% }
   .state { padding: 100px 56px 48px; min-height: 100vh; align-self: stretch }
-  .emblem { position: static; width: min(170px, 24vh); margin: 0 0 auto -5px }
+  .emblem { position: static; width: min(170px, 24vh); margin: 0 0 0 -5px }
   .word { font-size: clamp(64px, calc((50vw - 112px) / 4.8), 150px); margin: 24px 0 8px }
   .state h1 { font-size: 38px; margin-bottom: 6px } .state p:not(.word) { font-size: 18px } .state .felt { font-size: 21px }
   .told { padding: 36px 56px 48px; max-width: 860px } .many { font-size: 112px; max-width: 250px } .many.long { font-size: 52px }
