@@ -1,6 +1,6 @@
 import type { Face } from '@reflex/messages'
 import type { AccountPage } from './account-page.ts'
-import type { CameFor, PageSeen } from './came-for.ts'
+import { cameForIn } from './came-for-text.ts'
 import { Count } from './count.ts'
 import type { Doing, Doings } from './doings.ts'
 import type { EndedAccount } from './ended-account.ts'
@@ -117,16 +117,6 @@ const fastIn = ({ first, others, few }: HowFast): readonly string[] =>
   ])
 
 /** The pages of a site within their parts, each with the address of what counts its visits. */
-const cameForIn = ({ within, parts, more }: CameFor): readonly string[] =>
-  section(`What people came for, by their visits ${within}`, [
-    ...parts.flatMap(({ pages, more: others, ...part }) => [
-      `- ${seenIn(part)}`,
-      ...pages.map((page) => `  - ${seenIn(page)}`),
-      ...(others === null ? [] : [`  - ${others}`]),
-    ]),
-    ...(more === null ? [] : [`- ${more}`]),
-  ])
-
 const byWhom = ({ by }: Doing, doers: Doings['doers']): string => {
   const each = doers.filter((doer) => by[doer] > 0)
   return each.length === 0
@@ -152,9 +142,6 @@ const doingsIn = (project: string, { groups, others, doers, unused }: Doings): r
         ]),
     ...line('more', `reflex show ${project}/happened`),
   ])
-
-const seenIn = ({ name, within, at, visits, isBroken }: PageSeen): string =>
-  `${name}${within === null ? '' : ` (${within})`}${isBroken ? ', broken' : ''}: ${Count.inDigits(visits)}, event ${at}`
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {

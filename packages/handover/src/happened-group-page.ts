@@ -10,8 +10,8 @@ import {
   type NamedCount,
   type Release,
 } from './happenings.ts'
-import { HowMuch } from './how-much.ts'
 import { NamesShown } from './names-shown.ts'
+import { SaidOften } from './said-often.ts'
 import { Share } from './share.ts'
 import type { Stretch } from './stretch.ts'
 import { say, Wording } from './wording.ts'
@@ -85,11 +85,10 @@ const changedIn = ({ changed, events }: HappenedGroup): string | null => {
 
 const headline = (
   { name, now, was, events }: HappenedGroup,
-  { within, than }: Pick<Stretch, 'within' | 'than'>,
+  when: Pick<Stretch, 'within' | 'than'>,
 ): Wording => {
   if (events.length === 0) return say`${capital(name)}: nothing came in the last year.`
-  const beside = was === null ? '' : HowMuch.beside(now, was, than)
-  return say`${capital(name)}: ${Count.inDigits(now)} ${within}${beside}.`
+  return SaidOften.count(capital(name), { now, was }, when)
 }
 
 export const HappenedGroupPage = {

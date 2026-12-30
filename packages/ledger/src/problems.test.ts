@@ -67,6 +67,24 @@ describe('the errors of the last days', () => {
     expect(lately(ledger, '2026-12-30T00:10').untilHour).toEqual({ 0: 0, 1: 0, 7: 0, 30: 0 })
   })
 
+  it('are told of each problem as well, with the pages on which it was met and whether it is repaired', () => {
+    const ledger = open()
+    ledger.tell({ errors: [gone] }, '2026-12-28T10:00')
+    ledger.tell({ errors: [gone, { ...gone, step: 'pull' }] }, '2026-12-29T10:00')
+    // Errors of long ago are of no day any more.
+    expect(ledger.happenedThere(at('2027-04-01T10:00')).erred).toEqual([])
+    const { erred, errors } = ledger.happenedThere(at('2026-12-29T11:20'))
+
+    expect(
+      erred.map(({ number, step, isMended, pages }) => [number, step, isMended, pages]),
+    ).toEqual([
+      [1, gone.step, false, []],
+      [2, 'pull', false, []],
+    ])
+    expect(erred[0]?.came.days.slice(-2)).toEqual([1, 1])
+    expect(errors.days.slice(-2)).toEqual([1, 2])
+  })
+
   it('are never those that are only counted, for their user or because somebody chose so', () => {
     const ledger = open()
     const theirs = { step: 'pull', words: 'file not found: [file]' }

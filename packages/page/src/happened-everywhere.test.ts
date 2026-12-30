@@ -67,7 +67,7 @@ describe('what happens in all projects', () => {
     const { news, field } = ofAll(ferry, tram)
 
     expect(readOf(news)).toMatch(
-      /mona\/ ferry 793 files sent .*Got worse The receiver was asleep, 6\.1 times/,
+      /mona\/ ferry 793 Files sent .*Got worse The receiver was asleep, 6\.1 times/,
     )
     expect(news).toContain('went wrong at <span class="its">mona/</span>ferry')
     expect(news).toMatch(
@@ -88,16 +88,19 @@ describe('what happens in all projects', () => {
 
   it('says how many errors came at each, beside what it is there for', () => {
     const one = { project: 'mona/pier', there: thereWith({ daily: [sent], errors: course(0, 1) }) }
-    const many = { project: 'mona/quay', there: thereWith({ daily: [sent], errors: course(600) }) }
+    const many = {
+      project: 'mona/quay',
+      there: thereWith({ daily: [sent], errors: course(600), visits: course(1200) }),
+    }
     const { news } = ofAll(one, many)
 
-    expect(readOf(news)).toContain('1 error. About one to every 793 files sent.')
-    expect(readOf(news)).toMatch(/4,200 errors\. ?(?!About)/)
+    expect(readOf(news)).toMatch(/1 error\. ?(?!About)/)
+    expect(readOf(news)).toMatch(/4,200 errors\. About one to every 2 visits\./)
     expect(news).toContain('Nothing changed more than usual.')
   })
 
   it('stands a young project over the same hours as the others', () => {
-    const hours = Array.from({ length: 10 }, () => 3)
+    const hours = Array.from({ length: 10 }, () => 30)
     const young = {
       project: 'mona/pier',
       there: thereWith({
@@ -108,6 +111,16 @@ describe('what happens in all projects', () => {
     const page = HappenedEverywherePage.of([ferry, young], 1, clock)
 
     expect(PageHtml.ofHappenedEverywhere(page, setting)).toContain('viewBox="-140 0 240 100"')
+    const few = {
+      ...young,
+      there: { ...young.there, daily: [event(sent.event, hourly(...hours.map(() => 1)))] },
+    }
+    const marks = PageHtml.ofHappenedEverywhere(
+      HappenedEverywherePage.of([ferry, few], 1, clock),
+      setting,
+    )
+    // Ten of 24 hours, of which the first one stands behind 14 others.
+    expect(marks).toMatch(/<circle\s+class=""\s+cx="60\.4%"/)
     const first = HappenedEverywherePage.of(
       [{ ...young, there: { ...young.there, began: at('2026-11-26T13:00') } }],
       1,

@@ -140,6 +140,8 @@ export const thereWith = ({ since, ...there }: ThereGiven = {}): HappenedThere =
   names,
   began: beganOn(since),
   hoursKeptSince: null,
+  visits: null,
+  erred: [],
   versions,
   problems: [],
   errors: course(0),

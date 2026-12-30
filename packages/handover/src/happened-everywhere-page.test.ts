@@ -91,6 +91,9 @@ describe('what happens in all projects', () => {
       'Nothing stands out at a.',
       'Counted until now. b is too young to stand beside the time before.',
     ])
+    expect(saysOf(all(quiet, 'a', 'b', 'c', 'd'), 1)[2]).toBe(
+      'Counted until now. Four projects are too young to stand beside the time before.',
+    )
     expect(saysOf(all(quiet, 'a', 'b'), 1)).toEqual([
       'Nothing stands out anywhere.',
       'It is too early to know what is usual.',
@@ -136,17 +139,17 @@ Others: ?days=1, ?days=7, ?days=30, ?days=365.
 
 ## ferry
 
-- 793 files sent in 7 days, as many as the 7 days before.
+- Files sent, 793 times in 7 days, as many as the 7 days before.
 - worse: The receiver was asleep, 6.1 times as often.
   - event: ferry/happened/send/fail/asleep
   - counted: 159, was 26, 6.1 times as often
   - It began on 23 November, when 2.8.0 came out.
-- 28 errors in 7 days, 8 % more than the 7 days before. About one to every 28 files sent.
+- 28 errors in 7 days, 8 % more than the 7 days before.
 - Sending: 793, was 793, as often as before
 
 ## tram
 
-- 793 files sent in 7 days, as many as the 7 days before.
+- Files sent, 793 times in 7 days, as many as the 7 days before.
 - Nothing changed more than usual.
 - Sending: 793, was 793, as often as before
 `)

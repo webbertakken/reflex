@@ -1,6 +1,6 @@
 import { Course, Day, ProjectEvent, type EventList } from '@reflex/counting'
 import type { Cause } from '@reflex/messages'
-import { Column, type Row, type Sql } from './sql.ts'
+import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
 const HOURS = 24
 const HOUR = 3_600_000
@@ -70,15 +70,17 @@ export const DailyEvents = {
      * A day that was counted before its hours were kept has events of which no hour is known.
      */
     hoursKeptSince: (now: number): number | null => {
-      const [last] = sql.run(
-        `SELECT max(coalesce(first.hour, ${HOURS}) + day * ${HOURS}) AS hour FROM events
+      const last = onlyRow(
+        sql.run(
+          `SELECT max(coalesce(first.hour, ${HOURS}) + day * ${HOURS}) AS hour FROM events
         LEFT JOIN (SELECT day, category, action, type, min(hour) AS hour, person + pipeline + agent AS came
           FROM earlier WHERE day >= ?1 GROUP BY day, category, action, type) AS first
           USING (day, category, action, type)
         WHERE day >= ?1 AND person + pipeline + agent > 0 AND (first.hour IS NULL OR came > 0)`,
-        Day.of(new Date(now - Course.hours * HOUR)),
+          Day.of(new Date(now - Course.hours * HOUR)),
+        ),
       )
-      const hour = last === undefined ? null : Column.orNull(last, 'hour')
+      const hour = Column.orNull(last, 'hour')
       return hour === null ? null : hour * HOUR
     },
 

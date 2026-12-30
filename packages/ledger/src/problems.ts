@@ -1,6 +1,6 @@
-import { Course, type Lately } from '@reflex/counting'
 import type { Place, Vocabulary } from '@reflex/messages'
 import { Problem, type InVersion, type KnownSentence } from '@reflex/problems'
+import type { InHour } from './course-of-moments.ts'
 import { MEASURED, MeasuredProblems, type MeasuredWhole } from './measured-problems.ts'
 import { NOTHING, sentenceIn, type MetError } from './met-errors.ts'
 import { Spots, type SpotOfErrors } from './spots.ts'
@@ -45,15 +45,19 @@ export type ProblemKept = {
 }
 
 /** What a problem says of itself, and when it began. */
+/** In which hours the errors of a problem came, and on which pages it was ever met, the most met first. */
+export type ErrorsOfHours = AboutProblem &
+  Pick<ProblemKept, 'number'> & {
+    readonly pages: readonly string[]
+    readonly hours: readonly InHour[]
+  }
+
 export type ProblemBegun = AboutProblem & Pick<ProblemKept, 'number' | 'first'>
 
 /** What tells a problem from every other one. */
 export type AboutProblem = Pick<ProblemKept, 'place' | 'step' | 'called' | 'file' | 'sentence'>
 
 type Since = Pick<ProblemKept, 'number' | 'first'> & { readonly place: Place }
-
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
 
 const PLACES = ['machine', 'browser', 'server', MEASURED] as const
 
@@ -248,53 +252,33 @@ export const Problems = {
             first: Column.number(row, 'first'),
           })),
 
-      /** How many errors came on each of the last days, but for those that are only counted. Which day it was is forgotten after 30. */
-      daily: (now: number): Lately => {
-        const today = Math.floor(now / DAY)
-        const hour = now - (now % HOUR)
-        const each = `SELECT began, came - coalesce(
-            lag(came) OVER (PARTITION BY problem, version ORDER BY began), 0) AS count FROM errors
-            WHERE problem IN (SELECT value FROM json_each(?1))`
-        const those = JSON.stringify(toRepair().map((row) => Column.number(row, 'number')))
+      /** When the errors of each problem came, but for those that are only counted. Which day it was is forgotten after 30. */
+      erredSince: (moment: number): readonly ErrorsOfHours[] => {
+        const those = toRepair().map((row) => ({ number: Column.number(row, 'number'), row }))
         const rows = sql.run(
-          `SELECT CAST(began / ?2 AS INTEGER) AS day, sum(count) AS count,
-            sum(count) FILTER (WHERE began % ?2 < ?3 % ?2) AS until_hour
-          FROM (${each}) WHERE began >= ?4 GROUP BY day`,
-          those,
-          DAY,
-          hour,
-          (today - Course.days + 1) * DAY,
+          `SELECT problem, began, sum(count) AS count FROM (SELECT problem, began, came - coalesce(
+              lag(came) OVER (PARTITION BY problem, version ORDER BY began), 0) AS count FROM errors
+            WHERE problem IN (SELECT value FROM json_each(?1)))
+          WHERE began >= ?2 GROUP BY problem, began`,
+          JSON.stringify(those.map(({ number }) => number)),
+          moment,
         )
-        const inHours = new Map(
-          sql
-            .run(
-              `SELECT CAST((began - ?2) / ?3 AS INTEGER) AS nth, sum(count) AS count
-              FROM (${each}) WHERE began BETWEEN ?2 AND ?4 GROUP BY nth`,
-              those,
-              hour - Course.hours * HOUR,
-              HOUR,
-              now,
-            )
-            .map((row) => [Column.number(row, 'nth'), Column.number(row, 'count')]),
-        )
-        const by = (column: string): ReadonlyMap<number, number> =>
-          new Map(
-            rows.map((row) => [today - Column.number(row, 'day'), Column.orNull(row, column) ?? 0]),
-          )
-        const [whole, until] = [by('count'), by('until_hour')]
-        return {
-          days: Array.from(
-            { length: Course.days },
-            (_, nth) => whole.get(Course.days - 1 - nth) ?? 0,
-          ),
-          untilHour: {
-            0: until.get(0) ?? 0,
-            1: until.get(1) ?? 0,
-            7: until.get(7) ?? 0,
-            30: until.get(30) ?? 0,
-          },
-          hours: Array.from({ length: Course.hours + 1 }, (_, nth) => inHours.get(nth) ?? 0),
-        }
+        const came = Map.groupBy(rows, (row) => Column.number(row, 'problem'))
+        return those.flatMap(({ number, row: about }) => {
+          const its = came.get(number)
+          if (its === undefined) return []
+          return [
+            {
+              ...aboutOf(about),
+              number,
+              pages: pages(number).map(({ page }) => page),
+              hours: its.map((row) => ({
+                began: Column.number(row, 'began'),
+                count: Column.number(row, 'count'),
+              })),
+            },
+          ]
+        })
       },
 
       /** Forgets when errors came, what they ran on and on which pages, up to a moment; how many there were stays. */

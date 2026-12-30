@@ -11,11 +11,11 @@ import {
   type TimingTold,
 } from '@reflex/handover'
 import { largeColumns, smallColumns } from './columns.ts'
+import { errorsOf } from './errors-came.ts'
 import { answersOf } from './group-answers.ts'
 import {
   barOf,
   behind,
-  errorsOf,
   cameOf,
   groupAt,
   headOf,
@@ -34,6 +34,7 @@ import { html, type Html } from './html.ts'
 import { iconOf } from './icons.ts'
 import { endsOf, lineWithGaps, toneOf } from './line.ts'
 import { measuredOf } from './measured-short.ts'
+import { rankingOf } from './ranking.ts'
 import { Sentence } from './sentence.ts'
 
 /** So many changes stand beside the first one with a line, and the others are behind a press. */
@@ -283,7 +284,6 @@ export const timingPageOf = (page: HappenedTimingPage): Html => {
 export const restOf = (page: HappenedPage): readonly (Html | null | false)[] => [
   timingsOf(page),
   page.wrong.length > 0 && partOf('What else went wrong', rankOf(page, page.wrong)),
-  page.errors && errorsOf(page.errors, page.errors.often, page),
   freshOf(page),
   measuredOf(page.project, page.measured),
 ]
@@ -296,7 +296,7 @@ export const newsPageOf = (page: HappenedPage): Html =>
           over: page.lead && cameOf(page.lead),
           under: viewsOf(page, 'news'),
         })}${newsOf(page)}
-        ${answersOf(page)}
+        ${errorsOf(page)}${page.cameFor !== null && rankingOf(page.project, page.cameFor)}${answersOf(page)}
         <div class="others">${restOf(page)}</div>`
 
 /** All that is known of one event. */

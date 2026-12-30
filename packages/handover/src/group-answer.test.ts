@@ -165,17 +165,15 @@ describe('what a group says to its question', () => {
     expect(its.isAsked).toBe(false)
     expect(its.answers.map(({ most }) => most.map(({ name, path }) => [name, path]))).toEqual([
       [
-        ['Knots to metres', '/tools/knots-to-metres/'],
-        ['Home', '/'],
-      ],
-      [
         ['Used knots', null],
         ['Used miles', null],
       ],
     ])
     const text = PageText.ofHappened(its)
     expect(text).toContain('## What people did\n')
-    expect(text).toContain('  - Knots to metres (/tools/knots-to-metres/): 67 %, 140\n')
+    expect(text).not.toContain('- Pages opened')
+    // Among other things, such as in the field, a page has its path beside its name.
+    expect(its.hours).toBeNull()
     expect(HappenedPage.of('ferry', thereWith({ daily: [sent] }), 7, clock).isAsked).toBe(true)
   })
 })

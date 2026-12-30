@@ -169,7 +169,10 @@ What changed is its news, so it stands before what is large.
    Whether more of something is good is said by [its makers](../006-counting/names.md), and by nobody else.
    Where nothing got worse or better it says how much there was of what the project is there for:
    "1,884 turns in 24 hours, 12 % more than the day before."
-   That is the first group of its makers of which anything came, and of a site without groups the pages that were opened.
+   Of a site that is who came: its visits, or the group of its makers that is called so.
+   Of anything else it is the first group of its makers of which anything came, but never one of steps.
+   It says so by the [word of its makers](../006-counting/names.md#a-group), for the title of a thing is no noun.
+   Without such a word it is the title with "times" behind it: "Files sent, 793 times in 7 days."
    Never does it add up things that differ in kind.
 2. **Under it**: how much there was, where the first sentence tells a change.
    Otherwise whether anything else changed, and which hour or day was the busiest.
@@ -185,25 +188,26 @@ What changed is its news, so it stands before what is large.
      From there somebody asks why, or goes on to [all about it](#the-page-of-one-event).
    - Where nothing got worse or better, the columns are those of what the project is there for.
    - Five more stand beside them, each with small columns. Twelve others are behind a press, and the rest are counted.
-5. **What its makers ask**: the [answer](parts.md#the-answers) of each group to its question.
+5. **Errors**: how many came, what went wrong and on which pages, four problems at most (default), each with its way there.
+   They are red while one of them has no repair, and what is repaired by now says so.
+   Behind them stands how seldom that is: "About one to every 34 visits."
+   So errors that rise with the visitors are told from those that the makers brought.
+   What is only counted is not among them, and neither is it named beside a change. Without an error it is not there.
+6. **What people came for**: of a site [the ranking](parts.md#the-ranking) of its pages, as on the page of the project.
+7. **Your questions**: the [answer](parts.md#the-answers) of each group to its question.
    It leads to [the page of that group](#the-page-of-a-group). What is in no group stands under **Everything else**.
    Eight stand whole (default). Of more groups those with a change come first, and the others are names with a number.
    Of which nothing came, neither in this time nor in the one before, are behind a press.
    Where its makers named no group, each word of the events stands for one, under **What people did**.
-6. **How long it takes**: each [timing](../006-counting/names.md#a-timing) with how long three of four took at most,
+8. **How long it takes**: each [timing](../006-counting/names.md#a-timing) with how long three of four took at most,
    whether that is good, and what it was before when it was something else.
    What got slower stands first, then what got faster, then what is furthest from good. Eight have a row (default).
    The others are behind one press: those with more to tell, those with too few, and those that did not come.
    It leads to [the page of that timing](#the-page-of-a-timing).
-7. **What else went wrong**: eight things of which more is bad, and which are not told above (default).
-8. **Errors**: how many came, and how seldom that is beside what the project is there for:
-   "About one to every 472 turns."
-   So errors that rise with the visitors are told from those that the makers brought.
-   What is only counted is not among them, and neither is it named beside a change.
-   Without an error in the last 30 days it is not there.
-9. **What is new**: one line that counts the things which only began, for a busy project has dozens of them in a week.
-   Behind a press the eight most frequent stand by name.
-10. **What is measured**: the same sentence as on the page of the project.
+9. **What else went wrong**: eight things of which more is bad, and which are not told above (default).
+10. **What is new**: one line that counts the things which only began, for a busy project has dozens of them in a week.
+    Behind a press the eight most frequent stand by name.
+11. **What is measured**: the same sentence as on the page of the project.
 
 - What happens most of all has no list, for the busiest thing is seldom what anybody asked for.
   Neither has who did it: that is on [the page of one event](#the-page-of-one-event), where it is one kind of thing.
@@ -241,6 +245,7 @@ A project has news from its first hour on. That it cannot be compared yet is a f
 - Each says in which hour most of it came, where that is twice as much as in the others, and what came out around then.
 - What came all at once is told of an older project as well, unless the same hour was as busy the day before.
 - The hour that runs is counted, so that whoever sends a first event finds it there at once.
+- In its first week nearly everything is new (default). A footnote says so once, and nothing is listed as new.
 - All of these numbers are (default).
 
 ## The field

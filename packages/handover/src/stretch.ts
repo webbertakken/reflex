@@ -17,6 +17,9 @@ const LINE = 30
 /** With fewer hours than these beside those of the day before nobody knows whether a day is another one. */
 const FEWEST_HOURS = 6
 
+/** For so many days nearly everything that comes is there for the first time. */
+const NEARLY_ALL_NEW = 7
+
 /** Until then everything in a project began within the two days that are compared. */
 const YOUNG = 72
 
@@ -127,6 +130,12 @@ export const Stretch = {
       span,
       isByHour,
       isEarly,
+
+      /** Whether it began so lately that nearly everything in it is new. */
+      isYoung: today - firstDay < NEARLY_ALL_NEW,
+
+      /** As in `on 27 December`. */
+      began: firstDay === today ? 'today' : `on ${Times.name({ day: firstDay }, now)}`,
       compared,
       alone,
 

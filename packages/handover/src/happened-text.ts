@@ -1,4 +1,6 @@
+import { cameForIn } from './came-for-text.ts'
 import { Count } from './count.ts'
+import type { ErrorsOf } from './errors-came.ts'
 import type { GroupAnswer, PartOfAnswer } from './group-answer.ts'
 import type { HappenedEventPage } from './happened-event-page.ts'
 import type { HappenedEverywherePage } from './happened-everywhere-page.ts'
@@ -72,6 +74,10 @@ const saidOf = (errors: HappenedPage['errors']): readonly string[] =>
         `- ${[text(errors.said), errors.often && text(errors.often), errors.verdict && `It is ${errors.verdict}.`].filter((one) => one !== null).join(' ')}`,
       ]
 
+/** As in `- mona/ferry/3: The timetable is empty. 2 errors on Harbour, repaired by now.` */
+const errorsOf = (project: string, { number, now, says, pages, isMended }: ErrorsOf): string =>
+  `- ${project}/${number}: ${text(says)} ${Count.of(now, 'error')}${pages.length === 0 ? '' : ` on ${pages.join(' and ')}`}${isMended ? ', repaired by now' : ''}.`
+
 /** As in `- GitHub: 72 %`, below the number that it is a part of. */
 const partOf = ({ name, path, says, now, verdict }: PartOfAnswer): string =>
   `  - ${name}${path === null ? '' : ` (${path})`}: ${says}${says.endsWith('%') ? `, ${Count.inDigits(now)}` : ''}${verdict === null ? '' : `, ${verdict === 'neither' ? 'changed' : verdict}`}`
@@ -115,7 +121,7 @@ const releasesOf = ({
 /** What happens in a project as an agent reads it: docs/specs/004-interface-design/pages.md. */
 export const HappenedText = {
   of: (page: HappenedPage): string => {
-    const { lead, also, timings, errors, fresh, answers, wrong } = page
+    const { lead, also, timings, errors, fresh, answers, cameFor, wrong } = page
     return [
       ...headOf(page, 'In each time'),
       ...section(
@@ -129,7 +135,12 @@ export const HappenedText = {
             ...fresh.events.flatMap(namedOf),
             ...andMore(fresh.more),
           ])),
-      ...section(page.isAsked ? 'What its makers ask' : 'What people did', answersOf(answers)),
+      ...section('Errors', [
+        ...saidOf(errors),
+        ...(errors?.problems ?? []).map((one) => errorsOf(page.project, one)),
+      ]),
+      ...(cameFor === null ? [] : cameForIn(cameFor)),
+      ...section(page.isAsked ? 'Your questions' : 'What people did', answersOf(answers)),
       ...(timings === null
         ? []
         : section('How long it takes three of four', [
@@ -145,7 +156,6 @@ export const HappenedText = {
             ),
           ])),
       ...section('What else went wrong', wrong.map(countOf)),
-      ...section('Errors', saidOf(errors)),
       ...measuredIn(page.project, page.measured),
     ].join('\n')
   },

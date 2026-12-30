@@ -35,7 +35,7 @@ export const HAPPENED_STYLE = `
 .cols { display: block; width: 100%; height: 40px; overflow: visible }
 .cols path { fill: none; stroke: var(--ahead); stroke-width: 7 } .cols .old { opacity: .6 } .cols .ink { stroke: var(--ink) } .cols .bad { stroke: var(--bad) } .cols .good { stroke: var(--good) }
 .cols .before, .cols .floor { stroke-width: 1.5; vector-effect: non-scaling-stroke } .cols .before { stroke: var(--ink); opacity: .55 } .cols .floor { stroke: var(--line) }
-.cols.large { height: auto } .cols line { stroke: var(--key); stroke-dasharray: 2 4 }
+.cols.large { height: auto } svg.cols.marks { height: 49px } .marks circle { fill: var(--ahead) } .marks circle.old { opacity: .6 } .marks circle.ink { fill: var(--ink) } .marks circle.bad { fill: var(--bad) } .marks circle.good { fill: var(--good) } .cols .marks .floor, .cols.marks .floor { stroke: var(--line); stroke-dasharray: none; stroke-width: 1.5 } .cols line { stroke: var(--key); stroke-dasharray: 2 4 }
 .cols text { fill: var(--faint); font-size: 14px } .cols .v text { fill: var(--key); font-family: var(--mono) } .cols .top text { fill: var(--ink); font-weight: 650; font-size: 16px; paint-order: stroke; stroke: var(--page); stroke-width: 6px }
 .was-then { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--quiet); margin-top: 4px } .was-then i { width: 22px; border-top: 2px solid var(--ink); opacity: .55 }
 

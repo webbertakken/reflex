@@ -1,4 +1,5 @@
 import type { Cause, Place } from '@reflex/messages'
+import type { InHour } from './course-of-moments.ts'
 import { Column, type Row, type Sql } from './sql.ts'
 
 const HOUR = 3_600_000
@@ -60,6 +61,21 @@ export const Runs = {
       )
       return row === undefined ? null : Column.number(row, 'last')
     },
+
+    /** How often people ran it in a place in each hour since a moment, all versions together. */
+    byPeopleSince: (place: Place, from: number): readonly InHour[] =>
+      sql
+        .run(
+          `SELECT began, sum(count) AS count FROM (SELECT began, person - coalesce(
+              lag(person) OVER (PARTITION BY version ORDER BY began),
+              (SELECT person FROM runs AS older WHERE older.place = ?1 AND older.version = runs.version
+                AND older.began < ?2 ORDER BY older.began DESC LIMIT 1), 0) AS count
+            FROM versions JOIN runs ON runs.place = versions.place AND version = name AND began >= ?2
+            WHERE versions.place = ?1 AND heard >= ?2) GROUP BY began HAVING count > 0`,
+          place,
+          from,
+        )
+        .map((row) => ({ began: Column.number(row, 'began'), count: Column.number(row, 'count') })),
 
     /** How often all versions in a place ran, by the hour. */
     during: (place: Place, { from, to }: Span): ByCause => {

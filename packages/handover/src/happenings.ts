@@ -107,6 +107,8 @@ export type HappenedGroup = HeldAgainst & {
   readonly holds: readonly NamedCount[]
   /** What the makers call one of what its number counts, and many, or null when they do not say. */
   readonly called: CalledGroup['called']
+  /** Whether it is of what visits saw, which has its own way to be told. */
+  readonly isSeen: boolean
   /** Those of them that its number is made of, or the kinds of the only one. */
   readonly counted: readonly NamedCount[]
   /** The names of others that came in the year, and not in this span. */
@@ -195,7 +197,17 @@ const alone = (now: number): HeldAgainst => ({
 export const Happenings = {
   of: (
     project: string,
-    { daily, names, versions, began, hoursKeptSince, problems, errors }: HappenedThere,
+    {
+      daily,
+      names,
+      versions,
+      began,
+      hoursKeptSince,
+      problems,
+      visits,
+      errors,
+      erred,
+    }: HappenedThere,
     span: DaysOfPage,
     clock: Clock,
   ) => {
@@ -351,6 +363,7 @@ export const Happenings = {
       total,
       counts,
       inOrder: isInOrder,
+      isSeen,
     }: CalledGroup): GroupThere => {
       const inTotal = new Set(total.map(addressOf))
       const itsNames = holds.map((one) => {
@@ -376,6 +389,7 @@ export const Happenings = {
         name,
         means,
         called: noun,
+        isSeen,
         course,
         events,
         total: total.map(addressOf),
@@ -468,6 +482,15 @@ export const Happenings = {
 
       /** As in `In the last 7 days, beside the 7 before.` */
       inThese: say`${stretch.inWhole}`,
+
+      /** How often people came to a site, or null where that is not known or nobody ever did. */
+      visits: visits !== null && Course.inYear(visits) > 0 ? visits : null,
+
+      /** The problems of which errors came in these hours or days, the most first. */
+      erred: erred
+        .map(({ came, ...about }) => ({ ...about, came, now: stretch.alone(came, span) }))
+        .filter(({ now }) => now > 0)
+        .toSorted((one, other) => other.now - one.now),
 
       /** How many errors came, or null when none did lately. */
       errors: errorsCame(),

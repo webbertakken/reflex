@@ -60,6 +60,8 @@ const groupHtml = (name: string, there: ThereGiven = {}) => {
 const steady = (type: string, before: number, last = before / 2) =>
   event(['door', 'open', type], course(before, last))
 
+const seen = (kind: string, path: string) => event(['visit', kind, path], course(9))
+
 /** Events that all went the same way, each from so many a day to more. */
 const risen = (many: number) =>
   Array.from({ length: many }, (_, nth) =>
@@ -73,7 +75,8 @@ const labelsIn = (html: string) =>
     ([, name]) => name,
   )
 
-const errorsIn = (page: string) => /<div class="errors-came">[^]*?<\/div>/.exec(page)?.[0] ?? ''
+const errorsIn = (page: string) =>
+  /<section\s+class="errors-came[^]*?<\/section>/.exec(page)?.[0] ?? ''
 
 // docs/specs/004-interface-design/pages.md, "The page of what happens"
 describe('the news of what happens', () => {
@@ -89,7 +92,7 @@ describe('the news of what happens', () => {
     const html = htmlOf()
 
     expect(html).toContain('<h1>The receiver was asleep, 6.1 times as often.</h1>')
-    expect(readOf(html)).toContain('793 files sent in 7 days, as many as the 7 days before.')
+    expect(readOf(html)).toContain('Files sent, 793 times in 7 days, as many as the 7 days before.')
     expect(readOf(html)).toMatch(/Got worse The receiver was asleep, .* 159 was 26 before/)
     expect(readOf(html)).toContain(
       'The other machine did not wake up. It began on 23 November, when 2.8.0',
@@ -151,17 +154,43 @@ describe('the news of what happens', () => {
     expect(readOf(many)).toContain('2 more problems began then.')
   })
 
-  it('has the errors of these days, in colour only when they changed', () => {
-    const page = pageOf({ errors: course(4) })
+  it('has the errors of these days in red, with what went wrong and on which page', () => {
+    const [one, other] = problemsAt('2026-11-23T10:00', '2026-11-23T10:00')
+    const open = one
+      ? [{ ...one, pages: ['/news/a-storm/'], came: course(1), isMended: false }]
+      : []
+    const mended = other ? [{ ...other, pages: [], came: course(0, 1), isMended: true }] : []
+    const page = pageOf({ errors: course(4), erred: [...open, ...mended] })
     const html = PageHtml.ofHappened(page, setting)
+
     expect(missingIn(PageText.ofHappened(page), html)).toEqual([])
-    expect(readOf(errorsIn(html))).toContain(
-      '28 errors ▲ 8 % About one to every 28 files sent.'.replace('▲ ', ''),
-    )
-    expect(errorsIn(html).match(/<svg\s+class="cols"/g)).toHaveLength(1)
-    expect(errorsIn(html)).not.toContain('class="shape')
-    expect(errorsIn(htmlOf({ errors: course(4, 40, 42, 44, 21) }))).toContain('shape worse')
+    expect(errorsIn(html)).toContain('class="errors-came are-open"')
+    expect(errorsIn(html)).toMatch(/<circle\s+class="bad"/)
+    expect(errorsIn(html)).toMatch(/<a href="\/mona\/ferry\/37"/)
+    expect(readOf(errorsIn(html))).toMatch(/7 times ?, on A storm .* Once ?Repaired by now/)
+    const over = errorsIn(htmlOf({ errors: course(4), erred: mended }))
+    expect(over).not.toContain('are-open')
+    expect(over).not.toContain('class="bad"')
     expect(errorsIn(htmlOf())).toBe('')
+    expect(errorsIn(htmlOf({ errors: course(4, ...Array.from({ length: 10 }, () => 0)) }))).toBe('')
+  })
+
+  it('has the pages of a site by their visits, and marks the one on which an error came', () => {
+    const [one] = problemsAt('2026-11-23T10:00')
+    const page = pageOf({
+      daily: [sent, seen('part', '/news'), seen('page', '/news/a-storm/')],
+      visits: course(8),
+      errors: course(1),
+      erred: one ? [{ ...one, pages: ['/news/a-storm/'], came: course(1), isMended: false }] : [],
+    })
+    const html = PageHtml.ofHappened(page, setting)
+
+    expect(missingIn(PageText.ofHappened(page), html)).toEqual([])
+
+    expect(html).toContain('<h1>56 visits in 7 days, 8\u00A0% more than the 7 days before.</h1>')
+    expect(html).toMatch(/What people came for\s*<span>visits in 7 days/)
+    expect(html).toContain('aria-label="An error came here"')
+    expect(readOf(errorsIn(html))).toContain('About one to every 8 visits.')
   })
 
   it('goes by the week in a year, and says so under its line', () => {
@@ -177,7 +206,7 @@ describe('the news of what happens', () => {
   })
 
   it('has the columns of what it is there for where nothing changed', () => {
-    const says = 'aria-label="793 files sent in 7 days, as many as the 7 days before."'
+    const says = 'aria-label="Files sent, 793 times in 7 days, as many as the 7 days before."'
     const calm = { daily: [sent, lost] }
 
     expect(htmlOf(calm)).toContain(says)
@@ -212,7 +241,7 @@ describe('the news of what happens', () => {
   it('draws nothing of a single day, and compares nothing yet', () => {
     const html = htmlOf({ daily: [event(sent.event, course(0, 578))], since: today })
 
-    expect(html).toContain('<h1>578 files sent today.</h1>')
+    expect(html).toContain('<h1>Files sent, 578 times today.</h1>')
     expect(html).not.toContain('class="cols')
     expect(html).toMatch(/<span class="turn\s*"\s*><\/span/)
     expect(eventHtml(['send', 'start'], { since: today }).html).not.toContain('class="cols')
@@ -352,6 +381,13 @@ describe('the field', () => {
 })
 
 // docs/specs/004-interface-design/parts.md, "A line of days"
+const few = (last: readonly number[], span: DaysOfPage = 7) =>
+  eventHtml(
+    ['send', 'fail', 'asleep'],
+    { daily: [sent, event(asleep.event, course(0, ...last))] },
+    span,
+  ).html
+
 // docs/specs/004-interface-design/parts.md, "Columns"
 describe('the columns', () => {
   it('are in the colour of a change since it began, and quieter before what the page is about', () => {
@@ -385,6 +421,18 @@ describe('the columns', () => {
     )
 
     expect(html).toMatch(/<path\s+d="M5 100(m10 0){23}v-100m10 100"/)
+  })
+
+  it('are a mark for each of a few, for a column of one would look like a peak', () => {
+    const html = few([2, 0, 0, 0, 0, 0, 0, 0, 1, 3])
+
+    expect(html).toMatch(/<svg\s+class="marks"/)
+    expect(html.match(/<circle\s+class="[a-z]*"\s+cx="[\d.]+%"/g)).toHaveLength(6)
+    expect(html.match(/<circle\s+class="old"/g)).toHaveLength(2)
+    expect(html).not.toMatch(/<g class="top">/)
+    const more = few([1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4])
+    expect(more.match(/<circle\s+class="bad"/g)).toHaveLength(28)
+    expect(few([1, 9])).not.toContain('class="marks"')
   })
 
   it('names the version of the change, and others where there is room', () => {

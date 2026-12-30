@@ -46,15 +46,21 @@ describe('the answers', () => {
     const daily = ['/a/', '/b/', '/c/', '/d/', '/e/'].map((path, nth) =>
       event(['visit', 'page', path], course(50 - 9 * nth)),
     )
-    const { html, text } = pageOf({ daily, names: { names: [], groups: [] } })
+    const names = daily.map(({ event: one }) => ({
+      events: [one],
+      name: `At ${one[2]}`,
+      means: 'It was seen.',
+    }))
+    const groups = [{ name: 'Seen', means: 'Which?', holds: names.map(({ name }) => name) }]
+    const { html, text } = pageOf({ daily, names: { names, groups } })
 
     expect(missingIn(text, html)).toEqual([])
     expect(html.match(/<rect class="p\d"/g)).toHaveLength(3)
-    expect(html).toContain('<h2>What people did</h2>')
+    expect(html).toContain('<h2>Your questions</h2>')
     expect(html).toMatch(
       /<li title="\/a\/">\s*<a href="\/mona\/ferry\/happened\/visit\/page\/%2Fa%2F\?days=7"/,
     )
-    expect(readOf(html)).toMatch(/A 31 %.*and 2 more/)
+    expect(readOf(html)).toMatch(/At \/a\/ 31 %.*and 2 more/)
   })
 
   it('stand whole up to nine, and of more the others are a name with a number', () => {

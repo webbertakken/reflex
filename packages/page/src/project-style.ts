@@ -1,3 +1,5 @@
+import { RANKING_STYLE } from './ranking-style.ts'
+
 /** How the page of a project looks: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const PROJECT_STYLE = `
 .grown { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 14px 56px; align-items: end; padding: 14px 0 26px; border-bottom: 1px solid var(--line) }
@@ -13,11 +15,7 @@ export const PROJECT_STYLE = `
 .lively { grid-column: 1; grid-row: 1 / span 2 } .yours, .care { grid-column: 2 } .board:has(.yours):has(.care) { grid-template-rows: auto 1fr } .yours { margin-bottom: 28px }
 .lively > section + section, .care > * + * { margin-top: 34px } .care .row { grid-template-columns: 24px minmax(0, 1fr) } .care .row > svg:last-child:not(.mark) { display: none } .care h3, .yours .thing h3 { font-size: 16px } .yours .thing [open] h3 { font-size: 21px } .care .row p, .yours .who { font-size: 14px } .lively table { font-size: 16px }
 .board h2 { font-size: 21px } .board h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
-.seen { display: grid; grid-template-columns: minmax(0, 1fr) 38% 52px; gap: 14px; align-items: center; min-height: 34px }
-.seen .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .seen a { color: inherit; text-decoration: none } .seen a:hover { text-decoration: underline; text-underline-offset: 4px } .seen small { font-size: 14px; color: var(--faint); margin-left: 8px }
-.seen .broken { width: 13px; height: 13px; margin-left: 8px; fill: var(--bad) } .seen b { text-align: right } .share { width: 100%; height: 8px; border-radius: 2px } .share rect { fill: var(--ahead) }
-.came-for > ul > li { padding: 9px 0; border-top: 1px solid var(--line) } .came-for > ul > li > .seen { font-size: 21px; font-weight: 600 } .came-for > ul > li > .seen .share { height: 14px } .came-for > ul > li > .seen small { font-weight: 400 }
-.came-for ul ul { color: var(--quiet) } .came-for .others { font-size: 14px; color: var(--faint); padding: 4px 0 6px }
+${RANKING_STYLE}
 .folded summary { display: flex; align-items: baseline; gap: 10px } .folded summary h2 { margin: 0 } .folded summary::before { content: '+'; font-size: 21px; width: 1ch; color: var(--quiet) } .folded[open] summary::before { content: '−' } .folded summary:hover h2 { text-decoration: underline 1.5px; text-underline-offset: 5px } .folded ul { margin-top: 8px }
 .doings { margin-top: 30px } .doings h2 { font-size: 21px; color: var(--ink) } .doings h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
 .doings > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 44px } .doings .seen { grid-template-columns: minmax(0, 1fr) 34% 6.4ch; min-height: 30px; gap: 12px } 
@@ -52,5 +50,5 @@ export const PROJECT_STYLE = `
   .grown { gap: 14px 12px; padding-top: 6px } .grown .face { width: 48px; height: 48px; font-size: 21px } .grown .who { gap: 12px; padding: 0 } .grown h1 { font-size: 21px } .grown .vital b { font-size: 44px }
   .grown .vital { text-align: right } .much p { text-align: right } .lately .beat { height: 48px } .lately { gap: 16px } .lately .days { flex: 0 1 34% } .reason { font-size: 17px }
   .doings > div { grid-template-columns: minmax(0, 1fr) } .doings .seen { grid-template-columns: minmax(0, 1fr) 30% 6.4ch }
-  .seen { grid-template-columns: minmax(0, 1fr) 22% 40px; gap: 10px } .seen .what { white-space: normal; line-height: 1.3; padding: 5px 0 } .board h2 span { display: block; margin: 2px 0 0 } .seen small { display: none } .numbers > div { grid-template-columns: minmax(0, 1fr) }
+  .board h2 span { display: block; margin: 2px 0 0 } .seen small { display: none } .numbers > div { grid-template-columns: minmax(0, 1fr) }
 }`

@@ -25,6 +25,7 @@ export type { Named } from './names-of-events.ts'
 export {
   Ledger,
   type Counted,
+  type ErrorsOfProblem,
   type HappenedThere,
   type Kept,
   type RoundsTaken,
