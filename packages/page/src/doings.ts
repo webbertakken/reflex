@@ -1,7 +1,6 @@
 import type { ByDoers, Doing, DoerOf, Doings, DoingsInGroup } from '@reflex/handover'
 import { many } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
-import { foldOf } from './in-part.ts'
 import { Sentence } from './sentence.ts'
 
 const WHO: Readonly<Record<DoerOf, string>> = {
@@ -80,52 +79,42 @@ const groupOf = (all: string, group: DoingsInGroup, doers: readonly DoerOf[]): H
   </section>`
 }
 
-/** So many groups stand beside the pages of a site, and the others behind one press. */
-const BESIDE = 3
+/** So many groups are open, and the others behind one press. */
+const OPEN = 3
+
+/** What nobody ever did, by its first names: what is not used may go. */
+const neverOf = ({ names, others }: NonNullable<Doings['unused']>): Html =>
+  html`<p class="never">
+    <b>Nobody ever did:</b> ${names.join(', ')}${others > 0 && html` and ${many(others)} more`}.
+  </p>`
 
 /** What is done in a project: docs/specs/004-interface-design/parts.md, "What is done". */
 export const doingsOf = (
   project: string,
-  { says, groups, others, doers, unused }: Doings,
-  /** Beside the pages of a site it says what came of the visits. Else it is there for whoever asks. */
-  stands: 'beside the pages' | 'folded',
+  { title, groups, others, doers, unused }: Doings,
 ): Html => {
   const all = `/${project}/happened`
   const drawn = groups.map((group) => groupOf(all, group, doers))
-  const shown = stands === 'folded' ? drawn.length : BESIDE
-  const within = html`${
+  return html`<section class="doings" aria-labelledby="doings">
+    <h2 id="doings">${title} <span>in 7 days</span></h2>
+    ${
       doers.length > 0 &&
       html`<p class="doers">
         ${doers.map((doer) => html`<span>${swatch(doer)}${WHO[doer]}</span>`)}
       </p>`
     }
-    <div class="groups">${drawn.slice(0, shown)}</div>
+    <div class="groups">${drawn.slice(0, OPEN)}</div>
+    ${unused !== null && neverOf(unused)}
     ${
-      drawn.length > shown &&
+      drawn.length > OPEN &&
       html`<details class="unused">
-        <summary>${drawn.length - shown} more questions with their answers</summary>
-        <div class="groups">${drawn.slice(shown)}</div>
+        <summary>${drawn.length - OPEN} more questions with their answers</summary>
+        <div class="groups">${drawn.slice(OPEN)}</div>
       </details>`
     }
     <p class="more">
       <a href="${all}">All that happens here</a
       >${others.length > 0 && html`<span>With ${others.join(', ')} as well.</span>`}
     </p>
-    ${
-      unused !== null &&
-      html`<details class="unused">
-        <summary>${many(unused.names.length + unused.others)} things that nobody ever did</summary>
-        <p>
-          ${unused.names.join(', ')}${unused.others > 0 && html` and ${many(unused.others)} more`}.
-        </p>
-      </details>`
-    }`
-  return stands === 'folded'
-    ? html`<div class="doings">
-        ${foldOf('doings', 'What is done here', `In 7 days: ${says}`, within)}
-      </div>`
-    : html`<section class="doings" aria-labelledby="doings">
-        <h2 id="doings">What is done here <span>in 7 days</span></h2>
-        ${within}
-      </section>`
+  </section>`
 }

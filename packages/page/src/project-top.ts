@@ -1,14 +1,14 @@
 import type { HeldUp, ProjectPage } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { KnownBy } from './known-by.ts'
-import { beatOf, columns, healthOf, vitalOf } from './lanes.ts'
+import { beatOf, columns, healthOf, legendOf, marksIn, vitalOf } from './lanes.ts'
 import { Sentence } from './sentence.ts'
 
 const WIDE = 10
 const TALL = 32
 
 /** What each of the last days brought, of which the running one is not over. */
-const daysOf = ({ days, saysDays }: ProjectPage['top']): Html => {
+const daysOf = ({ days, saysDays, week }: ProjectPage['top']): Html => {
   const counts = days.map(({ count }) => count)
   const most = Math.max(1, ...counts)
   const heightOf = (nth: number): number => Number(counts[nth]) / most
@@ -19,7 +19,7 @@ const daysOf = ({ days, saysDays }: ProjectPage['top']): Html => {
     <svg
       class="beat"
       role="img"
-      aria-label="${saysDays}"
+      aria-label="${[saysDays, week].filter((one) => one !== null).join(', ')}"
       viewBox="0 0 ${days.length * WIDE} ${TALL}"
       preserveAspectRatio="none"
     >
@@ -27,25 +27,26 @@ const daysOf = ({ days, saysDays }: ProjectPage['top']): Html => {
       <path d="${columns(only(false), heightOf)}" />
       <path class="today" d="${columns(only(true), heightOf)}" />
     </svg>
-    <figcaption aria-hidden="true"><span>${days[0]?.name}</span><span>today</span></figcaption>
+    <figcaption aria-hidden="true">
+      <span>${days[0]?.name}</span>${week !== null && html`<span>${week}</span>`}<span>today</span>
+    </figcaption>
   </figure>`
 }
 
 /** For how long people and agents were held up, which no number of times says. */
-const heldOf = ({ lasted, most, when }: HeldUp): Html =>
+const heldOf = ({ lasted, most, when, whose }: HeldUp): Html =>
   html`<p class="held-up">
     <b>${lasted}</b>
     <span>
       held up in 24 hours, all who waited added up.
       ${most !== null && html`<b>${most.name}</b> took ${most.lasted} of it.`}
-      ${when !== null && `${when}.`}
+      ${when !== null && `${when}.`} ${whose !== null && `${Sentence.capital(whose)}.`}
     </span>
   </p>`
 
 /** The lane of the first page, grown: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const topOf = ({ project, top, needs, badly, isForItsPages }: ProjectPage): Html => {
-  const { lane, week, usual, days } = top
-  const more = [week, usual].filter((one) => one !== null)
+  const { lane, usual, days } = top
   // Its hours stand on one clock with those of what went badly.
   return html`<header class="grown${badly !== null && !isForItsPages && ' clocked'}">
     <div class="who">
@@ -58,7 +59,7 @@ export const topOf = ({ project, top, needs, badly, isForItsPages }: ProjectPage
     ${
       lane.vital &&
       html`<div class="much">
-        ${vitalOf(lane.vital, { isAmongLanes: false })}${more.length > 0 && html`<p>${more.join(', ')}</p>`}
+        ${vitalOf(lane.vital, { isAmongLanes: false })}${usual !== null && html`<p>${usual}</p>`}
       </div>`
     }
     <div class="lately">
@@ -70,6 +71,7 @@ export const topOf = ({ project, top, needs, badly, isForItsPages }: ProjectPage
         </figure>`
       }
     </div>
+    ${legendOf([...marksIn([lane]), ...(days.length > 0 ? (['now'] as const) : [])])}
     ${badly?.held && heldOf(badly.held)}
     <p class="reason">
       ${Sentence.plain(lane.says)}

@@ -310,8 +310,7 @@ One thing got worse, and one got better.
       `## What went badly in 24 hours
 
 - Sends that failed: 14. The receiver was asleep 7, Lost 7. The most between 18:00 and 19:00. A send failed.
-- Nothing of Sunk.
-- 1 version came out. The last one at 15:00.
+- version: 2.9.0, out at 15:00
 `,
     )
     expect(textWith([], [])).not.toContain('## What went badly')
@@ -323,18 +322,22 @@ One thing got worse, and one got better.
       count: 9,
       madeOf: 'For the tide 6, For a pilot 3',
       lasted: 'about 3 hours',
+      timed: null,
       hours: [],
       at: null,
       when: 'Between 03:00 and 04:00',
     }
-    const held = { lasted: 'about 3 hours', most: null, when: 'The most between 03:00 and 04:00' }
+    const held = {
+      whose: null,
+      lasted: 'about 3 hours',
+      most: null,
+      when: 'The most between 03:00 and 04:00',
+    }
     const badly = {
       held,
       rows: [row],
       more: 'Lost: 1',
-      spared: null,
       versions: [],
-      lastVersion: null,
       marks: [],
     }
     const crowded = PageText.ofProject({ ...pageWith(), badly })
@@ -346,9 +349,13 @@ One thing got worse, and one got better.
       '\n- held up in 24 hours: about 3 hours, all who waited added up. The most between 03:00 and 04:00.\n',
     )
     const most = { name: 'Ships that waited', lasted: 'over 2 hours' }
-    const early = { ...badly, held: { ...held, most, when: null } }
+    const early = {
+      ...badly,
+      rows: [{ ...row, timed: 2 }],
+      held: { ...held, most, when: null, whose: 'agents 7 times, people 2 times' },
+    }
     expect(PageText.ofProject({ ...pageWith(), badly: early })).toContain(
-      'all who waited added up. Ships that waited took over 2 hours of it.\n',
+      'all who waited added up. Ships that waited took over 2 hours of it. Agents 7 times, people 2 times.\n',
     )
     expect(crowded).toContain(
       '- Ships that waited: 9, about 3 hours together. For the tide 6, For a pilot 3. Between 03:00',
@@ -368,17 +375,16 @@ One thing got worse, and one got better.
     } as const
     const lift = { ...door, name: 'A lift', was: null, verdict: null }
 
-    expect(textOf({ first: [door], rest: [lift], says: null, few: ['A crane'] })).toContain(
+    expect(textOf({ first: [door], rest: [lift], says: null })).toContain(
       `## How fast it is, by what three of four stayed within
 
 - A door: 140 ms, could be better. Good up to 100 ms, poor over 400 ms. It got worse, was 90 ms.
 - A lift: 140 ms, could be better. Good up to 100 ms, poor over 400 ms.
-- too few to tell: A crane
 `,
     )
-    expect(
-      textOf({ first: [{ ...door, was: null }], rest: [], says: null, few: [] }),
-    ).not.toContain('got worse')
+    expect(textOf({ first: [{ ...door, was: null }], rest: [], says: null })).not.toContain(
+      'got worse',
+    )
   })
 
   it('leaves the visits to what people came for', () => {
@@ -398,7 +404,7 @@ One thing got worse, and one got better.
 `)
     expect(text).toContain('\n  - 1 other page\n')
     expect(text).toContain('\n- 2 other parts\n')
-    expect(text).not.toContain('## What is done here')
+    expect(text).not.toMatch(/## What .* do/)
   })
 
   it('says at the end what cannot be told yet', () => {
@@ -444,7 +450,7 @@ One thing got worse, and one got better.
   it('stands beside what is done there, by whom and in which group', () => {
     const text = PageText.ofProject(pageWith({ since: ferry.today }))
 
-    expect(text).toContain(`## What is done here in 7 days
+    expect(text).toContain(`## What people and agents do in 7 days
 
 - Sending: 793, by person 650, agent 13, pipeline 130
   - Files sent: 793, by person 650, agent 13, pipeline 130

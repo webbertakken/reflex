@@ -27,19 +27,23 @@ const topOf = (
     Clock.at(ferry.now, 'UTC'),
   )
 
+const weekOf = (group: string) =>
+  topOf({ counts: { group, called: null }, each: [80, 122, 61] }).week
+
 // docs/specs/004-interface-design/pages.md, "The page of a project"
 describe('the top of the page of a project', () => {
-  it('has this week beside today, once that is more than today', () => {
-    expect(topOf({ counts: 'visitors', each: [41, 49] }, 87).week).toBe('87 this week')
-    expect(topOf({ counts: 'visitors', each: [49] }, 49).week).toBeNull()
-    expect(topOf({ counts: 'visitors', each: [49] }).week).toBeNull()
+  it('has this week at the days, once that is more than today', () => {
+    const each = [40, 41, 49]
+    expect(topOf({ counts: 'visitors', each }, 87).week).toBe('87 this week')
+    expect(topOf({ counts: 'visitors', each }, 49).week).toBeNull()
+    expect(topOf({ counts: 'visitors', each }).week).toBeNull()
+    // Without the days it would be a second number beside one of 24 hours.
+    expect(topOf({ counts: 'visitors', each: [41, 49] }, 87).week).toBeNull()
   })
 
   it('adds up the week of a group from its Monday on', () => {
-    expect(topOf({ counts: { group: 'Sending', called: null }, each: [122, 61] }).week).toBe(
-      '427 this week',
-    )
-    expect(topOf({ counts: { group: 'Unheard of', called: null }, each: [61, 30] }).week).toBeNull()
+    expect(weekOf('Sending')).toBe('427 this week')
+    expect(weekOf('Unheard of')).toBeNull()
   })
 
   it('has the days as columns from three on, and a usual day once three are over', () => {
@@ -62,8 +66,8 @@ describe('the top of the page of a project', () => {
     const lastHours = {
       from: 0,
       events: [
-        { event: ['send', 'start'] as const, hours },
-        { event: ['link', 'open'] as const, hours },
+        { event: ['send', 'start'] as const, hours, byPeople: hours },
+        { event: ['link', 'open'] as const, hours, byPeople: hours },
       ],
     }
     const beatOf = (counts: News['pulse']['vital']['counts']) =>

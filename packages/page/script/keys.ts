@@ -7,7 +7,8 @@ const here = (): HTMLElement | null =>
   first('.sheet:popover-open article, main > article') ??
   thingOf(document.activeElement) ??
   first('.decision') ??
-  thingOf(first('.thing:not([data-decided]) [open]'))
+  thingOf(first('.thing:not([data-decided]) [open]')) ??
+  first('.thing:not([data-decided])')
 
 const go = (by: 1 | -1): void => {
   first('.sheet:popover-open')?.hidePopover()

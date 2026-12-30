@@ -1,3 +1,4 @@
+import type { EventNames } from '@reflex/messages'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import type { Happenings } from './happenings.ts'
@@ -26,8 +27,6 @@ export type HowFast = {
   readonly rest: readonly OnScale[]
   /** What is to say of those in a line, as in `Five could be better, and two are good.`, or null without any. */
   readonly says: string | null
-  /** The names of those that came too rarely to tell. */
-  readonly few: readonly string[]
 }
 
 const countIn = (rest: readonly OnScale[], rating: Rating): number =>
@@ -58,9 +57,12 @@ const isWorse = ({ rating, verdict }: OnScale): boolean => rating === 'poor' || 
 /** How fast a project is: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const HowFast = {
   /** Null where nothing that is timed came with a bound for good and for poor. */
-  of: ({ timings }: Happenings): HowFast | null => {
+  of: ({ timings }: Happenings, { names }: Pick<EventNames, 'names'>): HowFast | null => {
+    // How long something bad lasted is told where that is.
+    const ofBad = new Set(names.map(({ lasts }) => lasts))
+
     const told = timings.flatMap(({ told: its, distance, bound: { good, poor, unit } }) => {
-      return good === undefined || poor === undefined || good === poor
+      return ofBad.has(its.name) || good === undefined || poor === undefined || good === poor
         ? []
         : [{ its, value: distance * good, good, poor, unit }]
     })
@@ -80,14 +82,12 @@ export const HowFast = {
             },
           ],
     )
-    const few = told.filter(({ its }) => its.now === null && its.many > 0)
-    if (known.length + few.length === 0) return null
+    if (known.length === 0) return null
     const rest = known.filter((one) => !isWorse(one))
     return {
       first: known.filter(isWorse),
       rest,
       says: restSays(rest, known.length > rest.length),
-      few: few.map(({ its }) => its.name),
     }
   },
 } as const

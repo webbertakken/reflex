@@ -23,11 +23,11 @@ const fell = (name: string, upTo: number, count = 50) =>
 const fastOf = (
   daily: ReturnType<typeof fell>[],
   timings: readonly TimingOfEvents[],
-  since = ferry.today - 2,
+  called: EventNames['names'] = [],
 ) => {
-  const names: EventNames = { names: [], groups: [], timings }
-  const there = ferry.thereWith({ daily, names, since })
-  return HowFast.of(Happenings.of('ferry', there, 7, ferry.clock))
+  const names: EventNames = { names: called, groups: [], timings }
+  const there = ferry.thereWith({ daily, names, since: ferry.today - 2 })
+  return HowFast.of(Happenings.of('ferry', there, 7, ferry.clock), names)
 }
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"
@@ -87,15 +87,21 @@ describe('how fast a project is', () => {
     ).toBeNull()
   })
 
-  it('names what came too rarely to tell', () => {
-    const all = [timing('door 0'), timing('door 1')]
+  it('says nothing of what came too rarely to tell', () => {
+    expect(fastOf([fell('door', 100, 1)], [timing('door')])).toBeNull()
+    expect(fastOf([], [timing('door')])).toBeNull()
+  })
 
-    expect(fastOf([fell('door 0', 100, 1)], all)).toEqual({
-      first: [],
-      rest: [],
-      says: null,
-      few: ['door 0'],
-    })
-    expect(fastOf([], all)).toBeNull()
+  it('leaves how long something bad lasted to where that is told', () => {
+    const stuck = {
+      name: 'Lifts that stuck',
+      events: [['lift', 'stuck']] as const,
+      means: 'One stuck.',
+      lasts: 'lift',
+    }
+    const both = [fell('door', 800), fell('lift', 800)]
+    const fast = fastOf(both, [timing('door'), timing('lift')], [stuck])
+
+    expect(fast?.first.map(({ name }) => name)).toEqual(['door'])
   })
 })

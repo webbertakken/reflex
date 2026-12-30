@@ -13,6 +13,7 @@ const badly: WentBadly = {
       means: 'A ship was late.',
       count: 10,
       madeOf: 'In fog 8, On ice 2',
+      timed: null,
       lasted: null,
       hours,
       at: 'ship/late',
@@ -23,6 +24,7 @@ const badly: WentBadly = {
       means: 'A crane stuck.',
       count: 1200,
       madeOf: null,
+      timed: null,
       lasted: null,
       hours,
       at: null,
@@ -30,9 +32,10 @@ const badly: WentBadly = {
     },
   ],
   more: 'Lost: 1',
-  spared: 'Sunk, On fire',
-  versions: [0.25, 0.5],
-  lastVersion: 'The last one at 03:00',
+  versions: [
+    { name: '2.8.0', place: 0.25, at: '21:00' },
+    { name: 'd0321615b86357853ee0b4af99674ee7944f7a00', place: 0.5, at: '03:00' },
+  ],
   marks: ['15:00', '21:00', '03:00', '09:00'],
 }
 
@@ -53,26 +56,25 @@ describe('the clock of what went badly', () => {
 
   it('has the versions where they came out, above the hours of the day', () => {
     expect(readOf(drawn())).toMatch(
-      /New versions 2 The last one at 03:00 15:00 21:00 03:00 09:00 now/,
+      /New versions 2\.8\.0 at 21:00, d032161 at 03:00 2 15:00 21:00 03:00 09:00 now/,
     )
-    expect(drawn()).toContain('aria-label="The last one at 03:00"')
     expect(drawn()).toMatch(/<svg x="25.00%"[^]*<svg x="50.00%"/)
-    expect(drawn({ versions: [], lastVersion: null })).not.toContain('New versions')
+    expect(drawn({ versions: [] })).not.toContain('New versions')
   })
 
   it('says first how long it lasted, where that is known', () => {
     const [row] = badly.rows
     const html = drawn({ rows: row ? [{ ...row, lasted: 'about 14 hours' }] : [] })
 
-    expect(readOf(html)).toContain('On ice 2. 14 hours 10 times')
+    expect(readOf(html)).toContain('On ice 2. 14 hours 10 times The most')
+    // A few long ones among many would otherwise read as if each took that long.
+    expect(
+      readOf(drawn({ rows: row ? [{ ...row, lasted: 'over 14 hours', timed: 4 }] : [] })),
+    ).toContain('over 14 hours 10 times, 4 of them timed')
   })
 
-  it('says what did not happen, and has no hours when nothing did', () => {
-    expect(readOf(drawn())).toContain('Lost: 1 Nothing of Sunk, On fire.')
-
-    const calm = readOf(drawn({ rows: [], more: null, versions: [], lastVersion: null }))
-    expect(calm).toContain('Nothing of Sunk, On fire.')
-    expect(calm).not.toContain('15:00')
-    expect(readOf(drawn({ spared: null }))).not.toContain('Nothing')
+  it('names what has no room, and has no hours when nothing came', () => {
+    expect(readOf(drawn())).toMatch(/Lost: 1 $/)
+    expect(readOf(drawn({ rows: [], more: null, versions: [] }))).not.toContain('15:00')
   })
 })

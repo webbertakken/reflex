@@ -257,7 +257,7 @@ export const ProjectPage = {
         there.names,
       ),
       badly: badly !== null && badly.rows.length > 0 ? badly : null,
-      fast: HowFast.of(its),
+      fast: HowFast.of(its, there.names),
       isForItsPages: typeof news.pulse.vital.counts === 'string',
       cameFor,
       doings: Doings.of(there),
