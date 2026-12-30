@@ -63,6 +63,24 @@ const inPeople = (problem: ProblemInNews): Wording | null => {
   return met === null ? say`${capital(who)}.` : say`In ${met.within} ${who}.`
 }
 
+/** So many errors a burst has on average at least (default). */
+const IN_A_BURST = 2
+
+/**
+ * In how many bursts they came in 24 hours, as in `, in two bursts`: that is what can be said where nobody
+ * knows how many meet them. A new one begins after half of the longest pause (default).
+ */
+const burstsOf = (problem: ProblemInNews): string => {
+  const { hours, rate } = problem
+  const within = hours.came.flatMap((count, hour) => (count > 0 ? [hour] : []))
+  const apart = (rate.pause ?? Infinity) / 2
+  const begun = within.filter(
+    (hour, nth) => nth === 0 || (hour - Number(within[nth - 1])) * HOUR > apart,
+  ).length
+  const isInBursts = begun > 1 && lately(problem) >= begun * IN_A_BURST
+  return isInBursts ? `, in ${Count.inWords(begun)} bursts` : ''
+}
+
 /** How many errors came, and whether more do, or null where that is said in people already. */
 const inErrors = (problem: ProblemInNews): Wording | null => {
   const [is, met, today] = [isOf(problem), InRuns.of(problem), lately(problem)]
@@ -71,7 +89,7 @@ const inErrors = (problem: ProblemInNews): Wording | null => {
     return isInPeople ? null : say`An error came once${amongOf(problem)}, ${agoOf(problem)}.`
   }
 
-  const share = met === null || isInPeople ? '' : `, ${met.within}`
+  const share = met === null ? burstsOf(problem) : isInPeople ? '' : `, ${met.within}`
   const lately24 = say`${fact('errors', Count.of(today, 'error'))} in 24 hours${share}`
   if (is === 'goes on') {
     return Silence.isBetweenBursts(problem.rate)

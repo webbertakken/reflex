@@ -26,6 +26,16 @@ describe('what needs a person now', () => {
     expect(Pressing.problem({ ...seldom, task: asking })).toBe(true)
   })
 
+  it('is nothing that hits very few when it came back either', () => {
+    const versions = [{ version: { name: '1.0.4', cameOut: 0 }, errors: 6, runs: 36_000 }]
+    const rate = { ...rateOf(6, 7 * HOUR, HOUR), pause: 4.5 * HOUR }
+    const back = problem(1, { rate, versions })
+
+    expect(Pressing.problem(back)).toBe(false)
+    // Its makers say that it comes in no run, so nobody knows how few they are.
+    expect(Pressing.problem({ ...back, isOutsideRuns: true })).toBe(true)
+  })
+
   it('has an agent that stands still until somebody answers', () => {
     const asking = inHand({ words: 'Which one?', choices: ['This', 'That'], pick: 0 })
     expect(Pressing.problem({ ...over, task: inHand() })).toBe(false)

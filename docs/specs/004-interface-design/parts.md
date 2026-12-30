@@ -192,6 +192,7 @@ A part is designed when each of these is answered, or left out because it does n
   In a list of what can wait it is one line: that first part, or "15 errors, about 1 in 72 requests."
 - **States**: [it goes on](../007-problems/problems.md#what-goes-on), it stopped, it came now and then, or once.
   Where it comes and goes: "18 errors in 24 hours. It was quiet for 14 hours before, and came back."
+  Where nobody knows how many meet it, it says in how many bursts it came: "6 errors in 24 hours, in two bursts."
 - What goes on hurts more than what does not, what came more than once more than what came once,
   and among those the one that more people meet. One error alone says little of how many will.
   Where nobody knows how often it ran, it comes after what is broken,

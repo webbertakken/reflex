@@ -95,6 +95,27 @@ describe('which hurts most', () => {
 })
 
 describe('the harm of a problem', () => {
+  it('says in how many bursts it came, where nobody knows how many meet it', () => {
+    const rate = { ...rateOf(6, 7 * HOUR, HOUR), pause: 4.5 * HOUR }
+    const saysOf = (runs: number, more: Partial<ProblemInNews> = {}) =>
+      Wording.text(
+        Harm.of({ ...met(6, runs, DAY), hours: hoursOf({ 16: 1, 21: 5 }), rate, ...more }).says,
+      )
+    const back = 'It was quiet for 4½ hours before, and came back.'
+
+    expect(saysOf(0)).toBe(`6 errors in 24 hours, in two bursts. ${back}`)
+    expect(saysOf(0, { rate: { ...rate, silentFor: 0 } })).toBe(
+      '6 errors in 24 hours, in two bursts, and more come.',
+    )
+    expect(saysOf(0, { hours: hoursOf({ 20: 1, 21: 5 }) })).toBe(`6 errors in 24 hours. ${back}`)
+    // One by one is no burst, and nor is one that nobody knows to have paused.
+    expect(saysOf(0, { hours: hoursOf({ 3: 1, 16: 1, 21: 1 }) })).toBe(
+      `3 errors in 24 hours. ${back}`,
+    )
+    expect(saysOf(0, { rate: rateOf(6, 7 * HOUR) })).toBe('6 errors in 24 hours, and more come.')
+    expect(saysOf(36_000)).toBe(`6 errors in 24 hours, about 1 in 6,000 requests. ${back}`)
+  })
+
   it.each([
     [
       'goes on',
