@@ -246,7 +246,11 @@ export const ProjectPage = {
     const isForItsPages = typeof news.pulse.vital.counts === 'string'
     const badly = WentBadly.of(
       lastHours,
-      { ...there, thereFor: VitalSaid.thereFor(its, news.pulse.vital.lately?.now ?? null) },
+      {
+        ...there,
+        felt: news.pulse.felt,
+        thereFor: VitalSaid.thereFor(its, news.pulse.vital.lately?.now ?? null),
+      },
       clock,
       isForItsPages ? MOST_BAD_OF_SITE : undefined,
     )

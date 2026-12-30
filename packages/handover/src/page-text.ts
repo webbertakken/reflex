@@ -502,13 +502,25 @@ export const PageText = {
   },
 
   /** A fact as an agent reads it. */
-  ofFact: ({ address, says, asks, about, how, stands, said, choices, done }: FactPage): string =>
+  ofFact: ({
+    address,
+    says,
+    asks,
+    about,
+    how,
+    left,
+    stands,
+    said,
+    choices,
+    done,
+  }: FactPage): string =>
     [
       `# ${text(asks ?? says)}`,
       '',
       `- fact: ${address}`,
       ...(about.length === 0 ? [] : [`- about: ${text(about)}`]),
       `- counted: ${how}`,
+      ...(left ? [`- left: ${text(left)}`] : []),
       ...(stands ? [`- why: ${text(stands)}`] : []),
       ...(said ? [`- said: ${quote({ ...said, words: InHand.onOneLine(said.words) })}`] : []),
       ...(choices.length === 0 ? [] : [`- choices: ${choicesIn(choices)}`]),

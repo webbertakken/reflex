@@ -26,8 +26,8 @@ const aboutProblem = Reader.by(
 const aboutFact = Reader.by(
   v.variant(
     'does',
-    [fields({ does: v.picklist(['why', 'undo']) }), choosing],
-    'has to be why, undo or choose',
+    [fields({ does: v.picklist(['why', 'leave', 'undo']) }), choosing],
+    'has to be why, leave, undo or choose',
   ),
   () => true,
 )
@@ -68,6 +68,8 @@ const withAbout = <const About, Told>(
 
 const NO_FAULT = { refused: 'there is no fault with this number' }
 
+const NOTHING_TO_LEAVE = { refused: 'only what happens can be left as it is' }
+
 const TAKE_BACK = { does: 'take back' } as const
 
 const chosenIn = ({ choice }: { readonly choice: number | null }) =>
@@ -94,7 +96,16 @@ export const Decision = {
   carryOut: (
     kept: Pick<
       Kept,
-      'decide' | 'decideMeasured' | 'act' | 'trust' | 'askWhy' | 'actOnWhy' | 'investigate' | 'logs'
+      | 'decide'
+      | 'decideMeasured'
+      | 'act'
+      | 'trust'
+      | 'askWhy'
+      | 'actOnWhy'
+      | 'investigate'
+      | 'leave'
+      | 'askAgain'
+      | 'logs'
     >,
     decided: Decided,
     now: number,
@@ -117,6 +128,11 @@ export const Decision = {
     if (Choice.isAtFact(decided)) {
       const { about } = decided
       if (decided.does === 'why') return kept.askWhy(about, now)
+      if (decided.does === 'leave') {
+        return 'event' in about ? kept.leave(about, now) : NOTHING_TO_LEAVE
+      }
+      const isAsked = decided.does === 'undo' && 'event' in about && kept.askAgain(about)
+      if (isAsked) return isAsked
       return doneBy(kept.actOnWhy(about, 'choice' in decided ? chosenIn(decided) : TAKE_BACK, now))
     }
     if (decided.does !== 'choose') return kept.decide(decided.about, decided.does, now)

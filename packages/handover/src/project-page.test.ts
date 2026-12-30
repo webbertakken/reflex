@@ -331,6 +331,7 @@ One thing got worse, and one got better.
       hours: [],
       at: null,
       ask: '2026-11-25/happened/ship/wait',
+      stands: null,
       became: 'All of them left.',
       when: 'Between 03:00 and 04:00',
     }

@@ -1,8 +1,12 @@
-import type { Vocabulary } from '@reflex/messages'
+import type { ProjectEvent } from '@reflex/counting'
+import { Called, type Vocabulary } from '@reflex/messages'
 import { Task, type Act } from '@reflex/tasks'
+import { EventsLately } from './events-lately.ts'
 import { Events } from './events.ts'
 import type { FactCounted, FactOfEvent, FactOfFault, FactOfProblem, FactOfUse } from './fact-at.ts'
 import { History, type Happening } from './history.ts'
+import { LeftEvents, type LeftEvent } from './left-events.ts'
+import { NamesOfEvents } from './names-of-events.ts'
 import type { AboutProblem } from './problems.ts'
 import { Rates } from './rates.ts'
 import { Repairs, type Done, type Refused } from './repairs.ts'
@@ -12,11 +16,19 @@ import { Column, type Sql } from './sql.ts'
 import type { Users } from './users.ts'
 import { Whys, type AboutEvent, type AboutFault, type WhyOfCounted } from './whys.ts'
 
+/** Something bad, how often it came in the last 24 hours, and how it stands with leaving it. */
+export type BadNow = { readonly lately: number; readonly left: LeftEvent | null }
+
 /** A fact as it is now, and what somebody asked there last. */
 export type FactNow = (
   | { readonly fact: FactOfProblem; readonly about: AboutProblem }
   | { readonly fact: FactOfFault; readonly about: AboutFault | null }
-  | { readonly fact: FactOfEvent; readonly about: AboutEvent }
+  | {
+      readonly fact: FactOfEvent
+      readonly about: AboutEvent
+      /** Whether somebody left it as it is, or null where its makers do not call it bad. */
+      readonly bad: BadNow | null
+    }
   | { readonly fact: FactOfUse; readonly about: null }
 ) & {
   /** Who did what happened. Null for every other fact, and once it is on no list any more. */
@@ -46,6 +58,17 @@ export const Facts = {
       Events.in(sql, vocabulary.events),
       Repositories.in(sql, vocabulary.ways),
     ]
+
+    const names = NamesOfEvents.in(sql, vocabulary.events, vocabulary.steps)
+    const left = LeftEvents.in(sql)
+
+    const latelyOf = (event: ProjectEvent, now: number): number =>
+      Number(EventsLately.inADay(sql, now, [event]).get(event)?.count)
+
+    const badOf = (event: ProjectEvent, now: number): BadNow | null =>
+      Called.by(names.all()).event(event).more === 'bad'
+        ? { lately: latelyOf(event, now), left: left.of(event) }
+        : null
 
     const ofProblem = ({ problem: number, name }: FactOfProblem, now: number): number | null => {
       const problem = repairs.find(number)
@@ -114,7 +137,9 @@ export const Facts = {
           history: History.ofFact(sql, fact),
         }
         if ('fault' in fact) return { fact, about: whys.aboutFault(fact.fault), ...said }
-        if ('event' in fact) return { fact, about: whys.aboutEvent(fact), ...said }
+        if ('event' in fact) {
+          return { fact, about: whys.aboutEvent(fact), bad: badOf(fact.event, now), ...said }
+        }
         return 'problem' in fact
           ? { fact, about: whys.aboutProblem(fact.problem), ...said }
           : { fact, about: null, ...said }
@@ -128,6 +153,23 @@ export const Facts = {
         const value = valueOf(fact, now)
         if (value === null) return { refused: 'there is no such fact' }
         whys.ask(fact, value, now)
+        // Whoever wants to know why leaves it no longer.
+        if ('event' in fact) left.askAgain(fact.event)
+        return DONE
+      },
+
+      /** Something bad may stay as it is, until it comes twice as often as now. */
+      leave: ({ event }: FactOfEvent, now: number): Done | Refused => {
+        const count = latelyOf(event, now)
+        if (count === 0) return { refused: 'it did not come in the last 24 hours' }
+        left.leave(event, { at: now, count })
+        return DONE
+      },
+
+      /** Takes that back, or gives null where nobody left it. */
+      askAgain: ({ event }: FactOfEvent): Done | null => {
+        if (left.of(event) === null) return null
+        left.askAgain(event)
         return DONE
       },
 

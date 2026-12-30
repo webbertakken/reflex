@@ -305,6 +305,13 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
   [`ALTER TABLE steps_called ADD COLUMN outside_runs INTEGER`],
   // Of what a vocabulary has by now, the next one that is published writes it down.
   [`CREATE TABLE known_events (event TEXT PRIMARY KEY, since INTEGER NOT NULL) WITHOUT ROWID`],
+  [
+    `CREATE TABLE left_events (
+      event TEXT PRIMARY KEY,
+      at INTEGER NOT NULL,
+      count INTEGER NOT NULL
+    ) WITHOUT ROWID`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

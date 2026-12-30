@@ -15,12 +15,22 @@ describe('what became of what went wrong', () => {
     [2, 1, '1 of them went on by themselves, and 1 did not.'],
     [189, 0, 'None of them went on by themselves.'],
   ])('of %i is said by the %i that ended well', (count, after, words) => {
-    expect(BadTold.became(count, { count: after, says })).toBe(words)
+    expect(BadTold.became(count, { count: after, says, others: null })).toBe(words)
+  })
+
+  it.each([
+    [189, 189, 'All of them went on by themselves.'],
+    [189, 186, 'All but 3 of them went on by themselves. The other 3 stood still.'],
+    [189, 188, 'All but 1 of them went on by themselves. The other one stood still.'],
+    [189, 57, '57 of them went on by themselves. The other 132 stood still.'],
+    [189, 0, 'None of them went on by themselves. They stood still.'],
+  ])('of %i, of which %i ended well, says what the others did', (count, after, words) => {
+    expect(BadTold.became(count, { count: after, says, others: 'stood still' })).toBe(words)
   })
 
   it('is not said where nobody tells, nor of a single one', () => {
     expect(BadTold.became(189, null)).toBeNull()
-    expect(BadTold.became(1, { count: 1, says })).toBeNull()
+    expect(BadTold.became(1, { count: 1, says, others: null })).toBeNull()
   })
 })
 

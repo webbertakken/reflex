@@ -1,4 +1,5 @@
-import { FactAt, type ByCause, type FactNow } from '@reflex/ledger'
+import { FactAt, type BadNow, type ByCause, type FactNow } from '@reflex/ledger'
+import { BadAsk } from './bad-ask.ts'
 import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -22,6 +23,8 @@ export type FactPage = {
   readonly about: Wording
   /** How it is counted. */
   readonly how: string
+  /** That somebody left it as it is, and until when. */
+  readonly left?: Wording
   /** What came of asking why, when somebody did. */
   readonly stands?: Wording
   readonly said?: Said
@@ -30,10 +33,17 @@ export type FactPage = {
   readonly done: readonly Done[]
 }
 
-const choicesOf = ({ fact, why }: FactNow, now: number): readonly Choice[] => {
-  const isOfFault = 'fault' in fact
-  if (why === null) return [isOfFault ? Choice.investigate : Choice.why]
-  if (why.task.state === 'answered') return [isOfFault ? Choice.investigateAgain : Choice.whyAgain]
+/** How it stands with something bad, or null where its makers do not call it that. */
+const badOf = (its: FactNow): BadNow | null => ('bad' in its ? its.bad : null)
+
+const choicesOf = (its: FactNow, now: number): readonly Choice[] => {
+  const { fact, why } = its
+  const [isOfFault, bad] = ['fault' in fact, badOf(its)]
+  if (bad?.left) return [Choice.askAgain, Choice.why]
+  const more = bad !== null && bad.lately > 0 ? [Choice.leave] : []
+  if (why === null) return [isOfFault ? Choice.investigate : Choice.why, ...more]
+  if (why.task.state === 'answered')
+    return [...more, isOfFault ? Choice.investigateAgain : Choice.whyAgain]
 
   const back = InHand.toTakeBack(why.task, now)
   return back === null ? [] : [back]
@@ -94,6 +104,7 @@ const doneOf = ({ history }: FactNow, said: Said | undefined, clock: Clock): rea
 export const FactPage = {
   of: (project: string, now: FactNow, clock: Clock): FactPage => {
     const { fact, users, value, why } = now
+    const left = badOf(now)?.left
     const [asking, asked] = [why && InHand.asking(why.task, clock), ofWhy(now, clock)]
     return {
       project,
@@ -101,6 +112,7 @@ export const FactPage = {
       ...('problem' in fact ? { number: fact.problem } : {}),
       says: say`${capital(Fact.says(fact, value, users))}`,
       about: aboutOf(now, clock),
+      ...(left ? { left: BadAsk.leftFor(left, clock) } : {}),
       how: Fact.how(fact.name),
       ...asked,
       choices: asking?.choices ?? choicesOf(now, clock.now),

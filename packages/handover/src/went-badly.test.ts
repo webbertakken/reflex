@@ -1,4 +1,5 @@
 import type { ProjectEvent } from '@reflex/counting'
+import type { BadFelt } from '@reflex/ledger'
 import type { EventNames } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
@@ -37,9 +38,11 @@ const badlyOf = (
     versions = [],
     knownFrom = from - 24 * HOUR,
     mostRows,
+    felt,
   }: Pick<EventNames, 'timings'> & {
     readonly knownFrom?: number
     readonly mostRows?: number
+    readonly felt?: readonly BadFelt[]
     readonly versions?: readonly { readonly name: string; readonly cameOut: number }[]
   } = {},
 ) => {
@@ -52,7 +55,8 @@ const badlyOf = (
     began: knownFrom,
   })
   const thereFor = { count: 1000, kinds: new Set(['ship']) }
-  return WentBadly.of(LastHours.in(there, clock), { ...there, thereFor }, clock, mostRows)
+  const about = { ...there, thereFor, ...(felt && { felt }) }
+  return WentBadly.of(LastHours.in(there, clock), about, clock, mostRows)
 }
 
 const bad = (name: string, ...events: readonly ProjectEvent[]) =>
@@ -89,6 +93,36 @@ describe('what went badly in the last 24 hours', () => {
     ])
   })
 
+  it('says how it stands with what needs a decision, in the place of the press that finds out why', () => {
+    const event = ['ship', 'late'] as const
+    const left = { at: 0, count: 4 }
+    const felt: BadFelt = {
+      name: 'Ships that were late',
+      count: 3,
+      event,
+      isOfVital: true,
+      among: 5,
+      day: 0,
+      became: null,
+      left,
+      asked: null,
+    }
+    const badly = badlyOf(
+      [
+        [['ship', 'late'], 3, 7],
+        [['crane', 'stuck', 'ice'], 12, 5],
+        [['crane', 'stuck', 'rust'], 2, 5],
+      ],
+      [bad('Ships that were late', event), bad('Cranes that were stuck', ['crane', 'stuck'])],
+      { felt: [felt] },
+    )
+
+    expect(badly?.rows.map(({ ask, stands }) => [ask, stands])).toEqual([
+      [null, null],
+      [null, 'You left it at 4 a day.'],
+    ])
+  })
+
   it('is what its makers call bad, by the hour, the most frequent first', () => {
     const badly = badlyOf(
       [
@@ -120,6 +154,7 @@ describe('what went badly in the last 24 hours', () => {
         at: null,
         ask: null,
         became: null,
+        stands: null,
         when: 'The most between 03:00 and 04:00',
       },
       {
@@ -133,6 +168,7 @@ describe('what went badly in the last 24 hours', () => {
         at: 'ship/late',
         ask: '2026-11-25/happened/ship/late',
         became: null,
+        stands: null,
         when: 'Between 18:00 and 19:00',
       },
     ])

@@ -27,14 +27,14 @@ const waitedOf = ({ longest, half, timed }: Waited): Html =>
   ${longest}${half !== null && `, and ${half}`}${timed !== null && `, by ${many(timed)} that were timed`}.`
 
 const rowOf = (project: string, row: BadHours): Html => {
-  const { name, means, count, beside, madeOf, waited, at, ask, became } = row
+  const { name, means, count, beside, madeOf, waited, at, ask, became, stands } = row
   return html`<li class="by-hour">
     <div>
       <h3>${at === null ? name : html`<a href="/${project}/happened/${at}">${name}</a>`}</h3>
       <p>
         ${madeOf === null ? means : `${madeOf}.`}${waited !== null && waitedOf(waited)}${
           became !== null && html` <span class="became">${became}</span>`
-        }${ask !== null && html` <a class="ask" href="/${project}/${ask}">Find out why</a>`}
+        }${stands !== null && ` ${stands}`}${ask !== null && html` <a class="ask" href="/${project}/${ask}">Find out why</a>`}
       </p>
     </div>
     <p class="often"><b>${many(count)}</b> ${beside !== null && html`<small>${beside}</small>`}</p>

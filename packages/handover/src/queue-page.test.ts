@@ -15,7 +15,7 @@ const repair = (number: number, errors: number, during = HOUR, task: Task = wait
 }
 const queueOf = (project: string, queue: Partial<Queue> = {}): QueueOf => ({
   project,
-  queue: { users: 'visits', repairs: [], whys: [], ...queue },
+  queue: { users: 'visits', repairs: [], whys: [], bad: null, ...queue },
 })
 const textOf = (...told: QueueOf[]) => PageText.ofQueue(QueuePage.of(told, clock))
 

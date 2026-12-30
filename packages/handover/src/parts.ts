@@ -1,4 +1,5 @@
 import type { News, ProblemsInState, ProblemState, WhyState } from '@reflex/ledger'
+import { BadAsk } from './bad-ask.ts'
 import { Best } from './best.ts'
 import type { Clock } from './clock.ts'
 import { capital, Handover } from './handover.ts'
@@ -153,20 +154,79 @@ const partOf = (
 /** On its own page a project is not named. */
 const moreHere: typeof Handover.moreAt = (name, left) => Handover.more(name, sumOf(left))
 
+/** Where all of it stands behind its project: a problem at its number, and what happens at its words. */
+const placeOf = ({ number, fact }: Thing): readonly string[] => {
+  if (number !== undefined) return [String(number)]
+  return fact === undefined ? [] : [fact.slice(fact.indexOf('/') + 1)]
+}
+
+type BadFound = { readonly among: number; readonly thing: AskingThing }
+
+/** What the makers call bad and nobody decided about, the most harm first. */
+const badIn = (told: readonly Told[], clock: Clock): InState<BadFound> => {
+  const each = told.map(({ project, news: { pulse } }) => ({
+    project,
+    those: pulse.felt
+      .filter((bad) => BadAsk.needsOne(bad))
+      .map((bad) => ({
+        among: bad.among,
+        thing: BadAsk.of(project, pulse.vital.counts, bad, clock),
+      })),
+  }))
+  return {
+    all: each.map(({ project, those }) => ({ project, count: those.length })),
+    first: each.flatMap(({ those }) => those).toSorted((one, other) => one.among - other.among),
+  }
+}
+
+/** Each stands before the first problem that fewer meet. What is only over its budget nobody meets. */
+const inPlace = (
+  problems: readonly Found[],
+  bad: readonly BadFound[],
+  clock: Clock,
+): readonly Thing[] => {
+  const placeAmong = (among: number): number => {
+    const nth = problems.findIndex(
+      ({ problem }) => problem.measured !== null || Harm.each(problem) > among,
+    )
+    return nth < 0 ? problems.length : nth
+  }
+  const before = Map.groupBy(bad, ({ among }) => placeAmong(among))
+  const badAt = (nth: number) => (before.get(nth) ?? []).map(({ thing }) => thing)
+  return [
+    ...problems.flatMap((found, nth) => [...badAt(nth), weighed(found, clock)]),
+    ...badAt(problems.length),
+  ]
+}
+
+/** Without those that stand under Decide with what their agent answered. */
+const besides = ({ all, first }: Things, asked: readonly Thing[]): Things => {
+  const isAsked = (thing: Thing): boolean =>
+    asked.some(({ project, fact }) => project === thing.project && fact === thing.fact)
+  const gone = first.filter(isAsked)
+  return {
+    all: all.map(({ project, count }) => ({
+      project,
+      count: count - gone.filter((thing) => thing.project === project).length,
+    })),
+    first: first.filter((thing) => !isAsked(thing)),
+  }
+}
+
 /** What needs a person and what goes on without one. */
 export const Parts = {
-  /** The problems of a project that stand under Decide, for what is told there is not told above it. */
-  askedOf: (parts: readonly Part[], project: string): readonly number[] =>
+  /** What of a project stands under Decide, by its address, for what is told there is not told above it. */
+  askedOf: (parts: readonly Part[], project: string): readonly string[] =>
     parts
       .filter(({ name }) => name === 'Decide')
       .flatMap(({ things }) => things.filter((thing) => thing.project === project))
-      .flatMap(({ number }) => number ?? []),
+      .flatMap(placeOf),
 
-  /** The problems that stand under Decide or Can wait of one project, right under the top of its page. */
-  shownOf: (parts: readonly Part[]): readonly number[] =>
+  /** The same under Decide or Can wait of one project, right under the top of its page. */
+  shownOf: (parts: readonly Part[]): readonly string[] =>
     parts
       .filter(({ name }) => name === 'Decide' || name === 'Can wait')
-      .flatMap(({ things }) => things.flatMap(({ number }) => number ?? [])),
+      .flatMap(({ things }) => things.flatMap(placeOf)),
 
   /** Of one project on its own page, or of all of them on the first. */
   of: (told: readonly Told[], { most, isAlone }: Room, clock: Clock) => {
@@ -178,8 +238,12 @@ export const Parts = {
     ]
     const whys = (state: WhyState) =>
       drawn(whysIn(told, state), (found) => Thing.ofWhy(found, clock))
+    const bad = badIn(told, clock)
     const goesOn = [
-      whys('answered'),
+      besides(
+        whys('answered'),
+        bad.first.map(({ thing }) => thing),
+      ),
       ...(['proven', 'repaired', 'in hand', 'waiting'] as const).map((state) =>
         drawn(inState(told, state), (found) => Thing.toLookAt(found, clock)),
       ),
@@ -192,7 +256,7 @@ export const Parts = {
     const pressing = [...open.filter(({ problem }) => Pressing.problem(problem)), ...asking.first]
     const waiting = open.filter(({ problem }) => !Pressing.problem(problem))
     const toDecide = [
-      ...pressing.toSorted(byHarm).map((found) => weighed(found, clock)),
+      ...inPlace(pressing.toSorted(byHarm), bad.first, clock),
       ...wondering.first.filter(isAsking).map((one) => Later.told(one)),
     ]
     const canWait = [
@@ -200,7 +264,7 @@ export const Parts = {
       ...[...trusts.first, ...close.first].filter(isAsking).map((one) => Later.told(one)),
     ]
     const [decide, wait, goOn] = [
-      [...thatGoOn(told), ...asking.all, ...wondering.all],
+      [...bad.all, ...thatGoOn(told), ...asking.all, ...wondering.all],
       [...thatWait(told), ...trusts.all, ...close.all],
       allOf(goesOn),
     ]

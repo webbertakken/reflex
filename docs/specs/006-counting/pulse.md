@@ -73,6 +73,15 @@ One number says how much of a project there is, and nobody is asked for it.
 - The lane says it from one in twenty of the number of the project on, and from three times on (default).
 - How long something took is no part of it.
 
+## What needs a decision
+
+- What its makers call bad needs a person once it hits at least one in twenty of what the project is there for,
+  and came three times or more in 24 hours (default).
+- That is known only of what is of the same kind as the number of the project, for only of that it is a share.
+- What was only late got done after all, and needs nobody (default).
+- Each is one event, once, whatever stands for several. The most harm comes first.
+- With it goes what somebody asked about it last, on whichever day, and since when somebody [leaves it](../008-tasks/tasks.md#something-bad).
+
 ## What it costs
 
 - It is worked out when somebody asks, from the counts that are there already, and nothing is written for it.

@@ -43,7 +43,7 @@ const partOf = (name: string, within: Html): Html =>
 
 /** What a fact says for itself, on a page of its own or in place on another. An answer comes first. */
 export const factOf = (page: FactPage): Html => {
-  const { asks, stands, said, how, done } = page
+  const { asks, left, stands, said, how, done } = page
   const isAsked = asks !== undefined
   const beside = [
     ...(done.length > 0 ? [partOf('What was done', storyOf(done))] : []),
@@ -52,6 +52,7 @@ export const factOf = (page: FactPage): Html => {
   return html`<article class="of-fact">
     <div>
       ${isAsked ? said && answerOf(said) : html`<p>${how}</p>`}
+      ${left && html`<p class="gist">${Sentence.plain(left)}</p>`}
       ${stands && html`<p class="${said ? 'quiet' : 'gist'}">${Sentence.plain(stands)}</p>`}
       ${choicesOf(page)}
     </div>

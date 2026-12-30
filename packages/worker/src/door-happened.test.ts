@@ -25,6 +25,44 @@ const withEvents = async () => {
   return reflex
 }
 
+// docs/specs/008-tasks/tasks.md, "Something bad"
+describe('something bad at its fact', () => {
+  const at = '/mona/harbour/2026-12-26/happened/page/open'
+  const deciding = async () => {
+    const { ask } = await withEvents()
+    await ask('/mona/harbour/names', {
+      method: 'PUT',
+      body: JSON.stringify({ names: [{ ...opened, more: 'bad' }] }),
+      headers: mona,
+    })
+    const decide = (does: string, where = at) =>
+      ask(where, { method: 'POST', body: new URLSearchParams({ does }), headers: mona })
+    return { decide, text: async () => (await ask(at, { headers: mona }))[1] }
+  }
+
+  it('is left until somebody takes that back', async () => {
+    const { decide, text } = await deciding()
+
+    expect(await decide('leave')).toEqual([
+      200,
+      'It is left as it is. Reflex asks you again once it comes twice as often.',
+    ])
+    expect(await text()).toContain('at 30 a day. Reflex asks you again from 60 a day on.')
+    expect(await decide('undo')).toEqual([200, 'It is as it was before.'])
+    expect(await text()).toContain('- choices: why | leave it')
+    expect(await decide('undo')).toEqual([409, 'Nothing changed: nobody asked why.'])
+  })
+
+  it('is the only thing that can be left', async () => {
+    const { decide } = await deciding()
+
+    expect(await decide('leave', '/mona/harbour/2026-12-26/used')).toEqual([
+      409,
+      'Nothing changed: only what happens can be left as it is.',
+    ])
+  })
+})
+
 // docs/specs/004-interface-design/pages.md, "The page of what happens"
 describe('what happens in a project', () => {
   it('is told at its own address, in the days that are asked for', async () => {

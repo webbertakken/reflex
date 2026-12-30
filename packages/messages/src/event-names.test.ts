@@ -108,6 +108,9 @@ describe('what the makers call the events of a project', () => {
     expect(
       read([sold, { ...back, became: { ...became, says: 'Bought another.' } }]),
     ).toHaveProperty('refused')
+
+    const others = { ...became, others: 'went home' }
+    expect(read([sold, { ...back, became: others }])).toHaveProperty('read.names.1.became', others)
   })
 
   it('is refused with a group of names that are not there', () => {

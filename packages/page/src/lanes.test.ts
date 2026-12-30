@@ -135,7 +135,7 @@ describe('the lanes', () => {
       isOfVital: false,
       among: 101,
       day: Day.of(new Date('2026-11-29')),
-      became: { count: 38, says: 'sailed after all' },
+      became: { count: 38, says: 'sailed after all', others: null },
     } as const
     const page = FirstPage.of([answer('ferry', {}, { pulse: pulseOf({}, { bad }) })], since, clock)
     const [lane = ''] = lanesIn(PageHtml.of(page, { files, zone: 'UTC', asked: {} }))

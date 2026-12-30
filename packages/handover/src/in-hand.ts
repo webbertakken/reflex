@@ -43,15 +43,19 @@ export const InHand = {
     }
   },
 
+  /** The answer to a why. */
+  answered: (
+    { answer, agent, at }: Extract<Task, { readonly state: 'answered' }>,
+    clock: Clock,
+  ): Said => ({
+    words: answer.trim(),
+    by: InHand.shortName(agent),
+    at: clock.moment(at),
+  }),
+
   /** The answer to a why, or why the agent gave the task back. */
   said: (task: Task, clock: Clock): Said | null => {
-    if (task.state === 'answered') {
-      return {
-        words: task.answer.trim(),
-        by: InHand.shortName(task.agent),
-        at: clock.moment(task.at),
-      }
-    }
+    if (task.state === 'answered') return InHand.answered(task, clock)
     if (task.state !== 'waiting' || task.givenBack === undefined) return null
     const { why, agent } = task.givenBack
     return { words: why.trim(), by: InHand.shortName(agent), at: clock.moment(task.since) }

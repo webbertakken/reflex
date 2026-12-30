@@ -30,6 +30,11 @@ describe('what did the most harm', () => {
     expect(namesOf([lost, waited], turns)).toEqual(['waited', 'lost'])
   })
 
+  it('is felt from one in twenty on, and from three times on', () => {
+    expect([4, 5].map((count) => HowBad.isFelt(count, 100))).toEqual([false, true])
+    expect([2, 3].map((count) => HowBad.isFelt(count, 4))).toEqual([false, true])
+  })
+
   it('goes by nothing but whether it was late where nobody knows how much there was', () => {
     const unknown = { ...turns, count: null }
 

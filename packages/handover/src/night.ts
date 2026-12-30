@@ -41,11 +41,13 @@ export const pulseOf = (
     errors = {},
     mended = {},
     bad = null,
+    felt = [],
   }: {
     readonly ran?: number
     readonly errors?: Record<number, number>
     readonly mended?: Record<number, number>
     readonly bad?: Pulse['bad']
+    readonly felt?: Pulse['felt']
   } = {},
 ): Pulse => ({
   vital: {
@@ -59,6 +61,7 @@ export const pulseOf = (
   errors: Array.from({ length: 24 }, (_, hour) => errors[hour] ?? 0),
   mended: Array.from({ length: 24 }, (_, hour) => mended[hour] ?? 0),
   bad,
+  felt,
 })
 
 export const quiet: News = {
@@ -269,7 +272,9 @@ export const factNow = (fact: CountedInNews['fact'], more: Partial<Told> = {}): 
     ...more,
   } as const
   if ('fault' in fact) return { fact, about: { words: 'no room for <num>' }, ...told }
-  if ('event' in fact) return { fact, about: { named: 'Builds that ended badly' }, ...told }
+  if ('event' in fact) {
+    return { fact, about: { named: 'Builds that ended badly' }, bad: null, ...told }
+  }
   return 'problem' in fact ? { fact, about, ...told } : { fact, about: null, ...told }
 }
 

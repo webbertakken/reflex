@@ -1,6 +1,7 @@
 import { Course, type ProjectEvent } from '@reflex/counting'
-import type { HappenedThere } from '@reflex/ledger'
+import type { BadFelt, HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, HowBad, type NameOfEvents, type ThereFor } from '@reflex/messages'
+import { BadAsk } from './bad-ask.ts'
 import { BadTold, type After } from './bad-told.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -44,6 +45,8 @@ export type BadHours = {
   readonly ask: string | null
   /** What became of it, or null where nobody says so. */
   readonly became: string | null
+  /** What somebody decided about it, or that it waits for that. Then nobody is offered to ask why. */
+  readonly stands: string | null
   /** As in `The most between 03:00 and 04:00`. */
   readonly when: string
 }
@@ -209,12 +212,14 @@ const shownOf = (
     after,
     beside,
     isSaid,
+    stands,
   }: {
     readonly kindsOf: (events: readonly ProjectEvent[]) => Parameters<typeof MadeOf.of>[1]
     readonly after: After | null
     readonly beside: string | null
     /** Whether the top of the page says for how long. */
     readonly isSaid: boolean
+    readonly stands: string | null
   },
   { from }: LastHours,
   clock: Clock,
@@ -231,8 +236,9 @@ const shownOf = (
     waited: waits === null || isSaid ? null : waitedOf(waits),
     hours,
     at: isOne ? addressOf(only) : null,
-    ask: isOne ? BadTold.askAt(only, BadTold.dayOf(hours, from)) : null,
+    ask: isOne && stands === null ? BadTold.askAt(only, BadTold.dayOf(hours, from)) : null,
     became: BadTold.became(count, after),
+    stands,
     when: `${count === 1 ? 'B' : 'The most b'}${betweenOf(hours, from, clock).slice(1)}`,
   }
 }
@@ -258,8 +264,10 @@ export const WentBadly = {
       began,
       hoursKeptSince,
       thereFor,
+      felt = [],
     }: Pick<HappenedThere, 'daily' | 'names' | 'versions' | 'began' | 'hoursKeptSince'> & {
       readonly thereFor: ThereFor
+      readonly felt?: readonly BadFelt[]
     },
     clock: Clock,
     /** So many have a row. */
@@ -303,11 +311,16 @@ export const WentBadly = {
       return how && `${how} ${since}`
     }
 
+    const standsOf = ({ keys }: Told): string | null => {
+      const its = felt.find(({ event }) => keys.size === 1 && keys.has(JSON.stringify(event)))
+      return its === undefined ? null : BadAsk.stands(its)
+    }
+
     const afterOf = (name: string): After | null => {
       const after = called.after(name)
       if (after === null) return null
       const those = events.filter(({ event }) => after.isIt(event))
-      return { count: sumOf(those.flatMap(({ hours }) => hours)), says: after.says }
+      return { ...after, count: sumOf(those.flatMap(({ hours }) => hours)) }
     }
 
     const all = names.names
@@ -366,6 +379,7 @@ export const WentBadly = {
           after: afterOf(one.its.name),
           beside: besideOf(one),
           isSaid: one.its.name === held?.name,
+          stands: standsOf(one),
         }
         return shownOf(one, about, last, clock)
       }),
