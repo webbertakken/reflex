@@ -47,6 +47,6 @@ export const MeasuredKnown = {
     const since = say`It was over in ${Count.inDigits(over)} of ${Count.of(of, 'round')} since ${clock.moment(began.at)}.`
     return ended === null
       ? [since, Commits.within(spell), MeasuredKnown.proof([spell])]
-      : [say`${since} That ended with ${Commits.part(ended.commit)}, ${clock.moment(ended.at)}.`]
+      : [say`${since} That ended with the round of ${clock.moment(ended.at)}.`]
   },
 } as const

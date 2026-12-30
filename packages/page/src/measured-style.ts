@@ -18,8 +18,7 @@ export const ROUNDS_STYLE = `
 export const MEASURED_STYLE = `
 .sign { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round } .sign .full { fill: currentColor; stroke: none }
 .dot { width: 6px; height: 6px; margin: 4px; flex: none; align-self: center; border: 2px solid; border-radius: 50% } .dot.full { background: currentColor }
-.kick { gap: 9px } .kick .id { margin-left: auto; font-weight: 400; font-size: 14px; color: var(--faint) } main > .kick { margin-top: 14px; justify-content: flex-start } main > .kick .id { margin-left: 6px } main > .kick + h1 { margin-top: 4px }
-.below { text-wrap: pretty; overflow-wrap: anywhere } .kick.faint { color: var(--quiet) }
+.below { text-wrap: pretty; overflow-wrap: anywhere }
 
 main:has(.measured) h1 { font-size: 56px; letter-spacing: -.03em; line-height: 1.04 } main:has(.measured) .below { font-size: 21px }
 .measured { margin-top: 26px } .measured > * + * { margin-top: 26px }
@@ -35,12 +34,15 @@ main:has(.measured) h1 { font-size: 56px; letter-spacing: -.03em; line-height: 1
 .turned li { display: flex; padding: 6px 0 } .turned .sign { margin: 4px 10px 0 0 } .turned a { color: inherit; font-weight: 600; text-underline-offset: 4px }
 .again { padding: 0 20px } .again li, .fold li { padding: 3px 0 } .fold { padding: 0 20px } .fold > p { margin: 8px 0; max-width: 80ch }
 .groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 64px; align-items: start; margin-top: 14px } .groups h3 { font-size: 16px; display: flex; align-items: center; gap: 9px; border-bottom: 1px solid var(--line); padding-bottom: 6px } .groups h3 small { font-size: 14px; font-weight: 400; color: var(--quiet) }
-.of-group { padding-bottom: 8px } .of-group a { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 6px 0; color: inherit; text-decoration: none } .of-group a:hover .nm { text-decoration: underline; text-underline-offset: 4px } .of-group .nm { overflow-wrap: anywhere } .of-group small { margin-left: 9px; font-size: 14px; color: var(--quiet) } .of-group .no { font-weight: 400; text-align: right; white-space: nowrap }
+.of-group { padding-bottom: 8px } .of-group a { display: grid; grid-template-columns: 14px minmax(0, 1fr) 130px 136px; gap: 10px; align-items: center; padding: 6px 0; color: inherit; text-decoration: none } .of-group a:hover .nm { text-decoration: underline; text-underline-offset: 4px } .of-group .nm { overflow-wrap: anywhere } .of-group small { margin-left: 9px; font-size: 14px; color: var(--quiet) } .of-group .no { font-weight: 400; text-align: right; white-space: nowrap }
 
-.one { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 0 64px; margin-top: 14px; align-items: start } .one > :only-child { grid-column: 1 / -1 } .one td small { display: block; font-size: 13px } .one > section > h2, .one > div > section:first-child > h2 { margin-top: 18px }
-@media (max-width: 1100px) { .one { grid-template-columns: minmax(0, 1fr) } .thing-of { grid-template-columns: minmax(0, 1fr) auto; row-gap: 14px } .shows, .well .shows, .past, .to-do { grid-column: 1 / -1 } }
+.alone { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 56px; padding: 4px 0 18px } .alone > :only-child { max-width: 900px } .alone .much { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px } .alone .much b { font-size: 64px; letter-spacing: -.04em } .alone .much small { font-size: 21px } .alone .much span { font-size: 21px } .alone .choices { margin: 10px 0 } .alone h2 + .quiet { margin-top: 8px } .alone a { color: inherit; text-underline-offset: 4px }
+.stretches { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 56px; margin: 14px 0 10px } .stretches li { position: relative } .stretches li:not(:last-child)::after { content: '→'; position: absolute; right: -38px; top: 3px; font-size: 21px; color: var(--faint) } .stretches b { display: block; font-size: 26px; line-height: 1.2; letter-spacing: -.02em } .stretches span { font-size: 14px; color: var(--quiet) }
+.is-known { margin-top: 16px } .is-known li { padding: 7px 0; border-top: 1px solid var(--line) } .fold td small { display: block; font-size: 13px }
+.of-group .ruler { display: block; width: 100%; height: 16px } .of-group .ruler path { stroke-width: 7 } .of-group .ruler .limit { stroke-width: 2 }
+@media (max-width: 1100px) { .alone { grid-template-columns: minmax(0, 1fr) } .thing-of { grid-template-columns: minmax(0, 1fr) auto; row-gap: 14px } .shows, .well .shows, .past, .to-do { grid-column: 1 / -1 } }
 @media (max-width: 820px) {
   .top .bar { padding: 0 9px } .top kbd { display: none }
-  main:has(.measured) h1 { font-size: 40px } main:has(.measured) .below { font-size: 17px } .groups { grid-template-columns: minmax(0, 1fr) } .of-group a { padding: 10px 0 } .of-group small { display: block; margin: 0 }
+  main:has(.measured) h1 { font-size: 40px } main:has(.measured) .below { font-size: 17px } .groups { grid-template-columns: minmax(0, 1fr) } .of-group a { padding: 10px 0; grid-template-columns: 14px minmax(0, 1fr) 48px 124px; gap: 8px } .of-group small { display: block; margin: 0 }
   .yours, .turn, .again, .fold { padding-left: 14px; padding-right: 14px; margin-left: -14px; margin-right: -14px } .thing-of { grid-template-columns: minmax(0, 1fr) } .much { display: flex; align-items: baseline; gap: 12px } .much span { margin: 0 }
 }`

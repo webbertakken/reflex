@@ -1,10 +1,21 @@
-import type { MeasuredAsk, MeasurementRow, Thing } from '@reflex/handover'
+import type { MeasuredAsk, MeasuredNear, MeasurementRow, Thing } from '@reflex/handover'
 import { formsOf, markedOf } from './choices.ts'
 import { html, type Html } from './html.ts'
+import { smallRulerOf } from './ruler.ts'
 import { Sentence } from './sentence.ts'
 import { signOf } from './sign.ts'
 
 const addressOf = ({ project, number }: Thing): string => `/${project}/${number}`
+
+/** A number large, with its unit beside it. */
+export const muchOf = ({ is, times, state }: MeasuredNear): Html => {
+  const unit = is.replace(/^\D*[\d.,]+/, '')
+  const number = is.slice(0, is.length - unit.length)
+  return html`<p class="much ${state === 'over' && 'bad'}">
+    <b>${number}${unit !== '' && html`<small>${unit}</small>`}</b
+    >${times && html`<span>${times}</span>`}
+  </p>`
+}
 
 /** Where a problem stands, and what can be done about it. What somebody does here shows the page anew. */
 export const decisionOf = (thing: Thing): Html => {
@@ -50,6 +61,7 @@ const rowOf = (project: string, one: MeasurementRow): Html => {
         >${one.name}${isPlain ? html`<span class="vh">, ${one.stands}</span>` : html`<small>${one.stands}</small>`}${
           one.at !== null && html`<small>measured ${one.at}</small>`
         }</span
+      ><span class="short">${one.ruler && smallRulerOf(one.ruler)}</span
       ><b class="no">${one.is}</b></a
     >
   </li>`

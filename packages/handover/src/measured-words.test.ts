@@ -107,17 +107,14 @@ const pageOf = (its: MeasuredProblem, more: Partial<ProblemInNews> = {}) =>
 // docs/specs/015-measurements/measurements.md, "One problem"
 describe('what is counted of a problem that was measured', () => {
   it.each<[string, Said]>([
-    ['That began within the 53 commits from 7802615 to 499aaea.', {}],
+    ['53 commits came just before that.', {}],
+    ['One commit came just before that.', { before: { commit: '7802615', nth: 116 } }],
     [
-      'That began at 499aaea, the only commit since the round before.',
-      { before: { commit: '7802615', nth: 116 } },
-    ],
-    [
-      'That began within the commits from 7802615 to 499aaea.',
+      'Nobody knows how many commits came just before that.',
       { before: { commit: '7802615', nth: null } },
     ],
     [
-      'That began within the commits from 7802615 to 499aaea.',
+      'Nobody knows how many commits came just before that.',
       { before: { commit: '7802615', nth: 117 } },
     ],
     ['It was over in its first round, so nobody knows since when.', { before: null }],
@@ -133,7 +130,7 @@ describe('what is counted of a problem that was measured', () => {
     const later = over({ name: 'Line map', night: '2026-12-12T03:09:00Z' })
 
     expect(counted({ ...measured(later, over()), isOpen: false })).toBe(
-      '2 measurements went over their budget since 9 December. That began within the 53 commits from 7802615 to 499aaea. All are back within it.',
+      '2 measurements went over their budget since 9 December. 53 commits came just before that. All are back within it.',
     )
   })
 

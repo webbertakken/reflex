@@ -5,6 +5,7 @@ import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { Handover } from './handover.ts'
+import { HowNear } from './how-near.ts'
 import { InHand, type Said } from './in-hand.ts'
 import { MeasurementTold } from './measurement-told.ts'
 import { say, type Wording } from './wording.ts'
@@ -39,7 +40,7 @@ const toDo = (when: OfBudget): string =>
     : better(when)
 
 const whyIn = (name: string, move: Move, unit: string | null): Wording => {
-  if (MeasurementTold.isTime(unit)) {
+  if (HowNear.isTime(unit)) {
     return say`Why does ${name} take ${isMore(move) ? 'longer' : 'less long'}?`
   }
   return say`Why did ${name} go ${isMore(move) ? 'up' : 'down'}?`

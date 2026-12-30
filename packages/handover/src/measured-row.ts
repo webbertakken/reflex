@@ -16,14 +16,9 @@ import { say, type Wording } from './wording.ts'
 /** What somebody does about it: decide, wait for an agent, or nothing. */
 export type WhatToDo = 'decide' | 'in hand' | 'leave'
 
-/** Something that is measured and has a word to say, told by the one of its measurements that is worst. */
-export type MeasuredRow = {
-  readonly name: string
-  /** Which of its measurements that is. */
-  readonly worst: string
-  readonly path: string
+/** What something is beside its budget. */
+export type MeasuredNear = {
   readonly state: State
-  readonly what: WhatToDo
   /** How it stands, as in `slow now and then`. */
   readonly verdict: string
   /** What it takes, as in `73 ms`. */
@@ -33,6 +28,15 @@ export type MeasuredRow = {
   /** As in `1.5 times its budget`, or null where it is within it or nobody can say. */
   readonly times: string | null
   readonly ruler: OnRuler | null
+}
+
+/** Something that is measured and has a word to say, told by the one of its measurements that is worst. */
+export type MeasuredRow = MeasuredNear & {
+  readonly name: string
+  /** Which of its measurements that is. */
+  readonly worst: string
+  readonly path: string
+  readonly what: WhatToDo
   readonly says: Wording
   readonly means: string | null
   readonly line: RoundsLine
@@ -52,18 +56,13 @@ const timesIn = (share: number): string | null => {
   return Number.isFinite(times) ? `${String(times)} times its budget` : null
 }
 
-const rowOf = (
-  one: MeasurementListed,
-  measured: MeasurementListed['latest']['measured'],
-  clock: Clock,
-) => {
-  const { name, group, path, state, unit, means, lately, standing } = one
+/** What one is beside its budget: by the rounds since it went over, or else by the last one. */
+const nearOf = (one: MeasurementListed): MeasuredNear => {
+  const { state, unit, lately, latest, standing } = one
   const { budget } = standing
+  const measured = (state === 'over' ? MeasuredWords.during(one) : null) ?? latest.measured
   const ruler = OnRuler.of(measured, budget, lately)
   return {
-    name: group,
-    worst: name,
-    path,
     state,
     verdict: HowNear.says(state, [one]),
     is: Amount.of(measured, unit),
@@ -71,10 +70,17 @@ const rowOf = (
     // More is better there, so it falls short and is not so many times as much.
     times: ruler && budget && 'atMost' in budget ? timesIn(ruler.is) : null,
     ruler,
-    means,
-    line: RoundsLine.of(one, lately, clock),
   }
 }
+
+const rowOf = (one: MeasurementListed, clock: Clock) => ({
+  ...nearOf(one),
+  name: one.group,
+  worst: one.name,
+  path: one.path,
+  means: one.means,
+  line: RoundsLine.of(one, one.lately, clock),
+})
 
 const whatIn = ({ mark }: WholeThing): WhatToDo => {
   if (mark === 'needs a person' || mark === 'failed') return 'decide'
@@ -84,6 +90,7 @@ const whatIn = ({ mark }: WholeThing): WhatToDo => {
 /** How many of its measurements it is of, where there are several. */
 const ofHowMany = (many: number, all: number): string => {
   if (all === 1) return ''
+  if (many === 2 && all === 2) return ', in both measurements'
   return many === all
     ? `, in all ${Count.inDigits(all)} measurements`
     : `, in ${many} of its ${all} measurements`
@@ -111,7 +118,10 @@ const saysOf = (one: MeasurementListed, inHowMany: string, clock: Clock): Wordin
 }
 
 /** What comes of another budget, which is the first choice. */
-const followsIn = ({ unit, standing: { wouldHold } }: MeasurementListed): Wording | null =>
+const followsIn = ({
+  unit,
+  standing: { wouldHold },
+}: Pick<MeasurementListed, 'unit' | 'standing'>): Wording | null =>
   wouldHold &&
   say`An agent sets the budget to ${Amount.allowed(wouldHold, unit)}, which would have held 19 of the last 20 rounds.`
 
@@ -124,7 +134,15 @@ const looksFor = ({ before, began }: SpellKept): string => {
     : `An agent looks for it in the ${Count.of(many, 'commit')} that came just before, and repairs it.`
 }
 
+const repairFollows = (spells: readonly SpellKept[]): Wording =>
+  say`${spells.slice(0, 1).map(looksFor).join('')} ${MeasuredKnown.proof(spells)}`
+
 export const MeasuredRow = {
+  near: nearOf,
+
+  /** What comes of the first choice at one that is too close to tell, and at the problem of these. */
+  follows: { budget: followsIn, repair: repairFollows },
+
   /** The problem of a group, by the measurement that is furthest over. */
   ofProblem: (
     project: string,
@@ -138,8 +156,8 @@ export const MeasuredRow = {
       budget: standing.budget,
     }))
     return those.slice(0, 1).map((worst) => {
-      const { standing, unit, latest } = worst
-      const row = rowOf(worst, MeasuredWords.during(worst) ?? latest.measured, clock)
+      const { standing, unit } = worst
+      const row = rowOf(worst, clock)
       const thing = Thing.whole({ project, problem }, clock)
       const what = whatIn(thing)
       const before = standing.stretches.at(-2)
@@ -153,10 +171,7 @@ export const MeasuredRow = {
         says: say`${capital(row.verdict)} since ${clock.moment(standing.spell.began.at)}${ofHowMany(those.length, group.length)}.${was}${lately}`,
         problem: thing,
         ask: null,
-        follows:
-          what === 'decide'
-            ? say`${looksFor(standing.spell)} ${MeasuredKnown.proof(those.map((one) => one.standing.spell))}`
-            : null,
+        follows: what === 'decide' ? repairFollows(those.map((one) => one.standing.spell)) : null,
       }
     })
   },
@@ -168,7 +183,7 @@ export const MeasuredRow = {
     clock: Clock,
   ): MeasuredRow => {
     const ask = MeasuredAsk.of(one, clock)
-    const row = rowOf(one, one.latest.measured, clock)
+    const row = rowOf(one, clock)
     return {
       ...row,
       what: whatInAsk(ask),

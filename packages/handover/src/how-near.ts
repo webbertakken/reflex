@@ -1,5 +1,7 @@
 import type { Budget, State } from '@reflex/measuring'
-import { MeasurementTold } from './measurement-told.ts'
+
+/** What is measured in one of these takes longer, and everything else goes up. */
+const UNITS_OF_TIME: ReadonlySet<string | null> = new Set(['ns', 'µs', 'us', 'ms', 's', 'min', 'h'])
 
 type Words = Readonly<Record<State, string>>
 
@@ -32,10 +34,12 @@ type Judged = {
 
 /** How something that is measured stands beside its budget, as somebody says who uses it. */
 export const HowNear = {
+  isTime: (unit: string | null): boolean => UNITS_OF_TIME.has(unit),
+
   /** Of several it is about time only where each of them is. */
   says: (state: State, those: readonly Judged[]): string => {
     if (those.every(({ standing }) => standing.budget !== null && 'atLeast' in standing.budget))
       return AT_LEAST[state]
-    return (those.every(({ unit }) => MeasurementTold.isTime(unit)) ? OF_TIME : AT_MOST)[state]
+    return (those.every(({ unit }) => HowNear.isTime(unit)) ? OF_TIME : AT_MOST)[state]
   },
 } as const
