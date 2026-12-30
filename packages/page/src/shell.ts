@@ -8,6 +8,7 @@ import {
   styleOfAccount,
   styleOfEverywhere,
   styleOfField,
+  styleOfFound,
   styleOfFirst,
   styleOfHappened,
   styleOfLines,
@@ -76,6 +77,7 @@ const STYLES = {
   lines: styleOfLines,
   measured: styleOfMeasured,
   nowhere: styleOfNowhere,
+  found: styleOfFound,
 }
 
 /** Every style that a page may have, for whoever says that it may have no other. */
@@ -95,6 +97,7 @@ const HAS_NO_THINGS: ReadonlySet<string | undefined> = new Set([
   'lines',
   'measured',
   'nowhere',
+  'found',
 ])
 
 type Page = {

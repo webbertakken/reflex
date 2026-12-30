@@ -39,6 +39,8 @@ export const findHere = (): { readonly open: () => void } => {
   sheet.append(form, says, found)
   document.body.append(sheet)
 
+  const look = new CSSStyleSheet()
+
   const links = (): HTMLElement[] => all('h3 a', found)
 
   /** Whether what is shown is what the field asks for: an older answer can come after a newer one. */
@@ -51,6 +53,12 @@ export const findHere = (): { readonly open: () => void } => {
     says.textContent = now
       ? (first('h1', page)?.textContent ?? '')
       : 'Reflex does not answer. Try it again.'
+    // What was found has a look of its own, which this page has no other use for.
+    const its = page && all('style', page).at(-1)
+    if (its && document.adoptedStyleSheets.length === 0) {
+      look.replaceSync(its.textContent)
+      document.adoptedStyleSheets.push(look)
+    }
     found.replaceChildren(...(now?.childNodes ?? []))
     return now !== null
   }
