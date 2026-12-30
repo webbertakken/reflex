@@ -464,10 +464,11 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
   - **a report of a crash**: what went wrong, the version and the platform, and the rest folded.
   - **the log of a call**: its error, and its steps as a list.
   - **anything else**: its rows as they were written.
-- Below stand its fields. The source, the part and each field have a `+` that looks for it,
-  and a `−` that leaves it out.
+- Below stand its fields. The source, the part and each field have **Only**, which looks for it,
+  and **Without**, which leaves it out.
   A source leads to the list that the page belongs to. A field and a part lead to the lines, for no fault has any.
 - **The lines around it** open below, with this one marked, and more at each end.
+  Each is one row as on the page of lines, and each day has its name once there is more than one.
 
 ## The page of lines
 
@@ -498,8 +499,25 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 - What was [not kept](../011-logs/logs.md#what-is-not-kept) of a day is one quiet row at the end of that day.
 - Each day has its name above its lines, once there is more than one.
 - Every level is ticked at first.
-- A row leads to the page of that line, `/harbour/logs/1798512290000000`, which has it as the page of a fault does.
+- A row leads to the [page of that line](#the-page-of-a-line).
 - Where no line is, a press looks in the next longer time.
+
+### The page of a line
+
+`/harbour/logs/1798512290000000` is one line, without the bar, the strip and the columns, for these are of a list.
+
+1. **What it is**: its shape, its level and its source, what it says in large words, and in a sentence who wrote it when.
+   Its part, its fields and its other rows are no part of these words. Of a report of a crash they are what broke.
+   Words of more than 120 letters stand smaller (default).
+2. **How often it came**, where it is of a fault: how that stands, how many lines it has in all, and the way there.
+   A line of a problem has the number and the heading of that.
+3. **What it carries**: its other rows as [what they are](#a-line), then its source, its part and its fields.
+   All of it stands folded below, as it was written.
+4. **What came before and after it**, 10 lines at each side at first, for that is why most people open a line (default).
+   They are of the same source, and a press has those of every source.
+   On a wide screen they stand beside the line, and on a small one below it.
+
+- "‹ Lines" and `Esc` go back to the list with all that was asked of it.
 
 ### Live
 

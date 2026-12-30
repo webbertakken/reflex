@@ -51,7 +51,6 @@ export {
   type FaultsFound,
   type FaultShown,
   type FaultWhole,
-  type LineAsked,
   type LineSeen,
   type LinesAround,
   type LinesFound,

@@ -151,12 +151,6 @@ export type LinesFound = {
   readonly still: StillWrites
 }
 
-export type LineAsked = {
-  readonly chosen: Chosen
-  readonly time: Stretches
-  readonly around: AroundAsked | null
-}
-
 /** What is known of the code that a line names. */
 export type CodeSeen = CodeHome & {
   /** The rows that came with it. */
@@ -165,10 +159,9 @@ export type CodeSeen = CodeHome & {
 
 /** One line, with its fault if it has one. */
 export type LineSeen = {
-  readonly counted: LinesCounted
   readonly line: LogLineShown
-  readonly fault: Pick<FaultShown, 'number' | 'words' | 'state' | 'problem'> | null
-  readonly around: LinesAround | null
+  readonly fault: Pick<FaultShown, 'number' | 'words' | 'state' | 'problem' | 'all'> | null
+  readonly around: LinesAround
   readonly code: CodeSeen
 }
 
@@ -382,13 +375,8 @@ export const Logs = {
       around: number === null ? [] : days.codeOf(number),
     })
 
-    const aroundOf = (
-      number: number,
-      { isWide, before, after }: AroundAsked,
-    ): LinesAround | null => {
-      const line = days.one(number)
-      if (line === null) return null
-
+    const aroundLine = (line: LineKept, { isWide, before, after }: AroundAsked): LinesAround => {
+      const { number } = line
       const asked = { ...EVERY_LINE, sources: isWide ? [] : [line.source] }
       const lines = [
         ...days.nearest(asked, { before: number }, before).toReversed(),
@@ -396,6 +384,11 @@ export const Logs = {
         ...days.nearest(asked, { after: number }, after),
       ]
       return { lines: inTime(lines.map(showing())), number }
+    }
+
+    const aroundOf = (number: number, asked: AroundAsked): LinesAround | null => {
+      const line = days.one(number)
+      return line && aroundLine(line, asked)
     }
 
     /** One page of the lines that are asked for: the newest that there are. */
@@ -507,25 +500,21 @@ export const Logs = {
       }),
 
       /** One line, with all that its page tells. */
-      lineSeen: (
-        number: number,
-        { chosen, time, around }: LineAsked,
-        now: number,
-      ): LineSeen | null => {
+      lineSeen: (number: number, around: AroundAsked, now: number): LineSeen | null => {
         const line = days.one(number)
         if (line === null) return null
 
         const fault = faults.find(line.fault, now)
         return {
-          counted: counted(chosen, time, now),
           line: showing()(line),
           fault: fault && {
             number: fault.number,
             words: fault.words,
             state: fault.state,
             problem: known.of(fault.row),
+            all: fault.all,
           },
-          around: around && aroundOf(number, around),
+          around: aroundLine(line, around),
           code: codeOf(line.number),
         }
       },

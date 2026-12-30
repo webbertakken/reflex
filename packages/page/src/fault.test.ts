@@ -62,8 +62,8 @@ describe('the page of a fault', () => {
   it('leads from each value to the lines that have it, and to those without', () => {
     const html = htmlOf()
 
-    expect(html).toMatch(/aria-label="Only quay north"\s*>\+</)
-    expect(html).toMatch(/aria-label="Without part berths"\s*>−</)
+    expect(html).toMatch(/aria-label="Only quay north"\s*>Only</)
+    expect(html).toMatch(/aria-label="Without part berths"\s*>Without</)
     expect(htmlOf({ line: { ...lineSeen, part: null } })).not.toContain('Only part')
   })
 })
@@ -142,8 +142,8 @@ describe('the lines around one on its page', () => {
     const html = htmlOf({ around }, '', { around: 'same', earlier: 1, later: 1 })
 
     expect(html).toMatch(/<li class="row-of-line error" aria-current="true"\s*>/)
-    expect(readOf(html)).toContain('up +2 rows')
-    expect(readOf(html)).toContain('no +1 row')
+    expect(readOf(html)).toMatch(/up .*\+2 rows/)
+    expect(readOf(html)).toMatch(/no .*\+1 row/)
     expect(html).toContain('>Earlier lines</a>')
     expect(html).not.toContain('>Lines around it</a>')
   })
@@ -151,7 +151,7 @@ describe('the lines around one on its page', () => {
   it('can be those of every source', () => {
     const read = readOf(htmlOf({ around }, '', { around: 'every' }))
 
-    expect(read).toContain('Around it, every source')
+    expect(read).toContain('Before and after it, from every source')
     expect(read).toContain('Only the same source')
     expect(read).not.toContain('Earlier lines')
   })

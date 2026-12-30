@@ -54,7 +54,10 @@ describe('the code of a line', () => {
     }
 
     expect(
-      numbers().map((number) => logs.lineSeen(number, looked, now)?.code.around[0]?.rows),
+      numbers().map(
+        (number) =>
+          logs.lineSeen(number, { isWide: false, before: 1, after: 1 }, now)?.code.around[0]?.rows,
+      ),
     ).toEqual([['moor()'], ['moorAll()']])
     expect(logs.faultSeen(1, { ...looked, which: { is: 'first' } }, now)).toMatchObject({ code })
   })

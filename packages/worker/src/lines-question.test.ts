@@ -140,17 +140,17 @@ describe('a question about one line', () => {
 
     expect(LinesQuestion.ofOneLine(new URLSearchParams(query))).toMatchObject({
       read: {
-        asked: { levels: [], notFrom: [] },
-        looked: {
-          around: 'same',
-          earlier: 25,
-          later: 50,
-          query: [
-            ['around', 'same'],
-            ['later', '50'],
-          ],
-        },
+        around: 'same',
+        earlier: 10,
+        later: 50,
+        query: [
+          ['around', 'same'],
+          ['later', '50'],
+        ],
       },
+    })
+    expect(LinesQuestion.ofOneLine(new URLSearchParams())).toEqual({
+      read: { around: 'same', earlier: 10, later: 10, query: [] },
     })
     expect(LinesQuestion.ofOneLine(new URLSearchParams('line=7'))).toEqual({
       refused: 'it has an unknown field: line',

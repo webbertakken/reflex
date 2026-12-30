@@ -8,7 +8,7 @@ import type {
   FactNow,
   FoundHere,
   HappenedThere,
-  LineAsked,
+  AroundAsked,
   LineSeen,
   LinesFound,
   Chosen,
@@ -85,7 +85,7 @@ export type ProjectInside = {
     time: Stretches,
     asked: LogQuestion,
   ) => Promise<LinesFound | null>
-  readonly line: (number: number, asked: LineAsked) => Promise<LineSeen | null>
+  readonly line: (number: number, around: AroundAsked) => Promise<LineSeen | null>
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>
   readonly find: (words: readonly string[], most: number) => Promise<FoundHere | null>

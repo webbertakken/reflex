@@ -2,6 +2,7 @@ import type { FieldAsked, LogQuestion } from '@reflex/ledger'
 import { Level, ReadLine } from '@reflex/lines'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { LinePieces } from './line-pieces.ts'
 import { LinesAmong, type CountedAmong, type LinesAt, type PageAt } from './lines-among.ts'
 import type { LinesAsked } from './lines-asked.ts'
 import {
@@ -21,15 +22,11 @@ import { Wording } from './wording.ts'
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 
-/** So many fields stand in a row, and so much of each, for the page of a line has all of them. */
-const FIELDS = 6
-const VALUE = 32
-
 export type LinesLookedFor = LinesAsked &
   Pick<LogQuestion, 'olderThan' | 'newerThan' | 'most'> & { readonly fields: readonly FieldAsked[] }
 
 /** Lines of one source in a row that say the same. The last of them is told. */
-export type LineRow = {
+export type LineRow = LinePieces & {
   readonly is: 'line'
   readonly number: number
   readonly at: string
@@ -37,12 +34,6 @@ export type LineRow = {
   /** At which project it is, where there is more than one. */
   readonly project: string | null
   readonly from: string
-  /** Its first row in pieces: the part in brackets, what it says, and the first of its fields, cut short. */
-  readonly part: string
-  readonly said: string
-  readonly fields: readonly { readonly name: string; readonly value: string }[]
-  /** How many rows it has besides the first. */
-  readonly more: number
   /** How many lines there are of it. */
   readonly times: number
   readonly to: string
@@ -109,14 +100,6 @@ const withSilent = (
 const within = (span: number): string =>
   span < MINUTE ? Count.of(Math.max(1, Math.ceil(span / SECOND)), 'second') : Clock.span(span)
 
-const short = (value: string): string => {
-  if (value.length <= VALUE) return value
-  return value.includes('/') ? `…${value.slice(1 - VALUE)}` : `${value.slice(0, VALUE - 1)}…`
-}
-
-const inWords = (value: unknown): string =>
-  typeof value === 'string' ? value : JSON.stringify(value)
-
 /** The log lines themselves: docs/specs/004-interface-design/pages.md, "The page of lines". */
 export const LinesPage = {
   /** The levels that it is about while nobody chose any. */
@@ -147,11 +130,7 @@ export const LinesPage = {
       level: line.level,
       project: head.project === null ? line.project : null,
       from: shortSource(line.project, line.from),
-      ...ReadLine.pieces(line.line, line.fieldsAt),
-      fields: Object.entries(line.fields)
-        .slice(0, FIELDS)
-        .map(([name, value]) => ({ name, value: short(inWords(value)) })),
-      more: line.line.split('\n').length - 1,
+      ...LinePieces.of(line),
       times: line.times,
       to: `${listAt(line.project, 'logs')}/${line.number}${written(query)}`,
     })

@@ -1,38 +1,50 @@
 import type { LinePage } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { LevelSign } from './level.ts'
-import { lineReadOf } from './line-read.ts'
+import { lineBelowOf, valuesOf } from './line-read.ts'
 import { linesAroundOf } from './lines-around.ts'
-import { aroundLines } from './lines-head.ts'
 
-/** One line in the place of the list: docs/specs/004-interface-design/pages.md, "A line". */
-export const linePageOf = (page: LinePage): Html =>
-  aroundLines(
-    page,
-    html`<section class="of-fault ${page.read.level}">
-      <p><a class="back" href="${page.back}">‹ Lines</a></p>
-      <section id="line" class="one-line">
-        <header>
-          <h1>
-            <span class="level">${LevelSign.of(page.read.level)}</span>
-            ${LevelSign.called(page.read.level)} <time>${page.read.at}</time>
-          </h1>
-          ${
-            page.around === null &&
-            html`<a class="to-around" href="${page.toAround}">Lines around it</a>`
-          }
-        </header>
-        ${lineReadOf(page.read)}
-      </section>
+/** Words that are longer than this stand in smaller letters, so that all of them can be read at once. */
+const LONG = 120
+
+/** What it says, what it carries, and what came around it: pages.md, "The page of a line". */
+export const linePageOf = ({
+  level,
+  source,
+  said,
+  written,
+  read,
+  fault,
+  around,
+  back,
+}: LinePage): Html =>
+  html`<div class="lines">
+    <header class="how-now one-fault ${level} ${said.length > LONG && 'long'}">
+      <p class="stands">
+        <a class="back" href="${back}">‹ Lines</a>
+        <span class="level">${LevelSign.of(level)}</span>
+        <b
+          >${level === 'error' || level === 'warn' ? LevelSign.called(level) : 'Line'} from
+          ${source}</b
+        >
+      </p>
+      <h1>${said}</h1>
+      <p>${written}</p>
       ${
-        page.fault !== null &&
+        fault !== null &&
         html`<p class="is-problem">
-          <b>${page.fault.state}</b>
-          <a href="${page.fault.to}"
-            >${page.fault.says.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</a
-          >
+          <b>${fault.state}</b> ${fault.says} <a href="${fault.to}">${fault.whole}</a>
         </p>`
       }
-      ${page.around !== null && linesAroundOf(page.around)}
-    </section>`,
-  )
+    </header>
+    <div class="one-seen">
+      <section id="line" class="one-line ${level}">
+        ${lineBelowOf(read)} ${valuesOf(read)}
+        <details class="as-written">
+          <summary>As it was written</summary>
+          <pre tabindex="0">${read.line}</pre>
+        </details>
+      </section>
+      ${linesAroundOf(around, false)}
+    </div>
+  </div>`

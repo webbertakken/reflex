@@ -86,6 +86,10 @@ describe('the pages of errors and of lines in a browser', { timeout: 30_000 }, (
         const { violations } = await new AxeBuilder({ page }).analyze()
         expect({ path, violations }).toEqual({ path, violations: [] })
       }
+      await page.getByRole('link', { name: 'no room for' }).click()
+      await page.getByText('As it was written').click()
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect(await page.locator('#around').textContent()).toContain('moored')
       expect(wrong).toEqual([])
     },
   )
