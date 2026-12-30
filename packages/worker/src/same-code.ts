@@ -13,13 +13,24 @@ type AskOfWorker = {
   readonly asked: readonly unknown[]
 }
 
+/** What can answer a whole request by its own code. */
+export type DrawsPages = { readonly fetch: (request: Request) => Promise<Response> }
+
 /** What an object of these is asked by, so that it does nothing for a Worker of other code. */
-export type AskedByCode = {
+export type AskedByCode = DrawsPages & {
   readonly ask: (version: string, method: string, asked: readonly unknown[]) => Promise<Answered>
 }
 
 /** After a deploy the object still runs other code than the Worker, for longer than a page is waited for. */
-export class StillRenewing extends Error {}
+export class StillRenewing extends Error {
+  /** The object that runs it. */
+  readonly object: DrawsPages
+
+  constructor(what: string, object: DrawsPages) {
+    super(what)
+    this.object = object
+  }
+}
 
 /** The object runs newer code already. This Worker never will, and the next request meets one that does. */
 export class WorkerIsOlder extends StillRenewing {}
@@ -32,7 +43,7 @@ type Waiting<Inside> = {
   readonly code: Code
   /** What an object does whatever code it runs, for whoever sends it cannot wait. */
   readonly ofAnyCode: readonly (keyof Inside)[]
-  /** How long it is waited for. */
+  /** How long it is waited for, or 0 where something else can be done at once. */
   readonly most: number
   readonly now: () => number
   readonly wait: (time: number) => Promise<void>
@@ -79,8 +90,8 @@ export const SameCode = {
           const what = 'an object ran newer code than the Worker'
           note({ level: 'info', what, why: why('was asked after') })
           // Whoever is sent on is told no sooner, or would come back to this Worker again and again.
-          await wait(MOST_BETWEEN)
-          throw new WorkerIsOlder(what)
+          await wait(Math.min(most, MOST_BETWEEN))
+          throw new WorkerIsOlder(what, object)
         }
         if (took >= most) {
           const what = 'an object still runs other code than the Worker'
@@ -89,7 +100,7 @@ export const SameCode = {
             what,
             why: `${why('waited')}: ${answered.runs.version}, not ${version}`,
           })
-          throw new StillRenewing(what)
+          throw new StillRenewing(what, object)
         }
         await wait(next)
       }

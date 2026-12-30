@@ -1,6 +1,7 @@
 import type { Namespace } from 'cloudflare:workers'
 import type { Accounts } from './accounts.ts'
 import type { Project } from './project.ts'
+import type { DrawsPages } from './same-code.ts'
 
 /** What a Reflex is told when it starts, and the objects that it keeps. */
 export type Env = {
@@ -21,6 +22,6 @@ export type Env = {
   readonly REFLEX_FRAMED_BY?: string
   /** Where people reach this Reflex. */
   readonly REFLEX_ADDRESS?: string | undefined
-  readonly PROJECT: Namespace<Project>
-  readonly ACCOUNTS: Namespace<Accounts>
+  readonly PROJECT: Namespace<Project & DrawsPages>
+  readonly ACCOUNTS: Namespace<Accounts & DrawsPages>
 }

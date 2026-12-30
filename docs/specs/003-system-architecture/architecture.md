@@ -101,17 +101,19 @@
   and for as long no page of it would open.
 - So the Worker says with all that it asks which code of the objects came with it.
   An object that runs other code does nothing, and says only that.
-  The Worker asks again until both run the same, for up to 25 seconds (default).
+- Each object has all of Reflex in it, so it can answer a whole request by its own code.
+  A page that meets an object of other code, older or newer, is handed to that object and drawn there at once.
+  So whoever reads it does not wait for the new version.
+- That object hands it to nobody. Where it meets other code as well, or is cut off while it is renewed,
+  the Worker waits: up to a second and a half for a browser, which is told that a new version comes and asks
+  again by itself, and up to 25 seconds for whoever else asks (default).
+- What changes something is never handed on, for it may be done once only. The Worker waits for the object.
 - For some 45 seconds a Worker of the former code may still get a request, while the object runs the new one.
   Each says when it was built, so such a Worker does not wait for what never comes.
-  It sends whoever asks to the same address, where the next Worker answers. A browser asks again by itself.
-- One project that is late shuts no page that tells of several.
-  It is waited for a second and a half there, and its lane says that its new version is being put in place.
+  What it cannot hand on it sends to the same address, where the next Worker answers.
+- One project that is late shuts no page that tells of several, and none of the others waits for it.
+  Its lane says that its new version is being put in place.
   What it is called is the same in any code, so it goes by its own name meanwhile.
-- On the page of that project itself, or where no other can be shown, a browser is told after a second and a half
-  that a new version is being put in its place.
-  It asks again by itself, and shows the page once it is there.
-  A page that is open says nothing of it.
 - The version is a digest of the code that an object runs.
   A deploy that changes only how a page looks leaves it as it is, and nobody waits.
 - A message is taken by the code that is there, for whoever sent it is gone by then.

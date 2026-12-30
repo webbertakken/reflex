@@ -1,15 +1,18 @@
 import { GitHub, People } from '@reflex/sign-in'
 import { note, Strangers } from '@reflex/strangers'
 import versions from 'virtual:versions'
+import { Accounts as AccountsObject } from './accounts.ts'
 import { Door, type Taken } from './door.ts'
 import type { Env } from './env.ts'
 import { pageFiles } from './files.ts'
 import { FramedBy } from './framed-by.ts'
 import { LinesSetting } from './lines-setting.ts'
+import { Project as ProjectObject } from './project.ts'
 import { Remembered } from './remembered.ts'
 import { SameCode } from './same-code.ts'
 import { wantsHtml } from './say.ts'
 import type { SignIn } from './way-in.ts'
+import { WhileRenewing } from './while-renewing.ts'
 
 /** What strangers sent within this minute. */
 const strangers = Strangers.count(Date.now)
@@ -34,15 +37,14 @@ const SOON = 1500
  * How an object is waited for that still runs the code before a deploy. A browser is soon told what goes
  * on, and asks again by itself. Whoever else asks waits until it is there.
  */
-const patienceOf = (request: Request) => ({
-  most: wantsHtml(request) ? SOON : 25_000,
+const patienceOf = (request: Request): number => (wantsHtml(request) ? SOON : 25_000)
+
+const waitingFor = (most: number) => ({
+  most,
   now: Date.now,
   wait: (time: number) => new Promise<void>((resolve) => setTimeout(resolve, time)),
   note,
 })
-
-export { Accounts } from './accounts.ts'
-export { Project } from './project.ts'
 
 /** Who may frame a page. A name that is no origin counts for nobody, and that is written down. */
 const framedBy = (env: Env): readonly string[] => {
@@ -81,39 +83,65 @@ const signIn = (env: Env): SignIn | null => {
   }
 }
 
-export default {
-  fetch: (request: Request, env: Env): Promise<Response> => {
-    const patience = patienceOf(request)
-    const door = Door.of({
-      atHome: env.AT_HOME === 'yes',
-      keepsLines: keepsLines(env),
-      key: env.REFLEX_KEY || null,
-      signIn: signIn(env),
-      accounts: SameCode.asking(env.ACCOUNTS.getByName('all'), {
-        code: { version: versions.accounts, built: versions.built },
-        ofAnyCode: ['takes'],
+type Waits = { readonly most: number; readonly throwsRenewing: boolean }
+
+const doorOf = (env: Env, { most, throwsRenewing }: Waits) => {
+  const patience = waitingFor(most)
+  return Door.of({
+    throwsRenewing,
+    atHome: env.AT_HOME === 'yes',
+    keepsLines: keepsLines(env),
+    key: env.REFLEX_KEY || null,
+    signIn: signIn(env),
+    accounts: SameCode.asking(env.ACCOUNTS.getByName('all'), {
+      code: { version: versions.accounts, built: versions.built },
+      ofAnyCode: ['takes'],
+      ...patience,
+    }),
+    places,
+    keys,
+    strangers,
+    guessers,
+    callers,
+    exports,
+    framedBy: framedBy(env),
+    now: Date.now,
+    zone: env.AT_HOME === 'yes' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
+    project: (object, isOneOfSeveral = false) =>
+      SameCode.asking(env.PROJECT.getByName(object), {
+        code: { version: versions.project, built: versions.built },
+        // What a project is called is the same in any code.
+        ofAnyCode: ['take', 'face'],
         ...patience,
+        ...(isOneOfSeveral && { most: Math.min(most, SOON) }),
       }),
-      places,
-      keys,
-      strangers,
-      guessers,
-      callers,
-      exports,
-      framedBy: framedBy(env),
-      now: Date.now,
-      zone: env.AT_HOME === 'yes' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
-      project: (object, isOneOfSeveral = false) =>
-        SameCode.asking(env.PROJECT.getByName(object), {
-          code: { version: versions.project, built: versions.built },
-          // What a project is called is the same in any code.
-          ofAnyCode: ['take', 'face'],
-          ...patience,
-          ...(isOneOfSeveral && { most: SOON }),
-        }),
-      files: pageFiles,
+    files: pageFiles,
+    note,
+  })
+}
+
+/** How an object answers a whole request: by its own code, and it hands that to nobody. */
+const answerAsObject = (request: Request, env: Env): Promise<Response> =>
+  doorOf(env, { most: 0, throwsRenewing: false })(request)
+
+// They get this here, for the version of an object is a digest of its own file, and no page is in that.
+export class Project extends ProjectObject {
+  fetch(request: Request): Promise<Response> {
+    return answerAsObject(request, this.env)
+  }
+}
+
+export class Accounts extends AccountsObject {
+  fetch(request: Request): Promise<Response> {
+    return answerAsObject(request, this.env)
+  }
+}
+
+export default {
+  fetch: (request: Request, env: Env): Promise<Response> =>
+    WhileRenewing.answer(request, {
+      atOnce: () => doorOf(env, { most: 0, throwsRenewing: true })(request),
+      patiently: () => doorOf(env, { most: patienceOf(request), throwsRenewing: false })(request),
       note,
-    })
-    return door(request)
-  },
+    }),
 }

@@ -12,6 +12,7 @@ import type { AccountsInside } from './accounts-inside.ts'
 import { Address } from './address.ts'
 import { AgentAct } from './agent-act.ts'
 import { AnswerPage } from './answer-page.ts'
+import { answerWhenBroken } from './answer-when-broken.ts'
 import { reachedBy, reaching, type Asked, type SentBy } from './asked.ts'
 import { boundsOf } from './bounds.ts'
 import { cameFrom } from './came-from.ts'
@@ -27,10 +28,7 @@ import { Pages, type PageFiles } from './pages.ts'
 import type { AboutTask, ProjectInside } from './project-inside.ts'
 import type { Remembered } from './remembered.ts'
 import { roundsDoor } from './rounds-door.ts'
-import { StillRenewing, WorkerIsOlder } from './same-code.ts'
 import {
-  askAgain,
-  beingRenewed,
   GUARDS,
   noProject,
   nothingChanged,
@@ -42,7 +40,6 @@ import {
 } from './say.ts'
 import { TakenAlong } from './taken-along.ts'
 import { addressOf, keyIn, shows, WayIn, type Maker, type SignedIn, type SignIn } from './way-in.ts'
-import { whyOf } from './why-of.ts'
 
 const KILOBYTE = 1024
 
@@ -84,6 +81,8 @@ export type Inside = {
   readonly exports: Strangers
   /** The origins of the software that may show a page in a frame. */
   readonly framedBy: readonly string[]
+  /** Whether it throws what still runs other code, for whoever opens this door knows somebody who can answer. */
+  readonly throwsRenewing: boolean
   readonly now: () => number
   /** The time zone of whoever reads, when they name none. */
   readonly zone: string
@@ -150,6 +149,7 @@ export const Door = {
     callers,
     exports,
     framedBy,
+    throwsRenewing,
     now,
     zone,
     project,
@@ -576,14 +576,7 @@ export const Door = {
         : wayIn.refuse(request, url)
     }
 
-    const brokenBy =
-      (request: Request) =>
-      (error: unknown): Response => {
-        if (error instanceof WorkerIsOlder && !wantsHtml(request)) return askAgain(request)
-        if (error instanceof StillRenewing) return beingRenewed()
-        note({ level: 'error', what: 'something broke', why: whyOf(error) })
-        return say(500, 'Something broke here. It is written down.')
-      }
+    const brokenBy = answerWhenBroken({ throwsRenewing, note })
     const answered = async (request: Request): Promise<Response> =>
       asPage(request, await answer(request).catch(brokenBy(request)))
 

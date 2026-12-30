@@ -149,6 +149,7 @@ export const Pages = {
     const reach = reaching(project)
 
     const askAll: AskAll = async (reached, ask) => {
+      const late: StillRenewing[] = []
       const answers = await Promise.all(
         reached.map(async ({ name, object, most }) => {
           const began = now()
@@ -166,16 +167,18 @@ export const Pages = {
             return { name, most, said, isRenewing: false }
           } catch (error) {
             if (error instanceof WorkerIsOlder) throw error
-            if (error instanceof StillRenewing) return { name, most, said: null, isRenewing: true }
+            if (error instanceof StillRenewing) {
+              late.push(error)
+              return { name, most, said: null, isRenewing: true }
+            }
             const why = whyOf(error)
             note({ level: 'error', what: 'a project did not answer', project: name, why })
             return { name, most, said: null, isRenewing: false }
           }
         }),
       )
-      // With nothing to show, whoever asks is told to come back in a moment.
-      if (answers.length > 0 && answers.every(({ isRenewing }) => isRenewing))
-        throw new StillRenewing('every project is being renewed')
+      const [first] = late
+      if (first !== undefined && late.length === answers.length) throw first
       return answers
     }
 

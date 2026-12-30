@@ -464,8 +464,9 @@ describe('the first page', () => {
   })
 })
 
-const older = () => Promise.reject(new WorkerIsOlder('it runs newer code'))
-const renewing = () => Promise.reject(new StillRenewing('it runs other code'))
+const noPages = { fetch: () => Promise.reject(new Error('it draws no pages')) }
+const older = () => Promise.reject(new WorkerIsOlder('it runs newer code', noPages))
+const renewing = () => Promise.reject(new StillRenewing('it runs other code', noPages))
 
 describe('the door', () => {
   it.each([
@@ -533,6 +534,17 @@ describe('the door', () => {
       'https://reflex.example/?as=text',
     ])
     expect([browser.status, browser.headers.get('refresh')]).toEqual([503, '2'])
+    expect(logged).toEqual([])
+  })
+
+  it('throws what runs other code for whoever knows somebody who can answer', async () => {
+    const { door, logged, enlist } = open({ broken: { news: older }, throwsRenewing: true })
+    enlist('harbour')
+    const ask = (headers: Record<string, string> = {}) =>
+      door(new Request('https://reflex.example/', { headers: { ...mona, ...headers } }))
+
+    await expect(ask()).rejects.toMatchObject({ object: noPages })
+    await expect(ask({ accept: 'text/html' })).rejects.toBeInstanceOf(WorkerIsOlder)
     expect(logged).toEqual([])
   })
 

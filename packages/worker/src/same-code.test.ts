@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { SameCode, StillRenewing, WorkerIsOlder } from './same-code.ts'
 
 /** An object that runs the former code until it was asked so many times, and a Worker that asks it. */
-const asking = (timesFormer: number, former = 1) => {
+const asking = (timesFormer: number, former = 1, most = 7000) => {
   const logged: Noted[] = []
   const did: string[] = []
   const clock = { now: 0 }
@@ -20,18 +20,19 @@ const asking = (timesFormer: number, former = 1) => {
       return 'three boats'
     },
     take: async (text: string) => `took ${text}`,
+    fetch: async () => new Response('a page of the object'),
   }
   const harbour = SameCode.asking(object, {
     code: { version: 'new', built: 2 },
     ofAnyCode: ['take'],
-    most: 7000,
+    most,
     now: () => clock.now,
     wait: async (time) => {
       clock.now += time
     },
     note: (noted) => logged.push(noted),
   })
-  return { harbour, logged, did, clock }
+  return { object, harbour, logged, did, clock }
 }
 
 // docs/specs/003-system-architecture/architecture.md, "While a new version comes"
@@ -96,6 +97,16 @@ describe('an object that a Worker asks something', () => {
         why: 'boats was asked after 0 ms',
       },
     ])
+  })
+
+  it.each([
+    ['older', 1],
+    ['newer', 3],
+  ])('is not waited for where something else can be done at once: %s', async (_, former) => {
+    const { object, harbour, clock } = asking(Infinity, former, 0)
+
+    await expect(harbour.boats('red')).rejects.toMatchObject({ object })
+    expect(clock.now).toBe(0)
   })
 
   it('takes a message whatever code it runs, for whoever sent that is gone', async () => {
