@@ -78,10 +78,10 @@ A page of a site has the name that its makers give to its visits: a name for tha
 The makers may also say what a step is, for a [problem is called by it](../007-problems/problems.md#what-it-is-called):
 
 ```ts
-export const steps = [{ steps: ['/object/Quay'], name: 'the page where people board' }]
+export const steps = [{ steps: ['/object/Quay'], name: 'the hall where people wait' }]
 ```
 
-- A name that begins with a small letter goes on in the sentence: "Something went wrong in the page where people board."
+- A name that begins with a small letter goes on in the sentence: "Something went wrong in the hall where people wait."
   One with a capital is a title, and stands in quotes.
 - "in" comes before it, and "on" where it runs in a browser. So the name says neither.
 - A step that is one page of a site has the name of that page, unless it has one of its own.
