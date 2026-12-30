@@ -27,8 +27,9 @@ import { Pages, type PageFiles } from './pages.ts'
 import type { AboutTask, ProjectInside } from './project-inside.ts'
 import type { Remembered } from './remembered.ts'
 import { roundsDoor } from './rounds-door.ts'
-import { StillRenewing } from './same-code.ts'
+import { StillRenewing, WorkerIsOlder } from './same-code.ts'
 import {
+  askAgain,
   beingRenewed,
   GUARDS,
   noProject,
@@ -38,10 +39,10 @@ import {
   say,
   tooLong,
   wantsHtml,
-  whyOf,
 } from './say.ts'
 import { TakenAlong } from './taken-along.ts'
 import { addressOf, keyIn, shows, WayIn, type Maker, type SignedIn, type SignIn } from './way-in.ts'
+import { whyOf } from './why-of.ts'
 
 const KILOBYTE = 1024
 
@@ -575,20 +576,25 @@ export const Door = {
         : wayIn.refuse(request, url)
     }
 
-    const broken = (error: unknown): Response => {
-      if (error instanceof StillRenewing) return beingRenewed()
-      note({ level: 'error', what: 'something broke', why: whyOf(error) })
-      return say(500, 'Something broke here. It is written down.')
-    }
+    const brokenBy =
+      (request: Request) =>
+      (error: unknown): Response => {
+        if (error instanceof WorkerIsOlder && !wantsHtml(request)) return askAgain(request)
+        if (error instanceof StillRenewing) return beingRenewed()
+        note({ level: 'error', what: 'something broke', why: whyOf(error) })
+        return say(500, 'Something broke here. It is written down.')
+      }
     const answered = async (request: Request): Promise<Response> =>
-      asPage(request, await answer(request).catch(broken))
+      asPage(request, await answer(request).catch(brokenBy(request)))
 
     const behindFront = async (request: Request, front: Front): Promise<Response> =>
       Front.leaving(await answered(Front.entering(request, front)), front, framedBy)
 
     return async (request: Request): Promise<Response> => {
       const front = Front.of(request)
-      return front === null ? answered(request) : behindFront(request, front).catch(broken)
+      return front === null
+        ? answered(request)
+        : behindFront(request, front).catch(brokenBy(request))
     }
   },
 } as const

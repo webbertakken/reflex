@@ -28,6 +28,10 @@ export const beingRenewed = (): Response =>
     refresh: '2',
   })
 
+/** The same address, which a Worker of the newer code answers next. */
+export const askAgain = (request: Request): Response =>
+  say(307, 'A new version of Reflex is there. Ask again.', { location: request.url })
+
 export const noProject = (): Response => say(404, 'There is no such project here.')
 
 export const nothingChanged = ({ refused }: { readonly refused: string }): Response =>
@@ -37,10 +41,6 @@ export const tooLong = (most: number, note: (noted: Noted) => void): Response =>
   note({ level: 'warn', what: 'more came than there may be' })
   return say(413, `This takes at most ${most / 1024} KB.`)
 }
-
-/** What broke, for the log alone. */
-export const whyOf = (error: unknown): string =>
-  error instanceof Error ? `${error.stack}` : String(error)
 
 export const wantsHtml = (request: Request): boolean =>
   request.headers.get('accept')?.includes('text/html') === true

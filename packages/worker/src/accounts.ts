@@ -15,7 +15,11 @@ export class Accounts extends DurableObject<Env> {
 
   /** Does one of the things below for a Worker that came with the same code as this. */
   ask(version: string, method: string, asked: readonly unknown[]) {
-    return SameCode.answer(this, versions.accounts, { version, method, asked })
+    return SameCode.answer(
+      this,
+      { version: versions.accounts, built: versions.built },
+      { version, method, asked },
+    )
   }
 
   atHome(now: number) {

@@ -29,6 +29,6 @@ export const versionsOfObjects: Plugin = {
       versionOf(OBJECTS.project),
       versionOf(OBJECTS.accounts),
     ])
-    return `export default ${JSON.stringify({ project, accounts })}`
+    return `export default ${JSON.stringify({ project, accounts, built: Date.now() })}`
   },
 }
