@@ -90,10 +90,10 @@ const nameOf = (thing: Thing): string =>
 /** Where the facts of a thing are, as in `/harbour/51`. */
 const factsOf = (thing: Thing): string => `/${thing.project}/${withinOf(thing).replace(/\/.*/, '')}`
 
-const whoOf = ({ project, number }: Thing): Html =>
+const whoOf = ({ project, number, on }: Thing): Html =>
   html`<div class="who">
-    ${KnownBy.smallFace(project)}<span
-      >${Sentence.name(project)}
+    ${on === undefined && KnownBy.smallFace(project)}<span
+      >${on === undefined ? Sentence.name(project) : `On ${on}`}
       ${number !== undefined && html`<span class="id">${number}</span>`}</span
     >
   </div>`
@@ -153,15 +153,16 @@ const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
 
 /** An error that nobody is asked to repair. */
 const rowOf = (thing: Thing, away: number): Html => {
-  const { project, number, mark, says, stands, chart, line } = thing
+  const { project, number, mark, says, on, stands, chart, line } = thing
   const whose = factsOf(thing)
   return html`<li class="row" id="${nameOf(thing)}">
     ${markOf(mark)}
     <div>
       <h3><a href="${whose}">${Sentence.plain(says)}</a></h3>
+      ${on !== undefined && html`<p>On ${on}</p>`}
       <p>
-        ${KnownBy.smallFace(project)}${Sentence.name(project)} <span class="id">${number}</span>.
-        ${Sentence.of(stands, whose)}
+        ${on === undefined && html`${KnownBy.smallFace(project)}${Sentence.name(project)}`}
+        <span class="id">${number}</span>. ${Sentence.of(stands, whose)}
       </p>
       ${choicesOf(thing, '', 'usage')}
     </div>
@@ -189,7 +190,7 @@ const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
 /** What goes on without anybody: what agents do with each problem, and what was asked at a fact. */
 const lookOf = (part: Part): Html => {
   const rows = part.things.flatMap((thing) => {
-    const { progress, says, project, number, said } = thing
+    const { progress, says, project, number, on, said } = thing
     if (progress === undefined) return []
     const whose = {
       says: Sentence.plain(says),
@@ -198,6 +199,7 @@ const lookOf = (part: Part): Html => {
       to: factsOf(thing),
       project,
       number: String(number),
+      on,
     }
     const more = html`${said && html`<p>${saidOf(said)}</p>`}${choicesOf(thing, '', 'usage')}`
     return [{ progress, drawn: workOf(whose, progress, more) }]

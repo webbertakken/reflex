@@ -1,5 +1,5 @@
 import { Period } from '@reflex/counting'
-import type { HappenedThere, News, ProjectWhole, UsedIn } from '@reflex/ledger'
+import type { HappenedThere, News, ProblemInNews, ProjectWhole, UsedIn } from '@reflex/ledger'
 import { CameFor } from './came-for.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -9,9 +9,11 @@ import { capital, fact, Handover } from './handover.ts'
 import { Happenings } from './happenings.ts'
 import { HowFast } from './how-fast.ts'
 import { MeasuredShort } from './measured-short.ts'
+import { PageName } from './page-name.ts'
 import { Parts, type Part } from './parts.ts'
 import { ProjectTop } from './project-top.ts'
 import { ShortNews } from './short-news.ts'
+import type { Thing } from './thing.ts'
 import { Times } from './times.ts'
 import { usageIn } from './usage.ts'
 import { WentBadly } from './went-badly.ts'
@@ -198,6 +200,30 @@ const monthsIn = (months: readonly UsedIn[], who: Who, now: number): ProjectPage
   }
 }
 
+/** A problem of a site says on which pages it came, for many of them read alike. */
+const withPages = (
+  parts: readonly Part[],
+  problems: readonly ProblemInNews[],
+  names: HappenedThere['names'],
+): readonly Part[] => {
+  const nameOf = PageName.alone(names)
+  const on = new Map(
+    problems.flatMap(({ number, pages: [first, ...others] }) => {
+      if (first === undefined) return []
+      const more = others.length === 0 ? '' : ` and ${Count.of(others.length, 'other page')}`
+      return [[number, `${nameOf(first.page)}${more}`] as const]
+    }),
+  )
+  const told = (thing: Thing): Thing => {
+    const its = thing.number === undefined ? undefined : on.get(thing.number)
+    return its === undefined ? thing : { ...thing, on: its }
+  }
+  return parts.map((part) => ({ ...part, things: part.things.map(told) }))
+}
+
+/** The states of a problem that nobody repaired yet. */
+const UNREPAIRED = ['new', 'asking', 'back', 'waiting', 'in hand'] as const
+
 export const ProjectPage = {
   of: (project: string, whole: ProjectWhole, there: HappenedThere, clock: Clock): ProjectPage => {
     const { news, onlyCounted } = whole
@@ -207,13 +233,21 @@ export const ProjectPage = {
     const its = Happenings.of(project, there, DAYS_LATELY, clock)
     const badly = WentBadly.of(whole.lastHours, there, clock)
     const top = ProjectTop.of(project, whole, its, clock)
-    const cameFor = CameFor.of(its, there.names)
+    const problems = [...Object.values(news.problems), onlyCounted].flatMap(({ first }) => first)
+    const broken = UNREPAIRED.flatMap((state) => news.problems[state].first).flatMap(({ pages }) =>
+      pages.map(({ page }) => page),
+    )
+    const cameFor = CameFor.of(its, there.names, new Set(broken))
     return {
       project,
       top,
       says: ProjectTop.says(project, top),
       needs: needYou === 0 ? null : Handover.needs(needYou),
-      parts: [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
+      parts: withPages(
+        [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
+        problems,
+        there.names,
+      ),
       badly: badly !== null && badly.rows.length > 0 ? badly : null,
       fast: HowFast.of(its),
       isForItsPages: typeof news.pulse.vital.counts === 'string',

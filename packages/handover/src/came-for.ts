@@ -15,6 +15,8 @@ export type PageSeen = {
   /** Its address behind that of the page of what happens. */
   readonly at: string
   readonly visits: number
+  /** Whether an error came on it that is not repaired yet. */
+  readonly isBroken: boolean
 }
 
 /** A part of a site, with its pages. A visit to one of those is the same visit, and stands within it. */
@@ -35,7 +37,7 @@ export type CameFor = {
 
 type Seen = PageSeen & { readonly path: string }
 
-const told = ({ name, within, at, visits }: Seen): PageSeen => ({ name, within, at, visits })
+const told = ({ path: _path, ...page }: Seen): PageSeen => page
 
 const byVisits = (one: PageSeen, other: PageSeen): number => other.visits - one.visits
 
@@ -47,7 +49,12 @@ const others = (count: number, what: string): string | null =>
 /** What people came for: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const CameFor = {
   /** Null where no page was visited in these days. */
-  of: (there: Happenings, names: EventNames): CameFor | null => {
+  of: (
+    there: Happenings,
+    names: EventNames,
+    /** The paths of the pages on which an error came that is not repaired yet. */
+    broken: ReadonlySet<string> = new Set(),
+  ): CameFor | null => {
     const nameOf = PageName.by(names)
     const seen = (kind: 'part' | 'page'): readonly Seen[] =>
       there.bySelf
@@ -58,6 +65,7 @@ export const CameFor = {
           within: PageName.within(path),
           at,
           visits: there.counted(course).now,
+          isBroken: kind === 'page' && broken.has(path),
         }))
         .filter(({ visits }) => visits > 0)
         .toSorted(byVisits)
@@ -68,8 +76,11 @@ export const CameFor = {
       // One page right at the part, or of which each has a word of its own, says no more than the part.
       const isAlone = its.length < 2 && its.every(({ path }) => PageName.isItself(path))
       const pages = isAlone ? [] : its.slice(0, MOST.pages).map(told)
+      // A page that has no row of its own is told at its part.
+      const isBroken = its.slice(pages.length).some((page) => page.isBroken)
       return {
         ...told(part),
+        isBroken,
         pages,
         more: isAlone ? null : others(its.length - pages.length, 'page'),
       }

@@ -54,6 +54,15 @@ export const PageName = {
     return (kind, path) => own.get(JSON.stringify(['visit', kind, path])) ?? byPath(kind, path)
   },
 
+  /** The same where nothing around it says in which part it is, so that the first page of one has its name. */
+  alone: (names: EventNames): ((path: string) => string) => {
+    const nameOf = PageName.by(names)
+    return (path) => {
+      const name = nameOf('page', path)
+      return name === OVERVIEW ? nameOf('part', `/${wordsOf(path)[0]}`) : name
+    }
+  },
+
   /** What a kind of event is called: as the page whose path ends in it, such as that of a tool, or by its words. */
   ofKind: ({ names }: EventNames): ((event: ProjectEvent) => string | undefined) => {
     const titles = new Map(

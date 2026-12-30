@@ -51,6 +51,12 @@ describe('the name of a page', () => {
     expect(called('page', '/news')).toBe('Overview')
   })
 
+  it('is that of its part for the first page of one, where nothing else says which', () => {
+    const alone = PageName.alone({ names: [], groups: [] })
+
+    expect(['/', '/news/', '/news/storm'].map(alone)).toEqual(['Home', 'News', 'Storm'])
+  })
+
   it('says where in its part a page is, as far as that has words', () => {
     expect(
       ['/', '/news', '/news/storm', '/notes/home-port/cranes/hook', '/room/[code]/guests'].map(
