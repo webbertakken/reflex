@@ -3,6 +3,7 @@ import type { HappenedThere, News, ProjectWhole, UsedIn } from '@reflex/ledger'
 import { CameFor } from './came-for.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { Doings } from './doings.ts'
 import { Fact } from './fact.ts'
 import { capital, fact, Handover } from './handover.ts'
 import { Happenings } from './happenings.ts'
@@ -62,10 +63,14 @@ export type ProjectPage = {
   readonly parts: readonly Part[]
   /** What should not have happened, by the hour, or null where its makers call nothing bad. */
   readonly badly: WentBadly | null
+  /** Whether its pages are what it is there for, as those of a site are. */
+  readonly isForItsPages: boolean
   /** The pages that people came for, or null where no page was visited lately. */
   readonly cameFor: CameFor | null
-  /** What else happened lately, or null when nothing did. */
-  readonly happened: ShortNews | null
+  /** What is done in it, or null where nothing but visits came lately. */
+  readonly doings: Doings | null
+  /** What changed lately, or null while nothing can be compared. */
+  readonly changed: ShortNews | null
   /** How what is measured there stands, or null where nothing is. */
   readonly measured: Wording | null
   /** Who comes back from one month to the next, or null until a whole month is over. */
@@ -199,7 +204,6 @@ export const ProjectPage = {
     const its = Happenings.of(project, there, DAYS_LATELY, clock.now)
     const top = ProjectTop.of(project, whole, its, clock)
     const cameFor = CameFor.of(its, there.names)
-    const happened = ShortNews.of(its)
     return {
       project,
       top,
@@ -207,8 +211,10 @@ export const ProjectPage = {
       needs: needYou === 0 ? null : Handover.needs(needYou),
       parts: [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
       badly: WentBadly.of(whole.lastHours, there, clock),
+      isForItsPages: typeof news.pulse.vital.counts === 'string',
       cameFor,
-      happened,
+      doings: Doings.of(there),
+      changed: ShortNews.of(its),
       measured: news.measured && MeasuredShort.says(news.measured, 'measurement'),
       months: monthsIn(months, users, clock.now),
       tables: [
@@ -220,7 +226,7 @@ export const ProjectPage = {
       foot: [
         // A silent one says so at the top.
         ...(top.lane.health === 'silent' ? [] : [Handover.lastCame(lastMessage, clock)]),
-        ...(happened !== null && its.isEarly
+        ...(its.isEarly && its.all.length > 0
           ? [say`What changed is told once there is enough to compare: ${its.canBeCompared}`]
           : []),
         ...(months.length === 0 ? [say`Who comes back is told once a whole month is over.`] : []),

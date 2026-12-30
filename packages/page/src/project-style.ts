@@ -18,6 +18,12 @@ export const PROJECT_STYLE = `
 .seen b { text-align: right } .share { width: 100%; height: 8px; border-radius: 2px } .share rect { fill: var(--ahead) }
 .came-for > ul > li { padding: 9px 0; border-top: 1px solid var(--line) } .came-for > ul > li > .seen { font-size: 21px; font-weight: 600 } .came-for > ul > li > .seen .share { height: 14px } .came-for > ul > li > .seen small { font-weight: 400 }
 .came-for ul ul { color: var(--quiet) } .came-for .others { font-size: 14px; color: var(--faint); padding: 4px 0 6px }
+.folded summary { display: flex; align-items: baseline; gap: 10px } .folded summary h2 { margin: 0 } .folded summary::before { content: '+'; font-size: 21px; width: 1ch; color: var(--quiet) } .folded[open] summary::before { content: '−' } .folded summary:hover h2 { text-decoration: underline 1.5px; text-underline-offset: 5px } .folded ul { margin-top: 8px }
+.doings > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 44px } .doings .seen { grid-template-columns: minmax(0, 1fr) 34% 6.4ch; min-height: 30px; gap: 12px } .doings .seen b { font-weight: 500 }
+.doing { border-top: 1px solid var(--line); padding-top: 10px } .doing h3 { display: flex; justify-content: space-between; gap: 12px; font-size: 21px } .doing h3 a { color: inherit; text-decoration: none } .doing h3 a:hover { text-decoration: underline; text-underline-offset: 4px } .doing > p { font-size: 14px; color: var(--quiet); line-height: 1.35; margin-bottom: 4px } .doing .others { color: var(--faint) }
+.doing ol, .doing ul { list-style: none } .doers { display: flex; gap: 18px; font-size: 14px; color: var(--quiet); margin: -2px 0 10px } .doers svg { width: 12px; height: 12px; margin-right: 7px }
+.share .by-person, .doers .by-person { fill: var(--ink) } .share .by-agent, .doers .by-agent { fill: var(--ahead) } .share .by-pipeline, .doers .by-pipeline { fill: var(--calm) }
+.doings .more { font-size: 14px; color: var(--quiet); margin-top: 14px } .doings .more span { margin-left: 12px } .unused summary { font-size: 14px; color: var(--quiet); padding: 10px 0; width: fit-content; text-decoration: underline; text-underline-offset: 5px } .unused p { font-size: 14px; color: var(--quiet); max-width: 80ch }
 .numbers { margin-top: 34px; border-top: 1px solid var(--line) } .numbers summary { padding: 14px 0; color: var(--quiet); width: fit-content } .numbers summary::before { content: '+'; display: inline-block; width: 1.4ch } .numbers[open] summary::before { content: '−' } .numbers summary:hover { text-decoration: underline }
 .numbers > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px }
 .foot { margin-top: 20px; font-size: 14px }
@@ -34,5 +40,6 @@ export const PROJECT_STYLE = `
 @media (max-width: 820px) {
   .grown { gap: 14px 12px; padding-top: 6px } .grown .face { width: 48px; height: 48px; font-size: 21px } .grown .who { gap: 12px; padding: 0 } .grown h1 { font-size: 21px } .grown .vital b { font-size: 44px }
   .grown .vital { text-align: right } .much p { text-align: right } .lately .beat { height: 48px } .lately { gap: 16px } .lately .days { flex: 0 1 34% } .reason { font-size: 17px }
+  .doings > div { grid-template-columns: minmax(0, 1fr) } .doings .seen { grid-template-columns: minmax(0, 1fr) 30% 6.4ch }
   .seen { grid-template-columns: minmax(0, 1fr) 22% 40px; gap: 10px } .seen .what { white-space: normal; line-height: 1.3; padding: 5px 0 } .board h2 span { display: block; margin: 2px 0 0 } .seen small { display: none } .numbers > div { grid-template-columns: minmax(0, 1fr) }
 }`

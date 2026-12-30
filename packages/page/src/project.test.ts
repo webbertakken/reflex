@@ -180,7 +180,7 @@ describe('the page of a project', () => {
     const html = htmlOf(page)
 
     expect(missingIn(PageText.ofProject(page), html)).toEqual([])
-    expect(namesIn(html)).toEqual(['badly', 'came-for', 'what-happened'])
+    expect(namesIn(html)).toEqual(['badly', 'what-changed', 'came-for', 'doings'])
   })
 
   it('stands under how it is, how much came and why', () => {
@@ -213,14 +213,27 @@ describe('the page of a project', () => {
     const html = drawn(ferry.today - 90)
 
     expect(html).toContain(
-      '<a href="/mona/ferry/happened/send/fail/asleep">The receiver was asleep</a>',
+      '<a href="/mona/ferry/happened/send/fail/asleep?days=7">The receiver was asleep</a>',
     )
     expect(html).toContain('<i class="shape worse"></i><span class="vh">Got worse: </span>')
-    expect(html).toContain('<a href="/mona/ferry/happened">All that happens here</a>')
+    expect(html).toMatch(/<a href="\/mona\/ferry\/happened">All that happens here<\/a\s*>/)
     expect(html).toMatch(/id="to-happened"\s+href="\/mona\/ferry\/happened"/)
     expect(html).not.toContain('to-errors')
     expect(html).toContain('<th scope="col">Before</th>')
     expect(drawn(ferry.today - 2)).not.toContain('<th scope="col">Before</th>')
+  })
+
+  it('begins with what is done where that is what it is there for', () => {
+    const { pulse } = wholeOf({}).news
+    const vital = { counts: { group: 'Sending' }, each: [122, 61], byNow: null }
+    const whole = wholeOf({ pulse: { ...pulse, vital } })
+    const crowd = { ...whole, onlyCounted: { all: 20, first: [problem(5)] } }
+    const daily = [ferry.event(['visit', 'part', '/news'], ferry.course(0, 7)), ferry.sent]
+    const at = Clock.at(ferry.now, 'UTC')
+    const html = htmlOf(ProjectPage.of('ferry', crowd, ferry.thereWith({ daily }), at))
+
+    expect(namesIn(html)).toEqual(['badly', 'what-changed', 'doings', 'came-for', 'only-counted'])
+    expect(readOf(html)).toContain('19 more are only counted.')
   })
 
   it('is where the first page leads for what that has no room for', () => {
