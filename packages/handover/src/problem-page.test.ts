@@ -178,7 +178,7 @@ describe('the page of a problem', () => {
     const text = PageText.ofProblem(page)
 
     expect(text).toContain(
-      '- harm: Somebody saw an empty room, says mender-1, in about 1 in 5 runs.\n',
+      '- harm: Somebody saw an empty room, says mender-1. It happened in about 1 in 5 runs.\n',
     )
     expect(text).toContain('What was wrong: "No folder was made."')
     expect(page.done.map((one) => one.said)).toEqual([undefined, 'It was full.', undefined])
@@ -274,7 +274,7 @@ describe('where a problem stands on its page', () => {
     expect([state, stages]).toEqual(['closed', null])
     expect(thingOf({ standing: { state: 'closed' } })).toEqual({
       mark: 'only counted',
-      stands: 'Somebody closed it. If an error comes again, it asks you again.',
+      stands: 'Somebody closed it. If an error comes again, Reflex asks you again.',
       withoutYou: '',
       choices: ['Open it again', 'Let an agent repair it'],
     })

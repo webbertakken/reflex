@@ -1,5 +1,6 @@
 import type { ProblemInNews } from '@reflex/ledger'
 import { Proof, Silence } from '@reflex/problems'
+import { Bursts } from './bursts.ts'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
 import type { Wording } from './wording.ts'
@@ -29,8 +30,9 @@ export type Chart = {
 const sum = (counts: readonly number[]): number => counts.reduce((all, count) => all + count, 0)
 
 /** How many errors an hour are to be expected, and until when. */
-const toCome = ({ standing, rate }: ProblemInNews, now: number) => {
-  if (standing.state === 'proven') return { anHour: 0, until: now }
+const toCome = (problem: ProblemInNews, now: number) => {
+  const { standing, rate } = problem
+  if (standing.state === 'proven' || Bursts.are(problem)) return { anHour: 0, until: now }
   if (standing.state !== 'being proven') {
     const anHour = Silence.isBeyondChance(rate) ? 0 : (rate.errors * HOUR) / rate.during
     return { anHour, until: Infinity }
@@ -57,7 +59,8 @@ const marksOf = ({ first, task, versions }: ProblemInNews, clock: Clock): Chart[
 export const Chart = {
   /** Null of a problem that brought no error in these hours, and was not to bring any. */
   of: (problem: ProblemInNews, clock: Clock): Chart | null => {
-    const { from, came, missed } = problem.hours
+    const { from, came, missed: counted } = problem.hours
+    const missed = Bursts.are(problem) ? counted.map(() => 0) : counted
     const [all, away] = [sum(came), Math.round(sum(missed))]
     if (all + away === 0) return null
 

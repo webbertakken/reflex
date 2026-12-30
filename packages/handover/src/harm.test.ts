@@ -30,11 +30,13 @@ const feltOf = (one: ProblemInNews) => {
 describe('what somebody could not do', () => {
   it('is said by the makers of a step, with how often that was counted', () => {
     expect(feltOf({ ...met(15, 1086, DAY), harm })).toBe(
-      'Somebody could not open a room in about 1 in 72 requests.',
+      'Somebody could not open a room. It happened in about 1 in 72 requests.',
     )
-    expect(feltOf({ ...met(15, 0, DAY), harm })).toBe('Somebody could not open a room 15 times.')
+    expect(feltOf({ ...met(15, 0, DAY), harm })).toBe(
+      'Somebody could not open a room. It happened 15 times.',
+    )
     expect(feltOf({ ...met(1, 730, DAY), harm })).toBe(
-      'Somebody could not open a room once in 730 requests.',
+      'Somebody could not open a room. It happened once in 730 requests.',
     )
     expect(feltOf(met(15, 1086, DAY))).toBeNull()
   })
@@ -47,7 +49,7 @@ describe('what somebody could not do', () => {
   })
 
   it('is said by whoever repaired it, for that is the more exact one', () => {
-    const says = 'Somebody saw an empty room, says mender-1, in about 1 in 72 requests.'
+    const says = 'Somebody saw an empty room, says mender-1. It happened in about 1 in 72 requests.'
 
     expect(feltOf({ ...met(15, 1086, DAY), harm, task })).toBe(says)
     expect(feltOf({ ...met(15, 1086, DAY), harm: null, task })).toBe(says)
@@ -90,27 +92,27 @@ describe('the harm of a problem', () => {
     ['once', 'It came once, within the last hour.', met(1, 1, HOUR)],
     [
       'goes on',
-      'Somebody could not open a room in about 1 in 72 requests: 15 errors in 24 hours, and more come.',
+      'Somebody could not open a room. 15 errors in 24 hours, about 1 in 72 requests, and more come.',
       { ...met(15, 1086, DAY), harm },
     ],
     [
       'goes on',
-      'Somebody could not open a room: 9 errors in 24 hours, and more come.',
+      'Somebody could not open a room. 9 errors in 24 hours, and more come.',
       { ...met(9, 0, HOUR), harm },
     ],
     [
       'stopped',
-      'Somebody saw an empty room, says mender-1, in about 1 in 72 requests: 15 errors in 24 hours. The last one came 5 hours ago.',
+      'Somebody saw an empty room, says mender-1. 15 errors in 24 hours, about 1 in 72 requests. The last one came 5 hours ago.',
       { ...met(15, 1086, DAY, 5 * HOUR), harm, task },
     ],
     [
       'goes on',
-      'Somebody saw an empty room, says mender-1: 9 errors in 24 hours, and more come.',
+      'Somebody saw an empty room, says mender-1. 9 errors in 24 hours, and more come.',
       { ...met(9, 0, HOUR), task },
     ],
     [
       'once',
-      'Somebody could not open a room once in 730 requests, 5 hours ago.',
+      'Somebody could not open a room. It came once in 730 requests, 5 hours ago.',
       { ...met(1, 730, 5 * HOUR, 5 * HOUR), harm },
     ],
   ])('%s: %s', (is, says, one) => {

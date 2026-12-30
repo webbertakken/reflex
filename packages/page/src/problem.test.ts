@@ -112,12 +112,12 @@ describe('the page of a problem', () => {
       expect(read).toContain(lettersOf(said))
     }
     const { says, counted, withoutYou } = full.thing
-    for (const one of [says, counted, withoutYou, full.where])
+    for (const one of [says, counted, withoutYou])
       expect(read).toContain(lettersOf(Wording.text(one ?? [])))
     for (const { says: verdict, how } of [full.trend, full.inRuns ?? { says: '', how: '-' }])
       expect(read).toContain(lettersOf(verdict + how))
     expect(read).toContain('VersionCameoutRunsErrors105yesterday231090')
-    expect(read).toContain('OnamachineinthestepunpackAllofthemcameonubuntu2404')
+    expect(read).toContain('WhereitranAllofthemcameonubuntu2404')
     expect(read).toContain('nospaceleftondevicewhileunpackingarchive')
     expect(read).toContain('WhatwasaskedWhyfrom3versions')
     expect(read).toContain('LineVersionErrorssrcboardts4210417')
@@ -220,7 +220,7 @@ describe('the page of a problem', () => {
         one.slice(1),
       ),
     ).toEqual([
-      ['choice first', 'Close it', 'It is over. If an error comes again, it asks you again.'],
+      ['choice first', 'Close it', 'It is over. If an error comes again, Reflex asks you again.'],
       [
         'choice',
         'Let an agent repair it',
@@ -234,9 +234,52 @@ describe('the page of a problem', () => {
     const html = problemIn(whole({ harm: 'could not start', sentence: null }))
 
     expect(html).toMatch(
-      /<\/h1>\s*<p class="felt">Somebody could not start in about 1 in \d+ runs\.<\/p>/,
+      /<\/h1>\s*<p class="felt">Somebody could not start\. It happened in about 1 in \d+ runs\.<\/p>/,
     )
     expect(problemIn(full)).not.toContain('class="felt"')
+  })
+
+  it('says why a repair proves less, in the page and in its text', () => {
+    const page = whole({
+      first: now - 9 * HOUR,
+      rate: { errors: 9, during: 9 * HOUR, silentFor: 6 * HOUR, goesOn: false },
+      standing: { state: 'proven', expected: 6 },
+      task: repairedIn('1.0.5'),
+      versions: [{ version: { name: '1.0.5', cameOut: now - 3 * HOUR }, errors: 0, runs: 9 }],
+    })
+    const says =
+      'The last error came 3 hours before its repair was out, so it may have stopped by itself.'
+
+    expect(problemIn(page)).toContain(`<p>${says}</p>`)
+    expect(PageText.ofProblem(page)).toContain(`- doubt: ${says}`)
+  })
+
+  it('says how errors stopped that nobody repaired, beside what became of a repair before', () => {
+    const stopped = { errors: 9, during: 9 * HOUR, silentFor: 5 * HOUR, goesOn: false }
+    const html = problemIn(
+      whole({
+        rate: stopped,
+        standing: { state: 'back', expected: 3, came: 2 },
+        task: repairedIn('1.0.5'),
+      }),
+    )
+
+    expect([...html.matchAll(/class="way" aria-labelledby="(\w+)"/g)].map(([, id]) => id)).toEqual([
+      'way',
+      'stopped',
+    ])
+    expect(html).toContain('How it stopped</h2>')
+  })
+
+  it('has more than three versions behind a press, which says how many had it', () => {
+    const versions = [3, 0, 2, 0].map((errors, nth) => ({
+      version: { name: `1.0.${nth}`, cameOut: at + nth },
+      errors,
+      runs: 9,
+    }))
+
+    expect(problemIn(whole({ versions }))).toMatch(/<summary>2 of the last 4 had it<\/summary>/)
+    expect(problemIn(whole({ versions: versions.slice(1) }))).not.toContain('<summary>')
   })
 
   it('has red for what gets worse alone, and green for what stopped once that is proven', () => {

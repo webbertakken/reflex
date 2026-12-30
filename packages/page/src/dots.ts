@@ -1,4 +1,4 @@
-import { Wording, type Chart } from '@reflex/handover'
+import { inWhole, Wording, type Chart } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 
 const HOUR = 3_600_000
@@ -20,21 +20,11 @@ const EVERY_SCALE = [1, 10, 100, 1000, 10_000].flatMap((ten) => SCALES.map((one)
 export const scaleFor = (fullest: number, rows: number): number =>
   EVERY_SCALE.find((scale) => fullest / scale <= rows) ?? Math.ceil(fullest / rows)
 
-/** Whole dots of what is worked out: a part of one is carried over to the next hour. */
-const inWholeDots = (counts: readonly number[], scale: number): number[] => {
-  let carried = 0
-  return counts.map((count) => {
-    const dots = Math.max(0, Math.round(carried + count / scale))
-    carried += count / scale - dots
-    return dots
-  })
-}
-
 const columnsOf = ({ came, missed, ahead }: Chart, scale: number): Columns => ({
   // An hour that had an error has a dot, however many errors one stands for.
   came: came.map((count) => (count === 0 ? 0 : Math.max(1, Math.round(count / scale)))),
-  missed: inWholeDots(missed, scale),
-  ahead: inWholeDots(ahead, scale),
+  missed: inWhole(missed, scale),
+  ahead: inWhole(ahead, scale),
 })
 
 /**
@@ -84,7 +74,7 @@ const hollowOf = ({ missed, ahead }: Chart): string | null => {
 const wordsOf = (chart: Chart, scale: number, all: number): Html => {
   const labels = labelsOf(chart).map(({ at, says, isVersion }) => {
     const x = inPercent(at, all)
-    const anchor = at < 2 ? 'start' : 'middle'
+    const anchor = at < 2 ? 'start' : at > all - 1 ? 'end' : 'middle'
     return html`<line x1="${x}" x2="${x}" y1="139" y2="147" /><text
         x="${x}"
         y="162"
@@ -123,9 +113,16 @@ const SIZES = {
   tiny: { rows: 6, row: 5 },
 } as const
 
+/** A large one has no hours after now where nothing is to come in them. Small ones stand below each other. */
+const fitted = (chart: Chart, size: Size): Chart =>
+  size === 'large' && inWhole(chart.ahead).every((count) => count === 0)
+    ? { ...chart, ahead: [] }
+    : chart
+
 /** The errors of 36 hours as dots: docs/specs/004-interface-design/parts.md, "The dots". */
-export const dots = (chart: Chart, size: Size, away: number): Html => {
+export const dots = (whole: Chart, size: Size, away: number): Html => {
   const { rows, row } = SIZES[size]
+  const chart = fitted(whole, size)
   const { came, missed, ahead, from, says } = chart
   const [now, all] = [came.length, came.length + ahead.length]
   const fullest = Math.max(...came.map((count, hour) => count + Number(missed[hour])), ...ahead)

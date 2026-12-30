@@ -115,7 +115,7 @@ describe('the words of a chart', () => {
       '12:12',
     ])
     expect(dots(chart({ marks: [mark(12, '1.0.5', 'version')] }), 'large', from).html).toMatch(
-      /x="33.33%" y="162" text-anchor="middle"\s+class="v"/,
+      /x="50%" y="162" text-anchor="middle"\s+class="v"/,
     )
   })
 
@@ -144,7 +144,7 @@ describe('the words of a chart', () => {
 
     expect(texts(dots(chart({ marks: [mark(3, '12:12')] }), 'small', from))).toEqual([])
     expect(small?.html).not.toContain('data-hours')
-    expect(large?.html).toMatch(/data-from="09:00" data-hours="0 0 1 (0 ){20}3 (0 ?){12}"/)
+    expect(large?.html).toMatch(/data-from="09:00" data-hours="0 0 1 (0 ){20}3"/)
   })
 })
 

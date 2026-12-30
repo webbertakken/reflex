@@ -21,7 +21,7 @@ import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
 import type { Head, ProjectPage } from './project-page.ts'
 import type { QueuePage } from './queue-page.ts'
-import type { Stage } from './stages.ts'
+import type { Stage, Stages } from './stages.ts'
 import { choicesIn, line, measuredIn, quote, section, storyIn } from './text-parts.ts'
 import type { Thing } from './thing.ts'
 import type { HeldUp, WentBadly } from './went-badly.ts'
@@ -186,8 +186,13 @@ const known = (name: string, what: string | null): readonly string[] =>
 const eventFound = ({ at, name, words: own, says }: FindPage['pages'][number]): string =>
   `- ${at}: ${name}${own === null ? '' : ` (${own})`}, ${text(says)}.`
 
-const harmIn = ({ felt }: Pick<ProblemPage, 'felt'>): readonly string[] =>
-  known('harm', felt && text(felt))
+const harmIn = ({ felt, doubt }: Pick<ProblemPage, 'felt' | 'doubt'>): readonly string[] => [
+  ...known('harm', felt && text(felt)),
+  ...known('doubt', doubt && text(doubt)),
+]
+
+const wayIn = (stages: Stages | null): readonly string[] =>
+  stages === null ? [] : section(stages.name, stages.all.map(stageIn))
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
@@ -410,7 +415,8 @@ export const PageText = {
       ...known('often', page.inRuns && `${page.inRuns.says}: ${page.inRuns.how}`),
       ...known('repaired in', page.repairedIn),
       '',
-      ...(stages === null ? [] : section(stages.name, stages.all.map(stageIn))),
+      ...wayIn(stages),
+      ...wayIn(page.stopped),
       ...section(
         'What was measured',
         (measured?.rows ?? []).map(

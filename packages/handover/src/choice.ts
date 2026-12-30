@@ -33,7 +33,7 @@ export type Decided =
 const FOLLOWS = {
   repair: 'It is on the queue, for the next agent that is free.',
   'only count': 'It is only counted from now on.',
-  close: 'It is closed. If an error comes again, it asks you again.',
+  close: 'It is closed. If an error comes again, Reflex asks you again.',
   why: 'It is on the queue, for the next agent that is free.',
   budget: 'It is on the queue, for the next agent that is free.',
   later: 'It asks again once it was over its budget more often.',
@@ -103,7 +103,7 @@ export const Choice = {
   },
   close: {
     ...choice('close', 'Close it', { does: 'close' }),
-    brings: 'It is over. If an error comes again, it asks you again.',
+    brings: 'It is over. If an error comes again, Reflex asks you again.',
   },
   onlyCount: {
     ...choice('only count', 'Only count it', { does: 'only count' }),

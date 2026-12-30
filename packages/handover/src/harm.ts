@@ -42,9 +42,9 @@ const isOf = (problem: ProblemInNews): Harm['is'] => {
  */
 const whoCouldNot = ({ task, harm, sentence }: ProblemInNews): string | null => {
   if (task?.state === 'repaired' && task.noticed !== undefined) {
-    return `Somebody ${task.noticed}, says ${InHand.shortName(task.agent)},`
+    return `Somebody ${task.noticed}, says ${InHand.shortName(task.agent)}.`
   }
-  return harm === null || sentence !== null ? null : `Somebody ${harm}`
+  return harm === null || sentence !== null ? null : `Somebody ${harm}.`
 }
 
 const amongOf = (problem: ProblemInNews): string => {
@@ -59,22 +59,20 @@ export const Harm = {
   felt: (problem: ProblemInNews): Wording | null => {
     const [who, met] = [whoCouldNot(problem), InRuns.of(problem)]
     if (who === null) return null
-    if (problem.errors === 1) return say`${who} once${amongOf(problem)}.`
-    return say`${who} ${met ? `in ${met.within}` : Count.of(problem.errors, 'time')}.`
+    if (problem.errors === 1) return say`${who} It happened once${amongOf(problem)}.`
+    return say`${who} It happened ${met ? `in ${met.within}` : Count.of(problem.errors, 'time')}.`
   },
 
-  /** One sentence for all pages: how often it came, how many meet it, and whether it goes on. */
+  /** The same for all pages: what somebody could not do, how often it came, and whether it goes on. */
   of: (problem: ProblemInNews): Harm => {
     const [is, met, today] = [isOf(problem), InRuns.of(problem), lately(problem)]
+    const felt = whoCouldNot(problem)
+    const begin = felt === null ? '' : `${felt} `
     if (is === 'once') {
-      const who = whoCouldNot(problem) ?? 'It came'
-      return { is, says: say`${who} once${amongOf(problem)}, ${agoOf(problem)}.` }
+      return { is, says: say`${begin}It came once${amongOf(problem)}, ${agoOf(problem)}.` }
     }
 
-    const felt = whoCouldNot(problem)
-    const often = met === null ? '' : ` in ${met.within}`
-    const begin = felt === null ? '' : `${often === '' ? felt.replace(/,$/, '') : felt}${often}: `
-    const share = met === null || felt !== null ? '' : `, ${met.within}`
+    const share = met === null ? '' : `, ${met.within}`
     if (is === 'goes on' && Silence.isBetweenBursts(problem.rate)) {
       const came = say`${fact('errors', Count.of(today, 'error'))} in 24 hours${share}`
       const quiet = Clock.span(problem.rate.pause)

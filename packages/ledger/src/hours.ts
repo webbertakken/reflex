@@ -62,7 +62,10 @@ export const Hours = {
         )
         .map(inHour(from))
 
-    /** What the versions with the repair would have brought, had it done nothing, less what they did bring. */
+    /**
+     * What the versions with the repair would have brought, had it done nothing, less what they did
+     * bring. All hours together are what the standing of the problem says was to be expected.
+     */
     const missedOf = (problem: ProblemKept, repairedIn: string, errors: InHour[], from: number) => {
       const { versions } = problem
       const repaired = versions.find(({ version }) => version.name === repairedIn)?.version
@@ -76,11 +79,25 @@ export const Hours = {
       const before = Problem.without(repaired, versions)
       const inIt = (counted: InHour[]) => counted.filter(({ version }) => holding.has(version))
       const [ran, came] = [inIt(runsIn(problem, from)), inIt(errors)]
+      const having = versions.filter(
+        ({ version, runs, errors: had }) => holding.has(version.name) && runs + had > 0,
+      )
+      const runsAfter = (hour: number) =>
+        ran.reduce((sum, one) => (one.hour >= hour ? sum + one.count : sum), 0)
+      const runsUntil = (hour: number) =>
+        having.reduce((sum, { runs }) => sum + runs, 0) - runsAfter(hour)
+      const told = having.flatMap((one) => one.told ?? [])
+      const began = Math.min(...told.map((one) => one.from))
+      const ended = Math.max(...told.map((one) => one.to))
+      const lastedUntil = (hour: number) =>
+        told.length === 0
+          ? {}
+          : { during: Math.max(0, Math.min(from + hour * HOUR, ended) - began) }
+      const expectedUntil = (hour: number) =>
+        Proof.expected(before, { runs: runsUntil(hour), ...lastedUntil(hour) })
 
-      return (hour: number): number => {
-        const expected = Proof.expected(before, { runs: totalIn(ran, hour), during: HOUR })
-        return Math.max(0, expected - totalIn(came, hour))
-      }
+      return (hour: number): number =>
+        Math.max(0, expectedUntil(hour + 1) - expectedUntil(hour) - totalIn(came, hour))
     }
 
     return {

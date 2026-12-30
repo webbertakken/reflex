@@ -1,11 +1,15 @@
 import type { Did, ProblemWhole } from '@reflex/ledger'
 import type { InVersion } from '@reflex/problems'
+import { Chart } from './chart.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { listed } from './handover.ts'
 import { Harm } from './harm.ts'
+import { HowItStopped } from './how-it-stopped.ts'
 import { InRuns } from './in-runs.ts'
+import { inWhole } from './in-whole.ts'
 import { MeasuredWords, type MeasuredThere } from './measured-words.ts'
+import { Quiet } from './quiet.ts'
 import { Stages } from './stages.ts'
 import { State } from './state.ts'
 import { Story, type Done } from './story.ts'
@@ -61,17 +65,21 @@ export type ProblemPage = {
   readonly state: State
   /** What somebody could not do, and how often. Null where nobody said so. */
   readonly felt: Wording | null
+  /** Why its repair proves less than it seems to, or null. */
+  readonly doubt: Wording | null
   /** What was measured, where no error told it; else null. */
   readonly measured: MeasuredThere | null
   readonly trend: Trend
   /** Null when no run was counted. */
   readonly inRuns: InRuns | null
   readonly place: ProblemWhole['problem']['place']
-  /** Where it goes wrong. */
+  /** Where it goes wrong, by the word of the code. */
   readonly where: Wording
   readonly hours: readonly HourTold[]
   /** From the go to the proof, or null where nobody is asked to repair it. */
   readonly stages: Stages | null
+  /** How its errors stopped though nobody repaired it, or null where that is not so. */
+  readonly stopped: Stages | null
   readonly done: readonly Done[]
   /** Whether anything was done that neither the count nor the way of the repair tells. */
   readonly hasMoreDone: boolean
@@ -99,12 +107,11 @@ export type ProblemPage = {
   readonly written: readonly { readonly says: string; readonly to: string }[]
 }
 
-const hoursOf = (
-  { hours: { from, came, missed } }: ProblemWhole['problem'],
-  clock: Clock,
-): HourTold[] =>
-  came.flatMap((errors, nth) => {
-    const about = Math.round(Number(missed[nth]))
+const hoursOf = (problem: ProblemWhole['problem'], clock: Clock): HourTold[] => {
+  const { from, came, missed } = Chart.of(problem, clock) ?? problem.hours
+  const wholes = inWhole(missed)
+  return came.flatMap((errors, nth) => {
+    const about = Number(wholes[nth])
     if (errors + about === 0) return []
 
     const were = about === 1 ? 'was' : 'were'
@@ -115,6 +122,7 @@ const hoursOf = (
         : say`${errors === 0 ? '' : `${Count.of(errors, 'error')}, and `}${expected}`
     return [{ at: clock.time(from + nth * HOUR), says }]
   })
+}
 
 /** What the way of a repair tells, each once. */
 const ON_THE_WAY: ReadonlySet<Did['does']> = new Set(['put', 'take', 'done', 'prove', 'fail'])
@@ -173,6 +181,7 @@ export const ProblemPage = {
       })),
       state: State.of(problem),
       felt: Harm.felt(problem),
+      doubt: Quiet.doubt(problem, clock.now),
       measured: measured && MeasuredWords.there(measured, clock),
       trend: Trend.of(problem, clock),
       inRuns: InRuns.of(problem),
@@ -180,6 +189,7 @@ export const ProblemPage = {
       where: whereOf(problem),
       hours: hoursOf(problem, clock),
       stages,
+      stopped: HowItStopped.of(problem, clock),
       repairedIn: problem.task?.state === 'repaired' ? problem.task.version : null,
       hasMoreDone: measured !== null || isMoreDone(whole, stages),
       done: [...storyOf(whole, clock), Story.began(first, measured !== null, clock)],

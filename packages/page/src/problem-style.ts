@@ -58,6 +58,7 @@ body:has(.problem) .top kbd { display: none }
 @media (max-width: 560px) { .does { grid-template-columns: minmax(0, 1fr); gap: 14px } .does li { gap: 6px; justify-items: start } }
 .told h2 { display: flex; align-items: center; gap: 10px; margin: 28px 0 8px; font-size: 20px; color: var(--ink); scroll-margin-top: 20px } .told h2 .icon { color: var(--faint) }
 .told section > .words { font-family: var(--mono); color: var(--ink) }
+.told .all summary { width: fit-content; min-height: 32px; font-size: 16px; line-height: 32px; color: var(--quiet); cursor: pointer; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px } .told .all summary:hover { color: var(--ink) } .told .all[open] summary { margin-bottom: 6px }
 .told table { font-size: 16px } .told table ~ :is(p, h3) { margin-top: 8px } .told h3 { font-size: 18px; padding-top: 14px } .told > .rounds-of { padding-bottom: 14px } .told td { color: var(--quiet) } .told td:last-child { color: var(--ink); font-weight: 600 }
 
 @media (max-width: 560px), (min-width: 900px) and (max-width: 1240px) {
