@@ -12,6 +12,20 @@ describe('what needs a person now', () => {
     expect(Pressing.problem(over)).toBe(false)
   })
 
+  // docs/specs/007-problems/problems.md, "What hits very few"
+  it('is nothing that hits very few, unless its makers say what somebody could not do', () => {
+    const seldom = problem(1, {
+      rate: rateOf(6, 6 * HOUR),
+      versions: [{ version: { name: '1.0.4', cameOut: 0 }, errors: 6, runs: 36_000 }],
+    })
+    const asking = inHand({ words: 'Which one?', choices: ['This', 'That'], pick: 0 })
+
+    expect(seldom.rate.goesOn).toBe(true)
+    expect(Pressing.problem(seldom)).toBe(false)
+    expect(Pressing.problem({ ...seldom, harm: 'could not open a room' })).toBe(true)
+    expect(Pressing.problem({ ...seldom, task: asking })).toBe(true)
+  })
+
   it('has an agent that stands still until somebody answers', () => {
     const asking = inHand({ words: 'Which one?', choices: ['This', 'That'], pick: 0 })
     expect(Pressing.problem({ ...over, task: inHand() })).toBe(false)

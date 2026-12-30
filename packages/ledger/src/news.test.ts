@@ -263,10 +263,10 @@ describe('the problems that a page tells of', () => {
     for (let nth = 0; nth < 40; nth++) ledger.visit(burst + nth, [gone(1)])
     for (const hour of [1, 7, 13, 19, 23]) ledger.visit(start + hour * HOUR, [gone(2)])
 
-    const { problems, goingOn } = ledger.news(start, now, 10)
+    const { problems, pressing } = ledger.news(start, now, 10)
 
     expect(problems.new.first.map(({ rate }) => rate.goesOn)).toEqual([true, false])
-    expect(goingOn).toEqual({ new: 1, back: 0 })
+    expect(pressing).toEqual({ new: 1, back: 0 })
   })
 
   // Eleven errors, five of them 14 hours later, and two with a restart: they were quiet before.
@@ -280,15 +280,36 @@ describe('the problems that a page tells of', () => {
     burst(15, 5, '1.0.1')
     burst(18, 2, '1.0.2')
     const goesOnAfter = (hours: number): number => {
-      const { goingOn, problems } = ledger.news(start, start + (19 + hours) * HOUR, 10)
+      const { pressing, problems } = ledger.news(start, start + (19 + hours) * HOUR, 10)
       expect(problems.new.first[0]?.rate).toMatchObject({
         silentFor: hours * HOUR,
         pause: 14 * HOUR,
       })
-      return goingOn.new
+      return pressing.new
     }
 
     expect([goesOnAfter(3), goesOnAfter(4.9)]).toEqual([1, 1])
+  })
+
+  // docs/specs/007-problems/problems.md, "What hits very few"
+  it('put what hits very few behind what more people meet, and do not count it as pressing', () => {
+    const ledger = open()
+    const [now, few, many] = [start + 9 * HOUR, gone(1), gone(2)]
+    const requests = (hour: number, version: string, runs: number, errors: object[]) =>
+      ledger.take(
+        JSON.stringify({ place: 'server', version, by: 'person', runs, errors }),
+        start + hour * HOUR,
+      )
+    for (const hour of [0, 2, 4, 6, 8]) {
+      expect(requests(hour, '1.0.0', 1500, [few])).toMatchObject({ counted: true })
+    }
+    for (const hour of [0.5, 4.5, 8.5]) requests(hour, '1.0.1', 10, [many])
+
+    const { problems, pressing } = ledger.news(start, now, 10)
+
+    expect(problems.new.first.map(({ rate }) => rate.goesOn)).toEqual([true, true])
+    expect(problems.new.first.map(({ number }) => number)).toEqual([2, 1])
+    expect(pressing).toEqual({ new: 1, back: 0 })
   })
 
   it('no longer count as going on what only an older version still has', () => {
@@ -297,10 +318,10 @@ describe('the problems that a page tells of', () => {
       for (let nth = 0; nth < many; nth++) ledger.visit(from + nth * 1000, errors, version)
     }
     visits(10, start, [gone(1)], '1.0.0')
-    expect(ledger.news(start, start + HOUR, 10).goingOn.new).toBe(1)
+    expect(ledger.news(start, start + HOUR, 10).pressing.new).toBe(1)
 
     visits(40, start + 5 * MINUTE, [], '1.0.1')
-    expect(ledger.news(start, start + HOUR, 10).goingOn.new).toBe(0)
+    expect(ledger.news(start, start + HOUR, 10).pressing.new).toBe(0)
   })
 })
 

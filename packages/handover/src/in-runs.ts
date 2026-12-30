@@ -1,4 +1,5 @@
 import type { ProblemInNews } from '@reflex/ledger'
+import { Met } from '@reflex/problems'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 
@@ -67,16 +68,10 @@ export const InRuns = {
 
   /** Null where nobody counted the runs in which it comes. */
   of: (problem: Where & Pick<ProblemInNews, 'versions'>): InRuns | null => {
-    const { versions, place, isOutsideRuns } = problem
-    if (isOutsideRuns) return null
-    const having = versions.filter(({ errors }) => errors > 0)
-    const [errors, runs] = [
-      total(having.map((one) => one.errors)),
-      total(having.map((one) => one.runs)),
-    ]
-    // More errors than runs came in no run at all, as from a job of a server.
-    const isApart = having.some(({ told }) => told !== undefined) && errors > runs
-    if (runs === 0 || isApart) return null
+    const { versions, place } = problem
+    const counted = Met.of(problem)
+    if (counted === null) return null
+    const { errors, runs } = counted
     if (errors === 1) return once(versions, place)
 
     const met = `${Count.inDigits(Math.min(errors, runs))} of ${Count.inDigits(runs)}`

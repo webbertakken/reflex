@@ -1,5 +1,8 @@
 import type { ProblemInNews } from '@reflex/ledger'
+import { Met } from '@reflex/problems'
 import { InHand } from './in-hand.ts'
+
+type GoingOn = Pick<ProblemInNews, 'rate' | 'harm' | 'versions' | 'isOutsideRuns'>
 
 /**
  * What needs a person now, by one rule for every page. The first page has it under Decide and in its
@@ -7,7 +10,10 @@ import { InHand } from './in-hand.ts'
  * docs/specs/004-interface-design/parts.md, "A thing to decide".
  */
 export const Pressing = {
+  /** Whether it goes on, and for more than a very few. */
+  goesOn: (problem: GoingOn): boolean => problem.rate.goesOn && !Met.isByFew(problem),
+
   /** A problem that goes on, or whose agent stands still until somebody answers. */
-  problem: ({ rate, task }: Pick<ProblemInNews, 'rate' | 'task'>): boolean =>
-    rate.goesOn || (task !== null && InHand.isAsking(task)),
+  problem: (problem: GoingOn & Pick<ProblemInNews, 'task'>): boolean =>
+    Pressing.goesOn(problem) || (problem.task !== null && InHand.isAsking(problem.task)),
 } as const

@@ -278,7 +278,7 @@ A part is designed when each of these is answered, or left out because it does n
   On the page of a problem that of a repair says how long its proof takes, or why no count can prove it.
 - **Looks**: 44 px high at least. The first is filled with orange, the others have an edge.
   One filled button on a page, at the thing that stands in full, and only where that needs somebody now:
-  it goes on, or its agent asks. What can wait has none on any page, nor has a budget that would become wider.
+  it goes on for more than very few, or its agent asks. What can wait has none on any page, nor has a budget that would become wider.
   On the ground of a [state](#the-state) it is filled with the ink of that ground.
 - **States**: pressed, it answers within 100 ms by what it did: "On the queue, first in line".
   Refused, it says why, in the same place.
