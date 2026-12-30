@@ -21,7 +21,7 @@ td a:not(.fact) { color: inherit; text-underline-offset: 5px }
 .body { min-height: 136px; padding: 8px 0 14px; align-content: start }
 .body > * { grid-column: 2; margin-bottom: 8px }
 .body > .chart { position: absolute; top: 12px; right: 0; width: 420px }
-.at-work { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px 40px } .at-work h3 { margin: 6px 0 4px; font-size: 16px; color: var(--quiet) }
+.at-work { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px 40px } .at-work h3 { margin: 6px 0 4px; font-size: 16px; color: var(--quiet) }
 .work { display: flex; align-items: flex-start; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line) } .work > div { flex: 1; min-width: 0 } .work h4 { font-size: 16px; line-height: 1.35 } .work h4 a { color: inherit; text-decoration: none } .work h4 a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px }
 .work .quiet { font-size: 14px } .far { margin-top: 6px; font-size: 16px } .far p { color: var(--quiet); font-size: 14px } .far svg { width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; fill: none; stroke-width: 2.4 }
 .far { color: var(--quiet) } .work .is-working-now { color: var(--key); font-weight: 600 } .turning { stroke: currentColor } .work .is-held-now { color: var(--good); font-weight: 600 } .tick circle { fill: currentColor } .tick path { stroke: var(--page); stroke-width: 2 }
