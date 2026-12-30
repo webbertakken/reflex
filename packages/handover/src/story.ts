@@ -61,6 +61,7 @@ const saysOf = (did: Did, offered: readonly string[]): Wording => {
 const saidIn = (did: Did): string | null => {
   if (did.does === 'ask') return did.question.words
   if (did.does === 'answer') return did.words
+  if (did.does === 'done') return did.found ?? null
   return did.does === 'give back' ? did.why : null
 }
 

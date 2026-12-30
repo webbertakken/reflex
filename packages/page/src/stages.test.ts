@@ -23,6 +23,12 @@ describe('the way of a repair on a page', () => {
     expect(html.match(/aria-current="step"/g)).toHaveLength(1)
   })
 
+  it('quotes what its agent says was wrong', () => {
+    expect(htmlOf(stage('done', { found: 'No <folder>.' }))).toContain(
+      'What was wrong: <q>No &lt;folder&gt;.</q>',
+    )
+  })
+
   it('has its time, its words and a bar only where those are known', () => {
     expect(htmlOf(stage('ahead'))).not.toMatch(/class="(?:when|quiet|proof)"/)
     expect(

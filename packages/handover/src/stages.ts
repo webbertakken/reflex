@@ -17,6 +17,8 @@ export type Stage = {
   /** When it was over, or when it is to be expected. Null when nobody knows. */
   readonly at: string | null
   readonly says: Wording
+  /** What was wrong, letter for letter as its agent said it. */
+  readonly found?: string
   /** How much of a proof is there, from 0 to 1, where that can be known. */
   readonly share?: number
 }
@@ -118,6 +120,7 @@ const repairOf = (
   if (task.state !== 'repaired') return [ahead('Repaired'), ...out]
 
   const since = outSince(problem, task, history)
+  const wrong = task.found === undefined ? {} : { found: task.found.trim() }
   if (problem.measured || since > task.at) {
     const taken = lastTaken(history)
     const after = taken ? `, ${Clock.span(task.at - taken.at)} after it took it` : ''
@@ -127,6 +130,7 @@ const repairOf = (
         is: 'done',
         at: clock.moment(task.at),
         says: say`Its agent said so${after}.`,
+        ...wrong,
       },
       ...out.map((stage) => ({
         ...stage,
@@ -137,7 +141,7 @@ const repairOf = (
     ]
   }
   const says = inVersions(problem, task)
-  return [{ name: 'Repaired and out', is: 'done', at: clock.moment(since), says }]
+  return [{ name: 'Repaired and out', is: 'done', at: clock.moment(since), says, ...wrong }]
 }
 
 const watchedIn = (problem: ProblemInNews, history: readonly Happening[], clock: Clock): Stage => {

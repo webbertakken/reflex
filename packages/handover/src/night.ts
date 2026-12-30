@@ -104,6 +104,7 @@ export const problem = (number: number, about: Partial<ProblemInNews> = {}): Pro
   place: 'machine',
   step: 'unpack',
   called: null,
+  harm: null,
   file: null,
   measured: null,
   sentence: {

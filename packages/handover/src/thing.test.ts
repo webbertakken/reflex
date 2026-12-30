@@ -30,6 +30,7 @@ const choicesAfter = (...acts: [ago: number, act: Act][]) => {
     place: 'machine',
     step: 'unpack',
     called: null,
+    harm: null,
     file: null,
     measured: null,
     sentence: null,

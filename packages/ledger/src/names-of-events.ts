@@ -6,16 +6,20 @@ import { Column, type Sql } from './sql.ts'
 /** A page is one step, with a slash at its end or without. */
 const asStep = (path: string): string => path.replace(/(?<=.)\/$/, '')
 
+type StepCalled = { readonly name: string; readonly harm: string | null }
+
 /** What each step is called: by a name of its own, or as the one page of a site that it is. */
-const stepsIn = ({ names, steps = [] }: EventNames): ReadonlyMap<string, string> =>
+const stepsIn = ({ names, steps = [] }: EventNames): ReadonlyMap<string, StepCalled> =>
   new Map([
     ...names.flatMap(({ events, name }) => {
       const [event, ...others] = events
       const path = event?.[0] === 'visit' ? event[2] : undefined
-      return path !== undefined && others.length === 0 ? [[asStep(path), name] as const] : []
+      return path !== undefined && others.length === 0
+        ? [[asStep(path), { name, harm: null }] as const]
+        : []
     }),
-    ...steps.flatMap(({ steps: those, name }) =>
-      those.map((step) => [asStep(step), name] as const),
+    ...steps.flatMap(({ steps: those, name, harm = null }) =>
+      those.map((step) => [asStep(step), { name, harm }] as const),
     ),
   ])
 
@@ -40,8 +44,8 @@ export const NamesOfEvents = {
         JSON.stringify(reading.read),
       )
       sql.run(`DELETE FROM steps_called`)
-      for (const [step, name] of stepsIn(reading.read)) {
-        sql.run(`INSERT INTO steps_called (step, name) VALUES (?, ?)`, step, name)
+      for (const [step, { name, harm }] of stepsIn(reading.read)) {
+        sql.run(`INSERT INTO steps_called (step, name, harm) VALUES (?, ?, ?)`, step, name, harm)
       }
       return {
         events: ProjectEvent.all(list).length,

@@ -58,7 +58,9 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
   reflex alive <address>            give a sign of life, at least once an hour
   reflex ask <address> <words> --choice <words> --choice <words> [--wait]
                                     ask a person to choose; the first is your own pick
-  reflex done <address> <version>   say which version holds the repair
+  reflex done <address> <version> [--found <words>] [--noticed <words>]
+                                    say which version holds the repair, what was wrong, and
+                                    what somebody could not do, as in "could not open a room"
   reflex answer <address> <words>   answer a why
   reflex back <address> <words>     give a task back, and say why
 
@@ -119,6 +121,8 @@ const ACTS: Readonly<Record<string, { readonly does: string; readonly field?: st
 const OPTIONS = {
   as: { type: 'string' },
   choice: { type: 'string', multiple: true },
+  found: { type: 'string' },
+  noticed: { type: 'string' },
   wait: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -140,14 +144,20 @@ const partsOf = <const Known extends NonNullable<ParseArgsConfig['options']>>(
 type Options = {
   readonly as?: string
   readonly choice?: string[]
+  readonly found?: string
+  readonly noticed?: string
   readonly wait?: boolean
   readonly version?: boolean
 }
 
 /** Why a command has no such option, or null when all is well. */
-const misused = (name: string, { choice, wait, version }: Options): Wrong | null => {
+const misused = (name: string, options: Options): Wrong | null => {
+  const { choice, wait, version, found, noticed } = options
   if (version) return wrong('--version stands alone, and says which version of reflex this is.')
   if (choice && name !== 'ask') return wrong('Only ask has --choice.')
+  if ((found ?? noticed) !== undefined && name !== 'done') {
+    return wrong('Only done has --found and --noticed.')
+  }
   return wait && name !== 'ask' && name !== 'list' ? wrong('Only ask and list have --wait.') : null
 }
 
@@ -185,6 +195,8 @@ const actOf = (
       does,
       ...(field && { [field]: said }),
       ...(name === 'ask' && { choices, pick: 0 }),
+      ...(options.found !== undefined && { found: options.found }),
+      ...(options.noticed !== undefined && { noticed: options.noticed }),
     },
     waits: options.wait ?? false,
   }

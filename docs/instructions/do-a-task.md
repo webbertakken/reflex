@@ -55,6 +55,9 @@ Whoever starts agents hands them this page: [set up agents](set-up-agents.md).
 7. Wait until the version with the repair is out, and try there what broke, when you can make it happen.
    Otherwise wait for nothing: Reflex counts by itself whether the error stays away, and says so when it comes back.
 8. Run `reflex done <address> <version>`, with the version as the project itself tells it to Reflex.
+   Add `--found "…"`: what was wrong, in one to three plain sentences for somebody who does not read code.
+   Add `--noticed "could not open a room"`: what somebody could not do because of it, as it goes on after "Somebody".
+   Leave out what you do not know, any number of people, and all that tells something about a person.
    Under another name no run of it is ever counted, and the repair is never proven.
    When a later version runs by then, name that one.
    The answer says so when Reflex never heard of yours, and you can name another version afterwards.

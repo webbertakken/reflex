@@ -59,7 +59,7 @@ const doesOf = (choices: readonly Choice[], how: Forms): Html =>
   </ul>`
 
 /** What a problem asks or tells before anything is read: docs/specs/004-interface-design/parts.md, "The state". */
-export const stateOf = ({ thing, state }: ProblemPage): Html => {
+export const stateOf = ({ thing, state, felt }: ProblemPage): Html => {
   const look = LOOKS[state]
   const address = `/${thing.project}/${thing.number}`
   const choices = thing.choices?.filter(({ asks: does }) => does !== null) ?? []
@@ -75,6 +75,7 @@ export const stateOf = ({ thing, state }: ProblemPage): Html => {
     ${emblemOf(look, thing.mark)}
     <p class="word">${State.word(state)}</p>
     <h1>${Sentence.plain(thing.says)}</h1>
+    ${felt && html`<p class="felt">${Sentence.plain(felt)}</p>`}
     ${stands && html`<p>${Sentence.of(stands, address)}</p>`}
     ${thing.said && html`<p>${saidOf(thing.said)}</p>`}
     ${

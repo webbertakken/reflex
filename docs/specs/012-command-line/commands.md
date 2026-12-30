@@ -14,6 +14,7 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 | `reflex alive <address>`                        | gives a sign of life, and tells what a person chose             |
 | `reflex ask <address> <words> --choice <words>` | asks a person to choose between two or three                    |
 | `reflex done <address> <version>`               | says which version holds the repair                             |
+| `… [--found <words>] [--noticed <words>]`       | and what was wrong, and what somebody could not do              |
 | `reflex answer <address> <words>`               | answers a why                                                   |
 | `reflex back <address> <words>`                 | gives a task back, and says why                                 |
 | `reflex work <project> -- <agent>`              | starts an agent for each task                                   |

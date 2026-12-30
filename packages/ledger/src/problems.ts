@@ -23,6 +23,8 @@ export type ProblemKept = {
   readonly step: string
   /** What its makers call the step, or null when they do not. */
   readonly called: string | null
+  /** What somebody cannot do when it goes wrong there, by its makers' word, or null. */
+  readonly harm: string | null
   /** The file of the makers that tells an unknown error of a browser apart, or null. */
   readonly file: string | null
   /** What was measured, where no error told it; else null. */
@@ -64,6 +66,9 @@ const PLACES = ['machine', 'browser', 'server', MEASURED] as const
 /** What the makers call the step of a problem, or nothing. A file or a group has no such name. */
 const CALLED = `coalesce((SELECT name FROM steps_called WHERE steps_called.step = problems.step), '')
   AS called`
+
+const HARM = `coalesce((SELECT harm FROM steps_called WHERE steps_called.step = problems.step), '')
+  AS harm`
 
 /** From when until when a version told something. */
 const toldIn = (row: Row) => ({
@@ -150,7 +155,7 @@ export const Problems = {
         .filter((row) => Problem.isMadeBy(sentenceOf(row)))
 
     const find = (number: number): ProblemKept | null => {
-      const [row] = sql.run(`SELECT *, ${CALLED} FROM problems WHERE number = ?`, number)
+      const [row] = sql.run(`SELECT *, ${CALLED}, ${HARM} FROM problems WHERE number = ?`, number)
       if (row === undefined) return null
 
       const about = aboutOf(row)
@@ -161,6 +166,7 @@ export const Problems = {
       return {
         ...about,
         number,
+        harm: Column.text(row, 'harm') || null,
         measured,
         first,
         onlyCounted: Column.orNull(row, 'only_counted') !== null,
