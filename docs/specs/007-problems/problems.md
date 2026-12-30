@@ -125,6 +125,8 @@ This goes for a browser, and for a server that tells where in its code an error 
   So a proof can be wrong, and an error that comes later still brings the problem back.
 - Errors that stayed away before and came back prove nothing by staying away for as long again (default).
   So on a server a repair is proven after its longest such pause at the earliest.
+- After two or three errors a page says no moment, and that it came too seldom for that (default).
+  There each hour in which an older version still runs moves the proof by up to 19 hours.
 - After many errors that is when three more were to be expected.
   After few it takes longer, and an error that came once is never proven: [the measurements](../../research/proof.md).
 

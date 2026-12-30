@@ -164,6 +164,14 @@ describe('the way of a repair', () => {
     )
   })
 
+  it('says no moment where too few errors came to foresee one', () => {
+    const standing = { ...proving.standing, isUnforeseen: true } as const
+
+    expect(linesOf({ ...proving, standing }, acts).at(-1)).toBe(
+      'Proven | ahead | Nobody can say when yet.',
+    )
+  })
+
   it('ends with the proof, and how fast it was', () => {
     const proven = {
       ...proving,

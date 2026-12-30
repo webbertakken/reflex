@@ -22,6 +22,11 @@ describe('what comes of a go', () => {
       'It came only once, so no count can prove it: if it comes back, it asks again.',
     ],
     [
+      'came two or three times',
+      { errors: 3 },
+      'It came too seldom to say how long its proof takes.',
+    ],
+    [
       'stopped already',
       { rate: rateOf(40, 10 * HOUR, 5 * HOUR) },
       'It stopped already, so no count can prove that repair.',

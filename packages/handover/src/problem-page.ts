@@ -22,15 +22,15 @@ const MOST_VERSIONS = 12
 const MOST_PAGES = 10
 
 const PLACES = {
-  machine: 'on a machine',
-  browser: 'in a browser',
-  server: 'on a server',
+  machine: 'On a machine',
+  browser: 'In a browser',
+  server: 'On a server',
 } as const
 
 const whereOf = ({ place, step }: Pick<ProblemWhole['problem'], 'place' | 'step'>): Wording =>
   place === 'measured'
     ? say`Its makers measured it, in the group "${step}".`
-    : say`It goes wrong in the step "${step}", ${PLACES[place]}.`
+    : say`${PLACES[place]}, in the step ${{ is: 'version', text: step }}.`
 
 /** An hour in which something came, or was missed. */
 export type HourTold = { readonly at: string; readonly says: Wording }

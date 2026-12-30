@@ -33,6 +33,8 @@ export type Standing =
       readonly since: number
       /** For how long it has to run without the error as well, on a server. */
       readonly lasts?: number
+      /** Whether too few errors came before it to say when it is proven. */
+      readonly isUnforeseen?: true
     }
   | { readonly state: 'proven'; readonly expected: number }
   | { readonly state: 'back'; readonly expected: number; readonly came: number }
@@ -104,6 +106,7 @@ export const Problem = {
       needed: Proof.runsNeeded(before),
       since: Math.min(...having.map(({ version, told }) => told?.from ?? version.cameOut)),
       lasts: Proof.lastsNeeded(before),
+      ...(Proof.isUnforeseen(before) ? { isUnforeseen: true } : {}),
     }
   },
 
