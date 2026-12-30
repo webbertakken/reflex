@@ -36,6 +36,8 @@ export type GroupOfNames = {
   readonly total?: readonly string[]
   /** Whether each of its names follows on the one before it. */
   readonly inOrder?: boolean
+  /** What its number counts, for one and for more of them, as in `ticket` and `tickets`. */
+  readonly called?: readonly [one: string, more: string]
 }
 
 /** Events that say how long one thing took, each of them under a range. */
@@ -93,6 +95,9 @@ const read = Reader.ofJson(
           holds: some(shortText, MOST_NAMES),
           total: v.exactOptional(some(shortText, MOST_NAMES)),
           inOrder: v.exactOptional(v.boolean('has to be true or false')),
+          called: v.exactOptional(
+            v.strictTuple([shortText, shortText], 'has to be two words, for one and for more'),
+          ),
         }),
         MOST_GROUPS,
       ),

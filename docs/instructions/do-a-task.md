@@ -23,7 +23,7 @@ Whoever starts agents hands them this page: [set up agents](set-up-agents.md).
 ## All the while
 
 - Run `reflex alive <address>` at least twice an hour, also while something else runs.
-  The page says so after ten minutes without a sign, and after an hour another agent may take the task.
+  After an hour without a sign the page says so, and another agent may take the task.
 - When it is refused, the task is no longer yours: stop, and leave your branch as it is.
 - Ask a person only what a person alone can say, such as taste, money or risk:
   `reflex ask <address> "<words>" --choice "<your own pick>" --choice "<another>" --wait`.

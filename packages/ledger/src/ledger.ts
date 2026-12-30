@@ -16,6 +16,7 @@ import { Batches } from './batches.ts'
 import { DailyEvents, type EventByDay } from './daily-events.ts'
 import { EventsFound } from './events-found.ts'
 import { Events } from './events.ts'
+import { Faces } from './faces.ts'
 import type { FactAt } from './fact-at.ts'
 import { Facts, type FactNow } from './facts.ts'
 import { FormerWords } from './former-words.ts'
@@ -126,6 +127,7 @@ const keptOf = (
     Events.in(sql, vocabulary.events),
   ]
   const dailyEvents = DailyEvents.in(sql, vocabulary.events)
+  const faces = Faces.in(sql)
   const namesOfEvents = NamesOfEvents.in(sql, vocabulary.events)
   const eventsFound = EventsFound.in(sql, vocabulary.events, namesOfEvents.all)
   const [visitors, repositories, users] = [
@@ -431,6 +433,9 @@ const keptOf = (
 
     /** Takes what the makers call the events, and says which of those have no name. */
     takeNames: (text: string): Named | Refused => namesOfEvents.take(text),
+
+    takeFace: faces.take,
+    face: faces.now,
 
     names: (): EventNames => namesOfEvents.all(),
 

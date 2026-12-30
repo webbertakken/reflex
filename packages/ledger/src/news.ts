@@ -14,7 +14,7 @@ import type { MeasuredTasks } from './measured-tasks.ts'
 import type { MessagesTaken } from './messages-taken.ts'
 import type { NamesOfEvents } from './names-of-events.ts'
 import { Problems } from './problems.ts'
-import { Pulse } from './pulse.ts'
+import { Pulse, type StandsNow } from './pulse.ts'
 import { Rates, type Rate } from './rates.ts'
 import { Repairs, type Happened, type ProblemNow } from './repairs.ts'
 import { Repositories, type WaysLately } from './repositories.ts'
@@ -118,6 +118,9 @@ type Candidate = {
 
 /** The states of a problem whose task is on the queue. */
 const OPEN: ReadonlySet<Candidate['state']> = new Set(['waiting', 'in hand', 'asking'])
+
+/** The states of a problem that has its repair. */
+const MENDED: ReadonlySet<Candidate['state']> = new Set(['repaired', 'proven'])
 
 const stateOf = (kept: TaskKept | null, isAlive: boolean): ProblemState | null => {
   if (kept === null || kept.failed !== null) {
@@ -225,7 +228,15 @@ export const News = {
     /** The problems by their state, each with the first of them. */
     const standings = (since: number, now: number, most: number) => {
       const byState = Map.groupBy(candidates(since, now), ({ state }) => state)
-      const counted = new Set(byState.get('only counted')?.map(({ number }) => number))
+      const stateNow = new Map(
+        [...byState].flatMap(([state, all]) => all.map(({ number }) => [number, state] as const)),
+      )
+      const standsNow = (problem: number): StandsNow => {
+        const state = stateNow.get(problem)
+        if (state === 'only counted') return state
+        // What was proven before somebody looked is in no list any more.
+        return state && !MENDED.has(state) ? 'open' : 'mended'
+      }
       const inState = (state: Candidate['state']): ProblemsInState => {
         const all = byState.get(state) ?? []
         const inOrder = all.toSorted(
@@ -239,7 +250,7 @@ export const News = {
           first: inOrder.slice(0, most).map(({ number, rate }) => inNews(get(number), rate, now)),
         }
       }
-      return { inState, isToRepair: (problem: number): boolean => !counted.has(problem) }
+      return { inState, standsNow }
     }
 
     const measuredSince = (since: number, now: number, most: number): News['measured'] => {
@@ -254,7 +265,7 @@ export const News = {
     }
 
     const newsOf = (
-      { inState: standing, isToRepair }: ReturnType<typeof standings>,
+      { inState: standing, standsNow }: ReturnType<typeof standings>,
       since: number,
       now: number,
       most: number,
@@ -275,7 +286,7 @@ export const News = {
       },
       whys: whys.since(since, most),
       trusts: trusts(),
-      pulse: pulse.of(now, isToRepair),
+      pulse: pulse.of(now, standsNow),
     })
 
     return {

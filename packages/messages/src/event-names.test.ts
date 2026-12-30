@@ -32,6 +32,15 @@ const read = (names: unknown, groups?: unknown, timings?: unknown) =>
 
 // docs/specs/006-counting/names.md
 describe('what the makers call the events of a project', () => {
+  it('says of a group what its number counts, for one and for more', () => {
+    const words = ['ticket', 'tickets']
+    expect(read([sold, each, back], [{ ...tickets, called: words }])).toHaveProperty(
+      'read.groups.0.called',
+      words,
+    )
+    expect(read([sold, each, back], [{ ...tickets, called: ['ticket'] }])).toHaveProperty('refused')
+  })
+
   it('is read with its groups, or without any', () => {
     expect(read([sold, each, back], [tickets])).toEqual({
       read: { names: [sold, each, back], groups: [tickets] },

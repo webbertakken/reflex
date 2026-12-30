@@ -16,9 +16,9 @@ import { boundsOf } from './bounds.ts'
 import { Decision } from './decision.ts'
 import { digestOf } from './digest-of.ts'
 import { Front } from './front.ts'
+import { handedOver } from './handed-over.ts'
 import { LinesDoor } from './lines-door.ts'
 import { readMapList } from './map-list.ts'
-import { namesTaken } from './names-taken.ts'
 import { OWN_NAMES } from './own-names.ts'
 import { Pages, type PageFiles } from './pages.ts'
 import type { AboutTask, ProjectInside } from './project-inside.ts'
@@ -45,7 +45,6 @@ const MOST = 64 * KILOBYTE
 const MOST_WITH_LOGS = 1024 * KILOBYTE
 const MOST_OF_A_VOCABULARY = 1024 * KILOBYTE
 /** The names of some 10,000 packed files, each with its digest. */
-const MOST_OF_NAMES = 1024 * KILOBYTE
 const MOST_OF_A_LIST = 1024 * KILOBYTE
 const MOST_OF_A_MAP = 8 * 1024 * KILOBYTE
 const MOST_OF_A_DECISION = KILOBYTE
@@ -285,28 +284,6 @@ export const Door = {
       return say(204, '')
     }
 
-    /** What the makers call the events of a project, for whoever reads how often they happened. */
-    const names = async (name: string, asked: Asked): Promise<Response> => {
-      if (asked.request.method !== 'PUT') {
-        return say(405, 'This takes what the events are called.', { allow: 'PUT' })
-      }
-      if (asked.maker === null) return keyless(asked)
-
-      const sent = await sentBy(asked, MOST_OF_NAMES)
-      if (sent.words === null) return tooLong(MOST_OF_NAMES, note)
-
-      const reached = reachedBy(sent).find((one) => one.name === name)
-      const outcome = reached && (await project(reached.object).takeNames(sent.words))
-      if (!outcome) return noProject()
-      if ('refused' in outcome) {
-        note({ level: 'warn', what: 'names of events were refused', project: name })
-        return say(400, outcome.refused)
-      }
-
-      note({ level: 'info', what: 'the events of a project were named', project: name })
-      return say(200, namesTaken(outcome))
-    }
-
     /** The makers say which packed files a version has, and hear of which the source map is not here. */
     const announced = async (name: string, version: string, asked: Asked): Promise<Response> => {
       const sent = await sentBy(asked, MOST_OF_A_LIST)
@@ -460,7 +437,7 @@ export const Door = {
      * home, and a file elsewhere.
      */
     const byWord = new Map<string, OfProjectByName>([
-      ['names', names],
+      ...handedOver({ project, keyless, sentBy, note }),
       ['rounds', roundsDoor({ project, keyless, sentBy, tooMany, note })],
       ...(keepsLines
         ? []

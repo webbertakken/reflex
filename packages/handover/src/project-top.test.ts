@@ -35,8 +35,10 @@ describe('the top of the page of a project', () => {
   })
 
   it('adds up the week of a group from its Monday on', () => {
-    expect(topOf({ counts: { group: 'Sending' }, each: [122, 61] }).week).toBe('427 this week')
-    expect(topOf({ counts: { group: 'Unheard of' }, each: [61, 30] }).week).toBeNull()
+    expect(topOf({ counts: { group: 'Sending', called: null }, each: [122, 61] }).week).toBe(
+      '427 this week',
+    )
+    expect(topOf({ counts: { group: 'Unheard of', called: null }, each: [61, 30] }).week).toBeNull()
   })
 
   it('has the days as columns from three on, and a usual day once three are over', () => {
@@ -66,7 +68,7 @@ describe('the top of the page of a project', () => {
     const beatOf = (counts: News['pulse']['vital']['counts']) =>
       topOf({ counts, each: [61, 30] }, null, lastHours).lane.beat?.ran
 
-    expect(beatOf({ group: 'Sending' })).toEqual(hours)
+    expect(beatOf({ group: 'Sending', called: null })).toEqual(hours)
     expect(beatOf('visits')).toEqual(pulse.ran)
   })
 
@@ -77,15 +79,27 @@ describe('the top of the page of a project', () => {
   })
 
   it('says how the project is and how much of it there is', () => {
-    const top = topOf({ counts: 'visitors', each: [41, 49], byNow: null })
+    const top = topOf({
+      counts: 'visitors',
+      each: [41, 49],
+      lately: { now: 60, before: 40, isWorkedOut: true },
+    })
     const says = (one: typeof top) => Wording.text(ProjectTop.says('ferry', one))
 
-    expect(says(top)).toBe('ferry is well. 49 visitors today, 41 yesterday.')
+    expect(says(top)).toBe(
+      'ferry is well. About 60 visitors in 24 hours, 50 % more than the day before.',
+    )
     expect(says({ ...top, lane: { ...top.lane, health: 'failing', vital: null } })).toBe(
       'ferry is failing.',
     )
-    expect(says(topOf({ counts: 'visitors', each: [49], byNow: null }))).toBe(
-      'ferry is well. 49 visitors today.',
-    )
+    expect(
+      says(
+        topOf({
+          counts: 'visitors',
+          each: [49],
+          lately: { now: 49, before: null, isWorkedOut: true },
+        }),
+      ),
+    ).toBe('ferry is well. About 49 visitors in 24 hours.')
   })
 })

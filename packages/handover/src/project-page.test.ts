@@ -35,10 +35,11 @@ describe('the page of a project', () => {
       days: [{ period: { day: 20_787 }, by: 9, fresh: 3, cameBack: null, threeMonths: null }],
     })
 
-    expect(PageText.ofProject(page)).toBe(`# tram is well. 40 visits today, 612 yesterday.
+    expect(PageText.ofProject(page))
+      .toBe(`# tram is well. 612 visits in 24 hours, as many as before.
 
 - project: tram
-- how it is: No error in 24 hours.
+- how it is: No error.
 - Ran in all 24 hours.
 - The last message came 2 seconds ago.
 
@@ -98,10 +99,10 @@ describe('the page of a project', () => {
     const page = pageOf({}, { lastMessage: null })
 
     expect(PageText.ofProject(page)).toBe(
-      `# tram is well. 40 visits today, 612 yesterday.
+      `# tram is well. 612 visits in 24 hours, as many as before.
 
 - project: tram
-- how it is: No error in 24 hours.
+- how it is: No error.
 - Ran in all 24 hours.
 - No message came yet.
 - Who comes back is told once a whole month is over.

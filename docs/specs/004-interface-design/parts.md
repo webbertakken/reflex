@@ -288,17 +288,27 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## Work in hand
 
-- **Tells**: that an agent has a task, and that it is alive.
-- **Words**: "An agent has it, and gave a sign 40 seconds ago." Its name shows when the fact is pressed.
-- **States**: without a sign for ten minutes it says so, but not while the agent waits for a person (default).
+- **Tells**: what agents do now, what is watched, and what held. It serves looking, and judging a repair.
+- **Words**: one sentence of how far it is.
+  "An agent has worked on it for 18 minutes." "Proven about 12:27, if no error comes."
+  "Repaired within 3 hours of its first error, and it held."
+  How many runs and errors that goes by stands on the page of the problem.
+- **Looks**: three columns under **What agents do**, each with a sign that is known before it is read:
+  a blue ring that turns for work, a bar for how much of a proof is there, a green tick for what held.
+  A column with nothing in it is not there.
+- **States**: without a sign for an hour it says so, for from then on another agent may take it (default).
+  An agent often waits longer for a build than for a person, so before that nothing is said of signs.
   Given back, it waits again, with why.
-- **Never**: a list of agents, or a bar that pretends to know how far one is.
+- **Hands**: what broke leads to the page of the problem.
+- **Small**: the columns stand under each other, and the ring rests for whoever asked for less motion.
+- **Text**: the part is called Look there, and each has its state behind the address.
+- **Never**: a list of agents, or a bar that pretends to know how far one is: only a proof has one.
 
 ## A lane
 
 - **Tells**: how one project is, how much of it there is, and why. It serves wondering, and what to look at first.
 - **Words**: the [health](pages.md#the-lanes) in one or two words, the [vital](../006-counting/pulse.md#the-vital)
-  with what it counts and what yesterday was, and one or two sentences.
+  with what it counts and what the day before was, and one or two sentences.
 - **Looks**: a face, the name with its health, the number at 34 px, and the hours over the reason, each in a column.
   The face is a square with one or two letters of the name.
   Every health has a shape of its own: a triangle, a diamond, an open ring, a hollow ring, a square, a disc.
@@ -312,9 +322,10 @@ A part is designed when each of these is answered, or left out because it does n
 ## The beat
 
 - **Tells**: when a project ran in the last 24 hours, and when something went wrong.
-- **Looks**: a column for each hour, red where an error came that somebody is to repair.
+- **Looks**: a column for each hour: red and whole where an error came of a problem that is open,
+  green and in slices where all that came is repaired by now.
   Its height is the root of its count, so that a quiet hour is still seen beside a busy one.
-- **Aloud**: "Errors came in 6 of 24 hours, and it ran in 24."
+- **Aloud**: "Errors came in 6 of 24 hours, and it ran in all of them."
 - **Never**: an axis, or a number on a column: the page of the project has those.
 
 ## The months

@@ -18,8 +18,8 @@ const drawn = (...answers: readonly Answer[]) =>
 
 const lanesIn = (page: string) => page.split('<li class="lane">').slice(1)
 
-const turned = (today: number, byNow: number | null) =>
-  drawn(answer('ferry', {}, { pulse: pulseOf({ each: [90, today], byNow }) }))
+const turned = (now: number, before: number | null) =>
+  drawn(answer('ferry', {}, { pulse: pulseOf({ lately: { now, before, isWorkedOut: false } }) }))
 
 // docs/specs/004-interface-design/pages.md, "The lanes"
 describe('the lanes', () => {
@@ -31,25 +31,28 @@ describe('the lanes', () => {
     expect(first).toMatch(
       /class="health is-failing"\s*><svg viewBox="0 0 16 16" aria-hidden="true">/,
     )
-    expect(first).toMatch(/<b>8,204<\/b> <span>repositories this month<\/span>/)
-    expect(first).toContain('aria-label="Errors came in 6 of 24 hours, and it ran in 24."')
-    expect(readOf(first)).toContain(
-      'Downloads run out of disk while they unpack. It came 188 times',
-    )
+    expect(readOf(first)).toMatch(/about 8,204\s+repositories this month\s+9,655 last month/)
+    expect(first).toContain('aria-label="Errors came in 6 of 24 hours, and it ran in all of them."')
+    expect(readOf(first)).toContain('Errors go on: 188 in 24 hours, and about 34 more an hour.')
   })
 
   it('begin with one or two letters of a name, without its account', () => {
     const faces = ['mona/night-watch', 'ferry', 'mona/tram.example'].map(
-      (project) => /class="face" aria-hidden="true">([^<]*)</.exec(drawn(answer(project, {})))?.[1],
+      (project) =>
+        /class="face" aria-hidden="true"\s*>([^<]*)</.exec(drawn(answer(project, {})))?.[1],
     )
 
     expect(faces).toEqual(['Nw', 'F', 'Te'])
   })
 
   it('point up or down beside what there was yesterday, where that can be told', () => {
-    expect(turned(80, 40)).toMatch(/<path d="M2 11L8 4l6 7z" \/><\/svg>2 times yesterday/)
-    expect(turned(40, 80)).toMatch(/<path d="M2 5l6 7 6-7z" \/><\/svg>50 % less than yesterday/)
-    expect(turned(40, null)).toMatch(/<small\s*>90 yesterday/)
+    expect(turned(80, 40)).toMatch(
+      /<path d="M2 11L8 4l6 7z" \/><\/svg>2 times<span class="vh"\s*> the day before/,
+    )
+    expect(turned(40, 80)).toMatch(
+      /<path d="M2 5l6 7 6-7z" \/><\/svg>50 % less<span class="vh"\s*> than the day before/,
+    )
+    expect(turned(40, null)).not.toContain('the day before')
   })
 
   it('have a column for each hour that had something, red where an error came', () => {

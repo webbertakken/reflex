@@ -198,7 +198,7 @@ describe('a budget that is too close to tell', () => {
     does({ does: 'take', agent })
     expect(ask()).toEqual([
       'in hand',
-      'Asked to give it a budget of 60 ms, 3 hours ago. An agent has it, and gave a sign just now.',
+      'Asked to give it a budget of 60 ms, 3 hours ago. An agent has worked on it for 1 minute.',
       null,
       [],
     ])

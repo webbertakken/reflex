@@ -13,6 +13,8 @@ export type Command =
   | { readonly below: string; readonly folder: string }
   /** And all that a project may tell, or what its events are called, out of a file, to be put at this path. */
   | { readonly to: string; readonly file: string; readonly what: Written }
+  /** What people call a project, and the picture that they know it by, to be put at this path. */
+  | { readonly face: string; readonly name: string; readonly picture: string | null }
   /** What the makers measured, out of a file or as it was piped in. */
   | { readonly measured: string; readonly file: string; readonly piped: string | null }
   /** What starts an agent for each task. */
@@ -68,6 +70,8 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
   reflex vocabulary <project> <file>
                                     hand over all that a project may tell
   reflex names <project> <file>     hand over what its events are called, their groups and timings
+  reflex face <project> <name> [<picture>]
+                                    say what people call it, with an SVG or a PNG of at most 8 KB
   reflex measured <project> <file>  send what you measured, with the commit that it was measured at
   reflex maps <project> <version> <folder>
                                     hand over the source maps of a site, without its code
@@ -209,6 +213,15 @@ const writtenOf = (
   return { to: `${link.pathname}${what === 'names' ? '/names' : ''}`, file, what }
 }
 
+const faceOf = (words: readonly string[], reflex: URL): Command | Wrong => {
+  const [project, name, picture = null, ...more] = words
+  if (project === undefined || name === undefined || more.length > 0) {
+    return wrong('Say of what: reflex face harbour "The harbour" logo.svg.')
+  }
+  const link = linkTo(project, reflex)
+  return 'wrong' in link ? link : { face: `${link.pathname}/face`, name, picture }
+}
+
 const measuredOf = (words: readonly string[], { reflex, piped }: Beside): Command | Wrong => {
   const [project, file, ...more] = words
   if (project === undefined || file === undefined || more.length > 0) {
@@ -288,6 +301,7 @@ export const Command = {
     const misuse = misused(name, values)
     if (misuse !== null) return misuse
     if (name === 'maps') return mapsOf(words, beside.reflex)
+    if (name === 'face') return faceOf(words, beside.reflex)
     if (name === 'measured') return measuredOf(words, beside)
     if (name === 'vocabulary' || name === 'names') return writtenOf(name, words, beside.reflex)
     if (Object.hasOwn(ACTS, name)) return actOf(name, words, values, beside)

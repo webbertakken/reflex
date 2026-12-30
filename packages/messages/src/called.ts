@@ -1,5 +1,5 @@
 import type { ProjectEvent } from '@reflex/counting'
-import { BLANK, type EventNames, type NameOfEvents } from './event-names.ts'
+import { BLANK, type EventNames, type GroupOfNames, type NameOfEvents } from './event-names.ts'
 
 /** Whether more of something is good, or null when nobody says so. */
 type More = 'good' | 'bad' | null
@@ -29,6 +29,8 @@ export type CalledGroup = {
   readonly counts: readonly string[] | null
   /** Whether each of its names follows on the one before it. */
   readonly inOrder: boolean
+  /** What its number counts, for one and for more, or null when its makers did not say. */
+  readonly called: NonNullable<GroupOfNames['called']> | null
 }
 
 /** An event itself, and what stands for all of its types: a name may have either. */
@@ -70,6 +72,7 @@ const inGroup = (
   total: [...new Set(holds.flatMap(({ events }) => events))],
   counts: null,
   inOrder: false,
+  called: null,
 })
 
 /** What a visit saw has two groups of its own, for a page and the part that it is in are one thing told twice. */
@@ -163,15 +166,18 @@ export const Called = {
               const [its] = together(one, eventsOf)
               return its ?? { name: one.name, more: one.more ?? null, events: [] }
             })
-        const made = groups.map(({ name, means, holds, total, inOrder = false }) => {
-          const group = {
-            ...inGroup(name, means, inOrder ? stepsOf(holds) : heldBy(holds)),
-            inOrder,
-          }
-          return total === undefined
-            ? group
-            : { ...group, total: inGroup(name, means, heldBy(total)).total, counts: total }
-        })
+        const made = groups.map(
+          ({ name, means, holds, total, inOrder = false, called: words = null }) => {
+            const group = {
+              ...inGroup(name, means, inOrder ? stepsOf(holds) : heldBy(holds)),
+              inOrder,
+              called: words,
+            }
+            return total === undefined
+              ? group
+              : { ...group, total: inGroup(name, means, heldBy(total)).total, counts: total }
+          },
+        )
         const held = new Set(made.flatMap(({ holds }) => holds.flatMap(({ events }) => events)))
         const left = all.filter((one) => !held.has(one) && !isOfTiming(one))
 

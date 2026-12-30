@@ -2,6 +2,7 @@ import { Course, Day, Period } from '@reflex/counting'
 import type { LastHours, ProjectWhole } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { capital } from './handover.ts'
 import { addressOf, type Happenings } from './happenings.ts'
 import { Lane, type Health } from './lane.ts'
 import { say, type Wording } from './wording.ts'
@@ -101,8 +102,7 @@ export const ProjectTop = {
 
   /** As in `harbour is failing. 49 visitors today, 41 yesterday.` */
   says: (name: string, { lane: { health, vital } }: ProjectTop): Wording => {
-    const much = vital === null ? '' : ` ${vital.count} ${vital.of}`
-    const before = vital?.before ? `, ${vital.before}` : ''
-    return say`${{ is: 'name', text: name }} ${IS[health]}.${much}${before}${vital === null ? '' : '.'}`
+    const much = vital === null ? '' : ` ${capital(Lane.much(vital))}.`
+    return say`${{ is: 'name', text: name }} ${IS[health]}.${much}`
   },
 } as const

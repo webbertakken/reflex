@@ -108,7 +108,7 @@ describe('the page of what is measured', () => {
     expect(readOf(pageIn(kept).html)).toMatch(/waits for an agent/)
 
     kept.act(1, { does: 'take', agent: 'hubot' }, now)
-    expect(readOf(pageIn(kept).html)).toContain('An agent has it')
+    expect(readOf(pageIn(kept).html)).toContain('An agent has worked on it')
     kept.act(
       1,
       {

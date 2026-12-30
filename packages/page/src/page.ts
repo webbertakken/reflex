@@ -22,6 +22,7 @@ import {
   type Thing,
 } from '@reflex/handover'
 import { accountOf, beginsAtHome, endedOf } from './account.ts'
+import { columnsOf, workOf } from './at-work.ts'
 import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { errorsPageOf } from './errors.ts'
@@ -32,6 +33,8 @@ import { fieldPageOf } from './happened-field.ts'
 import { behind, groupAt } from './happened-parts.ts'
 import { eventPageOf, everywherePageOf, groupPageOf, newsPageOf, timingPageOf } from './happened.ts'
 import { html, type Html } from './html.ts'
+import { foldedOf, inPart, partOf } from './in-part.ts'
+import { KnownBy } from './known-by.ts'
 import { lanesOf } from './lanes.ts'
 import { linePageOf } from './log-line.ts'
 import { linesPageOf } from './log-lines.ts'
@@ -40,7 +43,7 @@ import { MeasuredHtml } from './measured-html.ts'
 import { problemOf } from './problem.ts'
 import { projectOf } from './project.ts'
 import { largeRoundsOf, roundsOf } from './rounds-line.ts'
-import { idOf, Sentence, withBlanks } from './sentence.ts'
+import { Sentence, withBlanks } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
 
 const DAY = 86_400_000
@@ -89,7 +92,10 @@ const factsOf = (thing: Thing): string => `/${thing.project}/${withinOf(thing).r
 
 const whoOf = ({ project, number }: Thing): Html =>
   html`<div class="who">
-    ${Sentence.name(project)} ${number !== undefined && html`<span class="id">${number}</span>`}
+    ${KnownBy.smallFace(project)}<span
+      >${Sentence.name(project)}
+      ${number !== undefined && html`<span class="id">${number}</span>`}</span
+    >
   </div>`
 
 const wordsOf = (words: string): Html => html`<p class="words">${withBlanks(words)}</p>`
@@ -145,18 +151,19 @@ const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
   </li>`
 }
 
-/** What goes on without anybody. */
+/** An error that nobody is asked to repair. */
 const rowOf = (thing: Thing, away: number): Html => {
-  const { project, number, mark, says, stands, said, chart, line } = thing
+  const { project, number, mark, says, stands, chart, line } = thing
   const whose = factsOf(thing)
   return html`<li class="row" id="${nameOf(thing)}">
     ${markOf(mark)}
     <div>
       <h3><a href="${whose}">${Sentence.plain(says)}</a></h3>
       <p>
-        ${Sentence.name(project)} <span class="id">${number}</span>. ${Sentence.of(stands, whose)}
+        ${KnownBy.smallFace(project)}${Sentence.name(project)} <span class="id">${number}</span>.
+        ${Sentence.of(stands, whose)}
       </p>
-      ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
+      ${choicesOf(thing, '', 'usage')}
     </div>
     ${chart && dots(chart, 'tiny', away)}${line && roundsOf(line)}
   </li>`
@@ -172,33 +179,38 @@ const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
     <div>
       <h3>${Sentence.of(says, whose)}</h3>
       <p>
-        ${isAmongOthers && html`${Sentence.name(project)}${id}. ${Sentence.plain(about)} `}${Sentence.plain(stands)}
+        ${isAmongOthers && html`${KnownBy.smallFace(project)}${Sentence.name(project)}${id}. ${Sentence.plain(about)} `}${Sentence.plain(stands)}
       </p>
       ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
     </div>
   </li>`
 }
 
-/** What nobody is asked to repair is there for whoever asks, and is folded until then. */
-const foldedOf = ({ name, more }: Part, drawn: readonly Html[]): Html =>
-  html`<section aria-labelledby="${idOf(name)}">
-    <details class="folded">
-      <summary><h2 id="${idOf(name)}">${name}</h2></summary>
-      <ul>
-        ${drawn}
-      </ul>
-      ${more && html`<p class="more">${Sentence.of(more)}</p>`}
-    </details>
-  </section>`
-
-const partOf = ({ name, more }: Part, drawn: readonly Html[]): Html =>
-  html`<section aria-labelledby="${idOf(name)}">
-    <h2 id="${idOf(name)}">${name}</h2>
-    <ul>
-      ${drawn}
-    </ul>
-    ${more && html`<p class="more">${Sentence.of(more)}</p>`}
-  </section>`
+/** What goes on without anybody: what agents do with each problem, and what was asked at a fact. */
+const lookOf = (part: Part): Html => {
+  const rows = part.things.flatMap((thing) => {
+    const { progress, says, project, number, said } = thing
+    if (progress === undefined) return []
+    const whose = {
+      says: Sentence.plain(says),
+      stands: Sentence.of(thing.stands, factsOf(thing)),
+      id: nameOf(thing),
+      to: factsOf(thing),
+      project,
+      number: String(number),
+    }
+    const more = html`${said && html`<p>${saidOf(said)}</p>`}${choicesOf(thing, '', 'usage')}`
+    return [{ progress, drawn: workOf(whose, progress, more) }]
+  })
+  const others = part.things.filter(({ progress }) => progress === undefined)
+  const drawn = html`${rows.length > 0 && columnsOf(rows)}${
+    others.length > 0 &&
+    html`<ul>
+      ${others.map((thing) => whyOf(thing, true))}
+    </ul>`
+  }`
+  return inPart(part, 'What agents do', drawn)
+}
 
 const isToDo = ({ name }: Part): boolean => name === 'Decide' || name === 'Check'
 
@@ -230,12 +242,12 @@ const partsOf = (
     goesOn: parts
       .filter((part) => !isToDo(part))
       .map((part) =>
-        (part.name === 'Only counted' ? foldedOf : partOf)(
-          part,
-          part.things.map((thing) =>
-            thing.fact === undefined ? rowOf(thing, away) : whyOf(thing, true),
-          ),
-        ),
+        part.name === 'Look'
+          ? lookOf(part)
+          : foldedOf(
+              part,
+              part.things.map((thing) => rowOf(thing, away)),
+            ),
       ),
   }
 }
@@ -312,7 +324,8 @@ export const PageHtml = {
   of: (page: FirstPage, setting: Setting): string => {
     const { headline, below, nearing, begins } = page
     const [title, asText] = [
-      `${Wording.text(headline)} Reflex`,
+      html`${headline.map((part) => (part.is === 'name' ? KnownBy.words(part.text) : part.text))}
+      Reflex`,
       address(setting.asked, { as: 'text' }),
     ]
     if (begins !== null) {

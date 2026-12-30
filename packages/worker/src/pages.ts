@@ -18,7 +18,7 @@ import {
   type CameOf,
 } from '@reflex/handover'
 import { FactAt } from '@reflex/ledger'
-import { PageHtml, type Setting } from '@reflex/page'
+import { PageHtml, type KnownFaces, type Setting } from '@reflex/page'
 import type { Noted } from '@reflex/strangers'
 import type { AccountsInside } from './accounts-inside.ts'
 import { Address, type Reached } from './address.ts'
@@ -45,7 +45,7 @@ export type PageFiles = {
 
 /** What a page says, in each of the two ways to write it down. */
 export type Written = {
-  readonly text: () => string
+  readonly text: (faces: KnownFaces) => string
   readonly html: (setting: Setting) => string
 }
 
@@ -76,6 +76,15 @@ const isLook = ({ headers }: Request, { pathname, searchParams }: URL): boolean 
 
 /** What happens in a project, and behind it one group of its events by name, or an event by its words. */
 const HAPPENED = /^happened(?:\/(?<at>.+))?$/
+
+/** Whether a page at this path names a project: that of all of them, of its account, or of anything within it. */
+const isAbout =
+  (path: string) =>
+  (name: string): boolean =>
+    path === '/' ||
+    path.startsWith('/_/') ||
+    `/${name}/`.startsWith(`${path}/`) ||
+    path.startsWith(`/${name}/`)
 
 /** From how many milliseconds on it is written down that a project took them: pages.md, "How fast". */
 const SLOW = 500
@@ -137,6 +146,25 @@ export const Pages = {
         }),
       )
 
+    /** What people know those projects by that a page tells of. */
+    const facesFor = async (asked: Asked): Promise<KnownFaces> => {
+      const about = isAbout(asked.url.pathname)
+      const told = await Promise.all(
+        reachedBy(asked)
+          .filter(({ name }) => about(name))
+          .map(async ({ name, object }) => {
+            try {
+              return [name, await project(object).face()] as const
+            } catch (error) {
+              const what = 'a project did not say what it is called'
+              note({ level: 'warn', what, project: name, why: whyOf(error) })
+              return [name, null] as const
+            }
+          }),
+      )
+      return new Map(told.flatMap(([name, face]) => (face === null ? [] : [[name, face] as const])))
+    }
+
     const foundBy = async (
       words: string,
       reached: readonly Reached[],
@@ -167,10 +195,13 @@ export const Pages = {
       })
       if ('refused' in question) return say(400, question.refused)
 
-      const written = await write(question.read, Clock.at(at, question.read.zone))
+      const [written, faces] = await Promise.all([
+        write(question.read, Clock.at(at, question.read.zone)),
+        facesFor(asked),
+      ])
       if (written === null) return nothingHere()
       if (question.read.asText || !wantsHtml(request))
-        return say(status, written.text(), { 'content-type': MARKDOWN, vary: 'accept' })
+        return say(status, written.text(faces), { 'content-type': MARKDOWN, vary: 'accept' })
 
       const setting = {
         files,
@@ -180,6 +211,7 @@ export const Pages = {
         accounts: accountsOf(asked),
         mayOpen: mayOpen(asked.maker),
         hasLines: keepsLines,
+        faces,
       }
       return say(status, written.html(setting), {
         'content-type': 'text/html; charset=utf-8',
@@ -250,7 +282,10 @@ export const Pages = {
           clock,
           asked.maker?.by === 'home' ? asked.url.origin : null,
         )
-        return { text: () => PageText.of(page), html: (setting) => PageHtml.of(page, setting) }
+        return {
+          text: (faces) => PageText.of(page, faces),
+          html: (setting) => PageHtml.of(page, setting),
+        }
       })
 
     const fact = (name: string, at: FactAt, asked: Asked): Promise<Response> =>

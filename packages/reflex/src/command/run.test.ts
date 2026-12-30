@@ -466,6 +466,47 @@ describe('a vocabulary', () => {
   })
 })
 
+const facePut = (picture: string | null) =>
+  `PUT ${at}/mona/harbour/face ${JSON.stringify({ name: 'The harbour', picture })}`
+
+// docs/specs/010-places/face.md, "How it is kept"
+describe('the face of a project', () => {
+  it('goes to the project with its name, and with its picture as a page shows it', async () => {
+    const tool = using([
+      [200, 'It is known by that from now on.'],
+      [200, ''],
+      [200, ''],
+    ])
+    expect(await tool.reflex('face', 'mona/harbour', 'The harbour', 'art/logo.svg')).toBe(0)
+    expect(await tool.last()).toBe(facePut(`data:image/svg+xml;base64,${btoa('art/logo.svg')}`))
+    expect(tool.said).toEqual(['It is known by that from now on.'])
+
+    await tool.reflex('face', 'mona/harbour', 'The harbour', 'LOGO.PNG')
+    expect(await tool.last()).toBe(facePut(`data:image/png;base64,${btoa('LOGO.PNG')}`))
+    await tool.reflex('face', 'mona/harbour', 'The harbour')
+    expect(await tool.last()).toBe(facePut(null))
+  })
+
+  it('stays here when its picture is none, or cannot be read', async () => {
+    const tool = using([])
+
+    expect(await tool.reflex('face', 'harbour', 'Harbour', 'logo.webp')).toBe(1)
+    expect(await tool.reflex('face', 'harbour', 'Harbour', 'gone.svg')).toBe(1)
+    expect(tool.complained).toEqual([
+      'logo.webp has to end in .svg or .png.',
+      'gone.svg cannot be read: Error: no such file',
+    ])
+  })
+
+  it('needs a project of this Reflex and a name', async () => {
+    const tool = using([])
+
+    expect(await tool.reflex('face', 'harbour')).toBe(2)
+    expect(await tool.reflex('face', 'harbour', 'Harbour', 'logo.svg', 'more')).toBe(2)
+    expect(await tool.reflex('face', 'https://reflex.example/harbour', 'Harbour')).toBe(2)
+  })
+})
+
 // docs/specs/006-counting/names.md, "How it reaches Reflex"
 describe('the names of events', () => {
   it('go from their file to the project, and what it says comes back', async () => {
