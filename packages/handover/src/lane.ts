@@ -6,6 +6,7 @@ import { addressOf } from './happenings.ts'
 import { Harm } from './harm.ts'
 import { HowMuch } from './how-much.ts'
 import { MeasuredShort } from './measured-short.ts'
+import { UsualDay } from './usual-day.ts'
 import { VitalWords } from './vital-words.ts'
 import { say, Wording } from './wording.ts'
 
@@ -155,6 +156,20 @@ const problemIn = (problem: ProblemInNews): Reason => ({
   says: say` ${Harm.of(problem).says}${afterOf(problem)}`,
 })
 
+/** Whether it is a day like the others, which the day before alone does not say. */
+const unusualIn = ({ pulse: { vital } }: News): readonly Reason[] => {
+  const far = UsualDay.farFrom(vital)
+  if (far === null) return []
+  const [, more] = namesOf(vital.counts)
+  return [
+    {
+      about: say`Far ${far.is} ${more} than usual`,
+      at: 'happened',
+      says: say`, for a usual day brings ${Count.inDigits(far.usual)}.`,
+    },
+  ]
+}
+
 /** So much of what a project is there for has to be bad before its lane says so (default). */
 const FELT = { share: 1 / 20, least: 3 } as const
 
@@ -288,7 +303,11 @@ export const Lane = {
     const budget =
       health === 'over budget' && news.measured ? MeasuredShort.says(news.measured) : null
     const others = [silence ?? budget, workOf(news)].filter((part) => part !== null)
-    const reasons = [...(worst === undefined ? [] : [problemIn(worst)]), ...badIn(news)]
+    const reasons = [
+      ...(worst === undefined ? [] : [problemIn(worst)]),
+      ...unusualIn(news),
+      ...badIn(news),
+    ]
     return {
       ...told,
       health,
@@ -318,12 +337,13 @@ export const Lane = {
       ...(says === null ? [] : [says]),
     ].reduce((all, part) => say`${all} ${part}`),
 
-  /** What needs a look first: by its health, and then by how many meet what hurts there. */
+  /** What needs a look first: by its health, by how many meet what hurts there, and by how much there is to say. */
   inOrder: (lanes: readonly Lane[]): readonly Lane[] =>
     lanes.toSorted(
       (one, other) =>
         ORDER.indexOf(one.health) - ORDER.indexOf(other.health) ||
-        (one.each === other.each ? 0 : one.each - other.each),
+        (one.each === other.each ? 0 : one.each - other.each) ||
+        other.reasons.length - one.reasons.length,
     ),
 
   /** How all of them are, by those that are worst off, as in `Tram is failing.` */

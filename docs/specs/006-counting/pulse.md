@@ -28,6 +28,13 @@ One number says how much of a project there is, and nobody is asked for it.
 - It goes back 13 days before today as well, of which only those are told that were seen whole.
 - More repositories than can be told apart have no number.
 
+## A usual day
+
+- It is the day in the middle of the whole days of that fortnight, neither the best nor the worst.
+- The 24 hours of the beat are far from it with less than half of the least of those days,
+  or more than twice the best of them (default). So a quiet weekend says nothing, and a site that lost its visitors does.
+- The lane says so with what a usual day brings. It needs four whole days, and 20 on a usual one (default).
+
 ## The beat
 
 - The last 24 hours, each with how often the project ran and how many errors came.

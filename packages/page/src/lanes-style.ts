@@ -28,7 +28,7 @@ h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you
 .legend { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; color: var(--quiet) } .legend .beat { display: inline-block; width: 10px; height: 12px; margin-right: 7px; vertical-align: -1px }
 .lanes { position: relative } @media (min-width: 821px) { .lanes .legend { position: absolute; top: 3px; right: 0 } }
 .why { font-size: 16px; line-height: 1.36; color: var(--quiet) }
-.why a { position: relative; z-index: 1; color: var(--ink); font-weight: 600; text-underline-offset: 4px; text-decoration-color: var(--faint) } .reason-of { display: block } .reason-of + .reason-of { margin-top: 4px }
+.why b { white-space: nowrap } .why a { position: relative; z-index: 1; color: var(--ink); font-weight: 600; text-underline-offset: 4px; text-decoration-color: var(--faint) } .reason-of { display: block } .reason-of + .reason-of { margin-top: 4px }
 .yours { border-radius: 16px; background: var(--raised); padding: 18px 20px 6px }
 .yours section + section { margin-top: 18px }
 .can-wait { padding: 0 20px }
@@ -40,7 +40,7 @@ h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you
 @media (max-width: 820px) {
   .lane { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px 12px } .face { width: 44px; height: 44px; grid-row: auto }
   .named, .vital { grid-row: auto } .vital { text-align: right }
-  .lane:has(.is-well) { padding: 11px 0 } .lane:has(.is-well) :is(.beat, .why) { display: none }
+  .lane:has(.is-well):not(:has(.reason-of)) { padding: 11px 0 } .lane:has(.is-well):not(:has(.reason-of)) :is(.beat, .why) { display: none }
   .below { font-size: 16px }
   .beat, .why { grid-column: 1 / -1 }
   .yours { margin: 0 -12px; padding: 16px 12px 4px } .can-wait { padding: 0 }

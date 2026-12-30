@@ -175,6 +175,44 @@ const called = (group: string, words: readonly [string, string] | null, came: nu
   lately: { now: came, before: null, isWorkedOut: false },
 })
 
+const onDay = (came: number, each: readonly number[]) =>
+  laneOf(answer('tram', {}, { pulse: pulseOf({ ...turns(came, null), each: [...each, 3] }) }))
+
+// docs/specs/006-counting/pulse.md, "A usual day"
+describe('a day that is not like the others', () => {
+  it.each([
+    [90, 'Far fewer turns than usual, for a usual day brings 400.'],
+    [1300, 'Far more turns than usual, for a usual day brings 400.'],
+    [100, 'No error.'],
+    [1200, 'No error.'],
+  ])('is said of %i where other days brought 200 to 600', (came, says) => {
+    expect(Wording.text(Lane.why(onDay(came, [200, 600, 300, 400, 500])))).toBe(says)
+  })
+
+  it('is not known of three days, nor of so few that chance explains it', () => {
+    expect(onDay(0, [200, 600, 300]).reasons).toEqual([])
+    expect(onDay(0, [12, 14, 19, 11, 18]).reasons).toEqual([])
+  })
+
+  it('is not known where too many came to tell', () => {
+    const vital = { ...turns(1, null), each: [90, 90, 90, 90, 1], lately: null }
+    expect(laneOf(answer('tram', {}, { pulse: pulseOf(vital) })).reasons).toEqual([])
+  })
+
+  it('is not known of what is told by the month', () => {
+    const vital = {
+      counts: 'repositories',
+      each: [900, 900, 900, 900, 900, 1],
+      lately: null,
+    } as const
+    expect(laneOf(answer('tram', {}, { pulse: pulseOf(vital) })).reasons).toEqual([])
+  })
+
+  it('leads to what happens there', () => {
+    expect(onDay(9, [200, 600, 300, 400]).reasons).toMatchObject([{ at: 'happened' }])
+  })
+})
+
 // docs/specs/004-interface-design/pages.md, "The lanes"
 describe('what the makers of a project call bad', () => {
   const cutOff = {
@@ -312,6 +350,12 @@ describe('all projects', () => {
     const [few, many] = [having(seldom), having({ ...goesOn, ...met(1, 200) })].map(laneOf)
 
     expect(few && many && Lane.inOrder([few, many])).toEqual([many, few])
+  })
+
+  it('stand first of those that are well where there is something to say', () => {
+    const [plain, quiet] = [laneOf(named.well('ferry')), onDay(9, [200, 600, 300, 400])]
+
+    expect(Lane.inOrder([plain, quiet])).toEqual([quiet, plain])
   })
 
   it.each<[string, readonly Answer[]]>([
