@@ -59,6 +59,7 @@ The three words of an event tell it apart; a name says it to a person.
 - `more` says whether more of it is `good` or `bad`. Without that it is neither.
 - With `[type]` in it, a name is one for each type of its events, and the type stands in the place of the blank.
   The same holds for its sentence.
+  Words that a program writes as one are read one by one: `FourInARow` is "four in a row".
 - An event may have several names, such as one for all types and one for a few of them.
 - What an event is called by itself is the name that stands for it alone, or else the one with a blank for its type.
   An event with neither is called by its own words.

@@ -1,16 +1,11 @@
 import type { ProjectEvent } from '@reflex/counting'
-import type { CalledEvent } from '@reflex/messages'
+import { JoinedWords, type CalledEvent } from '@reflex/messages'
 import { capital } from './capital.ts'
 import { Count } from './count.ts'
 import { withProperNames } from './proper-names.ts'
 
 /** So many kinds are told by name. */
 const MOST = 3
-
-/** Several words that a program writes as one, as in `beforeRoundSix`. */
-const JOINED = /^[a-z\d]*(?:[A-Z][a-z\d]+)+$/
-
-const TURNS_CAPITAL = /(?<=[a-z\d])(?=[A-Z])/g
 
 /** What a number is made of, the most frequent first. */
 export type MadeOf = {
@@ -22,12 +17,7 @@ export type MadeOf = {
 type Kind = Pick<CalledEvent, 'name'> & { readonly event: ProjectEvent; readonly count: number }
 
 /** As in `before round six` for `BeforeRoundSix`, and any other word as it is. */
-export const inWords = (word: string): string =>
-  withProperNames(
-    JOINED.test(word) && word.search(TURNS_CAPITAL) > 0
-      ? word.replaceAll(TURNS_CAPITAL, ' ').toLowerCase()
-      : word,
-  )
+export const inWords = (word: string): string => withProperNames(JoinedWords.apart(word))
 
 /** What tells a kind from the whole that it is of, or null where nobody has a word for that. */
 const wordFor = (whole: string, { name, event }: Kind): string | null => {

@@ -55,6 +55,16 @@ const shown = (doings: Doings | null) =>
     ...group.holds.map((one) => `${one.name} ${one.count}`),
   ])
 
+/** How many names have a row, how many others there are, and the first name, of a question with so many answers. */
+const ofNames = (count: number) => {
+  const each = Array.from({ length: count }, (_, nth) =>
+    did(['lamp', 'lit', `FourInARow${nth}`], { person: 9 - nth }),
+  )
+  const groups = [{ name: 'Lamps', means: 'Which?', holds: ['Lamps lit'] }]
+  const [first] = of(each, { names: [name('Lamps lit', ['lamp', 'lit'])], groups })?.groups ?? []
+  return [first?.holds.length, first?.others, first?.holds[0]?.name]
+}
+
 // docs/specs/004-interface-design/pages.md, "The page of a project"
 describe('what is done in a project', () => {
   it('is each group of its makers, by who did it, without what is bad', () => {
@@ -170,6 +180,11 @@ describe('what is done in a project', () => {
 
     expect(of([did(slow, { person: 4 })], called)).toBeNull()
     expect(of([did(['visit', 'page', '/'], { person: 4 })])).toBeNull()
+  })
+
+  it('has room for four names, and for a fifth where there is but that one more', () => {
+    expect(ofNames(5)).toEqual([5, 0, 'Four in a row0'])
+    expect(ofNames(6)).toEqual([4, 2, 'Four in a row0'])
   })
 
   it('has room for eight groups, and names the others', () => {

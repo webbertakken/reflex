@@ -151,15 +151,17 @@ export const Doings = {
         const steps = those.map(doingOf)
         const shown = inOrder ? takenOf(steps, ({ count }) => count) : kindsIn(those)
         const its = doingOf({ name, events: total })
+        // One more has a row of its own, for "1 more" takes as much room and says less.
+        const most = shown.length === MOST.names + 1 ? shown.length : MOST.names
         return {
           ...its,
           often: inOrder ? throughOf(steps.map(({ count }) => count)) : Count.inDigits(its.count),
           // By its name it has a page, so that stays as its makers wrote it.
           name,
           means,
-          holds: inOrder ? shown : shown.slice(0, MOST.names),
+          holds: inOrder ? shown : shown.slice(0, most),
           isInOrder: inOrder,
-          others: inOrder ? 0 : Math.max(0, shown.length - MOST.names),
+          others: inOrder ? 0 : Math.max(0, shown.length - most),
         }
       })
       .filter(({ holds }) => holds.some(({ count }) => count > 0))

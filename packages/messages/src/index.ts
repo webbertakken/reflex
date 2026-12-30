@@ -20,6 +20,7 @@ export {
   type ToldRepository,
   type ToldVisit,
 } from './message.ts'
+export { JoinedWords } from './joined-words.ts'
 export { SourcesTold, type Editor } from './sources-told.ts'
 export { Vocabulary } from './vocabulary.ts'
 export { Words, type Word } from './words.ts'

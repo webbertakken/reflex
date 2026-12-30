@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest'
+import { JoinedWords } from './joined-words.ts'
+
+const { apart } = JoinedWords
+
+// docs/specs/006-counting/names.md, "A name"
+describe('words that a program writes as one', () => {
+  it('are read one by one', () => {
+    expect(['beforeRoundSix', 'BeforeRoundSix', 'FourInARow', 'tide2Night'].map(apart)).toEqual([
+      'before round six',
+      'before round six',
+      'four in a row',
+      'tide2 night',
+    ])
+  })
+
+  it('stay as they are where they are one word, a name or something else', () => {
+    const all = ['Cpu', 'GitHub', 'ChatGPT', 'IOError', 'Storm by night', '/tools/knots', 'v2', '']
+
+    expect(all.map(apart)).toEqual(all)
+  })
+})

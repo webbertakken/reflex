@@ -1,5 +1,5 @@
 import type { ProjectEvent } from '@reflex/counting'
-import type { EventNames } from '@reflex/messages'
+import { JoinedWords, type EventNames } from '@reflex/messages'
 import { capital } from './capital.ts'
 import { withProperNames } from './proper-names.ts'
 
@@ -75,7 +75,7 @@ export const PageName = {
     return ([, , kind]) =>
       kind === undefined
         ? undefined
-        : (titles.get(kind) ?? (SLUG.test(kind) ? inWords(kind) : kind))
+        : (titles.get(kind) ?? (SLUG.test(kind) ? inWords(kind) : JoinedWords.apart(kind)))
   },
 
   /** Whether a page is all that its part is, as far as its words say. */

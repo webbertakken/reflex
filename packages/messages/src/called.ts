@@ -1,5 +1,6 @@
 import type { ProjectEvent } from '@reflex/counting'
 import { BLANK, type EventNames, type GroupOfNames, type NameOfEvents } from './event-names.ts'
+import { JoinedWords } from './joined-words.ts'
 
 /** Whether more of something is good, or null when nobody says so. */
 type More = 'good' | 'bad' | null
@@ -54,7 +55,8 @@ const byKey = <One>(
 
 const isForEach = ({ name }: NameOfEvents): boolean => name.includes(BLANK)
 
-const filled = (text: string, [, , type = '']: ProjectEvent): string => text.replaceAll(BLANK, type)
+const filled = (text: string, [, , type = '']: ProjectEvent): string =>
+  text.replaceAll(BLANK, JoinedWords.apart(type))
 
 /** What all of them say, or null when they do not agree. */
 const agreed = (names: readonly NameOfEvents[]): More => {

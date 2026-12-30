@@ -21,8 +21,9 @@ const hoursOf = ({ hours, when }: BadHours): Html => {
   </svg>`
 }
 
-const rowOf = (project: string, row: BadHours): Html => {
-  const { name, means, count, before, madeOf, lasted, timed, at } = row
+const rowOf = (project: string, row: BadHours, isSaid: boolean): Html => {
+  const { name, means, count, before, madeOf, timed, at } = row
+  const lasted = isSaid ? null : row.lasted
   const beside = before !== null && html`<small>the day before ${many(before)}</small>`
   return html`<li class="by-hour">
     <div>
@@ -62,11 +63,14 @@ const versionsOf = (versions: readonly VersionOut[]): Html =>
 
 /** What should not have happened, on one clock with what came out: docs/specs/004-interface-design/parts.md, "The clock". */
 export const badlyOf = (project: string, badly: WentBadly): Html => {
-  const { rows, more, versions, marks } = badly
+  const { held, rows, more, versions, marks } = badly
+  // Of one thing that held everybody up the top says for how long.
+  const isSaid = held !== null && held.most === null
   return html`<section class="badly" aria-labelledby="badly">
     <h2 id="badly">What went badly <span>in 24 hours</span></h2>
     <ul>
-      ${rows.map((row) => rowOf(project, row))} ${versions.length > 0 && versionsOf(versions)}
+      ${rows.map((row) => rowOf(project, row, isSaid))}
+      ${versions.length > 0 && versionsOf(versions)}
     </ul>
     ${
       rows.length > 0 &&
