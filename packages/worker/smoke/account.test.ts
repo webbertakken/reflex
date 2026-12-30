@@ -37,6 +37,10 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
     const context = await browser.newContext({
       colorScheme: 'dark',
       permissions: ['clipboard-read', 'clipboard-write'],
+      // A page with the times of another zone is drawn again at once, and keeps all that it can do.
+      timezoneId: 'Pacific/Kiritimati',
+      hasTouch: true,
+      isMobile: true,
     })
     onTestFinished(() => context.close())
     await context.addCookies([{ ...cookie, url: reflex.address.replace('http:', 'https:') }])
@@ -51,6 +55,10 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
     await page.getByRole('heading', { name: 'Your first project is three steps away.' }).waitFor()
     expect(new URL(page.url()).pathname).toBe('/mona')
     expect(await failsAxe()).toEqual([])
+
+    // Whoever holds a phone takes the address along to the computer of the agent.
+    await page.locator('.there').getByRole('button', { name: 'Copy' }).click()
+    await expect.poll(copied).toBe(`${reflex.address}/mona`)
 
     await page.getByRole('button', { name: 'Make the key' }).click()
     const once = page.locator('.once')

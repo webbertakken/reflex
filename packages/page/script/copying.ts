@@ -1,4 +1,4 @@
-import { all, make } from './dom.ts'
+import { all, first, make } from './dom.ts'
 
 const copy = async (words: HTMLElement, button: HTMLElement): Promise<void> => {
   try {
@@ -19,4 +19,10 @@ export const offerToCopy = (within: ParentNode = document): void => {
     button.addEventListener('click', () => void copy(words, button))
     words.after(button)
   }
+}
+
+/** The same on the whole page, and again whenever that is drawn anew. */
+export const offerToCopyHere = (): void => {
+  offerToCopy()
+  document.addEventListener('shown', () => offerToCopy(first('main') ?? undefined))
 }

@@ -1,4 +1,4 @@
-import { offerToCopy } from './copying.ts'
+import { offerToCopyHere } from './copying.ts'
 import { decideHere } from './decide.ts'
 import { openFacts } from './facts.ts'
 import { findHere } from './find.ts'
@@ -9,7 +9,7 @@ import { listenToKeys } from './keys.ts'
 import { closeMenus } from './menus.ts'
 import { tellZone } from './zone.ts'
 
-offerToCopy()
+offerToCopyHere()
 decideHere()
 openFacts()
 listenToKeys(findHere().open)
