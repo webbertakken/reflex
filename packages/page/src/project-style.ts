@@ -28,14 +28,22 @@ export const PROJECT_STYLE = `
 .numbers > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px }
 .foot { margin-top: 20px; font-size: 14px }
 .clocked { grid-template-columns: 320px 200px minmax(0, 1fr); gap: 14px 36px; border: 0; padding-bottom: 6px } .clocked .lately figcaption { display: none } .clocked .days { grid-column: 1; grid-row: 2 } .clocked .days ~ .reason { grid-column: 2 / -1 }
+.grown + .yours { margin: 4px 0 14px } .grown + .yours > section + section { margin-top: 14px }
 .by-hour { display: grid; grid-template-columns: 320px 200px minmax(0, 1fr); gap: 4px 36px; align-items: end; padding: 12px 0; border-top: 1px solid var(--line) }
 .by-hour h3 { font-size: 16px } .by-hour h3 a { color: inherit; text-decoration: none } .by-hour h3 a:hover { text-decoration: underline; text-underline-offset: 4px } .by-hour p, .badly > .quiet { font-size: 14px; color: var(--quiet); line-height: 1.35 }
 .by-hour b { font-size: 34px; line-height: 1; letter-spacing: -.02em } .by-hour .beat { height: 40px } .beat .held { stroke: var(--warning) }
 .out { align-items: center } .out b { font-size: 21px } .out > svg { width: 100%; overflow: visible } .out path { fill: var(--key) }
+.fast { display: grid; grid-template-columns: 320px 200px minmax(0, 1fr) 190px; gap: 4px 36px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line) }
+.fast h3 { font-size: 16px } .fast h3 a { color: inherit; text-decoration: none } .fast h3 a:hover { text-decoration: underline; text-underline-offset: 4px } .fast div > p, .how-fast > .quiet { font-size: 14px; color: var(--quiet); line-height: 1.35 } .how-fast > .quiet { margin-top: 10px }
+.fast > b { font-size: 34px; line-height: 1; letter-spacing: -.02em } .scale-of { position: relative } .scale-of svg { display: block; width: 100%; height: 20px } .scale-of .here { position: absolute; inset: 0; overflow: visible } .scale-of .here rect { fill: var(--ink); stroke: var(--page); stroke-width: 2; paint-order: stroke }
+.scale-of .good { fill: var(--good) } .scale-of .between { fill: var(--warning) } .scale-of .poor { fill: var(--bad) } .scale-of rect:not(.here rect) { opacity: .6 }
+.fast .scale-of p { display: grid; grid-template-columns: 1fr 1fr 1fr; color: var(--faint) } .scale-of span { transform: translateX(-50%); grid-column: 2; grid-row: 1; justify-self: start } .scale-of span + span { grid-column: 3 }
+.word { font-weight: 600 } .word small { display: block; font-weight: 400; font-size: 14px; color: var(--quiet) } .is-good { color: var(--good) } .is-could-be-better { color: var(--warning) } .is-poor { color: var(--bad) }
+.how-fast { border-bottom: 1px solid var(--line); padding-bottom: 22px } .how-fast h2 { font-size: 21px; color: var(--ink) } .how-fast h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
 .marks { display: grid; grid-template-columns: repeat(4, 1fr) 0; margin-left: 592px; font-size: 14px; color: var(--faint) } .marks span:last-child { justify-self: end }
 .spared { margin-top: 10px; font-size: 14px; color: var(--quiet) } .badly { border-bottom: 1px solid var(--line); padding-bottom: 22px }
 .badly h2 { font-size: 21px; color: var(--ink) } .badly h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
-@media (max-width: 1180px) { .by-hour { grid-template-columns: minmax(0, 1fr) auto } .by-hour > svg { grid-column: 1 / -1 } .marks { margin: 0 } }
+@media (max-width: 1180px) { .by-hour, .fast { grid-template-columns: minmax(0, 1fr) auto } .fast .scale-of { grid-column: 1 / -1 } .fast .word { grid-column: 1 / -1; display: flex; gap: 10px; align-items: baseline } .by-hour > svg { grid-column: 1 / -1 } .marks { margin: 0 } }
 @media (max-width: 1180px) { .lively, .yours, .care { grid-column: 1; grid-row: auto } .yours { margin: 0 } .grown { grid-template-columns: auto minmax(0, 1fr); gap: 14px 32px } .lately { grid-column: 1 / -1 } .much { justify-self: end } }
 @media (max-width: 820px) {
   .grown { gap: 14px 12px; padding-top: 6px } .grown .face { width: 48px; height: 48px; font-size: 21px } .grown .who { gap: 12px; padding: 0 } .grown h1 { font-size: 21px } .grown .vital b { font-size: 44px }

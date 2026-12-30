@@ -1,7 +1,11 @@
+import type { ProjectEvent } from '@reflex/counting'
 import type { EventNames } from '@reflex/messages'
 import { capital } from './handover.ts'
 
 const UNREADABLE = /^[\da-f]{16,}$/
+
+/** Words of a path, which are no name yet. */
+const SLUG = /^[a-z\d]+(-[a-z\d]+)+$/
 
 const inWords = (word: string): string => word.replaceAll(/[-_]+/g, ' ').trim()
 
@@ -48,6 +52,20 @@ export const PageName = {
       }),
     )
     return (kind, path) => own.get(JSON.stringify(['visit', kind, path])) ?? byPath(kind, path)
+  },
+
+  /** What a kind of event is called: as the page whose path ends in it, such as that of a tool, or by its words. */
+  ofKind: ({ names }: EventNames): ((event: ProjectEvent) => string | undefined) => {
+    const titles = new Map(
+      names.flatMap(({ events: [event, ...others], name }) => {
+        const isOfOne = event?.[0] === 'visit' && event[1] === 'page' && others.length === 0
+        return isOfOne && event[2] !== undefined ? [[wordsOf(event[2]).at(-1), name] as const] : []
+      }),
+    )
+    return ([, , kind]) =>
+      kind === undefined
+        ? undefined
+        : (titles.get(kind) ?? (SLUG.test(kind) ? inWords(kind) : kind))
   },
 
   /** Whether a page is all that its part is, as far as its words say. */

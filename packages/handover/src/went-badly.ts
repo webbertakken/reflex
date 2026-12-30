@@ -12,7 +12,7 @@ const HOURS = 24
 const EVERY = 6
 
 /** So many have a row, and so many that did not come are named. */
-const MOST = { rows: 6, spared: 4 } as const
+const MOST = { rows: 5, spared: 4 } as const
 
 /** Something of which its makers say that more of it is bad, by the hour. */
 export type BadHours = {

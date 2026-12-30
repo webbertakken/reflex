@@ -7,6 +7,7 @@ import { Doings } from './doings.ts'
 import { Fact } from './fact.ts'
 import { capital, fact, Handover } from './handover.ts'
 import { Happenings } from './happenings.ts'
+import { HowFast } from './how-fast.ts'
 import { MeasuredShort } from './measured-short.ts'
 import { Parts, type Part } from './parts.ts'
 import { ProjectTop } from './project-top.ts'
@@ -61,8 +62,10 @@ export type ProjectPage = {
   readonly needs: Wording | null
   /** What needs a person, what goes on without one, and what is only counted. */
   readonly parts: readonly Part[]
-  /** What should not have happened, by the hour, or null where its makers call nothing bad. */
+  /** What should not have happened, by the hour, or null when nothing of that did. */
   readonly badly: WentBadly | null
+  /** How long things take in it, or null where nobody tells. */
+  readonly fast: HowFast | null
   /** Whether its pages are what it is there for, as those of a site are. */
   readonly isForItsPages: boolean
   /** The pages that people came for, or null where no page was visited lately. */
@@ -202,6 +205,7 @@ export const ProjectPage = {
     const { months, weeks, days } = whole.usedOverTime
     const { parts, needYou } = Parts.of([{ project, news }], { most: MOST, isAlone: true }, clock)
     const its = Happenings.of(project, there, DAYS_LATELY, clock.now)
+    const badly = WentBadly.of(whole.lastHours, there, clock)
     const top = ProjectTop.of(project, whole, its, clock)
     const cameFor = CameFor.of(its, there.names)
     return {
@@ -210,7 +214,8 @@ export const ProjectPage = {
       says: ProjectTop.says(project, top),
       needs: needYou === 0 ? null : Handover.needs(needYou),
       parts: [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
-      badly: WentBadly.of(whole.lastHours, there, clock),
+      badly: badly !== null && badly.rows.length > 0 ? badly : null,
+      fast: HowFast.of(its),
       isForItsPages: typeof news.pulse.vital.counts === 'string',
       cameFor,
       doings: Doings.of(there),
@@ -229,6 +234,7 @@ export const ProjectPage = {
         ...(its.isEarly && its.all.length > 0
           ? [say`What changed is told once there is enough to compare: ${its.canBeCompared}`]
           : []),
+        ...(badly?.rows.length === 0 ? [say`Nothing went badly in 24 hours.`] : []),
         ...(months.length === 0 ? [say`Who comes back is told once a whole month is over.`] : []),
       ],
     }

@@ -366,13 +366,26 @@ The last 24 hours of several things, one under the other, so that what came toge
 - A version is a blue diamond where it came out.
 - Aloud a row says in which hour it was worst, and the versions when the last one came.
 
+## The scale
+
+How long one thing takes, as a place between good and poor, so that nobody has to know what 140 ms is worth.
+
+- The number is what three of four stayed within in the last 7 days.
+- The scale is a third green, a third yellow and a third red, for every timing alike, so all of them read the same way.
+  Where it stops to be good and where it begins to be poor stand under it in their own units.
+  The end of the red is twice what is poor, and what is slower stands there.
+- A word says it as well: "Good", "Could be better" or "Poor".
+  Under it stands that it got slower or faster, and what it was, once it can be held against the days before.
+- A timing without a bound for good and one for poor has no scale. It has a page of its own like any other.
+- What came too rarely to tell is folded, by name.
+
 ## What is done
 
 A group of names as its makers made it: its name, its number, the question that it answers, and a bar for each answer.
 
 - It has the four most frequent names (default), and says how many more there are.
 - A group in which each name follows on the one before it keeps their order, also with one that nobody came to.
-- Where a question has one or two answers, the kinds of the first are the answer: "Where people come from" names the sites.
+- Where a question has one or two answers, the kinds of the first are the answer: "Where people come from" names sites.
 - What is bad stands on [the clock](#the-clock), and a timing beside what is good, so neither stands here again.
 - A visit to a page is no bar here, for [the ranking](#the-ranking) has it.
 - When more than one of people, agents and the project itself did something, each bar is in pieces by who did it.
