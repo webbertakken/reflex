@@ -122,21 +122,29 @@ const rowOf = (page: Field, group: HappenedGroup): Html => {
   return html`<li>
     <a class="nm" href="${to}"><b>${nameOf(page, group.name)}</b></a>
     <div class="places">
-      ${group.beside === null && html`<small class="young">too young to stand beside the time before</small>`}${dotsOf(group, page.changed.filter(its))}${page.changed
+      ${dotsOf(group, page.changed.filter(its))}${page.changed
         .slice(0, OUT)
         .filter(its)
         .map((one) => outOf(page, one))}
       ${left > 0 && html`<a class="left" href="${to}">${many(left)} more changed</a>`}
     </div>
-    <b class="no">${many(group.now)}</b>${turnOf(group.turn)}
+    <b class="no">${many(group.now)}</b
+    >${group.beside === null ? html`<span class="turn">too new</span>` : turnOf(group.turn)}
   </li>`
 }
 
-const keyOf = (whole: string): Html =>
+const CAME = {
+  worse: 'got worse',
+  better: 'got better',
+  neither: 'changed, neither good nor bad',
+} as const
+
+/** What the shapes mean that are there. */
+const keyOf = (whole: string, changed: Field['changed']): Html =>
   html`<ul class="key">
-    <li>${shapeOf('worse')}got worse</li>
-    <li>${shapeOf('better')}got better</li>
-    <li>${shapeOf('neither')}changed, neither good nor bad</li>
+    ${(['worse', 'better', 'neither'] as const)
+      .filter((one) => changed.some(({ verdict }) => verdict === one))
+      .map((one) => html`<li>${shapeOf(one)}${CAME[one]}</li>`)}
     <li><i class="steady"></i>stayed within its usual swing, larger when it comes more often</li>
     <li><i class="stroke"></i>the ${whole} as a whole</li>
   </ul>`
@@ -158,6 +166,6 @@ export const fieldPageOf = (page: Field): Html => {
       <ul class="field">
         ${shown.map((group) => rowOf(page, group))}
       </ul>
-      ${named}${keyOf(page.project === null ? 'project' : 'group')}
+      ${named}${keyOf(page.project === null ? 'project' : 'group', page.changed.slice(0, OUT))}
     </section>`
 }
