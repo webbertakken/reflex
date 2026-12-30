@@ -195,12 +195,12 @@ const alone = (now: number): HeldAgainst => ({
 export const Happenings = {
   of: (
     project: string,
-    { daily, names, versions, began, problems, errors }: HappenedThere,
+    { daily, names, versions, began, hoursKeptSince, problems, errors }: HappenedThere,
     span: DaysOfPage,
     clock: Clock,
   ) => {
     const called = Called.by(names)
-    const stretch = Stretch.of(began, span, clock)
+    const stretch = Stretch.of(began, span, clock, hoursKeptSince)
     const { isEarly, isByHour, each: inLine } = stretch
     const today = Day.of(new Date(clock.now))
     const firstDay = Day.of(new Date(began ?? clock.now))

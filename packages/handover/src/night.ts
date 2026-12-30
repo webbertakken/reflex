@@ -157,6 +157,7 @@ export const nothingThere: HappenedThere = {
   daily: [],
   names: { names: [], groups: [] },
   began: null,
+  hoursKeptSince: null,
   versions: [],
   problems: [],
   errors: Course.sum([]),
