@@ -52,7 +52,8 @@ describe('what went badly in the last 24 hours', () => {
       ],
       [
         bad('Ships that were late', ['ship', 'late']),
-        bad('Cranes that stuck', ['crane', 'stuck']),
+        // No crane stuck in the wind, which has no word then.
+        bad('Cranes that stuck', ['crane', 'stuck'], ['crane', 'stuck', 'wind']),
         { name: 'Ships that left', events: [['ship', 'left']], means: 'One left.', more: 'good' },
       ],
     )
@@ -62,6 +63,7 @@ describe('what went badly in the last 24 hours', () => {
         name: 'Cranes that stuck',
         means: 'Cranes that stuck, told.',
         count: 8,
+        madeOf: 'Ice 5, Rust 3',
         lasted: null,
         hours: inHour(2, 3).map((count, nth) => (nth === 12 ? 5 : count)),
         at: null,
@@ -71,6 +73,7 @@ describe('what went badly in the last 24 hours', () => {
         name: 'Ships that were late',
         means: 'Ships that were late, told.',
         count: 1,
+        madeOf: null,
         lasted: null,
         hours: inHour(3, 1),
         at: 'ship/late',
@@ -209,20 +212,23 @@ describe('what went badly in the last 24 hours', () => {
       ranges:
         nth === 0 ? ranges : [{ events: [['crane', 'took', 'in 1 min']] as const, upTo: 60_000 }],
     }))
-    const held = badlyOf(
-      [
-        [['Ships', 'waited'], 1, 60],
-        [['Cranes', 'waited'], 1, 60],
-        [long, 1, 60],
-        [['crane', 'took', 'in 1 min'], 1, 60],
-      ],
-      each,
-      { timings: [...timings, ...both] },
-    )?.held
+    const heldBy = (cranes: number) =>
+      badlyOf(
+        [
+          [['Ships', 'waited'], 1, 60],
+          [['Cranes', 'waited'], 1, cranes],
+          [long, 1, 60],
+          [['crane', 'took', 'in 1 min'], 1, cranes],
+        ],
+        each,
+        { timings: [...timings, ...both] },
+      )?.held
 
-    expect(held).toEqual({
+    expect(heldBy(60)).toMatchObject({ most: { name: 'Ships', lasted: 'nearly all' } })
+    expect(heldBy(600)).toMatchObject({ most: { name: 'Ships', lasted: 'about 8 hours' } })
+    expect(heldBy(60)).toEqual({
       lasted: 'about 8 hours',
-      most: { name: 'Ships', lasted: 'about 8 hours' },
+      most: { name: 'Ships', lasted: 'nearly all' },
       when: 'The most between 16:00 and 17:00',
     })
   })

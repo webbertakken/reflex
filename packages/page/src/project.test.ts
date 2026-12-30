@@ -1,4 +1,4 @@
-import { Clock, FirstPage, PageText, ProjectPage } from '@reflex/handover'
+import { Clock, FirstPage, PageText, ProjectPage, type HeldUp } from '@reflex/handover'
 import * as ferry from '@reflex/handover/ferry'
 import { answer, clock, nothingThere, problem, since, tram, wholeOf } from '@reflex/handover/night'
 import type { News, ProjectWhole } from '@reflex/ledger'
@@ -288,6 +288,37 @@ describe('the page of a project', () => {
     const read = readOf(htmlOf(ProjectPage.of('tram', whole, nothingThere, clock)))
 
     expect(read).toMatch(/On Hook 9 [^]*On Hook 7 [^]*On Hook 5\./)
+  })
+
+  it('says nowhere whose a problem is, nor twice on which page it came', () => {
+    const { news } = answer('tram', { new: [problem(9)], waiting: [problem(7)] })
+    const page = ProjectPage.of('tram', wholeOf(news ?? {}), nothingThere, clock)
+    const parts = page.parts.map((part) => ({
+      ...part,
+      things: part.things.map((thing) => ({ ...thing, on: 'Downloads' })),
+    }))
+    const [alone, placed] = [readOf(htmlOf(page)), readOf(htmlOf({ ...page, parts }))]
+
+    expect(alone).toContain('Decide Downloads run out of disk while they unpack.')
+    expect(alone).toContain('Working now Downloads run out of disk while they unpack. It waits')
+    expect(placed).not.toContain('On Downloads')
+  })
+
+  it('says at its top for how long people were held up, and what took most of it', () => {
+    const page = ProjectPage.of('tram', wholeOf({}), nothingThere, clock)
+    const held = { lasted: 'over 4 hours', most: null, when: null }
+    const most = { name: 'Late', lasted: 'nearly all' }
+    const when = 'The most between 03:00 and 04:00'
+    const badly = { rows: [], more: null, spared: null, versions: [], lastVersion: null, marks: [] }
+    const withHeld = (its: HeldUp | null) => htmlOf({ ...page, badly: { ...badly, held: its } })
+
+    expect(readOf(withHeld(held))).toContain(
+      'over 4 hours held up in 24 hours, all who waited added up. No error.',
+    )
+    expect(readOf(withHeld({ ...held, most, when }))).toContain(
+      'added up. Late took nearly all of it. The most between 03:00 and 04:00. No error.',
+    )
+    expect(withHeld(null)).not.toContain('class="held-up"')
   })
 
   it('is where the first page leads for what that has no room for', () => {

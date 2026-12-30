@@ -51,7 +51,7 @@ describe('what is done, as bars', () => {
   it('is folded where somebody only asks for it, with what is in it in a line', () => {
     const { html } = doingsOf('mona/ferry', doings, 'folded')
 
-    expect(readOf(html)).toContain('What is done here Ships 1,200. people agents')
+    expect(readOf(html)).toContain('What is done here In 7 days: Ships 1,200. people agents')
     expect(html).toContain('<details class="folded">')
   })
 

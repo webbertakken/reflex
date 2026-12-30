@@ -12,6 +12,7 @@ const badly: WentBadly = {
       name: 'Late',
       means: 'A ship was late.',
       count: 10,
+      madeOf: 'In fog 8, On ice 2',
       lasted: null,
       hours,
       at: 'ship/late',
@@ -21,6 +22,7 @@ const badly: WentBadly = {
       name: 'Stuck',
       means: 'A crane stuck.',
       count: 1200,
+      madeOf: null,
       lasted: null,
       hours,
       at: null,
@@ -40,7 +42,7 @@ const drawn = (its: Partial<WentBadly> = {}) => badlyOf('mona/ferry', { ...badly
 describe('the clock of what went badly', () => {
   it('has a row for each, with its number, its hours and what it means', () => {
     expect(readOf(drawn())).toMatch(
-      /What went badly in 24 hours Late A ship was late\. 10 The most between 16:00 and 17:00 Stuck A crane stuck\. 1,200/,
+      /What went badly in 24 hours Late In fog 8, On ice 2\. 10 The most between 16:00 and 17:00 Stuck A crane stuck\. 1,200/,
     )
     expect(drawn()).toContain('<a href="/mona/ferry/happened/ship/late">Late</a>')
     expect(drawn()).toContain('<h3>Stuck</h3>')
@@ -62,19 +64,7 @@ describe('the clock of what went badly', () => {
     const [row] = badly.rows
     const html = drawn({ rows: row ? [{ ...row, lasted: 'about 14 hours' }] : [] })
 
-    expect(readOf(html)).toContain('A ship was late. 14 hours 10 times')
-  })
-
-  it('begins with how long people were held up, and what took most of it', () => {
-    const held = { lasted: 'over 4 hours', most: null, when: null }
-    const most = { name: 'Late', lasted: 'over 3 hours' }
-    const when = 'The most between 03:00 and 04:00'
-
-    expect(readOf(drawn({ held }))).toContain('over 4 hours held up, all who waited added up. Late')
-    expect(readOf(drawn({ held: { ...held, most, when } }))).toContain(
-      'added up. Late took over 3 hours of it. The most between 03:00 and 04:00. Late',
-    )
-    expect(drawn()).not.toContain('class="held-up"')
+    expect(readOf(html)).toContain('On ice 2. 14 hours 10 times')
   })
 
   it('says what did not happen, and has no hours when nothing did', () => {

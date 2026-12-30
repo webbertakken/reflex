@@ -40,7 +40,7 @@ export type DoingsInGroup = Doing & {
 }
 
 export type Doings = {
-  /** What is in it, in a line, as in `Turns 2,114, Sessions 599 and 7 more.` */
+  /** The first of it by who did it, or what is in it, as in `Turns 9, of which 6 by agents and 3 by people.` and `Notes 9, Tools 4.` */
   readonly says: string
   readonly groups: readonly DoingsInGroup[]
   /** The names of the groups that have no room, though something came of them. */
@@ -94,6 +94,29 @@ const throughOf = (steps: readonly Doing[]): string => {
   return last > first ? Count.inDigits(last) : `${Count.inDigits(last)} of ${Count.inDigits(first)}`
 }
 
+/**
+ * Those that somebody can have come through. A step before one to which more came was counted later
+ * than that, and would say that nobody took it.
+ */
+const takenOf = (steps: readonly Doing[]): readonly Doing[] =>
+  steps.filter(({ count }, nth) => nth === 0 || steps.slice(nth).every((one) => one.count <= count))
+
+const BY: Readonly<Record<DoerOf, string>> = {
+  person: 'by people',
+  agent: 'by agents',
+  pipeline: 'automatic',
+}
+
+/** As in `Turns 2,317, of which 1,753 by agents and 564 by people.` */
+const byWhomOf = ({ name, count, by }: DoingsInGroup): string | null => {
+  const each = DOERS.filter((doer) => by[doer] > 0)
+    .toSorted((one, other) => by[other] - by[one])
+    .map((doer) => `${Count.inDigits(by[doer])} ${BY[doer]}`)
+  return each.length < 2
+    ? null
+    : `${capital(name)} ${Count.inDigits(count)}, of which ${each.slice(0, -1).join(', ')} and ${each.at(-1)}.`
+}
+
 /** What people, agents and the project itself do in it: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const Doings = {
   /** Null where nothing but visits came in these days. */
@@ -129,7 +152,10 @@ export const Doings = {
         .map(doingOf)
         .filter(({ count }) => count > 0)
         .toSorted((one, other) => other.count - one.count)
-      return kinds.length > 1 ? kinds : doings
+      const [only] = kinds
+      // One kind says more than the whole that it is all of, where somebody has a word for it.
+      const isTold = kinds.length > 1 || (each.length === 1 && only?.name !== first.name)
+      return isTold ? kinds : doings
     }
 
     const came = called
@@ -141,11 +167,12 @@ export const Doings = {
             inOrder ||
             (more !== 'bad' && !events.every(called.isOfTiming) && !events.every(isVisit)),
         )
-        const shown = inOrder ? those.map(doingOf) : kindsIn(those)
+        const steps = those.map(doingOf)
+        const shown = inOrder ? takenOf(steps) : kindsIn(those)
         const its = doingOf({ name, events: total })
         return {
           ...its,
-          often: inOrder ? throughOf(shown) : Count.inDigits(its.count),
+          often: inOrder ? throughOf(steps) : Count.inDigits(its.count),
           // By its name it has a page, so that stays as its makers wrote it.
           name,
           means,
@@ -166,7 +193,9 @@ export const Doings = {
     )
     const unused = unusedIn(names, (event) => used.has(JSON.stringify(event)))
     return {
-      says: inALine(came.map(({ name, often }) => `${capital(name)} ${often}`)),
+      says:
+        came.map(byWhomOf).find((one) => one !== null) ??
+        inALine(came.map(({ name, often }) => `${capital(name)} ${often}`)),
       groups: came.slice(0, MOST.groups),
       others: came.slice(MOST.groups).map(({ name }) => name),
       doers: doers.length > 1 ? doers : [],

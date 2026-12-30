@@ -1,4 +1,4 @@
-import type { BadHours, HeldUp, WentBadly } from '@reflex/handover'
+import type { BadHours, WentBadly } from '@reflex/handover'
 import { many } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 import { columns } from './lanes.ts'
@@ -21,11 +21,11 @@ const hoursOf = ({ hours, when }: BadHours): Html => {
 }
 
 const rowOf = (project: string, row: BadHours): Html => {
-  const { name, means, count, lasted, at } = row
+  const { name, means, count, madeOf, lasted, at } = row
   return html`<li class="by-hour">
     <div>
       <h3>${at === null ? name : html`<a href="/${project}/happened/${at}">${name}</a>`}</h3>
-      <p>${means}</p>
+      <p>${madeOf === null ? means : `${madeOf}.`}</p>
     </div>
     ${
       lasted === null
@@ -50,23 +50,11 @@ const versionsOf = ({ versions, lastVersion }: WentBadly): Html =>
     </svg>
   </li>`
 
-/** For how long people and agents were held up, which no number of times says. */
-const heldOf = ({ lasted, most, when }: HeldUp): Html =>
-  html`<p class="held-up">
-    <b>${lasted}</b>
-    <span>
-      held up, all who waited added up.
-      ${most !== null && html`<b>${most.name}</b> took ${most.lasted} of it.`}
-      ${when !== null && `${when}.`}
-    </span>
-  </p>`
-
 /** What should not have happened, on one clock with what came out: docs/specs/004-interface-design/parts.md, "The clock". */
 export const badlyOf = (project: string, badly: WentBadly): Html => {
-  const { held, rows, more, spared, versions, marks } = badly
+  const { rows, more, spared, versions, marks } = badly
   return html`<section class="badly" aria-labelledby="badly">
     <h2 id="badly">What went badly <span>in 24 hours</span></h2>
-    ${held && heldOf(held)}
     <ul>
       ${rows.map((row) => rowOf(project, row))} ${versions.length > 0 && versionsOf(badly)}
     </ul>

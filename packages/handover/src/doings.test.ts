@@ -96,7 +96,7 @@ describe('what is done in a project', () => {
     expect(doings?.groups[0]).toMatchObject({ others: 2, means: null })
   })
 
-  it('keeps steps in their order, also one that nobody came to', () => {
+  it('keeps steps in their order, without one that began to be counted later', () => {
     const steps = ['Horns blown', 'Lights lit', 'Ships greeted']
     const called = {
       ...names,
@@ -105,7 +105,11 @@ describe('what is done in a project', () => {
     const daily = [did(['horn', 'blown'], { person: 4 }), did(['ship', 'greeted'], { person: 6 })]
 
     expect(shown(of(daily, called))).toEqual([
-      ['Coming in', 10, 'Horns blown 4', 'Lights lit 0', 'Ships greeted 6'],
+      ['Coming in', 10, 'Horns blown 4', 'Ships greeted 6'],
+    ])
+    // One that nobody came to is told where nobody came any further either.
+    expect(shown(of([did(['horn', 'blown'], { person: 4 })], called))).toEqual([
+      ['Coming in', 4, 'Horns blown 4', 'Lights lit 0', 'Ships greeted 0'],
     ])
     // The first step began to be counted later than the last one.
     expect(of(daily, called)?.groups[0]).toMatchObject({ isInOrder: true, others: 0, often: '6' })

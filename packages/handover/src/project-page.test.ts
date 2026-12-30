@@ -295,7 +295,7 @@ One thing got worse, and one got better.
     ).toContain(
       `## What went badly in 24 hours
 
-- Sends that failed: 14. The most between 18:00 and 19:00. A send failed.
+- Sends that failed: 14. The receiver was asleep 7, Lost 7. The most between 18:00 and 19:00. A send failed.
 - Nothing of Sunk.
 - 1 version came out. The last one at 15:00.
 `,
@@ -307,6 +307,7 @@ One thing got worse, and one got better.
       name: 'Ships that waited',
       means: 'One waited.',
       count: 9,
+      madeOf: 'For the tide 6, For a pilot 3',
       lasted: 'about 3 hours',
       hours: [],
       at: null,
@@ -323,16 +324,21 @@ One thing got worse, and one got better.
       marks: [],
     }
     const crowded = PageText.ofProject({ ...pageWith(), badly })
+    expect(
+      PageText.ofProject({ ...pageWith(), badly: { ...badly, rows: [{ ...row, madeOf: null }] } }),
+    ).toContain('- Ships that waited: 9, about 3 hours together. Between 03:00')
     expect(crowded).toContain('\n- Lost: 1\n')
     expect(crowded).toContain(
-      '\n- held up: about 3 hours, all who waited added up. The most between 03:00 and 04:00.\n',
+      '\n- held up in 24 hours: about 3 hours, all who waited added up. The most between 03:00 and 04:00.\n',
     )
     const most = { name: 'Ships that waited', lasted: 'over 2 hours' }
     const early = { ...badly, held: { ...held, most, when: null } }
     expect(PageText.ofProject({ ...pageWith(), badly: early })).toContain(
       'all who waited added up. Ships that waited took over 2 hours of it.\n',
     )
-    expect(crowded).toContain('- Ships that waited: 9, about 3 hours together. Between 03:00')
+    expect(crowded).toContain(
+      '- Ships that waited: 9, about 3 hours together. For the tide 6, For a pilot 3. Between 03:00',
+    )
   })
 
   it('says how fast it is, and what is known of the others', () => {
@@ -392,6 +398,13 @@ One thing got worse, and one got better.
     expect(
       footOf(ProjectPage.of('ferry', whole, ferry.thereWith({ daily: [ferry.opened] }), at)),
     ).toEqual(['The last message came just now.', 'Nothing went badly in 24 hours.'])
+
+    // It would deny what stands at the top.
+    const { news } = answer('ferry', { new: [problem(9)] })
+    const broken = wholeOf(news ?? {}, {}, [problem(9)])
+    expect(footOf(ProjectPage.of('ferry', broken, ferry.thereWith({}), at))).not.toContain(
+      'Nothing went badly in 24 hours.',
+    )
   })
 
   it('stands beside the day before until two weeks can be held against each other', () => {
