@@ -94,8 +94,11 @@
 
 ### While a new version comes
 
-- For some time after a deploy the object of a project still runs the code before it, while the Worker runs the new one.
+- For some seconds after a deploy the object of a project still runs the code before it, while the Worker runs the new one.
   What such an object answers can look right and be wrong.
+- A hosted one has its objects renewed at once.
+  By itself Cloudflare lets an object that is asked all the time run the former code for five minutes more,
+  and for as long no page of it would open.
 - So the Worker says with all that it asks which code of the objects came with it.
   An object that runs other code does nothing, and says only that.
   The Worker asks again until both run the same, for up to 25 seconds (default).

@@ -15,6 +15,9 @@
       { "name": "PROJECT", "class_name": "Project" },
       { "name": "ACCOUNTS", "class_name": "Accounts" },
     ],
+    // An object that is asked all the time would run the former code for five minutes more, and no page
+    // opens for as long.
+    "code_update_strategy": { "mode": "immediate" },
   },
   "exports": {
     "Project": { "type": "durable-object", "storage": "sqlite" },

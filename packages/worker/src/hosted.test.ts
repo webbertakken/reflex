@@ -11,10 +11,18 @@ const settingsIn = (file: string): Record<string, unknown> => {
   )
 }
 
+const OF_HOSTED = v.looseObject({ durable_objects: v.looseObject({}) })
+
 // docs/specs/003-system-architecture/architecture.md, "At home, or hosted"
 describe('the settings of a hosted Reflex', () => {
   const { vars, ...home } = settingsIn('wrangler.jsonc')
-  const { observability, compatibility_flags: flags, ...hosted } = settingsIn('hosted.jsonc')
+  const {
+    observability,
+    compatibility_flags: flags,
+    durable_objects: { code_update_strategy: update, ...objects },
+    ...others
+  } = v.parse(OF_HOSTED, settingsIn('hosted.jsonc'))
+  const hosted = { ...others, durable_objects: objects }
 
   it('are those of one at home, which alone is told that it is there', () => {
     expect(vars).toEqual({ AT_HOME: 'yes' })
@@ -23,6 +31,10 @@ describe('the settings of a hosted Reflex', () => {
 
   it('have it ask a listener as anybody else would, for anybody can name one', () => {
     expect(flags).toEqual(['global_fetch_strictly_public'])
+  })
+
+  it('renew an object at once, for no page opens while one runs the former code', () => {
+    expect(update).toEqual({ mode: 'immediate' })
   })
 
   it('keep the log of Reflex, and none that holds the address of who sent something', () => {
