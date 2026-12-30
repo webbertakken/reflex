@@ -96,7 +96,10 @@ const partOf = ({ name, path, says, now, verdict }: PartOfAnswer): string =>
 
 /** What a group says to its question, on a line for each of the most frequent things in it. */
 const answerOf = (one: GroupAnswer): string[] => [
-  [`${countOf(one)}.`, ...[one.question, one.counts].filter((part) => part !== null)].join(' '),
+  [
+    `- ${one.name}: ${one.says}${one.of === null ? '' : ` ${one.of}`}.`,
+    ...[one.question, one.counts, one.byFew].filter((part) => part !== null),
+  ].join(' '),
   ...one.most.map(partOf),
   ...(one.others === 0 ? [] : [`  - and ${Count.of(one.others, 'other')}`]),
 ]
@@ -152,7 +155,7 @@ export const HappenedText = {
             ...andMore(fresh.more),
           ])),
       ...(cameFor === null ? [] : cameForIn(cameFor)),
-      ...section(page.isAsked ? 'Your questions' : 'What people did', answersOf(answers)),
+      ...section('How it is used', answersOf(answers)),
       ...(timings === null
         ? []
         : section('How long it takes three of four', [

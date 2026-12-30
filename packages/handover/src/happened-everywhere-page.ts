@@ -82,6 +82,8 @@ const groupOf = ({ its, at }: One): HappenedGroup => {
     name: at.project,
     means: null,
     called: null,
+    byFew: null,
+    isBad: false,
     isSeen: false,
     events: [],
     ...often,

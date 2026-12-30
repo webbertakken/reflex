@@ -77,7 +77,7 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
 - plan take: 17
   - event: plan/take
 
-## Your questions
+## How it is used
 
 - Sending: 793, was 793, as often as before. Does it arrive? It counts Files sent only.
   - Sends that failed: 224

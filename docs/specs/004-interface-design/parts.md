@@ -478,6 +478,7 @@ What people came for, in order: each part of a site with its pages within it.
 - The most visited stand first. A part has room for four pages, and the page for eight parts (default).
   The others are counted under them, and what was never visited is not there.
 - All bars go by one scale, so a page can be held against another part.
+- A page with one visit has no row, for that says nothing of what people come for (default). It is counted with the others.
 - A page has [the name](../006-counting/names.md#a-page) that people know, never its path.
   Where it lies deeper, the words in between stand small beside it, as in "Hook" with "home port, cranes".
 - A part that is one page has no list, for it would say the same again.
@@ -611,7 +612,8 @@ A group of names as its makers made it: its name, its number, the question that 
 ## The answers
 
 - **Tells**: what a [group](../006-counting/names.md#a-group) says to the question of its makers.
-- **Looks**: its name over its question, and its number large beside them with how much more or less that is.
+- **Looks**: its name over the first sentence of its question, and its number large beside them with what it counts,
+  as in "11 restarts", and how much more or less that is.
   What the number is made of is one bar, in which each thing has as much as its share.
   The three largest stand under it by name with their share, and the others are counted.
   A number that is one thing alone has [columns](#columns) in the place of the bar, for then only the time says more.
@@ -619,6 +621,12 @@ A group of names as its makers made it: its name, its number, the question that 
 - **Steps** that follow on each other: "10 of 42", which is how many came to the last of those at the first.
   Each step has a row with a bar, in its order. A sum would count whoever went on once for each.
 - **Names**: without what all of them begin with. "Heavy jobs started · Test" is "Test" there.
+  The name that is the number itself does not stand among what that is made of.
+- **By a few**: what one or two did over and over is taken out where three other things stand beside it (default),
+  for a script that starts 201 games says nothing of what people play. A line below says so:
+  "Without binary, 201 times: 90 of those came in one hour, from 2 visitors at most."
+  It is so where most of it came in hours with 20 and more, and more than 10 for each who came to the site then (default).
+  Where nobody counts who came, nothing is taken out.
 - **Shares**: only where each thing is counted once, and of 20 in all (default). Otherwise each has its own number.
 - **Text**: a line for the group, and one for each of the three with its share and its number.
 - **Never**: more than three by name, or a round diagram.

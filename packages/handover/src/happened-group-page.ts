@@ -85,7 +85,7 @@ const changedIn = ({ changed, events }: HappenedGroup): string | null => {
 }
 
 const headline = (
-  { name, now, was, events, steps }: HappenedGroup,
+  { name, events, steps, called, ...counts }: HappenedGroup,
   when: Pick<Stretch, 'within' | 'than'>,
 ): Wording => {
   if (events.length === 0) return say`${capital(name)}: nothing came in the last year.`
@@ -93,7 +93,7 @@ const headline = (
     const through = throughOf(steps.map((step) => step.now))
     return say`${capital(name)}: ${through} ${when.within}.`
   }
-  return SaidOften.count(capital(name), { now, was }, when)
+  return SaidOften.count(capital(name), counts, when, called && called[counts.now === 1 ? 0 : 1])
 }
 
 export const HappenedGroupPage = {
@@ -119,7 +119,7 @@ export const HappenedGroupPage = {
     const rest = group.holds.filter((one) => !shown.includes(one))
     const left = rest.reduce((sum, one) => sum + one.now, 0)
     const counts = group.counts && Wording.text(NamesShown.counted(group.counts))
-    const said = [group.means, changedIn(group), counts]
+    const said = [group.means, changedIn(group), counts, group.byFew]
     const about = said.filter((part) => part !== null).join(' ')
     return {
       project,

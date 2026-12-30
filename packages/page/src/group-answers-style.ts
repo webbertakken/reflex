@@ -9,6 +9,7 @@ ${RANKING_STYLE}
 .whole > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; align-content: start; border-top: 1px solid var(--line); padding: 16px 0 20px }
 .asked h3 { font-size: 18px } .asked h3 a { color: inherit; text-decoration: none } .asked h3 a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px } .asked .shape, .briefly .shape { margin-left: 9px }
 .asked p { color: var(--quiet); font-size: 16px; line-height: 1.35 }
+.says .of { color: var(--quiet); font-size: 15px; margin-right: 8px } .by-few { grid-column: 1 / -1; font-size: 14px; color: var(--quiet) }
 .says { text-align: right } .says b { display: block; font-size: 32px; line-height: 1.05; letter-spacing: -.02em; font-weight: 650 }
 .whole .cols, .parts, .made-of, .its-steps { grid-column: 1 / -1 } .its-steps { margin-top: 8px; color: var(--quiet) } .its-steps b { color: var(--ink) } .whole .cols { height: 44px; margin-top: 10px }
 .parts { display: block; width: 100%; height: 12px; margin-top: 12px; border-radius: 3px } .parts .rest { fill: var(--calm) }

@@ -3,11 +3,13 @@ import type { EventByDay, HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, type CalledEvent, type CalledGroup } from '@reflex/messages'
 import { Version } from '@reflex/problems'
 import { BadTold } from './bad-told.ts'
+import { ByFew } from './by-few.ts'
 import { ChangedTogether } from './changed-together.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
-import { HowMuch, type Turn } from './how-much.ts'
+import { HeldAgainst } from './held-against.ts'
+import { HowMuch } from './how-much.ts'
 import { kindsOf } from './kinds.ts'
 import { inWords } from './made-of.ts'
 import { PageName } from './page-name.ts'
@@ -17,6 +19,7 @@ import { Timings, type TimingThere } from './timings.ts'
 import { say, type Wording } from './wording.ts'
 
 export type { DaysOfPage } from './stretch.ts'
+export type { HeldAgainst } from './held-against.ts'
 
 const YEAR = 365
 
@@ -35,22 +38,6 @@ const WHO = [
 
 /** What more or less of something is, by what its makers say. */
 export type Verdict = 'worse' | 'better' | 'neither'
-
-/** How often something came in the span and in the one before it. */
-export type HeldAgainst = {
-  readonly now: number
-  /** Null while nothing was counted yet at that time, or not in all of its hours. */
-  readonly was: number | null
-  /**
-   * What is known of it by some hours of the day before, as in `Since 01:00 it is 882, 42 % more than
-   * in the same hours of the day before.`, or null where all or none of them are known.
-   */
-  readonly partly: string | null
-  /** As in `150, was 33, 4.5 times as often`. */
-  readonly says: string
-  /** The same in a word or two, or null while there is nothing to hold it against. */
-  readonly turn: Turn | null
-}
 
 /** How often something came in one of the spans that a page can be about. */
 export type InSpan = HeldAgainst & { readonly span: DaysOfPage; readonly name: string }
@@ -118,6 +105,10 @@ export type HappenedGroup = HeldAgainst & {
   readonly holds: readonly NamedCount[]
   /** What the makers call one of what its number counts, and many, or null when they do not say. */
   readonly called: CalledGroup['called']
+  /** Whether its makers call all that its number counts bad, which stands under what went wrong. */
+  readonly isBad: boolean
+  /** What one or two did over and over, which nothing here counts, or null without any. */
+  readonly byFew: string | null
   /** Whether it is of what visits saw, which has its own way to be told. */
   readonly isSeen: boolean
   /** Those of them that its number is made of, or the kinds of the only one. */
@@ -204,30 +195,6 @@ const byCount = (one: HeldAgainst, other: HeldAgainst): number => other.now - on
 const inOrder = <One extends Pick<Changed, 'verdict'>>(changed: readonly One[]): readonly One[] =>
   ORDER.flatMap((verdict) => changed.filter((one) => one.verdict === verdict))
 
-/** Visitors of some hours are worked out, and nobody is half of one. */
-const heldAgainst = (compared: Pick<Compared, 'now' | 'was'>): HeldAgainst => {
-  const [now, was] = [Math.round(compared.now), Math.round(compared.was)]
-  const [counts, how] = [`${Count.inDigits(now)}, was ${Count.inDigits(was)}`, HowMuch.of(now, was)]
-  const turn = HowMuch.turn(now, was)
-  return { now, was, partly: null, says: how === null ? counts : `${counts}, ${how}`, turn }
-}
-
-/** The number of 24 hours, beside what is known of the hours that the day before has as well. */
-const heldInPart = (count: number, compared: Compared, since: string): HeldAgainst => {
-  const [now, was] = [Math.round(compared.now), Math.round(compared.was)]
-  const beside = HowMuch.beside(now, was, 'in the same hours of the day before')
-  return {
-    ...alone(count),
-    turn: HowMuch.turn(now, was),
-    partly: `${capital(since)} ${now === 0 ? 'not one came' : `it is ${Count.inDigits(now)}`}${beside}.`,
-  }
-}
-
-const alone = (count: number): HeldAgainst => {
-  const now = Math.round(count)
-  return { now, was: null, partly: null, says: Count.inDigits(now), turn: null }
-}
-
 /** How many came to the last step, beside those at the first. */
 const throughSteps = (last: HeldAgainst, steps: readonly HeldAgainst[]): HeldAgainst => {
   const now = throughOf(steps.map((step) => step.now))
@@ -270,17 +237,17 @@ export const Happenings = {
     const countingBy = (by: Stretch): Counting => {
       const counted = (course: Course, days = span): HeldAgainst => {
         const many = by.alone(course, days)
-        if (by.isEarly(days)) return alone(many)
+        if (by.isEarly(days)) return HeldAgainst.alone(many)
         const compared = by.compared(course, days)
         const since = days === 1 ? by.toldSince(course) : null
         if (compared.isNew && many > 0) {
           return {
-            ...alone(many),
+            ...HeldAgainst.alone(many),
             partly: since && `It is told ${since}, so the day before is not known.`,
           }
         }
         const partly = days === 1 ? by.partly(course) : null
-        return partly === null ? heldAgainst(compared) : heldInPart(many, compared, partly)
+        return partly === null ? HeldAgainst.whole(compared) : HeldAgainst.inPart(many, compared, partly)
       }
       return {
         stretch: by,
@@ -477,16 +444,14 @@ export const Happenings = {
     const those = (events: readonly ProjectEvent[]): readonly OneThere[] =>
       events.map((event) => byEvent.get(addressOf(event))).filter((one) => one !== undefined)
 
-    const groupOf = ({
-      name,
-      means,
-      called: noun,
-      holds,
-      total,
-      counts,
-      inOrder: isInOrder,
-      isSeen,
-    }: CalledGroup): GroupThere => {
+    const groupOf = (group: CalledGroup): GroupThere => {
+      const { name, means, called: noun, counts, inOrder: isInOrder, isSeen } = group
+      const { holds, total, byFew } = ByFew.apart(group, {
+        those,
+        now: (its) => counted(its).now,
+        came: whoCame && whoCame.course,
+        kindCalled,
+      })
       const inTotal = new Set(total.map(addressOf))
       const itsNames = holds.map((one) => {
         const its = named(one.name, those(one.events))
@@ -510,10 +475,18 @@ export const Happenings = {
         (counts === null || those(only.events).length > 1)
           ? kindsOf(only, kindCalled).map((one) => named(one.name, those(one.events)))
           : null
+      const inNumber = itsNames.flatMap(({ said, isCounted }) => (isCounted ? [said] : []))
+      // A name that is the number itself does not stand among what that is made of.
+      const withoutSum = (parts: readonly NamedCount[]) =>
+        counts?.length === 1 && parts.length > 1
+          ? parts.filter((one) => one.name !== counts[0])
+          : parts
       return {
         name,
         means,
         called: noun,
+        byFew,
+        isBad: those(total).length > 0 && those(total).every(({ is }) => is.more === 'bad'),
         isSeen,
         course,
         events,
@@ -522,9 +495,7 @@ export const Happenings = {
         isQuiet: last === undefined ? isQuiet(often) : each.every(isQuiet),
         counts: last === undefined ? counts : null,
         holds: each.filter((one) => one.now > 0),
-        counted: (
-          kinds ?? itsNames.flatMap(({ said, isCounted }) => (isCounted ? [said] : []))
-        ).filter((one) => one.now > 0),
+        counted: (kinds ?? withoutSum(inNumber)).filter((one) => one.now > 0),
 
         silent: each.filter((one) => one.now === 0).map((one) => one.name),
         changed: changed.filter(({ at }) => events.includes(at)).map(({ verdict }) => verdict),
@@ -539,7 +510,9 @@ export const Happenings = {
       const its: Course = { ...errors, year: [] }
       if (span === YEAR || !inLine(its).some((count) => count > 0)) return null
       // On which day an error came is forgotten after 30.
-      return isEarly(span) || span === 30 ? alone(stretch.alone(its, span)) : counted(its)
+      return isEarly(span) || span === 30
+        ? HeldAgainst.alone(stretch.alone(its, span))
+        : counted(its)
     }
 
     return {

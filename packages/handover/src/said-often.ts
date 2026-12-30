@@ -23,8 +23,14 @@ export const SaidOften = {
   },
 
   /** As in `Playing: 297 in 24 hours, 12 % more than the day before.`, of several things together. */
-  count: (title: string, counts: Counts, when: When): Wording =>
-    say`${title}: ${Count.inDigits(counts.now)} ${when.within}${besideOf(counts, when)}`,
+  count: (
+    title: string,
+    counts: Counts,
+    when: When,
+    /** What it counts, as in `games`, or null where nobody says. */
+    of: string | null = null,
+  ): Wording =>
+    say`${title}: ${Count.inDigits(counts.now)}${of === null ? '' : ` ${of}`} ${when.within}${besideOf(counts, when)}`,
 
   /** As in `57 visits in 24 hours, 12 % more than the day before.`, by a word that its makers have for it. */
   many: (
