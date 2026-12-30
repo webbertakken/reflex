@@ -1,17 +1,44 @@
 import { Day, ProjectEvent, type EventList } from '@reflex/counting'
 import { Called, type EventNames } from '@reflex/messages'
 import { Column, type Sql } from './sql.ts'
-import { hasAll } from './words.ts'
+import { farFrom, hasAll } from './words.ts'
 
 /** So many days back an event is found, of which today is the last. */
 const DAYS = 30
 
 /** What was found, by what its makers call it, and how often it happened in those days. */
-export type EventFound = { readonly name: string; readonly count: number } & (
+export type EventFound = {
+  readonly name: string
+  readonly count: number
+  /** How far its name is from what was asked for, where 0 is that very name. */
+  readonly far: number
+} & (
   | { readonly is: 'event'; readonly event: ProjectEvent }
   /** Several events that have one page together. */
   | { readonly is: 'group' | 'timing' }
 )
+
+export type SomeFound = { readonly all: number; readonly first: readonly EventFound[] }
+
+const NONE: SomeFound = { all: 0, first: [] }
+
+/** The visits of a part are those of its pages, which are found by themselves. */
+const isPart = ([category, action]: ProjectEvent): boolean =>
+  category === 'visit' && action === 'part'
+
+const isVisit = ([category, action, path]: ProjectEvent): boolean =>
+  category === 'visit' && action === 'page' && path !== undefined
+
+const isOfPage = (one: EventFound): boolean => one.is === 'event' && isVisit(one.event)
+
+/** Every visit has the same two words before its path, by which nobody looks for one. */
+const ownWords = (event: ProjectEvent): string => {
+  const [, , path = ''] = event
+  return isVisit(event) ? path : event.join(' ')
+}
+
+const nameOf = (event: ProjectEvent, name: string): string =>
+  name === event.join(' ') ? ownWords(event) : name
 
 /**
  * Finds events by their words, by what their makers call them, and by the groups that they are in,
@@ -26,8 +53,8 @@ export const EventsFound = {
       words: readonly string[],
       now: number,
       most: number,
-    ): { readonly all: number; readonly first: readonly EventFound[] } => {
-      if (words.length === 0) return { all: 0, first: [] }
+    ): { readonly pages: SomeFound; readonly events: SomeFound } => {
+      if (words.length === 0) return { pages: NONE, events: NONE }
 
       const today = Day.of(new Date(now))
       const counts = new Map(
@@ -43,7 +70,7 @@ export const EventsFound = {
       const countOf = ([category, action, type = '']: ProjectEvent): number =>
         counts.get(JSON.stringify([category, action, type])) ?? 0
 
-      const all = ProjectEvent.all(list).filter((event) => countOf(event) > 0)
+      const all = ProjectEvent.all(list).filter((event) => countOf(event) > 0 && !isPart(event))
       const its = names()
       const called = Called.by(its)
       const groups = called.groups(all)
@@ -61,8 +88,11 @@ export const EventsFound = {
         })),
       ].filter(({ name }) => hasAll(name, words))
       const inGroups = Map.groupBy(
-        groups.flatMap(({ name, holds }) =>
-          holds.flatMap(({ events }) => events.map((event) => ({ event, group: name }))),
+        groups.flatMap(({ name, means, holds }) =>
+          // A group that nobody made is called by words that are no name.
+          holds.flatMap(({ events }) =>
+            events.map((event) => ({ event, group: means === null ? '' : name })),
+          ),
         ),
         ({ event }) => event,
       )
@@ -71,9 +101,22 @@ export const EventsFound = {
         name: called.event(event).name,
         within: within.map(({ group }) => group),
       }))
-        .filter(({ event, name, within }) => hasAll([...event, name, ...within].join(' '), words))
+        .filter(({ event, name, within }) =>
+          hasAll([ownWords(event), nameOf(event, name), ...within].join(' '), words),
+        )
         .map(({ event, name }) => ({ is: 'event' as const, event, name, count: countOf(event) }))
-      const found = [...together, ...events].toSorted((one, other) => other.count - one.count)
-      return { all: found.length, first: found.slice(0, most) }
+      const farOf = (one: (typeof together)[number] | (typeof events)[number]): number =>
+        farFrom(one.is === 'event' ? nameOf(one.event, one.name) : one.name, words)
+      const found = [...together, ...events]
+        .map((one) => ({ ...one, far: farOf(one) }))
+        .toSorted((one, other) => one.far - other.far || other.count - one.count)
+      const some = (those: readonly EventFound[]): SomeFound => ({
+        all: those.length,
+        first: those.slice(0, most),
+      })
+      return {
+        pages: some(found.filter(isOfPage)),
+        events: some(found.filter((one) => !isOfPage(one))),
+      }
     },
 } as const

@@ -155,7 +155,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
 
     // The keys of the page are letters here.
     await page.keyboard.type('unknown 1j')
-    await sheet.getByText('Nothing found for "unknown 1j".').waitFor()
+    await sheet.getByText('Nothing has "unknown 1j" in it.').waitFor()
     await sheet.getByRole('searchbox').fill('harbour disk')
     await sheet.getByRole('link', { name: 'Downloads run out of disk' }).waitFor()
     await page.keyboard.press('ArrowDown')
@@ -183,7 +183,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.keyboard.press('/')
     await page.keyboard.type('disk')
     await page.keyboard.press('Enter')
-    await page.getByRole('heading', { name: '1 found for "disk".' }).waitFor()
+    await page.getByRole('heading', { name: '1 problem has "disk".' }).waitFor()
     expect(faults).toEqual([])
   })
 
@@ -193,7 +193,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByRole('searchbox').fill('disk')
     await page.getByRole('button', { name: 'Find' }).click()
 
-    expect(await headline(page)).toBe('1 found for "disk".')
+    expect(await headline(page)).toBe('1 problem has "disk".')
     await page.getByRole('link', { name: 'Downloads run out of disk' }).click()
     expect(new URL(page.url()).pathname).toBe('/harbour/1')
   })

@@ -40,7 +40,7 @@ describe('the way to what is measured', () => {
     const events = [event(['page', 'open'], course(9))]
     const project = ProjectPage.of('mona/tram', tram.project(now, 4), there, clock)
     const found = FindPage.of(
-      'stop',
+      { words: 'stop', kind: null, project: null },
       [{ project: 'mona/tram', found: tram.find(['stop'], now, 8) }],
       clock,
     )
@@ -53,7 +53,7 @@ describe('the way to what is measured', () => {
       expect(PageHtml.ofHappened(happened, setting)).toContain(WAY)
     }
     expect(PageHtml.ofFound(found, setting)).toContain(
-      '<a href="/mona/tram/measured/moving-a-stop-city-map-whole">Moving a stop, City map, whole</a>',
+      '<a href="/mona/tram/measured/moving-a-stop-city-map-whole">Moving a <mark>stop</mark>, City map, whole</a>',
     )
   })
 })

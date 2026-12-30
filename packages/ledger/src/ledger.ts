@@ -472,7 +472,7 @@ const keptOf = (
     /** What has all of these words, with at most so many problems and events. */
     find: (words: readonly string[], now: number, most: number): FoundHere => ({
       ...news.find(words, now, most),
-      events: eventsFound(words, now, most),
+      ...eventsFound(words, now, most),
       measurements: news.measured.find(words, now, most),
     }),
 

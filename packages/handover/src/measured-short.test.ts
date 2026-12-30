@@ -82,18 +82,18 @@ describe('what leads to what is measured', () => {
     )
     const pageOf = (asked: string) =>
       FindPage.of(
-        asked,
+        { words: asked, kind: null, project: null },
         [{ project: 'tram', found: tram.find(FindPage.within('tram', asked), now, 8) }],
         clock,
       )
 
     expect(PageText.ofFound(pageOf('tram stop city'))).toContain(
-      '- tram/measured/moving-a-stop-city-map-whole: Moving a stop, City map, whole. Measured: 71 of 50 ms, slow.\n',
+      '- tram/measured/moving-a-stop-city-map-whole: Moving a stop, City map, whole, 71 of 50 ms, slow.\n',
     )
     expect(pageOf('moving bus').measurements.map(({ says }) => Wording.text(says))).toEqual([
-      'Measured, and none of its rounds counts yet.',
+      'no round counts yet',
     ])
-    expect(Wording.text(pageOf('map').says)).toBe('3 found for "map".')
+    expect(Wording.text(pageOf('map').says)).toBe('3 measurements have "map".')
     expect(pageOf('tram').measurements).toEqual([])
   })
 })

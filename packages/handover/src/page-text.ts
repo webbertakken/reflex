@@ -154,6 +154,9 @@ const keyUsedBy = (project: string | null): string => project ?? 'the list of ta
 const known = (name: string, what: string | null): readonly string[] =>
   what === null ? [] : [`- ${name}: ${what}`]
 
+const eventFound = ({ at, name, words: own, says }: FindPage['pages'][number]): string =>
+  `- ${at}: ${name}${own === null ? '' : ` (${own})`}, ${text(says)}.`
+
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
   of: (page: FirstPage, faces: ReadonlyMap<string, Face> = new Map()): string => {
@@ -247,19 +250,22 @@ export const PageText = {
     ].join('\n'),
 
   /** What was found, each by the address that tells more of it. */
-  ofFound: ({ says, projects, problems, events, measurements, more, silent }: FindPage): string =>
+  ofFound: (page: FindPage): string =>
     [
-      `# ${text(says)}`,
+      `# ${text(page.says)}`,
       '',
-      ...projects.map(({ project, says: last }) => `- ${project}: ${text(last)}`),
-      ...problems.flatMap(({ project, number, mark, says: its, stands }) =>
+      ...(page.isNearly && page.projects.length > 0 ? ['Did you mean:', ''] : []),
+      ...page.projects.map(({ project, says: last }) => `- ${project}: ${text(last)}`),
+      ...page.pages.map(eventFound),
+      ...page.problems.flatMap(({ project, number, mark, says: its, stands }) =>
         thingIn({ project, number: Number(number), mark, says: its, ...(stands && { stands }) }),
       ),
-      ...[...events, ...measurements].map(
-        ({ at, name, says: its }) => `- ${at}: ${name}. ${text(its)}`,
-      ),
-      ...(more === null ? [] : [`- ${text(more)}`]),
-      ...silent.map((says_) => `- ${text(says_)}`),
+      ...[...page.events, ...page.measurements].map(eventFound),
+      ...page.kinds
+        .map(({ kind, all }) => ({ kind, left: all - page[kind].length }))
+        .filter(({ left }) => left > 0)
+        .map(({ kind, left }) => `- ${Count.inDigits(left)} more ${kind}: add &kind=${kind}`),
+      ...page.silent.map((says_) => `- ${text(says_)}`),
       '',
     ].join('\n'),
 

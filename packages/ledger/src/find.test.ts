@@ -158,4 +158,33 @@ describe('what is found in a project', () => {
   it('has no more of each than there is room for, and says how many there are', () => {
     expect(open().find([], later, 2)).toEqual({ problems: [3, 2], events: [], all: [3, 0] })
   })
+
+  it('is a page apart from what else happened, by its name or its path, the nearest name first', () => {
+    const ledger = Ledger.open(memory(), { atHome: false })
+    const paths = ['/', '/trams/', '/night-trams/', '/timetrams/']
+    const events = { visit: { page: paths, part: ['/trams'] }, tram: { came: [] } }
+    ledger.publish(JSON.stringify({ users: 'visits', events }), start)
+    const kept = ledger.kept()
+    const visits = paths.flatMap((path) =>
+      Array.from({ length: path.length }, () => ['visit', 'page', path]),
+    )
+    const all = [...visits, ['visit', 'part', '/trams'], ['tram', 'came']]
+    const message = { place: 'browser', version: '1.0.0', by: 'person', runs: 1, events: all }
+    kept?.take(JSON.stringify(message), start)
+    kept?.takeNames(
+      JSON.stringify({
+        names: [{ events: [['visit', 'page', '/']], name: 'Trams', means: 'Home.' }],
+      }),
+    )
+    const pathsOf = (words: readonly string[]) =>
+      kept?.find(words, later, 9).pages.first.map((one) => one.is === 'event' && one.event[2])
+
+    expect(pathsOf(['trams'])).toEqual(['/', '/night-trams/', '/trams/', '/timetrams/'])
+    // Each is in the group of all pages, and of those the most visited stands first.
+    expect(pathsOf(['page'])).toEqual(['/night-trams/', '/timetrams/', '/trams/', '/'])
+    expect(pathsOf(['visit'])).toEqual([])
+    expect(kept?.find(['tram'], later, 9).events.first.map(({ name }) => name)).toEqual([
+      'tram came',
+    ])
+  })
 })

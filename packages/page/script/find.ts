@@ -26,8 +26,8 @@ export const findHere = (): { readonly open: () => void } => {
   field.maxLength = 200
   field.autocomplete = 'off'
   field.spellcheck = false
-  field.placeholder = 'harbour disk, 51, end badly'
-  field.ariaLabel = 'Find a project, a problem or an event'
+  field.placeholder = 'harbour, timetable, disk full'
+  field.ariaLabel = 'Find a project, a page or a problem'
   const close = make('button', { className: 'choice', text: 'Close' })
   close.type = 'button'
   form.append(field, close)

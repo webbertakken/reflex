@@ -311,7 +311,7 @@ export const PageHtml = {
       {
         title: `${Wording.text(page.says)} Reflex`,
         asText: address(setting.asked, { as: 'text' }),
-        main: foundOf(page, setting.asked, (problem) => rowOf(problem, Infinity)),
+        main: foundOf(page, setting.asked),
       },
       setting,
     ),

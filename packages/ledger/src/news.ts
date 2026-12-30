@@ -2,7 +2,7 @@ import { Day } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
 import { Problem, Stopped } from '@reflex/problems'
 import type { Task } from '@reflex/tasks'
-import type { EventFound } from './events-found.ts'
+import type { SomeFound } from './events-found.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
 import type { FaultOfProblem } from './logs.ts'
@@ -101,7 +101,9 @@ export type ProblemWhole = {
 export type FoundHere = {
   readonly lastMessage: number | null
   readonly problems: ProblemsInState
-  readonly events: { readonly all: number; readonly first: readonly EventFound[] }
+  /** What visitors opened, apart from all else that happened. */
+  readonly pages: SomeFound
+  readonly events: SomeFound
   readonly measurements: MeasurementsFound
 }
 
@@ -360,7 +362,7 @@ export const News = {
         words: readonly string[],
         now: number,
         most: number,
-      ): Omit<FoundHere, 'events' | 'measurements'> => {
+      ): Omit<FoundHere, 'pages' | 'events' | 'measurements'> => {
         const isIt = ({ number }: Candidate): boolean => words.includes(String(number))
         const problems = candidates(0, now)
           .filter(({ called }) => hasAll(called, words))

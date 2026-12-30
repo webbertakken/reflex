@@ -1,4 +1,4 @@
-import { FactPage, FirstPage, PageText, Wording } from '@reflex/handover'
+import { FactPage, FirstPage, PageText, Wording, type RoundsLine } from '@reflex/handover'
 import {
   answer,
   askedWhys,
@@ -369,5 +369,32 @@ describe('a why on the first page', () => {
 
   it('tells who gave the answer', () => {
     expect(readOf(page)).toContain('It is never emptied. said by finder-1, 07:40')
+  })
+})
+
+const LINE: RoundsLine = {
+  dots: [],
+  middles: [],
+  budgets: [],
+  budget: null,
+  began: null,
+  ends: ['Monday', 'today'],
+  isInTimes: false,
+  says: 'Over its budget in none of 9 rounds.',
+}
+
+describe('a thing that goes on', () => {
+  it('has its errors by the hour beside it, but for one that is measured', () => {
+    const things = night.parts.flatMap((part) => part.things).slice(0, 1)
+    const measured = things.map((one) => {
+      const { chart: _, ...others } = one
+      return { ...others, line: LINE }
+    })
+    const page = (its: typeof things) =>
+      drawn({ ...night, parts: [{ name: 'Only counted', things: its, more: null }] })
+
+    expect(page(things)).toContain('dots tiny')
+    expect(page(measured)).not.toContain('dots tiny')
+    expect(page(measured)).toContain('class="rounds')
   })
 })

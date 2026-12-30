@@ -88,7 +88,7 @@ export type ProjectInside = {
   readonly line: (number: number, asked: LineAsked) => Promise<LineSeen | null>
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>
-  readonly find: (words: readonly string[]) => Promise<FoundHere | null>
+  readonly find: (words: readonly string[], most: number) => Promise<FoundHere | null>
   readonly whole: () => Promise<ProjectWhole | null>
   /** With `isByWeek` the year goes by its weeks. */
   readonly happenedThere: (isByWeek: boolean) => Promise<HappenedThere | null>

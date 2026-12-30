@@ -16,6 +16,7 @@ import {
   QueuePage,
   Stretch,
   type CameOf,
+  type FindAsked,
 } from '@reflex/handover'
 import { FactAt } from '@reflex/ledger'
 import { PageHtml, type KnownFaces, type Setting } from '@reflex/page'
@@ -173,13 +174,15 @@ export const Pages = {
     }
 
     const foundBy = async (
-      words: string,
+      asked: FindAsked,
       reached: readonly Reached[],
       clock: Clock,
     ): Promise<Written> => {
-      const answers = await askAll(reached, (one, name) => one.find(FindPage.within(name, words)))
+      const answers = await askAll(reached, (one, name) =>
+        one.find(FindPage.within(name, asked.words), FindPage.mostOf(asked)),
+      )
       const page = FindPage.of(
-        words,
+        asked,
         answers.map(({ name, said }) => ({ project: name, found: said })),
         clock,
       )

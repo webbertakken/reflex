@@ -1,6 +1,7 @@
 import { FindPage, PageText } from '@reflex/handover'
 import { clock, now, problem } from '@reflex/handover/night'
 import { describe, expect, it } from 'vitest'
+import { marked } from './marked.ts'
 import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
 
@@ -17,10 +18,11 @@ const found = {
   lastMessage: now - 2000,
   problems: { all: 9, first: [problem(51)] },
   measurements: { all: 0, first: [] },
+  pages: { all: 0, first: [] },
   events: {
     all: 1,
     first: [
-      { is: 'event', event: ['build', 'end', '<b>'], name: 'build end <b>', count: 1193 },
+      { is: 'event', event: ['build', 'end', '<b>'], name: 'build end <b>', count: 1193, far: 0 },
     ] as const,
   },
 }
@@ -30,16 +32,20 @@ const htmlOf = (page: FindPage, asked: Record<string, string> = {}) =>
 
 // docs/specs/004-interface-design/parts.md, "Find"
 describe('the page of what was found', () => {
-  const page = FindPage.of('harbour "end"', [{ project: 'harbour', found }], clock)
+  const page = FindPage.of(
+    { words: 'harbour "end"', kind: null, project: null },
+    [{ project: 'harbour', found }],
+    clock,
+  )
   const html = htmlOf(page, { find: 'harbour "end"', zone: 'UTC' })
 
   it('has every number of its text, and leads to each that was found', () => {
     expect(missingIn(PageText.ofFound(page), html)).toEqual([])
-    expect(readOf(html)).toContain('harbour. It happened 1,193 times in the last 30 days.')
+    expect(readOf(html)).toContain('1,193 times in 30 days')
     expect(html).toContain('<h3><a href="/harbour">harbour</a></h3>')
     expect(html).toContain('<h3><a href="/harbour/51">')
     expect(html).toContain('<a href="/harbour/happened/build/end/%3Cb%3E">')
-    expect(html).toContain('<p class="more">8 more. Another word makes them fewer.</p>')
+    expect(html).toContain('kind=problems"')
   })
 
   it('has a field that holds what was asked, and keeps the time zone', () => {
@@ -50,7 +56,13 @@ describe('the page of what was found', () => {
   })
 
   it('has no part with nothing in it, and names who did not answer', () => {
-    const nothing = htmlOf(FindPage.of('x', [{ project: 'tram', found: null }], clock))
+    const nothing = htmlOf(
+      FindPage.of(
+        { words: 'x', kind: null, project: null },
+        [{ project: 'tram', found: null }],
+        clock,
+      ),
+    )
 
     expect(nothing).not.toContain('<h2>')
     expect(nothing).not.toContain('class="more"')
@@ -59,5 +71,48 @@ describe('the page of what was found', () => {
 
   it('is one press away from every page', () => {
     expect(html).toMatch(/<a class="bar" id="to-find" href="\/\?find=" aria-label="Find"/)
+  })
+
+  it('lets somebody choose a kind and a project, and marks what they looked for', () => {
+    const answers = [
+      { project: 'harbour', found },
+      { project: 'tram', found },
+    ]
+    const asked = { words: 'end', kind: 'problems', project: 'tram' } as const
+    const chosen = htmlOf(FindPage.of(asked, answers, clock), {
+      find: 'end',
+      kind: 'problems',
+      in: 'tram',
+    })
+
+    expect(chosen).toContain(
+      '<a href="/?find=end&amp;kind=problems&amp;in=tram" aria-current="true">',
+    )
+    expect(chosen).toContain('<a href="/?find=end&amp;in=tram" >Everything</a>')
+    expect(chosen).toContain('8 more. Add a word to the ones above.')
+    expect(htmlOf(FindPage.of({ ...asked, kind: null }, answers, clock))).toContain(
+      '<mark>end</mark>',
+    )
+  })
+
+  it('leads to a project with nearly that name', () => {
+    const none = { ...found, problems: { all: 0, first: [] }, events: { all: 0, first: [] } }
+    const asked = { words: 'harbor', kind: null, project: null }
+
+    expect(htmlOf(FindPage.of(asked, [{ project: 'harbour', found: none }], clock))).toMatch(
+      /<h2>Did you mean\?<\/h2>.*<a href="\/harbour">/,
+    )
+  })
+
+  it('says of a problem whether it needs somebody, and of an event what its own words are', () => {
+    const asked = { words: 'disk', kind: null, project: null }
+    const its = FindPage.of(asked, [{ project: 'harbour', found }], clock)
+    const problems = its.problems.map((one) => ({ ...one, mark: 'only counted' as const }))
+    const events = its.events.map((one) => ({ ...one, words: 'build end badly' }))
+
+    expect(readOf(htmlOf(its))).toContain('Needs you')
+    expect(readOf(htmlOf({ ...its, problems }))).toContain('Only counted')
+    expect(htmlOf({ ...its, events })).toContain('<code>build end badly</code>')
+    expect(marked('disk', []).html).toBe('disk')
   })
 })
