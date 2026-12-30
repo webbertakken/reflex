@@ -12,12 +12,11 @@ type Look = {
   /** The colour of the ground, by what it means: this person, nobody, or that it went well. */
   readonly ground: 'asks' | 'calm' | 'well'
   readonly ring: Ring
-  /** What stands in the ring. One that is being proven fills instead. */
-  readonly icon: Icon | null
+  readonly icon: Icon
 }
 
 const asks = (icon: Icon): Look => ({ ground: 'asks', ring: 'dotted', icon })
-const calm = (ring: Ring, icon: Icon | null): Look => ({ ground: 'calm', ring, icon })
+const calm = (ring: Ring, icon: Icon): Look => ({ ground: 'calm', ring, icon })
 
 const LOOKS: Readonly<Record<State, Look>> = {
   new: asks('go'),
@@ -26,21 +25,24 @@ const LOOKS: Readonly<Record<State, Look>> = {
   waiting: calm('hollow', 'hourglass'),
   'in hand': calm('hollow', 'spanner'),
   repaired: calm('hollow', 'tick'),
-  'being proven': calm('hollow', null),
+  'being proven': calm('hollow', 'tick'),
   proven: { ground: 'well', ring: 'solid', icon: 'tick' },
   'only counted': calm('solid', 'tally'),
   'of its user': calm('solid', 'person'),
 }
 
-const emblemOf = ({ ring, icon }: Look, mark: Thing['mark']): Html =>
-  html`<svg class="emblem ${ring}" viewBox="0 0 120 120" aria-hidden="true">
+/** One that is being proven fills by thirds, from the first of them on. */
+const emblemOf = ({ ring, icon }: Look, mark: Thing['mark']): Html => {
+  const thirds = thirdsOf(mark)
+  return html`<svg class="emblem ${ring}" viewBox="0 0 120 120" aria-hidden="true">
     <circle cx="60" cy="60" r="52" />
     ${
-      icon === null
-        ? html`<g class="thirds" transform="translate(16 16) scale(5.5)">${thirdsOf(mark)}</g>`
+      thirds
+        ? html`<g class="thirds" transform="translate(16 16) scale(5.5)">${thirds}</g>`
         : html`<g transform="translate(24 24) scale(3)">${linesOfIcon(icon)}</g>`
     }
   </svg>`
+}
 
 /** What a problem asks or tells before anything is read: docs/specs/004-interface-design/parts.md, "The state". */
 export const stateOf = ({ thing, state }: ProblemPage): Html => {
@@ -62,5 +64,6 @@ export const stateOf = ({ thing, state }: ProblemPage): Html => {
       choices.length > 0 &&
       formsOf(choices, { to: address, first: look.ground === 'asks' ? 'first' : '', next: '' })
     }
+    ${choices.map(({ brings }) => brings !== undefined && html`<p class="brings">${brings}</p>`)}
   </div>`
 }

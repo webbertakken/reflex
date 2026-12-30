@@ -18,7 +18,7 @@ describe('the state of a problem in a word', () => {
     ['In repair', { standing: { state: 'in hand' }, task: inHand() }],
     ['Repaired', { standing: { state: 'repaired' }, task }],
     [
-      'Proving',
+      'Holding',
       {
         standing: { state: 'being proven', expected: 1, thirds: 1, runs: 9, needed: 27, since: 0 },
         task,
@@ -26,7 +26,7 @@ describe('the state of a problem in a word', () => {
     ],
     ['Solved', { standing: { state: 'proven', expected: 6 }, task }],
     ['Counted', { standing: { state: 'only counted' }, onlyCounted: true }],
-    ['User error', { sentence: ofItsUser }],
+    ['Not ours', { sentence: ofItsUser }],
   ])('is "%s"', (word, about) => {
     expect(State.word(State.of(problem(51, about)))).toBe(word)
   })

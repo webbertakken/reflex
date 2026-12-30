@@ -26,7 +26,7 @@ export type Mark =
   | 'needs a person'
   | 'failed'
   | 'proven'
-  | `proving ${number} of 3`
+  | `proof ${number} of 3`
   | 'said'
   | 'in hand'
   | 'waiting'
@@ -59,7 +59,7 @@ const farOf = (problem: ProblemInNews, clock: Clock): Wording => {
   if (standing.state !== 'being proven') return say`The repair did not run yet.`
   const at = Proof.provenAt(standing, clock.now)
   return at === null
-    ? say`Too few errors came before to prove it.`
+    ? say`It holds so far, and came too seldom to prove it.`
     : say`Proven ${clock.toCome(at)}, if no error comes.`
 }
 
@@ -110,7 +110,7 @@ export type FoundWhy = {
 }
 
 const markOf = (standing: Standing): Mark => {
-  if (standing.state === 'being proven') return `proving ${standing.thirds} of 3`
+  if (standing.state === 'being proven') return `proof ${standing.thirds} of 3`
   if (standing.state === 'repaired') return 'said'
   return standing.state === 'proven' || standing.state === 'in hand' ? standing.state : 'waiting'
 }
@@ -144,10 +144,14 @@ const countedOf = (
   return Handover.counted({ errors, repositories: null, first, versions: having }, clock)
 }
 
-const repairIn = (version: string, standing: Standing, now: number): RepairStanding => {
+const repairIn = (
+  version: string,
+  { standing, place }: ProblemInNews,
+  now: number,
+): RepairStanding => {
   if (standing.state === 'being proven') {
     const { state, runs } = standing
-    return { version, state, runs, provenAt: Proof.provenAt(standing, now) }
+    return { version, state, place, runs, provenAt: Proof.provenAt(standing, now) }
   }
   return standing.state === 'proven' || standing.state === 'back'
     ? { version, ...standing }
@@ -155,17 +159,17 @@ const repairIn = (version: string, standing: Standing, now: number): RepairStand
 }
 
 const standsOf = (problem: ProblemInNews, clock: Clock): Wording => {
-  const { standing, task, measured } = problem
+  const { task, measured } = problem
   if (task?.state !== 'repaired') return Handover.inHand(task, clock)
   return measured
     ? MeasuredWords.repair(task.version, problem)
-    : Handover.repair(repairIn(task.version, standing, clock.now), clock)
+    : Handover.repair(repairIn(task.version, problem, clock.now), clock)
 }
 
 /** What happens to a problem that waits for a go when nobody gives it. */
 const untilAGo = ({ measured, rate }: ProblemInNews): Wording =>
   measured?.isOpen
-    ? say`It waits, and stays over its budget.`
+    ? say`It stays over its budget.`
     : Handover.withoutYou({ waitsFor: 'a go', ...rate })
 
 export const Thing = {

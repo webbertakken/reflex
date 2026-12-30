@@ -324,7 +324,16 @@ export const PageText = {
   ofMeasurement: (page: MeasurementPage): string => MeasuredText.ofOne(page, thingIn),
 
   /** A problem as an agent reads it, which needs no other page to begin with its repair. */
-  ofProblem: ({ thing, where, hours, done, whys, measured, ...page }: ProblemPage): string => {
+  ofProblem: ({
+    thing,
+    where,
+    hours,
+    stages,
+    done,
+    whys,
+    measured,
+    ...page
+  }: ProblemPage): string => {
     const [, ...about] = thingIn(thing)
     const ways = new Set(measured?.rows.flatMap(({ how }) => how ?? []))
     return [
@@ -343,6 +352,15 @@ export const PageText = {
         : [`- trend: ${page.trend.says}, ${page.trend.how}`]),
       ...(page.inRuns === null ? [] : [`- often: ${page.inRuns.says}: ${page.inRuns.how}`]),
       '',
+      ...(stages === null || stages.isOffered
+        ? []
+        : section(
+            stages.name,
+            stages.all.map(
+              ({ name, is, at, says }) =>
+                `- ${name}, ${is}${at === null ? '' : `, ${at}`}${says.length === 0 ? '' : `: ${text(says)}`}`,
+            ),
+          )),
       ...section(
         'What was measured',
         (measured?.rows ?? []).map(

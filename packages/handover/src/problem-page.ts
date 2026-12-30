@@ -4,6 +4,7 @@ import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { InRuns } from './in-runs.ts'
 import { MeasuredWords, type MeasuredThere } from './measured-words.ts'
+import { Stages } from './stages.ts'
 import { State } from './state.ts'
 import { Story, type Done } from './story.ts'
 import { Thing, type WholeThing } from './thing.ts'
@@ -63,6 +64,8 @@ export type ProblemPage = {
   /** Where it goes wrong. */
   readonly where: Wording
   readonly hours: readonly HourTold[]
+  /** From the go to the proof, or null where nobody is asked to repair it. */
+  readonly stages: Stages | null
   readonly done: readonly Done[]
   readonly whys: readonly Thing[]
   /** The newest first. */
@@ -134,6 +137,7 @@ export const ProblemPage = {
       place,
       where: whereOf(problem),
       hours: hoursOf(problem, clock),
+      stages: Stages.of(whole, clock),
       done: [...Story.of(history, clock), Story.began(first, measured !== null, clock)],
       whys: whys.map((why) => Thing.ofWhy({ project, users, why }, clock)),
       versions: newest.slice(0, MOST_VERSIONS).map((one) => versionIn(one, problem.errors, clock)),

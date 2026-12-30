@@ -94,7 +94,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **States**: it changes once, when the fact does; the ring that fills moves on by thirds, never by the minute.
 - **Aloud**: nothing, because the words beside it say it.
-- **Text**: a word before what it is about: `proven`, `said`, `proving 1 of 3`, `failed`, `in hand`, `waiting`,
+- **Text**: a word before what it is about: `proven`, `said`, `proof 1 of 3`, `failed`, `in hand`, `waiting`,
   `only counted`.
   What stands under Decide needs a person, so it has none.
 - **Never**: a mark without words, or a colour that is not also a shape.
@@ -112,14 +112,15 @@ A part is designed when each of these is answered, or left out because it does n
 | Waiting    | it is on the queue                                | calm   | a ring, with an hourglass           |
 | In repair  | an agent has it                                   | calm   | a ring, with a spanner              |
 | Repaired   | an agent said so, and its version did not run yet | calm   | a ring, with a tick                 |
-| Proving    | runs of the repair are being counted              | calm   | a ring that fills by thirds         |
+| Holding    | no error came since its repair, and proof is due  | calm   | a ring that fills by thirds         |
 | Solved     | the repair is proven                              | good   | a solid disc, with a tick           |
 | Counted    | a person chose to only count it                   | calm   | a solid disc, with a tally          |
-| User error | it is an error of its user                        | calm   | a solid disc, with a person         |
+| Not ours   | its makers say that they cannot mend it           | calm   | a solid disc, with a person         |
 
 - **Looks**: the whole top of the page in the colour of the ground, and the shape of the [mark](#the-mark) drawn large.
   Under the word stands what broke, then what an agent said, what happens without this person, and the choices.
 - **States**: it changes with the fact, never by itself: an open page counts that as [new](#the-bar).
+  A choice whose words do not say what comes of it has that under it: nobody repairs what is only counted.
 - **Aloud**: the word, before the heading. The shape is silent.
 - **Text**: the mark, such as `needs a person`.
 - **Never**: orange for what needs nobody, or a word that says more than is known: what an agent said is not solved.
@@ -197,7 +198,7 @@ A part is designed when each of these is answered, or left out because it does n
   It never follows from less than an hour, for a burst says nothing of the hours to come (default).
   Once chance would explain only once in twenty times that none came for an hour or more, no more are
   expected.
-  Then it says for how long that is: "It waits, and none came for 2 hours." (default)
+  Then it says for how long that is: "Nobody repairs it, and none came for 2 hours." (default)
   It keeps its place in the order, for what comes in bursts may come back (default).
 - **Looks**: the project and the number of the problem at the left, the words in the middle, the evidence at the right.
 - **States**: the first is open and the others are one sentence with their evidence.
@@ -285,6 +286,31 @@ A part is designed when each of these is answered, or left out because it does n
   What is open under Decide or Check has a quiet link for it: "More about it".
 - **Aloud**: its name, and "on this machine".
 - **Never**: a colour for each project, for every colour has a meaning of its own.
+
+## The way of a repair
+
+- **Tells**: what comes of a go, who is on it, and whether it held. It serves saying go, and judging a repair.
+- **Words**: a name for each stage, and one short sentence. What is alive goes by what happens now.
+
+| Stage    | While it is alive    | Over when                                                        |
+| -------- | -------------------- | ---------------------------------------------------------------- |
+| Asked    |                      | somebody let an agent repair it, or it went by itself            |
+| Taken    | Waiting for an agent | an agent took it, by its name                                    |
+| Repaired | In repair            | its agent said in which version, and how long it took            |
+| Out      | Coming out           | somebody used that version                                       |
+| Watched  | Being watched        | enough runs came without the error, or it came back              |
+| Proven   |                      | chance is no explanation any more, or else **Came back** ends it |
+
+- **Looks**: from the top down on one line, each with a shape: a disc with a tick, a blue ring that turns for the one
+  that is alive, a hollow ring for what is to come, and a red triangle where it came back. Only the proof is green.
+  Its time stands at the right. What is watched has a bar for how much of its proof is there.
+- **States**: before a go it is **If an agent repairs it**, with all of it to come and how long a proof takes.
+  A second try is "Repair number 2". What was done before stands under [what was done](#what-was-done).
+  An error that came only once can never be proven by a count. It says so, has no bar, and is watched on.
+  What is measured has no version that comes out, for rounds judge its commits.
+- **Aloud**: each with done, now, to come or failed. The one that is alive is the current step.
+- **Text**: a line for each once somebody asked, with its state, its time and its sentence.
+- **Never**: a moment that nobody knows, or a bar for how far an agent is.
 
 ## What was done
 
