@@ -1,7 +1,8 @@
 import { Change, Course, Day, type Compared, ProjectEvent } from '@reflex/counting'
 import { FactAt, type EventByDay, type HappenedThere } from '@reflex/ledger'
-import { Called, type CalledEvent, type CalledGroup } from '@reflex/messages'
+import { BLANK, Called, type CalledEvent, type CalledGroup } from '@reflex/messages'
 import { Version } from '@reflex/problems'
+import { ChangedTogether } from './changed-together.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import type { ErrorsCame } from './errors-came.ts'
@@ -186,7 +187,7 @@ const isQuiet = ({ now, was }: HeldAgainst): boolean => now === 0 && !was
 const byCount = (one: HeldAgainst, other: HeldAgainst): number => other.now - one.now
 
 /** What got worse, then what got better, then the rest, each as they stood. */
-const inOrder = (changed: readonly Changed[]): readonly Changed[] =>
+const inOrder = <One extends Pick<Changed, 'verdict'>>(changed: readonly One[]): readonly One[] =>
   ORDER.flatMap((verdict) => changed.filter((one) => one.verdict === verdict))
 
 /** Visitors of some hours are worked out, and nobody is half of one. */
@@ -362,6 +363,30 @@ export const Happenings = {
       ? []
       : Change.among(bySelf, ({ compared }) => compared).map(changedOf)
     const changed = inOrder(furthest)
+
+    /** All kinds of something as one event, or null where nobody named that as a whole. */
+    const togetherAt = (whole: string): Changed | null => {
+      const isNamed = names.names.some(
+        ({ name, events: [event, ...others] }) =>
+          event !== undefined &&
+          others.length === 0 &&
+          addressOf(event) === whole &&
+          !name.includes(BLANK),
+      )
+      const kinds = bySelf.filter(({ at }) => at.startsWith(`${whole}/`))
+      const [first] = kinds
+      if (!isNamed || first === undefined) return null
+      const [category, action] = first.event
+      const course = Course.sum(kinds.map((one) => one.course))
+      return changedOf({
+        event: [category, action],
+        at: whole,
+        by: first.by,
+        course,
+        compared: stretch.compared(course, span),
+        is: called.event([category, action]),
+      })
+    }
     const verdicts = new Map(changed.map(({ at, verdict }) => [at, verdict]))
 
     const named = (name: string, events: readonly OneThere[]): NamedCount => {
@@ -475,6 +500,8 @@ export const Happenings = {
 
       all,
       changed,
+      /** The same, with the kinds of one thing told as that. */
+      changedTogether: inOrder(ChangedTogether.of(changed, togetherAt)),
       named,
       isEarly: isEarly(span),
 
