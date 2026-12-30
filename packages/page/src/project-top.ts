@@ -1,4 +1,5 @@
 import type { HeldUp, ProjectPage } from '@reflex/handover'
+import { many } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 import { KnownBy } from './known-by.ts'
 import { beatOf, columns, healthOf, legendOf, marksIn, vitalOf, whyOf } from './lanes.ts'
@@ -34,18 +35,19 @@ const daysOf = ({ days, saysDays, week }: ProjectPage['top']): Html => {
 }
 
 /** For how long people and agents were held up, which no number of times says. */
-const heldOf = ({ lasted, before, most, when, whose }: HeldUp): Html =>
+const heldOf = ({ name, longest, half, timed, before, whose }: HeldUp): Html =>
   html`<p class="held-up">
-    <b>${lasted}</b>
+    <b>${longest}</b>
     <span>
-      held up in 24 hours, all who waited added up. ${before !== null && `${before}.`}
-      ${most !== null && html`<b>${most.name}</b> took ${most.lasted} of it.`}
-      ${when !== null && `${when}.`} ${whose !== null && `${Sentence.capital(whose)}.`}
+      is the longest that anything was held up in 24 hours${before !== null && `, ${before}`}.
+      <b>${name}</b
+      >${half !== null && `: ${half}`}${timed !== null && `, by ${many(timed)} that were timed`}.
+      ${whose !== null && `${Sentence.capital(whose)}.`}
     </span>
   </p>`
 
 /** The lane of the first page, grown: docs/specs/004-interface-design/pages.md, "The page of a project". */
-export const topOf = ({ project, top, needs, badly, isForItsPages }: ProjectPage): Html => {
+export const topOf = ({ project, top, badly, isForItsPages }: ProjectPage): Html => {
   const { lane, usual, days } = top
   // Its hours stand on one clock with those of what went badly.
   return html`<header class="grown${badly !== null && !isForItsPages && ' clocked'}">
@@ -73,8 +75,6 @@ export const topOf = ({ project, top, needs, badly, isForItsPages }: ProjectPage
     </div>
     ${legendOf([...marksIn([lane]), ...(days.length > 0 ? (['now'] as const) : [])])}
     ${badly?.held && heldOf(badly.held)}
-    <p class="reason">
-      ${whyOf(lane)} ${needs && html`<a class="you" href="#yours">${Sentence.plain(needs)}</a>`}
-    </p>
+    ${(lane.reasons.length > 0 || lane.says !== null) && html`<p class="reason">${whyOf(lane)}</p>`}
   </header>`
 }

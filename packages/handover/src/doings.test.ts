@@ -1,6 +1,7 @@
-import type { EventByDay } from '@reflex/ledger'
+import type { EventByDay, HappenedThere } from '@reflex/ledger'
 import type { EventNames } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
+import { Clock } from './clock.ts'
 import { Doings } from './doings.ts'
 import * as ferry from './ferry.ts'
 
@@ -44,7 +45,10 @@ const names: EventNames = {
   ],
 }
 
-const of = (daily: readonly EventByDay[], called = names) => Doings.of({ daily, names: called })
+const clock = Clock.at(ferry.now, 'UTC')
+
+const of = (daily: readonly EventByDay[], called = names, more: Partial<HappenedThere> = {}) =>
+  Doings.of(ferry.thereWith({ daily, names: called, people: null, ...more }), clock, 7)
 
 const titleOf = (by: Partial<typeof NOBODY>) => of([did(['light', 'lit'], by)])?.title
 
@@ -65,6 +69,11 @@ const ofNames = (count: number) => {
   return [first?.holds.length, first?.others, first?.holds[0]?.name]
 }
 
+const lamps = (called: readonly [string, string]) => ({
+  names: [name('Lamps lit', ['lamp', 'lit'])],
+  groups: [{ name: 'The lamps', means: 'Which?', holds: ['Lamps lit'], called }],
+})
+
 // docs/specs/004-interface-design/pages.md, "The page of a project"
 describe('what is done in a project', () => {
   it('is each group of its makers, by who did it, without what is bad', () => {
@@ -81,6 +90,10 @@ describe('what is done in a project', () => {
       means: 'What came in?',
       count: 18,
       often: '18',
+      of: null,
+      // Of so few a share is no fact.
+      shares: [],
+      byFew: null,
       by: { person: 12, agent: 6, pipeline: 0 },
       holds: [
         { name: 'Grain', count: 7, by: { person: 2, agent: 5, pipeline: 0 } },
@@ -92,6 +105,54 @@ describe('what is done in a project', () => {
     expect(doings?.doers).toEqual(['person', 'agent'])
     // What is in no group stands at the end, and one that nothing came of does not stand there.
     expect(doings?.groups.map((group) => group.name)).toEqual(['Ships', 'Everything else'])
+  })
+
+  it('says who did how much of it, and what its number counts where its name does not', () => {
+    const daily = [did(['lamp', 'lit'], { person: 60, agent: 130, pipeline: 10 })]
+
+    expect(of(daily, lamps(['lamp', 'lamps']))?.groups[0]).toMatchObject({
+      shares: ['agents 65 %', 'people 30 %', 'automatic 5 %'],
+      of: null,
+    })
+    expect(of(daily, lamps(['night', 'nights']))?.groups[0]?.of).toBe('nights')
+    expect(of([did(['lamp', 'lit'], { agent: 200 })])?.groups[0]?.shares).toEqual([])
+  })
+
+  it('is of a day where that is asked for, and says of which time it is', () => {
+    const yesterday = Array.from({ length: 24 }, () => 0)
+    const there = ferry.thereWith({
+      daily: [ferry.event(['light', 'lit'], ferry.hourly(50, ...yesterday.slice(1), 3))],
+      names,
+    })
+    const [day, week] = ([1, 7] as const).map((span) => Doings.of(there, clock, span))
+
+    expect([day?.within, day?.days, day?.groups[0]?.count]).toEqual(['in 24 hours', 1, 3])
+    expect([week?.within, week?.days, week?.groups[0]?.count]).toEqual(['in 7 days', 7, 53])
+    const young = Doings.of({ ...there, began: ferry.at('2026-11-24T10:00') }, clock, 7)
+    expect(young?.within).toBe('since 24 November')
+  })
+
+  it('leaves out what one or two did over and over, and says so', () => {
+    const lampsLit = {
+      names: [name('Lamps lit', ['lamp', 'lit'])],
+      groups: [{ name: 'Lamps', means: 'Which?', holds: ['Lamps lit'] }],
+    }
+    const daily = [
+      ['Red', 90] as const,
+      ['Green', 4] as const,
+      ['Blue', 3] as const,
+      ['White', 2] as const,
+    ].map(([type, count]) => ferry.event(['lamp', 'lit', type], ferry.hourly(count, 0, 0)))
+    const people = { counts: 'visitors' as const, course: ferry.hourly(2, 1, 1) }
+
+    const [group] = of(daily, lampsLit, { counts: 'visitors', people })?.groups ?? []
+    expect(group?.count).toBe(9)
+    expect(group?.byFew).toBe(
+      'Without Red, 90 times: 90 of those came in one hour, from 2 visitors at most.',
+    )
+    // Where agents do the work nobody has to come for it.
+    const counts = { group: 'Lamps', called: null }
+    expect(of(daily, lampsLit, { counts, people })?.groups[0]?.count).toBe(99)
   })
 
   it('says who does something there', () => {

@@ -1,4 +1,4 @@
-import type { BadHours, VersionOut, WentBadly } from '@reflex/handover'
+import type { BadHours, VersionOut, Waited, WentBadly } from '@reflex/handover'
 import { many } from './happened-parts.ts'
 import { html, type Html } from './html.ts'
 import { columns } from './lanes.ts'
@@ -21,27 +21,24 @@ const hoursOf = ({ hours, when }: BadHours): Html => {
   </svg>`
 }
 
-const rowOf = (project: string, row: BadHours, isSaid: boolean): Html => {
-  const { name, means, count, before, madeOf, timed, at, ask, became } = row
-  const lasted = isSaid ? null : row.lasted
-  const beside = before !== null && html`<small>the day before ${many(before)}</small>`
+/** For how long, where the top of the page does not say it. */
+const waitedOf = ({ longest, half, timed }: Waited): Html =>
+  html` The longest took
+  ${longest}${half !== null && `, and ${half}`}${timed !== null && `, by ${many(timed)} that were timed`}.`
+
+const rowOf = (project: string, row: BadHours): Html => {
+  const { name, means, count, beside, madeOf, waited, at, ask, became } = row
   return html`<li class="by-hour">
     <div>
       <h3>${at === null ? name : html`<a href="/${project}/happened/${at}">${name}</a>`}</h3>
       <p>
-        ${madeOf === null ? means : `${madeOf}.`}${became !== null && html` <span class="became">${became}</span>`}${
-          ask !== null && html` <a class="ask" href="/${project}/${ask}">Find out why</a>`
-        }
+        ${madeOf === null ? means : `${madeOf}.`}${waited !== null && waitedOf(waited)}${
+          became !== null && html` <span class="became">${became}</span>`
+        }${ask !== null && html` <a class="ask" href="/${project}/${ask}">Find out why</a>`}
       </p>
     </div>
-    ${
-      lasted === null
-        ? html`<p class="lasted"><b>${many(count)}</b> ${beside}</p>`
-        : html`<p class="lasted">
-            <b>${lasted.replace('about ', '')}</b> ${many(count)}
-            times${timed !== null && html`, ${many(timed)} of them timed`} ${beside}
-          </p>`
-    }${hoursOf(row)}
+    <p class="often"><b>${many(count)}</b> ${beside !== null && html`<small>${beside}</small>`}</p>
+    ${hoursOf(row)}
   </li>`
 }
 
@@ -67,14 +64,11 @@ const versionsOf = (versions: readonly VersionOut[]): Html =>
 
 /** What should not have happened, on one clock with what came out: docs/specs/004-interface-design/parts.md, "The clock". */
 export const badlyOf = (project: string, badly: WentBadly): Html => {
-  const { held, rows, more, versions, marks } = badly
-  // Of one thing that held everybody up the top says for how long.
-  const isSaid = held !== null && held.most === null
+  const { heldKnownFrom, rows, more, versions, marks } = badly
   return html`<section class="badly" aria-labelledby="badly">
     <h2 id="badly">What went badly <span>in 24 hours</span></h2>
     <ul>
-      ${rows.map((row) => rowOf(project, row, isSaid))}
-      ${versions.length > 0 && versionsOf(versions)}
+      ${rows.map((row) => rowOf(project, row))} ${versions.length > 0 && versionsOf(versions)}
     </ul>
     ${
       rows.length > 0 &&
@@ -83,5 +77,6 @@ export const badlyOf = (project: string, badly: WentBadly): Html => {
       </p>`
     }
     ${more !== null && html`<p class="quiet">${more}</p>`}
+    ${heldKnownFrom !== null && html`<p class="quiet">${heldKnownFrom}</p>`}
   </section>`
 }

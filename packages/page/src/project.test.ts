@@ -134,8 +134,6 @@ describe('the page of a project', () => {
     const html = htmlOf(page)
 
     expect(missingIn(PageText.ofProject(page), html)).toEqual([])
-    expect(html).toContain('<a class="you" href="#yours">')
-    expect(readOf(html)).toContain('One thing needs you.')
     expect(html).toContain('<h2 id="decide">Decide</h2>')
     expect(html).toContain('<h2 id="only-counted">Only counted</h2>')
     expect(html).toContain('id="tram-9"')
@@ -188,7 +186,7 @@ describe('the page of a project', () => {
     const html = htmlOf(page)
 
     expect(missingIn(PageText.ofProject(page), html)).toEqual([])
-    expect(namesIn(html)).toEqual(['came-for', 'doings', 'what-changed'])
+    expect(namesIn(html)).toEqual(['doings', 'came-for', 'what-changed'])
   })
 
   it('stands under how it is, how much came and why', () => {
@@ -246,11 +244,11 @@ describe('the page of a project', () => {
     const at = Clock.at(ferry.now, 'UTC')
     const html = htmlOf(ProjectPage.of('ferry', crowd, ferry.thereWith({ daily }), at))
 
-    expect(namesIn(html)).toEqual(['doings', 'came-for', 'only-counted'])
+    expect(namesIn(html)).toEqual(['what-changed', 'doings', 'came-for', 'only-counted'])
     expect(readOf(html)).toContain('19 more are only counted.')
   })
 
-  it('asks in the order of whoever reads it: of a site what for, and of a tool what held it up', () => {
+  it('asks in the order of whoever reads it: of a site whether it works, and of a tool what held it up', () => {
     const { news } = answer('ferry', { new: [problem(9)], waiting: [problem(7)] })
     const at = Clock.at(ferry.now, 'UTC')
     const daily = [
@@ -267,7 +265,7 @@ describe('the page of a project', () => {
     }
     const [site, tool] = [of('visitors'), of({ group: 'Sending', called: null })]
 
-    expect(namesIn(site)).toEqual(['decide', 'badly', 'came-for', 'doings', 'look', 'only-counted'])
+    expect(namesIn(site)).toEqual(['decide', 'badly', 'doings', 'came-for', 'look', 'only-counted'])
     expect(namesIn(tool)).toEqual(['decide', 'badly', 'doings', 'came-for', 'look', 'only-counted'])
     expect(site).toContain('class="grown"')
     expect(tool).toContain('class="grown clocked"')
@@ -310,24 +308,34 @@ describe('the page of a project', () => {
     expect(placed).not.toContain('On Downloads')
   })
 
-  it('says at its top for how long people were held up, and what took most of it', () => {
+  it('says at its top how long the longest wait was, and for what', () => {
     const page = ProjectPage.of('tram', wholeOf({}), nothingThere, clock)
-    const held = { lasted: 'over 4 hours', before: null, most: null, when: null, whose: null }
-    const most = { name: 'Late', lasted: 'nearly all' }
-    const when = 'The most between 03:00 and 04:00'
-    const badly = { rows: [], more: null, versions: [], marks: [] }
+    const held = {
+      name: 'Late',
+      longest: 'over 4 hours',
+      half: null,
+      timed: null,
+      before: null,
+      whose: null,
+    }
+    const badly = { rows: [], more: null, heldKnownFrom: null, versions: [], marks: [] }
     const withHeld = (its: HeldUp | null) => htmlOf({ ...page, badly: { ...badly, held: its } })
 
     expect(readOf(withHeld(held))).toContain(
-      'over 4 hours held up in 24 hours, all who waited added up. What went badly',
+      'over 4 hours is the longest that anything was held up in 24 hours. Late. What went badly',
     )
     expect(
-      readOf(withHeld({ ...held, most, when, whose: 'agents 9 times, people 2 times' })),
+      readOf(
+        withHeld({
+          ...held,
+          half: 'half of them took 2 minutes or less',
+          timed: 1200,
+          before: 'the day before up to 1 hour',
+          whose: 'agents 9 times, people 2 times',
+        }),
+      ),
     ).toContain(
-      'added up. Late took nearly all of it. The most between 03:00 and 04:00. Agents 9 times, people 2 times. What went badly',
-    )
-    expect(readOf(withHeld({ ...held, before: 'The day before it was about 3 hours' }))).toContain(
-      'added up. The day before it was about 3 hours. What went badly',
+      'in 24 hours, the day before up to 1 hour. Late : half of them took 2 minutes or less, by 1,200 that were timed. Agents 9 times, people 2 times. What went badly',
     )
     expect(withHeld(null)).not.toContain('class="held-up"')
   })

@@ -489,20 +489,19 @@ What people came for, in order: each part of a site with its pages within it.
 
 ## Held up
 
-How long people and agents were held up in the last 24 hours: one number in hours, at 44 px.
+How long the longest wait of the last 24 hours was, at 44 px, as in "up to 1 hour".
 
-- Behind it stands how long that was the day before, for a number without its other half says neither more nor less.
-  Until nearly all of that day was timed it says from when on that is known.
-- It adds up what waited, so ten jobs that stood in line for an hour each are ten hours.
-- Beside it stands what took the most of it, and the hour in which it was worst.
-  It says whose work that was, agents or people, where both waited.
-  That is told by time once nearly all was timed, and by how often until then.
-  Nine of ten hours are "nearly all of it", for the same number twice says nothing.
-- It stands in the top of the page, before why it is so, for it is the first thing that somebody asks of a tool.
-- Each wait is known by its range alone, and counts as the geometric middle of that, for most lie near its shorter end.
-  Held against waits that were known to the millisecond this came within 5 of 100 on a usual day.
-- It says "about" when nine of ten were timed, and "over" while fewer were, or when some lie beyond the last bound.
+- All who waited are never added up: that is longer than the day has hours, and nobody waited it.
+- Behind it stands what waited so long, and what half of those that waited stayed within.
+  A wait is known by its range alone, so the longest is the end of the last range into which any fell.
+  Beyond the last bound it is "over 4 hours".
+  Half of them is told of twenty and more, and in no finer steps than ten seconds, a minute or an hour.
+- Where fewer than nine of ten were timed, it says how many were.
   What was not timed is never made up from the others: a busy hour is no measure of a quiet one.
+- It says whose work that was, agents or people, by how often, where both waited.
+- Behind it stands how long that was the day before, once nearly all of that day was timed.
+  Until then the foot of [the clock](#the-clock) says from when on that is known.
+- It stands in the top of the page, before why it is so, for it is the first thing that somebody asks of a tool.
 
 ## The clock
 
@@ -513,10 +512,12 @@ The last 24 hours of several things, one under the other, so that what came toge
   Where nobody can tell its kinds apart, it says what the name means.
 - All rows stand on the hours of the top of the page, with a mark every six hours in the time of the reader.
 - Each row goes by its own scale: when it was worst says more than how it compares with something of another kind.
-- Where [its makers say](../006-counting/names.md#a-name) how long it lasted, that is the number, in hours or minutes.
-  How often it came stands small under it, and each column is as high as the hour was long for whoever waited.
-  Until nearly all of them were timed the columns say how often it came, and it says how many were timed.
-- What lasted longest stands first, then the most frequent, and what has no room is named with its number.
+- Beside how often it came stands how often it did the day before.
+  While only some hours of that day are known, it is held against those: "since 01:00 37 % more often".
+  Of fewer than six such hours, and of too few to tell, nothing is said.
+- Where [its makers say](../006-counting/names.md#a-name) how long it lasted, its row says how long the longest took,
+  and half of them. The one that held somebody up the longest has that in [the top](#held-up) alone.
+- What held people and agents up the most stands first, then the most frequent, and what has no room is named with its number.
 - Nothing is counted twice. A name for one type of another name stands within that.
   When two names came to the same number, the one for fewer types stands, for it says better what it was.
 - How long something took is no row: a [timing](../006-counting/names.md#a-timing) tells that beside what is good.
@@ -547,6 +548,9 @@ What came more or less often than before, the worst first, in rows as those of t
 - Behind it stands how much that is, as in "4 times as often", and since when: the version that came out on that day,
   or the day where none did, or more than one.
 
+- When nothing did, it says so: by more than one day differs from the next, and so no version stands out.
+  Nothing is called usual by one day before it.
+
 ## The scale
 
 How long one thing takes, as a place between good and poor, so that nobody has to know what 140 ms is worth.
@@ -575,6 +579,11 @@ How far something that is measured is from its budget, so that a disaster and a 
 ## What is done
 
 A group of names as its makers made it: its name, its number, the question that it answers, and a bar for each answer.
+
+- Behind its number stands what that counts, where its makers say so and its name does not: "Agent runtime, 19 restarts".
+- Where several do something, who did how much of it stands in the place of the question: "Agents 81 %, people 15 %".
+  Of fewer than twenty a share is no fact.
+- What [one or two did over and over](#the-answers) is taken out of its number and its bars, and is said under them.
 
 - It has the four most frequent names (default), and says how many more there are.
   Where there is but one more, that has its row as well.

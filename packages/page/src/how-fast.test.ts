@@ -15,7 +15,8 @@ const door: OnScale = {
 }
 
 const drawn = (its: Partial<HowFast> = {}) =>
-  fastOf('mona/ferry', { first: [door], rest: [], says: null, ...its }).html
+  fastOf('mona/ferry', { within: 'since 28 December', first: [door], rest: [], says: null, ...its })
+    .html
 
 const turned = (verdict: OnScale['verdict'], was: string | null) =>
   readOf(drawn({ first: [{ ...door, verdict, was }] }))

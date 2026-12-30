@@ -21,6 +21,8 @@ export type OnScale = {
 }
 
 export type HowFast = {
+  /** Of which days it is, as in `since 28 December`. */
+  readonly within: string
   /** What got slower or is poor, the worst first: only that is worth a look. */
   readonly first: readonly OnScale[]
   /** The others, what is furthest from good first. */
@@ -36,11 +38,15 @@ const countIn = (rest: readonly OnScale[], rating: Rating): number =>
 type PoorElsewhere = Pick<OnScale, 'name' | 'now'>
 
 /** As in `A job in line is poor, at 12 min. Nothing else is poor, and nothing got slower.` */
-const calmSays = (elsewhere: readonly PoorElsewhere[], isAnyWorse: boolean): readonly string[] => [
+const calmSays = (
+  elsewhere: readonly PoorElsewhere[],
+  isAnyWorse: boolean,
+  within: string,
+): readonly string[] => [
   ...elsewhere.map(({ name, now }) => `${name} is poor, at ${now}.`),
   ...(isAnyWorse
     ? []
-    : [`Nothing ${elsewhere.length > 0 ? 'else ' : ''}is poor in 7 days, and nothing got slower.`]),
+    : [`Nothing ${elsewhere.length > 0 ? 'else ' : ''}is poor ${within}, and nothing got slower.`]),
 ]
 
 /** As in `Nothing is poor in 7 days, and nothing got slower. Five could be better, and two are good.` */
@@ -48,6 +54,7 @@ const restSays = (
   rest: readonly OnScale[],
   elsewhere: readonly PoorElsewhere[],
   isAnyWorse: boolean,
+  within: string,
 ): string | null => {
   const [between, good] = [countIn(rest, 'could be better'), countIn(rest, 'good')]
   const parts = [
@@ -55,7 +62,7 @@ const restSays = (
     ...(good > 0 ? [`${Count.inWords(good)} ${good === 1 ? 'is' : 'are'} good`] : []),
   ]
   if (parts.length === 0) return null
-  return [...calmSays(elsewhere, isAnyWorse), `${capital(parts.join(', and '))}.`].join(' ')
+  return [...calmSays(elsewhere, isAnyWorse, within), `${capital(parts.join(', and '))}.`].join(' ')
 }
 
 /** Each third holds what is within its bounds, and the last one ends at twice what is poor. */
@@ -71,7 +78,7 @@ const isWorse = ({ rating, verdict }: OnScale): boolean => rating === 'poor' || 
 /** How fast a project is: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const HowFast = {
   /** Null where nothing that is timed came with a bound for good and for poor. */
-  of: ({ timings }: Happenings, { names }: Pick<EventNames, 'names'>): HowFast | null => {
+  of: ({ timings, within }: Happenings, { names }: Pick<EventNames, 'names'>): HowFast | null => {
     // How long something bad lasted is told where that is.
     const ofBad = new Set(names.map(({ lasts }) => lasts))
 
@@ -103,9 +110,10 @@ export const HowFast = {
     if (known.length === 0) return null
     const rest = known.filter((one) => !isWorse(one))
     return {
+      within,
       first: known.filter(isWorse),
       rest,
-      says: restSays(rest, elsewhere, known.length > rest.length),
+      says: restSays(rest, elsewhere, known.length > rest.length, within),
     }
   },
 } as const

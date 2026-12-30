@@ -52,24 +52,29 @@ export const projectOf = (
         ${back.chart.length > 0 && months(back.chart)}`,
     )
   }${measuredOf(project, measured)}`
-  const yours = html`${decide.length > 0 && html`<div class="yours" id="yours">${decide}</div>`}${canWait.length > 0 && html`<div class="can-wait">${canWait}</div>`}`
+  const asks =
+    decide.length + canWait.length > 0 &&
+    html`<div class="asks">
+      ${decide.length > 0 && html`<div class="yours" id="yours">${decide}</div>`}${canWait.length > 0 && html`<div class="can-wait">${canWait}</div>`}
+    </div>`
   const howFast = fast && fastOf(project, fast)
   // With nothing that is worth a look it is folded, among what is there for whoever asks.
   const [slow, calm] = fast?.first.length === 0 ? [null, howFast] : [howFast, null]
   const wentBadly = badly && badlyOf(project, badly)
   const howItRan = html`${changed && changedOf(project, changed)}${slow}`
-  // Whoever has a site asks who came, what for and from where. Whoever runs a tool asks what held it up.
+  // Whoever has a site asks who came, whether it did for them what they came for, and what that was.
+  // Whoever runs a tool asks what held it up.
   const main = isForItsPages
     ? html`<div class="visited">
-          ${wentBadly}
-          <div>${pages}${more}</div>
-          <div class="care">${done}${goesOn}</div>
+          ${wentBadly}${done}
+          <div class="what-for">${pages}${more}</div>
+          ${goesOn.length > 0 && html`<div class="care">${goesOn}</div>`}
         </div>
         ${howItRan}
         <div class="folds">${calm}</div>`
     : html`${wentBadly}${howItRan}${done}
         <div class="folds">${calm}${pages}${goesOn}${more}</div>`
-  return html`${topOf(page)}${yours}${main}
+  return html`${topOf(page)}${asks}${main}
     <div id="usage">${numbersOf(page)}</div>
     <footer class="foot">${foot.map((one) => html`<p>${Sentence.plain(one)}</p>`)}</footer>`
 }

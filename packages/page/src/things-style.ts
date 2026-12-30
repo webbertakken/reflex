@@ -11,7 +11,7 @@ td a:not(.fact) { color: inherit; text-underline-offset: 5px }
 .thing > [hidden] { display: none } .thing h3 { font-size: 16px } .thing.is-in-full h3 { font-size: 21px }
 .how .mark { margin: 0 5px 0 0; vertical-align: -2px }
 .choose { position: relative; gap: 8px 10px; padding: 10px 0 0 } .choose p { font-size: 14px; line-height: 1.4; color: var(--quiet) } .choose a { font-size: 14px }
-.more-of { position: absolute; top: 1px; right: 0; display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--quiet); text-underline-offset: 5px } .body .more-of, .choose ~ .more-of { position: static; margin: 0 }
+.more-of { position: absolute; top: 1px; right: 0; display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--quiet); text-underline-offset: 5px } .body .more-of, :is(.choose, .in-full) ~ .more-of { position: static; margin: 0 }
 .waits { position: absolute; top: 12px; right: 0; font-size: 14px; color: var(--quiet) } .is-one-line summary:not(:has(.who)) { padding-right: 150px } .thing .who { padding-right: 104px }
 :is(.is-small, .is-one-line) .choose .choice { min-height: 36px; padding: 5px 12px; font-size: 14px }
 .choose > div { flex: none } .choose > div > p { position: absolute; z-index: 2; top: 100%; left: 0; width: max-content; max-width: 100%; margin: 2px 0 0; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--edge); background: var(--page); color: var(--ink); opacity: 0; pointer-events: none }

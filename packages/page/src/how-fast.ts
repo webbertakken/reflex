@@ -47,13 +47,13 @@ const listOf = (project: string, all: readonly OnScale[]): Html =>
   </ul>`
 
 /** Each timing that is worth a look, as a place between good and poor: docs/specs/004-interface-design/parts.md, "The scale". */
-export const fastOf = (project: string, { first, rest, says }: HowFast): Html => {
+export const fastOf = (project: string, { within, first, rest, says }: HowFast): Html => {
   // With nothing that is worth a look it is there for whoever asks.
   if (first.length === 0) {
     return foldOf('how-fast', 'How fast it is', String(says), listOf(project, rest))
   }
   return html`<section class="how-fast" aria-labelledby="how-fast">
-    <h2 id="how-fast">How fast it is <span>in 7 days, and one of four took longer</span></h2>
+    <h2 id="how-fast">How fast it is <span>${within}, and one of four took longer</span></h2>
     ${listOf(project, first)}
     ${
       says !== null &&

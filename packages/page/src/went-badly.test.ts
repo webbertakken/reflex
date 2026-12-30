@@ -7,15 +7,15 @@ const hours = Array.from({ length: 24 }, (_, nth) => [0, 8, 2][nth] ?? 0)
 
 const badly: WentBadly = {
   held: null,
+  heldKnownFrom: null,
   rows: [
     {
       name: 'Late',
       means: 'A ship was late.',
       count: 10,
-      before: 4,
+      beside: 'the day before 4',
       madeOf: 'In fog 8, On ice 2',
-      timed: null,
-      lasted: null,
+      waited: null,
       hours,
       at: 'ship/late',
       ask: '2026-11-25/happened/ship/late',
@@ -26,10 +26,9 @@ const badly: WentBadly = {
       name: 'Stuck',
       means: 'A crane stuck.',
       count: 1200,
-      before: null,
+      beside: null,
       madeOf: null,
-      timed: null,
-      lasted: null,
+      waited: null,
       hours,
       at: null,
       ask: null,
@@ -69,26 +68,25 @@ describe('the clock of what went badly', () => {
     expect(drawn({ versions: [] })).not.toContain('New versions')
   })
 
-  it('says first how long it lasted, where that is known', () => {
+  it('says how long the longest of them took, and half of them', () => {
     const [row] = badly.rows
-    const html = drawn({ rows: row ? [{ ...row, lasted: 'about 14 hours' }] : [] })
+    const readWith = (half: string | null, timed: number | null) =>
+      readOf(
+        drawn({ rows: row ? [{ ...row, waited: { longest: 'up to 1 hour', half, timed } }] : [] }),
+      )
 
-    expect(readOf(html)).toContain('Find out why 14 hours 10 times the day before 4 The most')
-    // A few long ones among many would otherwise read as if each took that long.
-    expect(
-      readOf(drawn({ rows: row ? [{ ...row, lasted: 'over 14 hours', timed: 4 }] : [] })),
-    ).toContain('over 14 hours 10 times, 4 of them timed')
+    expect(readWith('half of them took 2 minutes or less', null)).toContain(
+      'On ice 2. The longest took up to 1 hour, and half of them took 2 minutes or less. All but',
+    )
+    expect(readWith(null, 1200)).toContain(
+      'The longest took up to 1 hour, by 1,200 that were timed.',
+    )
   })
 
-  it('leaves the time to the top of the page where that has all of it', () => {
-    const [row] = badly.rows
-    const held = { lasted: 'about 14 hours', before: null, when: null, whose: null }
-    const rows = row ? [{ ...row, lasted: 'about 14 hours' }] : []
+  it('says from when on it is known how long that was the day before', () => {
+    const heldKnownFrom = 'How long it was the day before is known from 27 November on.'
 
-    expect(readOf(drawn({ rows, held: { ...held, most: null } }))).not.toContain('14 hours')
-    expect(
-      readOf(drawn({ rows, held: { ...held, most: { name: 'Late', lasted: 'nearly all' } } })),
-    ).toContain('14 hours')
+    expect(readOf(drawn({ heldKnownFrom }))).toContain(`Lost: 1 ${heldKnownFrom}`)
   })
 
   it('names what has no room, and has no hours when nothing came', () => {

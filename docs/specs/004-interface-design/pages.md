@@ -154,18 +154,21 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
    - The days are columns once there are three of them, and the running one is the brightest, for it is not over.
      Under them stands this week from Monday on, and without them it is left out: a page tells of one time.
      Beside them stand the last 24 hours, with the hours in which errors came.
-   - Under it stands for how long people and agents were [held up](parts.md#held-up), where its makers tell that.
-   - Then one or two sentences say why it is so, and how many things need this person.
+   - Under it stands how long people and agents were [held up](parts.md#held-up), where its makers tell that.
+   - Then one or two sentences say why it is so.
+     What stands right under it to be decided is not told there, and what it tells is not told again where that can wait.
    - Where the number is that of a group, the hours are those of the group: how often a server was asked says less.
 
 Two kinds of people read it, and each asks in an order of their own.
 
 **A site**, which counts its visitors: who came, what for, from where, do the tools work, and what is broken.
 
-1. The top, and right under it what needs this person: **Decide** on the raised block, and **Can wait** under it.
+1. The top, and right under it what needs this person: **Decide** on the raised block, and **Can wait** beside it.
+   Each thing has its name, its harm and its choices under each other, and alone neither is wider than 860 px.
 2. **What people came for**, the [ranking](parts.md#the-ranking) of its pages.
    Beside it stands **What went badly** where something of that came, for it is what somebody can act on.
    Below that stands **What people do here**, and then **Repairs**, which says what agents do about its problems.
+   On a phone the first two of those stand before the pages: whether it works says more than which page they saw.
 3. What changed and how fast it is.
 
 **A tool or a server**, of which a [group](../006-counting/names.md#a-group) says what it is there for:
@@ -187,7 +190,7 @@ The parts are the same for both:
   When nothing of all that came, there is no clock, and the foot of a project that is well says so.
 - **What changed**: up to six events that [came more or less often](parts.md#what-changed) than before.
   They are of the last 7 days, or of the last 24 hours until two weeks can be compared, and it says which.
-  When nothing did, the foot says so, and while nothing can be compared it says from when on that can be told.
+  When nothing did, it says so, and that no version stands out. While nothing can be compared it says from when on that can be told.
 - **How fast it is**: [the scale](parts.md#the-scale) of each timing that got slower or is poor, the worst first.
   All others are one line, which says how many could be better and how many are good, and opens to their scales.
   How long something bad lasted stands at that, and what came too rarely to tell is left out.
@@ -197,7 +200,9 @@ The parts are the same for both:
 - **What agents do** goes back 30 days, for whoever comes here wants more than what is new (default).
 - **Only counted** is folded, for nobody is asked to repair what stands there.
 - **What people do here**, or **What people and agents do** where both do something:
-  [each group](parts.md#what-is-done) of its makers in the last 7 days, eight at most.
+  [each group](parts.md#what-is-done) of its makers, eight at most.
+  Of a tool that is of 24 hours, as all else on its page.
+  Of a site it is of the last 7 days, or since its first day while there are fewer, for one day brings too little.
   Three stand open, in the order of their makers, and the others are behind one press (default).
   It leads to [all that happens](#the-page-of-what-happens), and so does a word in the bar of the page.
   Under them stands what its makers named and nobody ever did, by three names at most.

@@ -1,14 +1,27 @@
 import { Course, ProjectEvent } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
-import { BLANK, Called, type CalledTogether, type EventNames } from '@reflex/messages'
+import {
+  BLANK,
+  Called,
+  type CalledGroup,
+  type CalledTogether,
+  type EventNames,
+} from '@reflex/messages'
+import { ByFew } from './by-few.ts'
+import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { nounOf } from './group-answer.ts'
 import { capital } from './handover.ts'
 import { kindsOf } from './kinds.ts'
 import { PageName } from './page-name.ts'
+import { Share } from './share.ts'
+import { Stretch } from './stretch.ts'
 import { takenOf, throughOf } from './through.ts'
 
-/** What is done is told of so many days, of which the running one is the last. */
+/** What is done in a tool is told of a day, as all else on its page, and in a site of so many days. */
 const DAYS = 7
+
+const HOURS = 24
 
 /** So many groups are shown, so many names in each, and so many that nobody used are named. */
 const MOST = { groups: 8, names: 4, unused: 3 } as const
@@ -30,6 +43,10 @@ export type Doing = {
 export type DoingsInGroup = Doing & {
   /** As in `1,200`, or `10 of 42` of steps, of which a sum would count who went on once for each. */
   readonly often: string
+  /** What its number counts, as in `restarts`, or null where its name says so, or nobody does. */
+  readonly of: string | null
+  /** Who did how much of it, as in `people 15 %`, or none where all of it was done by the same. */
+  readonly shares: readonly string[]
   /** The question that it answers, or null where its makers named no groups. */
   readonly means: string | null
   /** The most frequent first, or in their order where each follows on the one before it. */
@@ -37,11 +54,17 @@ export type DoingsInGroup = Doing & {
   readonly isInOrder: boolean
   /** How many others came, or 0. */
   readonly others: number
+  /** What one or two did over and over, which nothing here counts, or null without any. */
+  readonly byFew: string | null
 }
 
 export type Doings = {
   /** By who does something there, as in `What people and agents do`. */
   readonly title: string
+  /** Of which time it is, as in `in 24 hours` and `since 28 December`. */
+  readonly within: string
+  /** The same for the pages of what happens. */
+  readonly days: 1 | 7
   readonly groups: readonly DoingsInGroup[]
   /** The names of the groups that have no room, though something came of them. */
   readonly others: readonly string[]
@@ -65,8 +88,26 @@ const together = (all: readonly ByDoers[]): ByDoers =>
 
 const countOf = ({ person, agent, pipeline }: ByDoers): number => person + agent + pipeline
 
-const lastOf = (days: readonly number[]): number =>
-  days.slice(-DAYS).reduce((sum, count) => sum + count, 0)
+/** How often something came in this time. */
+const lastOf = ({ days, hours }: Course, span: 1 | 7): number =>
+  (span === 1 ? hours.slice(-HOURS) : days.slice(-DAYS)).reduce((sum, count) => sum + count, 0)
+
+/** Of fewer than these a share is no fact. */
+const ENOUGH = 20
+
+const WHO: Readonly<Record<DoerOf, string>> = {
+  person: 'people',
+  agent: 'agents',
+  pipeline: 'automatic',
+}
+
+/** Who did how much of it, the most first. */
+const sharesOf = ({ by, count }: Doing): readonly string[] => {
+  const each = DOERS.filter((doer) => by[doer] > 0).toSorted((one, other) => by[other] - by[one])
+  return count < ENOUGH || each.length < 2
+    ? []
+    : each.map((doer) => `${WHO[doer]} ${Share.says(by[doer] / count)}`)
+}
 
 /** That a page was opened is told as what people came for, unless it is a step on the way to something. */
 const isVisit = (event: ProjectEvent): boolean => ProjectEvent.visited(event) !== null
@@ -101,16 +142,26 @@ const titleOf = ({ person, agent }: ByDoers): string => {
 /** What people, agents and the project itself do in it: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const Doings = {
   /** Null where nothing but visits came in these days. */
-  of: ({ daily, names }: Pick<HappenedThere, 'daily' | 'names'>): Doings | null => {
+  of: (
+    {
+      daily,
+      names,
+      counts,
+      people,
+      began,
+    }: Pick<HappenedThere, 'daily' | 'names' | 'counts' | 'people' | 'began'>,
+    clock: Clock,
+    span: 1 | 7,
+  ): Doings | null => {
     const called = Called.by(names)
     const kindOf = PageName.ofKind(names)
 
     const lately = daily.map(({ event, by }) => ({
       event,
       by: {
-        person: lastOf(by.person.days),
-        agent: lastOf(by.agent.days),
-        pipeline: lastOf(by.pipeline.days),
+        person: lastOf(by.person, span),
+        agent: lastOf(by.agent, span),
+        pipeline: lastOf(by.pipeline, span),
       },
     }))
     const done = (events: readonly ProjectEvent[]): ByDoers =>
@@ -119,6 +170,20 @@ export const Doings = {
       const by = done(events)
       return { name: capital(name), by, count: countOf(by) }
     }
+
+    const all = daily.map(({ event, by }) => ({
+      event,
+      course: Course.sum(Object.values(by)),
+      is: called.event(event),
+    }))
+    const withoutFew = (group: CalledGroup) =>
+      ByFew.apart(group, {
+        those: (events) => all.filter(({ event }) => events.includes(event)),
+        now: (course) => lastOf(course, span),
+        // Where agents do the work as well, nobody has to come for it.
+        came: typeof counts === 'string' ? people && people.course : null,
+        kindCalled: kindOf,
+      })
 
     /** Of a question with one or two answers, such as where people come from, the kinds are the answer. */
     const kindsIn = (those: readonly CalledTogether[]): readonly Doing[] => {
@@ -141,21 +206,26 @@ export const Doings = {
 
     const came = called
       .groups(daily.map(({ event }) => event))
-      .map(({ name, means, holds, total, inOrder }): DoingsInGroup => {
+      .map(withoutFew)
+      .map(({ name, means, holds, total, inOrder, called: noun, byFew }): DoingsInGroup => {
         // What is bad stands by the hour, and how long something took beside what is good.
-        const those = holds.filter(
+        const free = holds.filter(
           ({ more, events }) =>
             inOrder ||
             (more !== 'bad' && !events.every(called.isOfTiming) && !events.every(isVisit)),
         )
-        const steps = those.map(doingOf)
-        const shown = inOrder ? takenOf(steps, ({ count }) => count) : kindsIn(those)
+        const steps = free.map(doingOf)
+        const shown = inOrder ? takenOf(steps, ({ count }) => count) : kindsIn(free)
         const its = doingOf({ name, events: total })
+        const of = inOrder ? null : nounOf(noun, its.count)
         // One more has a row of its own, for "1 more" takes as much room and says less.
         const most = shown.length === MOST.names + 1 ? shown.length : MOST.names
         return {
           ...its,
           often: inOrder ? throughOf(steps.map(({ count }) => count)) : Count.inDigits(its.count),
+          of: of === null || name.toLowerCase().includes(of) ? null : of,
+          shares: inOrder ? [] : sharesOf(its),
+          byFew,
           // By its name it has a page, so that stays as its makers wrote it.
           name,
           means,
@@ -167,8 +237,8 @@ export const Doings = {
       .filter(({ holds }) => holds.some(({ count }) => count > 0))
     if (came.length === 0) return null
 
-    const all = together(lately.filter(({ event }) => !isVisit(event)).map(({ by }) => by))
-    const doers = DOERS.filter((doer) => all[doer] > 0)
+    const byAll = together(lately.filter(({ event }) => !isVisit(event)).map(({ by }) => by))
+    const doers = DOERS.filter((doer) => byAll[doer] > 0)
     const used = new Set(
       daily
         .filter(({ by }) => Object.values(by).some((course) => Course.inYear(course) > 0))
@@ -176,7 +246,9 @@ export const Doings = {
     )
     const unused = unusedIn(names, (event) => used.has(JSON.stringify(event)), called.isOfTiming)
     return {
-      title: titleOf(all),
+      title: titleOf(byAll),
+      within: Stretch.of(began, span, clock).within,
+      days: span,
       groups: came.slice(0, MOST.groups),
       others: came.slice(MOST.groups).map(({ name }) => name),
       doers: doers.length > 1 ? doers : [],
