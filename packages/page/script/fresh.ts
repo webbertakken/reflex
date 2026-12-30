@@ -39,12 +39,12 @@ export const replace = (selector: string, page: Document): void => {
   if (old !== null && now !== null) old.replaceWith(now)
 }
 
-/** Takes the headline of the server, which counts what is left to decide. */
+/** Takes the headline of the server, which counts what is left to decide, and how each project is. */
 export const countAgain = async (): Promise<void> => {
   const page = await askAgain()
   if (page === null) return
   // On the page of a project the headline is one with how it is and why.
-  const headline = first('.grown') === null ? ['h1', '.below'] : ['.grown']
+  const headline = first('.grown') === null ? ['h1', '.below', '.lanes'] : ['.grown']
   for (const selector of headline) replace(selector, page)
   document.title = page.title
 }

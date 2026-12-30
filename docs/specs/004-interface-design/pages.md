@@ -37,6 +37,7 @@
 - Problems without an error in the last 30 days are in no list, for nothing is left to go by (default).
   Their own page stays, and find leads to it.
 - Deciding one thing opens the next, so all of them can be gone through by key (default).
+  The first sentence and the lanes follow at once. The thing itself stays where it was, with its Undo.
 - Whoever has no project yet finds [the page of their account](../014-accounts/accounts.md#its-page) in its place,
   which says how the first one begins.
   At home there is no account, so the first page itself says it: the steps, and the words to hand to an agent.
