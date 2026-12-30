@@ -33,7 +33,7 @@ describe('the face of a project', () => {
     await post(visit)
 
     const [, page] = await ask('/', { headers: person })
-    expect(page).toContain(`<img class="face" src="${picture}" alt="" />`)
+    expect(page).toContain(`<image href="${picture}" width="96" height="96" />`)
     expect(page).toContain('<title>All is well. Nothing needs you. Reflex</title>')
   })
 

@@ -8,7 +8,7 @@ export const LANES_STYLE = `
 .lane { position: relative; display: grid; grid-template-columns: 48px 168px 184px minmax(0, 1fr); gap: 6px 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line) }
 .lane:hover { background: linear-gradient(90deg, transparent, var(--raised) 12%, var(--raised) 88%, transparent) }
 .face { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; background: var(--calm); font-size: 21px; font-weight: 750; grid-row: span 2 }
-img.face { object-fit: contain; background: none }
+svg.face { background: none; border-radius: 0 }
 .lane h3 { font-size: 21px } .lane h3 a { color: inherit; text-decoration: none }
 .lane h3 a::after { content: ''; position: absolute; inset: 0 }
 .lane h3 a:focus-visible { outline: none } .lane:has(a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px }

@@ -13,7 +13,7 @@ Its address stays what it is: agents, links and messages go by that alone.
 ## What it holds
 
 - `name` is what people call it, in at most 40 letters.
-- `picture` is an SVG or a PNG of at most 8 KB (default), square, with a ground of its own.
+- `picture` is an SVG or a PNG of at most 8 KB (default), square, that can be told on dark and on light.
   Without one the first letters of its name stand in its place.
 - A project without a face has the last part of its address for a name.
 
@@ -30,6 +30,7 @@ Its address stays what it is: agents, links and messages go by that alone.
 - Its makers hand it over with their key, in the place of the one before:
   `reflex face mona/harbour Harbour logo.svg`, or `PUT /mona/harbour/face`.
 - It lies with what else is kept of the project, and goes with it.
-- A picture that somebody sent is only ever shown as a picture, `<img src="data:…">`.
+- A picture that somebody sent is only ever shown as a picture, `<image href="data:…">`.
   A browser runs nothing in it, and lets it ask for nothing.
+- A page has each picture once, and shows it again wherever it belongs.
 - What is neither an SVG nor a PNG is refused, whatever it calls itself.

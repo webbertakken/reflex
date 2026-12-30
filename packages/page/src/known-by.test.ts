@@ -18,9 +18,16 @@ describe('what a project is known by', () => {
     )
     expect(filled`${KnownBy.words('mona/harbour')}`).toBe('The &lt;harbour&gt;')
     expect(filled`${KnownBy.face('mona/harbour')}`).toBe(
-      `<img class="face" src="${picture}" alt="" />`,
+      `<svg class="face" viewBox="0 0 96 96" aria-hidden="true"> <g id="face-mona-harbour"><image href="${picture}" width="96" height="96" /></g> </svg>`,
     )
     expect(filled`${KnownBy.smallFace('mona/harbour')}`).toContain('class="face small"')
+  })
+
+  it('has its picture in the page once, however often it is shown', () => {
+    const page = filled`${KnownBy.face('mona/harbour')} ${KnownBy.smallFace('mona/harbour')} ${KnownBy.smallFace('mona/harbour')}`
+
+    expect(page.split(picture)).toHaveLength(2)
+    expect(page.split('<use href="#face-mona-harbour" />')).toHaveLength(3)
   })
 
   it('is its name and the letters of that, without a picture', () => {
