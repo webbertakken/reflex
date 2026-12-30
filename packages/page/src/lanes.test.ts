@@ -40,7 +40,8 @@ describe('the lanes', () => {
 
   it('begin with one or two letters of a name, without its account', () => {
     const faces = ['mona/night-watch', 'ferry', 'mona/tram.example'].map(
-      (project) => /class="face" aria-hidden="true">([^<]*)</.exec(drawn(answer(project, {})))?.[1],
+      (project) =>
+        /class="face" aria-hidden="true"\s*>([^<]*)</.exec(drawn(answer(project, {})))?.[1],
     )
 
     expect(faces).toEqual(['Nw', 'F', 'Te'])

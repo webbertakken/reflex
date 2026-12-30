@@ -32,6 +32,7 @@ import { fieldPageOf } from './happened-field.ts'
 import { behind, groupAt } from './happened-parts.ts'
 import { eventPageOf, everywherePageOf, groupPageOf, newsPageOf, timingPageOf } from './happened.ts'
 import { html, type Html } from './html.ts'
+import { KnownBy } from './known-by.ts'
 import { lanesOf } from './lanes.ts'
 import { linePageOf } from './log-line.ts'
 import { linesPageOf } from './log-lines.ts'
@@ -89,7 +90,10 @@ const factsOf = (thing: Thing): string => `/${thing.project}/${withinOf(thing).r
 
 const whoOf = ({ project, number }: Thing): Html =>
   html`<div class="who">
-    ${Sentence.name(project)} ${number !== undefined && html`<span class="id">${number}</span>`}
+    ${KnownBy.smallFace(project)}<span
+      >${Sentence.name(project)}
+      ${number !== undefined && html`<span class="id">${number}</span>`}</span
+    >
   </div>`
 
 const wordsOf = (words: string): Html => html`<p class="words">${withBlanks(words)}</p>`
@@ -154,7 +158,8 @@ const rowOf = (thing: Thing, away: number): Html => {
     <div>
       <h3><a href="${whose}">${Sentence.plain(says)}</a></h3>
       <p>
-        ${Sentence.name(project)} <span class="id">${number}</span>. ${Sentence.of(stands, whose)}
+        ${KnownBy.smallFace(project)}${Sentence.name(project)} <span class="id">${number}</span>.
+        ${Sentence.of(stands, whose)}
       </p>
       ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
     </div>
@@ -172,7 +177,7 @@ const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
     <div>
       <h3>${Sentence.of(says, whose)}</h3>
       <p>
-        ${isAmongOthers && html`${Sentence.name(project)}${id}. ${Sentence.plain(about)} `}${Sentence.plain(stands)}
+        ${isAmongOthers && html`${KnownBy.smallFace(project)}${Sentence.name(project)}${id}. ${Sentence.plain(about)} `}${Sentence.plain(stands)}
       </p>
       ${said && html`<p>${saidOf(said)}</p>`} ${choicesOf(thing, '', 'usage')}
     </div>
@@ -300,7 +305,8 @@ export const PageHtml = {
   of: (page: FirstPage, setting: Setting): string => {
     const { headline, below, nearing, begins } = page
     const [title, asText] = [
-      `${Wording.text(headline)} Reflex`,
+      html`${headline.map((part) => (part.is === 'name' ? KnownBy.words(part.text) : part.text))}
+      Reflex`,
       address(setting.asked, { as: 'text' }),
     ]
     if (begins !== null) {

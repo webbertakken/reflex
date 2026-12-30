@@ -94,7 +94,7 @@ describe('a Reflex at home', () => {
 
     const project = await Reflex.onlyOneIn(data, 'Project')
     project.exec(
-      'DROP TABLE tables; DROP TABLE messages; DROP TABLE seen_on; DROP TABLE spots; DROP TABLE maps; DROP TABLE mapped; DROP TABLE blocks; DROP TABLE former_words; DROP TABLE earlier; DROP TABLE names; DROP TABLE sources; DROP TABLE code_folder; DROP TABLE line_minutes; DROP TABLE line_quarters; DROP TABLE line_hours; DROP TABLE faults; DROP TABLE not_kept; DROP TABLE batches; DROP TABLE rounds; DROP TABLE measurements; DROP TABLE measured; ALTER TABLE whys DROP COLUMN measured; ALTER TABLE tasks DROP COLUMN told',
+      'DROP TABLE tables; DROP TABLE messages; DROP TABLE seen_on; DROP TABLE spots; DROP TABLE maps; DROP TABLE mapped; DROP TABLE blocks; DROP TABLE former_words; DROP TABLE earlier; DROP TABLE names; DROP TABLE sources; DROP TABLE code_folder; DROP TABLE line_minutes; DROP TABLE line_quarters; DROP TABLE line_hours; DROP TABLE faults; DROP TABLE not_kept; DROP TABLE batches; DROP TABLE rounds; DROP TABLE measurements; DROP TABLE measured; DROP TABLE face; ALTER TABLE whys DROP COLUMN measured; ALTER TABLE tasks DROP COLUMN told',
     )
     project.close()
 
@@ -105,7 +105,7 @@ describe('a Reflex at home', () => {
       200,
       expect.stringContaining('The last message came just now.'),
     ])
-    expect(newer.said()).toContain('tables of a project went from number 2 to 19')
+    expect(newer.said()).toContain('tables of a project went from number 2 to 20')
 
     project.open()
     project.exec('UPDATE tables SET number = 99')

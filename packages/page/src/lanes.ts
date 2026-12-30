@@ -1,6 +1,7 @@
 import type { Beat, FirstPage, Health, Lane, VitalTold } from '@reflex/handover'
 import { Wording } from '@reflex/handover'
 import { html, type Html } from './html.ts'
+import { KnownBy } from './known-by.ts'
 import { Sentence } from './sentence.ts'
 
 const RING = html`<circle cx="8" cy="8" r="6" class="open" />`
@@ -20,15 +21,6 @@ const healthOf = ({ health, word }: Lane): Html =>
   html`<span class="health is-${health.replaceAll(' ', '-')}"
     ><svg viewBox="0 0 16 16" aria-hidden="true">${SHAPES[health]}</svg>${word}</span
   >`
-
-/** Two letters at most, by which a name is known before it is read. */
-const faceOf = (project: string): Html => {
-  const [first = '', second = ''] = project
-    .slice(project.indexOf('/') + 1)
-    .split(/[^\p{L}\d]+/u)
-    .map((word) => word.slice(0, 1))
-  return html`<span class="face" aria-hidden="true">${first.toUpperCase()}${second}</span>`
-}
 
 const ARROWS = { up: 'M2 11L8 4l6 7z', down: 'M2 5l6 7 6-7z' }
 
@@ -73,7 +65,7 @@ const beatOf = ({ ran, errors, says }: Beat): Html => {
 const laneOf = (lane: Lane): Html => {
   const { project, says, vital, beat } = lane
   return html`<li class="lane">
-    ${faceOf(project)}
+    ${KnownBy.face(project)}
     <div class="named">
       <h3><a href="/${project}">${Sentence.name(project)}</a></h3>
       ${healthOf(lane)}

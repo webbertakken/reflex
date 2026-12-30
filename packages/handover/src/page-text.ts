@@ -1,3 +1,4 @@
+import type { Face } from '@reflex/messages'
 import type { AccountPage } from './account-page.ts'
 import type { EndedAccount } from './ended-account.ts'
 import type { FactPage } from './fact-page.ts'
@@ -57,18 +58,21 @@ const partIn = ({ name, things, more }: Part): string[] => [
 const headIn = ({ name, at }: Head): string => (at === undefined ? name : `${name}, ${at}`)
 
 /** How each project is, with how much of it there is. */
-const lanesIn = (lanes: readonly Lane[]): readonly string[] =>
+const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): readonly string[] =>
   lanes.length === 0
     ? []
     : [
         '## Projects',
         '',
         ...lanes.flatMap(({ project, word, says, vital, beat }) => [
-          `- ${project}, ${word.toLowerCase()}: ${text(says)}`,
+          `- ${project}${calledIn(faces.get(project))}, ${word.toLowerCase()}: ${text(says)}`,
           ...line('counted', beat === null ? undefined : `${vitalIn(vital)}${text(beat.says)}`),
         ]),
         '',
       ]
+
+/** An agent goes by the address, and hears the name from people. */
+const calledIn = (face: Face | undefined): string => (face === undefined ? '' : ` (${face.name})`)
 
 const vitalIn = (vital: VitalTold | null): string => {
   if (vital === null) return ''
@@ -78,7 +82,7 @@ const vitalIn = (vital: VitalTold | null): string => {
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
-  of: (page: FirstPage): string => {
+  of: (page: FirstPage, faces: ReadonlyMap<string, Face> = new Map()): string => {
     const { headline, below, since, nearing, parts, begins } = page
     if (begins !== null) {
       return [`# ${text(headline)}`, text(below), '## To begin a project', `${begins}\n`].join(
@@ -93,7 +97,7 @@ export const PageText = {
       text(since),
       ...nearing.map(text),
       '',
-      ...lanesIn(page.lanes),
+      ...lanesIn(page.lanes, faces),
       ...parts.flatMap(partIn),
     ].join('\n')
   },

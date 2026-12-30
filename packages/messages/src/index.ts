@@ -5,6 +5,7 @@ export {
   type NameOfEvents,
   type TimingOfEvents,
 } from './event-names.ts'
+export { Face } from './face.ts'
 export {
   Message,
   type Batch,

@@ -77,6 +77,12 @@ const TABLES = [
     names TEXT NOT NULL -- what the makers call the events, and their groups, as JSON
   )`,
 
+  `CREATE TABLE face (
+    only INTEGER PRIMARY KEY CHECK (only = 1),
+    name TEXT NOT NULL, -- what people call the project
+    picture TEXT -- in an address of its own, data:image/…
+  )`,
+
   `CREATE TABLE visitors (
     day INTEGER NOT NULL,
     word TEXT NOT NULL,

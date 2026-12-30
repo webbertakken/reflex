@@ -70,6 +70,14 @@ export class Project extends DurableObject<Env> {
     return this.#ledger.kept()?.takeNames(text) ?? null
   }
 
+  takeFace(text: string) {
+    return this.#ledger.kept()?.takeFace(text) ?? null
+  }
+
+  face() {
+    return this.#ledger.kept()?.face() ?? null
+  }
+
   takeRounds(rounds: readonly Round[], most: number) {
     const outcome = this.#ledger.kept()?.takeRounds(rounds, Date.now(), most) ?? null
     if (outcome !== null && 'toTell' in outcome && outcome.toTell) this.ctx.waitUntil(this.#tell())

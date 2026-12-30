@@ -76,6 +76,10 @@ export const using = (
       if (what === 'rounds') return rounds[file]
       return what === 'names' ? { names: [] } : { users: 'visits' }
     },
+    bytesIn: async (file) => {
+      if (file === 'gone.svg') throw new Error('no such file')
+      return btoa(file)
+    },
     git: async (...words) => git[words.join(' ')] ?? null,
     say: (words) => said.push(words),
     complain: (words) => complained.push(words),
