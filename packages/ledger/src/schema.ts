@@ -86,7 +86,8 @@ const TABLES = [
   `CREATE TABLE steps_called (
     step TEXT PRIMARY KEY, -- without a slash at its end
     name TEXT NOT NULL, -- what the makers call it, or the one page that it is
-    harm TEXT -- what somebody cannot do when it goes wrong there, by the makers' word
+    harm TEXT, -- what somebody cannot do when it goes wrong there, by the makers' word
+    outside_runs INTEGER -- 1 where its errors come in no run, by the makers' word
   ) WITHOUT ROWID`,
 
   `CREATE TABLE visitors (

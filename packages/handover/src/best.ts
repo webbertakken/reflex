@@ -13,10 +13,7 @@ const BY_HARM: Readonly<Record<Harm['is'], readonly Pick[]>> = {
     ['later', 'it stopped'],
   ],
   'now and then': [['repair', 'it came more than once']],
-  once: [
-    ['close', 'it came once'],
-    ['later', 'it came once'],
-  ],
+  once: [['close', 'it came once']],
 }
 
 /** What is over its budget now and then may have been measured on a busy machine. */

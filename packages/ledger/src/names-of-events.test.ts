@@ -87,6 +87,14 @@ describe('the name of a step', () => {
     })
   })
 
+  it('has beside it that its errors come in no run, where its makers said so', () => {
+    const quay = { steps: ['/object/Quay'], name: 'the hall where people wait' }
+    const outside = problemAt('/object/Quay', { steps: [{ ...quay, outsideRuns: true }] })
+
+    expect(outside).toMatchObject({ isOutsideRuns: true })
+    expect(problemAt('/object/Quay', { steps: [quay] })).not.toHaveProperty('isOutsideRuns')
+  })
+
   it('is that of its page, unless the step has one', () => {
     const names = [pageCalled('/fares/', 'Fares'), pageCalled('/times', 'Times')]
     const steps = [{ steps: ['/times'], name: 'the timetable' }]

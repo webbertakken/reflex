@@ -166,6 +166,17 @@ describe('the way of a repair', () => {
     )
   })
 
+  it('is watched by the hours alone where its errors come in no run', () => {
+    const standing = { state: 'proven', expected: 9 } as const
+
+    expect(linesOf({ ...proving, standing }, acts)[4]).toBe(
+      'Watched | done | For 3 hours by now, in 300 runs.',
+    )
+    expect(linesOf({ ...proving, standing, isOutsideRuns: true }, acts)[4]).toBe(
+      'Watched | done | For 3 hours by now.',
+    )
+  })
+
   it('has no bar and no moment where nothing can prove it', () => {
     const standing = { ...proving.standing, needed: Infinity }
     const all = wayOf({ ...proving, standing }, acts)?.all

@@ -32,7 +32,7 @@ describe('the best choice', () => {
     ['repair, for it goes on', having({ rate: rateOf(30, 6 * HOUR) })],
     ['close, for it stopped', having({ errors: 30, rate: rateOf(30, 20 * HOUR, 19 * HOUR) })],
     ['repair, for it came more than once', having({ errors: 2, rate: rateOf(1, 9 * HOUR, HOUR) })],
-    ['later, for it came once', having({ errors: 1, rate: rateOf(0, HOUR, HOUR) })],
+    ['close, for it came once', having({ errors: 1, rate: rateOf(0, HOUR, HOUR) })],
     [
       'repair, for it is over in most of its rounds',
       roundsOf([...nights(9, 20), ...nights(12, 90)]),
@@ -58,7 +58,7 @@ describe('the best choice', () => {
       having({ rate: rateOf(30, 6 * HOUR) }),
     ],
     [
-      'It stays broken. It moves up by itself once it goes on.',
+      'It stays open, though it came only once. It moves up by itself once it goes on.',
       having({ errors: 1, rate: rateOf(0, HOUR, HOUR) }),
     ],
     [
