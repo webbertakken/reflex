@@ -88,7 +88,8 @@ export const PageName = {
     const own = (event: ProjectEvent): string | undefined => {
       const name = nameOf.get(JSON.stringify(event))
       const whole = nameOf.get(JSON.stringify(event.slice(0, 2)))
-      return name === undefined || whole === undefined ? name : withoutWhole(whole, name)
+      const said = name === undefined || whole === undefined ? name : withoutWhole(whole, name)
+      return said?.replaceAll(' ', '') === event[2] ? undefined : said
     }
     return (event) => {
       const [, , kind] = event
