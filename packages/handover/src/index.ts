@@ -53,6 +53,7 @@ export { HappenedEverywherePage, type HappenedIn } from './happened-everywhere-p
 export type { Beat, Health, Lane, VitalTold } from './lane.ts'
 export type { ShortNews } from './short-news.ts'
 export type { CameFor, PageSeen, PartSeen } from './came-for.ts'
+export type { BadHours, WentBadly } from './went-badly.ts'
 export type { DayColumn, ProjectTop } from './project-top.ts'
 export { HappenedEventPage } from './happened-event-page.ts'
 export { HappenedTimingPage, type TimingInSpan } from './happened-timing-page.ts'

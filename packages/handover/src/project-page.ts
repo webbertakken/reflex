@@ -12,6 +12,7 @@ import { ProjectTop } from './project-top.ts'
 import { ShortNews } from './short-news.ts'
 import { Times } from './times.ts'
 import { usageIn } from './usage.ts'
+import { WentBadly } from './went-badly.ts'
 import { say, type Wording } from './wording.ts'
 
 /** So many of the last months stand in the chart. */
@@ -59,6 +60,8 @@ export type ProjectPage = {
   readonly needs: Wording | null
   /** What needs a person, what goes on without one, and what is only counted. */
   readonly parts: readonly Part[]
+  /** What should not have happened, by the hour, or null where its makers call nothing bad. */
+  readonly badly: WentBadly | null
   /** The pages that people came for, or null where no page was visited lately. */
   readonly cameFor: CameFor | null
   /** What else happened lately, or null when nothing did. */
@@ -203,6 +206,7 @@ export const ProjectPage = {
       says: ProjectTop.says(project, top),
       needs: needYou === 0 ? null : Handover.needs(needYou),
       parts: [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
+      badly: WentBadly.of(whole.lastHours, there, clock),
       cameFor,
       happened,
       measured: news.measured && MeasuredShort.says(news.measured, 'measurement'),

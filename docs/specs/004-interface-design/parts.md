@@ -341,6 +341,20 @@ What people came for, in order: each part of a site with its pages within it.
 - A part that is one page has no list, for it would say the same again.
 - It is of the last 7 days, or of all there is where that is less, and says so. Today counts as well.
 
+## The clock
+
+The last 24 hours of several things, one under the other, so that what came together is seen together.
+
+- Each row has its name and what it means, how often it came, and a column for each hour.
+- All rows stand on the hours of the top of the page, with a mark every six hours in the time of the reader.
+- Each row goes by its own scale: when it was worst says more than how it compares with something of another kind.
+- The most frequent stand first, and what has no room is named with its number.
+- Nothing is counted twice. A name for one type of another name stands within that.
+  When two names came to the same number, the one for fewer types stands, for it says better what it was.
+- How long something took is no row: a [timing](../006-counting/names.md#a-timing) tells that beside what is good.
+- A version is a blue diamond where it came out.
+- Aloud a row says in which hour it was worst, and the versions when the last one came.
+
 ## A line of days
 
 - **Tells**: how often something happened on each of the last 30 days, or in each of 52 weeks, or since the project began.

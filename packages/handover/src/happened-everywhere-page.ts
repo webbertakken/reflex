@@ -63,6 +63,7 @@ const rowOf = ({ project, its, total }: One): HappenedGroup => {
     name: project,
     means: Count.of(its.bySelf.length, 'event'),
     events: [],
+    total: [],
     ...often,
     isQuiet: Happenings.isQuiet(often),
     counts: null,

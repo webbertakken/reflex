@@ -56,6 +56,15 @@ The measurements behind this page are in [the research](../../research/anonymity
 - With 1,000 repositories both are off by less than 2 %, with 200 by less than 4 %:
   [the measurements](../../research/returning-visitors.md#three-months-in-a-row-for-repositories).
 
+## By the hour
+
+Before the first of an hour is counted, what its day had brought by then is noted, once for each event.
+So an hour is the difference between two notes, and costs a row for each event that differs.
+
+- The last 24 hours are told of each event, whoever did it, but for a test.
+- The running hour is the last of them, and is not over.
+- The notes of a day are kept as long as it is held against another.
+
 ## The address of a message
 
 - Every message reaches Reflex from an IP address.

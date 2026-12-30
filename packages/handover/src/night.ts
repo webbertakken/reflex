@@ -135,6 +135,7 @@ export const wholeOf = (
   usedOverTime: { months: [], weeks: [], days: [], ...used },
   ways: null,
   thisWeek: null,
+  lastHours: { from: now - 23 * HOUR, events: [] },
 })
 
 /** What happened in a project of which nothing was ever told. */
