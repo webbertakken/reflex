@@ -42,7 +42,7 @@ describe('the face of a project', () => {
     await post({ ...visit, errors: [{ step: 'pull' }] })
 
     expect((await ask('/', { headers: person }))[1]).toContain(
-      '<title>The harbour had errors. Nothing needs you now. Reflex</title>',
+      '<title>The harbour is quiet again. Nothing needs you now. Reflex</title>',
     )
   })
 
@@ -50,7 +50,7 @@ describe('the face of a project', () => {
     const { ask } = await handOver(face)
 
     expect((await ask('/', { headers: mona }))[1]).toContain(
-      '\n- mona/harbour (The harbour), silent: ',
+      '\n- mona/harbour (The harbour), new: ',
     )
   })
 

@@ -23,18 +23,28 @@ export type Forms = {
   readonly next: string
   /** The element that tells what comes of it. */
   readonly toldBy?: string | false
+  /** What stands on its button in the place of its name alone, for one that says there what comes of it. */
+  readonly inFull?: Html
 }
 
 /** A choice as a form that works without a script as well, or Later as the way to the next thing. */
-export const formOf = (choice: Choice, { to, first, next, toldBy = false }: Forms): Html => {
+export const formOf = (
+  choice: Choice,
+  { to, first, next, toldBy = false, inFull }: Forms,
+): Html => {
   const tells = toldBy !== false && html` aria-describedby="${toldBy}"`
+  const holds = inFull ?? choice.says
+  const full = inFull && 'full'
   if (choice.asks === null)
-    return html`<a class="later" href="#${next}" ${tells}>${choice.says}</a>`
+    return html`<a class="${['later', full].filter(Boolean).join(' ')}" href="#${next}" ${tells}
+      >${holds}</a
+    >`
 
-  const look = `choice ${first}`.trim()
-  const pick = choice.isPick && html`<span class="pick">what the agent would do</span>`
+  const look = ['choice', first, full].filter(Boolean).join(' ')
+  const pick =
+    choice.isPick && inFull === undefined && html`<span class="pick">what the agent would do</span>`
   return html`<form method="post" action="${to}">
-    ${fieldsOf(choice.asks)}<button class="${look}" ${tells}>${choice.says}</button>${pick}
+    ${fieldsOf(choice.asks)}<button class="${look}" ${tells}>${holds}</button>${pick}
   </form>`
 }
 

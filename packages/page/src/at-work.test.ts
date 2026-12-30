@@ -86,7 +86,7 @@ describe('what agents do', () => {
         ],
       ],
       ['Being watched', [['watched', 'Proven about 14:40, if no error comes.']]],
-      ['Held', [['held', 'Repaired within 2 hours of its first error, and it held.']]],
+      ['Held', [['held', 'Repaired within 2 hours, and it held.']]],
     ])
   })
 

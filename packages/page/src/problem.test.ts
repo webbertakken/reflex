@@ -226,7 +226,11 @@ describe('the page of a problem', () => {
         'Let an agent repair it',
         'The next agent that is free repairs it, or asks you. It stopped already, so no count can prove that repair.',
       ],
-      ['choice', 'Only count it', 'Nobody repairs it, and you are not asked again.'],
+      [
+        'choice',
+        'Only count it',
+        'Nobody repairs it, and Reflex does not ask you again. Its errors are still counted.',
+      ],
     ])
   })
 
@@ -234,7 +238,7 @@ describe('the page of a problem', () => {
     const html = problemIn(whole({ harm: 'could not start', sentence: null }))
 
     expect(html).toMatch(
-      /<\/h1>\s*<p class="felt">Somebody could not start\. It happened in about 1 in \d+ runs\.<\/p>/,
+      /<\/h1>\s*<p class="felt">In about 1 in \d+ runs somebody could not start\.<\/p>/,
     )
     expect(problemIn(full)).not.toContain('class="felt"')
   })

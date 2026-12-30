@@ -145,7 +145,7 @@ describe('the page of a project', () => {
     expect(brings.length).toBeGreaterThan(1)
     expect(brings.filter((one) => !html.includes(one))).toEqual([])
     // After the last of them Later leads to who uses it.
-    expect(html).toMatch(/<a class="later" href="#usage"[^>]*>/)
+    expect(html).toMatch(/<a class="later full" href="#usage"[^>]*>/)
     expect(html).toContain('<div id="usage">')
     expect(html.indexOf('id="yours"')).toBeLessThan(html.indexOf('id="look"'))
     // Nobody was away here, so no hours are marked as such.
@@ -316,15 +316,15 @@ describe('the page of a project', () => {
     const withHeld = (its: HeldUp | null) => htmlOf({ ...page, badly: { ...badly, held: its } })
 
     expect(readOf(withHeld(held))).toContain(
-      'over 4 hours held up in 24 hours, all who waited added up. No error.',
+      'over 4 hours held up in 24 hours, all who waited added up. What went badly',
     )
     expect(
       readOf(withHeld({ ...held, most, when, whose: 'agents 9 times, people 2 times' })),
     ).toContain(
-      'added up. Late took nearly all of it. The most between 03:00 and 04:00. Agents 9 times, people 2 times. No error.',
+      'added up. Late took nearly all of it. The most between 03:00 and 04:00. Agents 9 times, people 2 times. What went badly',
     )
     expect(readOf(withHeld({ ...held, before: 'The day before it was about 3 hours' }))).toContain(
-      'added up. The day before it was about 3 hours. No error.',
+      'added up. The day before it was about 3 hours. What went badly',
     )
     expect(withHeld(null)).not.toContain('class="held-up"')
   })

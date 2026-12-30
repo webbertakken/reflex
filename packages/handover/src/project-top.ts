@@ -35,11 +35,12 @@ const IS: Readonly<Record<Health, string>> = {
   'no answer': 'gives no answer',
   failing: 'is failing',
   'has errors': 'has errors',
-  'had errors': 'had errors',
+  'quiet again': 'is quiet again',
   silent: 'is silent',
   'in repair': 'is in repair',
   'being renewed': 'is being renewed',
   'over budget': 'is over budget',
+  new: 'is new',
   well: 'is well',
 }
 
@@ -75,6 +76,8 @@ export const ProjectTop = {
     },
     there: Happenings,
     clock: Clock,
+    /** The problems that the page asks about below it. */
+    asked: readonly number[] = [],
   ): ProjectTop => {
     const { counts, each: all } = news.pulse.vital
     const isByDay = counts !== 'repositories'
@@ -87,7 +90,7 @@ export const ProjectTop = {
       .slice(-sinceMonday)
       .reduce((sum, count) => sum + count, 0)
     const week = typeof counts === 'string' ? thisWeek : inGroup
-    const lane = beatingBy(Lane.of(project, news, clock), group && group.total, lastHours)
+    const lane = beatingBy(Lane.of(project, news, clock, asked), group && group.total, lastHours)
     const now = each.at(-1) ?? 0
     const usual = UsualDay.of(news.pulse.vital, LEAST_BEFORE)
     const days =

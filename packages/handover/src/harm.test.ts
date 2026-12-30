@@ -30,13 +30,11 @@ const feltOf = (one: ProblemInNews) => {
 describe('what somebody could not do', () => {
   it('is said by the makers of a step, with how often that was counted', () => {
     expect(feltOf({ ...met(15, 1086, DAY), harm })).toBe(
-      'Somebody could not open a room. It happened in about 1 in 72 requests.',
+      'In about 1 in 72 requests somebody could not open a room.',
     )
-    expect(feltOf({ ...met(15, 0, DAY), harm })).toBe(
-      'Somebody could not open a room. It happened 15 times.',
-    )
+    expect(feltOf({ ...met(15, 0, DAY), harm })).toBe('15 times somebody could not open a room.')
     expect(feltOf({ ...met(1, 730, DAY), harm })).toBe(
-      'Somebody could not open a room. It happened once in 730 requests.',
+      'Once in 730 requests somebody could not open a room.',
     )
     expect(feltOf(met(15, 1086, DAY))).toBeNull()
   })
@@ -49,13 +47,50 @@ describe('what somebody could not do', () => {
   })
 
   it('is said by whoever repaired it, for that is the more exact one', () => {
-    const says = 'Somebody saw an empty room, says mender-1. It happened in about 1 in 72 requests.'
+    const says = 'In about 1 in 72 requests somebody saw an empty room, says mender-1.'
 
     expect(feltOf({ ...met(15, 1086, DAY), harm, task })).toBe(says)
     expect(feltOf({ ...met(15, 1086, DAY), harm: null, task })).toBe(says)
     expect(feltOf({ ...met(15, 1086, DAY), harm, task: repairedIn('1.0.5') })).toContain(
       'could not open',
     )
+  })
+})
+
+const briefOf = (one: ProblemInNews) => {
+  const { brief } = Harm.of(one)
+  return brief && Wording.text(brief)
+}
+
+describe('the harm in one line', () => {
+  it('is how many meet it, for where only the name of a problem stands', () => {
+    expect(briefOf({ ...met(15, 1086, DAY), harm })).toBe(
+      'In about 1 in 72 requests somebody could not open a room.',
+    )
+    expect(briefOf(met(15, 1086, DAY))).toBe('15 errors, about 1 in 72 requests.')
+    expect(briefOf(met(15, 0, DAY))).toBe('15 errors.')
+  })
+
+  it('is nothing of what came once', () => {
+    expect(briefOf({ ...met(1, 730, DAY), harm })).toBeNull()
+  })
+})
+
+describe('which hurts most', () => {
+  it('is what goes on, then what came more than once, then what most of them meet', () => {
+    const [goesOn, often, seldom, once] = [
+      met(9, 9000, HOUR),
+      met(15, 1086, DAY, 5 * HOUR),
+      met(15, 9000, DAY, 5 * HOUR),
+      met(1, 20, HOUR, HOUR),
+    ]
+
+    expect([once, seldom, often, goesOn].toSorted(Harm.byWorst)).toEqual([
+      goesOn,
+      often,
+      seldom,
+      once,
+    ])
   })
 })
 
@@ -87,12 +122,12 @@ describe('the harm of a problem', () => {
       '18 errors in 24 hours. It was quiet for 14 hours before, and came back.',
       { ...met(18, 0, DAY), rate: { ...rateOf(17, DAY, 2 * HOUR), pause: 14 * HOUR } },
     ],
-    ['once', 'It came once in 730 requests, 5 hours ago.', met(1, 730, 5 * HOUR, 5 * HOUR)],
-    ['once', 'It came once, within the last hour.', met(1, 0, HOUR)],
-    ['once', 'It came once, within the last hour.', met(1, 1, HOUR)],
+    ['once', 'An error came once in 730 requests, 5 hours ago.', met(1, 730, 5 * HOUR, 5 * HOUR)],
+    ['once', 'An error came once, within the last hour.', met(1, 0, HOUR)],
+    ['once', 'An error came once, within the last hour.', met(1, 1, HOUR)],
     [
       'goes on',
-      'Somebody could not open a room. 15 errors in 24 hours, about 1 in 72 requests, and more come.',
+      'In about 1 in 72 requests somebody could not open a room. 15 errors in 24 hours, and more come.',
       { ...met(15, 1086, DAY), harm },
     ],
     [
@@ -102,7 +137,7 @@ describe('the harm of a problem', () => {
     ],
     [
       'stopped',
-      'Somebody saw an empty room, says mender-1. 15 errors in 24 hours, about 1 in 72 requests. The last one came 5 hours ago.',
+      'In about 1 in 72 requests somebody saw an empty room, says mender-1. 15 errors in 24 hours. The last one came 5 hours ago.',
       { ...met(15, 1086, DAY, 5 * HOUR), harm, task },
     ],
     [
@@ -112,7 +147,7 @@ describe('the harm of a problem', () => {
     ],
     [
       'once',
-      'Somebody could not open a room. It came once in 730 requests, 5 hours ago.',
+      'Once in 730 requests, 5 hours ago, somebody could not open a room.',
       { ...met(1, 730, 5 * HOUR, 5 * HOUR), harm },
     ],
   ])('%s: %s', (is, says, one) => {

@@ -74,7 +74,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByRole('heading', { name: /Two things need you\.$/ }).waitFor()
     expect(await page.locator('.done h3').textContent()).toBe(sentence.means)
     expect(await openThings(page)).toEqual(['harbour-2'])
-    expect(await page.locator('.lane').textContent()).toContain('in the step "fetch"')
+    expect(await page.locator('.lane').textContent()).toContain('Problem 2 goes on')
 
     await page.keyboard.press('l')
     expect(await openThings(page)).toEqual(['harbour-3'])
@@ -96,12 +96,16 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
         .evaluateAll((all) =>
           all.filter((one) => getComputedStyle(one).opacity === '1').map(({ id }) => id),
         )
-    expect(await shown()).toEqual(['harbour-1-0'])
+    // The first one says it on its buttons.
+    expect(await shown()).toEqual([])
+    expect(await page.locator('#harbour-1 .choice').nth(1).textContent()).toContain(
+      'Nobody repairs',
+    )
 
     await page.locator('#harbour-2 .choice').nth(1).focus()
-    expect(await shown()).toEqual(['harbour-1-0', 'harbour-2-1'])
+    expect(await shown()).toEqual(['harbour-2-1'])
     await page.keyboard.press('Escape')
-    expect(await shown()).toEqual(['harbour-1-0'])
+    expect(await shown()).toEqual([])
 
     const { violations } = await new AxeBuilder({ page }).analyze()
     expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([])

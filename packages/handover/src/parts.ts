@@ -1,8 +1,10 @@
 import type { News, ProblemsInState, ProblemState, WhyState } from '@reflex/ledger'
 import { Best } from './best.ts'
+import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
 import { capital, Handover } from './handover.ts'
 import { Harm } from './harm.ts'
+import { Pressing } from './pressing.ts'
 import { Thing, type AskingThing, type Found, type FoundWhy } from './thing.ts'
 import { say, Wording } from './wording.ts'
 
@@ -75,9 +77,17 @@ const allOf = (states: readonly Things[]): readonly HowMany[] => states.flatMap(
 const byHarm = ({ problem: one }: Found, { problem: other }: Found): number =>
   Number(one.measured !== null) - Number(other.measured !== null) || Harm.byWorst(one, other)
 
-/** What Later leaves as it is stands beside it, as what each choice brings does. */
+/** What Later leaves as it is, and until when. */
+const laterOf = ({ said, kind, presses, withoutYou }: AskingThing): string => {
+  const { asked, pressing, waiting } = Choice.untilThen
+  const stays = Wording.text(withoutYou)
+  if (kind !== undefined) return stays
+  return `${stays} ${said !== undefined ? asked : presses ? pressing : waiting}`
+}
+
+/** It stands beside Later, as what each choice brings does. */
 const withLater = (thing: AskingThing): Thing => {
-  const brings = Wording.text(thing.withoutYou)
+  const brings = laterOf(thing)
   return {
     ...thing,
     choices: thing.choices.map((one) => (one.asks === null ? { ...one, brings } : one)),
@@ -91,7 +101,13 @@ const harmOf = ({ problem }: Found, { line }: Thing): Pick<Thing, 'harm'> => {
   if (!problem.measured) return { harm: Harm.of(problem) }
   return line === undefined
     ? {}
-    : { harm: { is: 'over budget', says: say`${capital(line.says)}. No error comes of it.` } }
+    : {
+        harm: {
+          is: 'over budget',
+          says: say`${capital(line.says)}. No error comes of it.`,
+          brief: null,
+        },
+      }
 }
 
 /**
@@ -155,6 +171,13 @@ const moreHere: typeof Handover.moreAt = (name, left) => Handover.more(name, sum
 
 /** What needs a person and what goes on without one. */
 export const Parts = {
+  /** The problems of a project that stand under Decide, for what is told there is not told above it. */
+  askedOf: (parts: readonly Part[], project: string): readonly number[] =>
+    parts
+      .filter(({ name }) => name === 'Decide')
+      .flatMap(({ things }) => things.filter((thing) => thing.project === project))
+      .flatMap(({ number }) => number ?? []),
+
   /** Of one project on its own page, or of all of them on the first. */
   of: (told: readonly Told[], { most, isAlone }: Room, clock: Clock) => {
     const tellsMore = isAlone ? moreHere : Handover.moreAt
@@ -176,8 +199,8 @@ export const Parts = {
     const [wondering, trusts, close] = [whys('asking'), trustsIn(told), tooCloseIn(told, clock)]
 
     const open = [...fresh.first, ...back.first].toSorted(byHarm)
-    const pressing = [...open.filter(({ problem }) => problem.rate.goesOn), ...asking.first]
-    const waiting = open.filter(({ problem }) => !problem.rate.goesOn)
+    const pressing = [...open.filter(({ problem }) => Pressing.problem(problem)), ...asking.first]
+    const waiting = open.filter(({ problem }) => !Pressing.problem(problem))
     const toDecide = [
       ...pressing.toSorted(byHarm).map((found) => weighed(found, clock)),
       ...wondering.first.filter(isAsking).map(withLater),

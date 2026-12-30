@@ -43,7 +43,6 @@ describe('the page of a project', () => {
       .toBe(`# tram is well. 612 visits in 24 hours, the day before 604.
 
 - project: tram
-- how it is: No error.
 - Ran in all 24 hours.
 - The last message came 2 seconds ago.
 
@@ -106,7 +105,6 @@ describe('the page of a project', () => {
       `# tram is well. 612 visits in 24 hours, the day before 604.
 
 - project: tram
-- how it is: No error.
 - Ran in all 24 hours.
 - Who comes back is told once a whole month is over.
 `,
@@ -198,7 +196,7 @@ describe('the problems on the page of a project', () => {
     expect(parts.map(({ things, more }) => [things.length, Wording.text(more ?? [])])).toEqual([
       [12, '23 more need you.'],
       [1, '5 more can wait.'],
-      [12, '8 more go on without you.'],
+      [12, '8 more.'],
       [12, '8 more are only counted.'],
     ])
   })

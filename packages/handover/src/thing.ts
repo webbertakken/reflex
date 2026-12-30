@@ -19,6 +19,7 @@ import { InHand, type Said } from './in-hand.ts'
 import { MeasuredAsk } from './measured-ask.ts'
 import { MeasuredWords } from './measured-words.ts'
 import { MeasurementTold } from './measurement-told.ts'
+import { Pressing } from './pressing.ts'
 import { ProblemName } from './problem-name.ts'
 import { RoundsLine } from './rounds-line.ts'
 import { State } from './state.ts'
@@ -59,7 +60,7 @@ const farOf = (problem: ProblemInNews, clock: Clock): Wording => {
   const { standing, task, first, measured } = problem
   if (measured || task?.state !== 'repaired') return standsOf(problem, clock)
   if (standing.state === 'proven')
-    return say`Repaired within ${Clock.span(Math.max(0, task.at - first))} of its first error, and it held.`
+    return say`Repaired within ${Clock.span(Math.max(0, task.at - first))}, and it held.`
   if (standing.state !== 'being proven') return standsOf(problem, clock)
   const at = Proof.provenAt(standing, clock.now)
   return at === null
@@ -77,11 +78,17 @@ export type Thing = {
   /** Where somebody asked why, as in `51/errors`. */
   readonly fact?: string
   readonly mark: Mark
+  /** Whether what it asks is needed now, as `Pressing` tells. Only then its first button is bright. */
+  readonly presses?: boolean
   readonly says: Wording
   /** On which pages of a site its errors came, as in `News` and `News and 2 other pages`. */
   readonly on?: string
   /** How bad it is for whoever uses the project. */
-  readonly harm?: { readonly is: Harm['is'] | 'over budget'; readonly says: Wording }
+  readonly harm?: {
+    readonly is: Harm['is'] | 'over budget'
+    readonly says: Wording
+    readonly brief: Harm['brief']
+  }
   /** What somebody asked after. */
   readonly about?: Wording
   /** Where its repair stands, or the finding out. */
@@ -198,6 +205,7 @@ export const Thing = {
     const thing = {
       ...problemIn(found, clock),
       mark: 'needs a person',
+      presses: Pressing.problem(found.problem),
       counted: countedOf(found.problem, clock),
     } as const
     if (!asking) {
@@ -229,6 +237,7 @@ export const Thing = {
       return {
         ...thing,
         mark: 'needs a person',
+        presses: true,
         said: InHand.short(asking.said),
         withoutYou: Handover.withoutYou({ waitsFor: 'an answer' }),
         choices: [...asking.choices, Choice.later],
@@ -255,6 +264,7 @@ export const Thing = {
     project,
     fact: FactAt.address({ measurement: one.path, name: 'measured' }),
     mark: 'needs a person',
+    presses: false,
     says: say`${MeasurementTold.nameOf(one)} is too close to its budget to tell.`,
     counted: MeasurementTold.tooClose(one.standing, one.unit),
     line: RoundsLine.of(one, one.lately, clock),
@@ -266,6 +276,7 @@ export const Thing = {
   ofTrust: (project: string, { kind, held }: Asking): AskingThing => ({
     project,
     mark: 'needs a person',
+    presses: false,
     says: Handover.trust(held),
     kind,
     held,
@@ -277,6 +288,7 @@ export const Thing = {
   toCheck: (found: Found, clock: Clock): AskingThing => ({
     ...problemIn(found, clock),
     mark: 'failed',
+    presses: Pressing.problem(found.problem),
     stands: standsOf(found.problem, clock),
     ...askedOf(found.problem),
   }),

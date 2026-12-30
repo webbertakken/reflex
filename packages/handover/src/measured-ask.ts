@@ -13,6 +13,8 @@ import { say, type Wording } from './wording.ts'
 /** What can be decided about a measurement, or what came of that. */
 export type MeasuredAsk = {
   readonly state: 'needs a person' | 'waiting' | 'in hand' | 'said' | 'set aside' | 'can be asked'
+  /** Whether it is among what needs a person now: `Pressing`. A budget that is too close to tell can wait. */
+  readonly presses: boolean
   readonly stands?: Wording
   readonly said?: Said
   readonly choices: readonly Choice[]
@@ -48,7 +50,8 @@ const whyIn = (name: string, move: Move, unit: string | null): Wording => {
 
 const later = (over: number): MeasuredAsk => ({
   state: 'set aside',
-  stands: say`Somebody chose Later. It asks again once it was over in more than ${Count.inDigits(over)} of the last 20 rounds.`,
+  presses: false,
+  stands: say`Somebody chose Later. Reflex asks again once it was over in more than ${Count.inDigits(over)} of the last 20 rounds.`,
   choices: [Choice.askAgain],
 })
 
@@ -64,6 +67,7 @@ const inHand = ({ asked }: MeasurementNow, clock: Clock): MeasuredAsk | null => 
     measured.wants === 'why' ? `why ${moved(measured.move, measured.unit)}` : `to ${toDo(measured)}`
   return {
     state: asking === null ? task.state : 'needs a person',
+    presses: asking !== null,
     stands: say`Asked ${what}, ${clock.ago(asked.asked)}. ${Handover.inHand(task, clock)}`,
     ...(said === null ? {} : { said }),
     choices: asking?.choices ?? (back === null ? [] : [back]),
@@ -80,6 +84,7 @@ const cameOf = ({ asked, standing }: MeasurementNow, clock: Clock): MeasuredAsk 
     return isOfThisMove && said !== null
       ? {
           state: 'said',
+          presses: false,
           stands: say`Asked why ${moved(measured.move, measured.unit)}, ${clock.ago(asked.asked)}.`,
           said,
           choices: [Choice.whyAgain],
@@ -90,6 +95,7 @@ const cameOf = ({ asked, standing }: MeasurementNow, clock: Clock): MeasuredAsk 
   const yet = standing.of === 0 ? ' No round has it yet.' : ''
   return {
     state: 'said',
+    presses: false,
     stands: say`An agent was to ${toDo(measured)}, and said that ${{ is: 'version', text: task.version }} does it.${yet}`,
     choices: [],
   }
@@ -126,6 +132,7 @@ export const MeasuredAsk = {
     if (one.asks !== null) {
       return {
         state: 'needs a person',
+        presses: false,
         choices: MeasuredAsk.choices(one.asks, one.unit),
       }
     }
@@ -134,7 +141,7 @@ export const MeasuredAsk = {
     const came = cameOf(one, clock)
     if (came !== null) return came
     return MeasurementTold.movedLately(one, clock.now) !== null
-      ? { state: 'can be asked', choices: [Choice.why] }
+      ? { state: 'can be asked', presses: false, choices: [Choice.why] }
       : null
   },
 } as const

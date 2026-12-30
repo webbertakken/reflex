@@ -202,18 +202,24 @@ describe('a thing', () => {
       'class="words"',
       '188 errors',
       'Let an agent',
-      'Best: ',
+      'Best, for it goes on. The next agent',
+      'Nobody repairs it, and Reflex does not ask you again.',
       'Later',
+      'It stays broken, and about 34 more errors come an hour. It stands here until you choose.',
     ]
     const places = inOrder.map((one) => whole.indexOf(one))
 
     expect(places).not.toContain(-1)
     expect(places).toEqual(places.toSorted((one, other) => one - other))
     expect(whole).toContain('<span class="blank"><span class="vh">blank, </span>archive</span>')
-    expect(whole).toMatch(/<b>Best: let an agent repair it, for it goes on\.<\/b>/)
-    expect(whole).toMatch(
-      /aria-describedby="harbour-51-2"[^]*id="harbour-51-2"\s*>\s*It stays broken/,
-    )
+  })
+
+  it('says what comes of each beside it where several stand under each other', () => {
+    const small = thing(drawn(night), 'tram-49')
+
+    expect(small).toMatch(/<b>Best: let an agent repair it, for it goes on\.<\/b>/)
+    expect(small).toMatch(/aria-describedby="tram-49-2"[^]*id="tram-49-2"\s*>\s*It stays broken/)
+    expect(small).not.toContain('class="choice first')
   })
 
   it('asks the door for each choice by a form, and fills only the first', () => {
@@ -221,7 +227,7 @@ describe('a thing', () => {
 
     expect(open.match(/<form method="post" action="\/harbour\/51">/g)).toHaveLength(2)
     expect(open).toContain('<input type="hidden" name="does" value="only count" />')
-    expect(open.match(/class="choice first"/g)).toHaveLength(1)
+    expect(open.match(/class="choice first full"/g)).toHaveLength(1)
   })
 
   it('shows what an agent asks, which of its choices it would make, and a way to wait', () => {
@@ -296,7 +302,7 @@ describe('a fact', () => {
     const page = drawn(night)
     const pressed = [...page.matchAll(/popovertarget="([^"]*)"/g)].map(([, name]) => name)
 
-    expect(pressed).toEqual(['how-proven', 'how-failed', 'how-came'])
+    expect(pressed).toEqual(['how-proven', 'how-failed'])
     for (const name of pressed)
       expect(page).toMatch(new RegExp(`<p class="sheet" id="${name}" popover`))
   })

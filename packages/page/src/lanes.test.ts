@@ -1,6 +1,6 @@
 import { Day } from '@reflex/counting'
 import { FirstPage, PageText, type Answer } from '@reflex/handover'
-import { answer, clock, ferry, harbour, pulseOf, since, tram } from '@reflex/handover/night'
+import { answer, clock, ferry, harbour, now, pulseOf, since, tram } from '@reflex/handover/night'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { readOf } from './read-page.ts'
@@ -19,8 +19,10 @@ const drawn = (...answers: readonly Answer[]) =>
 
 const lanesIn = (page: string) => page.split('<li class="lane">').slice(1)
 
-const turned = (now: number, before: number | null) =>
-  drawn(answer('ferry', {}, { pulse: pulseOf({ lately: { now, before, isWorkedOut: false } }) }))
+const turned = (came: number, before: number | null) =>
+  drawn(
+    answer('ferry', {}, { pulse: pulseOf({ lately: { now: came, before, isWorkedOut: false } }) }),
+  )
 
 // docs/specs/004-interface-design/pages.md, "The lanes"
 describe('the lanes', () => {
@@ -34,7 +36,35 @@ describe('the lanes', () => {
     )
     expect(readOf(first)).toMatch(/about 8,204\s+repositories this month\s+last month 9,655/)
     expect(first).toContain('aria-label="Errors came in 6 of 24 hours."')
-    expect(readOf(first)).toContain('188 errors in 24 hours, about 1 in 5 runs, and more come.')
+    // What the page asks beside it is told there.
+    expect(readOf(first)).toContain('Problem 51 goes on, and waits for you.')
+  })
+
+  it('have the shape of each health, and no sentence where its word says it all', () => {
+    const [well = ''] = lanesIn(drawn(answer('ferry', {})))
+    expect(well).not.toContain('class="why"')
+
+    const awaited = answer('ferry', {}, { lastMessage: null, pulse: pulseOf({}, { ran: 0 }) })
+    const [fresh = ''] = lanesIn(drawn(awaited))
+    expect(readOf(fresh)).toMatch(/New\s+It waits for its first message\./)
+    expect(fresh).not.toMatch(/class="(?:vital|beat)"/)
+  })
+
+  it('tell of what runs by the clock when it ran', () => {
+    const vital = { counts: { group: 'The daily run', called: null }, each: [1, 1, 0] } as const
+    const lately = { now: 0, before: 1, isWorkedOut: false }
+    const [lane = ''] = lanesIn(
+      drawn(
+        answer(
+          'ferry',
+          {},
+          { lastMessage: now - 20 * 3_600_000, pulse: pulseOf({ ...vital, lately }, { ran: 0 }) },
+        ),
+      ),
+    )
+
+    expect(lane).toMatch(/<b>12:40<\/b>/)
+    expect(readOf(lane)).toMatch(/the daily run, yesterday .* It is due again about 12:40\./)
   })
 
   it('begin with one or two letters of a name, without its account', () => {
@@ -73,18 +103,23 @@ describe('the lanes', () => {
     expect(turned(40, null)).not.toContain('the day before')
   })
 
-  it('have a column for each hour that had something, red where an error came', () => {
+  it('have a column for each hour that had something, red from below as far as it went wrong', () => {
     const page = drawn(
       answer(
         'ferry',
         {},
-        { pulse: { ...pulseOf({}, { errors: { 1: 1, 2: 1, 5: 1 } }), ran: [100, 0, 25] } },
+        {
+          pulse: {
+            ...pulseOf({}, { errors: { 0: 50, 1: 1, 2: 1, 5: 1 } }),
+            ran: [100, 0, 25, 0, 0, 0],
+          },
+        },
       ),
     )
 
     expect(page).toContain('<path d="M5 32v-32M25 32v-16" />')
-    // An error in an hour of which nothing else is known is still seen.
-    expect(page).toContain('<path class="wrong" d="M15 32v-10M25 32v-16M55 32v-10" />')
+    // An error is seen in an hour of which nothing else is known, and among many that went well.
+    expect(page).toContain('<path class="wrong" d="M5 32v-16M15 32v-10M25 32v-10M55 32v-10" />')
   })
 
   it('have neither a number nor hours for a project that did not answer', () => {

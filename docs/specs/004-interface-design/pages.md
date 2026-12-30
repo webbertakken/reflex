@@ -11,14 +11,16 @@
 ## The first page is the handover
 
 1. **The first sentence**: how the projects are, and how many things need this person.
-   The line under it is the news since they last looked: which repairs held, what came, and who works now.
+   The line under it is the news since they last looked: which repairs held, who works now, and how many more can wait.
+   How many new problems came is not said, for most of them may be over: those that are open stand on the page.
 2. **[The lanes](#the-lanes)**: every project with how it is, how much of it there is, its last 24 hours, and why.
 3. **Decide**: what goes on and what an agent asks, the worst first.
    The first one says all that is needed, and each other its name, its harm and its choices.
-4. **Look**: [what agents do](parts.md#work-in-hand): what they work on, what is watched and what held,
-   and what was answered.
+4. **Look**: [what agents do](parts.md#work-in-hand), or repaired where none of them works now:
+   what they work on, what is watched and what held, and what was answered.
 5. **Can wait**: what came once or stopped by itself, a budget, and a kind of repair that asks for trust.
-   Each is its name until it is opened, and none of them counts in the first sentence.
+   Each is its name with how many meet it until it is opened, and none of them counts in the first sentence.
+   No page asks for one of them with a bright button, for the first sentence is the whole of what needs somebody.
 
 - **What happened** stands in its bar, and leads to [that of all projects](#what-happens-in-all-projects),
   or to that of the only one.
@@ -26,7 +28,7 @@
 - They stand in this order from top to bottom, on one page without tabs.
 - From 1,180 px on Decide and Can wait stand at the right, and the lanes with what agents do at the left.
   On less Decide comes before the lanes, for what fails and needs somebody is read first on a phone.
-  The orange words of the first sentence lead there.
+  The orange words of the first sentence lead there, and "Ten more" under it to what can wait.
 - A repair that did not hold is no part of its own: it is a reason, and stands in the sentence of its problem.
 - A part with nothing in it is not there, so the page gets shorter as things go well.
   The lanes stand from the first project on.
@@ -48,43 +50,50 @@ A lane answers "Is everything all right?" for one project, from its [pulse](../0
 
 Its **health** is one word, the first of these that holds:
 
-| Health        | When                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------ |
-| Failing       | errors of a problem go on, and [one in a hundred or more](parts.md#the-harm) meet them     |
-| No answer     | the project did not answer Reflex                                                          |
-| Has errors    | errors of a problem go on, whoever has it, and fewer meet them                             |
-| Had errors    | errors came in 24 hours of a problem that nobody mends: it waits for a go, or did not hold |
-| Silent        | nothing ran in 24 hours and no message came in 25, unless it was only ever measured        |
-| In repair     | an agent has a problem of it, or is to take one                                            |
-| Being renewed | its new version is being put in place, so nobody can ask it for some seconds               |
-| Over budget   | something [measured](../015-measurements/measurements.md) is over its budget               |
-| Well          | none of these                                                                              |
+| Health        | When                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| Failing       | errors of a problem go on, and [one in a hundred or more](parts.md#the-harm) meet them           |
+| No answer     | the project did not answer Reflex                                                                |
+| Has errors    | errors of a problem go on, whoever has it, and fewer meet them                                   |
+| Quiet again   | errors came in 24 hours of a problem that nobody mends, and none of them goes on                 |
+| Silent        | nothing ran in 24 hours, and [what is due](../006-counting/pulse.md#when-it-is-due) did not come |
+| In repair     | an agent has a problem of it, or is to take one                                                  |
+| Being renewed | its new version is being put in place, so nobody can ask it for some seconds                     |
+| Over budget   | something [measured](../015-measurements/measurements.md) is over its budget                     |
+| New           | it [waits for its first message](../014-accounts/accounts.md#the-first-minute)                   |
+| Well          | none of these                                                                                    |
 
 - When errors go on is a rule of [the problems](../007-problems/problems.md#what-goes-on).
   One that came once and one that stopped by itself are no failure, however many came of it.
 - Only Failing and Has errors have a colour that asks for a look.
-  What had errors, or is over a budget, can wait, and is grey.
+  What is quiet again, or over a budget, can wait, and is grey.
 - So Failing says how it is for whoever uses the project, and not that something came (default).
   It goes by the versions that have the problem, for what broke an hour ago is broken, however good the day was before it.
 - That an agent has a problem does not make it better for whoever uses the project, so its health stays.
   Its sentence says that an agent works on it.
-- What comes once a day may be an hour late before it is called silent (default).
+- What was only ever measured is never silent, for it tells no message.
 - They stand in the order of the table, and those that are alike by how many meet what hurts most there.
   Of those that are well the ones with something to say come first.
 - The first sentence names the projects that are worst off, up to three, and counts more of them.
   With nothing worse than a budget it says "No project fails.", and "All is well." only where every one of them is.
 
-**Why** it is so stands beside it, in one or two sentences:
+**Why** it is so stands beside it, in a few sentences, what most of them meet first:
 
-- first the problem that hurts most, by its name, with [its harm](parts.md#the-harm) and whether its repair held.
-  Of those that go on it is the one that most people meet, and else the one of which an error came last.
-  So it never speaks of an older error than the last one in its columns that nobody mends;
-- then whether it is [a day like the others](../006-counting/pulse.md#a-usual-day), where it is far from that;
-- then [what its makers call bad](../006-counting/pulse.md#what-its-makers-call-bad), where that is often enough to be felt.
+- the problem that hurts most, by [its harm](parts.md#the-harm) in people or else by its name, and whether its repair held.
+  Where the page asks about it under Decide, that is said alone: "Problem 2 goes on, and waits for you.";
+- the problem of which an error came last, where that is another one and none goes on.
+  So it never leaves out the last error in its columns that nobody mends;
+- [what its makers call bad](../006-counting/pulse.md#what-its-makers-call-bad), where that is often enough to be felt.
+  It stands before a problem that fewer meet, and goes by those that did not end well after all.
   It is no error, so it changes nothing of the health, and it has [a press beside it](parts.md#what-went-wrong);
-- where neither is there: when it was last heard, what is over its budget, and what agents do about it.
+- what is over its budget, where nothing else is wrong;
+- whether it is [a day like the others](../006-counting/pulse.md#a-usual-day), where it is far from that.
 
-- Each of the first three leads to its own page.
+- Each of these leads to its own page.
+- [How many errors](parts.md#how-many-errors) there were in all follows where at least ten,
+  and more than the open ones, are of what is repaired by now (default).
+- Where no problem is there: when it was last heard or is due again, and what agents do about it.
+- Of a project that is well its word says it all, and nothing follows.
 
 - A lane leads to the page of its project as a whole.
 

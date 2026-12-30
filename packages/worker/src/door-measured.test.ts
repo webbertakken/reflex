@@ -76,7 +76,7 @@ describe('what is measured in a project', () => {
 
     expect(await decides('does=later')).toEqual([
       200,
-      'It asks again once it was over its budget more often.',
+      'Reflex asks again once it was over its budget more often.',
     ])
     expect(await decides('does=undo')).toEqual([200, 'It is as it was before.'])
     expect(await decides('does=resolve')).toEqual([

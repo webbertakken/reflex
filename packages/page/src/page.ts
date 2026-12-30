@@ -14,6 +14,7 @@ import {
   type HappenedPage,
   type HappenedTimingPage,
   type Part,
+  type Progress,
   type ProblemPage,
   type ProjectPage,
   type Thing,
@@ -122,6 +123,9 @@ const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
 /** On the page of its project nothing says whose it is, and of a tool what goes on is folded. */
 type Stands = { readonly isAtHome: boolean; readonly isFolded: boolean }
 
+/** Where nobody is at work, the work is over. */
+const AT_WORK: ReadonlySet<Progress['is']> = new Set(['working', 'silent', 'waiting'])
+
 /** What goes on without anybody: what agents do with each problem, and what was asked at a fact. */
 const lookOf = (part: Part, { isAtHome, isFolded }: Stands): Html => {
   const rows = part.things.flatMap((thing) => {
@@ -153,8 +157,11 @@ const lookOf = (part: Part, { isAtHome, isFolded }: Stands): Html => {
       ${others.map((thing) => whyOf(thing, true))}
     </ul>`
   }`
+  const isAtWork = part.things.some(
+    ({ progress }) => progress !== undefined && AT_WORK.has(progress.is),
+  )
   // Beside what people and agents do there, that would be a name for two things.
-  const title = isAtHome ? 'Repairs' : 'What agents do'
+  const title = isAtHome ? 'Repairs' : isAtWork ? 'What agents do' : 'What agents repaired'
   return isFolded ? foldOf('look', title, agentsSay(part), drawn) : inPart(part, title, drawn)
 }
 

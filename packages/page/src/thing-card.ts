@@ -34,17 +34,36 @@ const comesOf = ({ says, brings, because }: Choice, id: string): Html | false =>
     ${brings}
   </p>`
 
+/** Each choice as a button that says what comes of it, for the thing that stands in full. */
+const fullChoicesOf = (thing: Thing, choices: readonly Choice[], next: string): Html =>
+  html`<div class="choices in-full">
+    ${choices.map((choice, nth) => {
+      const { says, brings, because, isPick } = choice
+      const best =
+        because === undefined ? isPick && 'What the agent would do.' : `Best, for ${because}.`
+      const comes =
+        (best !== false || brings !== undefined) && html` <span>${best} ${brings}</span>`
+      return formOf(choice, {
+        to: doorOf(thing),
+        first: nth === 0 && thing.presses === true ? 'first' : '',
+        next,
+        inFull: html`<b>${says}</b>${comes}`,
+      })
+    })}
+  </div>`
+
 /**
- * The choices in one row. What comes of the best one stands under that of the thing in full, and what
- * comes of any other is there for whoever is about to press it, hears it, or opened the thing.
+ * The choices in one row, where several things stand under each other. What comes of one is there for
+ * whoever is about to press it, hears it, or opened the thing.
  */
 const choicesOf = (thing: Thing, choices: readonly Choice[], { looks, next }: Place): Html => {
+  if (looks === 'in full') return fullChoicesOf(thing, choices, next)
   return html`<div class="choices choose">
     ${choices.map((choice, nth) => {
       const id = `${ThingCard.nameOf(thing)}-${nth}`
       const comes = comesOf(choice, id)
       return html`<div>
-        ${formOf(choice, { to: doorOf(thing), first: nth === 0 && looks === 'in full' ? 'first' : '', next, toldBy: comes && id })}${comes}
+        ${formOf(choice, { to: doorOf(thing), first: '', next, toldBy: comes && id })}${comes}
       </div>`
     })}
   </div>`
@@ -117,6 +136,7 @@ export const ThingCard = {
           <div class="says">
             <h3>${Sentence.plain(says)}</h3>
             ${about && html`<p class="quiet">${Sentence.plain(about)}</p>`}
+            ${isWaiting && thing.harm?.brief && html`<p class="quiet brief">${Sentence.plain(thing.harm.brief)}</p>`}
           </div>
         </summary>
         <div class="body">

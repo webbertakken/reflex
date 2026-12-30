@@ -98,8 +98,8 @@ The last 24 hours of a project: how often it ran in each, and how many errors ca
 _Avoid_: sparkline, activity
 
 **Health**:
-How a project is, in one word: failing, no answer, has errors, had errors, silent, in repair, being renewed, over budget
-or well.
+How a project is, in one word: failing, no answer, has errors, quiet again, silent, in repair, being renewed, over budget,
+new or well.
 _Avoid_: status, severity, uptime
 
 **Lane**:

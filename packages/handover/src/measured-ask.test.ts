@@ -179,7 +179,7 @@ describe('a budget that is too close to tell', () => {
 
     expect(ask()).toEqual([
       'set aside',
-      'Somebody chose Later. It asks again once it was over in more than 4 of the last 20 rounds.',
+      'Somebody chose Later. Reflex asks again once it was over in more than 4 of the last 20 rounds.',
       null,
       ['undo'],
     ])

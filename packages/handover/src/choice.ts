@@ -36,7 +36,7 @@ const FOLLOWS = {
   close: 'It is closed. If an error comes again, Reflex asks you again.',
   why: 'It is on the queue, for the next agent that is free.',
   budget: 'It is on the queue, for the next agent that is free.',
-  later: 'It asks again once it was over its budget more often.',
+  later: 'Reflex asks again once it was over its budget more often.',
   investigate: 'It is on the queue, for the next agent that is free.',
   yes: 'The next of its kind go without you, at most 3 a day.',
   no: 'The next of its kind wait for you.',
@@ -107,16 +107,36 @@ export const Choice = {
   },
   onlyCount: {
     ...choice('only count', 'Only count it', { does: 'only count' }),
-    brings: 'Nobody repairs it, and you are not asked again.',
+    brings: 'Nobody repairs it, and Reflex does not ask you again. Its errors are still counted.',
   },
   later: choice('later', 'Later', null),
 
-  widen: choice('wider budget', 'Let an agent widen the budget', { does: 'budget' }),
-  faster: choice('make it faster', 'Let an agent make it faster', { does: 'repair' }),
+  /** Until when Later leaves it as it is, which follows on how that is. */
+  untilThen: {
+    pressing: 'It stands here until you choose.',
+    waiting: 'It moves up by itself once it goes on.',
+    asked: 'It goes on once you answer.',
+  },
+
+  widen: {
+    ...choice('wider budget', 'Let an agent widen the budget', { does: 'budget' }),
+    brings: 'The next agent that is free sets a wider limit. What is measured stays as it is.',
+  },
+  faster: {
+    ...choice('make it faster', 'Let an agent make it faster', { does: 'repair' }),
+    brings: 'The next agent that is free looks for what takes long. The budget stays as it is.',
+  },
   /** The same for what is no time. */
-  further: choice('improve it', 'Let an agent improve it', { does: 'repair' }),
+  further: {
+    ...choice('improve it', 'Let an agent improve it', { does: 'repair' }),
+    brings:
+      'The next agent that is free brings it further within its budget, which stays as it is.',
+  },
   /** Later is kept where something asks again by itself. */
-  laterHere: choice('later', 'Later', { does: 'later' }),
+  laterHere: {
+    ...choice('later', 'Later', { does: 'later' }),
+    brings: 'Reflex asks again once it was over its budget more often.',
+  },
 
   why: {
     ...choice('why', 'Find out why', { does: 'why' }),

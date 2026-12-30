@@ -1,7 +1,10 @@
-import type { News, ProblemInNews, Vital } from '@reflex/ledger'
+import type { MeasuredBriefly, News, ProblemInNews, Vital } from '@reflex/ledger'
 import { BadTold } from './bad-told.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { Due } from './due.ts'
+import { ErrorsTold } from './errors-told.ts'
+import { FirstMessage } from './first-message.ts'
 import { capital, Handover, listed } from './handover.ts'
 import { addressOf } from './happenings.ts'
 import { Harm } from './harm.ts'
@@ -16,22 +19,24 @@ export type Health =
   | 'failing'
   | 'no answer'
   | 'has errors'
-  | 'had errors'
+  | 'quiet again'
   | 'silent'
   | 'in repair'
   | 'being renewed'
   | 'over budget'
+  | 'new'
   | 'well'
 
 const WORDS: Readonly<Record<Health, string>> = {
   failing: 'Failing',
   'no answer': 'No answer',
   'has errors': 'Has errors',
-  'had errors': 'Had errors',
+  'quiet again': 'Quiet again',
   silent: 'Silent',
   'in repair': 'In repair',
   'being renewed': 'Being renewed',
   'over budget': 'Over budget',
+  new: 'New',
   well: 'Well',
 }
 
@@ -39,14 +44,16 @@ const ORDER = Object.keys(WORDS)
 
 const HOURS = 24
 
-/** What a project is there for, in one number. */
+/** What a project is there for, in one number, or of what runs by the clock the time of the last one. */
 export type VitalTold = {
+  readonly is: 'count' | 'time'
   readonly count: string
   /** Whether it is worked out, and so only about right. */
   readonly isAbout: boolean
   /** As in `turns`, or `turn` where there was one. */
   readonly of: string
-  readonly when: 'in 24 hours' | 'this month'
+  /** As in `in 24 hours` or `this month`, and of a time its day, as in `yesterday`. */
+  readonly when: string
   /** Whether it is more or less than in the 24 hours before those, or null when nobody can tell. */
   readonly to: 'up' | 'down' | null
   /** As in `the day before 41`, or null when that was not seen whole. */
@@ -94,12 +101,6 @@ const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) =>
 
 const lately = ({ hours }: ProblemInNews): number => sumOf(hours.came)
 
-/** What goes on first, by how many meet it, and then what came last, for that is what the columns end with. */
-const byPressing = (one: ProblemInNews, other: ProblemInNews): number =>
-  one.rate.goesOn || other.rate.goesOn
-    ? Harm.byWorst(one, other)
-    : one.rate.silentFor - other.rate.silentFor
-
 /** What nobody mends yet, and what goes on although an agent has it: what hurts most first. */
 const hurtingIn = ({ problems }: News): readonly ProblemInNews[] => {
   const nobodys = [problems.new, problems.back, problems.asking].flatMap(({ first }) => first)
@@ -107,23 +108,20 @@ const hurtingIn = ({ problems }: News): readonly ProblemInNews[] => {
   return [
     ...nobodys.filter((problem) => lately(problem) > 0),
     ...agents.filter(({ rate }) => rate.goesOn),
-  ].toSorted(byPressing)
+  ].toSorted(Harm.byWorst)
 }
 
-/** A run that comes once a day may be this late before it is missed (default). */
-const LATEST = 25 * 3_600_000
-
-const isSilent = ({ lastMessage, measured, pulse }: News, { now }: Clock): boolean => {
+const isSilent = ({ lastMessage, pulse }: News, { now }: Clock): boolean => {
   if (sumOf(pulse.ran) > 0) return false
   // What is only measured never tells a message.
-  return lastMessage === null ? measured === null : now - lastMessage > LATEST
+  return lastMessage !== null && Due.isMissed(pulse.vital, lastMessage, now)
 }
 
 const healthOf = (news: News, hurting: readonly ProblemInNews[], clock: Clock): Health => {
   const { problems, measured, pulse } = news
   const [worst] = hurting
   if (worst !== undefined && Harm.isBroken(worst, sumOf(pulse.ran))) return 'failing'
-  if (worst !== undefined) return worst.rate.goesOn ? 'has errors' : 'had errors'
+  if (worst !== undefined) return worst.rate.goesOn ? 'has errors' : 'quiet again'
   if (isSilent(news, clock)) return 'silent'
   if (problems['in hand'].all + problems.waiting.all > 0) return 'in repair'
   return measured !== null && MeasuredShort.isOver(measured, clock.now) ? 'over budget' : 'well'
@@ -155,12 +153,53 @@ const afterOf = ({ standing, task }: ProblemInNews): string => {
   return task?.state === 'in hand' ? ' An agent works on it.' : ''
 }
 
-const problemIn = (problem: ProblemInNews): Reason => ({
-  about: Handover.heading(problem),
-  at: String(problem.number),
+const problemIn = (problem: ProblemInNews): Reason => {
+  const { what, errors } = Harm.told(problem)
+  return {
+    about: what,
+    at: String(problem.number),
+    ask: null,
+    says: say`${errors === null ? '' : say` ${errors}`}${afterOf(problem)}`,
+  }
+}
+
+/** What the page asks beside it is told there, so that the same is not read twice. */
+const askedIn = ({ number, rate }: ProblemInNews): Reason => ({
+  about: say`Problem ${String(number)}`,
+  at: String(number),
   ask: null,
-  says: say` ${Harm.of(problem).says}${afterOf(problem)}`,
+  says: say`${rate.goesOn ? ' goes on, and' : ''} waits for you.`,
 })
+
+/**
+ * What hurts most, and what came last where that is another one, for the columns end with it. What
+ * goes on is told alone.
+ */
+const problemsIn = (
+  hurting: readonly ProblemInNews[],
+  asked: readonly number[],
+): readonly Reason[] => {
+  const [worst] = hurting
+  if (worst === undefined) return []
+  if (asked.includes(worst.number)) return [askedIn(worst)]
+
+  const [last = worst] = hurting.toSorted((one, other) => one.rate.silentFor - other.rate.silentFor)
+  const isLater = !worst.rate.goesOn && last.rate.silentFor < worst.rate.silentFor
+  return [problemIn(worst), ...(isLater ? [problemIn(last)] : [])]
+}
+
+/** What is measured and over its budget. */
+const slowIn = (measured: MeasuredBriefly, clock: Clock): readonly Reason[] => {
+  const more = MeasuredShort.more(measured, clock)
+  return [
+    {
+      about: MeasuredShort.headline(measured, clock),
+      at: 'measured',
+      ask: null,
+      says: more === null ? say`` : say` ${more}`,
+    },
+  ]
+}
 
 /** Whether it is a day like the others, which the day before alone does not say. */
 const unusualIn = ({ pulse: { vital } }: News): readonly Reason[] => {
@@ -180,9 +219,18 @@ const unusualIn = ({ pulse: { vital } }: News): readonly Reason[] => {
 /** So much of what a project is there for has to be bad before its lane says so (default). */
 const FELT = { share: 1 / 20, least: 3 } as const
 
+const lastDayOf = ({ lately: last24 }: Vital): number => last24?.now ?? 0
+
+/**
+ * One in so many of what the project is there for was bad and did not end well after all, which says
+ * whether it stands before a problem.
+ */
+const eachBad = ({ pulse: { bad, vital } }: News): number =>
+  bad?.isOfVital ? lastDayOf(vital) / Math.max(0, bad.count - (bad.became?.count ?? 0)) : Infinity
+
 /** What its makers call bad is no error, so it changes nothing of how the project is. */
 const badIn = ({ pulse: { bad, vital } }: News): readonly Reason[] => {
-  const all = vital.lately?.now ?? 0
+  const all = lastDayOf(vital)
   if (bad === null || bad.count < Math.max(FELT.least, all * FELT.share)) return []
   const each = Math.round(all / bad.count)
   const share =
@@ -204,6 +252,56 @@ const sentenceOf = (parts: readonly (Wording | null)[]): Wording | null => {
   return there.length === 0 ? null : say`${capital(Wording.text(listed(there)))}.`
 }
 
+/** What is one by its name, as `The daily run`, of which nobody can say how many there were. */
+const isOne = (name: string): boolean => /^(?:the|an?) /i.test(name)
+
+/** What runs by the clock is told by when it ran, for that it did not in some hours says nothing. */
+const runOf = (
+  { vital: { counts, lately: last24 } }: News['pulse'],
+  last: number | null,
+  clock: Clock,
+): VitalTold | null => {
+  if (last === null || typeof counts === 'string' || counts.called !== null) return null
+  // What ran more than once in a day does not run by the clock.
+  if (!isOne(counts.group) || Number(last24?.now) > 1) return null
+  const [time = '', day = 'today'] = clock.moment(last).split(', ').toReversed()
+  return {
+    is: 'time',
+    count: time,
+    isAbout: false,
+    of: counts.group.toLowerCase(),
+    when: day,
+    to: null,
+    before: null,
+  }
+}
+
+/** When the last message came, where nothing else says that all is as it should be. */
+const silenceOf = ({ pulse, lastMessage }: News, health: Health, clock: Clock): Wording | null => {
+  if (lastMessage === null || sumOf(pulse.ran) > 0) return null
+  if (runOf(pulse, lastMessage, clock) === null) return Handover.lastCame(lastMessage, clock)
+  const due = Due.at(pulse.vital, lastMessage)
+  return health === 'silent'
+    ? say`It was due ${clock.moment(due)}, and did not come.`
+    : say`It is due again ${clock.toCome(due)}.`
+}
+
+/** So many errors of what is repaired by now are told, where they are more than the open ones (default). */
+const MENDED_TOLD = 10
+
+/** That there were more errors than those that are open, for the columns show them. */
+const mendedIn = ({ pulse }: News): Wording | null => {
+  const [open, mended] = [sumOf(pulse.errors), sumOf(pulse.mended)]
+  return mended < Math.max(MENDED_TOLD, open)
+    ? null
+    : say`In all ${ErrorsTold.of({ open, mended })}.`
+}
+
+const allOf = (sentences: readonly (Wording | null)[]): Wording | null => {
+  const all = Wording.after(sentences)
+  return all.length === 0 ? null : all
+}
+
 /** Less than this share more or less is as much as before, to anybody who only looks. */
 const ALIKE = 0.05
 
@@ -223,13 +321,13 @@ const namesOf = (counts: Vital['counts']): readonly [string, string] => {
   const name = counts.group.toLowerCase()
   const words = VitalWords.ofGroup(counts.called, name)
   if (words !== null) return words
-  // As in `The daily run`, of which nobody can say how many there were.
-  return /^(?:the|an?) /.test(name) ? [`time ${name}`, `times ${name}`] : [madeOne(name), name]
+  return isOne(name) ? [`time ${name}`, `times ${name}`] : [madeOne(name), name]
 }
 
 const vitalOf = ({ counts, each, lately: last24 }: Vital): VitalTold | null => {
   const [one, more] = namesOf(counts)
-  const toldOf = (count: number, when: VitalTold['when'], isAbout: boolean) => ({
+  const toldOf = (count: number, when: string, isAbout: boolean) => ({
+    is: 'count' as const,
     count: Count.inDigits(count),
     isAbout,
     of: count === 1 ? one : more,
@@ -281,19 +379,20 @@ const TOGETHER = {
   failing: { one: 'is failing', many: 'are failing' },
   'no answer': { one: 'did not answer', many: 'did not answer' },
   'has errors': { one: 'has errors', many: 'have errors' },
-  'had errors': { one: 'had errors', many: 'had errors' },
+  'quiet again': { one: 'is quiet again', many: 'are quiet again' },
   silent: { one: 'is silent', many: 'are silent' },
   'in repair': { one: 'is in repair', many: 'are in repair' },
   'being renewed': { one: 'is being renewed', many: 'are being renewed' },
+  new: { one: 'is new', many: 'are new' },
 } as const
 
 /** Of a project that told nothing. */
-const unseen = (project: string, health: Health, says: string): Lane => ({
+const unseen = (project: string, health: Health, says: Wording): Lane => ({
   project,
   health,
   word: WORDS[health],
   reasons: [],
-  says: say`${says}`,
+  says,
   each: Infinity,
   vital: null,
   beat: null,
@@ -308,54 +407,50 @@ export const Lane = {
     unseen(
       project,
       'being renewed',
-      'Its new version is being put in place, which takes some seconds.',
+      say`Its new version is being put in place, which takes some seconds.`,
     ),
 
-  of: (project: string, news: News | null, clock: Clock): Lane => {
-    if (news === null) return unseen(project, 'no answer', 'Nothing of it is counted here.')
+  /** Of the problems that the page asks about beside it only that is said. */
+  of: (project: string, news: News | null, clock: Clock, asked: readonly number[] = []): Lane => {
+    if (news === null) return unseen(project, 'no answer', say`Nothing of it is counted here.`)
+    if (FirstMessage.isAwaited(news) && sumOf(news.pulse.ran) === 0)
+      return unseen(project, 'new', FirstMessage.says)
 
     const hurting = hurtingIn(news)
     const health = healthOf(news, hurting, clock)
     const [worst] = hurting
-    const isQuiet = news.lastMessage !== null && sumOf(news.pulse.ran) === 0
-    const silence =
-      isQuiet || health === 'silent' ? Handover.lastCame(news.lastMessage, clock) : null
-    const budget =
-      health === 'over budget' && news.measured ? MeasuredShort.says(news.measured, clock) : null
-    const others = [silence ?? budget, workOf(news)].filter((part) => part !== null)
-    const reasons = [
-      ...(worst === undefined ? [] : [problemIn(worst)]),
-      ...unusualIn(news),
-      ...badIn(news),
-    ]
+    const each = worst === undefined ? Infinity : Harm.each(worst)
+    const [problems, bad] = [problemsIn(hurting, asked), badIn(news)]
     return {
       project,
       health,
       word: WORDS[health],
-      reasons,
-      says:
-        // What agents do stands on the page as well, and is left out beside something that hurts.
-        worst !== undefined || (reasons.length > 0 && others.length === 0)
-          ? null
-          : others.length === 0
-            ? say`No error.`
-            : others.reduce((all, part) => say`${all} ${part}`),
-      each: worst === undefined ? Infinity : Harm.each(worst),
-      vital: vitalOf(news.pulse.vital),
+      reasons: [
+        ...(eachBad(news) < each ? [...bad, ...problems] : [...problems, ...bad]),
+        ...(news.measured !== null && health === 'over budget' ? slowIn(news.measured, clock) : []),
+        ...unusualIn(news),
+      ],
+      // What agents do stands on the page as well, and is left out beside something that hurts.
+      says: allOf([
+        mendedIn(news),
+        ...(worst === undefined ? [silenceOf(news, health, clock), workOf(news)] : []),
+      ]),
+      each,
+      vital: runOf(news.pulse, news.lastMessage, clock) ?? vitalOf(news.pulse.vital),
       beat: beatOf(news.pulse),
     }
   },
 
-  /** How much of it there is, in words, as in `about 60 visitors in 24 hours, 11 % more than the day before`. */
-  much: ({ count, isAbout, of, when, before }: VitalTold): string =>
-    `${isAbout ? 'about ' : ''}${count} ${of} ${when}${before === null ? '' : `, ${before}`}`,
+  /** How much of it there is, in words, as in `about 60 visitors in 24 hours, the day before 41`. */
+  much: (vital: VitalTold): string => {
+    const { count, isAbout, of, when, before } = vital
+    if (vital.is === 'time') return `${of} at ${count}, ${when}`
+    return `${isAbout ? 'about ' : ''}${count} ${of} ${when}${before === null ? '' : `, ${before}`}`
+  },
 
   /** All that is said of it, for where nothing leads on. */
   why: ({ reasons, says }: Lane): Wording =>
-    [
-      ...reasons.map(({ about, says: more }) => say`${about}${more}`),
-      ...(says === null ? [] : [says]),
-    ].reduce((all, part) => say`${all} ${part}`),
+    Wording.after([...reasons.map(({ about, says: more }) => say`${about}${more}`), says]),
 
   /** What needs a look first: by its health, by how many meet what hurts there, and by how much there is to say. */
   inOrder: (lanes: readonly Lane[]): readonly Lane[] =>

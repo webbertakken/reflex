@@ -161,6 +161,8 @@ One value over the budget says little.
 - Reflex names the budget that would have held 19 of the last 20 rounds, rounded up to two figures.
 - The budget stands in the code of the makers, so Reflex changes nothing.
   Each of the first two choices is [a task](#a-task-at-a-measurement) for an agent.
+- It can wait, so it stands under [Can wait](../004-interface-design/pages.md#the-first-page-is-the-handover) on the first page,
+  and none of its buttons is bright on any page. Beside each stands what comes of it, also that the budget stays or gets wider.
 - After **Later** it asks again when it was over in more of the last 20 than when it asked (default).
   Another budget or a proof begins the count anew, and with it that choice is forgotten (default).
   A person can let it ask again at any time.
@@ -257,7 +259,7 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
   | within its budget        | fast enough        |
 
 - What has a word to say stands by what somebody does about it, and not by its state:
-  - **Decide**: what needs this person, raised, with its choices there and what comes of the first one.
+  - **Decide**: what needs this person, raised, with its choices there. Only what goes on, or whose agent asks, has a bright one.
   - **Agents are on it**: what an agent has, or is to have.
   - **Leave it for now**: what was over once, what is only counted, and what got slower within its budget.
 - Each of these has the number of its worst measurement, and [a ruler](../004-interface-design/parts.md#the-ruler).

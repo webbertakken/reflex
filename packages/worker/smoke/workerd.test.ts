@@ -49,7 +49,7 @@ describe('a Reflex at home', () => {
       ),
     ])
     expect(status).toBe(200)
-    expect(page).toContain('# harbour had errors. Nothing needs you now.\n')
+    expect(page).toContain('# harbour is quiet again. Nothing needs you now.\n')
     expect(page).toContain('- harbour/1: Something went wrong in the step "pull".\n')
   })
 

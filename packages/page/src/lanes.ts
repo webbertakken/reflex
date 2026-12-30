@@ -13,11 +13,13 @@ const SHAPES: Readonly<Record<Health, Html>> = {
   'no answer': RING,
   failing: html`<path d="M8 1l7.5 14H.5z" />`,
   'has errors': DIAMOND,
-  'had errors': html`<path d="M8 .5L15.5 8 8 15.5.5 8z" class="open" />`,
+  // As columns that die away, for that is what its own do.
+  'quiet again': html`<path d="M1 2h3.4v12H1zM6.3 7h3.4v7H6.3zM11.6 11h3.4v3h-3.4z" />`,
   silent: RING,
   'in repair': html`<path d="M8 1a7 7 0 1 0 7 7h-3.4A3.6 3.6 0 1 1 8 4.4z" />`,
   'being renewed': RING,
   'over budget': html`<rect x="1.5" y="1.5" width="13" height="13" rx="2" />`,
+  new: html`<path d="M6.6 1h2.8v5.6H15v2.8H9.4V15H6.6V9.4H1V6.6h5.6z" />`,
   well: html`<circle cx="8" cy="8" r="7" />`,
 }
 
@@ -31,13 +33,13 @@ const ARROWS = { up: 'M2 11L8 4l6 7z', down: 'M2 5l6 7 6-7z' }
 
 /** Among the lanes the heading says of which hours it is, and nowhere else. */
 export const vitalOf = (
-  { count, isAbout, of, when, before, to }: VitalTold,
+  { is, count, isAbout, of, when, before, to }: VitalTold,
   { isAmongLanes }: { readonly isAmongLanes: boolean },
 ): Html =>
   html`<p class="vital">
     <b>${isAbout && html`<i>about</i> `}${count}</b>
     <span
-      >${of}${isAmongLanes && when === 'in 24 hours' ? html`<span class="vh"> in 24 hours</span>` : ` ${when}`}</span
+      >${of}${isAmongLanes && when === 'in 24 hours' ? html`<span class="vh"> in 24 hours</span>` : `${is === 'time' ? ', ' : ' '}${when}`}</span
     >
     <small
       >${to && html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROWS[to]}" /></svg>`}${before}</small
@@ -57,12 +59,19 @@ export const columns = (counts: readonly number[], heightOf: (hour: number) => n
     )
     .join('')
 
-/** How much there was in each of the last 24 hours, red where something went wrong. */
+/** What went wrong is seen in its hour, however little it was of all that ran. */
+const LEAST_SEEN = 0.3
+
+/** How much there was in each of the last 24 hours, and from below how much of it went wrong. */
 export const beatOf = ({ ran, errors, mended, says }: Beat): Html => {
   const most = Math.max(1, ...ran)
-  const heightOf = (hour: number): number => Math.sqrt((ran[hour] ?? 0) / most)
-  /** An error in an hour of which little else is known is still seen. */
-  const seen = (hour: number): number => Math.max(0.3, heightOf(hour))
+  const heightOf = (hour: number): number => Math.sqrt(Number(ran[hour]) / most)
+  const partOf =
+    (those: readonly number[]) =>
+    (hour: number): number => {
+      const share = Number(those[hour]) / Math.max(1, Number(ran[hour]))
+      return Math.max(LEAST_SEEN, heightOf(hour) * Math.min(1, share))
+    }
   return html`<svg
     class="beat"
     role="img"
@@ -72,8 +81,8 @@ export const beatOf = ({ ran, errors, mended, says }: Beat): Html => {
   >
     <path class="floor" d="M0 ${TALL}H${24 * HOUR}" />
     <path d="${columns(ran, heightOf)}" />
-    <path class="mended" d="${columns(mended, seen)}" />
-    <path class="wrong" d="${columns(errors, seen)}" />
+    <path class="mended" d="${columns(mended, partOf(mended))}" />
+    <path class="wrong" d="${columns(errors, partOf(errors))}" />
   </svg>`
 }
 
@@ -128,7 +137,7 @@ const laneOf = (lane: Lane): Html => {
       ${healthOf(lane)}
     </div>
     ${vital && vitalOf(vital, { isAmongLanes: true })} ${beat && beatOf(beat)}
-    <p class="why">${whyOf(lane)}</p>
+    ${(lane.reasons.length > 0 || lane.says !== null) && html`<p class="why">${whyOf(lane)}</p>`}
   </li>`
 }
 
@@ -136,7 +145,9 @@ const laneOf = (lane: Lane): Html => {
 export const lanesOf = ({ lanes }: FirstPage): Html | false =>
   lanes.length > 0 &&
   html`<section class="lanes" aria-labelledby="projects">
-    <h2 id="projects">Projects <small>in the last 24 hours, each column an hour</small></h2>
+    <h2 id="projects">
+      Projects <small>in the last 24 hours, each column an hour, taller when busier</small>
+    </h2>
     ${legendOf(marksIn(lanes))}
     <ul>
       ${lanes.map(laneOf)}

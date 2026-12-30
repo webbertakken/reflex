@@ -106,7 +106,9 @@ describe('the page of what is measured', () => {
     const decide = partOf(html, 'decide')
 
     expect(countOf(decide, /<li class="thing-of/g)).toBe(3)
-    expect(countOf(html, /class="choice first"/g)).toBe(3)
+    // Nothing of it goes on, so all of it can wait, and no button of it is bright.
+    expect(countOf(html, /class="choice"/g)).toBeGreaterThan(3)
+    expect(html).not.toContain('class="choice first"')
     expect(decide).toContain('action="/mona/tram/1"')
     expect(decide).toContain('action="/mona/tram/measured/opening-the-map"')
     expect(readOf(decide)).toContain('problem 2')
@@ -318,10 +320,15 @@ describe('the page of one measurement', () => {
       /<div class="decision" id="to-do" data-state="needs a person">\s*<h2>Decide<\/h2>/,
     )
     expect(oneIn(kept).html).not.toContain('What was done')
+    // It can wait, so none of its buttons is bright.
+    expect(oneIn(kept).html).not.toContain('class="choice first"')
 
     kept.decideMeasured(path, 'budget', now)
     const at = { measurement: path, name: 'measured' } as const
     kept.actOnWhy(at, { does: 'take', agent: 'hubot' }, now)
+    const question = { words: 'For both?', choices: ['Both', 'This one'], pick: 0 }
+    kept.actOnWhy(at, { does: 'ask', agent: 'hubot', question }, now)
+    expect(oneIn(kept).html).toContain('class="choice first"')
     kept.actOnWhy(at, { does: 'give back', agent: 'hubot', why: 'I may not.' }, now)
     const { html, text } = oneIn(kept)
     expect(missingIn(text, html)).toEqual([])
