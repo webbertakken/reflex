@@ -161,7 +161,7 @@ describe('the errors of a project at home', () => {
     const [status, text] = await ask('/harbour/errors?within=1h')
     expect([status, text]).toEqual([
       200,
-      expect.stringContaining('# Errors in harbour, the last hour'),
+      expect.stringContaining('Errors in harbour, the last hour.'),
     ])
     expect(text).toContain('`[berths] no room for <num> ships` at berths, from api: 2 times')
     expect(await ask('/harbour/errors', html)).toEqual([
@@ -224,7 +224,7 @@ describe('what goes wrong in all projects at home', () => {
 
     const [status, text] = await ask('/_/errors')
     expect(status).toBe(200)
-    expect(text).toContain('# Errors in all projects, the last 24 hours')
+    expect(text).toContain('Errors in all projects, the last 24 hours.')
     expect(text).toContain('- harbour 1 error, new: `no room`')
     expect(text).toContain('- open faults by project: harbour 1, tram 0')
     expect((await ask('/harbour/errors'))[1]).toContain('harbour 1, tram 0')

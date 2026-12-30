@@ -389,6 +389,12 @@ It is for who wonders what is going wrong, where, and since when.
 The first page and that of a project lead there, beside the way to what happens.
 It needs nobody: whatever has to be decided stands on the first page.
 
+- **The first sentence** says whether anything goes wrong now: "Something goes wrong now.", "Nothing goes wrong now."
+  where the last error came more than 10 minutes ago (default), or "Nothing went wrong in the last 24 hours."
+  Under it stand the last error, how often it came and when, how many that differ came, how many of them are new,
+  and how many warnings came besides. What somebody resolved or ignores is no part of that.
+  Where somebody looks for some of them, or for a time that is over, it says how many are like that.
+
 1. **The bar of the page**: what is read, over which time, what is looked for, and whether it is live.
    - What is read is one project, or all of them. The list has the number of open faults of each, the most first.
    - The time is 15 minutes, 1 hour, 24 hours (default), 7 days or 30 days, or from one moment to another.
@@ -406,7 +412,7 @@ It needs nobody: whatever has to be decided stands on the first page.
    Neither they nor the strip go by words or fields, for then every line that matches has to be read.
    The page says so under the strip, once words or fields are looked for.
 4. **The list**: one row for each fault, under the two words **Errors** and **Lines**, which lead to each other.
-   - A stripe and a word for its level; its state, unless that is ongoing; its words on one line, its blanks fainter.
+   - A stripe and a shape for its level; its state, unless that is ongoing; its words on one line, its blanks fainter.
    - Under these where it arose; beside them its source, or how many it has.
    - How many lines it has in that time, with their course, and when it last and first came.
    - A fault that is a [problem](../011-logs/faults.md#a-fault-and-a-problem) has the number and the heading of that.
