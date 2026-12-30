@@ -2,7 +2,7 @@ import type { ProblemInNews } from '@reflex/ledger'
 import { Met } from '@reflex/problems'
 import { InHand } from './in-hand.ts'
 
-type GoingOn = Pick<ProblemInNews, 'rate' | 'harm' | 'versions' | 'isOutsideRuns'>
+type GoingOn = Pick<ProblemInNews, 'rate' | 'harm' | 'sentence' | 'versions' | 'isOutsideRuns'>
 
 /**
  * What needs a person now, by one rule for every page. The first page has it under Decide and in its

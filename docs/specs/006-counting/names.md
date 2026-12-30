@@ -136,8 +136,11 @@ export const steps = [{ steps: ['/object/Quay'], name: 'the hall where people wa
 - "in" comes before it, and "on" where it runs in a browser. So the name says neither.
 - **`harm`** may say what somebody cannot do when it goes wrong there: `harm: 'could not see when their tram goes'`.
   It goes on after "Somebody", with a small letter and without a full stop, in at most 120 characters.
-  It is said of an [unknown error](../007-problems/problems.md) alone, for a known one says itself what went wrong.
+  It is the name of an [unknown error](../007-problems/problems.md#what-it-is-called) there: "Somebody could not see when their tram goes."
+  A known one says itself what went wrong.
   Reflex adds [how often that was](../004-interface-design/parts.md#the-harm), for that is counted.
+- Where nobody notices, `harm` says that, and why: `harm: 'nobody noticed, for the round after it does the same'`.
+  It begins with "nobody" then, and such an error can wait, however often it comes.
 - **`outsideRuns: true`** says that what goes wrong there comes in no run that is counted, such as in a job of a server.
   Then no page says [how many meet it](../004-interface-design/parts.md#how-many-meet-it), for nobody counts those jobs.
 - A step that is one page of a site has the name of that page, unless it has one of its own.

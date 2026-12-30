@@ -45,7 +45,10 @@ A problem is called by what went wrong and where, on every page and in every tex
   The name of a log line is made a sentence: `mail.call.failed` reads as "Mail call failed".
   Its own words stand beside it on its page, to the letter.
   A name in it is written as people write it, such as GitHub and API.
-- Of an unknown error it is "Something went wrong", with the file of the makers from which it came.
+- Of an unknown error it is what somebody lost by it, where the makers [say that of its step](../006-counting/names.md#a-step):
+  "Somebody could not get into a room.", or "Nobody noticed, for the round after it does the same."
+  Where it was is told on its page then.
+  Without that it is "Something went wrong". Both name the file of the makers from which it came.
 - **Where** is what the makers [call its step](../006-counting/names.md#a-step), or the name of its page.
   Without either it is the best that the step says: `/relay/webhook` reads as "relay webhook" (default).
   An example: "A piece of a page did not load on "Fares of a day"."
@@ -117,6 +120,7 @@ This goes for a browser, and for a server that tells where in its code an error 
 
 - What goes on **hits very few** when fewer than one in 1,000 runs of the versions that have it meet it,
   and its makers named nothing that somebody could not do there (default).
+- An unknown error of which the makers say that [nobody notices it](../006-counting/names.md#a-step) hits nobody, however often it comes.
 - It can wait on every page, and stands behind what goes on for more.
 - Where nobody counted the runs, or its errors come in no run, it does not hit very few: nobody knows.
   It asks then, and says [in how many bursts](../004-interface-design/parts.md#the-harm) it came.

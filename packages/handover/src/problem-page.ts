@@ -10,6 +10,7 @@ import { InRuns } from './in-runs.ts'
 import { inWhole } from './in-whole.ts'
 import { MeasuredWords, type MeasuredThere } from './measured-words.ts'
 import { Pressing } from './pressing.ts'
+import { ProblemName } from './problem-name.ts'
 import { Quiet } from './quiet.ts'
 import { Stages } from './stages.ts'
 import { State } from './state.ts'
@@ -32,10 +33,14 @@ const PLACES = {
   server: 'On a server',
 } as const
 
-const whereOf = ({ place, step }: Pick<ProblemWhole['problem'], 'place' | 'step'>): Wording =>
+const whereOf = ({
+  place,
+  step,
+  called,
+}: Pick<ProblemWhole['problem'], 'place' | 'step' | 'called'>): Wording =>
   place === 'measured'
     ? say`Its makers measured it, in the group "${step}".`
-    : say`${PLACES[place]}, in the step ${{ is: 'version', text: step }}.`
+    : say`${PLACES[place]}, ${called === null ? 'in' : `${ProblemName.where({ place, step, called })},`} the step ${{ is: 'version', text: step }}.`
 
 /** An hour in which something came, or was missed. */
 export type HourTold = { readonly at: string; readonly says: Wording }

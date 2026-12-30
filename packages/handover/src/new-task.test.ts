@@ -7,8 +7,8 @@ const task = { id: 7, put: now, users: 'visits' } as const
 // docs/specs/008-tasks/tasks.md, "Whoever listens"
 describe('what is told of a new task', () => {
   it('is what is asked, and where', () => {
-    const { place, step, called, file, sentence } = problem(51)
-    const about = { place, step, called, file, sentence }
+    const { place, step, called, harm, file, sentence } = problem(51)
+    const about = { place, step, called, harm, file, sentence }
 
     expect(TaskTold.of('harbour', { ...task, problem: 51, about }, clock)).toEqual({
       task: 'harbour/51',

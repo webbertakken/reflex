@@ -1,5 +1,5 @@
 import type { AboutProblem } from '@reflex/ledger'
-import type { KnownSentence } from '@reflex/problems'
+import { Lost, type KnownSentence } from '@reflex/problems'
 import { capital } from './capital.ts'
 import { PageName } from './page-name.ts'
 import { withProperNames } from './proper-names.ts'
@@ -29,7 +29,11 @@ const saysAlready = (what: string, step: string): boolean => {
 const isPhrase = (name: string): boolean => /^\p{Ll}/u.test(name)
 
 /** Where it goes wrong, by what its makers call that, or else by the best that the step itself says. */
-const whereOf = ({ place, step, called }: Omit<AboutProblem, 'sentence' | 'file'>): string => {
+const whereOf = ({
+  place,
+  step,
+  called,
+}: Pick<AboutProblem, 'place' | 'step' | 'called'>): string => {
   const at = place === 'browser' ? 'on' : 'in'
   if (called !== null) return isPhrase(called) ? `${at} ${called}` : `${at} "${called}"`
   if (!step.startsWith('/')) return `in the step "${step}"`
@@ -59,11 +63,15 @@ const whatOf = ({ words, means }: KnownSentence): string => {
  */
 export const ProblemName = {
   of: (about: AboutProblem): Wording => {
-    const { place, step, called, file, sentence } = about
+    const { place, step, called, harm, file, sentence } = about
     if (place === 'measured') return say`${sentence?.means ?? `${step} is over its budget.`}`
     if (sentence === null) {
-      const arose = file === null ? '' : say`, from ${{ is: 'version', text: file }}`
-      return say`Something went wrong ${whereOf(about)}${arose}.`
+      const from = file && ({ is: 'version', text: file } as const)
+      // What somebody lost says more than where it was, which its page has.
+      if (harm !== null) {
+        return say`${capital(Lost.says(harm))}${from ? say`, by an error in ${from}` : ''}.`
+      }
+      return say`Something went wrong ${whereOf(about)}${from ? say`, from ${from}` : ''}.`
     }
     // The stage of a tool is part of what its sentences mean, until its makers give it a name.
     const isSaid = called !== null || step.startsWith('/')
@@ -76,8 +84,10 @@ export const ProblemName = {
   },
 
   /** What went wrong alone, for where it stands beside the place, as in `A piece of a page did not load`. */
-  what: ({ sentence }: Pick<AboutProblem, 'sentence'>): string =>
-    sentence === null ? 'Something went wrong' : whatOf(sentence),
+  what: ({ sentence, harm }: Pick<AboutProblem, 'sentence' | 'harm'>): string => {
+    if (sentence !== null) return whatOf(sentence)
+    return harm === null ? 'Something went wrong' : capital(Lost.says(harm))
+  },
 
   /** Whether that says other words than its errors do. */
   isInOtherWords: (sentence: KnownSentence): boolean =>
