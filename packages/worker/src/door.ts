@@ -11,14 +11,17 @@ import { AccountDoor, OPENING } from './account-door.ts'
 import type { AccountsInside } from './accounts-inside.ts'
 import { Address } from './address.ts'
 import { AgentAct } from './agent-act.ts'
+import { AnswerPage } from './answer-page.ts'
 import { reachedBy, reaching, type Asked, type SentBy } from './asked.ts'
 import { boundsOf } from './bounds.ts'
+import { cameFrom } from './came-from.ts'
 import { Decision } from './decision.ts'
 import { digestOf } from './digest-of.ts'
 import { Front } from './front.ts'
 import { handedOver } from './handed-over.ts'
 import { LinesDoor } from './lines-door.ts'
 import { readMapList } from './map-list.ts'
+import { NowherePages } from './nowhere-pages.ts'
 import { OWN_NAMES } from './own-names.ts'
 import { Pages, type PageFiles } from './pages.ts'
 import type { AboutTask, ProjectInside } from './project-inside.ts'
@@ -131,13 +134,6 @@ const secondsLeftOf = (what: TooMany['tooMany'], now: number): number => {
   return Math.ceil((next - now) / 1000)
 }
 
-/** The page that somebody came from, with what they had asked of it. */
-const cameFrom = (request: Request, url: URL, atHome: boolean): string => {
-  const from = URL.parse(request.headers.get('referer') ?? '')
-  if (from?.origin !== url.origin) return '/'
-  return `${Address.read(from.pathname, atHome) === null ? '/' : from.pathname}${from.search}`
-}
-
 /** The way in to a Reflex, for projects, for their makers and for agents. */
 export const Door = {
   of: ({
@@ -193,6 +189,8 @@ export const Door = {
       const words = await sentText(asked.request, most)
       return { ...asked, words, maker: await wayIn.makerOf(asked.request, asked.url) }
     }
+    const nowhere = NowherePages.of({ accounts, inBothWays: pages.inBothWays, keepsLines, now })
+    const asPage = AnswerPage.of({ atHome, files: files.paths, bounds, now, zone })
     const accountDoor = AccountDoor.of({
       accounts,
       pages,
@@ -565,23 +563,32 @@ export const Door = {
       if (refused !== null) return refused
 
       if (coming.is === 'message') return message(coming.of, request, coming.isKnown)
-      if (coming.is === 'question')
-        return question(coming.asked, Address.ofToday(address, coming.asked.maker?.accounts))
+      if (coming.is === 'question') {
+        const { asked } = coming
+        return nowhere(
+          await question(asked, Address.ofToday(address, asked.maker?.accounts)),
+          asked,
+        )
+      }
       return coming.isKnown
         ? accountDoor.setUp(coming.account, request)
         : wayIn.refuse(request, url)
     }
 
+    const broken = (error: unknown): Response => {
+      if (error instanceof StillRenewing) return beingRenewed()
+      note({ level: 'error', what: 'something broke', why: whyOf(error) })
+      return say(500, 'Something broke here. It is written down.')
+    }
+    const answered = async (request: Request): Promise<Response> =>
+      asPage(request, await answer(request).catch(broken))
+
+    const behindFront = async (request: Request, front: Front): Promise<Response> =>
+      Front.leaving(await answered(Front.entering(request, front)), front, framedBy)
+
     return async (request: Request): Promise<Response> => {
       const front = Front.of(request)
-      try {
-        if (front === null) return await answer(request)
-        return await Front.leaving(await answer(Front.entering(request, front)), front, framedBy)
-      } catch (error) {
-        if (error instanceof StillRenewing) return beingRenewed()
-        note({ level: 'error', what: 'something broke', why: whyOf(error) })
-        return say(500, 'Something broke here. It is written down.')
-      }
+      return front === null ? answered(request) : behindFront(request, front).catch(broken)
     }
   },
 } as const

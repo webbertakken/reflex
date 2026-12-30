@@ -177,8 +177,13 @@ describe('the page of an account', () => {
         /^# One project in mona\.\n\nOne person in it\. The last message came just now\.\n/,
       ),
     ])
-    expect(await browse('/hubot')).toMatchObject({ status: 404, page: 'There is nothing here.' })
-    expect(await browse('/nobody')).toMatchObject({ status: 404, page: 'There is nothing here.' })
+    for (const path of ['/hubot', '/nobody']) {
+      const { status: none, page: says } = await browse(path)
+      expect([none, says]).toEqual([
+        404,
+        expect.stringContaining('<h1>Nothing opens for you at this address.</h1>'),
+      ])
+    }
     expect(await ask('/mona', { headers: { authorization: "Bearer mona's site" } })).toHaveProperty(
       '0',
       401,

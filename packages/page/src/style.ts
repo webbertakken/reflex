@@ -5,6 +5,7 @@ import { FIELD_STYLE, HAPPENED_STYLE, NEWS_STYLE, TIMED_STYLE } from './happened
 import { LANES_STYLE } from './lanes-style.ts'
 import { LINES_STYLE } from './lines-style.ts'
 import { MEASURED_STYLE, ROUNDS_STYLE } from './measured-style.ts'
+import { NOWHERE_STYLE } from './nowhere-style.ts'
 import { Palette } from './palette.ts'
 import { PROBLEM_STYLE } from './problem-style.ts'
 import { PROJECT_STYLE } from './project-style.ts'
@@ -219,3 +220,6 @@ export const styleOfMeasured = inOneLine(`${NEWS_STYLE}${ROUNDS_STYLE}${MEASURED
 
 /** The same of an account. */
 export const styleOfAccount = inOneLine(ACCOUNT_STYLE)
+
+/** The same where nothing is. */
+export const styleOfNowhere = inOneLine(NOWHERE_STYLE)

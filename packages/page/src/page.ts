@@ -1,8 +1,5 @@
 import {
   Wording,
-  type AccountPage,
-  type CameOf,
-  type EndedAccount,
   type FactPage,
   type FindPage,
   type FirstPage,
@@ -21,7 +18,8 @@ import {
   type ProjectPage,
   type Thing,
 } from '@reflex/handover'
-import { accountOf, beginsAtHome, endedOf } from './account.ts'
+import { AccountHtml } from './account-html.ts'
+import { beginsAtHome } from './account.ts'
 import { agentsSay } from './agents-say.ts'
 import { columnsOf, workOf } from './at-work.ts'
 import { formsOf, markedOf, saidOf } from './choices.ts'
@@ -545,29 +543,9 @@ export const PageHtml = {
     )
   },
 
-  /** An account, with what came of what somebody just did there. */
-  ofAccount: (page: AccountPage, cameOf: CameOf | null, setting: Setting): string =>
-    shell(
-      {
-        title: `${Wording.text(page.says)} Reflex`,
-        asText: `/${page.account}?as=text`,
-        look: 'account',
-        main: accountOf(page, cameOf),
-      },
-      setting,
-    ),
-
-  /** An account that somebody ended, with why it was not taken back or changed. */
-  ofEnded: (page: EndedAccount, cameOf: CameOf | null, setting: Setting): string =>
-    shell(
-      {
-        title: `${Wording.text(page.says)} Reflex`,
-        asText: `/${page.account}?as=text`,
-        look: 'account',
-        main: endedOf(page, cameOf),
-      },
-      setting,
-    ),
+  ofAccount: AccountHtml.of,
+  ofEnded: AccountHtml.ofEnded,
+  ofNowhere: AccountHtml.ofNowhere,
 
   /** A fact at its own address, for whoever has no script, or was sent there. */
   ofFact: (page: FactPage, setting: Setting): string => {

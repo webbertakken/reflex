@@ -46,7 +46,7 @@ export type PageFiles = {
 /** What a page says, in each of the two ways to write it down. */
 export type Written = {
   readonly text: (faces: KnownFaces) => string
-  readonly html: (setting: Setting) => string
+  readonly html: (setting: Setting & { readonly faces: KnownFaces }) => string
 }
 
 /** What each of some projects says, or null of one that does not answer: then the page is still there. */
@@ -61,7 +61,11 @@ export type AskAll = <Said>(
 export type InBothWays = (
   asked: Asked,
   write: (question: Question, clock: Clock) => Promise<Written | null>,
-  status?: number,
+  of?: {
+    readonly status?: number
+    /** Whether it may tell of any project, whatever its address names. */
+    readonly isOfAll?: boolean
+  },
 ) => Promise<Response>
 
 /**
@@ -147,11 +151,11 @@ export const Pages = {
       )
 
     /** What people know those projects by that a page tells of. */
-    const facesFor = async (asked: Asked): Promise<KnownFaces> => {
+    const facesFor = async (asked: Asked, isOfAll: boolean): Promise<KnownFaces> => {
       const about = isAbout(asked.url.pathname)
       const told = await Promise.all(
         reachedBy(asked)
-          .filter(({ name }) => about(name))
+          .filter(({ name }) => isOfAll || about(name))
           .map(async ({ name, object }) => {
             try {
               return [name, await project(object).face()] as const
@@ -182,7 +186,7 @@ export const Pages = {
       }
     }
 
-    const inBothWays: InBothWays = async (asked, write, status = 200) => {
+    const inBothWays: InBothWays = async (asked, write, { status = 200, isOfAll = false } = {}) => {
       if (asked.maker === null) return keyless(asked)
 
       const { request, url } = asked
@@ -197,7 +201,7 @@ export const Pages = {
 
       const [written, faces] = await Promise.all([
         write(question.read, Clock.at(at, question.read.zone)),
-        facesFor(asked),
+        facesFor(asked, isOfAll),
       ])
       if (written === null) return nothingHere()
       if (question.read.asText || !wantsHtml(request))
@@ -259,11 +263,9 @@ export const Pages = {
 
     /** An account, with what came of what somebody just did there. */
     const account = (name: string, asked: Asked, cameOf: CameOf | null = null): Promise<Response> =>
-      inBothWays(
-        asked,
-        async (_, clock) => writtenOf(name, asked, cameOf, clock),
-        cameOf !== null && 'refused' in cameOf ? 409 : 200,
-      )
+      inBothWays(asked, async (_, clock) => writtenOf(name, asked, cameOf, clock), {
+        status: cameOf !== null && 'refused' in cameOf ? 409 : 200,
+      })
 
     const firstPage = (asked: Asked): Promise<Response> =>
       inBothWays(asked, async ({ since, find }, clock) => {
@@ -423,6 +425,7 @@ export const Pages = {
     }
 
     return {
+      inBothWays,
       ofLines: LinesPages.of({ reach, askAll, inBothWays }),
       first: firstPage,
       account,

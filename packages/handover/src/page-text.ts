@@ -14,6 +14,7 @@ import type { Beat, Lane, VitalTold } from './lane.ts'
 import type { MeasuredPage } from './measured-page.ts'
 import { MeasuredText } from './measured-text.ts'
 import type { MeasurementPage } from './measurement-page.ts'
+import type { NowherePage } from './nowhere-page.ts'
 import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
 import type { Head, ProjectPage } from './project-page.ts'
@@ -218,6 +219,18 @@ export const PageText = {
 
   /** An account that somebody ended. */
   ofEnded: ({ says, below }: EndedAccount): string => `# ${text(says)}\n\n${text(below)}\n`,
+
+  /** Where nothing is, for whoever wrote an address wrong. */
+  ofNowhere: ({ says, below, near, find }: NowherePage): string =>
+    [
+      `# ${text(says)}`,
+      '',
+      text(below),
+      ...(near.ways.length === 0 ? [] : ['', `${near.name}:`, '']),
+      ...near.ways.map(({ at }) => `- ${at}`),
+      ...(find === '' ? [] : ['', `To find it by its words: /?${new URLSearchParams({ find })}`]),
+      '',
+    ].join('\n'),
 
   /** What was found, each by the address that tells more of it. */
   ofFound: ({ says, projects, problems, events, measurements, more, silent }: FindPage): string =>
