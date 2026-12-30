@@ -45,15 +45,18 @@ const neverWrote = (some: readonly HeardAt[], isOfAll: boolean): Sentences => {
   return [`${who} never wrote a line.`]
 }
 
-const howLongOf = (some: readonly Silent[], isOfAll: boolean, clock: Clock): Sentences => {
-  const [first, ...others] = some
-  if (first === undefined) return []
+const howLongOf = (
+  [first, ...others]: readonly [Silent, ...Silent[]],
+  isOfAll: boolean,
+  clock: Clock,
+): Sentences => {
   if (others.length === 0) {
     return [
       `Its last line came ${clock.ago(first.last)}.`,
       `It was never silent for longer than ${Clock.span(first.longest)} in the week before.`,
     ]
   }
+  const some = [first, ...others]
   const more = some.length - NAMED
   const told = [
     ...some.slice(0, NAMED).map((one) => `${sourceCalled(one, isOfAll)} ${clock.ago(one.last)}`),
@@ -122,16 +125,16 @@ export const StillComing = {
       isOfAll,
     )
     const silent = StillComing.silent(lasting, clock.now)
-    const [first, second] = silent
+    const [first, ...others] = silent
     if (first !== undefined) {
       const who =
-        second === undefined
+        others.length === 0
           ? sourceCalled(first, isOfAll)
           : capital(Count.ofInWords(silent.length, 'source'))
       return {
         says: say`${who} ${worse('went silent')}.`,
         below: [
-          ...howLongOf(silent, isOfAll, clock),
+          ...howLongOf([first, ...others], isOfAll, clock),
           ...othersOf(wrote.length - silent.length),
           ...never,
         ].join(' '),
