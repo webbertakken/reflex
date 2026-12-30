@@ -105,7 +105,10 @@ export const Choice = {
   /** Later is kept where something asks again by itself. */
   laterHere: choice('later', 'Later', { does: 'later' }),
 
-  why: choice('why', 'Find out why', { does: 'why' }),
+  why: {
+    ...choice('why', 'Find out why', { does: 'why' }),
+    brings: 'An agent looks for the reason, and its answer stands here.',
+  },
   investigate: choice('investigate', 'Investigate', { does: 'investigate' }),
   investigateAgain: choice('investigate', 'Investigate again', { does: 'investigate' }),
   whyAgain: choice('why', 'Ask again', { does: 'why' }),

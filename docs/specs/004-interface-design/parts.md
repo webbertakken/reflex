@@ -253,7 +253,7 @@ A part is designed when each of these is answered, or left out because it does n
   How often an event happened is `project/time/happened` with its words, such as
   `harbour/2026-11/happened/build/end/badly`.
   Pressed, that says how often a person, a pipeline and an agent did it.
-- **States**: pressed, it says how it was counted, in place, and offers **Find out why**.
+- **States**: pressed, it says how it was counted, in place, and offers **Find out why**, with what comes of that.
   Within what is pressed as a whole it is only a word in bold.
   Asked, it says so until the answer is there: "Asked 9 hours ago. It waits for an agent."
   Then the answer stands there whole, with who said it and when, and what the fact said when that differs from now.
@@ -262,6 +262,7 @@ A part is designed when each of these is answered, or left out because it does n
   and how many repairs of a kind held, for that is a question already (default).
 - **Small**: the same, on a sheet from the foot of the screen.
 - **Without a script**: the fact leads to its address, a small page that says and offers the same.
+  Its number is the largest there.
 - **Text**: its address gives an agent the same, and `reflex why <address>` asks.
 - **Never**: a number that cannot say where it comes from.
 
