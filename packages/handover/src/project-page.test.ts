@@ -265,6 +265,20 @@ One thing got worse, and one got better.
 `)
   })
 
+  it('says which kinds of one thing changed, for which there is no page', () => {
+    const page = pageWith()
+    const events = (page.changed?.events ?? []).map((one) => ({
+      ...one,
+      at: null,
+      madeOf: 'Asleep 120, Lost 39',
+    }))
+    const changed = page.changed && { ...page.changed, events }
+
+    expect(PageText.ofProject({ ...page, changed })).toContain(
+      '6.1 times as often, since 2.8.0. Asleep 120, Lost 39.\n- better',
+    )
+  })
+
   it('stands under what went badly in 24 hours, with what came out meanwhile', () => {
     const inOneHour = ferry.hourly(7, ...Array.from({ length: 20 }, () => 0))
     const from = ferry.at('2026-11-25T15:00')

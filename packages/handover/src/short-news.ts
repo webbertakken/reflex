@@ -15,11 +15,13 @@ export type ShortNews = {
   readonly says: Wording
   readonly events: readonly {
     readonly name: string
-    /** The address of the event, behind that of the page of what happens. */
-    readonly at: string
+    /** The address of the event, behind that of the page of what happens, or null of several kinds. */
+    readonly at: string | null
     /** What came of it. */
     readonly verdict: Verdict
     readonly means: string | null
+    /** Which kinds of it changed, as in `Cpu 138, Test 75`, or null of one event. */
+    readonly madeOf: string | null
     readonly counts: HeldAgainst
     /** As in `6.1 times as often`, or what it was where there are too few for that. */
     readonly how: string
@@ -34,21 +36,24 @@ const howOf = ({ now, was, says }: HeldAgainst): string =>
 
 export const ShortNews = {
   /** Null while nothing can be compared. */
-  of: ({ changed, isEarly, stretch }: Happenings): ShortNews | null =>
+  of: ({ changedTogether: changed, isEarly, stretch }: Happenings): ShortNews | null =>
     isEarly
       ? null
       : {
           span: stretch.span,
           within: `${stretch.within}, beside ${stretch.than.replace(/^in /, '')}`,
           says: howItWent(changed).says,
-          events: changed.slice(0, MOST).map(({ name, at, verdict, means, counts, since }) => ({
-            name: capital(name),
-            at,
-            verdict,
-            means,
-            counts,
-            how: capital(howOf(counts)),
-            since,
-          })),
+          events: changed
+            .slice(0, MOST)
+            .map(({ name, at, verdict, means, madeOf, counts, since }) => ({
+              name: capital(name),
+              at,
+              verdict,
+              means,
+              madeOf,
+              counts,
+              how: capital(howOf(counts)),
+              since,
+            })),
         },
 } as const

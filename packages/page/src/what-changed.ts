@@ -24,13 +24,14 @@ export const changedOf = (project: string, { span, within, events }: Changed): H
     </h2>
     <ul>
       ${events.map((one) => {
-        const { name, means, at, verdict, counts, how, since } = one
+        const { name, means, madeOf, at, verdict, counts, how, since } = one
+        const says = madeOf === null ? means : `${madeOf}.`
         return html`<li class="fast">
           <div>
             <h3>
-              ${markedBy(verdict)}<a href="/${project}/happened/${at}?days=${span}">${name}</a>
+              ${markedBy(verdict)}${at === null ? name : html`<a href="/${project}/happened/${at}?days=${span}">${name}</a>`}
             </h3>
-            ${means !== null && html`<p>${means}</p>`}
+            ${says !== null && html`<p>${says}</p>`}
           </div>
           <b>${many(counts.now)}</b>
           <div>

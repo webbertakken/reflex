@@ -453,6 +453,8 @@ The last 24 hours of several things, one under the other, so that what came toge
 What came more or less often than before, the worst first, in rows as those of the clock.
 
 - A row has its name with what it means, how often it came, and two bars by one scale: before, and now.
+- Several kinds of one thing that all went the same way are one row by the name of that thing.
+  It says which of them changed and has no page, and where only one of them did, that one stands there.
 - The bar of now is red where that got worse, green where it got better, and grey where nobody says which it is.
   A shape stands before the name as well.
 - Behind it stands how much that is, as in "4 times as often", and since when: the version that came out on that day,
