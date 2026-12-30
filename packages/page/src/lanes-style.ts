@@ -29,7 +29,7 @@ h1 a.you { text-decoration: underline 2px; text-underline-offset: 8px } h1 a.you
 .beat path { stroke: var(--ahead); stroke-width: 7; fill: none } .beat .floor { stroke: var(--line); stroke-width: 2 } .beat .wrong { stroke: var(--bad) } .beat .mended { stroke: var(--good); stroke-dasharray: 3 2 }
 .beat .now { stroke: var(--ink) }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 14px; color: var(--quiet) } .legend .beat { display: inline-block; width: 10px; height: 12px; margin-right: 7px; vertical-align: -1px }
-.lanes { position: relative } @media (min-width: 900px) and (max-width: 1240px), (min-width: 1400px) { .lanes .legend { position: absolute; top: 3px; right: 0 } }
+.lanes { position: relative } @media (min-width: 980px) and (max-width: 1240px), (min-width: 1440px) { .lanes .legend { position: absolute; top: 3px; right: 0 } }
 .why { font-size: 16px; line-height: 1.36; color: var(--quiet) }
 .why .ask { color: var(--key); white-space: nowrap }
 .why b { white-space: nowrap } .why a { position: relative; z-index: 1; color: var(--ink); font-weight: 600; text-underline-offset: 4px; text-decoration-color: var(--faint) } .reason-of { display: block } .reason-of + .reason-of { margin-top: 4px }
