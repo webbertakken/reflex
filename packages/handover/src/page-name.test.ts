@@ -56,6 +56,14 @@ describe('the name of a page', () => {
       groups: [],
     })
 
+    const byItsPath = PageName.by({
+      names: [
+        { events: [['visit', 'page', '/quay/home']], name: 'Page · /quay/home', means: 'It.' },
+      ],
+      groups: [],
+    })
+    expect(byItsPath('page', '/quay/home')).toBe('Home')
+
     expect(called('page', '/tools/knots/')).toBe('Knots to metres')
     expect(called('page', '/help/ropes')).toBe('Ropes')
     expect(called('page', '/news')).toBe('Overview')
@@ -85,6 +93,8 @@ describe('the name of a page', () => {
     // It says the word of the event again, so that is read as any other.
     expect(called(['arrival', 'from', 'OldNews'])).toBe('old news')
     expect(called(['tool', 'used', 'knots'])).toBe('Knots to metres')
+    expect(called(['app', 'viewed', '/quay/cranes'])).toBe('Cranes')
+    expect(called(['app', 'viewed', '/quay/[code]'])).toBe('Quay')
     expect(called(['arrival', 'from'])).toBeUndefined()
   })
 

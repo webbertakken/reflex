@@ -92,7 +92,8 @@ A page of a site has the name that its makers give to its visits: a name for tha
 - A page that differs by a word of its visitors, such as `/room/[code]`, is "One of them".
   Where such a page or an overview stands alone it has the name of its part: "Room".
 - A page that only a number tells apart is "Number b5413d9": its makers should name it.
-- A name for many pages at once is the name of none of them.
+- A name for many pages at once is the name of none of them, and one that only holds the path says no more than that.
+- A kind of any event that is a path is called as that page.
 
 ## A step
 
