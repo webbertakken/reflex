@@ -2,14 +2,21 @@ import type { KeyOf } from '@reflex/accounts'
 import type { Person } from '@reflex/sign-in'
 import { note } from '@reflex/strangers'
 import { DurableObject } from 'cloudflare:workers'
+import versions from 'virtual:versions'
 import { AccountsInside, type AccountChange } from './accounts-inside.ts'
 import type { Env } from './env.ts'
+import { SameCode } from './same-code.ts'
 import type { SettingUp } from './setting-up.ts'
 import { sqlOf } from './sql-of.ts'
 
 /** Everybody who may reach something here, and what: one object, asked once for each request. */
 export class Accounts extends DurableObject<Env> {
   readonly #inside = AccountsInside.on(sqlOf(this.ctx.storage))
+
+  /** Does one of the things below for a Worker that came with the same code as this. */
+  ask(version: string, method: string, asked: readonly unknown[]) {
+    return SameCode.answer(this, versions.accounts, { version, method, asked })
+  }
 
   atHome(now: number) {
     return this.#inside.atHome(now)

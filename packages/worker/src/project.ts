@@ -15,6 +15,7 @@ import type { Round } from '@reflex/measuring'
 import { note } from '@reflex/strangers'
 import type { ActOfAgent } from '@reflex/tasks'
 import { DurableObject } from 'cloudflare:workers'
+import versions from 'virtual:versions'
 import { Address } from './address.ts'
 import { AgentAct } from './agent-act.ts'
 import { Decision } from './decision.ts'
@@ -22,6 +23,7 @@ import type { Env } from './env.ts'
 import { LinesSetting } from './lines-setting.ts'
 import { Listener } from './listener.ts'
 import type { AboutTask } from './project-inside.ts'
+import { SameCode } from './same-code.ts'
 import { sqlOf } from './sql-of.ts'
 import { streamOf } from './stream-of.ts'
 
@@ -58,6 +60,11 @@ export class Project extends DurableObject<Env> {
 
     const what = `tables of a project went from number ${updated.from} to ${updated.to}`
     note({ level: 'info', what })
+  }
+
+  /** Does one of the things below for a Worker that came with the same code as this. */
+  ask(version: string, method: string, asked: readonly unknown[]) {
+    return SameCode.answer(this, versions.project, { version, method, asked })
   }
 
   async publish(text: string) {

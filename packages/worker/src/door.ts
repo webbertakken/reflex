@@ -24,7 +24,9 @@ import { Pages, type PageFiles } from './pages.ts'
 import type { AboutTask, ProjectInside } from './project-inside.ts'
 import type { Remembered } from './remembered.ts'
 import { roundsDoor } from './rounds-door.ts'
+import { StillRenewing } from './same-code.ts'
 import {
+  beingRenewed,
   GUARDS,
   noProject,
   nothingChanged,
@@ -576,6 +578,7 @@ export const Door = {
         if (front === null) return await answer(request)
         return await Front.leaving(await answer(Front.entering(request, front)), front, framedBy)
       } catch (error) {
+        if (error instanceof StillRenewing) return beingRenewed()
         note({ level: 'error', what: 'something broke', why: whyOf(error) })
         return say(500, 'Something broke here. It is written down.')
       }

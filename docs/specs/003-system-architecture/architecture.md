@@ -92,6 +92,19 @@
   That project does not answer, and every other one does.
 - A change never changes again once it is on `main`, for some tables have had it already.
 
+### While a new version comes
+
+- For some time after a deploy the object of a project still runs the code before it, while the Worker runs the new one.
+  What such an object answers can look right and be wrong.
+- So the Worker says with all that it asks which code of the objects came with it.
+  An object that runs other code does nothing, and says only that.
+  The Worker asks again until both run the same, for up to seven seconds (default).
+- After that the page says that a new version is being put in its place, and a browser asks again by itself.
+  A page of many projects is there without the one that is not ready.
+- The version is a digest of the code that an object runs.
+  A deploy that changes only how a page looks leaves it as it is, and nobody waits.
+- A message is taken by the code that is there, for whoever sent it is gone by then.
+
 ## A site passes its messages on
 
 - A site has one small address on its own host, which takes what its pages tell.
