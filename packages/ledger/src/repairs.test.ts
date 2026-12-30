@@ -474,28 +474,29 @@ describe('what happened since a moment', () => {
 // tasks.md, "Trust"
 describe('the trust in a kind of repair', () => {
   /** Has these pages break, repaired and proven, one after the other. */
-  const prove = (ledger: ReturnType<typeof open>, pages: number[], from: number) => {
+  const prove = (ledger: ReturnType<typeof open>, pages: number[], from: number, quiet = 1) => {
     for (const [nth, page] of pages.entries()) {
       const [now, number] = [from + nth * DAY, page]
       const version = `1.${from / DAY}.${nth}`
       for (let error = 0; error < 5; error++) ledger.visit(`${version}-rc`, now, [gone(page)])
       ledger.decide(number, 'repair', now + HOUR)
       ledger.act(number, take, now + HOUR)
-      ledger.act(number, done(`${version}.1`), now + HOUR)
-      ledger.quiet(`${version}.1`, 60, now + 2 * HOUR)
-      ledger.settle(now + 4 * HOUR)
+      ledger.act(number, done(`${version}.1`), now + quiet * HOUR)
+      ledger.quiet(`${version}.1`, 60, now + (quiet + 1) * HOUR)
+      ledger.settle(now + (quiet + 3) * HOUR)
       expect(ledger.state(number)).toBe('proven')
     }
   }
   const five = [1, 2, 3, 4, 5]
   const later = start + 6 * DAY
 
-  it('is asked for once five in a row were proven', () => {
+  it('is asked for once five in a row were proven, but for one that had stopped before', () => {
     const ledger = open()
     prove(ledger, [1, 2, 3, 4], start)
+    prove(ledger, [5], start + 4 * DAY, 3)
     expect(ledger.trusts()).toEqual([])
 
-    prove(ledger, [5], start + 4 * DAY)
+    prove(ledger, [6], start + 5 * DAY)
     expect(ledger.trusts()).toEqual([{ kind, held: 5 }])
   })
 
