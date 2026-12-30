@@ -13,10 +13,12 @@ const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) =>
 export const FirstCame = {
   /**
    * As in `The first of them came today, so those before it are not told.` Null where it came all
-   * along, and where chance explains that none came at first.
+   * along, and where chance explains that none came at first, by how much of all else came until then.
    */
   late: (
     { days }: Pick<Course, 'days'>,
+    /** All that came there. */
+    all: Pick<Course, 'days'>,
     /** So many days are told, the running one among them. */
     span: number,
     now: number,
@@ -25,7 +27,8 @@ export const FirstCame = {
     const first = told.findIndex((count) => count > 0)
     if (first < 1) return null
     const left = told.length - first
-    if ((left / told.length) ** sumOf(told) * WRONG_ONCE_IN > 1) return null
+    const since = sumOf(all.days.slice(-left)) / Math.max(1, sumOf(all.days.slice(-span)))
+    if (since ** sumOf(told) * WRONG_ONCE_IN > 1) return null
     const day = Math.floor(now / DAY) - left + 1
     const when = left === 1 ? 'today' : Times.within({ day }, now)
     return `The first of them came ${when}, so those before it are not told.`

@@ -235,11 +235,12 @@ export const Doings = {
 
     // Of a day everything is told by the hour, and what began within it is said there.
     const knownDays = Math.min(span, today - Day.of(new Date(began ?? clock.now)) + 1)
+    const ofAll = Course.sum(all.map(({ course }) => course))
     const lateOf = (total: readonly ProjectEvent[]): readonly string[] => {
       const course = Course.sum(
         all.filter(({ event }) => total.includes(event)).map((one) => one.course),
       )
-      const late = FirstCame.late(course, knownDays, clock.now)
+      const late = FirstCame.late(course, ofAll, knownDays, clock.now)
       return late === null ? [] : [late]
     }
 

@@ -3,7 +3,8 @@ import { FirstCame } from './first-came.ts'
 
 const now = Date.parse('2026-12-26T08:40:00Z')
 
-const lateOf = (...days: readonly number[]) => FirstCame.late({ days }, days.length, now)
+const lateOf = (...days: readonly number[]) =>
+  FirstCame.late({ days }, { days: days.map(() => 100) }, days.length, now)
 
 // docs/specs/004-interface-design/parts.md, "What is done"
 describe('what is told for a shorter time than the rest', () => {
@@ -22,7 +23,13 @@ describe('what is told for a shorter time than the rest', () => {
     expect(lateOf(0, 0, 0, 0)).toBeNull()
   })
 
+  it('says nothing where hardly anything else came before it either', () => {
+    const [days, all] = [{ days: [0, 5, 5, 1] }, { days: [1, 40, 60, 20] }]
+
+    expect(FirstCame.late(days, all, 4, now)).toBeNull()
+  })
+
   it('goes by the days that are asked for', () => {
-    expect(FirstCame.late({ days: [0, 0, 0, 16] }, 1, now)).toBeNull()
+    expect(FirstCame.late({ days: [0, 0, 0, 16] }, { days: [9, 9, 9, 9] }, 1, now)).toBeNull()
   })
 })
