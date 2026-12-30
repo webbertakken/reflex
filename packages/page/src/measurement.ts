@@ -1,4 +1,10 @@
-import { Wording, type MeasuredStep, type MeasurementPage, type RoundTold } from '@reflex/handover'
+import {
+  MeasuredRow,
+  Wording,
+  type MeasuredStep,
+  type MeasurementPage,
+  type RoundTold,
+} from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { askOf, decisionOf, measurementsOf, muchOf } from './measured-parts.ts'
 import { largeRoundsOf } from './rounds-line.ts'
@@ -32,28 +38,26 @@ const stepsOf = (steps: readonly MeasuredStep[]): Html =>
     )}
   </ol>`
 
+/** What Later leads to: how it went. */
+const WENT = 'went'
+
 const topOf = (page: MeasurementPage): Html | null => {
-  const { project, path, near, problem, ask, follows } = page
+  const { project, path, near, problem, ask } = page
   if (near === null) return null
   const mark = problem?.mark ?? ask?.state
   const isToDecide = mark === 'needs a person' || mark === 'failed'
+  const presses = isToDecide && (problem?.presses ?? ask?.presses) === true
   const has = problem !== null || ask !== null
-  return html`<div class="${isToDecide ? 'yours' : 'turn'}">
+  return html`<div class="${presses ? 'yours' : 'turn'}">
     <div class="alone">
       <div>
-        ${muchOf(near)}${near.ruler !== null && near.budget !== null && rulerOf(near.ruler, near.budget)}${
-          near.ruler !== null &&
-          near.ruler.rounds.length > 0 &&
-          html`<p class="small">Each stroke is one of the last rounds.</p>`
-        }
+        ${muchOf(near)}${near.ruler !== null && near.budget !== null && rulerOf(near.ruler, near.budget)}
       </div>
       ${
         has &&
         html`<div class="decision" id="to-do" data-state="${mark}">
-          ${isToDecide && html`<h2>Decide</h2>`}
-          ${problem !== null && decisionOf(problem)}${ask !== null && askOf(project, path, ask)}${
-            follows !== null && html`<p class="small">${Sentence.plain(follows)}</p>`
-          }${
+          ${isToDecide && html`<h2>${MeasuredRow.heads[presses ? 'decide' : 'can wait']}</h2>`}
+          ${problem !== null && decisionOf(problem, WENT)}${ask !== null && askOf(project, path, ask, WENT)}${
             problem !== null &&
             html`<p class="small">
               <a href="/${project}/${problem.number}">All of problem ${problem.number}</a>
@@ -84,8 +88,8 @@ export const measurementPageOf = (page: MeasurementPage): Html => {
     <p class="below">${Sentence.plain(below)}</p>
     <div class="measured">
       ${topOf(page)}
-      <section class="turn" aria-labelledby="went">
-        <h2 id="went">How it went</h2>
+      <section class="turn" aria-labelledby="${WENT}">
+        <h2 id="${WENT}">How it went</h2>
         ${steps.length > 1 && stepsOf(steps)} ${largeRoundsOf(whole ?? line)}
         ${
           near !== null &&

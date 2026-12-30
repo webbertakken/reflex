@@ -89,33 +89,41 @@ describe('the page of what is measured', () => {
     expect(readOf(html)).toContain('Moving a stop is slow.')
   })
 
-  it('begins with what somebody notices, and shows by how much on a ruler that ends at twice the budget', () => {
+  it('begins with what somebody notices, and says of which rounds its number is', () => {
     const { html } = pageOf(over, within)
 
     expect(readOf(html)).toContain('Moving a stop is slow. It takes 1.5 times its budget.')
     expect(html).toMatch(
-      /<p class="much bad">\s*<b>73<small> ms<\/small><\/b\s*><span>1.5 times its budget/,
+      /<p class="much bad">\s*<b>73<small> ms<\/small><\/b\s*><span>1.5 times its budget<br \/>the middle of 3 rounds/,
     )
-    expect(html).toContain('<path class="beyond" d="M100 33H146" />')
-    expect(html).toContain('<path class="stroke over" d="M146 0V22M150 0V22M142 0V22" />')
-    expect(html).toContain('<p>its budget is 50 ms</p>')
+    // Its line says how it went, so nothing else has to.
+    expect(html).not.toContain('<div class="ruler"')
   })
 
   it('has what somebody decides, with its choices there and what comes of them', () => {
     const { html } = pageOf(over, { ...over, group: 'Zooming' }, often)
-    const decide = partOf(html, 'decide')
+    const decide = partOf(html, 'can-wait')
 
     expect(countOf(decide, /<li class="thing-of/g)).toBe(3)
     // Nothing of it goes on, so all of it can wait, and no button of it is bright.
-    expect(countOf(html, /class="choice"/g)).toBeGreaterThan(3)
-    expect(html).not.toContain('class="choice first"')
+    expect(html).not.toContain('class="yours"')
+    expect(countOf(html, /class="choice full"/g)).toBeGreaterThan(3)
+    expect(html).not.toContain('class="choice first')
     expect(decide).toContain('action="/mona/tram/1"')
     expect(decide).toContain('action="/mona/tram/measured/opening-the-map"')
     expect(readOf(decide)).toContain('problem 2')
-    expect(readOf(decide)).toContain('Without you: It stays over its budget.')
+    expect(readOf(decide)).toContain(
+      'Let an agent repair it Best, for it is over in most of its rounds. An agent looks for it',
+    )
+    expect(readOf(decide)).toContain('Only count it Nobody repairs it, and Reflex')
+    expect(readOf(decide)).toContain('Later It stays over its budget. It stands here')
     expect(readOf(decide)).toContain('An agent sets the budget to 3,300 ms')
-    // One alone is told with all of its rounds.
-    expect(countOf(decide, /class="large"/g)).toBe(1)
+    // Later leads to the next one, and at last to all that is measured.
+    expect(decide).toContain('href="#problem-2"')
+    expect(decide).toContain('href="#measured-opening-the-map"')
+    // Each has its rounds, and the first says what a dot means.
+    expect(countOf(decide, /class="large"/g)).toBe(3)
+    expect(countOf(decide, /class="key"/g)).toBe(1)
   })
 
   it('has what agents do and what can wait apart from that, in this order', () => {
@@ -124,7 +132,7 @@ describe('the page of what is measured', () => {
     const { html, text } = pageIn(kept)
 
     expect([...html.matchAll(/<h2 id="([^"]+)"/g)].map(([, id]) => id)).toEqual([
-      'decide',
+      'can-wait',
       'in-hand',
       'leave',
     ])
@@ -132,35 +140,19 @@ describe('the page of what is measured', () => {
     expect(text).toContain('## Agents are on it\n\n- mona/tram/1, waiting: ')
   })
 
-  it('has all that is well in one line with one shape, and each behind a press', () => {
+  it('has each that is well with how near it is to its budget', () => {
     const { html } = pageOf(
       { ...within, values: nights(9, 40) },
       { ...within, group: 'Zooming' },
       { ...within, group: 'Panning', budget: null },
     )
 
-    expect(readOf(html)).toContain('Three are fast enough Moving a stop · Zooming · Panning')
-    expect(html).toContain('<path class="dots-of" d="M80 33h0" />')
-    expect(html).toMatch(/<details class="fold" >\s*<summary>All 3 measurements/)
-    expect(html).not.toContain('class="yours"')
-  })
-
-  it('has no ruler where nobody said what is allowed, nor where no number is known', () => {
-    expect(pageOf({ ...within, budget: null }).html).not.toContain('<div class="ruler"')
-    expect(pageOf(within).html).not.toContain('<div class="ruler"')
-    const freed = measuring([{ values: [70, 72, 74, null] }])
-    freed.takeRounds([roundOf(0, [{ ...dragging, budget: null, measured: { is: 73 } }])], now)
-    const { html } = pageIn(freed)
-    expect(html).toContain('class="much bad"')
-    expect(html).not.toContain('<div class="ruler"')
-  })
-
-  it('stops a bar at the end of its ruler, and shows a bound as one', () => {
-    expect(pageOf({ values: [...nights(9, 40), 730, 750, 710] }).html).toContain('M100 33H200')
-    const near = { group: 'Opening', budget: { atMost: 100 } }
-    expect(pageOf({ ...near, values: [...nights(9, 20), ...nights(5, UNDER)] }).html).toContain(
-      '<path class="at-most" d="M0 33H50" />',
-    )
+    const well = partOf(html, 'well')
+    expect(readOf(well)).toMatch(/Three are fast enough Moving a stop[^Z]*40 of 50 ms Zooming/)
+    expect(well).toContain('<path class="far" d="M0 20H80" />')
+    const nine = Array.from({ length: 9 }, (_, nth) => ({ ...within, group: `Map ${nth}` }))
+    expect(readOf(partOf(pageOf(...nine).html, 'well'))).toContain('and 1 more')
+    expect(html).toMatch(/<details class="fold" id="all-measured" >\s*<summary>All 3 measurements/)
   })
 
   it('says how to measure it again: at the top once it is old, or else at the foot', () => {
@@ -247,10 +239,31 @@ describe('the page of one measurement', () => {
     expect(readOf(html)).toContain('measures it again with yarn measure:map')
     expect(readOf(html)).toContain('under 50 ms since 15 December 73 ms since 24 December')
     expect(readOf(html)).toContain(
-      'repairs it. 5 rounds in a row within its budget prove it mended. All of problem 1',
+      'repairs it. 5 rounds in a row within its budget prove it mended. Only count it',
     )
     expect(html).toContain('<a href="/mona/tram/measured/moving-a-stop-line-map"')
     expect(html).toContain('id="to-do" data-state="needs a person"')
+  })
+
+  it('shows how near it is on a ruler that ends at twice the budget, and a bound as one', () => {
+    const { html } = oneOf(over)
+    expect(html).toContain('<path class="beyond" d="M100 13H146" />')
+    expect(html).toContain('<p>its budget is 50 ms</p>')
+
+    expect(oneOf({ values: [...nights(9, 40), 730, 750, 710] }).html).toContain('M100 13H200')
+    const near = { budget: { atMost: 100 }, values: [...nights(9, 20), ...nights(5, UNDER)] }
+    expect(oneOf(near).html).toContain('<path class="at-most" d="M0 13H50" />')
+    expect(
+      oneOf({ ...within, name: over.name ?? 'City map, whole', budget: null }).html,
+    ).not.toContain('<div class="ruler"')
+  })
+
+  it('says what a dot is, also where nobody said what is allowed or how much it was', () => {
+    expect(readOf(oneOf({ values: [30, UNDER], budget: null }).html)).toMatch(
+      /a round the middle of them/,
+    )
+    const { html } = oneOf({ values: [30, { under: 90 }, { over: 40 }] })
+    expect(readOf(html)).toMatch(/within it more than that, .* less than that, and nobody knows/)
   })
 
   it('has a line on which each kind of round looks otherwise, and no line joins them', () => {
@@ -262,7 +275,7 @@ describe('the page of one measurement', () => {
     expect(dotsOf(html, 'over')).toMatch(/^(M\d+ \d+h0){3}$/)
     expect(dotsOf(html, 'apart')).toBe(dotsOf(html, 'hole'))
     expect(dotsOf(html, 'began')).toBe('M333 0V100')
-    expect(readOf(html)).toMatch(/not pushed over within somewhere under middle/)
+    expect(readOf(html)).toMatch(/not pushed over its budget within it the middle of them/)
   })
 
   it('has each round behind a press, with its link, its commit and its machine', () => {
@@ -317,18 +330,19 @@ describe('the page of one measurement', () => {
     ])
     const path = 'moving-a-stop-city-map-whole'
     expect(oneIn(kept).html).toMatch(
-      /<div class="decision" id="to-do" data-state="needs a person">\s*<h2>Decide<\/h2>/,
+      /<div class="decision" id="to-do" data-state="needs a person">\s*<h2>Can wait<\/h2>/,
     )
     expect(oneIn(kept).html).not.toContain('What was done')
     // It can wait, so none of its buttons is bright.
-    expect(oneIn(kept).html).not.toContain('class="choice first"')
+    expect(oneIn(kept).html).not.toContain('class="choice first')
 
     kept.decideMeasured(path, 'budget', now)
     const at = { measurement: path, name: 'measured' } as const
     kept.actOnWhy(at, { does: 'take', agent: 'hubot' }, now)
     const question = { words: 'For both?', choices: ['Both', 'This one'], pick: 0 }
     kept.actOnWhy(at, { does: 'ask', agent: 'hubot', question }, now)
-    expect(oneIn(kept).html).toContain('class="choice first"')
+    expect(oneIn(kept).html).toContain('class="choice first full"')
+    expect(oneIn(kept).html).toMatch(/<div class="yours">[^]*<h2>Decide<\/h2>/)
     kept.actOnWhy(at, { does: 'give back', agent: 'hubot', why: 'I may not.' }, now)
     const { html, text } = oneIn(kept)
     expect(missingIn(text, html)).toEqual([])
@@ -342,8 +356,6 @@ describe('the page of one measurement', () => {
     expect(calm).toContain('class="is-known"')
     expect(calm).not.toContain('<form')
     expect(calm).not.toContain('Decide')
-    // What is only known as less than something has no strokes.
-    expect(calm).not.toContain('Each stroke')
 
     const kept = measuring([{ values: [44] }], () => ({ isPushed: false, speed: null }))
     const { html } = oneIn(kept)

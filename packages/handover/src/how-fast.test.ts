@@ -61,11 +61,11 @@ describe('how fast a project is', () => {
 
     expect(calm?.first).toEqual([])
     expect(calm?.says).toBe(
-      'Nothing is poor, and nothing got slower. One could be better, and one is good.',
+      'Nothing is poor in 7 days, and nothing got slower. One could be better, and one is good.',
     )
     expect(poor?.first.map(({ name }) => name)).toEqual(['lift'])
     expect(poor?.says).toBe('One is good.')
-    expect(both?.says).toBe('Nothing is poor, and nothing got slower. Two are good.')
+    expect(both?.says).toBe('Nothing is poor in 7 days, and nothing got slower. Two are good.')
     expect(fastOf([fell('lift', 800)], [lift])?.says).toBeNull()
   })
 
@@ -103,5 +103,14 @@ describe('how fast a project is', () => {
     const fast = fastOf(both, [timing('door'), timing('lift')], [stuck])
 
     expect(fast?.first.map(({ name }) => name)).toEqual(['door'])
+    // Another page calls it poor, so this one never says that nothing is.
+    const calm = fastOf(
+      [fell('door', 100), fell('lift', 800)],
+      [timing('door'), timing('lift')],
+      [stuck],
+    )
+    expect(calm?.says).toBe(
+      'lift is poor, at 700 ms. Nothing else is poor in 7 days, and nothing got slower. One is good.',
+    )
   })
 })

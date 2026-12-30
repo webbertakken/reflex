@@ -32,16 +32,30 @@ export type HowFast = {
 const countIn = (rest: readonly OnScale[], rating: Rating): number =>
   rest.filter((one) => one.rating === rating).length
 
-/** As in `Nothing is poor, and nothing got slower. Five could be better, and two are good.` */
-const restSays = (rest: readonly OnScale[], isAnyWorse: boolean): string | null => {
+/** How long something bad lasted, where that is poor. It is told where that is, and named here. */
+type PoorElsewhere = Pick<OnScale, 'name' | 'now'>
+
+/** As in `A job in line is poor, at 12 min. Nothing else is poor, and nothing got slower.` */
+const calmSays = (elsewhere: readonly PoorElsewhere[], isAnyWorse: boolean): readonly string[] => [
+  ...elsewhere.map(({ name, now }) => `${name} is poor, at ${now}.`),
+  ...(isAnyWorse
+    ? []
+    : [`Nothing ${elsewhere.length > 0 ? 'else ' : ''}is poor in 7 days, and nothing got slower.`]),
+]
+
+/** As in `Nothing is poor in 7 days, and nothing got slower. Five could be better, and two are good.` */
+const restSays = (
+  rest: readonly OnScale[],
+  elsewhere: readonly PoorElsewhere[],
+  isAnyWorse: boolean,
+): string | null => {
   const [between, good] = [countIn(rest, 'could be better'), countIn(rest, 'good')]
   const parts = [
     ...(between > 0 ? [`${Count.inWords(between)} could be better`] : []),
     ...(good > 0 ? [`${Count.inWords(good)} ${good === 1 ? 'is' : 'are'} good`] : []),
   ]
   if (parts.length === 0) return null
-  const calm = isAnyWorse ? '' : 'Nothing is poor, and nothing got slower. '
-  return `${calm}${capital(parts.join(', and '))}.`
+  return [...calmSays(elsewhere, isAnyWorse), `${capital(parts.join(', and '))}.`].join(' ')
 }
 
 /** Each third holds what is within its bounds, and the last one ends at twice what is poor. */
@@ -60,6 +74,10 @@ export const HowFast = {
   of: ({ timings }: Happenings, { names }: Pick<EventNames, 'names'>): HowFast | null => {
     // How long something bad lasted is told where that is.
     const ofBad = new Set(names.map(({ lasts }) => lasts))
+
+    const elsewhere = timings.flatMap(({ told: { name, now, rating } }) =>
+      ofBad.has(name) && rating === 'poor' && now !== null ? [{ name, now }] : [],
+    )
 
     const told = timings.flatMap(({ told: its, distance, bound: { good, poor, unit } }) => {
       return ofBad.has(its.name) || good === undefined || poor === undefined || good === poor
@@ -87,7 +105,7 @@ export const HowFast = {
     return {
       first: known.filter(isWorse),
       rest,
-      says: restSays(rest, known.length > rest.length),
+      says: restSays(rest, elsewhere, known.length > rest.length),
     }
   },
 } as const

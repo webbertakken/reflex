@@ -112,6 +112,11 @@ export const Choice = {
     brings: 'Nobody repairs it, and Reflex does not ask you again. Its errors are still counted.',
     brief: 'Nobody repairs or asks again.',
   },
+  /** The same of a budget, at which nothing fails. */
+  onlyCountOver: {
+    ...choice('only count', 'Only count it', { does: 'only count' }),
+    brings: 'Nobody repairs it, and Reflex does not ask you again. It is measured all the same.',
+  },
   later: { ...choice('later', 'Later', null), brief: 'It stays here until you choose.' },
 
   /** Until when Later leaves it as it is, which follows on how that is. */
@@ -121,10 +126,7 @@ export const Choice = {
     asked: 'It goes on once you answer.',
   },
 
-  widen: {
-    ...choice('wider budget', 'Let an agent widen the budget', { does: 'budget' }),
-    brings: 'The next agent that is free sets a wider limit. What is measured stays as it is.',
-  },
+  widen: choice('wider budget', 'Let an agent widen the budget', { does: 'budget' }),
   faster: {
     ...choice('make it faster', 'Let an agent make it faster', { does: 'repair' }),
     brings: 'The next agent that is free looks for what takes long. The budget stays as it is.',
@@ -136,10 +138,7 @@ export const Choice = {
       'The next agent that is free brings it further within its budget, which stays as it is.',
   },
   /** Later is kept where something asks again by itself. */
-  laterHere: {
-    ...choice('later', 'Later', { does: 'later' }),
-    brings: 'Reflex asks again once it was over its budget more often.',
-  },
+  laterHere: choice('later', 'Later', { does: 'later' }),
 
   why: {
     ...choice('why', 'Find out why', { does: 'why' }),

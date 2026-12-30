@@ -20,6 +20,12 @@ export const choicesIn = (choices: readonly Choice[] | undefined): string | unde
         .join(' | ')
     : undefined
 
+/** What comes of each choice, on a line of its own. What Later leaves stands there as `without you`. */
+export const bringsIn = (choices: readonly Choice[] | undefined): readonly string[] =>
+  (choices ?? []).flatMap(({ name, asks, brings }) =>
+    asks === null ? [] : line(`if ${name}`, brings),
+  )
+
 export const storyIn = (done: readonly Done[]): readonly string[] =>
   section(
     'What was done',

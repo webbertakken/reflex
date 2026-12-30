@@ -33,8 +33,6 @@ export type MeasurementPage = {
   readonly says: Wording
   readonly below: Wording
   readonly problem: WholeThing | null
-  /** What comes of the first choice, where somebody has to choose. */
-  readonly follows: Wording | null
   readonly steps: readonly MeasuredStep[]
   /** What can be decided about its budget or its move, or what came of that. */
   readonly ask: MeasuredAsk | null
@@ -173,17 +171,6 @@ const ageIn = ({ latest }: MeasurementNow, isOld: boolean, clock: Clock): readon
   ]
 }
 
-const followsOf = (
-  one: MeasurementNow,
-  problem: WholeThing | null,
-  ask: MeasuredAsk | null,
-): Wording | null => {
-  const { spell } = one.standing
-  if (problem?.mark === 'needs a person' && spell !== null)
-    return MeasuredRow.follows.repair([spell])
-  return ask?.state === 'needs a person' ? MeasuredRow.follows.budget(one) : null
-}
-
 export const MeasurementPage = {
   of: (project: string, one: OneMeasured, clock: Clock): MeasurementPage => {
     const { measurement, apart, beside, problem } = one
@@ -195,7 +182,8 @@ export const MeasurementPage = {
     const last = all.slice(-MOST_ROUNDS)
     const lastRound = latest?.round ?? null
     const older = one.rounds - MOST_ROUNDS
-    const thing = problem && Thing.whole({ project, problem }, clock)
+    const thing =
+      problem && MeasuredRow.chosenFrom(Thing.whole({ project, problem }, clock), problem)
     const ask = MeasuredAsk.of(measurement, clock)
     const isOld = isOldNow(measurement, clock.now)
     return {
@@ -206,7 +194,6 @@ export const MeasurementPage = {
       below: say`${measurement.name}. ${[...meansIn(measurement), ...ageIn(measurement, isOld, clock)].join(' ')}`,
       problem: thing,
       ask,
-      follows: followsOf(measurement, thing, ask),
       steps: stepsOf(measurement, clock),
       done: Story.of(one.history, clock),
       known: knownOf(one, clock),

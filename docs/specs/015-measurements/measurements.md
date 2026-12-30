@@ -162,7 +162,8 @@ One value over the budget says little.
 - The budget stands in the code of the makers, so Reflex changes nothing.
   Each of the first two choices is [a task](#a-task-at-a-measurement) for an agent.
 - It can wait, so it stands under [Can wait](../004-interface-design/pages.md#the-first-page-is-the-handover) on the first page,
-  and none of its buttons is bright on any page. Beside each stands what comes of it, also that the budget stays or gets wider.
+  and none of its buttons is bright on any page. Each says what comes of it, also that the budget stays or gets wider.
+- What is better for its users stands first: that it becomes faster, and after that a wider budget (default).
 - After **Later** it asks again when it was over in more of the last 20 than when it asked (default).
   Another budget or a proof begins the count anew, and with it that choice is forgotten (default).
   A person can let it ask again at any time.
@@ -259,13 +260,18 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
   | within its budget        | fast enough        |
 
 - What has a word to say stands by what somebody does about it, and not by its state:
-  - **Decide**: what needs this person, raised, with its choices there. Only what goes on, or whose agent asks, has a bright one.
+  - **Decide**: what needs this person now, raised: only that whose agent asks something. It alone has a bright button.
+  - **Can wait**: what is over its budget or too close to tell, as on the first page. Nothing fails there.
   - **Agents are on it**: what an agent has, or is to have.
-  - **Leave it for now**: what was over once, what is only counted, and what got slower within its budget.
-- Each of these has the number of its worst measurement, and [a ruler](../004-interface-design/parts.md#the-ruler).
-  Measurements of one group that stand alike are told as one: "in 2 of its 4 measurements".
-  The first of all is large, and has the line of its last rounds since when it is so.
-- **What is well** is one line with one ruler, on which each of them is a dot, and it names the nearest to its budget.
+  - **Nothing to decide**: what was over once, what is only counted, and what got slower within its budget.
+- Each of these has the number of its worst measurement, which of its rounds say so, and the line of its last rounds.
+  That number is the middle of the rounds in which it was over, or else that of its last round.
+  Measurements of one group that stand alike are told as one: "in 2 of the 4 ways it is measured".
+  The first of all is large, and its line says what each dot is.
+- Each choice there is a button that says what comes of it, and [the best one](../004-interface-design/parts.md#a-choice) why it is that.
+  Later says how it goes on: "The last round was within its budget. After seven more in a row it closes by itself."
+- **What is well** has each group by its measurement that is nearest to its budget, on a small ruler with its number.
+  The nearest is the first, and eight stand open (default).
 - **What changed besides**: what is back within its budget, what got better, and what moved
   where nobody said which way is good. Nobody has to do anything about those.
 - Every measurement in its groups stands behind a press, and so does how it is measured: the rounds, the machine
@@ -287,7 +293,7 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
    Under it stand which measurement it is, what it means, whether less is better, and when it was measured last.
    Where that is [old](#how-old-it-is) it tells of then: "Dragging a shape was slow."
 2. **Its number** on [a ruler](../004-interface-design/parts.md#the-ruler), the same as on the page of all,
-   and beside it what can be decided, with what comes of the first choice, or who has its task.
+   and beside it what can be decided, with what comes of each choice, or who has its task.
 3. **How it went**: what it was for a while each, as in "736 ms, then under 50 ms, then 73 ms", and since when.
    So a number says whether it is good for this one. The last four of these stand there.
 4. **The line**: a dot for each round since the first one, the middle of each stretch as a line, and the budget as dashes.

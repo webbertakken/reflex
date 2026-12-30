@@ -5,7 +5,7 @@ import { html, type Html } from './html.ts'
 const WIDTH = 1000
 
 /** The place above the line, where it says since when, and the line itself. */
-const [HEAD, HEIGHT] = [22, 200]
+const [HEAD, HEIGHT, LOW] = [22, 200, 130]
 
 /** From so many rounds on their dots are smaller. */
 const CROWDED = 60
@@ -80,21 +80,50 @@ const inTimes = ({ isInTimes }: RoundsLine): Html | false =>
   isInTimes &&
   html`<p class="rest">Upwards it counts in times, so that the highest and the lowest both fit.</p>`
 
-/** The same large, with its budget, when it began and what each dot means. */
-export const largeRoundsOf = (line: RoundsLine): Html => {
+/** What a kind of dot is called for whoever sees it for the first time. */
+const SAYS = {
+  over: 'over its budget',
+  within: 'within it',
+  'somewhere under': 'less than that, and nobody knows how much',
+  'somewhere over': 'more than that, and nobody knows how much',
+  apart: 'not pushed',
+} as const satisfies Record<RoundsLine['dots'][number]['stands'], string>
+
+const [WITHOUT, MIDDLE] = ['a round', 'the middle of them']
+
+/** One word for all that is within its budget, told as a number or not. */
+const keyOf = ({ dots, budgets }: RoundsLine): Html => {
+  const allowed = budgets.at(-1)?.value
+  const says = STANDS.toReversed().flatMap((stands) => {
+    const those = dots.filter((dot) => dot.stands === stands)
+    if (those.length === 0) return []
+    if (allowed === undefined) return [{ stands, says: stands === 'apart' ? SAYS.apart : WITHOUT }]
+    const isWithin = stands === 'somewhere under' && those.every(({ value }) => value <= allowed)
+    return [{ stands, says: isWithin ? SAYS.within : SAYS[stands] }]
+  })
+  const each = says.filter((one, nth) => says.findIndex((other) => other.says === one.says) === nth)
+  return html`<span class="key"
+    >${each.map((one) => html`<span><i class="${CLASSES[one.stands]}"></i>${one.says}</span>`)}<span
+      ><i class="middle"></i>${MIDDLE}</span
+    ></span
+  >`
+}
+
+/** With its budget at the left, when it began above it, and when its first and last round were below. */
+const withBudget = (line: RoundsLine, height: number, key: Html | null): Html => {
   const { dots, budgets, budget, began, ends, says } = line
   const last = budgets.at(-1)
-  const at = budget && last ? HEAD + (HEIGHT * downOf(line)(last.value)) / 100 : 0
+  const at = budget && last ? HEAD + (height * downOf(line)(last.value)) / 100 : 0
   const place = began === null ? 0 : Math.round((1000 * began.at) / dots.length) / 10
   return html`<div class="rounds-of${budget === null && ' free'}">
     ${
       budget !== null &&
-      html`<svg class="its-budget" height="${HEAD + HEIGHT}" aria-hidden="true">
+      html`<svg class="its-budget" height="${HEAD + height}" aria-hidden="true">
         <text class="scale" y="${Math.round(at) - 3}">${budget[0]}</text>
         <text class="scale" y="${Math.round(at) + 14}">${budget[1]}</text>
       </svg>`
     }
-    <svg class="large" height="${HEAD + HEIGHT}" role="img" aria-label="${says}">
+    <svg class="large" height="${HEAD + height}" role="img" aria-label="${says}">
       ${
         began !== null &&
         html`<text
@@ -108,7 +137,7 @@ export const largeRoundsOf = (line: RoundsLine): Html => {
       <svg
         class="rounds${dots.length > CROWDED && ' crowded'}"
         y="${HEAD}"
-        height="${HEIGHT}"
+        height="${height}"
         viewBox="0 0 ${WIDTH} 100"
         preserveAspectRatio="none"
       >
@@ -116,19 +145,14 @@ export const largeRoundsOf = (line: RoundsLine): Html => {
       </svg>
     </svg>
     <p class="ends">
-      <span class="scale">${ends[0]}</span
-      ><span class="key"
-        >${STANDS.toReversed()
-          .filter((stands) => dots.some((dot) => dot.stands === stands))
-          .map(
-            (stands) =>
-              html`<span
-                ><i class="${CLASSES[stands]}"></i
-                >${stands === 'apart' ? 'not pushed' : stands}</span
-              >`,
-          )}<span><i class="middle"></i>middle</span></span
-      ><span class="scale">${ends[1]}</span>
+      <span class="scale">${ends[0]}</span>${key}<span class="scale">${ends[1]}</span>
     </p>
     ${inTimes(line)}
   </div>`
 }
+
+/** The same large, with its budget, when it began and what each dot means. */
+export const largeRoundsOf = (line: RoundsLine): Html => withBudget(line, HEIGHT, keyOf(line))
+
+/** The same lower, beneath one that says what each dot means. */
+export const lowRoundsOf = (line: RoundsLine): Html => withBudget(line, LOW, null)

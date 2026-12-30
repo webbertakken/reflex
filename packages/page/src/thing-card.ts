@@ -1,5 +1,5 @@
 import { Wording, type Choice, type Thing } from '@reflex/handover'
-import { formOf, formsOf, markedOf } from './choices.ts'
+import { formOf, formsOf, fullFormsOf, markedOf } from './choices.ts'
 import { html, type Html } from './html.ts'
 import { KnownBy } from './known-by.ts'
 import { markOf } from './mark.ts'
@@ -34,32 +34,15 @@ const comesOf = ({ says, brings, because }: Choice, id: string): Html | false =>
     ${brings}
   </p>`
 
-/** Each choice as a button that says what comes of it, for the thing that stands in full. */
-const fullChoicesOf = (thing: Thing, choices: readonly Choice[], next: string): Html =>
-  html`<div class="choices in-full">
-    ${choices.map((choice, nth) => {
-      const { says, brings, brief, because, isPick } = choice
-      const best =
-        because === undefined ? isPick && 'What the agent would do.' : `Best, for ${because}.`
-      const comes =
-        (best !== false || brings !== undefined) && html` <span>${best} ${brings}</span>`
-      const isFirst = nth === 0 && thing.presses === true
-      return formOf(choice, {
-        to: doorOf(thing),
-        first: isFirst ? 'first' : '',
-        next,
-        inFull: html`<b>${says}</b
-          >${isFirst || brief === undefined ? comes : html` <span>${brief}</span>`}`,
-      })
-    })}
-  </div>`
-
 /**
  * The choices in one row, where several things stand under each other. What comes of one is there for
  * whoever is about to press it, hears it, or opened the thing.
  */
 const choicesOf = (thing: Thing, choices: readonly Choice[], { looks, next }: Place): Html => {
-  if (looks === 'in full') return fullChoicesOf(thing, choices, next)
+  if (looks === 'in full') {
+    const first = thing.presses === true ? 'first' : ''
+    return fullFormsOf(choices, { to: doorOf(thing), first, next })
+  }
   return html`<div class="choices choose">
     ${choices.map((choice, nth) => {
       const id = `${ThingCard.nameOf(thing)}-${nth}`

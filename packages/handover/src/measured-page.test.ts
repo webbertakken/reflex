@@ -45,8 +45,14 @@ const rowsOf = (...all: readonly Nightly[]) =>
 const turnedOf = (...all: readonly Nightly[]) =>
   pageOf(all).turned.map(({ mark, name, says }) => [mark, name, Wording.text(says)])
 
-const followsOf = (...all: readonly Nightly[]) =>
-  pageOf(all).rows.map(({ follows }) => follows && Wording.text(follows))
+/** What comes of each choice at the first of these, by its name. */
+const bringsIn = (kept: ReturnType<typeof measuring>) => {
+  const [row] = MeasuredPage.of('tram', kept.measured.all(now), clock).rows
+  const choices = row?.problem?.choices ?? row?.ask?.choices ?? []
+  return Object.fromEntries(choices.map(({ name, brings }) => [name, brings]))
+}
+
+const bringsOf = (...all: readonly Nightly[]) => bringsIn(measuring(all))
 
 /** The page so many days after the last round. */
 const daysAfter = (days: number, all: readonly Nightly[]) => {
@@ -63,32 +69,36 @@ describe('the page of what is measured', () => {
 
 It takes 1.5 times its budget. Opening is slow now and then. Measured 5 hours ago.
 
-## Decide
+## Can wait
 
 - tram/1: Moving a stop takes 1.5 times its budget.
   - stands: It waits for you.
   - counted: City map, whole was over its budget in 3 of 3 rounds since 24 December. 10 commits came just before that.
   - its last rounds: over its budget in 3 of 12 rounds
   - without you: It stays over its budget.
-  - choices: repair | only count | later
-  - is: City map, whole: 73 ms, its budget is 50 ms, 1.5 times its budget
-  - known: Slow since 24 December, in 1 of its 2 measurements. It was under 50 ms before.
+  - choices: repair (best, for it is over in most of its rounds) | only count | later
+  - is: City map, whole: 73 ms, the middle of 3 rounds, its budget is 50 ms, 1.5 times its budget
+  - known: Slow since 24 December, in 1 of the 2 ways it is measured. It was under 50 ms before.
   - at: moving-a-stop-city-map-whole
-  - if so: An agent looks for it in the 10 commits that came just before, and repairs it. 5 rounds in a row within its budget prove it mended.
+  - if repair: An agent looks for it in the 10 commits that came just before, and repairs it. 5 rounds in a row within its budget prove it mended.
+  - if only count: Nobody repairs it, and Reflex does not ask you again. It is measured all the same.
 - Opening, City map, whole: slow now and then
-  - is: City map, whole: 2,500 ms, its budget is 3,000 ms
+  - is: City map, whole: 2,500 ms, in its last round, its budget is 3,000 ms
   - known: Slow now and then: over its budget in 4 of the last 20 rounds.
   - at: opening-city-map-whole
-  - choices: wider budget | make it faster | later
-  - if so: An agent sets the budget to 3,300 ms, which would have held 19 of the last 20 rounds.
+  - choices: make it faster | wider budget | later
+  - if make it faster: The next agent that is free looks for what takes long. The budget stays as it is.
+  - if wider budget: An agent sets the budget to 3,300 ms, which would have held 19 of the last 20 rounds. For whoever uses it nothing changes.
+  - if later: Reflex asks again once it was over its budget in more than 4 of the last 20 rounds.
 
-## Leave it for now
+## Nothing to decide
 
 - Choosing a stop, City map: slower than before
-  - is: City map: 84 ms, its budget is 100 ms
+  - is: City map: 84 ms, in its last round, its budget is 100 ms
   - known: Slower than before. It was under 50 ms until 22 December.
   - at: choosing-a-stop-city-map
   - choices: why
+  - if why: An agent looks for the reason, and its answer stands here.
 
 ## Opening: slow now and then
 
@@ -234,8 +244,8 @@ describe('what has a word to say of what is measured', () => {
     const { rows, says } = MeasuredPage.of('tram', kept.measured.all(now), clock)
 
     expect(rows.map(({ what, name }) => [what, name])).toEqual([
-      ['decide', 'Zooming'],
-      ['decide', 'Opening'],
+      ['can wait', 'Zooming'],
+      ['can wait', 'Opening'],
       ['in hand', 'Moving a stop'],
       ['leave', 'Panning'],
     ])
@@ -259,19 +269,32 @@ describe('what has a word to say of what is measured', () => {
         'Panning',
         'slow the last time',
         '57 ms',
-        'Slow the last time, in 2 of its 3 measurements. That may be chance: the next round tells.',
+        'Slow the last time, in 2 of the 3 ways it is measured. That may be chance: the next round tells.',
       ],
     ])
   })
 
-  it('says when all of them went over, and when the last round had none of it', () => {
+  it('needs somebody now once its agent asks something', () => {
+    const kept = measuring([over])
+    kept.decide(1, 'repair', now)
+    kept.act(1, { does: 'take', agent: 'hubot' }, now)
+    const question = { words: 'Which map?', choices: ['This one', 'All'], pick: 0 }
+    kept.act(1, { does: 'ask', agent: 'hubot', question }, now)
+
+    expect(MeasuredPage.of('tram', kept.measured.all(now), clock).rows[0]?.what).toBe('decide')
+    expect(bringsIn(kept)).toMatchObject({
+      later: 'The agent stands still. It goes on once you answer.',
+    })
+  })
+
+  it('says when all of them went over', () => {
     const ended = [...nights(5, 40), ...nights(4, 70), 44]
 
     expect(rowsOf({ values: ended }, { name: 'Bus map', values: ended })[0]?.[4]).toBe(
-      'Slow since 22 December, in both measurements. It was 40 ms before. The last round was within it.',
+      'Slow since 22 December, in both ways it is measured. It was 40 ms before.',
     )
     const all = [ended, ended, ended].map((values, nth) => ({ name: `Map ${nth}`, values }))
-    expect(rowsOf(...all)[0]?.[4]).toContain(', in all 3 measurements.')
+    expect(rowsOf(...all)[0]?.[4]).toContain(', in all 3 ways it is measured.')
     expect(rowsOf({ values: [70, 72, 71] })[0]?.[4]).toBe('Slow since 24 December.')
   })
 
@@ -285,18 +308,32 @@ describe('what has a word to say of what is measured', () => {
     expect(rows.map(({ name }) => name)).toEqual(['Moving a stop'])
   })
 
-  it('says what comes of a yes, by how many commits there are to look through', () => {
-    expect(followsOf(over)).toEqual([
-      'An agent looks for it in the 10 commits that came just before, and repairs it. 5 rounds in a row within its budget prove it mended.',
-    ])
-    expect(followsOf({ values: [70, 72, 71] })[0]).toMatch(
+  it('says what comes of a repair, by how many commits there are to look through', () => {
+    expect(bringsOf(over)).toMatchObject({
+      repair:
+        'An agent looks for it in the 10 commits that came just before, and repairs it. 5 rounds in a row within its budget prove it mended.',
+    })
+    expect(bringsOf({ values: [70, 72, 71] })['repair']).toMatch(
       /^An agent looks for what did it, and repairs that\. /,
     )
     const paced = measuring([over], (nightsAgo) => ({ nth: 4000 - nightsAgo }))
-    const { rows } = MeasuredPage.of('tram', paced.measured.all(now), clock)
-    expect(rows[0]?.follows && Wording.text(rows[0].follows)).toMatch(
+    expect(bringsIn(paced)['repair']).toMatch(
       /^An agent looks at the one commit that came just before, and repairs it\. /,
     )
+  })
+
+  it.each([
+    ['It stays over its budget. It stands here until you choose.', [73, 75, 71]],
+    [
+      'The last round was within its budget. After four more in a row it closes by itself.',
+      [73, 75, 71, 44],
+    ],
+    [
+      'The last two rounds were within its budget. After three more in a row it closes by itself.',
+      [73, 75, 71, 44, 44],
+    ],
+  ])('says beside Later how it goes on: %s', (later, values) => {
+    expect(bringsOf({ values: [...nights(9, 40), ...values] })).toMatchObject({ later })
   })
 
   it('has no times where more is better, nor where nobody says what is allowed', () => {
@@ -315,7 +352,22 @@ describe('what has a word to say of what is measured', () => {
 })
 
 describe('what is well', () => {
-  it('is told together, with the one that is nearest to its budget', () => {
+  it('is told by the nearest to its budget of each group, eight at most', () => {
+    const near = { ...within, group: 'Zooming', name: 'Near', values: nights(9, 45) }
+    const [zooming] =
+      pageOf([{ ...near, name: 'Far', values: nights(9, 5) }, near]).well?.rows ?? []
+    expect(zooming?.is).toBe('45 of 50 ms')
+
+    const ten = Array.from({ length: 10 }, (_, nth) => ({ ...within, group: `Map ${nth}` }))
+    const { well } = pageOf(ten)
+    expect([well?.says, well?.rows.length, well?.more]).toEqual([
+      'Ten are fast enough',
+      8,
+      'and 2 more',
+    ])
+  })
+
+  it('is told together, the nearest to its budget first', () => {
     const { well } = pageOf([
       { ...within, values: nights(9, 20) },
       { ...within, group: 'Zooming', values: nights(9, 45) },
@@ -324,16 +376,18 @@ describe('what is well', () => {
       { ...over, group: 'Opening' },
     ])
 
-    expect(well).toEqual({
+    expect(well).toMatchObject({
       says: 'Two are fast enough',
-      nearest: [{ is: 'words', text: 'Zooming, Line map is nearest to its budget: 45 of 50 ms.' }],
-      places: [0.9],
-      names: ['Zooming', 'Panning'],
+      rows: [
+        { name: 'Zooming', is: '45 of 50 ms' },
+        { name: 'Panning', is: 'under 50 of 50 ms' },
+      ],
+      more: null,
     })
   })
 
-  it('has no nearest where no number is known, and no word of it where nobody said what is allowed', () => {
-    expect(pageOf([within]).well).toMatchObject({ says: 'One is fast enough', nearest: null })
+  it('has no word of a budget where nobody said what is allowed', () => {
+    expect(pageOf([within]).well?.says).toBe('One is fast enough')
     expect(pageOf([{ ...within, budget: null }]).well?.says).toBe('One is without a budget')
     expect(pageOf([over]).well).toBeNull()
   })

@@ -48,6 +48,22 @@ export const formOf = (
   </form>`
 }
 
+/** Each choice as a button that says what comes of it, one under the other. Beside a bright one the others are brief. */
+export const fullFormsOf = (choices: readonly Choice[], { to, first, next }: Forms): Html =>
+  html`<div class="choices in-full">
+    ${choices.map((choice, nth) => {
+      const { says, brings, brief, because, isPick } = choice
+      const best =
+        because === undefined ? isPick && 'What the agent would do.' : `Best, for ${because}.`
+      const comes =
+        (best !== false || brings !== undefined) && html` <span>${best} ${brings}</span>`
+      const isFirst = nth === 0 && first === 'first'
+      const inFull = html`<b>${says}</b
+        >${isFirst || brief === undefined ? comes : html` <span>${brief}</span>`}`
+      return formOf(choice, { to, first: isFirst ? 'first' : '', next, inFull })
+    })}
+  </div>`
+
 /** What can be done, one choice beside the other. */
 export const formsOf = (choices: readonly Choice[], { to, first, next }: Forms): Html =>
   html`<div class="choices">

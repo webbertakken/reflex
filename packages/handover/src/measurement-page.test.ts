@@ -72,7 +72,7 @@ City map, whole. The longest the page stands still while a stop is dragged. Less
 
 ## What is known
 
-- it is 73 ms, its budget is 50 ms, 1.5 times its budget
+- it is 73 ms, the middle of 3 rounds, its budget is 50 ms, 1.5 times its budget
 - It was over in 3 of 3 rounds since 24 December.
 - 10 commits came just before that.
 - 5 rounds in a row within its budget prove it mended.
@@ -82,10 +82,6 @@ City map, whole. The longest the page stands still while a stop is dragged. Less
 - measure again: yarn measure:map
 - send a round: reflex measured tram round.json
 
-## What to do
-
-- if so: An agent looks for it in the 10 commits that came just before, and repairs it. 5 rounds in a row within its budget prove it mended.
-
 ## Its problem
 
 - tram/1: Moving a stop takes 1.5 times its budget.
@@ -93,7 +89,9 @@ City map, whole. The longest the page stands still while a stop is dragged. Less
   - counted: City map, whole was over its budget in 3 of 3 rounds since 24 December. 10 commits came just before that.
   - its last rounds: over its budget in 3 of 6 rounds
   - without you: It stays over its budget.
-  - choices: repair | only count | later
+  - choices: repair (best, for it is over in most of its rounds) | only count | later
+  - if repair: An agent looks for it in the 10 commits that came just before, and repairs it. 5 rounds in a row within its budget prove it mended.
+  - if only count: Nobody repairs it, and Reflex does not ask you again. It is measured all the same.
 
 ## What it was
 
@@ -177,11 +175,11 @@ City map, whole. The longest the page stands still while a stop is dragged. Less
     expect(pageOf({ values: [40], budget: null }).steps).toMatchObject([{ isOver: false }])
   })
 
-  it('says what comes of a yes only where somebody is asked', () => {
+  it('says what comes of a choice where somebody is asked', () => {
     const swinging = Array.from({ length: 20 }, (_, nth) => (nth % 5 === 1 ? 60 : 40))
-    const { follows } = pageOf({ values: swinging })
-    expect(follows && Wording.text(follows)).toMatch(/^An agent sets the budget to 60 ms/)
-    expect(pageOf({ values: [44] }).follows).toBeNull()
+    const [, wider] = pageOf({ values: swinging }).ask?.choices ?? []
+    expect(wider?.brings).toMatch(/^An agent sets the budget to 60 ms/)
+    expect(pageOf({ values: [44] }).ask).toBeNull()
   })
 
   it('says which way is better, as far as somebody said so', () => {
@@ -200,7 +198,7 @@ City map, whole. The longest the page stands still while a stop is dragged. Less
     const { how: _, ...rest } = dragging
     const silent = pageOf({ ...rest, values: [44], means: null, budget: null, how: null })
     expect(PageText.ofMeasurement(silent)).toMatch(
-      /ago\.\n\n## What is known\n\n- it is 44 ms\n- send a round/,
+      /ago\.\n\n## What is known\n\n- it is 44 ms, in its last round\n- send a round/,
     )
   })
 
