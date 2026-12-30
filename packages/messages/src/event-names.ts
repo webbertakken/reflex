@@ -18,6 +18,8 @@ export type EventNames = {
   readonly timings?: readonly TimingOfEvents[]
   /** What the steps are called in which an error can come: nothing for those that say it themselves. */
   readonly steps?: readonly NameOfSteps[]
+  /** Where somebody sees what changed between two versions: an address with `{from}` and `{to}` in their place. */
+  readonly changesAt?: string
 }
 
 /** One name for some steps, as in `a room where people play` for `/object/Room`. */
@@ -92,6 +94,15 @@ const isWordsOfEvent = v.custom<ProjectEvent>(isEvent, 'has to be two or three w
 const NO_BOUND = 'has to be a number above 0'
 const bound = v.pipe(v.number(NO_BOUND), v.finite(NO_BOUND), v.gtValue(0, NO_BOUND))
 
+const NO_CHANGES =
+  'has to be an https address with {from} and {to} in it, for two versions, of at most 400 characters'
+
+const addressOfChanges = v.pipe(
+  v.string(NO_CHANGES),
+  v.maxLength(400, NO_CHANGES),
+  v.regex(/^https:\/\/[^\s{}/]+\/(?=\S*\{from\})(?=\S*\{to\})\S+$/, NO_CHANGES),
+)
+
 const read = Reader.ofJson(
   fields({
     names: listOf(
@@ -148,6 +159,7 @@ const read = Reader.ofJson(
         MOST_NAMES,
       ),
     ),
+    changesAt: v.exactOptional(addressOfChanges),
   }),
   () => true,
 )

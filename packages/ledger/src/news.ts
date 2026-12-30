@@ -95,6 +95,8 @@ export type ProblemWhole = {
   readonly users: Vocabulary['users']
   /** The log lines that say the same, where there are any. */
   readonly written: readonly FaultOfProblem[]
+  /** Where its makers show what changed between two versions, where they say so. */
+  readonly changesAt?: string
 }
 
 /** What a project has by some words: docs/specs/004-interface-design/parts.md, "Find". */

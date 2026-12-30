@@ -17,8 +17,15 @@ const versions = (...all: [hours: number, errors: number, runs: number][]) =>
 const stillComing = rateOf(15, 9 * HOUR)
 const silent = rateOf(15, 9 * HOUR, 5.7 * HOUR)
 
-const wayOf = (about: Partial<ProblemInNews>) =>
-  HowItStopped.of(problem(51, { place: 'server', errors: 15, rate: silent, ...about }), clock)
+const wayOf = (about: Partial<ProblemInNews>, changesAt?: string) =>
+  HowItStopped.of(
+    problem(51, { place: 'server', errors: 15, rate: silent, ...about }),
+    clock,
+    changesAt,
+  )
+
+const leadsOf = (those: ProblemInNews['versions'], changesAt?: string) =>
+  wayOf({ versions: those }, changesAt)?.all[1]?.leads
 
 const linesOf = (about: Partial<ProblemInNews>) =>
   (wayOf(about)?.all ?? []).map(({ name, is, at, says }) =>
@@ -41,6 +48,18 @@ describe('how errors stopped that nobody repaired', () => {
     expect(linesOf({ versions: versions([9, 14, 100], [6, 0, 900]) })[1]).toContain(
       'in the version of that moment. Something',
     )
+  })
+
+  it('leads to what changed in that version, where its makers say where that is', () => {
+    const those = versions([9, 14, 687], [7, 1, 399], [6, 0, 183], [5, 0, 4000])
+    const at = 'https://code.example/tram/compare/v{from}...v{to}'
+
+    expect(leadsOf(those, at)).toEqual({
+      says: 'See what changed in it',
+      to: 'https://code.example/tram/compare/v1.0.1...v1.0.2',
+    })
+    expect(leadsOf(those)).toBeUndefined()
+    expect(leadsOf(those.slice(0, 2), at)).toBeUndefined()
   })
 
   it('is that older versions may still have them', () => {

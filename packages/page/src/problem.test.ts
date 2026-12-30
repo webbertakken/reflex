@@ -52,7 +52,11 @@ describe('a version', () => {
 describe('the page of a problem', () => {
   const at = now - 60_000
   const question = { words: 'Wait?\n\nOr not?', choices: ['Yes', 'No'], pick: 1 }
-  const whole = (about: Parameters<typeof problem>[1] = {}, whysOfIt: readonly WhyInNews[] = []) =>
+  const whole = (
+    about: Parameters<typeof problem>[1] = {},
+    whysOfIt: readonly WhyInNews[] = [],
+    names: { readonly changesAt?: string } = {},
+  ) =>
     ProblemPage.of(
       'harbour',
       {
@@ -64,6 +68,7 @@ describe('the page of a problem', () => {
         ],
         whys: whysOfIt,
         users: 'visits',
+        ...names,
       },
       clock,
     )
@@ -282,6 +287,21 @@ describe('the page of a problem', () => {
       'stopped',
     ])
     expect(html).toContain('How it stopped</h2>')
+  })
+
+  it('leads to what changed in the version without the errors, on the page and in its text', () => {
+    const versions = [15, 0].map((errors, nth) => ({
+      version: { name: `1.0.${nth}`, cameOut: now - (9 - nth) * HOUR },
+      errors,
+      runs: errors === 0 ? 9000 : 90,
+    }))
+    const page = whole({ versions, standing: { state: 'new' }, task: null }, [], {
+      changesAt: 'https://code.example/tram/compare/{from}...{to}',
+    })
+    const to = 'https://code.example/tram/compare/1.0.0...1.0.1'
+
+    expect(problemIn(page)).toContain(`<a href="${to}" rel="noreferrer">See what changed in it</a>`)
+    expect(PageText.ofProblem(page)).toContain(` See what changed in it: ${to}\n`)
   })
 
   it('has more than three versions behind a press, which says how many had it', () => {

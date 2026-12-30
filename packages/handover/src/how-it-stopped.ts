@@ -33,7 +33,21 @@ const mayBeOf = (versions: Versions): string => {
   return `${Count.of(newer, 'newer version')} came out since, and ran too little to say whether that did it.`
 }
 
-const goneIn = (problem: ProblemInNews, clock: Clock): Stage | null => {
+/** Where somebody sees what changed from the last version with an error to the first without one. */
+const changesIn = (
+  versions: Versions,
+  first: string,
+  changesAt: string | undefined,
+): Pick<Stage, 'leads'> => {
+  const last = versions[lastWith(versions)]?.version.name
+  if (changesAt === undefined || last === undefined) return {}
+  const to = changesAt
+    .replaceAll('{from}', () => encodeURIComponent(last))
+    .replaceAll('{to}', () => encodeURIComponent(first))
+  return { leads: { says: 'See what changed in it', to } }
+}
+
+const goneIn = (problem: ProblemInNews, clock: Clock, changesAt?: string): Stage | null => {
   const { versions } = problem
   const stop = State.stopped(problem)
   if (stop === null) return null
@@ -46,7 +60,13 @@ const goneIn = (problem: ProblemInNews, clock: Clock): Stage | null => {
   const after =
     later === 0 ? '' : `, or in the ${later === 1 ? 'one' : Count.inDigits(later)} after it`
   const says = say`No error came in the version of that moment${after}. Something that changed in it may have mended it.`
-  return { name: 'Gone', is: 'done', at: clock.moment(stop.since.cameOut), says }
+  return {
+    name: 'Gone',
+    is: 'done',
+    at: clock.moment(stop.since.cameOut),
+    says,
+    ...changesIn(versions, stop.since.name, changesAt),
+  }
 }
 
 const nobodyRepaired = ({ standing }: ProblemInNews): Stage => {
@@ -62,8 +82,8 @@ export const HowItStopped = {
    * What is known of errors that stopped without a repair, or null of all others:
    * docs/specs/004-interface-design/parts.md, "How it stopped".
    */
-  of: (problem: ProblemInNews, clock: Clock): Stages | null => {
-    const gone = goneIn(problem, clock)
+  of: (problem: ProblemInNews, clock: Clock, changesAt?: string): Stages | null => {
+    const gone = goneIn(problem, clock, changesAt)
     return gone === null
       ? null
       : {

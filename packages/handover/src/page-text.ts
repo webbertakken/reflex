@@ -177,11 +177,12 @@ const doingsIn = (
 
 const keyUsedBy = (project: string | null): string => project ?? 'the tasks of all projects'
 
-const stageIn = ({ name, is, at, says, found }: Stage): string => {
+const stageIn = ({ name, is, at, says, found, leads }: Stage): string => {
   const when = at === null ? '' : `, ${at}`
   const told = says.length === 0 ? '' : `: ${text(says)}`
   const wrong = found === undefined ? '' : ` What was wrong: "${InHand.onOneLine(found)}"`
-  return `- ${name}, ${is}${when}${told}${wrong}`
+  const more = leads === undefined ? '' : ` ${leads.says}: ${leads.to}`
+  return `- ${name}, ${is}${when}${told}${wrong}${more}`
 }
 
 /** What is not known is not told. */

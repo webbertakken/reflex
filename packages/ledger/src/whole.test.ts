@@ -47,6 +47,14 @@ describe('all that is known of a problem', () => {
     expect(ledger.whole(2, now)).toBeNull()
   })
 
+  it('has where its makers show what changed between two versions, once they said so', () => {
+    const ledger = open()
+    const changesAt = 'https://code.example/tram/compare/{from}...{to}'
+    ledger.takeNames(JSON.stringify({ names: [], changesAt }))
+
+    expect(ledger.whole(1, start + 5 * HOUR)).toMatchObject({ changesAt })
+  })
+
   it('has the hours of one that is only counted, and says since when it is', () => {
     const ledger = open()
     ledger.decide(1, 'only count', start + 5 * HOUR)

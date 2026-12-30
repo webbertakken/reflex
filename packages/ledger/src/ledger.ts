@@ -344,7 +344,14 @@ const keptOf = (
     /** The same with its hours, its history and what was asked at its facts. */
     whole: (number: number, now: number): ProblemWhole | null => {
       const whole = news.whole(number, now)
-      return whole && { ...whole, written: logs.ofProblem(number) }
+      const { changesAt } = namesOfEvents.all()
+      return (
+        whole && {
+          ...whole,
+          written: logs.ofProblem(number),
+          ...(changesAt === undefined ? {} : { changesAt }),
+        }
+      )
     },
 
     /** What a person decides about a problem. */

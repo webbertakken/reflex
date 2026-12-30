@@ -222,7 +222,7 @@ export const ProblemPage = {
       where: whereOf(problem),
       hours: hoursOf(problem, clock),
       stages,
-      stopped: HowItStopped.of(problem, clock),
+      stopped: HowItStopped.of(problem, clock, whole.changesAt),
       repairedIn: problem.task?.state === 'repaired' ? problem.task.version : null,
       hasMoreDone: measured !== null || isMoreDone(whole, stages),
       done: [...storyOf(whole, clock), Story.began(first, measured !== null, clock)],
