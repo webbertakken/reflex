@@ -67,12 +67,15 @@ export const DailyEvents = {
 
     /**
      * From which hour on it is known at which hour everything of late came, or null when it always was.
-     * A day that was counted before its hours were kept has events of which no hour is known.
+     * An event of which no hour is known came before the first hour that was kept, when that is of the same day.
+     * On any other day nobody knows when it came until its own first hour, or not at all.
      */
     hoursKeptSince: (now: number): number | null => {
       const last = onlyRow(
         sql.run(
-          `SELECT max(coalesce(first.hour, ${HOURS}) + day * ${HOURS}) AS hour FROM events
+          `SELECT max(CASE WHEN day = kept.hour / ${HOURS} THEN kept.hour
+          ELSE coalesce(first.hour, ${HOURS}) + day * ${HOURS} END) AS hour FROM events
+        CROSS JOIN (SELECT min(day * ${HOURS} + hour) AS hour FROM earlier) AS kept
         LEFT JOIN (SELECT day, category, action, type, min(hour) AS hour, person + pipeline + agent AS came
           FROM earlier WHERE day >= ?1 GROUP BY day, category, action, type) AS first
           USING (day, category, action, type)

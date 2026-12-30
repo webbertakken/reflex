@@ -161,6 +161,17 @@ describe('what each day brought', () => {
     expect(keptSince('2027-01-01T10:00')).toBeNull()
   })
 
+  it('knows the hours since the first that was kept, whatever came only before it', () => {
+    const { tell, sql, keptSince } = told({
+      '2026-12-28T06:10': [day, back],
+    })
+    sql.run('DELETE FROM earlier')
+    tell('2026-12-28T09:10', [['ticket', 'buy', 'month']])
+    tell('2026-12-28T15:10', [day])
+
+    expect(keptSince()).toBe(at('2026-12-28T09:00'))
+  })
+
   it('knows in which hour the first event came', () => {
     const { tell, began } = told({}, 'person')
     expect(began()).toBeNull()
