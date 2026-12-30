@@ -9,6 +9,7 @@ const ships: DoingsInGroup = {
   name: 'Ships & boats',
   means: 'What came in?',
   count: 1200,
+  often: '1,200',
   by: by(300, 900),
   holds: [
     { name: 'Loaded', count: 1000, by: by(250, 750) },

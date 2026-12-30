@@ -47,9 +47,9 @@ Since yesterday, 23:10.
   - words: no space left on device while unpacking [archive]
   - counted: 188 errors since 03:12, all from 1.0.4.
   - lately: In the last 24 hours 188 errors came.
-  - without you: It waits, and about 34 more errors come an hour.
+  - without you: It stays broken, and about 34 more errors come an hour.
   - choices: repair | only count | later
-- harbour/48: too many requests: [registry]
+- harbour/48: Too many requests: [registry].
   - counted: 240 errors since 24 December, from 3 versions.
   - said: "Wait and try again, or download from the mirror instead?" by mender-1, 07:52
   - without you: The agent stands still.
@@ -61,18 +61,18 @@ Since yesterday, 23:10.
 
 ## Check
 
-- tram/49, failed: cannot read parentNode of null
+- tram/49, failed: Cannot read parentNode of null.
   - stands: The repair in 2.31.0 did not hold: 6 errors came after it, where 6 were expected without it.
-  - without you: It waits, and about 6 more errors come a day.
+  - without you: It stays broken, and about 6 more errors come a day.
   - choices: repair | only count | later
 
 ## Look
 
 - harbour/42, proven: The licence file is written again.
   - stands: Repaired within 1 minute of its first error, and it held.
-- tram/46, proving 1 of 3: Downloads run out of disk while they unpack.
+- tram/46, proof 1 of 3: Downloads run out of disk while they unpack.
   - stands: Proven about 14:40, if no error comes.
-- harbour/50, in hand: An unknown error in the step "unpack".
+- harbour/50, in hand: Something went wrong in the step "unpack".
   - stands: An agent has worked on it for 1 hour. It went onto the queue by itself.
 `)
   })

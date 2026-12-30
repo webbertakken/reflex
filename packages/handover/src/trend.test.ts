@@ -14,12 +14,12 @@ describe('whether a problem grows', () => {
   it.each([
     ['worse', 'Getting worse', 36, 22],
     ['worse', 'Getting worse', 5, 0],
-    ['same', 'About the same', 30, 25],
-    ['same', 'About the same', 25, 30],
+    ['same', 'It goes on', 30, 25],
+    ['same', 'It goes on', 25, 30],
     ['better', 'Getting better', 18, 36],
     ['stopped', 'It stopped', 0, 5],
-    ['unclear', 'Too few to compare', 0, 4],
-    ['unclear', 'Too few to compare', 3, 1],
+    ['few', 'Now and then', 0, 4],
+    ['few', 'Now and then', 3, 1],
     ['quiet', 'None lately', 0, 0],
   ])('is told by its last twelve hours: %s', (goes, says, lately, before) => {
     expect(trendOf(lately, before)).toMatchObject({ goes, says })
@@ -29,7 +29,6 @@ describe('whether a problem grows', () => {
     expect(trendOf(1200, 22).how).toBe('1,200 since 03:00, 22 in the 6 hours before')
     expect(trendOf(0, 7).how).toBe('none since 03:00, 7 in the 6 hours before')
     expect(trendOf(8, 0).how).toBe('8 since 03:00, none in the 6 hours before')
-    expect(trendOf(0, 0).how).toBe('none since yesterday, 21:00')
   })
 
   it('has stopped once chance hardly explains the silence, also within the last six hours', () => {
@@ -48,7 +47,10 @@ describe('whether a problem grows', () => {
     })
     expect(silent(11, 3 * HOUR + 40).how).toBe('11 since 03:00, none since 05:40')
     expect(silent(11, HOUR).says).toBe('Getting worse')
-    expect(silent(4, 5 * HOUR).says).toBe('Too few to compare')
+    expect(silent(4, 5 * HOUR)).toMatchObject({
+      says: 'Now and then',
+      how: '4 in 12 hours, the last one 5 hours ago',
+    })
   })
 
   it('counts the running hour for as much of it as is over', () => {
@@ -61,12 +63,24 @@ describe('whether a problem grows', () => {
     expect(trendOf(30, 20, over).goes).toBe('same')
   })
 
+  it('says when the last one came where there are too few to compare', () => {
+    const rate = { errors: 0, during: 9 * HOUR, silentFor: 9 * HOUR }
+
+    expect(trendOf(0, 0).how).toBe('the last one within the last hour')
+    expect(Trend.of(problem(51, { errors: 1, rate }), clock)).toEqual({
+      goes: 'once',
+      says: 'Once so far',
+      how: 'it came 9 hours ago',
+    })
+  })
+
   it('has stopped once its repair is proven, however few came before', () => {
     const standing = { state: 'proven', expected: 6 } as const
 
-    expect(Trend.of(problem(51, { standing }), clock).goes).toBe('stopped')
-    expect(Trend.of(problem(51, { standing, hours: hoursOf({ 20: 1 }) }), clock).goes).toBe(
-      'unclear',
-    )
+    expect(Trend.of(problem(51, { standing }), clock)).toMatchObject({
+      goes: 'stopped',
+      how: 'none since yesterday, 21:00',
+    })
+    expect(Trend.of(problem(51, { standing, hours: hoursOf({ 20: 1 }) }), clock).goes).toBe('few')
   })
 })

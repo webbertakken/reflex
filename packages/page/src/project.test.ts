@@ -1,7 +1,7 @@
 import { Clock, FirstPage, PageText, ProjectPage } from '@reflex/handover'
 import * as ferry from '@reflex/handover/ferry'
 import { answer, clock, nothingThere, problem, since, tram, wholeOf } from '@reflex/handover/night'
-import type { News, ProjectWhole } from '@reflex/ledger'
+import type { HappenedThere, News, ProjectWhole } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { missingIn, readOf } from './read-page.ts'
@@ -128,7 +128,7 @@ describe('the page of a project', () => {
     expect(htmlOf(pageWith({ months: nobody }))).not.toMatch(/NaN|Infinity/)
   })
 
-  it('has its problems as the first page has them, each closed at first', () => {
+  it('has its problems as the first page has them, the first of them open', () => {
     const { news } = answer('tram', { new: [problem(9)], waiting: [problem(7)] })
     const page = pageWith({ months }, 'visitors', news ?? {})
     const html = htmlOf(page)
@@ -140,7 +140,7 @@ describe('the page of a project', () => {
     expect(html).toContain('<h2 id="only-counted">Only counted</h2>')
     expect(html).toContain('id="tram-9"')
     expect(html).toContain('<h4><a href="/tram/7">')
-    expect(html).not.toMatch(/<details\s+open/)
+    expect(html.match(/<details\s+open/g)).toHaveLength(1)
     // After the last of them Later leads to who uses it.
     expect(html).toContain('<a class="later" href="#usage">')
     expect(html).toContain('<div id="usage">')
@@ -182,7 +182,7 @@ describe('the page of a project', () => {
     const html = htmlOf(page)
 
     expect(missingIn(PageText.ofProject(page), html)).toEqual([])
-    expect(namesIn(html)).toEqual(['badly', 'what-changed', 'came-for', 'doings'])
+    expect(namesIn(html)).toEqual(['what-changed', 'came-for', 'doings'])
   })
 
   it('stands under how it is, how much came and why', () => {
@@ -225,8 +225,8 @@ describe('the page of a project', () => {
     expect(html).toMatch(/<a href="\/mona\/ferry\/happened">All that happens here<\/a\s*>/)
     expect(html).toMatch(/id="to-happened"\s+href="\/mona\/ferry\/happened"/)
     expect(html).not.toContain('to-errors')
-    expect(html).toContain('<th scope="col">Before</th>')
-    expect(drawn(ferry.today - 2)).not.toContain('<th scope="col">Before</th>')
+    expect(readOf(html)).toContain('was 26')
+    expect(drawn(ferry.today)).not.toContain('id="what-changed"')
   })
 
   it('begins with what is done where that is what it is there for', () => {
@@ -240,8 +240,43 @@ describe('the page of a project', () => {
     const at = Clock.at(ferry.now, 'UTC')
     const html = htmlOf(ProjectPage.of('ferry', crowd, ferry.thereWith({ daily }), at))
 
-    expect(namesIn(html)).toEqual(['badly', 'what-changed', 'doings', 'came-for', 'only-counted'])
+    expect(namesIn(html)).toEqual(['doings', 'came-for', 'only-counted'])
     expect(readOf(html)).toContain('19 more are only counted.')
+  })
+
+  it('has what needs somebody before the hours, and beside the pages where there are none', () => {
+    const { news } = answer('ferry', { new: [problem(9)] })
+    const at = Clock.at(ferry.now, 'UTC')
+    const of = (...daily: HappenedThere['daily']) => {
+      const young = ferry.thereWith({ since: ferry.today, daily })
+      return htmlOf(ProjectPage.of('ferry', wholeOf(news ?? {}), young, at))
+    }
+    const [busy, calm] = [of(ferry.lost), of(ferry.opened)]
+
+    expect(busy.indexOf('id="yours"')).toBeLessThan(busy.indexOf('id="badly"'))
+    expect(calm.indexOf('class="board"')).toBeLessThan(calm.indexOf('id="yours"'))
+    expect(busy).toContain('class="grown clocked"')
+    expect(calm).toContain('class="grown"')
+  })
+
+  it('shows how fast it is where somebody timed it', () => {
+    const at = Clock.at(ferry.now, 'UTC')
+    const ranges = [{ events: [ferry.sent.event], upTo: 100 }, { events: [ferry.lost.event] }]
+    const timings = [
+      { name: 'A door', means: 'It.', unit: 'ms' as const, ranges, good: 100, poor: 300 },
+    ]
+    const there = ferry.thereWith({ names: { names: [], groups: [], timings } })
+
+    expect(namesIn(htmlOf(ProjectPage.of('ferry', wholeOf({}), there, at)))).toContain('how-fast')
+  })
+
+  it('says on which page of a site a problem came', () => {
+    const on = { pages: [{ page: '/notes/hook', errors: 1 }] }
+    const { news } = answer('tram', { new: [problem(9, on)], waiting: [problem(7, on)] })
+    const whole = wholeOf(news ?? {}, {}, [problem(5, on)])
+    const read = readOf(htmlOf(ProjectPage.of('tram', whole, nothingThere, clock)))
+
+    expect(read).toMatch(/On Hook 9 [^]*On Hook 7 [^]*On Hook 5\./)
   })
 
   it('is where the first page leads for what that has no room for', () => {

@@ -1,6 +1,6 @@
 import type { Face } from '@reflex/messages'
 import type { AccountPage } from './account-page.ts'
-import type { CameFor, PageSeen } from './came-for.ts'
+import { cameForIn } from './came-for-text.ts'
 import { Count } from './count.ts'
 import type { Doing, Doings } from './doings.ts'
 import type { EndedAccount } from './ended-account.ts'
@@ -8,6 +8,7 @@ import type { FactPage } from './fact-page.ts'
 import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
 import { HappenedText } from './happened-text.ts'
+import type { HowFast } from './how-fast.ts'
 import { InHand } from './in-hand.ts'
 import type { Beat, Lane, VitalTold } from './lane.ts'
 import type { MeasuredPage } from './measured-page.ts'
@@ -32,6 +33,7 @@ const thingIn = ({ project, number, fact, mark, says, ...thing }: Thing): string
 
   return [
     `- ${mark === 'needs a person' ? name : `${name}, ${mark}`}: ${text(says)}`,
+    ...line('on', thing.on),
     ...line('about', words(thing.about)),
     ...line('stands', words(thing.stands)),
     ...line('agent', thing.agent),
@@ -92,29 +94,29 @@ const countedIn = (vital: VitalTold | null, beat: Beat | null): string | undefin
 /** What should not have happened in 24 hours, and what came out meanwhile. */
 const badlyIn = ({ rows, more, spared, versions, lastVersion }: WentBadly): readonly string[] =>
   section('What went badly in 24 hours', [
-    ...rows.flatMap(({ name, count, when, means, at }) => [
-      `- ${name}: ${Count.inDigits(count)}. ${when}. ${means}`,
+    ...rows.flatMap(({ name, count, lasted, when, means, at }) => [
+      `- ${name}: ${Count.inDigits(count)}${lasted === null ? '' : `, ${lasted} together`}. ${when}. ${means}`,
       ...line('event', at ?? undefined),
     ]),
     ...(more === null ? [] : [`- ${more}`]),
-    ...(rows.length === 0 ? ['- Nothing did.'] : []),
     ...(spared === null ? [] : [`- Nothing of ${spared}.`]),
     ...(lastVersion === null
       ? []
       : [`- ${Count.of(versions.length, 'version')} came out. ${lastVersion}.`]),
   ])
 
-/** The pages of a site within their parts, each with the address of what counts its visits. */
-const cameForIn = ({ within, parts, more }: CameFor): readonly string[] =>
-  section(`What people came for, by their visits ${within}`, [
-    ...parts.flatMap(({ pages, more: others, ...part }) => [
-      `- ${seenIn(part)}`,
-      ...pages.map((page) => `  - ${seenIn(page)}`),
-      ...(others === null ? [] : [`  - ${others}`]),
-    ]),
-    ...(more === null ? [] : [`- ${more}`]),
+/** What three of four stayed within, and where that stands. */
+const fastIn = ({ first, others, few }: HowFast): readonly string[] =>
+  section('How fast it is, by what three of four stayed within', [
+    ...first.map(
+      ({ name, now, was, rating, verdict, bounds: [good, poor] }) =>
+        `- ${name}: ${now}, ${rating}. Good up to ${good}, poor over ${poor}.${verdict === null || was === null ? '' : ` It got ${verdict}, was ${was}.`}`,
+    ),
+    ...(others.length > 0 ? [`- as well: ${others.join(', ')}`] : []),
+    ...(few.length > 0 ? [`- too few to tell: ${few.join(', ')}`] : []),
   ])
 
+/** The pages of a site within their parts, each with the address of what counts its visits. */
 const byWhom = ({ by }: Doing, doers: Doings['doers']): string => {
   const each = doers.filter((doer) => by[doer] > 0)
   return each.length === 0
@@ -126,7 +128,7 @@ const byWhom = ({ by }: Doing, doers: Doings['doers']): string => {
 const doingsIn = (project: string, { groups, others, doers, unused }: Doings): readonly string[] =>
   section('What is done here in 7 days', [
     ...groups.flatMap((group) => [
-      `- ${group.name}: ${Count.inDigits(group.count)}${byWhom(group, doers)}`,
+      `- ${group.name}: ${group.often}${group.isInOrder ? '' : byWhom(group, doers)}`,
       ...group.holds.map(
         (one) => `  - ${one.name}: ${Count.inDigits(one.count)}${byWhom(one, doers)}`,
       ),
@@ -140,9 +142,6 @@ const doingsIn = (project: string, { groups, others, doers, unused }: Doings): r
         ]),
     ...line('more', `reflex show ${project}/happened`),
   ])
-
-const seenIn = ({ name, within, at, visits }: PageSeen): string =>
-  `${name}${within === null ? '' : ` (${within})`}: ${Count.inDigits(visits)}, event ${at}`
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
@@ -259,6 +258,7 @@ export const PageText = {
     needs,
     parts,
     badly,
+    fast,
     cameFor,
     doings,
     changed,
@@ -279,6 +279,7 @@ export const PageText = {
       ...(needs === null ? [] : [`- ${text(needs)}`]),
       '',
       ...(badly === null ? [] : badlyIn(badly)),
+      ...(fast === null ? [] : fastIn(fast)),
       ...parts.flatMap(partIn),
       ...(cameFor === null ? [] : cameForIn(cameFor)),
       ...(doings === null ? [] : doingsIn(project, doings)),
@@ -310,7 +311,16 @@ export const PageText = {
   ofMeasurement: (page: MeasurementPage): string => MeasuredText.ofOne(page, thingIn),
 
   /** A problem as an agent reads it, which needs no other page to begin with its repair. */
-  ofProblem: ({ thing, where, hours, done, whys, measured, ...page }: ProblemPage): string => {
+  ofProblem: ({
+    thing,
+    where,
+    hours,
+    stages,
+    done,
+    whys,
+    measured,
+    ...page
+  }: ProblemPage): string => {
     const [, ...about] = thingIn(thing)
     const ways = new Set(measured?.rows.flatMap(({ how }) => how ?? []))
     return [
@@ -327,8 +337,17 @@ export const PageText = {
             `- repaired: reflex done ${thing.project}/${thing.number} <commit>`,
           ]
         : [`- trend: ${page.trend.says}, ${page.trend.how}`]),
-      ...(page.inRuns === null ? [] : [`- often: ${page.inRuns.says} ${page.inRuns.how}`]),
+      ...(page.inRuns === null ? [] : [`- often: ${page.inRuns.says}: ${page.inRuns.how}`]),
       '',
+      ...(stages === null || stages.isOffered
+        ? []
+        : section(
+            stages.name,
+            stages.all.map(
+              ({ name, is, at, says }) =>
+                `- ${name}, ${is}${at === null ? '' : `, ${at}`}${says.length === 0 ? '' : `: ${text(says)}`}`,
+            ),
+          )),
       ...section(
         'What was measured',
         (measured?.rows ?? []).map(

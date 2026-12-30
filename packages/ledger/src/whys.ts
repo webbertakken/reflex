@@ -2,7 +2,7 @@ import type { Vocabulary } from '@reflex/messages'
 import type { Task } from '@reflex/tasks'
 import { FactAt, type FactCounted, type FactOfMeasurement } from './fact-at.ts'
 import type { MeasuredWhen } from './measured-when.ts'
-import { Problems, type ProblemKept } from './problems.ts'
+import { Problems, type AboutProblem } from './problems.ts'
 import { Column, type Row, type Sql } from './sql.ts'
 import { Tasks, taskOf } from './tasks.ts'
 
@@ -34,8 +34,6 @@ export type WhyNow = WhyOfCounted | WhyOfMeasurement
 
 /** What the errors of a problem say, or null for a fact that is about no problem. */
 export type About = AboutProblem | AboutFault | null
-
-export type AboutProblem = Pick<ProblemKept, 'step' | 'file' | 'sentence'>
 
 /** The words of a fault that somebody asked an agent to look into. */
 export type AboutFault = { readonly words: string }
@@ -96,8 +94,8 @@ export const Whys = {
     const [problems, tasks] = [Problems.in(sql, vocabulary), Tasks.in(sql)]
 
     const aboutProblem = (number: number): AboutProblem => {
-      const { step, file, sentence } = problems.get(number)
-      return { step, file, sentence }
+      const { place, step, called, file, sentence } = problems.get(number)
+      return { place, step, called, file, sentence }
     }
     /** Null once its last line was forgotten. */
     const aboutFault = (number: number): AboutFault | null => {

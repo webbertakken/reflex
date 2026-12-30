@@ -1,5 +1,7 @@
 import type { HappenedThere } from '@reflex/ledger'
+import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { capital } from './handover.ts'
 import {
   Happenings,
   type DaysOfPage,
@@ -9,11 +11,17 @@ import {
   type Release,
 } from './happenings.ts'
 import { NamesShown } from './names-shown.ts'
+import { SaidOften } from './said-often.ts'
+import { Share } from './share.ts'
+import type { Stretch } from './stretch.ts'
 import { say, Wording } from './wording.ts'
 
 /** So many names of a group have a row of their own, and so many are named that did not come. */
 const MOST = 40
 const MOST_SILENT = 12
+
+/** Something in a group, and how much of its number that is, as in `98 %`, or null where it is no part of it. */
+export type InGroup = NamedCount & { readonly share: string | null }
 
 /** One of the steps of a group, and how many came so far. */
 export type StepTold = NamedCount & {
@@ -47,7 +55,7 @@ const stepsIn = (steps: readonly NamedCount[]): readonly StepTold[] =>
 export type HappenedGroupPage = HappenedHead & {
   readonly group: HappenedGroup
   /** Those of its names with a row: a few as their makers wrote them, and of many what changed and then what came most. */
-  readonly holds: HappenedGroup['holds']
+  readonly holds: readonly InGroup[]
   /** Its names as steps, each of which follows on the one before it, or null of any other group. */
   readonly steps: readonly StepTold[] | null
   /** What the others came to, or null when there are none. */
@@ -64,14 +72,23 @@ const silentIn = ({ silent, steps }: HappenedGroup): Wording | null => {
   return say`Not in these days: ${silent.slice(0, MOST_SILENT).join(', ')}${more}.`
 }
 
-const headline = ({ name, changed, events }: HappenedGroup): Wording => {
+/** As in `One of its three things changed.`, or null where none did. */
+const changedIn = ({ changed, events }: HappenedGroup): string | null => {
   const [many, all] = [changed.length, events.length]
-  if (all === 0) return say`${name}: nothing came in the last year.`
-  if (many === 0) return say`${name}: nothing changed more than usual.`
-  const whole = { 1: 'it', 2: 'both' }[all] ?? `all ${Count.inWords(all)}`
+  if (many === 0) return null
+  if (all === 1) return 'It changed more than usual.'
+  const things = Count.ofInWords(all, 'thing')
   return all === many
-    ? say`${name}: ${whole} changed.`
-    : say`${name}: ${Count.inWords(many)} of ${Count.inWords(all)} changed.`
+    ? `${all === 2 ? 'Both' : `All ${Count.inWords(all)}`} things in it changed.`
+    : `${capital(Count.inWords(many))} of its ${things} changed.`
+}
+
+const headline = (
+  { name, now, was, events }: HappenedGroup,
+  when: Pick<Stretch, 'within' | 'than'>,
+): Wording => {
+  if (events.length === 0) return say`${capital(name)}: nothing came in the last year.`
+  return SaidOften.count(capital(name), { now, was }, when)
 }
 
 export const HappenedGroupPage = {
@@ -81,25 +98,30 @@ export const HappenedGroupPage = {
     there: HappenedThere,
     name: string,
     span: DaysOfPage,
-    now: number,
+    clock: Clock,
   ): HappenedGroupPage | null => {
-    const its = Happenings.of(project, there, span, now)
+    const its = Happenings.of(project, there, span, clock)
     const group = its.groupNamed(name)
     if (group === undefined) return null
 
-    const holds = NamesShown.of(group, MOST)
-    const rest = group.holds.filter((one) => !holds.includes(one))
+    const shown = NamesShown.of(group, MOST)
+    const isWhole = group.counted.reduce((sum, one) => sum + one.now, 0) === group.now
+    const holds = shown.map((one): InGroup => {
+      const isPart =
+        isWhole && group.counted.length > 1 && group.now >= ENOUGH && group.counted.includes(one)
+      return { ...one, share: isPart ? Share.says(one.now / group.now) : null }
+    })
+    const rest = group.holds.filter((one) => !shown.includes(one))
     const left = rest.reduce((sum, one) => sum + one.now, 0)
     const counts = group.counts && Wording.text(NamesShown.counted(group.counts))
-    const said = [group.means, counts]
+    const said = [group.means, changedIn(group), counts]
     const about = said.filter((part) => part !== null).join(' ')
     return {
       project,
       span,
-      says: its.isEarly
-        ? say`${name}: ${Count.of(group.now, 'time')} ${its.within}.`
-        : headline(group),
-      below: say`${about === '' ? 'All of its events together.' : about}`,
+      ends: its.stretch.ends,
+      says: headline(group, its.stretch),
+      below: say`${about}`,
       until: say`This group alone. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
       times: its.times(group.course),
       group,

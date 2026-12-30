@@ -27,7 +27,10 @@ const told = (moments: Readonly<Record<string, readonly unknown[]>>, whose?: str
   for (const [moment, events] of Object.entries(moments)) tell(moment, events, whose)
   return {
     tell,
-    since: () => ledger.kept()?.happenedThere(at('2026-12-29T10:00')).since,
+    sql,
+    keptSince: (moment = '2026-12-29T10:00') =>
+      ledger.kept()?.happenedThere(at(moment)).hoursKeptSince,
+    began: () => ledger.kept()?.happenedThere(at('2026-12-29T10:00')).began,
     daily: (moment: string) => ledger.kept()?.happenedThere(at(moment)).daily ?? [],
     byWeek: (moment: string) => ledger.kept()?.happenedThere(at(moment), 'by the week').daily ?? [],
     earlier: () => Column.number(onlyRow(sql.run('SELECT count(*) AS rows FROM earlier')), 'rows'),
@@ -40,28 +43,21 @@ const until = (...last: readonly number[]) => [
   ...last,
 ]
 
-/** What was done yesterday alone, and how much of that until this hour. */
-const yesterday = (untilHour: number, whole: number) => ({
+/** What was done yesterday alone, how much of that until this hour, and so many hours after it began at 11:00 two days ago. */
+const yesterday = (untilHour: number, whole: number, each: Readonly<Record<number, number>>) => ({
   days: until(whole, 0),
   untilHour: { 0: 0, 1: untilHour, 7: 0, 30: 0 },
+  hours: Array.from({ length: 49 }, (_, nth) => each[nth] ?? 0),
   year: [whole],
 })
 
 const none = (many: number) => Array.from({ length: many }, () => 0)
 
+const some = (hours: readonly number[] = []) =>
+  hours.flatMap((count, nth) => (count > 0 ? [[nth, count]] : []))
+
 // docs/specs/003-system-architecture/architecture.md, "What is kept"
 describe('what each day brought', () => {
-  it('began on the day of the first event that was no test, however long ago', () => {
-    const { tell, since } = told({}, 'person')
-    expect(since()).toBeNull()
-
-    tell('2026-02-03T12:00', [day], 'test')
-    expect(since()).toBeNull()
-    tell('2026-02-05T12:00', [day])
-    tell('2026-12-28T12:00', [day])
-    expect(since()).toBe(at('2026-02-05T00:00') / 86_400_000)
-  })
-
   it('is told of each event, on each of the last 60 days and in the order of the vocabulary', () => {
     const { daily } = told({
       '2026-10-30T12:00': [back],
@@ -119,6 +115,67 @@ describe('what each day brought', () => {
     expect(untilHour('2026-12-30T13:00')).toEqual({ 0: 0, 1: 4, 7: 0, 30: 0 })
   })
 
+  it('says what each hour brought, two days back and as far as the running one', () => {
+    const { tell, daily } = told({
+      '2026-12-27T12:59': [day],
+      '2026-12-27T13:10': [{ event: day, times: 3 }, back],
+      '2026-12-28T13:10': [{ event: day, times: 40 }],
+      '2026-12-29T00:20': [day],
+      '2026-12-29T12:05': [{ event: day, times: 7 }],
+    })
+    tell('2026-12-29T12:50', [day], 'agent')
+    tell('2026-12-29T13:30', [{ event: day, times: 9 }])
+    const [bought, given] = daily('2026-12-29T13:40')
+    expect(bought?.by.person.hours).toHaveLength(49)
+    expect(some(bought?.by.person.hours)).toEqual([
+      [0, 3],
+      [24, 40],
+      [35, 1],
+      [47, 7],
+      [48, 9],
+    ])
+    expect(some(bought?.by.agent.hours)).toEqual([[47, 1]])
+    expect(bought?.by.pipeline.hours).toEqual([])
+    expect(some(given?.by.person.hours)).toEqual([[0, 1]])
+    expect(daily('2026-12-29T14:00')[1]?.by.person.hours).toEqual([])
+  })
+
+  it('knows from when on hours were kept, where a day was counted before that', () => {
+    const { tell, sql, keptSince } = told({
+      '2026-12-27T09:10': [day],
+      '2026-12-28T09:10': [day, back],
+    })
+    expect(keptSince()).toBeNull()
+
+    // A day of which only the end was kept by the hour, and one of which nothing was.
+    sql.run(
+      `UPDATE earlier SET person = 5 WHERE category = 'ticket' AND action = 'buy' AND day = ?`,
+      at('2026-12-28T00:00') / 86_400_000,
+    )
+    expect(keptSince()).toBe(at('2026-12-28T09:00'))
+    sql.run('DELETE FROM earlier')
+    expect(keptSince()).toBe(at('2026-12-29T00:00'))
+
+    tell('2026-12-29T08:10', [day])
+    expect(keptSince()).toBe(at('2026-12-29T00:00'))
+    expect(keptSince('2027-01-01T10:00')).toBeNull()
+  })
+
+  it('knows in which hour the first event came', () => {
+    const { tell, began } = told({}, 'person')
+    expect(began()).toBeNull()
+
+    tell('2026-12-27T12:40', [day], 'test')
+    expect(began()).toBeNull()
+
+    tell('2026-12-28T12:40', [day])
+    tell('2026-12-28T14:10', [back])
+    expect(began()).toBe(at('2026-12-28T12:00'))
+
+    tell('2027-02-28T12:40', [day])
+    expect(began()).toBe(at('2026-12-28T00:00'))
+  })
+
   it('tells persons, pipelines and agents apart', () => {
     const { tell, daily } = told({ '2026-12-28T08:10': [day] })
     tell('2026-12-28T09:10', [{ event: day, times: 20 }], 'pipeline')
@@ -128,7 +185,11 @@ describe('what each day brought', () => {
     expect(daily('2026-12-29T11:59')).toEqual([
       {
         event: day,
-        by: { person: yesterday(1, 2), pipeline: yesterday(20, 20), agent: yesterday(300, 300) },
+        by: {
+          person: yesterday(1, 2, { 21: 1, 24: 1 }),
+          pipeline: yesterday(20, 20, { 22: 20 }),
+          agent: yesterday(300, 300, { 23: 300 }),
+        },
       },
     ])
   })

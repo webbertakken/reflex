@@ -1,6 +1,19 @@
 import type { HappenedThere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
-import { course, inWeeks, now, sent, slower, taken, thereWith, timing, today } from './ferry.ts'
+import {
+  course,
+  event,
+  hourly,
+  inWeeks,
+  clock,
+  sent,
+  slower,
+  taken,
+  thereWith,
+  timing,
+  today,
+  type ThereGiven,
+} from './ferry.ts'
 import { HappenedEventPage } from './happened-event-page.ts'
 import { HappenedPage } from './happened-page.ts'
 import { HappenedTimingPage } from './happened-timing-page.ts'
@@ -13,16 +26,16 @@ const NONE = course(0)
 const thereOf = (
   timings: NonNullable<HappenedThere['names']['timings']>,
   daily: HappenedThere['daily'],
-  more: Partial<HappenedThere> = {},
+  more: ThereGiven = {},
 ) => thereWith({ names: { names: [], groups: [], timings }, daily: [sent, ...daily], ...more })
 
-const opening = (more: object = {}, there: Partial<HappenedThere> = {}) =>
+const opening = (more: object = {}, there: ThereGiven = {}) =>
   thereOf([timing('Opening a file', more)], slower, there)
 
 const pageOf = (there = opening(), span: DaysOfPage = 7, name = 'Opening a file') =>
-  HappenedTimingPage.of('ferry', there, name, span, now)
+  HappenedTimingPage.of('ferry', there, name, span, clock)
 const newsOf = (there = opening(), span: DaysOfPage = 7) =>
-  HappenedPage.of('ferry', there, span, now)
+  HappenedPage.of('ferry', there, span, clock)
 
 /** All that came every day fell into one of these ranges. */
 const always = (range: number, name = 'Opening a file', often = 20) => {
@@ -60,14 +73,14 @@ describe('the page of a timing', () => {
     const page = pageOf()
 
     expect(page && PageText.ofHappenedTiming(page)).toMatchInlineSnapshot(`
-      "# Opening a file: three of four took at most 1.1 s, which could be better.
+      "# Opening a file: 1.1 s, which could be better.
 
-      Opening a file, from the press on.
+      Opening a file, from the press on. Three of four took at most 1.1 s.
       This timing alone. Days are in UTC. Today is counted until 14:00, and so is the day that it stands beside.
 
       ## What three of four stayed within
 
-      - Today: 2.8 s
+      - 24 hours: 2.8 s, was 2.8 s
       - 7 days: 1.1 s, was 750 ms
       - 30 days: 800 ms, was 750 ms
       - A year: 780 ms
@@ -80,7 +93,12 @@ describe('the page of a timing', () => {
       - Half of them took at most 710 ms.
       - 19 of 20 took at most 3.4 s.
       - Its highest day was 25 November, with 2.8 s.
-      - It was counted 140 times in the last 7 days. All of these numbers are estimates, for only the range of each is counted.
+      - It was counted 140 times in 7 days. All of these numbers are estimates, for only the range of each is counted.
+
+      ## How good they were
+
+      - good: 74 %
+      - could be better: 26 %
 
       ## In which range
 
@@ -104,9 +122,9 @@ describe('the page of a timing', () => {
     const page = pageOf(thereOf([timing('Opening a file')], always(3)))
 
     expect(page?.timing).toMatchObject({ now: 'over 4 s', rating: 'poor', verdict: null })
-    expect(page && Wording.text(page.says)).toBe(
-      'Opening a file: more than one of four took over 4 s, which is poor.',
-    )
+    expect(page && Wording.text(page.says)).toBe('Opening a file: over 4 s, which is poor.')
+    expect(page && Wording.text(page.below)).toMatch(/ More than one of four took over 4 s\.$/)
+    expect(page?.shares).toEqual([{ rating: 'poor', share: 1, says: '100 %' }])
     expect(page?.known.map(Wording.text)).toContain('More than one of 20 took over 4 s.')
   })
 
@@ -116,16 +134,17 @@ describe('the page of a timing', () => {
     expect(Wording.text(page?.says ?? [])).toBe('Opening a file: too few to tell.')
     expect(page?.known.map(Wording.text)).toEqual([
       'Up to 1 s is good, and over 4 s is poor.',
-      'It was counted 14 times in the last 7 days.',
+      'It was counted 14 times in 7 days.',
     ])
     expect(page?.timing).toMatchObject({ now: null, rating: null, verdict: null })
+    expect(page?.shares).toEqual([])
   })
 
   it('holds nothing against a time that was not seen whole, nor in a year', () => {
     const young = pageOf(opening({}, { since: today - 5 }))
 
     expect(young?.timing).toMatchObject({ was: null, verdict: null })
-    expect(Wording.text(young?.until ?? [])).toContain('7 days can be compared from')
+    expect(Wording.text(young?.until ?? [])).toContain('It stands beside the 7 days before from')
     expect(pageOf(opening(), 365)?.times.at(-1)).toMatchObject({ name: 'A year', was: null })
   })
 
@@ -135,8 +154,8 @@ describe('the page of a timing', () => {
     expect(inUnits(upTo(1000, 900_000))?.timing.now).toBe('11 min')
     expect(inUnits({ ...upTo(0.05, 0.1), unit: undefined })?.timing.now).toBe('0.088')
     expect(inUnits({ ...upTo(0.05, 0.1), unit: undefined })?.ranges).toEqual([
-      { name: 'up to 0.05', now: 0 },
-      { name: '0.05 to 0.1', now: 140 },
+      { name: 'up to 0.05', now: 0, rating: 'good' },
+      { name: '0.05 to 0.1', now: 140, rating: 'good' },
     ])
   })
 
@@ -145,15 +164,17 @@ describe('the page of a timing', () => {
       const page = pageOf(
         thereOf([timing('Opening a file', { ...upTo(0.1, 0.25), unit: undefined })], always(range)),
       )
-      return page && Wording.text(page.says)
+      return page && [page.says, page.below].map(Wording.text)
     }
 
-    expect(jumps(0)).toBe('Opening a file: three of four stayed within 0.1, which is good.')
+    expect(jumps(0)).toEqual([
+      'Opening a file: 0.1, which is good.',
+      'Opening a file, from the press on. Three of four stayed within 0.1.',
+    ])
     const open = { unit: undefined, good: undefined, poor: undefined }
     const page = pageOf(thereOf([timing('Opening a file', open)], always(3)))
-    expect(page && Wording.text(page.says)).toBe(
-      'Opening a file: more than one of four went over 4000.',
-    )
+    expect(page && Wording.text(page.below)).toMatch(/ More than one of four went over 4000\.$/)
+    expect(page).toMatchObject({ shares: [], good: null })
   })
 
   it('leaves out half of them where three of four say as much, and the highest of a single day', () => {
@@ -168,6 +189,25 @@ describe('the page of a timing', () => {
     ])
     const single = pageOf(thereOf([timing('Opening a file')], one, { since: today - 1 }))
     expect(single?.known.map(Wording.text).join(' ')).not.toContain('Its highest')
+  })
+
+  it('has its highest hour in a day', () => {
+    const [quick, , slow] = slower
+    const page = pageOf(
+      thereOf(
+        [timing('Opening a file')],
+        [quick, slow].flatMap((one, nth) =>
+          one === undefined
+            ? []
+            : [event(one.event, hourly(...(nth === 0 ? [20, 0, 20] : [0, 20, 0])))],
+        ),
+      ),
+      1,
+    )
+
+    expect(page?.known.map(Wording.text)).toContain(
+      'Its highest hour was from 13:00 to 14:00, with 3.3 s.',
+    )
   })
 
   it('has its highest week in a year', () => {
@@ -233,22 +273,24 @@ describe('how long it takes, among what happens', () => {
     const text = PageText.ofHappened(page)
 
     expect(Wording.text(page.below)).toMatch(/ Opening a file got slower\.$/)
-    expect(text).toContain(`## What three of four stayed within
+    expect(text).toContain(`## How long it takes three of four
 
 - Opening a file: 1.1 s, was 750 ms, could be better, worse
 `)
     expect(page.changed).toEqual([])
-    expect(page.most.map(({ name }) => name)).toEqual(['send start'])
+    expect(page.groups.map(({ name }) => name)).toEqual(['send'])
     expect(newsOf(thereWith()).timings).toBeNull()
   })
 
-  it('is not among all that happened, nor among what persons did', () => {
+  it('is not among all that happened, nor among what people did', () => {
     const [with_, without] = [newsOf(), newsOf(thereWith({ daily: [sent] }))]
 
     expect(with_.times.map(({ now: often }) => often)).toEqual(
       without.times.map(({ now: often }) => often),
     )
-    expect(with_.who).toEqual(without.who)
+    expect(with_.answers.map(({ now: often }) => often)).toEqual(
+      without.answers.map(({ now: often }) => often),
+    )
   })
 
   it('went up or down where it is no time', () => {
@@ -309,11 +351,11 @@ describe('how long it takes, among what happens', () => {
       opening(),
       ['Opening a file', 'took', 'range 1'],
       7,
-      now,
+      clock,
     )
 
     expect(page && PageText.ofHappenedEvent(page)).toContain('- a range of: Opening a file\n')
-    expect(HappenedEventPage.of('ferry', opening(), ['send', 'start'], 7, now)?.timing).toBeNull()
+    expect(HappenedEventPage.of('ferry', opening(), ['send', 'start'], 7, clock)?.timing).toBeNull()
   })
 
   it('has room for eight, and names the others', () => {

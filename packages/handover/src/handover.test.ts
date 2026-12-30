@@ -1,4 +1,3 @@
-import type { KnownSentence } from '@reflex/problems'
 import { Task, type Act } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
@@ -161,34 +160,6 @@ describe('what stands beside the things', () => {
   })
 })
 
-describe('the heading of a problem', () => {
-  const words = "can't load [file]"
-
-  it('is what its sentence means, or else its known words', () => {
-    const sentence: KnownSentence = { words, owner: 'project', means: 'Pictures are gone.' }
-
-    expect(text(Handover.heading({ sentence, file: null, step: 'Show' }))).toBe(
-      'Pictures are gone.',
-    )
-    expect(
-      text(Handover.heading({ sentence: { words, owner: 'project' }, file: null, step: 'Show' })),
-    ).toBe(words)
-  })
-
-  it('names the file of the makers in which an unknown error arose, where that is known', () => {
-    const heading = Handover.heading({ sentence: null, file: 'src/board.ts', step: '/timetable' })
-
-    expect(text(heading)).toBe('An unknown error in src/board.ts, in the step "/timetable".')
-    expect(heading[1]).toEqual({ is: 'version', text: 'src/board.ts' })
-  })
-
-  it('names the step of an unknown error, for that is all there is', () => {
-    expect(text(Handover.heading({ sentence: null, file: null, step: 'Pull the image' }))).toBe(
-      'An unknown error in the step "Pull the image".',
-    )
-  })
-})
-
 const counted = (errors: number, repositories: number | null, ...versions: string[]) =>
   text(
     Handover.counted({ errors, repositories, first: at('2026-12-26T03:12:00Z'), versions }, clock),
@@ -226,23 +197,38 @@ const waits = (errors: number, during: number, silentFor = 0) =>
 
 describe('what happens without this person', () => {
   it('says what waiting for a go costs, in the unit that gives a whole number', () => {
-    expect(waits(188, 5.5 * HOUR)).toBe('It waits, and about 34 more errors come an hour.')
-    expect(waits(24, 24 * HOUR)).toBe('It waits, and about 1 more error comes an hour.')
-    expect(waits(23, 24 * HOUR)).toBe('It waits, and about 23 more errors come a day.')
-    expect(waits(6, 7 * 24 * HOUR)).toBe('It waits, and about 6 more errors come a week.')
-    expect(waits(1, 30 * 24 * HOUR)).toBe('It waits, and about 1 more error comes a month.')
+    expect(waits(188, 5.5 * HOUR)).toBe('It stays broken, and about 34 more errors come an hour.')
+    expect(waits(24, 24 * HOUR)).toBe('It stays broken, and about 1 more error comes an hour.')
+    expect(waits(23, 24 * HOUR)).toBe('It stays broken, and about 23 more errors come a day.')
+    expect(waits(6, 7 * 24 * HOUR)).toBe('It stays broken, and about 6 more errors come a week.')
+    expect(waits(1, 30 * 24 * HOUR)).toBe('It stays broken, and about 1 more error comes a month.')
   })
 
   it('says that it waits when hardly any more come', () => {
-    expect(waits(0, HOUR)).toBe('It waits.')
-    expect(waits(1, 90 * 24 * HOUR)).toBe('It waits.')
+    expect(waits(0, HOUR)).toBe('It stays broken.')
+    expect(waits(1, 90 * 24 * HOUR)).toBe('It stays broken.')
   })
 
   it('says for how long none came, once chance hardly explains that', () => {
-    expect(waits(10, 2.7 * HOUR, 2.1 * HOUR)).toBe('It waits, and none came for 2 hours.')
-    expect(waits(60, 24 * HOUR, 1.5 * HOUR)).toBe('It waits, and none came for 1½ hours.')
-    expect(waits(40, 30 * 24 * HOUR, 20 * 24 * HOUR)).toBe('It waits, and none came for 20 days.')
-    expect(waits(3, 24 * HOUR, 6 * HOUR)).toBe('It waits, and about 3 more errors come a day.')
+    expect(waits(10, 2.7 * HOUR, 2.1 * HOUR)).toBe('Nobody repairs it, and none came for 2 hours.')
+    expect(waits(60, 24 * HOUR, 1.5 * HOUR)).toBe('Nobody repairs it, and none came for 1½ hours.')
+    expect(waits(40, 30 * 24 * HOUR, 20 * 24 * HOUR)).toBe(
+      'Nobody repairs it, and none came for 20 days.',
+    )
+    expect(waits(3, 24 * HOUR, 6 * HOUR)).toBe(
+      'It stays broken, and about 3 more errors come a day.',
+    )
+  })
+
+  it('says of one that is only counted whether it goes on', () => {
+    const chosen = { waitsFor: 'nothing', errors: 10, during: 24 * HOUR } as const
+
+    expect(text(Handover.withoutYou({ ...chosen, silentFor: 0 }))).toBe(
+      'It is only counted, and about 10 more errors come a day.',
+    )
+    expect(text(Handover.withoutYou({ ...chosen, silentFor: 20 * HOUR }))).toBe(
+      'It is only counted, and none came for 20 hours.',
+    )
   })
 
   it('says who waits for an answer', () => {
@@ -262,19 +248,24 @@ describe('where a repair stands', () => {
   })
 
   it('is being proven, and says when that is done', () => {
-    const proving = { state: 'being proven', version: '1.0.4', runs: 1200 } as const
+    const proving = {
+      state: 'being proven',
+      place: 'machine',
+      version: '1.0.4',
+      runs: 1200,
+    } as const
 
     expect(stands({ ...proving, provenAt: now + 6 * HOUR })).toBe(
-      'No error came in 1,200 runs of 1.0.4. It is proven about 14:40, if none comes.',
+      'The repair holds so far: no error came in 1,200 runs. It is proven about 14:40, if none comes.',
     )
     expect(stands({ ...proving, runs: 1, provenAt: now + 24 * HOUR })).toBe(
-      'No error came in 1 run of 1.0.4. It is proven tomorrow, if none comes.',
+      'The repair holds so far: no error came in 1 run. It is proven tomorrow, if none comes.',
     )
     expect(stands({ ...proving, provenAt: now + 366 * 24 * HOUR })).toBe(
-      'No error came in 1,200 runs of 1.0.4. As things go now, it is proven in more than a year.',
+      'The repair holds so far: no error came in 1,200 runs. As things go now, it is proven in more than a year.',
     )
     expect(stands({ ...proving, provenAt: null })).toBe(
-      'No error came in 1,200 runs of 1.0.4. Too few came before to prove the repair.',
+      'The repair holds so far: no error came in 1,200 runs. It came only once before, so no count can prove it. If it comes back, you are asked again.',
     )
   })
 
@@ -398,13 +389,16 @@ describe('what can be pressed or copied', () => {
   })
 
   it('says so of a repair as well', () => {
-    const proving = { state: 'being proven', version: '1.0.4', runs: 9, provenAt: null } as const
+    const proving = {
+      state: 'being proven',
+      place: 'machine',
+      version: '1.0.4',
+      runs: 9,
+      provenAt: null,
+    } as const
     const back = { state: 'back', version: '1.0.4', came: 6, expected: 5 } as const
 
-    expect(marks(Handover.repair(proving, clock))).toEqual([
-      ['runs', '9 runs'],
-      ['version', '1.0.4'],
-    ])
+    expect(marks(Handover.repair(proving, clock))).toEqual([['runs', '9 runs']])
     expect(
       marks(Handover.repair({ state: 'proven', version: '1.0.4', expected: 31 }, clock)),
     ).toEqual([

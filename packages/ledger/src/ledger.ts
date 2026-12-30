@@ -13,6 +13,7 @@ import { Version } from '@reflex/problems'
 import type { Act } from '@reflex/tasks'
 import { AsJson } from './as-json.ts'
 import { Batches } from './batches.ts'
+import { courseOf } from './course-of-moments.ts'
 import { DailyEvents, type EventByDay } from './daily-events.ts'
 import { EventsFound } from './events-found.ts'
 import { Events } from './events.ts'
@@ -28,7 +29,7 @@ import { MessagesTaken, type TooMany } from './messages-taken.ts'
 import { MetErrors } from './met-errors.ts'
 import { NamesOfEvents, type Named } from './names-of-events.ts'
 import { News, type FoundHere, type ProblemWhole, type ProjectWhole } from './news.ts'
-import { Problems, type ProblemBegun } from './problems.ts'
+import { Problems, type ErrorsOfHours, type ProblemBegun } from './problems.ts'
 import { Repairs, type Acted, type Decision, type Done, type Refused } from './repairs.ts'
 import { Repositories } from './repositories.ts'
 import { Rounds, type Taken } from './rounds.ts'
@@ -80,16 +81,29 @@ const weightOf = (told: Told): number => {
 export type HappenedThere = {
   readonly daily: readonly EventByDay[]
   readonly names: EventNames
-  /** The day of its first event, or null before that. */
-  readonly since: Day | null
+  /** The hour of its first event, or null before that. */
+  readonly began: number | null
+  /** From when on it is known at which hour everything came, or null when it always was. */
+  readonly hoursKeptSince: number | null
   /** Every version that came out in those days, the first one first. */
   readonly versions: readonly Version[]
   /** Every problem that began in those days, the first one first. */
   readonly problems: readonly ProblemBegun[]
+  /** How often people came to a site, or null of a project without pages. */
+  readonly visits: Course | null
   /** How many errors came. */
   readonly errors: Lately
+  /** The same of each problem of which any came lately, that with the most in all first. */
+  readonly erred: readonly ErrorsOfProblem[]
   /** How what is measured stands, or null without any. */
   readonly measured: MeasuredCounts | null
+}
+
+/** When the errors of one problem came, and on which pages it was ever met, the most met first. */
+export type ErrorsOfProblem = Omit<ErrorsOfHours, 'hours'> & {
+  readonly came: Course
+  /** Whether it has its repair by now. */
+  readonly isMended: boolean
 }
 
 /** What a project uses of what it may. */
@@ -128,7 +142,7 @@ const keptOf = (
   ]
   const dailyEvents = DailyEvents.in(sql, vocabulary.events)
   const faces = Faces.in(sql)
-  const namesOfEvents = NamesOfEvents.in(sql, vocabulary.events)
+  const namesOfEvents = NamesOfEvents.in(sql, vocabulary.events, vocabulary.steps)
   const eventsFound = EventsFound.in(sql, vocabulary.events, namesOfEvents.all)
   const [visitors, repositories, users] = [
     Visitors.in(sql),
@@ -189,6 +203,29 @@ const keptOf = (
       toTell: isOnQueue.includes(true),
       unmapped: errors.some(({ isUnmapped }) => isUnmapped) ? told.version : null,
     }
+  }
+
+  /** How often people came, where it is a site that tells its pages: a visit is a run in a browser. */
+  const visitsUntil = (now: number, year: 'by the week' | 'in one number'): Course | null => {
+    if (vocabulary.events['visit']?.['page'] === undefined) return null
+    const today = Day.of(new Date(now))
+    const yearBegan = Day.begins(today + 1 - 7 * Course.weeks)
+    if (year === 'by the week') return courseOf(runs.byPeopleSince('browser', yearBegan), now)
+
+    const lately = runs.byPeopleSince('browser', Day.begins(today + 1 - Course.days))
+    const inYear = runs.during('browser', { from: yearBegan, to: Day.begins(today + 1) }).person
+    return { ...courseOf(lately, now), year: [inYear] }
+  }
+
+  const errorsUntil = (now: number): Pick<HappenedThere, 'errors' | 'erred'> => {
+    const from = Day.begins(Day.of(new Date(now)) + 1 - Course.days)
+    const stands = news.standsNow(now)
+    const erred = problems.erredSince(from).map(({ hours, ...about }) => ({
+      ...about,
+      came: courseOf(hours, now),
+      isMended: stands(about.number) === 'mended',
+    }))
+    return { errors: Course.sum(erred.map(({ came }) => came)), erred }
   }
 
   return {
@@ -397,10 +434,12 @@ const keptOf = (
     ): HappenedThere => ({
       daily: dailyEvents.of(now, year),
       names: namesOfEvents.all(),
-      since: dailyEvents.since(),
+      began: dailyEvents.began(),
+      hoursKeptSince: dailyEvents.hoursKeptSince(now),
       versions: versions.since(now - Course.days * DAY),
       problems: problems.begunSince(now - Course.days * DAY),
-      errors: problems.daily(now),
+      visits: visitsUntil(now, year),
+      ...errorsUntil(now),
       measured: measuredCounts.now(now),
     }),
 

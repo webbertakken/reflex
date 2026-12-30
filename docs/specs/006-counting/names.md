@@ -63,6 +63,9 @@ The three words of an event tell it apart; a name says it to a person.
 - What an event is called by itself is the name that stands for it alone, or else the one with a blank for its type.
   An event with neither is called by its own words.
 
+What holds people up can say how long it lasted: `lasts` has the name of the [timing](#a-timing) that tells it.
+Then how long all of it lasted together is said before how often it came, as an estimate by the middle of each range.
+
 ## A page
 
 A page of a site has the name that its makers give to its visits: a name for that one event alone, best its own title.
@@ -72,6 +75,20 @@ A page of a site has the name that its makers give to its visits: a name for tha
 - A page that differs by a word of its visitors, such as `/room/[code]`, is "One of them".
 - A page that only a number tells apart is "Number b5413d9": its makers should name it.
 - A name for many pages at once is the name of none of them.
+
+## A step
+
+The makers may also say what a step is, for a [problem is called by it](../007-problems/problems.md#what-it-is-called):
+
+```ts
+export const steps = [{ steps: ['/object/Quay'], name: 'the hall where people wait' }]
+```
+
+- A name that begins with a small letter goes on in the sentence: "Something went wrong in the hall where people wait."
+  One with a capital is a title, and stands in quotes.
+- "in" comes before it, and "on" where it runs in a browser. So the name says neither.
+- A step that is one page of a site has the name of that page, unless it has one of its own.
+- One name may be that of several steps. A step has one at most.
 
 ## A group
 
@@ -89,6 +106,8 @@ A page of a site has the name that its makers give to its visits: a name for tha
   Whoever says so chooses the group for the vital, also before the visitors of the project.
   Without it the number goes by the name of the group in small letters.
 - A project that hands over no groups has its categories in their place.
+  What visits saw is two of them: **Pages opened** and **Parts of the site**, for a page and its part are one thing.
+- What is in no group of its makers is in one that is called **Everything else**.
 
 ## A timing
 
@@ -116,7 +135,7 @@ It counts under which **range** that fell, and a timing says which events are th
 
 - Its makers hand it over: `PUT`, at `/mona/harbour/names`, with at most 1 MB (default).
 - `reflex names mona/harbour src/names.ts` does so.
-  It reads JSON, or a module that exports `names` and, if there are any, `groups` and `timings`.
+  It reads JSON, or a module that exports `names` and, if there are any, `groups`, `timings` and `steps`.
 - The vocabulary goes first, for Reflex refuses a name for an event that it does not know, and says which.
 - It also refuses two names or two groups that are called the same, a group that holds a name which is not there,
   and a total that is not among what its group holds.

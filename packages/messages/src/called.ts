@@ -29,6 +29,8 @@ export type CalledGroup = {
   readonly counts: readonly string[] | null
   /** Whether each of its names follows on the one before it. */
   readonly inOrder: boolean
+  /** Whether it is of what visits saw, for which there is a better way to be told than a group has. */
+  readonly isSeen: boolean
   /** What its number counts, for one and for more, or null when its makers did not say. */
   readonly called: NonNullable<GroupOfNames['called']> | null
 }
@@ -73,7 +75,19 @@ const inGroup = (
   counts: null,
   inOrder: false,
   called: null,
+  isSeen: false,
 })
+
+/** What a visit saw has two groups of its own, for a page and the part that it is in are one thing told twice. */
+const SEEN = [
+  ['page', 'Pages opened', 'Which pages did people open?'],
+  ['part', 'Parts of the site', 'Which parts of the site did they see?'],
+] as const
+
+const kindSeen = ([category, action, type]: ProjectEvent): string | null =>
+  category === 'visit' && type !== undefined && SEEN.some(([kind]) => kind === action)
+    ? action
+    : null
 
 /** What of these stands under a name, and one for each type under a name with a blank. */
 const together = (
@@ -120,6 +134,12 @@ export const Called = {
         return { name, more, events: [one] }
       })
 
+    const seenAmong = (events: readonly ProjectEvent[]): readonly CalledGroup[] =>
+      SEEN.flatMap(([kind, name, means]) => {
+        const its = events.filter((one) => kindSeen(one) === kind)
+        return its.length === 0 ? [] : [{ ...inGroup(name, means, alone(its)), isSeen: true }]
+      })
+
     return {
       event,
 
@@ -129,13 +149,15 @@ export const Called = {
       /** The groups that the makers named, whether or not an event came of them, and what is in none. */
       groups: (all: readonly ProjectEvent[]): readonly CalledGroup[] => {
         if (groups.length === 0) {
-          return Array.from(
-            Map.groupBy(
-              all.filter((one) => !isOfTiming(one)),
-              ([category]) => category,
+          const told = all.filter((one) => !isOfTiming(one))
+          const others = told.filter((one) => kindSeen(one) === null)
+          return [
+            ...seenAmong(told),
+            ...Array.from(
+              Map.groupBy(others, ([category]) => category),
+              ([category, events]) => inGroup(category, null, alone(events)),
             ),
-            ([category, events]) => inGroup(category, null, alone(events)),
-          )
+          ]
         }
 
         const eventsOf = byKey(all, keysOf)
@@ -164,7 +186,12 @@ export const Called = {
         const held = new Set(made.flatMap(({ holds }) => holds.flatMap(({ events }) => events)))
         const left = all.filter((one) => !held.has(one) && !isOfTiming(one))
 
-        return left.length === 0 ? made : [...made, inGroup('In no group', null, alone(left))]
+        const others = left.filter((one) => kindSeen(one) === null)
+        return [
+          ...made,
+          ...seenAmong(left),
+          ...(others.length === 0 ? [] : [inGroup('Everything else', null, alone(others))]),
+        ]
       },
     }
   },

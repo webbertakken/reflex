@@ -6,7 +6,7 @@ import { Sentence } from './sentence.ts'
 const WHO: Readonly<Record<DoerOf, string>> = {
   person: 'people',
   agent: 'agents',
-  pipeline: 'by itself',
+  pipeline: 'automatic',
 }
 
 const swatch = (doer: DoerOf): Html =>
@@ -57,13 +57,13 @@ const rowOf = (one: Doing, most: number, doers: readonly DoerOf[]): Html =>
   </li>`
 
 const groupOf = (all: string, group: DoingsInGroup, doers: readonly DoerOf[]): Html => {
-  const { name, means, count, holds, isInOrder, others } = group
+  const { name, means, often, holds, isInOrder, others } = group
   const most = Math.max(...holds.map((one) => one.count))
   const rows = holds.map((one) => rowOf(one, most, doers))
   return html`<section class="doing">
     <h3>
       <a href="${all}/${encodeURIComponent(name)}?days=7">${Sentence.capital(name)}</a>
-      <b>${many(count)}</b>
+      <b>${often}</b>
     </h3>
     ${means !== null && html`<p>${means}</p>`}
     ${

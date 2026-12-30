@@ -23,6 +23,10 @@ const pageOf = (used: Partial<ProjectWhole['usedOverTime']> = {}, news: Partial<
 const chartOf = (...args: Parameters<typeof pageOf>) => pageOf(...args).months?.chart ?? []
 const visit = (kind: string, path: string, count: number) =>
   ferry.event(['visit', kind, path], ferry.course(0, count, 0))
+const textOf = (fast: ProjectPage['fast']) => PageText.ofProject({ ...pageOf(), fast })
+const cameOn = (...pages: readonly string[]) => ({
+  pages: pages.map((path) => ({ page: path, errors: 1 })),
+})
 const footOf = (page: ProjectPage) => page.foot.map(Wording.text)
 const comesBack = ({ months }: ProjectPage) => months && Wording.text(months.says)
 
@@ -142,11 +146,38 @@ describe('the problems on the page of a project', () => {
     expect(text).toContain('## Decide\n\n- tram/9: Downloads run out of disk while they unpack.\n')
     expect(text).toContain(`## Only counted
 
-- tram/3, only counted: not your file: [file]
+- tram/3, only counted: Not your file: [file].
   - stands: 1 error since 03:12, from 1.0.4. It is an error of its user.
 - tram/5, only counted: Downloads run out of disk while they unpack.
   - stands: 188 errors since 03:12, all from 1.0.4. Somebody chose to only count it.
 `)
+  })
+
+  it('say on which pages they came, and mark those in the ranking until they are repaired', () => {
+    const { news: ofFerry } = answer('ferry', {
+      waiting: [problem(7, cameOn('/notes/hook', '/notes/', '/news'))],
+      repaired: [problem(8, cameOn('/notes/'))],
+    })
+    const daily = [
+      visit('part', '/notes', 9),
+      visit('page', '/notes/hook', 5),
+      visit('page', '/notes/', 4),
+    ]
+    const there = ferry.thereWith({ daily })
+    const text = PageText.ofProject(
+      ProjectPage.of(
+        'ferry',
+        wholeOf(ofFerry ?? {}, {}, [problem(5)]),
+        there,
+        Clock.at(ferry.now, 'UTC'),
+      ),
+    )
+
+    expect(text).toContain('  - on: Hook and 2 other pages\n')
+    expect(text).toContain('  - on: Notes\n')
+    expect(text.match(/- on: /g)).toHaveLength(2)
+    expect(text).toContain('  - Hook, broken: 5, event')
+    expect(text).toContain('  - Overview, broken: 4, event')
   })
 
   it('are more than on the first page, and what has no room is counted without a name', () => {
@@ -220,21 +251,22 @@ describe('what happened, on the page of a project', () => {
     ProjectPage.of('ferry', wholeOf({}), ferry.thereWith(there), at)
 
   it('is what changed in 7 days, the way to each event and the way to all of it', () => {
-    expect(PageText.ofProject(pageWith())).toContain(`## What changed
+    expect(PageText.ofProject(pageWith()))
+      .toContain(`## What changed in 7 days, beside the 7 days before
 
 One thing got worse, and one got better.
-- worse: The receiver was asleep: 159, was 26, 6.1 times as often
+- worse: The receiver was asleep: 159, was 26, 6.1 times as often, since 2.8.0
   - event: send/fail/asleep
-- better: Links opened: 351, was 130, 2.7 times as often
+- better: Links opened: 351, was 130, 2.7 times as often, since 21 November
   - event: link/open
-- neither: Status ask: 270, was 65, 4.2 times as often
+- neither: Status ask: 270, was 65, 4.2 times as often, since 24 November
   - event: status/ask
   - more: reflex show ferry/happened
 `)
   })
 
   it('stands under what went badly in 24 hours, with what came out meanwhile', () => {
-    const hours = Array.from({ length: 24 }, (_, nth) => (nth === 3 ? 7 : 0))
+    const inOneHour = ferry.hourly(7, ...Array.from({ length: 20 }, () => 0))
     const from = ferry.at('2026-11-25T15:00')
     const textWith = (
       events: readonly EventByDay['event'][],
@@ -243,11 +275,9 @@ One thing got worse, and one got better.
       PageText.ofProject(
         ProjectPage.of(
           'ferry',
-          {
-            ...wholeOf({}),
-            lastHours: { from, events: events.map((event) => ({ event, hours })) },
-          },
+          wholeOf({}),
           ferry.thereWith({
+            daily: events.map((event) => ferry.event(event, inOneHour)),
             versions,
             names: {
               groups: [],
@@ -270,11 +300,57 @@ One thing got worse, and one got better.
 - 1 version came out. The last one at 15:00.
 `,
     )
-    expect(textWith([], [])).toContain('## What went badly in 24 hours\n\n- Nothing did.\n')
+    expect(textWith([], [])).not.toContain('## What went badly')
+    expect(textWith([], [])).toContain('- Nothing went badly in 24 hours.\n')
 
-    const page = pageWith()
-    const crowded = page.badly && { ...page.badly, more: 'Lost: 1', spared: null }
-    expect(PageText.ofProject({ ...page, badly: crowded })).toContain('\n- Lost: 1\n')
+    const row = {
+      name: 'Ships that waited',
+      means: 'One waited.',
+      count: 9,
+      lasted: 'about 3 hours',
+      hours: [],
+      at: null,
+      when: 'Between 03:00 and 04:00',
+    }
+    const badly = {
+      rows: [row],
+      more: 'Lost: 1',
+      spared: null,
+      versions: [],
+      lastVersion: null,
+      marks: [],
+    }
+    const crowded = PageText.ofProject({ ...pageWith(), badly })
+    expect(crowded).toContain('\n- Lost: 1\n')
+    expect(crowded).toContain('- Ships that waited: 9, about 3 hours together. Between 03:00')
+  })
+
+  it('says how fast it is, and what is known of the others', () => {
+    const door = {
+      name: 'A door',
+      means: 'Until it is open.',
+      now: '140 ms',
+      was: '90 ms',
+      rating: 'could be better',
+      verdict: 'worse',
+      place: 0.5,
+      bounds: ['100 ms', '400 ms'],
+    } as const
+    const lift = { ...door, name: 'A lift', was: null, verdict: null }
+
+    expect(textOf({ first: [door, lift], others: ['A gate'], few: ['A crane'] })).toContain(
+      `## How fast it is, by what three of four stayed within
+
+- A door: 140 ms, could be better. Good up to 100 ms, poor over 400 ms. It got worse, was 90 ms.
+- A lift: 140 ms, could be better. Good up to 100 ms, poor over 400 ms.
+- as well: A gate
+- too few to tell: A crane
+`,
+    )
+    expect(textOf({ first: [door], others: [], few: [] })).not.toContain('- as well')
+    expect(textOf({ first: [{ ...door, was: null }], others: [], few: [] })).not.toContain(
+      'got worse',
+    )
   })
 
   it('leaves the visits to what people came for', () => {
@@ -285,9 +361,9 @@ One thing got worse, and one got better.
       ),
       ...Array.from({ length: 9 }, (_, nth) => visit('part', `/part-${nth}`, 8)),
     ]
-    const text = PageText.ofProject(pageWith({ daily, since: ferry.today - 2 }))
+    const text = PageText.ofProject(pageWith({ daily, since: ferry.today }))
 
-    expect(text).toContain(`## What people came for, by their visits since 24 November
+    expect(text).toContain(`## What people came for, by their visits today
 
 - Notes: 9, event visit/part/%2Fnotes
   - Hook (cranes): 9, event visit/page/%2Fnotes%2Fcranes%2Fhook
@@ -300,33 +376,45 @@ One thing got worse, and one got better.
   it('says at the end what cannot be told yet', () => {
     const whole = wholeOf({ users: 'visitors' }, { months: [month(0)] })
 
-    expect(footOf(pageWith({ since: ferry.today - 2 })).slice(1)).toEqual([
-      'What changed is told once there is enough to compare: 7 days can be compared from 8 December on.',
+    expect(footOf(pageWith({ since: ferry.today, daily: [ferry.sent] })).slice(1)).toEqual([
+      'What changed is told once there is enough to compare: it stands beside the day before from 27 November, 06:00 on.',
+      'Nothing went badly in 24 hours.',
       'Who comes back is told once a whole month is over.',
     ])
-    expect(footOf(ProjectPage.of('ferry', whole, ferry.thereWith(), at))).toEqual([
-      'The last message came just now.',
-    ])
+    expect(
+      footOf(ProjectPage.of('ferry', whole, ferry.thereWith({ daily: [ferry.opened] }), at)),
+    ).toEqual(['The last message came just now.', 'Nothing went badly in 24 hours.'])
+  })
+
+  it('stands beside the day before until two weeks can be held against each other', () => {
+    const each = Array.from({ length: 48 }, (_, nth) => (nth < 24 ? 1 : 9))
+    const { hours } = ferry.hourly(...each)
+    const daily = [ferry.event(['send', 'fail', 'asleep'], { ...ferry.course(24, 216), hours })]
+    const { changed } = pageWith({ since: ferry.today - 3, daily })
+
+    expect(changed).toMatchObject({ span: 1, within: 'in 24 hours, beside the day before' })
+    expect(pageWith().changed).toMatchObject({ span: 7 })
   })
 
   it('says so when nothing changed, and nothing while nobody can know yet', () => {
     const calm = PageText.ofProject(pageWith({ daily: [ferry.sent, ferry.lost] }))
-    const early = pageWith({ since: ferry.today - 2 })
+    const early = pageWith({ since: ferry.today })
 
-    expect(calm).toContain('## What changed\n\nNothing changed more than usual.\n')
+    expect(calm).toContain('- Nothing changed more than usual.\n')
+    expect(calm).not.toContain('## What changed')
     expect(early.changed).toBeNull()
     expect(PageText.ofProject(early)).not.toContain('## What changed')
   })
 
   it('stands beside what is done there, by whom and in which group', () => {
-    const text = PageText.ofProject(pageWith({ since: ferry.today - 2 }))
+    const text = PageText.ofProject(pageWith({ since: ferry.today }))
 
     expect(text).toContain(`## What is done here in 7 days
 
 - Sending: 793, by person 650, agent 13, pipeline 130
   - Files sent: 793, by person 650, agent 13, pipeline 130
   - The receiver was asleep: 159, by person 159
-- In no group: 621, by person 621
+- Everything else: 621, by person 621
 `)
     expect(text).toContain('  - more: reflex show ferry/happened\n')
     const page = pageWith()
@@ -339,6 +427,11 @@ One thing got worse, and one got better.
     }
     const other = PageText.ofProject({ ...page, doings: crowded })
     expect(other).toContain('\n  - 3 more\n')
+    const steps = doings && {
+      ...doings,
+      groups: doings.groups.map((group) => ({ ...group, isInOrder: true, often: '10 of 42' })),
+    }
+    expect(PageText.ofProject({ ...page, doings: steps })).toContain('\n- Sending: 10 of 42\n')
     expect(other).toContain('\n- as well: Lights\n- never done: Bells and 2 more\n')
     const few = doings && { ...doings, unused: { names: ['Bells'], others: 0 } }
     expect(PageText.ofProject({ ...page, doings: few })).toContain('\n- never done: Bells\n')

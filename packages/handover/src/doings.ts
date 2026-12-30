@@ -1,7 +1,10 @@
 import { Course, ProjectEvent } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, type CalledTogether, type EventNames } from '@reflex/messages'
+import { Count } from './count.ts'
 import { capital } from './handover.ts'
+import { kindsOf } from './kinds.ts'
+import { PageName } from './page-name.ts'
 
 /** What is done is told of so many days, of which the running one is the last. */
 const DAYS = 7
@@ -24,6 +27,8 @@ export type Doing = {
 
 /** The names that answer one question together. */
 export type DoingsInGroup = Doing & {
+  /** As in `1,200`, or `10 of 42` of steps, of which a sum would count who went on once for each. */
+  readonly often: string
   /** The question that it answers, or null where its makers named no groups. */
   readonly means: string | null
   /** The most frequent first, or in their order where each follows on the one before it. */
@@ -60,12 +65,18 @@ const countOf = ({ person, agent, pipeline }: ByDoers): number => person + agent
 const lastOf = (days: readonly number[]): number =>
   days.slice(-DAYS).reduce((sum, count) => sum + count, 0)
 
+/** That a page was opened is told as what people came for, unless it is a step on the way to something. */
+const isVisit = (event: ProjectEvent): boolean => ProjectEvent.visited(event) !== null
+
 /** What its makers named, and nobody ever did. */
 const unusedIn = (
   { names }: EventNames,
   isUsed: (event: ProjectEvent) => boolean,
 ): readonly string[] => {
-  const free = names.filter(({ name, more }) => more !== 'bad' && !name.includes(BLANK))
+  const free = names.filter(
+    ({ name, more, events }) =>
+      more !== 'bad' && !name.includes(BLANK) && events.every(([category]) => category !== 'visit'),
+  )
   const all = free.map(({ name }) => name)
   // One type of what another name is for is not worth a word where that is told as a whole.
   const isOfAnother = (name: string) => all.some((one) => one !== name && name.startsWith(one))
@@ -74,13 +85,20 @@ const unusedIn = (
     .map(({ name }) => name)
 }
 
+/** How many came to the last step of those at the first. A step that was counted later than the next has too few. */
+const throughOf = (steps: readonly Doing[]): string => {
+  const [first = 0, last = 0] = [steps.at(0), steps.at(-1)].map((step) => step?.count)
+  return last > first ? Count.inDigits(last) : `${Count.inDigits(last)} of ${Count.inDigits(first)}`
+}
+
 /** What people, agents and the project itself do in it: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const Doings = {
   /** Null where nothing but visits came in these days. */
   of: ({ daily, names }: Pick<HappenedThere, 'daily' | 'names'>): Doings | null => {
     const called = Called.by(names)
-    const others = daily.filter(({ event }) => ProjectEvent.visited(event) === null)
-    const lately = others.map(({ event, by }) => ({
+    const kindOf = PageName.ofKind(names)
+
+    const lately = daily.map(({ event, by }) => ({
       event,
       by: {
         person: lastOf(by.person.days),
@@ -104,23 +122,27 @@ export const Doings = {
       const [first] = each
       const doings = each.map(({ name, count, by }) => ({ name, count, by }))
       if (first === undefined || each.length > 2) return doings
-      const kinds = first.events
-        .map((event) => doingOf({ name: event[2] ?? first.name, events: [event] }))
+      const kinds = kindsOf(first, kindOf)
+        .map(doingOf)
         .filter(({ count }) => count > 0)
         .toSorted((one, other) => other.count - one.count)
       return kinds.length > 1 ? kinds : doings
     }
 
     const came = called
-      .groups(others.map(({ event }) => event))
+      .groups(daily.map(({ event }) => event))
       .map(({ name, means, holds, total, inOrder }): DoingsInGroup => {
         // What is bad stands by the hour, and how long something took beside what is good.
         const those = holds.filter(
-          ({ more, events }) => inOrder || (more !== 'bad' && !events.every(called.isOfTiming)),
+          ({ more, events }) =>
+            inOrder ||
+            (more !== 'bad' && !events.every(called.isOfTiming) && !events.every(isVisit)),
         )
         const shown = inOrder ? those.map(doingOf) : kindsIn(those)
+        const its = doingOf({ name, events: total })
         return {
-          ...doingOf({ name, events: total }),
+          ...its,
+          often: inOrder ? throughOf(shown) : Count.inDigits(its.count),
           // By its name it has a page, so that stays as its makers wrote it.
           name,
           means,
@@ -132,7 +154,7 @@ export const Doings = {
       .filter(({ holds }) => holds.some(({ count }) => count > 0))
     if (came.length === 0) return null
 
-    const all = together(lately.map(({ by }) => by))
+    const all = together(lately.filter(({ event }) => !isVisit(event)).map(({ by }) => by))
     const doers = DOERS.filter((doer) => all[doer] > 0)
     const used = new Set(
       daily

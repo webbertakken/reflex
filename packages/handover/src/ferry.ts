@@ -1,12 +1,31 @@
 import { Course } from '@reflex/counting'
 import type { EventByDay, HappenedThere } from '@reflex/ledger'
 import type { EventNames } from '@reflex/messages'
+import { Clock } from './clock.ts'
 
 // What happened in a made-up project, for the tests of whatever tells of it.
 
 export const now = Date.parse('2026-11-26T14:20Z')
+export const clock = Clock.at(now, 'UTC')
 export const today = Math.floor(now / 86_400_000)
 export const at = (moment: string) => Date.parse(`${moment}Z`)
+
+const evenly = (many: number, count: number) =>
+  Array.from(
+    { length: many },
+    (_, nth) => Math.floor(((nth + 1) * count) / many) - Math.floor((nth * count) / many),
+  )
+
+/** The 48 hours until now, evenly: today's, and half of each day before it on either side of this hour. */
+const hoursOf = (since: number, yesterday: number, before: number): readonly number[] => {
+  return [
+    0,
+    ...evenly(9, before),
+    ...evenly(15, yesterday),
+    ...evenly(9, yesterday),
+    ...evenly(15, since),
+  ]
+}
 
 /** So many on each of the last 60 days, of which these are the last, and half of a day until this hour. */
 export const course = (before: number, ...last: readonly number[]): Course => {
@@ -15,7 +34,19 @@ export const course = (before: number, ...last: readonly number[]): Course => {
   return {
     days,
     untilHour: { 0: Number(days.at(-1)), 1: half(1), 7: half(7), 30: half(30) },
+    hours: hoursOf(Number(days.at(-1)), half(1), half(2)),
     year: [days.reduce((sum, count) => sum + count, 0)],
+  }
+}
+
+/** So many in each of the last hours, of which the running one from 14:00 on is the last, and nothing before those. */
+export const hourly = (...last: readonly number[]): Course => {
+  const hours = [...Array.from({ length: Course.hours + 1 - last.length }, () => 0), ...last]
+  const sum = (from: number, to?: number) =>
+    hours.slice(from, to).reduce((all, count) => all + count, 0)
+  return {
+    ...course(0, sum(0, -39), sum(-39, -15), sum(-15)),
+    hours,
   }
 }
 
@@ -38,7 +69,9 @@ export const asked = event(['status', 'ask'], course(10, 90, 95, 45))
 export const problemsAt = (...moments: readonly string[]): HappenedThere['problems'] =>
   moments.map((moment, nth) => ({
     number: 37 + nth,
+    place: 'machine',
     step: 'send',
+    called: null,
     file: null,
     sentence: {
       words: 'no answer from [machine]',
@@ -95,11 +128,20 @@ export const versions = [
   { name: '2.8.0', cameOut: at('2026-11-23T09:00') },
 ]
 
+const beganOn = (since: number | null = today - 90): number | null =>
+  since === null ? null : since * 86_400_000
+
+/** What is otherwise there than usual, and on which day it began. */
+export type ThereGiven = Partial<HappenedThere> & { readonly since?: number | null }
+
 /** All of it, as the ledger hands it over. */
-export const thereWith = (there: Partial<HappenedThere> = {}): HappenedThere => ({
+export const thereWith = ({ since, ...there }: ThereGiven = {}): HappenedThere => ({
   daily: [sent, asleep, lost, opened, asked],
   names,
-  since: today - 90,
+  began: beganOn(since),
+  hoursKeptSince: null,
+  visits: null,
+  erred: [],
   versions,
   problems: [],
   errors: course(0),

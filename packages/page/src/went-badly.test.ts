@@ -11,6 +11,7 @@ const badly: WentBadly = {
       name: 'Late',
       means: 'A ship was late.',
       count: 10,
+      lasted: null,
       hours,
       at: 'ship/late',
       when: 'The most between 16:00 and 17:00',
@@ -19,6 +20,7 @@ const badly: WentBadly = {
       name: 'Stuck',
       means: 'A crane stuck.',
       count: 1200,
+      lasted: null,
       hours,
       at: null,
       when: 'The most between 16:00 and 17:00',
@@ -53,6 +55,13 @@ describe('the clock of what went badly', () => {
     expect(drawn()).toContain('aria-label="The last one at 03:00"')
     expect(drawn()).toMatch(/<svg x="25.00%"[^]*<svg x="50.00%"/)
     expect(drawn({ versions: [], lastVersion: null })).not.toContain('New versions')
+  })
+
+  it('says first how long it lasted, where that is known', () => {
+    const [row] = badly.rows
+    const html = drawn({ rows: row ? [{ ...row, lasted: 'about 14 hours' }] : [] })
+
+    expect(readOf(html)).toContain('A ship was late. 14 hours estimated, 10 times')
   })
 
   it('says what did not happen, and has no hours when nothing did', () => {

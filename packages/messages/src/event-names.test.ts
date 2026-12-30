@@ -92,6 +92,12 @@ describe('what the makers call the events of a project', () => {
     expect(read([sold, back], [tickets, tickets])).toEqual({ refused: 'two are called Tickets' })
   })
 
+  it('is refused where it lasts as long as a timing that is not there', () => {
+    expect(read([sold, { ...back, lasts: 'A sale' }])).toEqual({
+      refused: 'names.1: there is no timing A sale',
+    })
+  })
+
   it('is refused with a group of names that are not there', () => {
     expect(read([sold], [tickets])).toEqual({
       refused: 'groups.0: there is no name Tickets given back',
@@ -183,5 +189,25 @@ describe('the timings of a project', () => {
       ['ticket', 'give back'],
       ['page', 'open'],
     ])
+  })
+})
+
+const readSteps = (...steps: readonly unknown[]) =>
+  EventNames.read(JSON.stringify({ names: [], steps }), {}, ['/object/Quay', '/fares'])
+
+describe('the names of steps', () => {
+  const quay = { steps: ['/object/Quay'], name: 'the hall where people wait' }
+
+  it('are read beside those of events', () => {
+    expect(readSteps(quay)).toEqual({ read: { names: [], groups: [], steps: [quay] } })
+  })
+
+  it('are refused for a step that nobody knows, and for one that has two', () => {
+    expect(readSteps({ steps: ['/gone'], name: 'x' })).toEqual({
+      refused: 'steps.0: /gone is no step of the vocabulary',
+    })
+    expect(readSteps({ steps: ['/fares'], name: 'x' }, quay, quay)).toEqual({
+      refused: 'steps.1: /object/Quay has two names',
+    })
   })
 })

@@ -32,14 +32,14 @@ describe('what happens in a project', () => {
 
     const [status, text] = await ask('/mona/harbour/happened', { headers: mona })
     expect(status).toBe(200)
-    expect(text).toContain('# 30 things happened today.\n')
-    expect(text).toContain('7 days can be compared from 9 January on.')
+    expect(text).toContain('# Pages opened, 30 times in the first hour.\n')
+    expect(text).toContain('It stands beside the day before from 27 December, 17:00 on.')
     expect(text).toContain('- page: 30.\n')
 
-    const [, today] = await ask('/mona/harbour/happened?days=1', { headers: mona })
-    expect(today).toContain('today can be compared from 28 December on.')
+    const [, week] = await ask('/mona/harbour/happened?days=7', { headers: mona })
+    expect(week).toContain('It stands beside the 7 days before from 9 January on.')
     const [, year] = await ask('/mona/harbour/happened?days=365', { headers: mona })
-    expect(year).toContain('Its lines go by the week.')
+    expect(year).toContain('What changed is told of fewer days.')
     expect(await ask('/mona/harbour/happened?days=2', { headers: mona })).toEqual([
       400,
       'days has to be 1, 7, 30 or 365',
@@ -51,11 +51,11 @@ describe('what happens in a project', () => {
     const headers = { ...mona, accept: 'text/html' }
 
     const [, page] = await ask('/mona/harbour/happened', { headers })
-    expect(page).toContain('<h1>30 things happened today.</h1>')
+    expect(page).toContain('<h1>Pages opened, 30 times in the first hour.</h1>')
     const [, event] = await ask('/mona/harbour/happened/page/open', { headers })
-    expect(event).toContain('<h1>Pages opened: 30 times today.</h1>')
+    expect(event).toContain('<h1>Pages opened, 30 times in the first hour.</h1>')
     const [, group] = await ask('/mona/harbour/happened/page', { headers })
-    expect(group).toContain('<h1>page: 30 times today.</h1>')
+    expect(group).toContain('<h1>Page: 30 in the first hour.</h1>')
   })
 
   it('is a field as well, which an agent reads as it reads the news', async () => {
@@ -75,10 +75,13 @@ describe('what happens in a project', () => {
     const at = (address: string, accept = '*/*') => ask(address, { headers: { ...mona, accept } })
 
     const [status, text] = await at('/_/happened?days=1')
-    expect([status, text]).toEqual([200, expect.stringContaining('# 30 things happened today.\n')])
-    expect(text).toContain('- mona/harbour: 30, 1 event\n')
+    expect([status, text]).toEqual([
+      200,
+      expect.stringContaining('# Nothing stands out anywhere.\n'),
+    ])
+    expect(text).toContain('## mona/harbour\n\n- Pages opened, 30 times in the first hour.\n')
     expect(await at('/_/field?days=1')).toEqual([status, text])
-    expect((await at('/_/field', 'text/html'))[1]).toContain('Every project')
+    expect((await at('/_/field', 'text/html'))[1]).toContain('class="hours-of"')
     expect((await ask('/_/happened'))[0]).toBe(401)
     expect((await ask('/_/happened', { method: 'POST', headers: mona }))[0]).toBe(404)
   })
@@ -97,7 +100,7 @@ describe('what happens in a project', () => {
     await ask('/mona/harbour/names', { method: 'PUT', body, headers: mona })
     const at = '/mona/harbour/happened/Opening%20a%20page'
 
-    expect((await ask(at, { headers: mona }))[1]).toContain('three of four took at most 400 ms.')
+    expect((await ask(at, { headers: mona }))[1]).toContain('Three of four took at most 400 ms.')
     const [, page] = await ask(at, { headers: { ...mona, accept: 'text/html' } })
     expect(page).toContain('In which range')
   })
@@ -106,7 +109,7 @@ describe('what happens in a project', () => {
     const { ask } = await withEvents()
     const at = (address: string) => ask(`/mona/harbour/happened/${address}`, { headers: mona })
 
-    expect((await at('page/open?days=30'))[1]).toContain('# Pages opened: 30 times today.\n')
+    expect((await at('page/open?days=30'))[1]).toContain('# Pages opened, 30 times today.\n')
     expect((await at('p%61ge/open'))[0]).toBe(200)
     expect((await at('page'))[1]).toContain('## What is in it\n')
     expect((await at('page/close'))[0]).toBe(404)

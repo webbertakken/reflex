@@ -1,4 +1,6 @@
 import { ACCOUNT_STYLE } from './account-style.ts'
+import { ANSWERS_STYLE } from './group-answers-style.ts'
+import { EVERYWHERE_STYLE } from './happened-everywhere-style.ts'
 import { FIELD_STYLE, HAPPENED_STYLE, NEWS_STYLE, TIMED_STYLE } from './happened-style.ts'
 import { LANES_STYLE } from './lanes-style.ts'
 import { LINES_STYLE } from './lines-style.ts'
@@ -68,6 +70,7 @@ kbd { font: 400 13px var(--mono); color: var(--faint); border: 1px solid var(--e
 .since .bar:hover { text-decoration: underline }
 
 h1 { font-size: 44px; font-weight: 600; line-height: 1.14; letter-spacing: -.024em; margin: 12px 0 6px; text-wrap: balance; overflow-wrap: anywhere }
+.said-large { font-size: 26px; letter-spacing: -.01em } .said-large b { font-size: 76px; line-height: 1.05; font-weight: 800; letter-spacing: -.05em; margin-right: .06em }
 .below { font-size: 19px; color: var(--quiet) }
 .below a:not(.fact), .more a { color: inherit; text-underline-offset: 5px }
 .silent { margin-top: 8px; color: var(--quiet) }
@@ -195,13 +198,17 @@ export const styleOfProblem = inOneLine(PROBLEM_STYLE)
 export const styleOfLines = inOneLine(LINES_STYLE)
 
 /** The same of what happens in a project. */
-export const styleOfHappened = inOneLine(`${NEWS_STYLE}${HAPPENED_STYLE}`)
+export const styleOfHappened = inOneLine(
+  `${NEWS_STYLE}${HAPPENED_STYLE}${ANSWERS_STYLE}${EVERYWHERE_STYLE}`,
+)
 
 /** What such a page needs besides where something takes its time, or has steps. */
 export const styleOfTimed = inOneLine(TIMED_STYLE)
 
 /** The same with every event by how much it changed. */
-export const styleOfField = inOneLine(`${NEWS_STYLE}${HAPPENED_STYLE}${FIELD_STYLE}`)
+export const styleOfField = inOneLine(
+  `${NEWS_STYLE}${HAPPENED_STYLE}${ANSWERS_STYLE}${EVERYWHERE_STYLE}${FIELD_STYLE}`,
+)
 
 /** What another page needs besides that has a line of rounds. */
 export const styleOfRounds = inOneLine(ROUNDS_STYLE)

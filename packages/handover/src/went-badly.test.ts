@@ -62,6 +62,7 @@ describe('what went badly in the last 24 hours', () => {
         name: 'Cranes that stuck',
         means: 'Cranes that stuck, told.',
         count: 8,
+        lasted: null,
         hours: inHour(2, 3).map((count, nth) => (nth === 12 ? 5 : count)),
         at: null,
         when: 'The most between 03:00 and 04:00',
@@ -70,6 +71,7 @@ describe('what went badly in the last 24 hours', () => {
         name: 'Ships that were late',
         means: 'Ships that were late, told.',
         count: 1,
+        lasted: null,
         hours: inHour(3, 1),
         at: 'ship/late',
         when: 'Between 18:00 and 19:00',
@@ -108,15 +110,15 @@ describe('what went badly in the last 24 hours', () => {
     ])
   })
 
-  it('has room for six, and says of the others how many there were', () => {
+  it('has room for five, and says of the others how many there were', () => {
     const came = Array.from({ length: 8 }, (_, nth): Came => [['late', `s${nth}`], 1, 9 - nth])
     const badly = badlyOf(
       came,
       came.map(([event]) => bad(`Late ${event[1]}`, event)),
     )
 
-    expect(badly?.rows).toHaveLength(6)
-    expect(badly?.more).toBe('Late s6: 3, Late s7: 2')
+    expect(badly?.rows).toHaveLength(5)
+    expect(badly?.more).toBe('Late s5: 4, Late s6: 3, Late s7: 2')
   })
 
   it('names what did not happen, for that is good to know', () => {
@@ -136,6 +138,44 @@ describe('what went badly in the last 24 hours', () => {
       rows: [],
       spared: null,
     })
+  })
+
+  it('says how long all of it lasted, by the timing that its makers name', () => {
+    const soon: ProjectEvent = ['wait', 'took', 'in 1 min']
+    const late: ProjectEvent = ['wait', 'took', 'over 1 h']
+    const never: ProjectEvent = ['wait', 'took', 'for good']
+    const timings = [
+      {
+        name: 'A wait',
+        means: 'How long.',
+        unit: 'ms' as const,
+        ranges: [{ events: [soon], upTo: 60_000 }, { events: [late, never] }],
+      },
+    ]
+    const waits = { ...bad('Ships that waited', ['ship', 'waited']), lasts: 'A wait' }
+    const others = bad('Ships that were late', ['ship', 'late'])
+    const lastedOf = (soonest: number, latest: number, waited = soonest + latest) =>
+      badlyOf(
+        [
+          [['ship', 'waited'], 2, waited],
+          [['ship', 'late'], 2, 500],
+          [soon, 4, soonest],
+          [late, 5, latest],
+        ],
+        [others, waits],
+        { timings },
+      )?.rows.map(({ name, lasted, when }) => [name, lasted, when])
+
+    // It comes before what is more frequent, and its worst hour is the longest one.
+    expect(lastedOf(20, 0)?.[0]).toEqual([
+      'Ships that waited',
+      'about 10 minutes',
+      'The most between 19:00 and 20:00',
+    ])
+    expect(lastedOf(1, 0)?.[0]?.[1]).toBe('under a minute')
+    expect(lastedOf(0, 300)?.[0]?.[1]).toBe('about 5 hours')
+    // A timing that began later than the count would tell too little.
+    expect(lastedOf(20, 0, 100)?.map(([, lasted]) => lasted)).toEqual([null, null])
   })
 
   it('has each version where it came out, and none from before', () => {

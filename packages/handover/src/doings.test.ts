@@ -68,6 +68,7 @@ describe('what is done in a project', () => {
       name: 'Ships',
       means: 'What came in?',
       count: 18,
+      often: '18',
       by: { person: 12, agent: 6, pipeline: 0 },
       holds: [
         { name: 'Grain', count: 7, by: { person: 2, agent: 5, pipeline: 0 } },
@@ -78,7 +79,7 @@ describe('what is done in a project', () => {
     })
     expect(doings?.doers).toEqual(['person', 'agent'])
     // What is in no group stands at the end, and one that nothing came of does not stand there.
-    expect(doings?.groups.map((group) => group.name)).toEqual(['Ships', 'In no group'])
+    expect(doings?.groups.map((group) => group.name)).toEqual(['Ships', 'Everything else'])
   })
 
   it('names nobody where all of it was done by the same', () => {
@@ -106,7 +107,42 @@ describe('what is done in a project', () => {
     expect(shown(of(daily, called))).toEqual([
       ['Coming in', 10, 'Horns blown 4', 'Lights lit 0', 'Ships greeted 6'],
     ])
-    expect(of(daily, called)?.groups[0]).toMatchObject({ isInOrder: true, others: 0 })
+    // The first step began to be counted later than the last one.
+    expect(of(daily, called)?.groups[0]).toMatchObject({ isInOrder: true, others: 0, often: '6' })
+  })
+
+  it('calls a kind as the page that is about it, or by its words', () => {
+    const called: EventNames = {
+      names: [
+        name('Tools used', ['tool', 'used']),
+        name('Knots to metres', ['visit', 'page', '/tools/knots-to-metres/']),
+        name('Never seen', ['visit', 'page', '/never']),
+        name('Pages seen', ['visit', 'page']),
+      ],
+      groups: [{ name: 'Tools', means: 'Which?', holds: ['Tools used'] }],
+    }
+    const daily = ['knots-to-metres', 'tide-table', 'Another site'].map((kind, nth) =>
+      did(['tool', 'used', kind], { person: 9 - nth }),
+    )
+
+    expect(shown(of(daily, called))).toEqual([
+      ['Tools', 24, 'Knots to metres 9', 'Tide table 8', 'Another site 7'],
+    ])
+    expect(of(daily, called)?.unused).toBeNull()
+  })
+
+  it('counts a page as the first step on the way to something', () => {
+    const page: EventByDay['event'] = ['visit', 'page', '/tools/knots']
+    const called: EventNames = {
+      names: [name('Tool opened', page), name('Lights lit', ['light', 'lit'])],
+      groups: [
+        { name: 'The way', means: 'How far?', holds: ['Tool opened', 'Lights lit'], inOrder: true },
+      ],
+    }
+    const daily = [did(page, { person: 9 }), did(['light', 'lit'], { person: 4 })]
+
+    expect(shown(of(daily, called))).toEqual([['The way', 13, 'Tool opened 9', 'Lights lit 4']])
+    expect(of(daily, called)?.groups[0]?.often).toBe('4 of 9')
   })
 
   it('leaves visits to what people came for, and how long something took to the timings', () => {

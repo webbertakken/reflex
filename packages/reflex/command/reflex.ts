@@ -38,6 +38,7 @@ const writtenIn = async (file: string, what: Written): Promise<unknown> => {
     names: module.names,
     groups: 'groups' in module ? module.groups : undefined,
     timings: 'timings' in module ? module.timings : undefined,
+    steps: 'steps' in module ? module.steps : undefined,
   }
 }
 

@@ -1,42 +1,57 @@
 import { describe, expect, it } from 'vitest'
 import { InRuns } from './in-runs.ts'
 
+const of = (...versions: Parameters<typeof InRuns.of>[0]['versions']) =>
+  InRuns.of({ versions, place: 'machine' })
+
 const version = (errors: number, runs: number) => ({
   version: { name: '1.0.4', cameOut: 0 },
   errors,
   runs,
 })
 
-// docs/specs/004-interface-design/parts.md, "Whether it grows"
-describe('in how many runs an error comes', () => {
+// docs/specs/004-interface-design/parts.md, "How many meet it"
+describe('how many meet an error', () => {
   it.each([
     [128, 7680, 'About 1 in 60 runs'],
     [2, 3, 'About 1 in 2 runs'],
-    [3, 4, 'In about every run'],
-    [7, 5, 'In about every run'],
+    [3, 4, 'Nearly every run'],
+    [7, 5, 'Nearly every run'],
     [2, 9310, 'About 1 in 4,700 runs'],
     [1, 730, '1 in 730 runs'],
-    [1, 1, 'In its only run'],
+    [1, 1, 'The only run so far'],
   ])('is worked out for %i errors in %i runs', (errors, runs, says) => {
-    expect(InRuns.of([version(errors, runs)])?.says).toBe(says)
+    expect(of(version(errors, runs))?.says).toBe(says)
+  })
+
+  it('counts what a server did as runs', () => {
+    expect([InRuns.many(651, 'server'), InRuns.many(1, 'browser')]).toEqual(['651 runs', '1 visit'])
   })
 
   it('counts the versions that have it alone', () => {
-    expect(InRuns.of([version(1, 10), version(0, 9000), version(4, 40)])).toEqual({
+    expect(of(version(1, 10), version(0, 9000), version(4, 40))).toEqual({
       says: 'About 1 in 10 runs',
-      how: 'of the versions that have it',
+      how: '5 of 50, in the versions that have it',
+      each: 10,
     })
+  })
+
+  it.each([
+    ['browser', '1 in 16 visits'],
+    ['server', '1 in 16 times'],
+  ] as const)('calls a run what it is to whoever uses it: %s', (place, says) => {
+    expect(InRuns.of({ versions: [version(1, 16)], place })?.says).toBe(says)
   })
 
   it('is not told of a server with more errors than runs, for those came in no run', () => {
     const told = { from: 0, to: 9 }
 
-    expect(InRuns.of([{ ...version(481, 21), told }])).toBeNull()
-    expect(InRuns.of([{ ...version(21, 21), told }])?.says).toBe('In about every run')
+    expect(of({ ...version(481, 21), told })).toBeNull()
+    expect(of({ ...version(21, 21), told })?.says).toBe('Nearly every run')
   })
 
   it('is not known where no run was counted', () => {
-    expect(InRuns.of([version(3, 0)])).toBeNull()
-    expect(InRuns.of([])).toBeNull()
+    expect(of(version(3, 0))).toBeNull()
+    expect(of()).toBeNull()
   })
 })

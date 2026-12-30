@@ -38,8 +38,21 @@ body:has(.problem) .top kbd { display: none }
 .many.long { font-size: 42px } .over .many .fact { color: var(--ink) }
 .many .fact { color: var(--bad); text-decoration: none } .many .fact:hover, .many .fact[aria-expanded] { text-decoration: underline 4px }
 .many span { display: block; margin-top: 10px; font-size: 15px; line-height: 1.35; font-weight: 400; letter-spacing: 0; color: var(--quiet); overflow-wrap: anywhere }
-.pace { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 28px }
+.pace { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px }
 .pace b { display: flex; align-items: center; gap: 8px; font-size: 20px; line-height: 1.3 } .pace span { display: block; text-wrap: balance; font-size: 15px; color: var(--quiet) } .pace p:first-child span::first-letter { text-transform: uppercase }
+.one-in { display: block; max-width: 100%; margin: 5px 0 6px; fill: none; stroke: var(--edge); stroke-width: 6; stroke-linecap: round } .one-in .it { stroke: var(--bad) }
+.way { margin-top: 26px } .way ol { list-style: none; margin: 14px 0 0; padding: 0 }
+.way li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 14px; padding-bottom: 14px; color: var(--quiet) }
+.way li:not(:last-child)::before { content: ''; position: absolute; left: 11px; top: 26px; bottom: -1px; border-left: 2px dotted var(--edge) } .way li.is-done:not(:last-child)::before { border-left-style: solid }
+.way li > svg { width: 24px; height: 24px; fill: none; stroke: var(--edge); stroke-width: 2.500; stroke-linecap: round; stroke-linejoin: round }
+.way .is-done > svg circle { fill: var(--edge) } .way .is-done > svg path { stroke: var(--page) }
+.way .is-done.proves > svg { stroke: var(--good) } .way .is-done.proves > svg circle { fill: var(--good) } .way .is-done.proves b { color: var(--good) }
+.way .is-alive > svg { stroke: var(--key); stroke-width: 3.500 } .way .is-failed > svg { fill: var(--bad); stroke: var(--bad) } .way .is-failed > svg path + path { stroke: var(--page) } .way .is-failed b { color: var(--bad) }
+.way li p:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; line-height: 24px } .way b { font-size: 16px; color: var(--ink) } .way .is-ahead b { font-weight: 500; color: inherit } .way .is-alive b { font-size: 21px } .way .when { margin-left: auto; font-size: 14px }
+.way .quiet { font-size: 15px; overflow-wrap: anywhere } .way .is-alive .quiet { font-size: 16px; color: var(--ink) }
+.way .proof { display: block; width: 100%; height: 8px; margin: 8px 0 4px } .way .proof path { stroke: var(--line); stroke-width: 6 } .way .proof .there { stroke: var(--key) }
+@media (prefers-reduced-motion: no-preference) { .way .is-alive > svg { animation: way 3s linear infinite } } @keyframes way { to { rotate: 1turn } }
+.state .brings { font-size: 15px }
 .ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 18px -8px 0; padding-top: 8px; border-top: 1px solid var(--line) }
 .ways a { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px; font-size: 14px; line-height: 1.2; text-align: center; color: var(--quiet); text-decoration: none }
 .ways a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px }
@@ -49,7 +62,7 @@ body:has(.problem) .top kbd { display: none }
 
 @media (max-width: 560px), (min-width: 900px) and (max-width: 1240px) {
   td:nth-child(4) .share svg { display: none } .share svg { width: 60px }
-  .how-bad .chart { grid-column: 1 / -1; grid-row: 2 } .how-bad .pace { grid-column: 2; grid-row: 1; flex-direction: column; justify-content: end } .how-bad:not(:has(.chart)) .pace { justify-content: start }
+  .how-bad .chart { grid-column: 1 / -1; grid-row: 2 } .how-bad .pace { grid-column: 2; grid-row: 1; grid-template-columns: 1fr; align-content: end } .how-bad:not(:has(.chart)) .pace { align-content: start }
 }
 @media (max-width: 480px) { .many { font-size: 64px; max-width: 146px } .many.long { font-size: 33px } .how-bad { column-gap: 18px } .pace b { font-size: 18px } }
 @media (max-width: 380px) { .told table { font-size: 14px } .told :is(td, th) + :is(td, th) { padding-left: 5px } .how-bad .pace { grid-column: 1 / -1; grid-row: 3 } }
@@ -63,5 +76,5 @@ body:has(.problem) .top kbd { display: none }
   .told { padding: 36px 56px 48px; max-width: 860px } .many { font-size: 112px; max-width: 250px } .many.long { font-size: 52px }
 }
 @media (min-width: 900px) and (max-width: 1240px) { .many { font-size: 84px; max-width: 160px } .many.long { font-size: 36px } }
-@media (min-width: 900px) and (min-height: 700px) { .state { position: sticky; top: 0; height: 100vh; align-self: start } }
+@media (min-width: 900px) and (min-height: 760px) { .state { position: sticky; top: 0; height: 100vh; align-self: start } }
 `

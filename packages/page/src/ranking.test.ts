@@ -8,6 +8,7 @@ const page = (name: string, visits: number, within: string | null = null) => ({
   within,
   at: `visit/page/${name}`,
   visits,
+  isBroken: name === 'Hook',
 })
 
 const cameFor: CameFor = {
@@ -30,14 +31,27 @@ describe('the ranking of what people came for', () => {
 
   it('has each page within its part, and leads to what is counted of it', () => {
     expect(readOf(html)).toContain('What people came for visits since 23 November')
-    expect(readOf(html)).toMatch(/Tools 40 Knots 10 Hook home port, cranes 1 3 other pages Home 20/)
-    expect(html).toContain('<a href="/mona/ferry/happened/visit/page/Knots">Knots</a>')
+    expect(readOf(html)).toMatch(
+      /Tools 40 Knots 10 Hook An error came here home port, cranes 1 3 other pages Home 20/,
+    )
+    expect(html).toMatch(/<a href="\/mona\/ferry\/happened\/visit\/page\/Knots">Knots<\/a/)
   })
 
   it('has bars that can be held against each other, and none that nobody sees', () => {
     const wide = [...html.matchAll(/<rect width="(\d+)"/g)].map(([, width]) => Number(width))
 
     expect(wide).toEqual([100, 25, 3, 50, 1, 1])
+  })
+
+  it('marks a page on which something broke, also aloud', () => {
+    expect(html.match(/class="broken"/g)).toHaveLength(1)
+    expect(html).toMatch(/>Hook<\/a\s*><svg\s+class="broken"[^>]*aria-label="An error came here"/)
+  })
+
+  it('says of a tool only which of its pages were opened', () => {
+    expect(readOf(rankingOf('ferry', cameFor, false).html)).toContain(
+      'Which pages were opened visits',
+    )
   })
 
   it('says how many parts have no room', () => {

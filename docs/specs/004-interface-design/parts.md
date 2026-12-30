@@ -94,7 +94,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **States**: it changes once, when the fact does; the ring that fills moves on by thirds, never by the minute.
 - **Aloud**: nothing, because the words beside it say it.
-- **Text**: a word before what it is about: `proven`, `said`, `proving 1 of 3`, `failed`, `in hand`, `waiting`,
+- **Text**: a word before what it is about: `proven`, `said`, `proof 1 of 3`, `failed`, `in hand`, `waiting`,
   `only counted`.
   What stands under Decide needs a person, so it has none.
 - **Never**: a mark without words, or a colour that is not also a shape.
@@ -112,40 +112,53 @@ A part is designed when each of these is answered, or left out because it does n
 | Waiting    | it is on the queue                                | calm   | a ring, with an hourglass           |
 | In repair  | an agent has it                                   | calm   | a ring, with a spanner              |
 | Repaired   | an agent said so, and its version did not run yet | calm   | a ring, with a tick                 |
-| Proving    | runs of the repair are being counted              | calm   | a ring that fills by thirds         |
+| Holding    | no error came since its repair, and proof is due  | calm   | a ring that fills by thirds         |
 | Solved     | the repair is proven                              | good   | a solid disc, with a tick           |
 | Counted    | a person chose to only count it                   | calm   | a solid disc, with a tally          |
-| User error | it is an error of its user                        | calm   | a solid disc, with a person         |
+| Not ours   | its makers say that they cannot mend it           | calm   | a solid disc, with a person         |
 
 - **Looks**: the whole top of the page in the colour of the ground, and the shape of the [mark](#the-mark) drawn large.
   Under the word stands what broke, then what an agent said, what happens without this person, and the choices.
 - **States**: it changes with the fact, never by itself: an open page counts that as [new](#the-bar).
+  A choice whose words do not say what comes of it has that under it: nobody repairs what is only counted.
 - **Aloud**: the word, before the heading. The shape is silent.
 - **Text**: the mark, such as `needs a person`.
 - **Never**: orange for what needs nobody, or a word that says more than is known: what an agent said is not solved.
 
 ## Whether it grows
 
-- **Tells**: whether errors come faster than before. It serves saying go.
-- **Words**: a verdict, and the counts that it is made of: "Getting worse", "36 since 03:00, 22 in the 6 hours before".
+- **Tells**: whether it still happens, and faster than before. It serves saying go.
+- **Words**: a verdict, and what it is made of: "Getting worse", "36 since 03:00, 22 in the 6 hours before".
 
-| Verdict            | When                                                                                                                   |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Getting worse      | the last 6 hours had more than the 6 before, beyond chance                                                             |
-| Getting better     | they had fewer, beyond chance                                                                                          |
-| It stopped         | they had none, and the 6 before at least five; or the repair is proven; or chance hardly explains that none came since |
-| About the same     | chance explains the difference                                                                                         |
-| Too few to compare | both together had fewer than five                                                                                      |
-| None lately        | both had none                                                                                                          |
+| Verdict        | When                                                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Getting worse  | the last 6 hours had more than the 6 before, beyond chance                                                             |
+| Getting better | they had fewer, beyond chance                                                                                          |
+| It stopped     | they had none, and the 6 before at least five; or the repair is proven; or chance hardly explains that none came since |
+| It goes on     | chance explains the difference                                                                                         |
+| Now and then   | both together had fewer than five                                                                                      |
+| Once so far    | the first error is the only one                                                                                        |
+| None lately    | both had none, and there were more than one                                                                            |
 
 - Beyond chance is what equal hours would bring in one of twenty cases at most (default).
 - The running hour counts for as much of it as is over.
 - One that stopped within the last 6 hours says since when: "11 since 04:00, none since 08:00".
+- Where few came it says when the last one did: "4 in 12 hours, the last one 3 hours ago".
 - **Looks**: an arrow or a line before it. Only what gets worse is red, and only what is proven is green.
-- Beside it stands in how many runs it comes: "About 1 in 60 runs", of the versions that have it.
-  From a hundred on that is rounded to two figures.
-- **Text**: `trend` and `often`, each with its counts.
-- **Never**: a verdict without its counts.
+- **Text**: `trend`, with its counts.
+- **Never**: a verdict without its counts, or that there are too few to say anything: when it came last is always known.
+
+## How many meet it
+
+- **Tells**: how bad a problem is for whoever uses the project. It serves saying go.
+- **Words**: one in so many, and the counts: "About 1 in 49 visits", "14 of 687, in the versions that have it".
+  In a browser it is a visit, on a machine a run, and at a server a time, for a server also does jobs.
+  From a hundred on it is rounded to two figures.
+- **Looks**: that many dots, of which one is red, from 3 to 100 of them. Below and above that the words stand alone.
+- **States**: a server that had more errors than runs has none, for those came in no run.
+- **Aloud**: the words. The dots are silent.
+- **Text**: `often`.
+- **Never**: a share in per cent, which nobody can see before them.
 
 ## The dots
 
@@ -185,7 +198,7 @@ A part is designed when each of these is answered, or left out because it does n
   It never follows from less than an hour, for a burst says nothing of the hours to come (default).
   Once chance would explain only once in twenty times that none came for an hour or more, no more are
   expected.
-  Then it says for how long that is: "It waits, and none came for 2 hours." (default)
+  Then it says for how long that is: "Nobody repairs it, and none came for 2 hours." (default)
   It keeps its place in the order, for what comes in bursts may come back (default).
 - **Looks**: the project and the number of the problem at the left, the words in the middle, the evidence at the right.
 - **States**: the first is open and the others are one sentence with their evidence.
@@ -240,7 +253,7 @@ A part is designed when each of these is answered, or left out because it does n
   How often an event happened is `project/time/happened` with its words, such as
   `harbour/2026-11/happened/build/end/badly`.
   Pressed, that says how often a person, a pipeline and an agent did it.
-- **States**: pressed, it says how it was counted, in place, and offers **Find out why**.
+- **States**: pressed, it says how it was counted, in place, and offers **Find out why**, with what comes of that.
   Within what is pressed as a whole it is only a word in bold.
   Asked, it says so until the answer is there: "Asked 9 hours ago. It waits for an agent."
   Then the answer stands there whole, with who said it and when, and what the fact said when that differs from now.
@@ -249,6 +262,7 @@ A part is designed when each of these is answered, or left out because it does n
   and how many repairs of a kind held, for that is a question already (default).
 - **Small**: the same, on a sheet from the foot of the screen.
 - **Without a script**: the fact leads to its address, a small page that says and offers the same.
+  Its number is the largest there.
 - **Text**: its address gives an agent the same, and `reflex why <address>` asks.
 - **Never**: a number that cannot say where it comes from.
 
@@ -273,6 +287,31 @@ A part is designed when each of these is answered, or left out because it does n
   What is open under Decide or Check has a quiet link for it: "More about it".
 - **Aloud**: its name, and "on this machine".
 - **Never**: a colour for each project, for every colour has a meaning of its own.
+
+## The way of a repair
+
+- **Tells**: what comes of a go, who is on it, and whether it held. It serves saying go, and judging a repair.
+- **Words**: a name for each stage, and one short sentence. What is alive goes by what happens now.
+
+| Stage    | While it is alive    | Over when                                                        |
+| -------- | -------------------- | ---------------------------------------------------------------- |
+| Asked    |                      | somebody let an agent repair it, or it went by itself            |
+| Taken    | Waiting for an agent | an agent took it, by its name                                    |
+| Repaired | In repair            | its agent said in which version, and how long it took            |
+| Out      | Coming out           | somebody used that version                                       |
+| Watched  | Being watched        | enough runs came without the error, or it came back              |
+| Proven   |                      | chance is no explanation any more, or else **Came back** ends it |
+
+- **Looks**: from the top down on one line, each with a shape: a disc with a tick, a blue ring that turns for the one
+  that is alive, a hollow ring for what is to come, and a red triangle where it came back. Only the proof is green.
+  Its time stands at the right. What is watched has a bar for how much of its proof is there.
+- **States**: before a go it is **If an agent repairs it**, with all of it to come and how long a proof takes.
+  A second try is "Repair number 2". What was done before stands under [what was done](#what-was-done).
+  An error that came only once can never be proven by a count. It says so, has no bar, and is watched on.
+  What is measured has no version that comes out, for rounds judge its commits.
+- **Aloud**: each with done, now, to come or failed. The one that is alive is the current step.
+- **Text**: a line for each once somebody asked, with its state, its time and its sentence.
+- **Never**: a moment that nobody knows, or a bar for how far an agent is.
 
 ## What was done
 
@@ -350,6 +389,7 @@ What people came for, in order: each part of a site with its pages within it.
 - A page has [the name](../006-counting/names.md#a-page) that people know, never its path.
   Where it lies deeper, the words in between stand small beside it, as in "Hook" with "home port, cranes".
 - A part that is one page has no list, for it would say the same again.
+- A red triangle marks a page on which an error came that nobody repaired yet, or its part where the page has no row.
 - It is of the last 7 days, or of all there is where that is less, and says so. Today counts as well.
 
 ## The clock
@@ -359,12 +399,38 @@ The last 24 hours of several things, one under the other, so that what came toge
 - Each row has its name and what it means, how often it came, and a column for each hour.
 - All rows stand on the hours of the top of the page, with a mark every six hours in the time of the reader.
 - Each row goes by its own scale: when it was worst says more than how it compares with something of another kind.
-- The most frequent stand first, and what has no room is named with its number.
+- Where [its makers say](../006-counting/names.md#a-name) how long it lasted, that is the number, in hours or minutes.
+  How often it came stands small under it, and each column is as high as the hour was long for whoever waited.
+  It takes a timing of four in five of them, for one that began later would tell too little (default).
+- What lasted longest stands first, then the most frequent, and what has no room is named with its number.
 - Nothing is counted twice. A name for one type of another name stands within that.
   When two names came to the same number, the one for fewer types stands, for it says better what it was.
 - How long something took is no row: a [timing](../006-counting/names.md#a-timing) tells that beside what is good.
 - A version is a blue diamond where it came out.
 - Aloud a row says in which hour it was worst, and the versions when the last one came.
+
+## What changed
+
+What came more or less often than before, the worst first, in rows as those of the clock.
+
+- A row has its name with what it means, how often it came, and two bars by one scale: before, and now.
+- The bar of now is red where that got worse, green where it got better, and grey where nobody says which it is.
+  A shape stands before the name as well.
+- Behind it stands how much that is, as in "4 times as often", and since when: the version that came out on that day,
+  or the day where none did, or more than one.
+
+## The scale
+
+How long one thing takes, as a place between good and poor, so that nobody has to know what 140 ms is worth.
+
+- The number is what three of four stayed within in the last 7 days.
+- The scale is a third green, a third yellow and a third red, for every timing alike, so all of them read the same way.
+  Where it stops to be good and where it begins to be poor stand under it in their own units.
+  The end of the red is twice what is poor, and what is slower stands there.
+- A word says it as well: "Good", "Could be better" or "Poor".
+  Under it stands that it got slower or faster, and what it was, once it can be held against the days before.
+- A timing without a bound for good and one for poor has no scale. It has a page of its own like any other.
+- What came too rarely to tell is folded, by name.
 
 ## What is done
 
@@ -372,7 +438,10 @@ A group of names as its makers made it: its name, its number, the question that 
 
 - It has the four most frequent names (default), and says how many more there are.
 - A group in which each name follows on the one before it keeps their order, also with one that nobody came to.
-- Where a question has one or two answers, the kinds of the first are the answer: "Where people come from" names the sites.
+  Its number is how many came to the end of those who began, as in "10 of 42", for a sum over steps says nothing.
+  When the first step was counted later than the last, it is how many came to the end alone.
+  Opening a page can be such a step.
+- Where a question has one or two answers, the kinds of the first are the answer: "Where people come from" names sites.
 - What is bad stands on [the clock](#the-clock), and a timing beside what is good, so neither stands here again.
 - A visit to a page is no bar here, for [the ranking](#the-ranking) has it.
 - When more than one of people, agents and the project itself did something, each bar is in pieces by who did it.
@@ -380,18 +449,33 @@ A group of names as its makers made it: its name, its number, the question that 
   Aloud each piece is said with its number.
 - What its makers named and nobody ever did is told by name, unless it is bad or one kind of something else.
 
-## A line of days
+## Columns
 
-- **Tells**: how often something happened on each of the last 30 days, or in each of 52 weeks, or since the project began.
-- **Looks**: a line from nought to its highest day.
-  The days that the page is about lie on another ground, and the running one is dotted, for it is not over.
-  From the day on which it changed the line is thick, in the colour of what that means.
-- **Large**: the versions that came out stand over it by name, each with an upright line.
+- **Tells**: how often something happened in each of the last 24 hours, 30 days or 52 weeks, or since the project began.
+- **Looks**: a column for each, from nought to the highest one.
+  Those of a change have the colour of what that means, from the hour or the day on which it began.
+  Of days, those before the ones that the page is about are quieter.
+- **Beside the day before**: a thin outline over the hours shows what the same ones had then.
+- **Large**: the highest one has its number, and the versions that came out stand over them by name.
   Where they have no room the one that came out with the change goes first, and then the newest.
-  A line of weeks has no versions, for in a year there are too many.
-- **Aloud**: the large one says what the sentence beside it says, and a small one is silent beside its numbers.
-- **Text**: what came out on which day, and the numbers.
-- **Never**: a scale, for a number that matters is written out; and never a line of one day.
+  Weeks have no versions, for in a year there are too many.
+- **Aloud**: the large ones say what the sentence beside them says, and small ones are silent beside their numbers.
+- **Text**: what came out when, and the numbers.
+- **A few**: with fewer than five at once each stands there as a mark on a line of time (default).
+  A column of one would look like a peak.
+- **Never**: fewer than four, of which one is running. A sentence says more than those.
+
+## The answers
+
+- **Tells**: what a [group](../006-counting/names.md#a-group) says to the question of its makers.
+- **Looks**: its name over its question, and its number large beside them with how much more or less that is.
+  What the number is made of is one bar, in which each thing has as much as its share.
+  The three largest stand under it by name with their share, and the others are counted.
+  A number that is one thing alone has [columns](#columns) in the place of the bar, for then only the time says more.
+- **Names**: without what all of them begin with. "Heavy jobs started · Test" is "Test" there.
+- **Shares**: only where each thing is counted once, and of 20 in all (default). Otherwise each has its own number.
+- **Text**: a line for the group, and one for each of the three with its share and its number.
+- **Never**: more than three by name, or a round diagram.
 
 ## The bar
 

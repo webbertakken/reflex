@@ -7,9 +7,13 @@ import { Happenings } from './happenings.ts'
 const visits = (kind: 'part' | 'page', path: string, count: number): EventByDay =>
   ferry.event(['visit', kind, path], ferry.course(0, count, 0))
 
-const cameFor = (daily: readonly EventByDay[], since = ferry.today - 3) => {
+const cameFor = (
+  daily: readonly EventByDay[],
+  since = ferry.today - 3,
+  broken?: ReadonlySet<string>,
+) => {
   const there = ferry.thereWith({ daily, since, names: { names: [], groups: [] } })
-  return CameFor.of(Happenings.of('ferry', there, 7, ferry.now), there.names)
+  return CameFor.of(Happenings.of('ferry', there, 7, ferry.clock), there.names, broken)
 }
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"
@@ -29,15 +33,36 @@ describe('what people came for', () => {
         {
           name: 'Tools',
           within: null,
+          isBroken: false,
           at: 'visit/part/%2Ftools',
           visits: 9,
           pages: [
-            { name: 'Knots', within: null, at: 'visit/page/%2Ftools%2Fknots', visits: 8 },
-            { name: 'Overview', within: null, at: 'visit/page/%2Ftools%2F', visits: 1 },
+            {
+              name: 'Knots',
+              within: null,
+              isBroken: false,
+              at: 'visit/page/%2Ftools%2Fknots',
+              visits: 8,
+            },
+            {
+              name: 'Overview',
+              within: null,
+              isBroken: false,
+              at: 'visit/page/%2Ftools%2F',
+              visits: 1,
+            },
           ],
           more: null,
         },
-        { name: 'Home', within: null, at: 'visit/part/%2F', visits: 3, pages: [], more: null },
+        {
+          name: 'Home',
+          within: null,
+          isBroken: false,
+          at: 'visit/part/%2F',
+          visits: 3,
+          pages: [],
+          more: null,
+        },
       ],
       more: null,
     })
@@ -75,6 +100,23 @@ describe('what people came for', () => {
       ['Help', 'Ropes'],
       ['About'],
     ])
+  })
+
+  it('marks a page on which something broke, or its part where that has no room', () => {
+    const daily = [
+      visits('part', '/news', 20),
+      ...Array.from({ length: 5 }, (_, nth) => visits('page', `/news/${nth}`, 9 - nth)),
+      visits('part', '/help', 3),
+      visits('page', '/help/', 3),
+    ]
+    const brokenWith = (...paths: readonly string[]) =>
+      cameFor(daily, ferry.today - 3, new Set(paths))?.parts.flatMap((part) =>
+        [part, ...part.pages].filter(({ isBroken }) => isBroken).map(({ name }) => name),
+      )
+
+    expect(brokenWith('/news/1')).toEqual(['1'])
+    expect(brokenWith('/news/4', '/help/')).toEqual(['News', 'Help'])
+    expect(brokenWith()).toEqual([])
   })
 
   it('is nothing where no page was visited', () => {

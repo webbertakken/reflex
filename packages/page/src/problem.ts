@@ -10,8 +10,10 @@ import { faceOf, hasFace } from './faces.ts'
 import { html, type Html } from './html.ts'
 import { iconOf, type Icon } from './icons.ts'
 import { roundsTable } from './measured.ts'
+import { oneIn } from './one-in.ts'
 import { largeRoundsOf } from './rounds-line.ts'
 import { Sentence, withBlanks } from './sentence.ts'
+import { stagesOf } from './stages.ts'
 import { stateOf } from './state.ts'
 import { storyOf } from './story.ts'
 import { shareOf, table, type Row } from './table.ts'
@@ -24,7 +26,8 @@ const TRENDS: Readonly<Record<Trend['goes'], Icon>> = {
   better: 'better',
   stopped: 'tick',
   same: 'same',
-  unclear: 'few',
+  once: 'few',
+  few: 'few',
   quiet: 'few',
 }
 
@@ -57,6 +60,7 @@ const howBadOf = ({ thing, state, trend, inRuns }: ProblemPage): Html => {
         inRuns &&
         html`<p>
           <b>${inRuns.says}</b>
+          ${oneIn(inRuns.each)}
           <span>${inRuns.how}</span>
         </p>`
       }
@@ -210,6 +214,7 @@ export const problemOf = (page: ProblemPage, rowOf: (why: Thing) => Html): Html 
     ${stateOf(page)}
     <div class="told">
       ${page.measured === null && howBadOf(page)}${page.thing.line && largeRoundsOf(page.thing.line)}
+      ${page.stages && stagesOf(page.stages)}
       <nav class="ways" aria-label="More about it">
         ${parts.map(({ id, icon, short }) => html`<a href="#${id}">${iconOf(icon)}${short}</a>`)}
       </nav>

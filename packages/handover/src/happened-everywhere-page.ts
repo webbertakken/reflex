@@ -1,22 +1,20 @@
-import { Course } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
+import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
-import { Handover } from './handover.ts'
+import { FieldOfHours } from './field-of-hours.ts'
+import { capital, Handover } from './handover.ts'
+import { HappenedPage } from './happened-page.ts'
 import {
   Happenings,
-  type DaysOfPage,
-  type ErrorsBeside,
   type Changed,
-  type Doer,
+  type DaysOfPage,
   type HappenedGroup,
   type HappenedHead,
-  type NamedCount,
+  type InSpan,
 } from './happenings.ts'
-import { howItWent } from './how-it-went.ts'
+import type { Story } from './stories.ts'
+import type { VitalSaid } from './vital-said.ts'
 import { say, type Part, type Wording } from './wording.ts'
-
-/** So many of what goes wrong most are named. */
-const MOST = 8
 
 /** So many projects are named in a sentence, and more are counted. */
 const NAMED = 3
@@ -24,159 +22,176 @@ const NAMED = 3
 /** What happens in a project, or null of one that did not answer. */
 export type HappenedIn = { readonly project: string; readonly there: HappenedThere | null }
 
-export type HappenedEverywherePage = Omit<HappenedHead, 'project'> & {
+/** What there is to tell of one project among others. */
+export type HappenedAt = Pick<HappenedPage, 'project' | 'lead' | 'also' | 'errors' | 'answers'> & {
+  readonly vital: VitalSaid
+  /** What stands there when it has no story: how much there was, and when it was busiest. */
+  readonly calm: Wording
+}
+
+export type HappenedEverywherePage = Omit<HappenedHead, 'project' | 'times'> & {
   readonly project: null
+  /** The times that it can be about. No number stands beside them, for a sum of turns and visits says nothing. */
+  readonly times: readonly Pick<InSpan, 'span' | 'name'>[]
   /** One for each project that did not answer. */
   readonly silent: readonly Wording[]
-  /** How often everything together came on each of the last days. */
-  readonly days: readonly number[]
+  /** Those of which anything ever came: what went wrong first, then what else stands out, then the calm ones. */
+  readonly projects: readonly HappenedAt[]
+  /** Over how many hours, days or weeks they stand, which is as many as the oldest of them has. */
+  readonly places: number
+  /** Everything by when it came, or null once most of them can be held against the time before. */
+  readonly hours: FieldOfHours | null
   readonly changed: readonly Changed[]
   /** Every project, as a group of one project is told. */
   readonly groups: readonly HappenedGroup[]
-  readonly beside: ErrorsBeside | null
-  readonly wrong: readonly NamedCount[]
-  readonly who: readonly Doer[]
 }
 
 type One = {
-  readonly project: string
   readonly its: Happenings
-  readonly total: Course
-  readonly since: number
+  readonly at: HappenedAt
+  readonly began: number
 }
+
+const nameOf = ({ at }: One): Part => ({ is: 'name', text: at.project })
 
 /** As in `ferry and tram`, or how many when nobody would read them all. */
 const namesOf = (all: readonly One[]): Wording => {
-  const [last, ...others] = all
-    .map(({ project }): Part => ({ is: 'name', text: project }))
-    .toReversed()
-  if (last === undefined || all.length > NAMED) return say`${Count.of(all.length, 'project')}`
+  const [last, ...others] = all.map(nameOf).toReversed()
+  if (last === undefined || all.length > NAMED)
+    return say`${Count.ofInWords(all.length, 'project')}`
   return others.reduce<Wording>(
     (behind, name, nth) => (nth === 0 ? say`${name} and ${behind}` : say`${name}, ${behind}`),
     [last],
   )
 }
 
-const rowOf = ({ project, its, total }: One): HappenedGroup => {
-  const often = its.counted(total)
+/** What somebody has to look at first, by the story that a project opens with. */
+const RANKS = ['worse', 'stands out', 'better', 'calm'] as const
+
+const rankOf = ({ at: { lead, also } }: One): (typeof RANKS)[number] => {
+  if (lead !== null) return lead.verdict === 'worse' ? 'worse' : 'better'
+  return also.some(({ came }) => came !== 'went well') ? 'stands out' : 'calm'
+}
+
+const groupOf = ({ its, at }: One): HappenedGroup => {
+  const often = at.vital.counts
   return {
-    name: project,
-    means: Count.of(its.bySelf.length, 'event'),
+    name: at.project,
+    means: null,
+    called: null,
+    isSeen: false,
     events: [],
-    total: [],
     ...often,
     isQuiet: Happenings.isQuiet(often),
     counts: null,
     holds: its.bySelf.map((one) => its.named(one.is.name, [one])),
+    counted: [],
+    total: [],
     silent: [],
     changed: its.changed.map(({ verdict }) => verdict),
-    days: its.line(total),
+    each: at.vital.each,
     steps: null,
   }
 }
 
-/** What stands under the first sentence of those that can be compared, and of the others. */
-const belowOf = (opening: Wording, compared: readonly One[], early: readonly One[]): Wording => {
-  const worse = compared.filter(({ its }) => its.changed.some(({ verdict }) => verdict === 'worse'))
-  const quiet = compared.filter(({ its }) => its.changed.length === 0)
-  const isAllQuiet = quiet.length === compared.length
-  return [
-    ...opening,
-    ...(worse.length === 0 ? [] : say` What got worse is at ${namesOf(worse)}.`),
-    ...(isAllQuiet || quiet.length === 0
-      ? []
-      : say` At ${namesOf(quiet)} nothing changed more than usual.`),
-    ...(early.length === 0 ? [] : say` It is too early to say for ${namesOf(early)}.`),
-  ]
+/** At which projects something is going on, which is all that somebody with several asks first. */
+const headline = (all: readonly One[]): Wording => {
+  const those = (rank: (typeof RANKS)[number]) => all.filter((one) => rankOf(one) === rank)
+  const [worse, out, better] = [those('worse'), those('stands out'), those('better')]
+  if (worse.length > 0) return say`Something went wrong at ${namesOf(worse)}.`
+  if (out.length > 0) return say`Something stands out at ${namesOf(out)}.`
+  if (better.length > 0) return say`Something got better at ${namesOf(better)}.`
+  return say`Nothing stands out anywhere.`
 }
 
-const headOf = (
-  all: readonly One[],
-  changed: readonly Changed[],
-  span: DaysOfPage,
-): Pick<HappenedEverywherePage, 'says' | 'below'> => {
-  const [oldest] = all.toSorted((one, other) => one.since - other.since)
-  if (oldest === undefined) {
-    return {
-      says: say`Nothing happened yet.`,
-      below: say`No event came in the last year.`,
-    }
-  }
-  const early = all.filter(({ its }) => its.isEarly)
-  const compared = all.filter(({ its }) => !its.isEarly)
-  if (compared.length === 0) {
-    const many = Count.of(
-      all.reduce((sum, { its, total }) => sum + its.counted(total).now, 0),
-      'thing',
-    )
-    const name: Part = { is: 'name', text: oldest.project }
-    return {
-      says: say`${many} happened ${oldest.its.within}.`,
-      below:
-        span === 365
-          ? say`Their lines go by the week. What changed is told of fewer days.`
-          : say`It is too early to say what changed. At ${name} ${oldest.its.canBeCompared}`,
-    }
-  }
-  const { says, more } = howItWent(changed)
-  return { says, below: belowOf(say`${oldest.its.inThese}${more}`, compared, early) }
+/** What else the first sentence would say if it had the room. */
+const belowOf = (all: readonly One[], span: DaysOfPage): Wording => {
+  if (span === 365) return say`What changed is told of fewer days.`
+  const calm = all.filter((one) => rankOf(one) === 'calm')
+  if (calm.length === all.length && all.every(({ its }) => its.isEarly))
+    return say`It is too early to know what is usual.`
+  if (calm.length === all.length)
+    return say`${all.length === 1 ? 'It was' : 'Each of them was'} about as on other days.`
+  return calm.length === 0
+    ? say`Each of them has something to tell.`
+    : say`Nothing stands out at ${namesOf(calm)}.`
 }
+
+/** Those that are too young to stand beside the time before, as a footnote. */
+const youngOf = (all: readonly One[], span: DaysOfPage): Wording => {
+  const young = span === 365 ? [] : all.filter(({ its }) => its.isEarly)
+  if (young.length === 0) return say``
+  const names =
+    young.length > NAMED
+      ? say`${capital(Count.ofInWords(young.length, 'project'))}`
+      : namesOf(young)
+  return say` ${names} ${young.length === 1 ? 'is' : 'are'} too young to stand beside the time before.`
+}
+
+const byStory = (one: Story | null, other: Story | null): number =>
+  (other?.swings ?? 0) - (one?.swings ?? 0)
 
 /** What happens in all projects: docs/specs/004-interface-design/pages.md, "What happens in all projects". */
 export const HappenedEverywherePage = {
-  of: (answers: readonly HappenedIn[], span: DaysOfPage, now: number): HappenedEverywherePage => {
-    const all = answers.flatMap(({ project, there }): readonly One[] => {
-      if (there === null || there.since === null || there.daily.length === 0) return []
-      const its = Happenings.of(project, there, span, now)
-      const total = Course.sum(its.bySelf.map(({ course }) => course))
-      return [{ project, its, total, since: there.since }]
+  of: (answers: readonly HappenedIn[], span: DaysOfPage, clock: Clock): HappenedEverywherePage => {
+    const those = answers.flatMap(({ project, there }): readonly One[] => {
+      if (there === null || there.began === null) return []
+      const its = Happenings.of(project, there, span, clock)
+      const told = HappenedPage.told(project, there, its)
+      const { lead, also, errors, vital, below } = told
+      if (vital === null) return []
+      return [
+        {
+          its,
+          at: { project, lead, also, errors, answers: told.answers, vital, calm: below },
+          began: there.began,
+        },
+      ]
     })
-    const together = Happenings.of(
-      '',
-      {
-        daily: all.flatMap(({ its }) => its.bySelf),
-        names: { names: [], groups: [] },
-        since: all.length === 0 ? null : Math.min(...all.map(({ since }) => since)),
-        versions: [],
-        problems: [],
-        errors: Course.sum(
-          answers.flatMap(({ there }) => (there ? [{ ...there.errors, year: [] }] : [])),
-        ),
-        measured: null,
-      },
-      span,
-      now,
-      all.length === 0 ? null : Math.max(...all.map(({ since }) => since)),
+    const all = those.toSorted(
+      (one, other) =>
+        RANKS.indexOf(rankOf(one)) - RANKS.indexOf(rankOf(other)) ||
+        byStory(one.at.lead, other.at.lead),
     )
-    const changed = Happenings.inOrder(
-      all.flatMap(({ its }) => its.changed).toSorted((one, other) => other.swings - one.swings),
-    )
-
-    const total = Course.sum(all.map((one) => one.total))
+    const compared = all.filter(({ its }) => !its.isEarly).length
+    const [oldest] = all.toSorted((one, other) => one.began - other.began)
+    const silent = answers
+      .filter(({ there }) => there === null)
+      .map(({ project }) => Handover.silent(project))
+    if (oldest === undefined) {
+      return {
+        project: null,
+        span,
+        ends: ['', ''],
+        says: say`Nothing happened yet.`,
+        below: say`No event came in the last year.`,
+        until: say``,
+        times: [],
+        silent,
+        projects: [],
+        places: 0,
+        hours: null,
+        changed: [],
+        groups: [],
+      }
+    }
 
     return {
       project: null,
       span,
-      ...headOf(all, changed, span),
-      until: say`All projects together. ${together.until}`,
-      times: all.length === 0 ? [] : together.times(total),
-      silent: answers
-        .filter(({ there }) => there === null)
-        .map(({ project }) => Handover.silent(project)),
-      days: together.line(total),
-      changed,
-      groups: all.map(rowOf).toSorted(Happenings.byCount),
-      beside: together.besideErrors,
-      wrong: all
-        .flatMap(({ its }) =>
-          its.bySelf
-            .filter(({ is }) => is.more === 'bad')
-            .map((one) => its.named(one.is.name, [one])),
-        )
-        .filter((one) => one.now > 0)
-        .toSorted(Happenings.byCount)
-        .slice(0, MOST),
-      who: together.who(together.all),
+      ends: oldest.its.stretch.ends,
+      says: headline(all),
+      below: belowOf(all, span),
+      until: say`${oldest.its.until}${youngOf(all, span)}`,
+      times: oldest.its.spans.map(([days, name]) => ({ span: days, name })),
+      silent,
+      projects: all.map(({ at }) => at),
+      places: oldest.at.vital.each.length,
+      hours: compared * 2 <= all.length ? FieldOfHours.ofAll(all.map(({ at }) => at)) : null,
+      changed: Happenings.inOrder(
+        all.flatMap(({ its }) => its.changed).toSorted((one, other) => other.swings - one.swings),
+      ),
+      groups: all.map(groupOf),
     }
   },
 } as const

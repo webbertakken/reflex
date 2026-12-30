@@ -26,12 +26,13 @@ import { columnsOf, workOf } from './at-work.ts'
 import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { errorsPageOf } from './errors.ts'
-import { factOf } from './fact.ts'
+import { factOf, saidLarge } from './fact.ts'
 import { faultPageOf } from './fault.ts'
 import { foundOf } from './found.ts'
+import { everywherePageOf } from './happened-everywhere.ts'
 import { fieldPageOf } from './happened-field.ts'
 import { behind, groupAt } from './happened-parts.ts'
-import { eventPageOf, everywherePageOf, groupPageOf, newsPageOf, timingPageOf } from './happened.ts'
+import { eventPageOf, groupPageOf, newsPageOf, timingPageOf } from './happened.ts'
 import { html, type Html } from './html.ts'
 import { foldedOf, inPart, partOf } from './in-part.ts'
 import { KnownBy } from './known-by.ts'
@@ -90,10 +91,10 @@ const nameOf = (thing: Thing): string =>
 /** Where the facts of a thing are, as in `/harbour/51`. */
 const factsOf = (thing: Thing): string => `/${thing.project}/${withinOf(thing).replace(/\/.*/, '')}`
 
-const whoOf = ({ project, number }: Thing): Html =>
+const whoOf = ({ project, number, on }: Thing): Html =>
   html`<div class="who">
-    ${KnownBy.smallFace(project)}<span
-      >${Sentence.name(project)}
+    ${on === undefined && KnownBy.smallFace(project)}<span
+      >${on === undefined ? Sentence.name(project) : `On ${on}`}
       ${number !== undefined && html`<span class="id">${number}</span>`}</span
     >
   </div>`
@@ -153,15 +154,16 @@ const thingOf = (thing: Thing, { away, isOpen, next }: Place): Html => {
 
 /** An error that nobody is asked to repair. */
 const rowOf = (thing: Thing, away: number): Html => {
-  const { project, number, mark, says, stands, chart, line } = thing
+  const { project, number, mark, says, on, stands, chart, line } = thing
   const whose = factsOf(thing)
   return html`<li class="row" id="${nameOf(thing)}">
     ${markOf(mark)}
     <div>
       <h3><a href="${whose}">${Sentence.plain(says)}</a></h3>
+      ${on !== undefined && html`<p>On ${on}</p>`}
       <p>
-        ${KnownBy.smallFace(project)}${Sentence.name(project)} <span class="id">${number}</span>.
-        ${Sentence.of(stands, whose)}
+        ${on === undefined && html`${KnownBy.smallFace(project)}${Sentence.name(project)}`}
+        <span class="id">${number}</span>. ${Sentence.of(stands, whose)}
       </p>
       ${choicesOf(thing, '', 'usage')}
     </div>
@@ -189,7 +191,7 @@ const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
 /** What goes on without anybody: what agents do with each problem, and what was asked at a fact. */
 const lookOf = (part: Part): Html => {
   const rows = part.things.flatMap((thing) => {
-    const { progress, says, project, number, said } = thing
+    const { progress, says, project, number, on, said } = thing
     if (progress === undefined) return []
     const whose = {
       says: Sentence.plain(says),
@@ -198,6 +200,7 @@ const lookOf = (part: Part): Html => {
       to: factsOf(thing),
       project,
       number: String(number),
+      on,
     }
     const more = html`${said && html`<p>${saidOf(said)}</p>`}${choicesOf(thing, '', 'usage')}`
     return [{ progress, drawn: workOf(whose, progress, more) }]
@@ -218,7 +221,6 @@ const isToDo = ({ name }: Part): boolean => name === 'Decide' || name === 'Check
 const partsOf = (
   parts: readonly Part[],
   away: number,
-  opens: 'the first is open' | 'all are closed',
 ): { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] } => {
   const toDo = parts.filter(isToDo)
   // Later leads to the next thing, whichever part that is in, and after the last to who uses it.
@@ -227,7 +229,7 @@ const partsOf = (
     const at = inOrder.indexOf(nameOf(thing))
     return {
       away,
-      isOpen: at === 0 && opens === 'the first is open',
+      isOpen: at === 0,
       next: String(inOrder[at + 1]),
     }
   }
@@ -335,7 +337,7 @@ export const PageHtml = {
       return shell({ title, asText, look: 'account', main }, setting)
     }
 
-    const { toDo, goesOn } = partsOf(page.parts, page.away, 'the first is open')
+    const { toDo, goesOn } = partsOf(page.parts, page.away)
 
     const main = html`<h1>${headline.map(inHeadline)}</h1>
       <p class="below">${Sentence.of(below)}</p>
@@ -377,7 +379,7 @@ export const PageHtml = {
         asText: `/${page.project}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
         happened: `/${page.project}/happened`,
         // It tells of no time that somebody was away.
-        main: projectOf(page, partsOf(page.parts, Infinity, 'all are closed')),
+        main: projectOf(page, partsOf(page.parts, Infinity)),
       },
       setting,
     ),
@@ -550,7 +552,7 @@ export const PageHtml = {
   /** A fact at its own address, for whoever has no script, or was sent there. */
   ofFact: (page: FactPage, setting: Setting): string => {
     const { project, number, says, about } = page
-    const main = html`<h1>${Sentence.plain(says)}</h1>
+    const main = html`${saidLarge(page)}
       <p class="below">
         ${Sentence.name(project)}${number !== undefined && html` <span class="id">${number}</span>`}.
         ${Sentence.plain(about)}

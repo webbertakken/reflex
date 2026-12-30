@@ -292,7 +292,7 @@ describe('a project at its address', () => {
     expect(await ask('/mona/harbour', { headers: key })).toEqual([
       200,
       expect.stringMatching(
-        /^# mona\/harbour had errors\. 1 visit in 24 hours\.\n\n- project: mona\/harbour\n[^#]*- One thing needs you\.\n\n## Decide\n\n- mona\/harbour\/1: can't load \[file\]\n/,
+        /^# mona\/harbour had errors\. 1 visit in 24 hours\.\n\n- project: mona\/harbour\n[^#]*- One thing needs you\.\n\n## Decide\n\n- mona\/harbour\/1: Can't load \[file\]\.\n/,
       ),
     ])
     expect(await page.text()).toMatch(/<h1><span class="its">mona\/<\/span>harbour<\/h1>/)
@@ -343,7 +343,7 @@ describe('a problem at its address', () => {
     expect(await ask('/mona/harbour/1', { headers: key })).toEqual([
       200,
       expect.stringMatching(
-        /^# can't load \[file\]\n\n- problem: mona\/harbour\/1, needs a person\n/,
+        /^# Can't load \[file\]\.\n\n- problem: mona\/harbour\/1, needs a person\n/,
       ),
     ])
     expect(page.headers.get('content-type')).toBe('text/html; charset=utf-8')
@@ -443,7 +443,7 @@ describe('a fact at its address', () => {
       200,
       expect.stringMatching(/^# 1 error\n\n- fact: mona\/harbour\/1\/errors\n/),
     ])
-    expect(await page.text()).toContain('<h1>1 error</h1>')
+    expect(await page.text()).toContain('<h1 class="said-large"><b>1</b> error</h1>')
     expect(page.headers.get('content-security-policy')).toContain("default-src 'none'")
     expect(await ask('/mona/harbour/1/errors')).toHaveProperty('0', 401)
     expect(await ask('/mona/harbour/1/errors?as=pdf', { headers: key })).toHaveProperty('0', 400)

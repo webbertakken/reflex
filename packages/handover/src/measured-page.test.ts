@@ -46,7 +46,7 @@ One thing needs you. Measured 5 hours ago, at 03e8aab, by a workflow, on a machi
   - stands: It waits for you.
   - counted: City map, whole was over its budget in 3 of 3 rounds since 24 December. That began within the 10 commits from 03ebaab to 03eaaab.
   - its last rounds: over its budget in 3 of 12 rounds
-  - without you: It waits, and stays over its budget.
+  - without you: It stays over its budget.
   - choices: repair | only count | later
   - furthest over: City map, whole: 73 ms, of 50 ms. It was under 50 ms before 24 December.
   - known: 5 rounds in a row within its budget prove it mended.

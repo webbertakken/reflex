@@ -16,6 +16,7 @@ import { InHand, type Said } from './in-hand.ts'
 import { MeasuredAsk } from './measured-ask.ts'
 import { MeasuredWords } from './measured-words.ts'
 import { MeasurementTold } from './measurement-told.ts'
+import { ProblemName } from './problem-name.ts'
 import { RoundsLine } from './rounds-line.ts'
 import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
@@ -25,7 +26,7 @@ export type Mark =
   | 'needs a person'
   | 'failed'
   | 'proven'
-  | `proving ${number} of 3`
+  | `proof ${number} of 3`
   | 'said'
   | 'in hand'
   | 'waiting'
@@ -58,7 +59,7 @@ const farOf = (problem: ProblemInNews, clock: Clock): Wording => {
   if (standing.state !== 'being proven') return say`The repair did not run yet.`
   const at = Proof.provenAt(standing, clock.now)
   return at === null
-    ? say`Too few errors came before to prove it.`
+    ? say`It holds so far, and came too seldom to prove it.`
     : say`Proven ${clock.toCome(at)}, if no error comes.`
 }
 
@@ -73,6 +74,8 @@ export type Thing = {
   readonly fact?: string
   readonly mark: Mark
   readonly says: Wording
+  /** On which pages of a site its errors came, as in `News` and `News and 2 other pages`. */
+  readonly on?: string
   /** What somebody asked after. */
   readonly about?: Wording
   /** Where its repair stands, or the finding out. */
@@ -107,7 +110,7 @@ export type FoundWhy = {
 }
 
 const markOf = (standing: Standing): Mark => {
-  if (standing.state === 'being proven') return `proving ${standing.thirds} of 3`
+  if (standing.state === 'being proven') return `proof ${standing.thirds} of 3`
   if (standing.state === 'repaired') return 'said'
   return standing.state === 'proven' || standing.state === 'in hand' ? standing.state : 'waiting'
 }
@@ -120,22 +123,35 @@ const problemIn = ({ project, problem }: Found, clock: Clock) => {
     project,
     number,
     says: Handover.heading(problem),
-    ...(sentence?.means === undefined || problem.measured ? {} : { words: sentence.words }),
+    ...(sentence !== null && !problem.measured && ProblemName.isInOtherWords(sentence)
+      ? { words: sentence.words }
+      : {}),
     ...(chart === null ? {} : { chart }),
     ...(furthest ? { line: RoundsLine.of(furthest, furthest.lately, clock) } : {}),
   }
 }
 
-const countedOf = ({ errors, first, versions, measured }: ProblemInNews, clock: Clock): Wording => {
+const countedOf = (
+  { errors, first, versions, measured }: ProblemInNews,
+  clock: Clock,
+  /** Its own page has a part for them. */
+  told?: 'without its versions',
+): Wording => {
   if (measured) return MeasuredWords.counted(measured, clock)
-  const having = versions.filter((one) => one.errors > 0).map(({ version }) => version.name)
+  const having = told
+    ? []
+    : versions.filter((one) => one.errors > 0).map(({ version }) => version.name)
   return Handover.counted({ errors, repositories: null, first, versions: having }, clock)
 }
 
-const repairIn = (version: string, standing: Standing, now: number): RepairStanding => {
+const repairIn = (
+  version: string,
+  { standing, place }: ProblemInNews,
+  now: number,
+): RepairStanding => {
   if (standing.state === 'being proven') {
     const { state, runs } = standing
-    return { version, state, runs, provenAt: Proof.provenAt(standing, now) }
+    return { version, state, place, runs, provenAt: Proof.provenAt(standing, now) }
   }
   return standing.state === 'proven' || standing.state === 'back'
     ? { version, ...standing }
@@ -143,17 +159,17 @@ const repairIn = (version: string, standing: Standing, now: number): RepairStand
 }
 
 const standsOf = (problem: ProblemInNews, clock: Clock): Wording => {
-  const { standing, task, measured } = problem
+  const { task, measured } = problem
   if (task?.state !== 'repaired') return Handover.inHand(task, clock)
   return measured
     ? MeasuredWords.repair(task.version, problem)
-    : Handover.repair(repairIn(task.version, standing, clock.now), clock)
+    : Handover.repair(repairIn(task.version, problem, clock.now), clock)
 }
 
 /** What happens to a problem that waits for a go when nobody gives it. */
 const untilAGo = ({ measured, rate }: ProblemInNews): Wording =>
   measured?.isOpen
-    ? say`It waits, and stays over its budget.`
+    ? say`It stays over its budget.`
     : Handover.withoutYou({ waitsFor: 'a go', ...rate })
 
 export const Thing = {
@@ -284,7 +300,7 @@ export const Thing = {
     const { standing, sentence, task, rate } = found.problem
     const thing = {
       ...problemIn(found, clock),
-      counted: countedOf(found.problem, clock),
+      counted: countedOf(found.problem, clock, 'without its versions'),
     }
     if (!Problem.isMadeBy(sentence)) {
       return { ...thing, mark: 'only counted', stands: Handover.ofItsUser }
@@ -298,15 +314,15 @@ export const Thing = {
         choices: [Choice.repair, Choice.askAgain],
       }
     }
-    if (standing.state === 'back') return { ...thing, ...Thing.toCheck(found, clock) }
+    if (standing.state === 'back') return { ...Thing.toCheck(found, clock), ...thing }
     if (MeasuredWords.endedByItself(found.problem)) {
       return { ...thing, mark: 'proven', stands: say`Nobody has to repair it any more.` }
     }
     if (standing.state === 'new') {
-      return { ...thing, stands: Handover.needsYou, ...Thing.toDecide(found, clock) }
+      return { ...Thing.toDecide(found, clock), ...thing, stands: Handover.needsYou }
     }
     if (task && InHand.isAsking(task)) {
-      return { ...thing, stands: Handover.inHand(task, clock), ...Thing.toDecide(found, clock) }
+      return { ...Thing.toDecide(found, clock), ...thing, stands: Handover.inHand(task, clock) }
     }
     return {
       ...thing,

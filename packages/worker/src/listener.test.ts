@@ -11,7 +11,7 @@ const task: NewTask = {
   put,
   users: 'visits',
   problem: 51,
-  about: { step: 'pull', file: null, sentence: null },
+  about: { place: 'machine', step: 'pull', called: null, file: null, sentence: null },
 }
 
 const secret = Buffer.alloc(24, 7).toString('base64')
@@ -66,7 +66,7 @@ describe('whoever listens', () => {
       data: {
         task: 'mona/harbour/51',
         asks: 'repair',
-        says: 'An unknown error in the step "pull".',
+        says: 'Something went wrong in the step "pull".',
         link: 'https://reflex.example/mona/harbour/51',
       },
     })

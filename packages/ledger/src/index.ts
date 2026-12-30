@@ -25,13 +25,14 @@ export type { Named } from './names-of-events.ts'
 export {
   Ledger,
   type Counted,
+  type ErrorsOfProblem,
   type HappenedThere,
   type Kept,
   type RoundsTaken,
   type Uses,
 } from './ledger.ts'
 export type { EventByDay } from './daily-events.ts'
-export type { LastHours } from './event-hours.ts'
+
 export { EventsFound, type EventFound } from './events-found.ts'
 export type { ProblemBegun } from './problems.ts'
 export type { Hours } from './hours.ts'
@@ -88,7 +89,6 @@ export type { Rate } from './rates.ts'
 export type {
   About,
   AboutFault,
-  AboutProblem,
   WhyInNews,
   WhyInState,
   WhyNow,
@@ -96,7 +96,7 @@ export type {
   WhyOfMeasurement,
   WhyState,
 } from './whys.ts'
-export type { PageOfErrors, ProblemKept, RanOn } from './problems.ts'
+export type { AboutProblem, PageOfErrors, ProblemKept, RanOn } from './problems.ts'
 export type { CameBy, WaysLately } from './repositories.ts'
 export type { Acted, Decision, Done, Happened, ProblemNow, Refused } from './repairs.ts'
 export type { MessagesTaken, TooMany } from './messages-taken.ts'

@@ -16,7 +16,7 @@
   So the list goes by what explains most, for a log often begins with a line that does no harm (default).
 - What is sent is the sentence as it stands in the list, so that anybody can read what leaves a machine.
 - The list may say in plain words what it means, such as "Builds run out of disk while they pull an image.".
-  That is the heading of its problem; without it the known words are (default).
+  That is what [its problem is called](#what-it-is-called).
 - A sentence is found on any line, whatever stands around it, but never inside a longer word (default).
 
 ## Whose an error is
@@ -36,6 +36,22 @@
 - The pages of a site on which they came stand beside that, and split no problem (default).
   One page points at that page, and many point at what they share.
 - A page goes 30 days after the last error there, as what an error ran on does.
+
+## What it is called
+
+A problem is called by what went wrong and where, on every page and in every text, so that four alike are told apart.
+
+- **What** is what its sentence means, or else its known words.
+  The name of a log line is made a sentence: `mail.call.failed` reads as "Mail call failed".
+  Its own words stand beside it on its page, to the letter.
+- Of an unknown error it is "Something went wrong", with the file of the makers from which it came.
+- **Where** is what the makers [call its step](../006-counting/names.md#a-step), or the name of its page.
+  Without either it is the best that the step says: `/relay/webhook` reads as "relay webhook" (default).
+  An example: "A piece of a page did not load on "Fares of a day"."
+  It is not said twice: "Plugin mail send failed" of the step `/plugin/mail` says it already.
+  Before a meaning with a second clause it stands first: "On "Fares": The page differs, so it is drawn again."
+- The stage of a tool stands there only when it has such a name, or when nothing else is known (default).
+- What is measured is called by how far it is over its budget.
 
 ## Unknown errors in packed code
 

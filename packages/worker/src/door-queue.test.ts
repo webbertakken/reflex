@@ -33,7 +33,7 @@ describe('the queue', () => {
     expect(status).toBe(200)
     expect(text).toContain('# One task can be taken.')
     expect(text).toContain('- mona/harbour/1/errors, waiting: Why 1 error?')
-    expect(text).toContain('- mona/harbour/1, in hand: An unknown error in the step "pull".')
+    expect(text).toContain('- mona/harbour/1, in hand: Something went wrong in the step "pull".')
     expect(await read('/mona/harbour/queue')).toEqual([200, text])
 
     enlist('tram')

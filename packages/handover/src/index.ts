@@ -4,6 +4,10 @@ export { Begins } from './begins.ts'
 export type { Chart } from './chart.ts'
 export { Choice, type Asked, type AtFault, type Decided } from './choice.ts'
 export { Clock } from './clock.ts'
+export { capital } from './handover.ts'
+export { Stretch } from './stretch.ts'
+export type { Came, Story } from './stories.ts'
+export type { VitalSaid } from './vital-said.ts'
 export {
   Handover,
   type CountedProblem,
@@ -49,21 +53,25 @@ export {
   type Tick,
 } from './lines-head.ts'
 export { HappenedPage } from './happened-page.ts'
-export { HappenedEverywherePage, type HappenedIn } from './happened-everywhere-page.ts'
+export {
+  HappenedEverywherePage,
+  type HappenedAt,
+  type HappenedIn,
+} from './happened-everywhere-page.ts'
 export type { Beat, Health, Lane, VitalTold } from './lane.ts'
 export type { ShortNews } from './short-news.ts'
 export type { CameFor, PageSeen, PartSeen } from './came-for.ts'
 export type { BadHours, WentBadly } from './went-badly.ts'
 export type { ByDoers, Doing, DoerOf, Doings, DoingsInGroup } from './doings.ts'
+export type { HowFast, OnScale } from './how-fast.ts'
 export type { DayColumn, ProjectTop } from './project-top.ts'
 export { HappenedEventPage } from './happened-event-page.ts'
 export { HappenedTimingPage, type TimingInSpan } from './happened-timing-page.ts'
-export type { TimingTold } from './timings.ts'
-export { HappenedGroupPage, type StepTold } from './happened-group-page.ts'
+export type { RangeTold, SharesTold, TimingTold } from './timings.ts'
+export { HappenedGroupPage, type InGroup, type StepTold } from './happened-group-page.ts'
 export type {
   Changed,
   DaysOfPage,
-  ErrorsBeside,
   HappenedGroup,
   HappenedHead,
   HeldAgainst,
@@ -72,6 +80,9 @@ export type {
   Release,
   Verdict,
 } from './happenings.ts'
+export type { FieldOfHours, InField } from './field-of-hours.ts'
+export type { GroupAnswer, PartOfAnswer } from './group-answer.ts'
+export type { ErrorsCame, ErrorsOf } from './errors-came.ts'
 export type { Turn } from './how-much.ts'
 export type { MeasuredLead } from './measured-lead.ts'
 export type { MeasuredNews } from './measured-news.ts'
@@ -85,6 +96,7 @@ export type { RoundsLine } from './rounds-line.ts'
 export { ProblemPage } from './problem-page.ts'
 export type { Face } from '@reflex/messages'
 export { State } from './state.ts'
+export type { Stage, Stages } from './stages.ts'
 export type { Trend } from './trend.ts'
 export { ProjectPage, type MonthColumn, type Table } from './project-page.ts'
 export type { Said } from './in-hand.ts'

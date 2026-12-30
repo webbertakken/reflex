@@ -1,6 +1,6 @@
 import {
   Wording,
-  type ErrorsBeside,
+  type HappenedEventPage,
   type HappenedGroup,
   type HappenedHead,
   type HappenedPage,
@@ -9,10 +9,13 @@ import {
   type NamedCount,
   type Turn,
   type Verdict,
+  type Came,
+  type Story,
 } from '@reflex/handover'
+import { smallColumns } from './columns.ts'
 import { html, type Html } from './html.ts'
 import { iconOf } from './icons.ts'
-import { lineOf, toneOf } from './line.ts'
+import { toneOf } from './line.ts'
 import { Sentence } from './sentence.ts'
 
 // What the pages of what happens have in common: docs/specs/004-interface-design/pages.md.
@@ -30,12 +33,26 @@ export const shapeOf = (verdict: Verdict): Html => html`<i class="shape ${verdic
 
 const CAME = { worse: 'Got worse', better: 'Got better', neither: 'Changed' } as const
 
-/** What came of it, in words behind its shape, and at which project where there are several. */
-export const cameOf = (verdict: Verdict, project: string | null = null): Html =>
+const CAME_TO_BE = {
+  'went wrong': 'Went wrong',
+  'went well': 'Went well',
+  'at once': 'All at once',
+} as const
+
+/** What is said above a story, in a word or two. */
+const kindOf = ({ came, verdict }: Pick<Story, 'came' | 'verdict'>): string =>
+  came === 'changed' ? CAME[verdict] : CAME_TO_BE[came]
+
+/** What came of it, in words behind its shape. */
+export const cameOf = ({
+  verdict,
+  came = 'changed',
+}: {
+  readonly verdict: Verdict
+  readonly came?: Came
+}): Html =>
   html`<span class="kick ${toneOf(verdict)}"
-    >${shapeOf(verdict)}<span
-      >${CAME[verdict]}${project !== null && html` at ${Sentence.name(project)}`}</span
-    ></span
+    >${shapeOf(verdict)}<span>${kindOf({ came, verdict })}</span></span
   >`
 
 /** The shape before a name, with what it means for whoever cannot see it. */
@@ -50,19 +67,24 @@ export const turnOf = (turn: Turn | null, verdict: Verdict | null = null): Html 
 /** What stands above a page of one project, or of all of them, which is null. */
 export type HeadOfAny = Omit<HappenedHead, 'project' | 'times'> & {
   readonly project: string | null
-  readonly times: readonly (InSpan | TimingInSpan)[]
+  readonly times: readonly TimeOfPage[]
 }
 
-const inTime = (one: InSpan | TimingInSpan): Html =>
-  'turn' in one
+/** One of the times that a page can be about. Of all projects no number stands beside it. */
+type TimeOfPage = InSpan | TimingInSpan | Pick<InSpan, 'span' | 'name'>
+
+const inTime = (one: TimeOfPage): Html | false => {
+  if (!('now' in one)) return false
+  return 'turn' in one
     ? html`<b>${many(one.now)}</b>${turnOf(one.turn)}`
     : html`<b>${one.now ?? 'too few'}</b
         >${one.was !== null && html`<span class="turn">was ${one.was}</span>`}`
+}
 
 /** A project, in the days that a page is about. */
 type InDays = Pick<HappenedHead, 'project' | 'span'>
 
-const ofDays = ({ span }: Pick<HappenedHead, 'span'>): string => (span === 7 ? '' : `?days=${span}`)
+const ofDays = ({ span }: Pick<HappenedHead, 'span'>): string => `?days=${span}`
 
 /** Where something behind the page of what happens is, in the same days. */
 export const behind = (page: InDays, at: string): string =>
@@ -72,11 +94,14 @@ export const groupAt = (page: InDays, name: string): string =>
   behind(page, encodeURIComponent(name))
 
 /** Where all of one row is: a group of a project, or a project among all of them. */
-export const rowAt = ({ project, span }: HeadOfAny, name: string): string =>
+export const rowAt = (
+  { project, span }: Pick<HeadOfAny, 'project' | 'span'>,
+  name: string,
+): string =>
   project === null ? `/${name}/happened${ofDays({ span })}` : groupAt({ project, span }, name)
 
 /** What a row is called: a group by its name, and a project as every page has it. */
-export const nameOf = ({ project }: HeadOfAny, name: string): Html | string =>
+export const nameOf = ({ project }: Pick<HeadOfAny, 'project'>, name: string): Html | string =>
   project === null ? Sentence.name(name) : name
 
 /** The two ways to look at what happens, of the same days. */
@@ -100,24 +125,21 @@ export const headOf = (
     <div>
       ${over}
       <h1>${Sentence.plain(says.map((part) => ({ ...part, text: unbroken(part.text) })))}</h1>
-      <p class="below">${Sentence.plain(below)}</p>
-      ${under}
+      ${Wording.text(below) !== '' && html`<p class="below">${Sentence.plain(below)}</p>`}
+      ${times.length === 1 && html`<p class="until">${Sentence.plain(until)}</p>`}${under}
     </div>
     ${
-      times.length > 0 &&
+      times.length > 1 &&
       html`<div>
-        ${
-          times.length > 1 &&
-          html`<nav class="times" aria-label="In which days">
-            ${times.map(
-              (one) =>
-                html`<a href="?days=${one.span}" ${one.span === span && html` aria-current="true"`}
-                  >${one.name}${inTime(one)}</a
-                >`,
-            )}
-          </nav>`
-        }
-        <p class="until">${Wording.text(until)}</p>
+        ${html`<nav class="times" aria-label="In which days">
+          ${times.map(
+            (one) =>
+              html`<a href="?days=${one.span}" ${one.span === span && html` aria-current="true"`}
+                >${one.name}${inTime(one)}</a
+              >`,
+          )}
+        </nav>`}
+        <p class="until">${Sentence.plain(until)}</p>
       </div>`
     }
   </div>`
@@ -158,30 +180,6 @@ export const mostFirst = (
   }
 }
 
-/** How much persons did and how many errors came, one line under the other on the same days. */
-export const besideOf = (beside: ErrorsBeside | null, { span }: HeadOfAny): Html | null => {
-  if (beside === null) return null
-  const { persons, errors } = beside
-  const rowOf = (one: typeof persons, name: string, verdict: Verdict | null = null): Html =>
-    html`<li>
-      ${markedBy(verdict)}<b>${many(one.now)}</b> ${name}
-      ${turnOf(one.turn, verdict)}${lineOf({
-        days: one.days,
-        span,
-      })}
-    </li>`
-  return partOf(
-    'Errors beside what persons did',
-    html`<ul class="beside">
-      ${rowOf(persons, `${persons.now === 1 ? 'thing' : 'things'} that persons did`)}${rowOf(
-        errors,
-        errors.now === 1 ? 'error' : 'errors',
-        errors.verdict,
-      )}
-    </ul>`,
-  )
-}
-
 export const partOf = (name: string, within: Html): Html =>
   html`<section>
     <h2>${name}</h2>
@@ -198,25 +196,27 @@ export const barOf = (share: number): Html =>
   </svg>`
 
 /** Some names with a bar each, the longest of the most frequent. */
-export const rankOf = (page: HeadOfAny, all: readonly NamedCount[]): Html => {
+export const rankOf = (
+  page: HeadOfAny,
+  all: readonly NamedCount[],
+  /** The one that the page is about, by its address. */
+  itself: string | null = null,
+): Html => {
   const most = Math.max(...all.map(({ now }) => now), 1)
   return html`<ol class="rank">
     ${all.map(({ project, name, at, now, turn, verdict }) => {
-      const its = html`<span
-          >${markedBy(verdict)}${name}${
-            page.project === null && html` <small>${Sentence.name(project)}</small>`
-          }</span
+      const its = html`<span>${markedBy(verdict)}${name}</span
         ><b>${many(now)}</b>${turnOf(turn, verdict)}<svg aria-hidden="true">
           <rect width="${Math.max(1, Math.round((100 * now) / most))}%" height="4" rx="2" />
         </svg>`
       return html`<li>
-        ${at === null ? html`<div>${its}</div>` : html`<a href="${behind({ project, span: page.span }, at)}">${its}</a>`}
+        ${at === null ? html`<div>${its}</div>` : html`<a href="${behind({ project, span: page.span }, at)}" ${at === itself && html` aria-current="page"`}>${its}</a>`}
       </li>`
     })}
   </ol>`
 }
 
-type Row = Pick<NamedCount, 'now' | 'turn' | 'days'> & {
+type Row = Pick<NamedCount, 'now' | 'turn' | 'each'> & {
   readonly name: Html | string
   /** What stands before its name, or behind it. */
   readonly before?: Html | false
@@ -226,12 +226,12 @@ type Row = Pick<NamedCount, 'now' | 'turn' | 'days'> & {
 
 /** Something that happens, with its line and its number. */
 export const rowOf = (
-  { name, now, turn, days, before, after, verdict = null }: Row,
+  { name, now, turn, each, before, after, verdict = null }: Row,
   span: number,
   to: string | null,
 ): Html => {
   const its = html`<span class="nm">${before}<b>${name}</b>${after}</span
-    >${lineOf({ days, span }) ?? html`<i></i>`}<b class="no">${many(now)}</b
+    >${smallColumns({ each, span }) ?? html`<i></i>`}<b class="no">${many(now)}</b
     >${turnOf(turn, verdict)}`
   return html`<li>${to === null ? html`<div>${its}</div>` : html`<a href="${to}">${its}</a>`}</li>`
 }
@@ -239,7 +239,7 @@ export const rowOf = (
 const DOERS = { person: 'person', pipeline: 'server', agent: 'code' } as const
 
 /** Who did it, each with their number. */
-export const whoOf = (who: HappenedPage['who']): Html =>
+export const whoOf = (who: HappenedEventPage['who']): Html =>
   html`<ul class="who-did">
     ${who.map(
       ({ doer, name, now, turn }) =>

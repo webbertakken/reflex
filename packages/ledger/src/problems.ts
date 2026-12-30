@@ -1,6 +1,6 @@
-import { Course, type Lately } from '@reflex/counting'
 import type { Place, Vocabulary } from '@reflex/messages'
 import { Problem, type InVersion, type KnownSentence } from '@reflex/problems'
+import type { InHour } from './course-of-moments.ts'
 import { MEASURED, MeasuredProblems, type MeasuredWhole } from './measured-problems.ts'
 import { NOTHING, sentenceIn, type MetError } from './met-errors.ts'
 import { Spots, type SpotOfErrors } from './spots.ts'
@@ -21,6 +21,8 @@ export type ProblemKept = {
   readonly place: Place | typeof MEASURED
   /** What a run was doing, or the group of what the makers measured. */
   readonly step: string
+  /** What its makers call the step, or null when they do not. */
+  readonly called: string | null
   /** The file of the makers that tells an unknown error of a browser apart, or null. */
   readonly file: string | null
   /** What was measured, where no error told it; else null. */
@@ -43,14 +45,25 @@ export type ProblemKept = {
 }
 
 /** What a problem says of itself, and when it began. */
-export type ProblemBegun = Pick<ProblemKept, 'number' | 'step' | 'file' | 'sentence' | 'first'>
+/** In which hours the errors of a problem came, and on which pages it was ever met, the most met first. */
+export type ErrorsOfHours = AboutProblem &
+  Pick<ProblemKept, 'number'> & {
+    readonly pages: readonly string[]
+    readonly hours: readonly InHour[]
+  }
+
+export type ProblemBegun = AboutProblem & Pick<ProblemKept, 'number' | 'first'>
+
+/** What tells a problem from every other one. */
+export type AboutProblem = Pick<ProblemKept, 'place' | 'step' | 'called' | 'file' | 'sentence'>
 
 type Since = Pick<ProblemKept, 'number' | 'first'> & { readonly place: Place }
 
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
-
 const PLACES = ['machine', 'browser', 'server', MEASURED] as const
+
+/** What the makers call the step of a problem, or nothing. A file or a group has no such name. */
+const CALLED = `coalesce((SELECT name FROM steps_called WHERE steps_called.step = problems.step), '')
+  AS called`
 
 /** From when until when a version told something. */
 const toldIn = (row: Row) => ({
@@ -68,6 +81,14 @@ export const Problems = {
       row['place'] === MEASURED
         ? measuredProblems.sentence(Column.text(row, 'step'))
         : sentenceOfWords(Column.text(row, 'words'))
+
+    const aboutOf = (row: Row): AboutProblem => ({
+      place: Column.oneOf(row, 'place', PLACES),
+      step: Column.text(row, 'step'),
+      called: Column.text(row, 'called') || null,
+      file: Column.text(row, 'file') || null,
+      sentence: sentenceOf(row),
+    })
 
     const versionsSince = ({ number, place, first }: Since): InVersion[] =>
       sql
@@ -123,27 +144,24 @@ export const Problems = {
     const toRepair = (): readonly Row[] =>
       sql
         .run(
-          `SELECT number, place, step, file, words, first FROM problems
+          `SELECT number, place, step, ${CALLED}, file, words, first FROM problems
           WHERE only_counted IS NULL ORDER BY first, number`,
         )
         .filter((row) => Problem.isMadeBy(sentenceOf(row)))
 
     const find = (number: number): ProblemKept | null => {
-      const [row] = sql.run(`SELECT * FROM problems WHERE number = ?`, number)
+      const [row] = sql.run(`SELECT *, ${CALLED} FROM problems WHERE number = ?`, number)
       if (row === undefined) return null
 
-      const place = Column.oneOf(row, 'place', PLACES)
+      const about = aboutOf(row)
+      const { place, step } = about
       const first = Column.number(row, 'first')
-      const step = Column.text(row, 'step')
       const measured = place === MEASURED ? measuredProblems.whole(step) : null
       const versions = place === MEASURED ? [] : versionsSince({ number, place, first })
       return {
+        ...about,
         number,
-        place,
-        step,
-        file: Column.text(row, 'file') || null,
         measured,
-        sentence: sentenceOf(row),
         first,
         onlyCounted: Column.orNull(row, 'only_counted') !== null,
         errors: versions.reduce((sum, { errors }) => sum + errors, 0),
@@ -229,46 +247,38 @@ export const Problems = {
         toRepair()
           .filter((row) => Column.number(row, 'first') >= moment)
           .map((row) => ({
+            ...aboutOf(row),
             number: Column.number(row, 'number'),
-            step: Column.text(row, 'step'),
-            file: Column.text(row, 'file') || null,
-            sentence: sentenceOf(row),
             first: Column.number(row, 'first'),
           })),
 
-      /** How many errors came on each of the last days, but for those that are only counted. Which day it was is forgotten after 30. */
-      daily: (now: number): Lately => {
-        const today = Math.floor(now / DAY)
-        const hour = now - (now % HOUR)
+      /** When the errors of each problem came, but for those that are only counted. Which day it was is forgotten after 30. */
+      erredSince: (moment: number): readonly ErrorsOfHours[] => {
+        const those = toRepair().map((row) => ({ number: Column.number(row, 'number'), row }))
         const rows = sql.run(
-          `SELECT CAST(began / ?1 AS INTEGER) AS day, sum(count) AS count,
-            sum(count) FILTER (WHERE began % ?1 < ?2 % ?1) AS until_hour
-          FROM (SELECT began, came - coalesce(
-            lag(came) OVER (PARTITION BY problem, version ORDER BY began), 0) AS count FROM errors
-            WHERE problem IN (SELECT value FROM json_each(?4)))
-          WHERE began >= ?3 GROUP BY day`,
-          DAY,
-          hour,
-          (today - Course.days + 1) * DAY,
-          JSON.stringify(toRepair().map((row) => Column.number(row, 'number'))),
+          `SELECT problem, began, sum(count) AS count FROM (SELECT problem, began, came - coalesce(
+              lag(came) OVER (PARTITION BY problem, version ORDER BY began), 0) AS count FROM errors
+            WHERE problem IN (SELECT value FROM json_each(?1)))
+          WHERE began >= ?2 GROUP BY problem, began`,
+          JSON.stringify(those.map(({ number }) => number)),
+          moment,
         )
-        const by = (column: string): ReadonlyMap<number, number> =>
-          new Map(
-            rows.map((row) => [today - Column.number(row, 'day'), Column.orNull(row, column) ?? 0]),
-          )
-        const [whole, until] = [by('count'), by('until_hour')]
-        return {
-          days: Array.from(
-            { length: Course.days },
-            (_, nth) => whole.get(Course.days - 1 - nth) ?? 0,
-          ),
-          untilHour: {
-            0: until.get(0) ?? 0,
-            1: until.get(1) ?? 0,
-            7: until.get(7) ?? 0,
-            30: until.get(30) ?? 0,
-          },
-        }
+        const came = Map.groupBy(rows, (row) => Column.number(row, 'problem'))
+        return those.flatMap(({ number, row: about }) => {
+          const its = came.get(number)
+          if (its === undefined) return []
+          return [
+            {
+              ...aboutOf(about),
+              number,
+              pages: pages(number).map(({ page }) => page),
+              hours: its.map((row) => ({
+                began: Column.number(row, 'began'),
+                count: Column.number(row, 'count'),
+              })),
+            },
+          ]
+        })
       },
 
       /** Forgets when errors came, what they ran on and on which pages, up to a moment; how many there were stays. */

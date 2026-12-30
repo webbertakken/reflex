@@ -127,11 +127,6 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByRole('link', { name: /Three things need you\.$/ }).click()
     await isAt(page, 'harbour#yours')
     expect(new URL(page.url()).hash).toBe('#yours')
-    expect(await openThings(page)).toEqual([])
-
-    // The first press opens a thing, for nobody chooses what they did not read.
-    await page.keyboard.press('j')
-    await page.keyboard.press('2')
     expect(await openThings(page)).toEqual(['harbour-1'])
     await page.keyboard.press('2')
     await page.getByRole('link', { name: /Two things need you\.$/ }).waitFor()
@@ -211,7 +206,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByText('Somebody chose to only count it.').first().waitFor()
     await page.getByRole('button', { name: 'Let it ask me again' }).click()
     await page.getByRole('button', { name: 'Let an agent repair it' }).click()
-    await page.getByText('Somebody put it on the queue.').waitFor()
+    await page.getByText('Somebody let an agent repair it.').waitFor()
 
     const { violations } = await new AxeBuilder({ page }).analyze()
     expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([])
@@ -234,7 +229,7 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     expect(await repair.isDisabled()).toBe(true)
     expect(await repair.evaluate((button) => button === document.activeElement)).toBe(true)
     answered.resolve()
-    await page.getByText('Somebody put it on the queue.').waitFor()
+    await page.getByText('Somebody let an agent repair it.').waitFor()
     expect(await page.getByRole('button', { name: 'Take it back' }).isEnabled()).toBe(true)
   })
 

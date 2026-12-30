@@ -1,8 +1,9 @@
-import { Change, Ranges, type AtMost, type Course, type InRange } from '@reflex/counting'
+import { Ranges, type AtMost, type Course, type InRange, type SpanOfDays } from '@reflex/counting'
 import type { TimingOfEvents } from '@reflex/messages'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
 import type { DaysOfPage, Verdict } from './happenings.ts'
+import { Share } from './share.ts'
 
 /** What is told of something that takes its time: how long three of four took at most. */
 const MOST_OF_THEM = 0.75
@@ -40,7 +41,21 @@ export type TimingTold = InTime & {
 }
 
 /** Each of the ranges by its bounds, as in `500 ms to 1 s`, and how often it fell into that. */
-export type RangeTold = { readonly name: string; readonly now: number }
+export type RangeTold = {
+  readonly name: string
+  readonly now: number
+  /** How good it is to fall into it, or null where its makers do not say. */
+  readonly rating: Rating | null
+}
+
+/** How many of all were good, could be better and were poor. */
+export type SharesTold = readonly {
+  readonly rating: Rating
+  readonly share: number
+  readonly says: string
+}[]
+
+const RATINGS = ['good', 'could be better', 'poor'] as const
 
 /** An estimate is told with two figures, for more would be made up. */
 const inTwoFigures = (value: number): number => Number(value.toPrecision(2))
@@ -91,6 +106,24 @@ const rangeOf = (from: number, upTo: number | null, unit: TimingOfEvents['unit']
   return `${its === undefined ? least : least.replace(` ${its}`, '')} to ${most}`
 }
 
+/** A range that reaches over a bound of its makers is as good as its worse end. */
+const goodnessOf = (
+  { from, upTo }: Pick<InRange, 'from' | 'upTo'>,
+  { good, poor }: TimingOfEvents,
+): Rating | null => {
+  if (good === undefined && poor === undefined) return null
+  if (poor !== undefined && from >= poor) return 'poor'
+  return good !== undefined && upTo !== null && upTo <= good ? 'good' : 'could be better'
+}
+
+const sharesOf = (ranges: readonly RangeTold[], many: number): SharesTold =>
+  RATINGS.flatMap((rating) => {
+    const its = ranges.filter((one) => one.rating === rating).reduce((sum, { now }) => sum + now, 0)
+    if (its === 0) return []
+    const share = its / many
+    return [{ rating, share, says: its === many ? '100 %' : Share.says(share) }]
+  })
+
 const boundsOf = ({ good, poor, unit }: TimingOfEvents): string | null => {
   const said = [
     ...(good === undefined ? [] : [`up to ${told(good, unit)} is good`]),
@@ -117,13 +150,18 @@ type Counting = {
   readonly isEarly: (span: DaysOfPage) => boolean
   /** How often it came in these days. */
   readonly counted: (course: Course, span: DaysOfPage) => { readonly now: number }
+  /** How often it had come in as many before those. */
+  readonly wasOf: (course: Course, span: SpanOfDays) => number
   readonly line: (course: Course) => readonly number[]
 }
 
 /** How long one thing takes, by the ranges into which it fell. */
 export const Timings = {
+  /** As in `1.4 s`, or the number itself where that is no time. */
+  says: told,
+
   of: (project: string, timing: TimingOfEvents, counting: Counting) => {
-    const { span, courseOf, counted, isEarly, line } = counting
+    const { span, courseOf, counted, wasOf, isEarly, line } = counting
     const { unit, good } = timing
     const courses = timing.ranges.map(({ events, upTo = null }, nth) => ({
       from: timing.ranges[nth - 1]?.upTo ?? 0,
@@ -135,7 +173,7 @@ export const Timings = {
 
     const nowIn = (days: DaysOfPage) => ranges((course) => counted(course, days).now)
     const wasIn = (days: DaysOfPage) =>
-      days === 365 || isEarly(days) ? null : ranges((course) => Change.of(course, days).was)
+      days === 365 || isEarly(days) ? null : ranges((course) => wasOf(course, days))
     const mostOf = (those: readonly InRange[]): string | null => {
       const most = Ranges.atMost(those, MOST_OF_THEM)
       return most && saidOf(most, unit)
@@ -168,8 +206,15 @@ export const Timings = {
       verdict: turned && (turned === 'slower' ? 'worse' : 'better'),
       days: days.map((one) => one && one.value),
     }
+    const rangesTold = now.map(({ from, upTo, count }): RangeTold => ({
+      name: rangeOf(from, upTo, unit),
+      now: count,
+      rating: goodnessOf({ from, upTo }, timing),
+    }))
     return {
       told: its,
+      /** Where its makers say that it is good, and where that it is poor. */
+      bound: { good, poor: timing.poor, unit },
       /** How far from good it is: 1 is just good, and 0 is what nobody can say. */
       distance: most === null || good === undefined ? 0 : most.value / good,
       inTime,
@@ -182,10 +227,9 @@ export const Timings = {
       ].filter((one) => one !== null),
 
       highest: highest && { ago: highest.ago, says: saidOf(highest, unit) },
-      ranges: now.map(({ from, upTo, count }): RangeTold => ({
-        name: rangeOf(from, upTo, unit),
-        now: count,
-      })),
+      ranges: rangesTold,
+      shares: sharesOf(rangesTold, its.many),
+      good: good ?? null,
 
       /** As in `Up to 1 s is good, and over 4 s is poor`, or null when its makers say neither. */
       bounds: boundsOf(timing),

@@ -3,6 +3,22 @@ import { EventNames } from '@reflex/messages'
 import type { Refused } from './repairs.ts'
 import { Column, type Sql } from './sql.ts'
 
+/** A page is one step, with a slash at its end or without. */
+const asStep = (path: string): string => path.replace(/(?<=.)\/$/, '')
+
+/** What each step is called: by a name of its own, or as the one page of a site that it is. */
+const stepsIn = ({ names, steps = [] }: EventNames): ReadonlyMap<string, string> =>
+  new Map([
+    ...names.flatMap(({ events, name }) => {
+      const [event, ...others] = events
+      const path = event?.[0] === 'visit' ? event[2] : undefined
+      return path !== undefined && others.length === 0 ? [[asStep(path), name] as const] : []
+    }),
+    ...steps.flatMap(({ steps: those, name }) =>
+      those.map((step) => [asStep(step), name] as const),
+    ),
+  ])
+
 /** How many events there are, and those for which no name stands. */
 export type Named = { readonly events: number; readonly without: readonly ProjectEvent[] }
 
@@ -10,12 +26,12 @@ const NONE: EventNames = { names: [], groups: [] }
 
 const isThem = (value: object): value is EventNames => 'names' in value && 'groups' in value
 
-/** What the makers call the events on this list: docs/specs/006-counting/names.md. */
+/** What the makers call these events and steps: docs/specs/006-counting/names.md. */
 export const NamesOfEvents = {
-  in: (sql: Sql, list: EventList) => ({
+  in: (sql: Sql, list: EventList, steps: readonly string[]) => ({
     /** Takes them in the place of all that were there. */
     take: (text: string): Named | Refused => {
-      const reading = EventNames.read(text, list)
+      const reading = EventNames.read(text, list, steps)
       if ('refused' in reading) return reading
 
       sql.run(
@@ -23,6 +39,10 @@ export const NamesOfEvents = {
         ON CONFLICT DO UPDATE SET names = excluded.names`,
         JSON.stringify(reading.read),
       )
+      sql.run(`DELETE FROM steps_called`)
+      for (const [step, name] of stepsIn(reading.read)) {
+        sql.run(`INSERT INTO steps_called (step, name) VALUES (?, ?)`, step, name)
+      }
       return {
         events: ProjectEvent.all(list).length,
         without: EventNames.without(reading.read, list),

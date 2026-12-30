@@ -1,0 +1,217 @@
+import { Change, Course, Day, type Compared, type SpanOfDays } from '@reflex/counting'
+import type { Clock } from './clock.ts'
+import { Count } from './count.ts'
+import { Times } from './times.ts'
+
+const HOUR = 3_600_000
+const DAY_OF_HOURS = 24
+
+/** How many days a page can be about: a year goes by the week, and is held against nothing. */
+export type DaysOfPage = SpanOfDays | 365
+
+const YEAR = 365
+
+/** The columns of a page about days go back so far, or as far as there are any. */
+const LINE = 30
+
+/** With fewer hours than these beside those of the day before nobody knows whether a day is another one. */
+const FEWEST_HOURS = 6
+
+/** For so many days nearly everything that comes is there for the first time. */
+const NEARLY_ALL_NEW = 7
+
+/** Until then everything in a project began within the two days that are compared. */
+const YOUNG = 72
+
+const SAYS: Readonly<Record<DaysOfPage, readonly [within: string, before: string, whole: string]>> =
+  {
+    1: ['in 24 hours', 'the day before', 'In the last 24 hours, beside the 24 before'],
+    7: ['in 7 days', 'the 7 days before', 'In the last 7 days, beside the 7 before'],
+    30: ['in 30 days', 'the 30 days before', 'In the last 30 days, beside the 30 before'],
+    365: ['in a year', 'the year before', 'In the last year, by the week'],
+  }
+
+/** So many days are held against as many before them, for whatever is told of a year. */
+const heldFor = (days: DaysOfPage): SpanOfDays => (days === YEAR ? LINE : days)
+
+const none = (many: number): readonly number[] => Array.from({ length: many }, () => 0)
+
+const hourOf = (moment: number): number => Math.floor(moment / HOUR)
+
+/**
+ * The time that a page is about: how much of it is known, what it is held against, and what its
+ * columns stand for. A day goes by the hour, and a year by the week.
+ */
+export const Stretch = {
+  of: (
+    /** The first hour of anything that was counted, or null of nothing. */
+    began: number | null,
+    span: DaysOfPage,
+    clock: Clock,
+    /** From when on it is known at which hour everything came, or null when it always was. */
+    hoursKeptSince: number | null = null,
+  ) => {
+    const { now } = clock
+    const [today, running] = [Day.of(new Date(now)), hourOf(now)]
+    const first = began ?? now
+    const firstDay = Day.of(new Date(first))
+
+    const firstHour = Math.max(hourOf(first), hourOf(hoursKeptSince ?? first))
+    const age = running - firstHour
+    /** So many hours, the running one among them, have the same ones of the day before beside them. */
+    const beside = Math.max(0, Math.min(DAY_OF_HOURS, age - DAY_OF_HOURS))
+
+    /** What was counted from its first hour on is held against nothing before both were seen whole. */
+    const isEarly = (days: DaysOfPage): boolean => {
+      if (days === YEAR) return true
+      return days === 1 ? beside < FEWEST_HOURS : firstDay > today - 2 * days
+    }
+
+    const compared = (course: Course, days: DaysOfPage): Compared => {
+      if (days === 1) return Change.ofHours(course, beside, age < YOUNG)
+      return Change.of(course, heldFor(days))
+    }
+
+    const alone = (course: Course, days: DaysOfPage) => {
+      const counts = () => {
+        if (days === YEAR) return course.year
+        return days === 1 ? course.hours.slice(-DAY_OF_HOURS) : course.days.slice(-days)
+      }
+      return counts().reduce((sum, count) => sum + count, 0)
+    }
+
+    const isByHour = span === 1
+    const isAlone = isEarly(span)
+    const columns = Math.min(DAY_OF_HOURS, running - firstHour + 1)
+    const weeks = Math.min(Course.weeks, Math.ceil((today - firstDay + 1) / 7))
+    const line = Math.min(LINE, today - firstDay + 1)
+
+    const each = ({ hours, days, year }: Course) => {
+      if (span === YEAR) return year.slice(-weeks)
+      if (!isByHour) return days.slice(-line)
+      if (hours.length === 0) return none(columns)
+      return hours.slice(-columns)
+    }
+
+    /** When the column of so long ago began. */
+    const begins = (ago: number): number =>
+      isByHour ? (running - ago) * HOUR : Day.begins(today - ago)
+
+    const timeOf = (moment: number): string => {
+      const time = clock.time(moment)
+      return clock.moment(moment) === time ? time : `yesterday, ${time}`
+    }
+
+    const [within, before, inWhole] = SAYS[span]
+    const saysWithin = (): string => {
+      if (isByHour && isAlone && columns < DAY_OF_HOURS) {
+        if (firstHour > hourOf(first)) return `in the last ${columns} hours`
+        return columns === 1 ? 'in the first hour' : `in the first ${columns} hours`
+      }
+      if (isByHour && !isAlone && beside < DAY_OF_HOURS) return `in the last ${beside} hours`
+      if (isByHour || today - firstDay + 1 >= span) return within
+      return firstDay === today ? 'today' : `since ${Times.name({ day: firstDay }, now)}`
+    }
+
+    const until = clock.time(running * HOUR)
+    const saysEnds = (): readonly [from: string, to: string] => {
+      if (isByHour) return [timeOf(begins(columns - 1)), 'now']
+      if (span !== YEAR) return [`${Count.of(line - 1, 'day')} ago`, 'today, until now']
+      return [`${Count.of(weeks - 1, 'week')} ago`, 'this week']
+    }
+    const saysUntil = (): string => {
+      if (isByHour) return 'Counted until now.'
+      return isEarly(1)
+        ? 'Days are in UTC.'
+        : `Days are in UTC. Today is counted until ${until}, and so is the day that it stands beside.`
+    }
+
+    return {
+      span,
+      isByHour,
+      isEarly,
+
+      /** Whether it began so lately that nearly everything in it is new. */
+      isYoung: today - firstDay < NEARLY_ALL_NEW,
+
+      /** As in `on 27 December`. */
+      began: firstDay === today ? 'today' : `on ${Times.name({ day: firstDay }, now)}`,
+      compared,
+      alone,
+
+      /** How often it came in each column, of which the last one is now. */
+      each,
+
+      /** The same of the day before, or null where nothing stands beside it. */
+      before: ({ hours }: Pick<Course, 'hours'>): readonly number[] | null => {
+        if (!isByHour || isAlone) return null
+        return hours.length === 0
+          ? none(columns)
+          : hours.slice(-DAY_OF_HOURS - columns, -DAY_OF_HOURS)
+      },
+
+      /** Which column it fell into, counted back from the last one. */
+      agoOf: (moment: number): number =>
+        isByHour ? running - hourOf(moment) : today - Day.of(new Date(moment)),
+
+      begins,
+
+      /** In how many columns before the last one it began to come more often, or less. */
+      beganAgo: (course: Course): number => {
+        if (isByHour) return Change.beganHoursAgo(course, beside) - 1
+        return Change.beganDaysAgo(course, heldFor(span))
+      },
+
+      /** As in `at 14:00`, `yesterday at 14:00`, `today` and `on 23 November`. */
+      at: (ago: number): string => {
+        if (isByHour)
+          return timeOf(begins(ago))
+            .replace(/^(yesterday), |^/, '$1 at ')
+            .trim()
+        return ago === 0 ? 'today' : `on ${Times.name({ day: today - ago }, now)}`
+      },
+
+      /** As in `since 14:00` and `since 23 November`. */
+      since: (ago: number): string => {
+        if (isByHour) return `since ${timeOf(begins(ago))}`
+        return `since ${ago === 0 ? 'today' : Times.name({ day: today - ago }, now)}`
+      },
+
+      /** As in `from 14:00 to 15:00`, `yesterday from 14:00 to 15:00` and `since 14:00`, of the column of an hour. */
+      during: (ago: number): string =>
+        ago === 0
+          ? `since ${timeOf(begins(ago))}`
+          : `${timeOf(begins(ago))
+              .replace(/^(yesterday), |^/, '$1 from ')
+              .trim()} to ${clock.time(begins(ago - 1))}`,
+
+      /** As in `in 24 hours`, or since when, for a project that is younger. */
+      within: saysWithin(),
+
+      /** What its first column is called, and its last one. */
+      ends: saysEnds(),
+
+      /** What it is held against, as in `the day before`. */
+      than: isByHour && beside < DAY_OF_HOURS ? 'in the same hours of the day before' : before,
+
+      /** As in `In the last 7 days, beside the 7 before.` */
+      inWhole: `${inWhole}.`,
+
+      until: saysUntil(),
+
+      /** From when on it can be held against the time before it, as in `stands beside the day before from …`. */
+      canBeCompared:
+        span === 1
+          ? `stands beside the day before from ${clock.hour(
+              (firstHour + DAY_OF_HOURS + FEWEST_HOURS) * HOUR,
+            )} on`
+          : `stands beside ${before} from ${Times.name({ day: firstDay + 2 * span }, now)} on`,
+    }
+  },
+
+  /** What a page is about at first: 7 days once these can be compared, and the last day until then. */
+  atFirst: (began: number | null, clock: Clock): DaysOfPage =>
+    Stretch.of(began, 7, clock).isEarly(7) ? 1 : 7,
+} as const
+
+export type Stretch = ReturnType<typeof Stretch.of>

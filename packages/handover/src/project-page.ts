@@ -1,5 +1,5 @@
 import { Period } from '@reflex/counting'
-import type { HappenedThere, News, ProjectWhole, UsedIn } from '@reflex/ledger'
+import type { HappenedThere, News, ProblemInNews, ProjectWhole, UsedIn } from '@reflex/ledger'
 import { CameFor } from './came-for.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -7,10 +7,15 @@ import { Doings } from './doings.ts'
 import { Fact } from './fact.ts'
 import { capital, fact, Handover } from './handover.ts'
 import { Happenings } from './happenings.ts'
+import { HowFast } from './how-fast.ts'
+import { LastHours } from './last-hours.ts'
 import { MeasuredShort } from './measured-short.ts'
+import { PageName } from './page-name.ts'
 import { Parts, type Part } from './parts.ts'
 import { ProjectTop } from './project-top.ts'
 import { ShortNews } from './short-news.ts'
+import { Stretch } from './stretch.ts'
+import type { Thing } from './thing.ts'
 import { Times } from './times.ts'
 import { usageIn } from './usage.ts'
 import { WentBadly } from './went-badly.ts'
@@ -61,15 +66,17 @@ export type ProjectPage = {
   readonly needs: Wording | null
   /** What needs a person, what goes on without one, and what is only counted. */
   readonly parts: readonly Part[]
-  /** What should not have happened, by the hour, or null where its makers call nothing bad. */
+  /** What should not have happened, by the hour, or null when nothing of that did. */
   readonly badly: WentBadly | null
+  /** How long things take in it, or null where nobody tells. */
+  readonly fast: HowFast | null
   /** Whether its pages are what it is there for, as those of a site are. */
   readonly isForItsPages: boolean
   /** The pages that people came for, or null where no page was visited lately. */
   readonly cameFor: CameFor | null
   /** What is done in it, or null where nothing but visits came lately. */
   readonly doings: Doings | null
-  /** What changed lately, or null while nothing can be compared. */
+  /** What changed lately, or null when nothing did, or nobody can tell yet. */
   readonly changed: ShortNews | null
   /** How what is measured there stands, or null where nothing is. */
   readonly measured: Wording | null
@@ -195,26 +202,66 @@ const monthsIn = (months: readonly UsedIn[], who: Who, now: number): ProjectPage
   }
 }
 
+/** A problem of a site says on which pages it came, for many of them read alike. */
+const withPages = (
+  parts: readonly Part[],
+  problems: readonly ProblemInNews[],
+  names: HappenedThere['names'],
+): readonly Part[] => {
+  const nameOf = PageName.alone(names)
+  const on = new Map(
+    problems.flatMap(({ number, pages: [first, ...others] }) => {
+      if (first === undefined) return []
+      const more = others.length === 0 ? '' : ` and ${Count.of(others.length, 'other page')}`
+      return [[number, `${nameOf(first.page)}${more}`] as const]
+    }),
+  )
+  const told = (thing: Thing): Thing => {
+    // What is no problem has no number, and came on no page.
+    const its = on.get(Number(thing.number))
+    return its === undefined ? thing : { ...thing, on: its }
+  }
+  return parts.map((part) => ({ ...part, things: part.things.map(told) }))
+}
+
+/** The states of a problem that nobody repaired yet. */
+const UNREPAIRED = ['new', 'asking', 'back', 'waiting', 'in hand'] as const
+
 export const ProjectPage = {
   of: (project: string, whole: ProjectWhole, there: HappenedThere, clock: Clock): ProjectPage => {
     const { news, onlyCounted } = whole
     const { users, lastMessage } = news
     const { months, weeks, days } = whole.usedOverTime
     const { parts, needYou } = Parts.of([{ project, news }], { most: MOST, isAlone: true }, clock)
-    const its = Happenings.of(project, there, DAYS_LATELY, clock.now)
-    const top = ProjectTop.of(project, whole, its, clock)
-    const cameFor = CameFor.of(its, there.names)
+    const its = Happenings.of(project, there, DAYS_LATELY, clock)
+    // What got worse since yesterday can be told long before a week can be held against another.
+    const span = Stretch.atFirst(there.began, clock)
+    const recent = span === DAYS_LATELY ? its : Happenings.of(project, there, span, clock)
+    const changed = ShortNews.of(recent)
+    const lastHours = LastHours.in(there.daily, clock)
+    const badly = WentBadly.of(lastHours, there, clock)
+    const top = ProjectTop.of(project, { ...whole, lastHours }, its, clock)
+    const problems = [...Object.values(news.problems), onlyCounted].flatMap(({ first }) => first)
+    const broken = UNREPAIRED.flatMap((state) => news.problems[state].first).flatMap(({ pages }) =>
+      pages.map(({ page }) => page),
+    )
+    const cameFor = CameFor.of(its, there.names, new Set(broken))
     return {
       project,
       top,
       says: ProjectTop.says(project, top),
       needs: needYou === 0 ? null : Handover.needs(needYou),
-      parts: [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
-      badly: WentBadly.of(whole.lastHours, there, clock),
+      parts: withPages(
+        [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
+        problems,
+        there.names,
+      ),
+      badly: badly !== null && badly.rows.length > 0 ? badly : null,
+      fast: HowFast.of(its),
       isForItsPages: typeof news.pulse.vital.counts === 'string',
       cameFor,
       doings: Doings.of(there),
-      changed: ShortNews.of(its),
+      changed: changed !== null && changed.events.length > 0 ? changed : null,
       measured: news.measured && MeasuredShort.says(news.measured, 'measurement'),
       months: monthsIn(months, users, clock.now),
       tables: [
@@ -226,9 +273,13 @@ export const ProjectPage = {
       foot: [
         // A silent one says so at the top.
         ...(top.lane.health === 'silent' ? [] : [Handover.lastCame(lastMessage, clock)]),
-        ...(its.isEarly && its.all.length > 0
-          ? [say`What changed is told once there is enough to compare: ${its.canBeCompared}`]
+        ...(recent.isEarly && recent.all.length > 0
+          ? [
+              say`What changed is told once there is enough to compare: it ${recent.stretch.canBeCompared}.`,
+            ]
           : []),
+        ...(changed?.events.length === 0 ? [changed.says] : []),
+        ...(badly?.rows.length === 0 ? [say`Nothing went badly in 24 hours.`] : []),
         ...(months.length === 0 ? [say`Who comes back is told once a whole month is over.`] : []),
       ],
     }

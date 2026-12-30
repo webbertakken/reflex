@@ -1,0 +1,24 @@
+import { Course, type ProjectEvent } from '@reflex/counting'
+import type { EventByDay } from '@reflex/ledger'
+import type { Clock } from './clock.ts'
+
+const HOUR = 3_600_000
+const HOURS = 24
+
+/** How often each event came in each of the last 24 hours, whoever did it. */
+export type LastHours = {
+  /** When the first of them began. The running one is the last. */
+  readonly from: number
+  readonly events: readonly { readonly event: ProjectEvent; readonly hours: readonly number[] }[]
+}
+
+export const LastHours = {
+  in: (daily: readonly EventByDay[], { now }: Clock): LastHours => ({
+    from: now - (now % HOUR) - (HOURS - 1) * HOUR,
+    events: daily.flatMap(({ event, by }) => {
+      const { hours } = Course.sum(Object.values(by))
+      // Of what came before those the hours are not kept.
+      return hours.length === 0 ? [] : [{ event, hours: hours.slice(-HOURS) }]
+    }),
+  }),
+} as const

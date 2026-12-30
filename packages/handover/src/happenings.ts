@@ -1,44 +1,34 @@
-import {
-  Change,
-  Course,
-  Day,
-  type Compared,
-  type Lately,
-  type ProjectEvent,
-  type SpanOfDays,
-} from '@reflex/counting'
+import { Change, Course, Day, type Compared, ProjectEvent } from '@reflex/counting'
 import { FactAt, type EventByDay, type HappenedThere } from '@reflex/ledger'
 import { Called, type CalledEvent, type CalledGroup } from '@reflex/messages'
 import { Version } from '@reflex/problems'
+import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import type { ErrorsCame } from './errors-came.ts'
 import { capital, Handover } from './handover.ts'
 import { HowMuch, type Turn } from './how-much.ts'
-import { Times } from './times.ts'
+import { kindsOf } from './kinds.ts'
+import { PageName } from './page-name.ts'
+import { Stretch, type DaysOfPage } from './stretch.ts'
 import { Timings, type TimingThere } from './timings.ts'
 import { say, type Wording } from './wording.ts'
 
-const HOUR = 3_600_000
-
-/** How many days a page can be about: a year goes by the week, and is held against nothing. */
-export type DaysOfPage = SpanOfDays | 365
+export type { DaysOfPage } from './stretch.ts'
 
 const YEAR = 365
 
 export const SPANS = [
-  [1, 'Today'],
+  [1, '24 hours'],
   [7, '7 days'],
   [30, '30 days'],
   [YEAR, 'A year'],
 ] as const satisfies readonly (readonly [DaysOfPage, string])[]
 
 const WHO = [
-  ['person', 'Persons'],
-  ['pipeline', 'Pipelines'],
+  ['person', 'People'],
   ['agent', 'Agents'],
+  ['pipeline', 'Automatic'],
 ] as const
-
-/** A line shows so many days, or as many as there are. */
-const LINE = 30
 
 /** What more or less of something is, by what its makers say. */
 export type Verdict = 'worse' | 'better' | 'neither'
@@ -69,10 +59,12 @@ export type NamedCount = HeldAgainst & {
   readonly name: string
   /** The address of an event behind that of the page, or null of several together. */
   readonly at: string | null
+  /** Where the page of a site is that it tells of, or null of anything else. */
+  readonly path: string | null
   /** What came of it, when it changed. */
   readonly verdict: Verdict | null
-  /** The last days, of which the running one is the last. */
-  readonly days: readonly number[]
+  /** How often it came in each of the last hours, days or weeks. */
+  readonly each: readonly number[]
 }
 
 export type Changed = {
@@ -89,10 +81,12 @@ export type Changed = {
   readonly began: Wording
   /** The same in short, as in `since 2.8.0`. */
   readonly since: Wording
-  /** The last days, of which the running one is the last, and when it began among those. */
-  readonly days: readonly number[]
-  readonly beganDaysAgo: number
-  /** The problems that began on that day as well, the first one first. */
+  /** How often it came in each of the last hours, days or weeks, and how long ago that began among those. */
+  readonly each: readonly number[]
+  /** The same hours of the day before, or null where nothing stands beside each. */
+  readonly before: readonly number[] | null
+  readonly beganAgo: number
+  /** The problems that began then as well, the first one first. */
   readonly problems: readonly BeganThen[]
   /** What came out in its project on those days. */
   readonly releases: readonly Release[]
@@ -111,20 +105,27 @@ export type HappenedGroup = HeldAgainst & {
   readonly counts: readonly string[] | null
   /** Those of which something came, in the order of their makers. */
   readonly holds: readonly NamedCount[]
+  /** What the makers call one of what its number counts, and many, or null when they do not say. */
+  readonly called: CalledGroup['called']
+  /** Whether it is of what visits saw, which has its own way to be told. */
+  readonly isSeen: boolean
+  /** Those of them that its number is made of, or the kinds of the only one. */
+  readonly counted: readonly NamedCount[]
   /** The names of others that came in the year, and not in this span. */
   readonly silent: readonly string[]
   /** What came of each of its events that changed, the worst first. */
   readonly changed: readonly Verdict[]
-  readonly days: readonly number[]
+  readonly each: readonly number[]
   /** Whether nothing came of it, neither in this span nor in the one before it. */
   readonly isQuiet: boolean
   /** All of its names in their order, where each follows on the one before it, or null. */
   readonly steps: readonly NamedCount[] | null
 }
 
-/** The versions that came out on one day. */
+/** The versions that came out in one hour or on one day. */
 export type Release = {
-  readonly daysAgo: number
+  /** So many hours or days before the last one. */
+  readonly ago: number
   /** The name of the version, or how many there were. */
   readonly says: string
 }
@@ -132,20 +133,12 @@ export type Release = {
 /** A problem that began on the day of a change. Nobody knows whether it belongs to that. */
 export type BeganThen = { readonly number: number; readonly says: Wording }
 
-/** How much persons did, and how many errors came meanwhile. */
-export type ErrorsBeside = {
-  readonly persons: HeldAgainst & { readonly days: readonly number[] }
-  readonly errors: HeldAgainst & {
-    readonly days: readonly number[]
-    /** What came of them, when they changed beyond their usual swing. */
-    readonly verdict: Verdict | null
-  }
-}
-
 /** What stands above every page of what happens. */
 export type HappenedHead = {
   readonly project: string
   readonly span: DaysOfPage
+  /** What the first and the last of its hours, days or weeks are called. */
+  readonly ends: readonly [from: string, to: string]
   readonly says: Wording
   readonly below: Wording
   readonly until: Wording
@@ -154,22 +147,8 @@ export type HappenedHead = {
 
 const ORDER: readonly Verdict[] = ['worse', 'better', 'neither']
 
-const NAME_OF_SPAN: Readonly<Record<DaysOfPage, string>> = {
-  1: 'today',
-  7: '7 days',
-  30: '30 days',
-  365: 'a year',
-}
-
-const SAYS_SPAN: Readonly<Record<DaysOfPage, readonly [alone: string, beside: string]>> = {
-  1: ['Today', 'beside yesterday'],
-  7: ['In the last 7 days', 'beside the 7 before'],
-  30: ['In the last 30 days', 'beside the 30 before'],
-  365: ['In the last year', 'by the week'],
-}
-
 /** An event of the last year, and all that is said of it. */
-type One = {
+export type OneThere = {
   readonly event: ProjectEvent
   readonly at: string
   readonly by: EventByDay['by']
@@ -178,7 +157,7 @@ type One = {
   readonly is: CalledEvent
 }
 
-type GroupThere = HappenedGroup & { readonly course: Course }
+export type GroupThere = HappenedGroup & { readonly course: Course }
 
 /** Where an event is, behind the page of what happens. */
 export const addressOf = (event: ProjectEvent): string =>
@@ -201,118 +180,150 @@ const byCount = (one: HeldAgainst, other: HeldAgainst): number => other.now - on
 const inOrder = (changed: readonly Changed[]): readonly Changed[] =>
   ORDER.flatMap((verdict) => changed.filter((one) => one.verdict === verdict))
 
-/** So many days are held against as many before them, for whatever is told of a page. */
-const held = (span: DaysOfPage): SpanOfDays => (span === YEAR ? LINE : span)
-
-const heldAgainst = (course: Lately, span: DaysOfPage): HeldAgainst => {
-  const { now, was } = Change.of(course, held(span))
+const heldAgainst = ({ now, was }: Pick<Compared, 'now' | 'was'>): HeldAgainst => {
   const [counts, how] = [`${Count.inDigits(now)}, was ${Count.inDigits(was)}`, HowMuch.of(now, was)]
   const turn = HowMuch.turn(now, was)
   return { now, was, says: how === null ? counts : `${counts}, ${how}`, turn }
 }
 
-const alone = (course: Lately & Partial<Course>, span: DaysOfPage): HeldAgainst => {
-  const now = (span === YEAR && course.year ? course.year : course.days.slice(-span)).reduce(
-    (sum, count) => sum + count,
-    0,
-  )
-  return { now, was: null, says: Count.inDigits(now), turn: null }
-}
+const alone = (now: number): HeldAgainst => ({
+  now,
+  was: null,
+  says: Count.inDigits(now),
+  turn: null,
+})
 
 /** All that is said of what happens in a project in these days, for whichever page tells it. */
 export const Happenings = {
   of: (
     project: string,
-    { daily, names, versions, since, problems, errors }: HappenedThere,
+    {
+      daily,
+      names,
+      versions,
+      began,
+      hoursKeptSince,
+      problems,
+      visits,
+      errors,
+      erred,
+    }: HappenedThere,
     span: DaysOfPage,
-    now: number,
-    /** From which day on all of it was counted, where a part of it began later than the first. */
-    allSince: Day | null = since,
+    clock: Clock,
   ) => {
     const called = Called.by(names)
-    const today = Day.of(new Date(now))
-    const began = since ?? today
+    const stretch = Stretch.of(began, span, clock, hoursKeptSince)
+    const { isEarly, isByHour, each: inLine } = stretch
+    const today = Day.of(new Date(clock.now))
+    const firstDay = Day.of(new Date(began ?? clock.now))
 
-    /** What was counted from its first day on is held against nothing before both spans were seen whole. */
-    const isWhole = allSince ?? today
-    const from = isWhole + 2 * span
-    const isEarly = (days: DaysOfPage): boolean => days === YEAR || isWhole > today - 2 * days
     const counted = (course: Course, days = span): HeldAgainst =>
-      isEarly(days) ? alone(course, days) : heldAgainst(course, days)
+      isEarly(days)
+        ? alone(stretch.alone(course, days))
+        : heldAgainst(stretch.compared(course, days))
 
-    const line = Math.min(LINE, today - began + 1)
-    const inLine = ({ days, year }: Course): readonly number[] =>
-      span === YEAR ? year.slice(-Math.ceil((today - began + 1) / 7)) : days.slice(-line)
+    const [partCalled, pageCalled] = [PageName.by(names), PageName.alone(names)]
+    const kindCalled = PageName.ofKind(names)
+    /** Its name, for which the words of a page do where nobody gave one. */
+    const isCalled = (event: ProjectEvent): CalledEvent => {
+      const is = called.event(event)
+      const [seen, path] = [ProjectEvent.visited(event), event[2]]
+      return is.name === event.join(' ') && seen !== null && path !== undefined
+        ? { ...is, name: seen === 'page' ? pageCalled(path) : partCalled(seen, path) }
+        : is
+    }
 
-    const all: readonly One[] = daily.map(({ event, by }) => {
+    const all: readonly OneThere[] = daily.map(({ event, by }) => {
       const course = Course.sum(Object.values(by))
-      const compared = Change.of(course, held(span))
-      return { event, at: addressOf(event), by, course, compared, is: called.event(event) }
+      const compared = stretch.compared(course, span)
+      return { event, at: addressOf(event), by, course, compared, is: isCalled(event) }
     })
 
     /** Those that say something by themselves, unlike a range of a timing. */
     const bySelf = all.filter(({ event }) => !called.isOfTiming(event))
 
-    const dateOf = (daysAgo: number): string => Times.name({ day: today - daysAgo }, now)
+    const HOUR = 3_600_000
 
-    const beginning = (daysAgo: number): Pick<Changed, 'began' | 'since'> => {
-      const [when, short] =
-        daysAgo === 0 ? ['today', 'today'] : [`on ${dateOf(daysAgo)}`, dateOf(daysAgo)]
-      const out = Version.outBy(Day.begins(today - daysAgo), versions)
+    /** What came out by the time at which the column of so long ago began. */
+    const outAt = (ago: number) => {
+      const from = stretch.begins(ago)
+      return isByHour
+        ? versions.filter(({ cameOut }) => cameOut >= from - HOUR && cameOut < from + HOUR)
+        : Version.outBy(from, versions)
+    }
+
+    const beginning = (ago: number): Pick<Changed, 'began' | 'since'> => {
+      const [when, since] = [stretch.at(ago), stretch.since(ago)]
+      const out = outAt(ago)
       const [only] = out
       if (only === undefined) {
         return {
           began: say`It began ${when}. No version came out then.`,
-          since: say`since ${short}`,
+          since: say`${since}`,
         }
       }
       if (out.length > 1) {
         const many = Count.of(out.length, 'version')
-        return { began: say`It began ${when}, when ${many} came out.`, since: say`since ${short}` }
+        return { began: say`It began ${when}, when ${many} came out.`, since: say`${since}` }
       }
       const version = { is: 'version', text: only.name } as const
       return {
-        began: say`It began ${when}, when ${version} came out.`,
+        began: say`It began ${when}, ${isByHour ? 'around the time that' : 'when'} ${version} came out.`,
         since: say`since ${version}`,
       }
     }
 
-    /** On which of the last days something came out, the first one first. */
+    /** In which of the last hours or days something came out, the first one first. */
+    const columns = inLine(Course.sum([])).length
     const releases = Array.from(
-      Map.groupBy(
-        span === YEAR ? [] : versions,
-        ({ cameOut }) => today - Day.of(new Date(cameOut)),
-      ),
-      ([daysAgo, out]): Release => ({
-        daysAgo,
+      Map.groupBy(span === YEAR ? [] : versions, ({ cameOut }) => stretch.agoOf(cameOut)),
+      ([ago, out]): Release => ({
+        ago,
         says: out.length === 1 ? String(out[0]?.name) : Count.of(out.length, 'version'),
       }),
-    ).filter(({ daysAgo }) => daysAgo < line - 1)
+    ).filter(({ ago }) => ago >= 0 && ago < (isByHour ? columns : columns - 1))
 
     const askAt = (event: ProjectEvent, daysAgo: number): string =>
       FactAt.address({ day: today - daysAgo, name: 'happened', event })
 
-    const changedOf = ({ event, at, course, compared, is }: One): Changed => {
-      const counts = heldAgainst(course, span)
-      const how = HowMuch.of(compared.now, compared.was)
-      const beganDaysAgo = Change.beganDaysAgo(course, held(span))
+    const ofOthers = Change.swingOfOthers(bySelf.map(({ compared }) => compared))
+
+    /** All that is told of one event, of which something is to be said that began so long ago. */
+    const told = ({ event, at, course, compared, is }: OneThere, beganAgo: number) => {
+      const from = stretch.begins(beganAgo)
+      const daysAgo = today - Day.of(new Date(from))
       return {
         project,
-        verdict: verdictOf(is.more, compared),
-        swings: Change.swings(compared),
+        swings: Change.swings(compared, ofOthers),
         at,
         name: is.name,
-        says: say`${capital(is.name)}${how === null ? `: ${counts.says}` : `, ${how}`}.`,
         means: is.means,
-        counts,
-        ...beginning(beganDaysAgo),
-        days: inLine(course),
-        beganDaysAgo,
+        counts: counted(course),
+        each: inLine(course),
+        before: stretch.before(course),
+        beganAgo,
         problems: problems
-          .filter(({ first }) => Day.of(new Date(first)) === today - beganDaysAgo)
+          .filter(({ first }) =>
+            isByHour
+              ? first >= from - HOUR && first < from + HOUR
+              : stretch.agoOf(first) === beganAgo,
+          )
           .map((one) => ({ number: one.number, says: Handover.heading(one) })),
         releases,
-        ask: beganDaysAgo === 0 ? null : askAt(event, beganDaysAgo),
+        ask: daysAgo === 0 ? null : askAt(event, daysAgo),
+      }
+    }
+    const changedOf = (one: OneThere): Changed => {
+      const { compared, course, is } = one
+      const how = HowMuch.of(compared.now, compared.was)
+      const beganAgo = stretch.beganAgo(course)
+      const { counts, ...its } = told(one, beganAgo)
+      return {
+        ...its,
+        counts,
+        verdict: verdictOf(is.more, compared),
+        says: say`${capital(is.name)}${how === null ? `: ${counts.says}` : `, ${how}`}.`,
+        ...beginning(beganAgo),
       }
     }
     const furthest = isEarly(span)
@@ -321,33 +332,64 @@ export const Happenings = {
     const changed = inOrder(furthest)
     const verdicts = new Map(changed.map(({ at, verdict }) => [at, verdict]))
 
-    const named = (name: string, events: readonly One[]): NamedCount => {
+    const named = (name: string, events: readonly OneThere[]): NamedCount => {
       const [first, ...others] = events
-      const at = others.length === 0 && first !== undefined ? first.at : null
+      const only = others.length === 0 ? first : undefined
       const course = Course.sum(events.map((one) => one.course))
-      const verdict = (at !== null && verdicts.get(at)) || null
-      return { project, name, at, verdict, days: inLine(course), ...counted(course) }
+      return {
+        project,
+        // What nobody named is called as everywhere else.
+        name: only?.event.join(' ') === name ? only.is.name : name,
+        at: only?.at ?? null,
+        path:
+          only !== undefined && ProjectEvent.visited(only.event) !== null
+            ? (only.event[2] ?? null)
+            : null,
+        verdict: (only && verdicts.get(only.at)) ?? null,
+        each: inLine(course),
+        ...counted(course),
+      }
     }
 
     const byEvent = new Map(all.map((one) => [one.at, one]))
-    const those = (events: readonly ProjectEvent[]): readonly One[] =>
+    const those = (events: readonly ProjectEvent[]): readonly OneThere[] =>
       events.map((event) => byEvent.get(addressOf(event))).filter((one) => one !== undefined)
 
     const groupOf = ({
       name,
       means,
+      called: noun,
       holds,
       total,
       counts,
       inOrder: isInOrder,
+      isSeen,
     }: CalledGroup): GroupThere => {
-      const each = holds.map((one) => named(one.name, those(one.events)))
+      const inTotal = new Set(total.map(addressOf))
+      const itsNames = holds.map((one) => {
+        const its = named(one.name, those(one.events))
+        // Below its category an event that nobody named needs the rest of its words alone.
+        const isOfWords = means === null && its.name.startsWith(`${name} `)
+        const said = isOfWords ? { ...its, name: capital(its.name.slice(name.length + 1)) } : its
+        return { said, isCounted: one.events.every((event) => inTotal.has(addressOf(event))) }
+      })
+      const each = itsNames.map(({ said }) => said)
       const events = [...new Set(holds.flatMap((one) => one.events).map(addressOf))]
       const course = Course.sum(those(total).map((one) => one.course))
       const often = counted(course)
+      const [only, ...more] = holds.filter(({ events: its }) =>
+        its.every((event) => inTotal.has(addressOf(event))),
+      )
+      // Of a name for several events each has its own word, and those are what the number is made of.
+      const kinds =
+        only !== undefined && more.length === 0 && those(only.events).length > 1
+          ? kindsOf(only, kindCalled).map((one) => named(one.name, those(one.events)))
+          : null
       return {
         name,
         means,
+        called: noun,
+        isSeen,
         course,
         events,
         total: total.map(addressOf),
@@ -355,46 +397,50 @@ export const Happenings = {
         isQuiet: isQuiet(often),
         counts,
         holds: each.filter((one) => one.now > 0),
+        counted: (
+          kinds ?? itsNames.flatMap(({ said, isCounted }) => (isCounted ? [said] : []))
+        ).filter((one) => one.now > 0),
+
         silent: each.filter((one) => one.now === 0).map((one) => one.name),
         changed: changed.filter(({ at }) => events.includes(at)).map(({ verdict }) => verdict),
-        days: inLine(course),
+        each: inLine(course),
         steps: isInOrder ? each : null,
       }
     }
 
     const groups = called.groups(all.map(({ event }) => event)).map(groupOf)
 
-    const errorsBeside = (): ErrorsBeside | null => {
-      if (span === YEAR || !errors.days.slice(-line).some((count) => count > 0)) return null
-      const persons = Course.sum(bySelf.map(({ by }) => by.person))
+    const errorsCame = (): ErrorsCame | null => {
+      const its: Course = { ...errors, year: [] }
+      if (span === YEAR || !inLine(its).some((count) => count > 0)) return null
       // On which day an error came is forgotten after 30.
       const counts =
-        isEarly(span) || span === LINE ? alone(errors, span) : heldAgainst(errors, span)
+        isEarly(span) || span === 30
+          ? alone(stretch.alone(its, span))
+          : heldAgainst(stretch.compared(its, span))
       const [turned] =
-        counts.was === null ? [] : Change.among([Change.of(errors, held(span))], (one) => one)
+        counts.was === null ? [] : Change.among([stretch.compared(its, span)], (one) => one)
       return {
-        persons: { ...counted(persons), days: inLine(persons) },
-        errors: {
-          ...counts,
-          days: errors.days.slice(-line),
-          verdict: turned === undefined ? null : verdictOf('bad', turned),
-        },
+        ...counts,
+        each: inLine(its),
+        verdict: turned === undefined ? null : verdictOf('bad', turned),
       }
     }
 
-    const within = (): string => {
-      if (began === today) return 'today'
-      return today - began + 1 >= span
-        ? inThese.replace('In', 'in')
-        : `since ${Times.name({ day: began }, now)}`
-    }
-
     /** A longer time than the first that holds all there ever was would only say the same again. */
-    const spans = SPANS.filter(([,], nth) => today - began >= (SPANS[nth - 1]?.[0] ?? 0))
+    const spans = SPANS.filter(([,], nth) => today - firstDay >= (SPANS[nth - 1]?.[0] ?? 0))
 
-    const hour = new Date(now - (now % HOUR)).toISOString().slice(11, 16)
-    const [inThese, beside] = SAYS_SPAN[span]
     return {
+      stretch,
+
+      told,
+
+      /** The version that came out in the hour or on the day of so long ago, or null of none and of several. */
+      versionsAround: (ago: number): Wording | null => {
+        const [only, ...others] = outAt(ago)
+        return only === undefined || others.length > 0 ? null : [{ is: 'version', text: only.name }]
+      },
+
       all,
       changed,
       named,
@@ -420,6 +466,7 @@ export const Happenings = {
           Timings.of(project, timing, {
             span,
             isEarly,
+            wasOf: (course, days) => stretch.compared(course, days).was,
             counted,
             line: inLine,
             courseOf: (events) => Course.sum(those(events).map((one) => one.course)),
@@ -434,28 +481,32 @@ export const Happenings = {
       askAt,
 
       /** As in `In the last 7 days, beside the 7 before.` */
-      inThese: say`${inThese}, ${beside}.`,
+      inThese: say`${stretch.inWhole}`,
 
-      /** How much of all this persons did, or null when no error came lately. */
-      besideErrors: errorsBeside(),
+      /** How often people came to a site, or null where that is not known or nobody ever did. */
+      visits: visits !== null && Course.inYear(visits) > 0 ? visits : null,
 
-      /** As in `7 days can be compared from 12 January on.` */
+      /** The problems of which errors came in these hours or days, the most first. */
+      erred: erred
+        .map(({ came, ...about }) => ({ ...about, came, now: stretch.alone(came, span) }))
+        .filter(({ now }) => now > 0)
+        .toSorted((one, other) => other.now - one.now),
+
+      /** How many errors came, or null when none did lately. */
+      errors: errorsCame(),
+
+      /** As in `It stands beside the 7 days before from 12 January on.` */
       canBeCompared:
-        span === YEAR
-          ? say`A year is held against nothing.`
-          : say`${NAME_OF_SPAN[span]} can be compared from ${Times.name({ day: from }, now)} on.`,
+        span === YEAR ? say`A year is held against nothing.` : say`It ${stretch.canBeCompared}.`,
 
-      /** As in `in the last 7 days`, or since when, for a project that is younger. */
-      within: within(),
+      within: stretch.within,
 
-      until: isEarly(1)
-        ? say`Days are in UTC.`
-        : say`Days are in UTC. Today is counted until ${hour}, and so is the day that it stands beside.`,
+      until: say`${stretch.until}`,
 
       times: (course: Course): readonly InSpan[] =>
         spans.map(([days, name]) => ({ span: days, name, ...counted(course, days) })),
 
-      who: (events: readonly One[]): readonly Doer[] =>
+      who: (events: readonly OneThere[]): readonly Doer[] =>
         WHO.map(([doer, name]) => ({
           doer,
           name,
