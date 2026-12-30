@@ -4,7 +4,7 @@ import { all, first, isFramed, make } from './dom.ts'
 const MINUTE = 60_000
 
 /** Set once Reflex says that whoever reads here is not signed in any more. */
-const session = { isOver: false }
+const session = { isOver: false, isRenewing: false }
 
 const ask = async (address: string, isLook: boolean): Promise<Document | null> => {
   try {
@@ -12,6 +12,7 @@ const ask = async (address: string, isLook: boolean): Promise<Document | null> =
       headers: { accept: 'text/html', ...(isLook ? {} : { 'reflex-peeks': 'yes' }) },
     })
     session.isOver = answer.status === 401
+    session.isRenewing = answer.status === 503
     if (!answer.ok) return null
     return new DOMParser().parseFromString(await answer.text(), 'text/html')
   } catch {
@@ -100,6 +101,8 @@ export const watchForNews = (): void => {
   const look = async (): Promise<void> => {
     if (!isOnScreen()) return
     const page = await askAgain()
+    // After a deploy it answers again before anybody has to know of it.
+    if (page === null && session.isRenewing) return
     if (page === null) {
       say(...(session.isOver ? signInAgain() : ['Reflex does not answer.']))
       return

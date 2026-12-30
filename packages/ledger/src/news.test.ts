@@ -268,6 +268,18 @@ describe('the problems that a page tells of', () => {
     expect(problems.new.first.map(({ rate }) => rate.goesOn)).toEqual([true, false])
     expect(goingOn).toEqual({ new: 1, back: 0 })
   })
+
+  it('no longer count as going on what only an older version still has', () => {
+    const ledger = open()
+    const visits = (many: number, from: number, errors: object[], version: string) => {
+      for (let nth = 0; nth < many; nth++) ledger.visit(from + nth * 1000, errors, version)
+    }
+    visits(10, start, [gone(1)], '1.0.0')
+    expect(ledger.news(start, start + HOUR, 10).goingOn.new).toBe(1)
+
+    visits(40, start + 5 * MINUTE, [], '1.0.1')
+    expect(ledger.news(start, start + HOUR, 10).goingOn.new).toBe(0)
+  })
 })
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"

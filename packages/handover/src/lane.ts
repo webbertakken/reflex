@@ -88,7 +88,7 @@ const hurtingIn = ({ problems }: News): readonly ProblemInNews[] => {
 const healthOf = (news: News, hurting: readonly ProblemInNews[]): Health => {
   const { problems, measured, pulse, lastMessage } = news
   const [worst] = hurting
-  if (worst !== undefined && Harm.isBroken(worst)) return 'failing'
+  if (worst !== undefined && Harm.isBroken(worst, sumOf(pulse.ran))) return 'failing'
   if (worst !== undefined) return worst.rate.goesOn ? 'has errors' : 'had errors'
   // What is only measured never tells a message.
   const isToSpeak = lastMessage !== null || measured === null

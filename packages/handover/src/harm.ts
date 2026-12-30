@@ -1,8 +1,8 @@
 import type { ProblemInNews } from '@reflex/ledger'
-import { Silence } from '@reflex/problems'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { InRuns } from './in-runs.ts'
+import { State } from './state.ts'
 import { say, type Wording } from './wording.ts'
 
 const HOUR = 3_600_000
@@ -23,13 +23,13 @@ const lately = ({ hours }: ProblemInNews): number =>
 const agoOf = ({ rate: { silentFor } }: ProblemInNews): string =>
   silentFor < HOUR ? 'within the last hour' : `${Clock.span(silentFor)} ago`
 
-/** One in so many meets it. Where nobody knows of how many, it may be all of them. */
-const eachOf = (problem: ProblemInNews): number => InRuns.of(problem)?.each ?? 1
+/** One in so many meets it. Where nobody knows of how many, it is not called broken, and else the worst. */
+const eachOf = (problem: ProblemInNews): number => InRuns.of(problem)?.each ?? MANY + 1
 
-const isOf = ({ errors, rate }: ProblemInNews): Harm['is'] => {
-  if (rate.goesOn) return 'goes on'
-  if (errors === 1) return 'once'
-  return Silence.isBeyondChance(rate) ? 'stopped' : 'now and then'
+const isOf = (problem: ProblemInNews): Harm['is'] => {
+  if (problem.errors === 1) return 'once'
+  if (State.stopped(problem) !== null) return 'stopped'
+  return problem.rate.goesOn ? 'goes on' : 'now and then'
 }
 
 export const Harm = {
@@ -52,8 +52,12 @@ export const Harm = {
     return { is, says: say`${many}${share}. The last one came ${agoOf(problem)}.` }
   },
 
-  /** Whether it goes on and hits so many that it is broken for them. */
-  isBroken: (problem: ProblemInNews): boolean => problem.rate.goesOn && eachOf(problem) <= MANY,
+  /**
+   * Whether it goes on and hits so many that it is broken for them. Where nobody knows of how many, it
+   * is only when nothing ran there at all.
+   */
+  isBroken: (problem: ProblemInNews, ran: number): boolean =>
+    problem.rate.goesOn && (eachOf(problem) <= MANY || (InRuns.of(problem) === null && ran === 0)),
 
   /** What goes on first, and among those what most of them meet. */
   byWorst: (one: ProblemInNews, other: ProblemInNews): number =>

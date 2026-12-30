@@ -173,7 +173,8 @@ A part is designed when each of these is answered, or left out because it does n
   "It came once in 730 visits, 2½ hours ago."
 - **States**: [it goes on](../007-problems/problems.md#what-goes-on), it stopped, it came now and then, or once.
 - What goes on hurts more than what does not, and among those the one that more people meet.
-  Where nobody knows how often it ran, all may meet it.
+  Where nobody knows how often it ran, it comes after what is broken,
+  and is called that only when nothing ran in 24 hours.
 - The lane of a project says that of the problem that hurts most there, and never a share of all that it ran.
 - **Never**: "times" without saying of what.
 

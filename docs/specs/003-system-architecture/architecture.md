@@ -98,9 +98,10 @@
   What such an object answers can look right and be wrong.
 - So the Worker says with all that it asks which code of the objects came with it.
   An object that runs other code does nothing, and says only that.
-  The Worker asks again until both run the same, for up to seven seconds (default).
-- After that the page says that a new version is being put in its place, and a browser asks again by itself.
-  A page of many projects is there without the one that is not ready.
+  The Worker asks again until both run the same, for up to 25 seconds (default).
+- A browser is told after a second and a half that a new version is being put in its place.
+  It asks again by itself, and shows the page once it is there.
+  A page that is open says nothing of it.
 - The version is a digest of the code that an object runs.
   A deploy that changes only how a page looks leaves it as it is, and nobody waits.
 - A message is taken by the code that is there, for whoever sent it is gone by then.

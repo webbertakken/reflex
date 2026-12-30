@@ -74,7 +74,12 @@ describe('the health of a project', () => {
   it('is failing where one in a hundred of those who use it meet what goes on', () => {
     expect(laneOf(having({ ...goesOn, ...met(1, 100) })).health).toBe('failing')
     expect(laneOf(having({ ...goesOn, ...met(1, 106) })).health).toBe('has errors')
-    expect(laneOf(having({ ...goesOn, ...met(3, 0) })).health).toBe('failing')
+    // Of how many nobody told, but others got through, or nobody did.
+    const untold = { ...goesOn, ...met(3, 0) }
+    expect(laneOf(having(untold)).health).toBe('has errors')
+    expect(
+      laneOf(answer('tram', { new: [untold] }, { pulse: pulseOf({}, { ran: 0 }) })).health,
+    ).toBe('failing')
   })
 
   it('is failing for as long as errors keep coming, although an agent has them', () => {

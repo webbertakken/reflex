@@ -510,6 +510,8 @@ describe('the first page', () => {
   })
 })
 
+const renewing = () => Promise.reject(new StillRenewing('it runs other code'))
+
 describe('the door', () => {
   it.each([
     [new Error('disk full'), /^Error: disk full\n +at /],
@@ -525,17 +527,22 @@ describe('the door', () => {
 
   // docs/specs/003-system-architecture/architecture.md, "While a new version comes"
   it('has a browser ask again by itself while a project is being renewed', async () => {
-    const { door, logged, enlist } = open({
-      broken: { whole: () => Promise.reject(new StillRenewing('it runs other code')) },
-    })
+    const { door, logged, enlist } = open({ broken: { news: renewing, face: renewing } })
     enlist('harbour')
+    const ask = (path: string, accept: string) =>
+      door(new Request(`https://reflex.example${path}`, { headers: { ...mona, accept } }))
 
-    const answer = await door(new Request('https://reflex.example/mona/harbour', { headers: mona }))
+    for (const path of ['/', '/mona']) {
+      const answer = await ask(path, 'text/html')
 
-    expect(answer.status).toBe(503)
-    expect(answer.headers.get('refresh')).toBe('2')
-    expect(answer.headers.get('retry-after')).toBe('2')
-    expect(await answer.text()).toMatch(/^A new version of Reflex is being put in its place/)
+      expect(answer.status).toBe(503)
+      expect(answer.headers.get('refresh')).toBe('2')
+      expect(await answer.text()).toContain('One moment.')
+    }
+    const told = await ask('/', '*/*')
+
+    expect([told.status, told.headers.get('retry-after')]).toEqual([503, '2'])
+    expect(await told.text()).toMatch(/^A new version of Reflex is being put in its place\./)
     expect(logged).toEqual([])
   })
 

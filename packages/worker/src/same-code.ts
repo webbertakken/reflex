@@ -18,8 +18,7 @@ export type AskedByCode = {
 /** After a deploy the object still runs other code than the Worker, for longer than a page is waited for. */
 export class StillRenewing extends Error {}
 
-/** How long an object is waited for in all, and between two times at most. */
-const MOST = 7000
+/** How long there is between two times that an object is asked, at most. */
 const MOST_BETWEEN = 1000
 
 type Waiting<Inside> = {
@@ -27,6 +26,8 @@ type Waiting<Inside> = {
   readonly version: string
   /** What an object does whatever code it runs, for whoever sends it cannot wait. */
   readonly ofAnyCode: readonly (keyof Inside)[]
+  /** How long it is waited for. */
+  readonly most: number
   readonly now: () => number
   readonly wait: (time: number) => Promise<void>
   readonly note: (noted: Noted) => void
@@ -53,7 +54,7 @@ export const SameCode = {
   /** At the Worker: the object, which is asked again until it runs the same code. */
   asking: <Inside extends AskedByCode>(
     object: Inside,
-    { version, ofAnyCode, now, wait, note }: Waiting<Inside>,
+    { version, ofAnyCode, most, now, wait, note }: Waiting<Inside>,
   ): Inside => {
     const takesAny = new Set<PropertyKey>(ofAnyCode)
 
@@ -68,7 +69,7 @@ export const SameCode = {
           if (next > 100) note({ level: 'info', what, why: why('took') })
           return answered.said
         }
-        if (took >= MOST) {
+        if (took >= most) {
           const what = 'an object still runs other code than the Worker'
           note({ level: 'warn', what, why: `${why('waited')}: ${answered.runs}, not ${version}` })
           throw new StillRenewing(what)

@@ -8,6 +8,7 @@ import { FramedBy } from './framed-by.ts'
 import { LinesSetting } from './lines-setting.ts'
 import { Remembered } from './remembered.ts'
 import { SameCode } from './same-code.ts'
+import { wantsHtml } from './say.ts'
 import type { SignIn } from './way-in.ts'
 
 /** What strangers sent within this minute. */
@@ -26,12 +27,16 @@ const exports = Strangers.count(Date.now, 3)
 const places = Remembered.of<Taken>(Date.now)
 const keys = Remembered.of<readonly string[]>(Date.now)
 
-/** How an object is waited for that still runs the code before a deploy. */
-const patience = {
+/**
+ * How an object is waited for that still runs the code before a deploy. A browser is soon told what goes
+ * on, and asks again by itself. Whoever else asks waits until it is there.
+ */
+const patienceOf = (request: Request) => ({
+  most: wantsHtml(request) ? 1500 : 25_000,
   now: Date.now,
   wait: (time: number) => new Promise<void>((resolve) => setTimeout(resolve, time)),
   note,
-}
+})
 
 export { Accounts } from './accounts.ts'
 export { Project } from './project.ts'
@@ -74,6 +79,7 @@ const signIn = (env: Env): SignIn | null => {
 
 export default {
   fetch: (request: Request, env: Env): Promise<Response> => {
+    const patience = patienceOf(request)
     const door = Door.of({
       atHome: env.AT_HOME === 'yes',
       keepsLines: keepsLines(env),

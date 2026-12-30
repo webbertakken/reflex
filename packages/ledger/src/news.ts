@@ -1,6 +1,6 @@
 import { Day } from '@reflex/counting'
 import type { Vocabulary } from '@reflex/messages'
-import { Problem } from '@reflex/problems'
+import { Problem, Stopped } from '@reflex/problems'
 import type { Task } from '@reflex/tasks'
 import type { EventFound } from './events-found.ts'
 import { History, type Happening } from './history.ts'
@@ -140,6 +140,10 @@ const NOBODY_WAITS: Rate = { errors: 0, during: MONTH, silentFor: 0, goesOn: fal
 
 const costOf = ({ rate: { errors, during } }: Candidate): number => errors / during
 
+/** What only older versions still have goes on for nobody who has the newest. */
+const unlessStopped = (rate: Rate, versions: ProblemNow['versions']): Rate =>
+  rate.goesOn && Stopped.of({ versions, rate }) !== null ? { ...rate, goesOn: false } : rate
+
 export const News = {
   in: (
     sql: Sql,
@@ -223,7 +227,7 @@ export const News = {
 
     const inNews = (problem: ProblemNow, rate: Rate, now: number): ProblemInNews => ({
       ...problem,
-      rate,
+      rate: unlessStopped(rate, problem.versions),
       hours: hours.of(problem, problem.task, now),
     })
 
@@ -233,7 +237,10 @@ export const News = {
 
     /** The problems by their state, each with the first of them. */
     const standings = (since: number, now: number, most: number) => {
-      const byState = Map.groupBy(candidates(since, now), ({ state }) => state)
+      const those = candidates(since, now).map((one) =>
+        one.rate.goesOn ? { ...one, rate: unlessStopped(one.rate, get(one.number).versions) } : one,
+      )
+      const byState = Map.groupBy(those, ({ state }) => state)
       const stateNow = new Map(
         [...byState].flatMap(([state, all]) => all.map(({ number }) => [number, state] as const)),
       )
