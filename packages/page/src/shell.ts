@@ -12,6 +12,7 @@ import {
   styleOfHappened,
   styleOfLines,
   styleOfMeasured,
+  styleOfNowhere,
   styleOfProblem,
   styleOfProject,
   styleOfRounds,
@@ -24,7 +25,7 @@ import {
 /** What a page asks for by itself. */
 export type Files = Faces & {
   readonly script: string
-  /** The script of the page of an account. */
+  /** The script of the page of an account, and of any other with words to take along. */
   readonly account: string
   /** The script of the pages of log lines and of errors. */
   readonly lines: string
@@ -74,6 +75,7 @@ const STYLES = {
   field: styleOfField,
   lines: styleOfLines,
   measured: styleOfMeasured,
+  nowhere: styleOfNowhere,
 }
 
 /** Every style that a page may have, for whoever says that it may have no other. */
@@ -92,6 +94,7 @@ const HAS_NO_THINGS: ReadonlySet<string | undefined> = new Set([
   'field',
   'lines',
   'measured',
+  'nowhere',
 ])
 
 type Page = {
@@ -154,7 +157,11 @@ export const bareShell = (
     </html>`.html
 
 const scriptOf = (look: Page['look'], files: Files): string =>
-  look === 'account' || look === 'lines' ? files[look] : files.script
+  look === 'account' || look === 'lines'
+    ? files[look]
+    : look === 'nowhere'
+      ? files.account
+      : files.script
 
 const around = (
   { title, asText, bar, happened, look, isTimed = false, whose, main }: Page,

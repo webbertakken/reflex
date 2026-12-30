@@ -35,6 +35,13 @@ type Opening = {
   readonly refused: string | null
 }
 
+/** An answer that is no page, and the ways on from there. */
+type Answer = {
+  readonly says: string
+  readonly below: string
+  readonly ways: readonly { readonly to: string; readonly name: string }[]
+}
+
 const mainOf = (says: string, below: string, rest?: Html, pass?: string): Html =>
   html`<main class="way-in" ${pass !== undefined && html` data-pass="${pass}"`}>
     <h1>${says}</h1>
@@ -105,6 +112,14 @@ export const WayInHtml = {
       files,
       { look: 'account' },
     )
+  },
+
+  /** What was answered in words alone, for whoever reads it in a browser. */
+  ofAnswer: ({ says, below, ways }: Answer, files: Files): string => {
+    const choices = html`<div class="choices">
+      ${ways.map(({ to, name }) => html`<a class="choice" href="${to}">${name}</a>`)}
+    </div>`
+    return bareShell(`${says} Reflex`, mainOf(says, below, choices), files)
   },
 
   ofSignOut: (name: string, files: Files): string => {

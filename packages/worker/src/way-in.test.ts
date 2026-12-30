@@ -100,7 +100,7 @@ describe('somebody whom an account expects', () => {
 
     expect((await browse('/')).status).toBe(401)
     const { status, page } = await decide({ origin: host })
-    expect([status, page]).toEqual([401, 'You are signed out. Load this page again to sign in.'])
+    expect([status, page]).toEqual([401, expect.stringContaining('<h1>You are signed out.</h1>')])
   })
 
   it('is no stranger, however much they read', async () => {
@@ -281,10 +281,11 @@ describe('a frame of other software', () => {
     )
 
     jar.clear()
-    expect(await browse(...show(pass))).toMatchObject({
-      status: 401,
-      page: 'This pass is no good.',
-    })
+    const again = await browse(...show(pass))
+    expect([again.status, again.page]).toEqual([
+      401,
+      expect.stringContaining('This pass is no good.'),
+    ])
     expect(jar.size).toBe(0)
   })
 

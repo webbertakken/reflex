@@ -474,6 +474,28 @@ A fault has a page at `/harbour/errors/12`, within the same bar, strip and colum
 - They answer within 100 ms at the server for a week of one project, and within 500 ms for 30 days of all (default).
   A project that took longer than that is written down, with how long.
 
+## Where nothing is
+
+An address at which nothing is, or nothing that its reader may see.
+
+- **The first sentence** says what is missing and where: "mona has no project harbor.", "harbour has no problem 99.".
+  Under it stands what that may mean, such as that a new project begins once its vocabulary was handed over.
+- **The address** stands large, word by word.
+  A green disc is under each word that leads somewhere, and a red triangle under the first one that does not.
+- **What comes near** by its name, with the rest of the address behind it: "/mona/harbour/5" for "/mona/harbor/5".
+  Two letters of five may be wrong, and the name that people know counts as well.
+  Where nothing comes near, it shows what the account or the project has.
+- **A field to find by** holds the word that was wrong.
+- **A project that was deleted** has a button to where it can be restored.
+- What is not there and what somebody may not see have the same words, so nobody learns which of them it is.
+  That page has a sentence to copy, for whoever sent the link can let its reader in, and a way to use another account.
+- An agent that reads in words gets the same as a text, and the answer stays 404.
+  Any other program gets one sentence.
+
+What Reflex answers in a few words is a page too for whoever has a browser.
+It says what happened, why, and has the ways on: try again, go back, sign in again, all projects.
+What broke says at which second, for whoever runs this Reflex finds it in the log by that.
+
 ## In every state
 
 | State                      | What the page does                                                                        |

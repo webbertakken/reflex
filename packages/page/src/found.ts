@@ -5,7 +5,7 @@ import { Sentence } from './sentence.ts'
 type Asked = Readonly<Record<string, string>>
 
 /** The field to find by, which works without a script as well. */
-const fieldOf = (value: string, asked: Asked): Html => {
+export const fieldOf = (value: string, asked: Asked): Html => {
   const others = Object.entries(asked).filter(([name]) => name !== 'find' && name !== 'as')
   return html`<form class="find" role="search" action="/">
     ${others.map(([name, one]) => html`<input type="hidden" name="${name}" value="${one}" />`)}
