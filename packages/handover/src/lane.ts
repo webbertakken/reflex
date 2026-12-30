@@ -1,4 +1,5 @@
 import type { News, ProblemInNews, Vital } from '@reflex/ledger'
+import { BadTold } from './bad-told.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital, Handover, listed } from './handover.ts'
@@ -70,6 +71,8 @@ export type Reason = {
   readonly at: string
   /** What follows on that at once, with its own space or comma. */
   readonly says: Wording
+  /** Where somebody asks why, in the same way, or null where its own page has what can be done. */
+  readonly ask: string | null
 }
 
 /** A project on the first page: how it is, how much of it there is, and why. */
@@ -155,6 +158,7 @@ const afterOf = ({ standing, task }: ProblemInNews): string => {
 const problemIn = (problem: ProblemInNews): Reason => ({
   about: Handover.heading(problem),
   at: String(problem.number),
+  ask: null,
   says: say` ${Harm.of(problem).says}${afterOf(problem)}`,
 })
 
@@ -167,6 +171,7 @@ const unusualIn = ({ pulse: { vital } }: News): readonly Reason[] => {
     {
       about: say`Far ${far.is} ${more} than usual`,
       at: 'happened',
+      ask: null,
       says: say`, for a usual day brings ${Count.inDigits(far.usual)}.`,
     },
   ]
@@ -182,11 +187,13 @@ const badIn = ({ pulse: { bad, vital } }: News): readonly Reason[] => {
   const each = Math.round(all / bad.count)
   const share =
     bad.isOfVital && each > 1 ? `, about one to every ${each} ${namesOf(vital.counts)[1]}` : ''
+  const became = BadTold.became(bad.count, bad.became)
   return [
     {
       about: say`${bad.name}`,
       at: bad.event === null ? 'happened' : `happened/${addressOf(bad.event)}`,
-      says: say`, ${Count.of(bad.count, 'time')} in 24 hours${share}.`,
+      ask: bad.event && BadTold.askAt(bad.event, bad.day),
+      says: say`, ${Count.of(bad.count, 'time')} in 24 hours${share}.${became === null ? '' : ` ${became}`}`,
     },
   ]
 }

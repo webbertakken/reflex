@@ -78,14 +78,14 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
     )
   })
 
-  it('says both counts of what did not change, and asks after the last whole day with any', () => {
-    const rare = event(lost.event, course(0, ...Array.from({ length: 30 }, () => 2), 0, 0, 1))
+  it('says both counts of what did not change, and asks after the last day with any', () => {
+    const rare = event(lost.event, course(0, ...Array.from({ length: 30 }, () => 2), 0, 1, 0))
     const page = pageOf(['send', 'fail', 'lost'], { daily: [sent, rare] })
 
     expect(page && Wording.text(page.says)).toBe(
       'Send fail lost, 9 times in 7 days, 31 % fewer than the 7 days before.',
     )
-    expect(page).toMatchObject({ story: null, ask: '2026-11-23/happened/send/fail/lost' })
+    expect(page).toMatchObject({ story: null, ask: '2026-11-25/happened/send/fail/lost' })
     expect(page && Wording.text(page.below)).toBe('More of it is bad news.')
   })
 
@@ -96,13 +96,20 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
       since: today,
     })
 
-    expect(page).toMatchObject({ each: [1200], swing: null, ask: null, releases: [] })
+    expect(page).toMatchObject({
+      each: [1200],
+      swing: null,
+      ask: '2026-11-26/happened/page/open',
+      releases: [],
+    })
     expect(page && [page.says, page.below, page.until].map(Wording.text)).toEqual([
       'Page open, 1,200 times today.',
       '',
       'This event alone. Whether that is more than usual is known from 10 December on. Days are in UTC.',
     ])
-    expect(page && PageText.ofHappenedEvent(page)).not.toContain('- why')
+    expect(page && PageText.ofHappenedEvent(page)).toContain(
+      '- why: ferry/2026-11-26/happened/page/open',
+    )
   })
 
   it('says of a page of a site where that is, and which share of all pages', () => {
@@ -197,6 +204,8 @@ This event alone. Days are in UTC. Today is counted until 14:00, and so is the d
     expect(Wording.text(page?.swing ?? [])).toBe(
       'At most 900 in one week, from 13 November on, and 704 a week on average.',
     )
-    expect(page?.ask).toBe('2026-11-25/happened/send/start')
+    expect(page?.ask).toBe('2026-11-26/happened/send/start')
+    const gone = event(sent.event, course(9, ...Array.from({ length: 60 }, () => 0)))
+    expect(pageOf(['send', 'start'], { daily: [gone] })?.ask).toBeNull()
   })
 })

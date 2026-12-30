@@ -88,6 +88,12 @@ export const Users = {
     /** What was not seen whole, or is not over, would only tell too little. */
     const isWhole = (period: Period, now: number): boolean => wasSeen(period) && isOver(period, now)
 
+    /** Whether any of it was seen by now, which does for whoever asks why something happened. */
+    const isWithin = (period: Period, now: number): boolean => {
+      const { from, to } = Period.days(period)
+      return Day.begins(from) <= now && Day.begins(to) > began
+    }
+
     /** Null for what is not whole. */
     const used = (period: Period, counted: Counted, now: number): Used | null => {
       if (!isWhole(period, now)) return null
@@ -116,6 +122,7 @@ export const Users = {
 
     return {
       isWhole,
+      isWithin,
       used,
 
       /** How many came in a time that is not over, or that was not seen from its beginning. */

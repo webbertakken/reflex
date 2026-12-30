@@ -34,7 +34,7 @@ describe('a why', () => {
     [
       { month, name: 'happened', event: ['build', 'end', 'badly'] },
       30,
-      'Why did "build end badly" happen 30 times in November?',
+      '"build end badly", 30 times in November. Why?',
     ],
     [{ day: 20_787 - 366, name: 'used' }, 9, 'Why about 9 repositories on 29 November 2025?'],
     [

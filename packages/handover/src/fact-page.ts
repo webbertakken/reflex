@@ -50,18 +50,20 @@ const doneBy = (by: ByCause): Wording =>
   )
 
 const aboutOf = (now: FactNow, clock: Clock): Wording => {
-  if (now.about !== null) return Handover.about(now.about)
-
-  const { fact, value } = now
-  if ('fault' in fact) return say`Its last line was forgotten.`
-  const within = Times.within(fact, clock.now)
-  if ('event' in fact) {
-    const its = `"${fact.event.join(' ')}"`
-    if (value === 0) return say`${its} did not happen ${within}.`
-    return now.by === null
-      ? say`${its} happened ${within}.`
-      : say`${its} happened ${within}: ${doneBy(now.by)}.`
+  const { fact, about, value } = now
+  if (about !== null) {
+    if (!('event' in fact)) return Handover.about(about)
+    const within = Times.within(fact, clock.now)
+    // Asked, its name stands in the question above it.
+    const its =
+      now.why === null ? say`${Handover.about(about)}, ${within}` : say`${capital(within)}`
+    if (value === 0) return say`${its}: it did not happen.`
+    return now.by === null ? say`${its}.` : say`${its}: ${doneBy(now.by)}.`
   }
+  if ('problem' in fact || 'fault' in fact || 'event' in fact) {
+    return say`Its last line was forgotten.`
+  }
+  const within = Times.within(fact, clock.now)
   // The question that stands above it says the same.
   if (now.why !== null) return say``
   const by = fact.way === undefined ? '' : `by ${fact.way} `
@@ -77,7 +79,7 @@ const ofWhy = (now: FactNow, clock: Clock): Pick<FactPage, 'asks' | 'stands' | '
   const [asked, stands] = [Why.asked(why, now, clock), Why.stands(why, clock)]
   const said = InHand.asking(why.task, clock)?.said ?? InHand.said(why.task, clock)
   return {
-    asks: Why.asks(why, now.users, clock),
+    asks: Why.asks({ ...why, about: now.about }, now.users, clock),
     stands: stands === null ? asked : say`${asked} ${stands}`,
     ...(said === null ? {} : { said }),
   }

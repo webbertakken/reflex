@@ -344,14 +344,17 @@ Files sent in each time. Days are in UTC. Today is counted until 14:00, and so i
     expect(PageText.ofHappened(page)).toContain(says)
   })
 
-  it('asks why on the day that a change began, but for the running one', () => {
+  it('asks why on the day that a change began, the running one too', () => {
     expect(pageOf().changed.map(({ since, ask }) => [Wording.text(since), ask])).toEqual([
       ['since 2.8.0', '2026-11-23/happened/send/fail/asleep'],
       ['since 21 November', '2026-11-21/happened/link/open'],
       ['since 24 November', '2026-11-24/happened/status/ask'],
     ])
     const [one] = pageOf({ daily: [sent, event(asleep.event, course(4, 60))] }, 1).changed
-    expect(one && [Wording.text(one.since), one.ask]).toEqual(['since 00:00', null])
+    expect(one && [Wording.text(one.since), one.ask]).toEqual([
+      'since 00:00',
+      '2026-11-26/happened/send/fail/asleep',
+    ])
   })
 
   it('knows on which days versions came out, and how many when there were more', () => {

@@ -1,3 +1,4 @@
+import { Day } from '@reflex/counting'
 import type { News, ProblemInNews, Vital } from '@reflex/ledger'
 import { Task } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
@@ -223,6 +224,8 @@ describe('what the makers of a project call bad', () => {
     count: 206,
     event: ['turn', 'failed', 'restart'],
     isOfVital: true,
+    day: Day.of(new Date('2026-11-29')),
+    became: null,
   } as const
   const laneWith = (bad: Partial<News['pulse']['bad']>, problems: readonly ProblemInNews[] = []) =>
     laneOf(
@@ -240,6 +243,19 @@ describe('what the makers of a project call bad', () => {
     expect(Wording.text(Lane.why(lane))).toMatch(
       /and more come\. Turns cut off, 206 times in 24 hours, about one to every 10 turns\.$/,
     )
+  })
+
+  it('says what became of it, and leads to where somebody asks why', () => {
+    const lane = laneWith({ became: { count: 204, says: 'went on by themselves' } })
+
+    expect(Wording.text(Lane.why(lane))).toMatch(
+      /one to every 10 turns\. All but 2 of them went on by themselves\.$/,
+    )
+    expect(lane.reasons).toMatchObject([{ ask: '2026-11-29/happened/turn/failed/restart' }])
+    expect(laneWith({ event: null }, [goesOn]).reasons).toMatchObject([
+      { ask: null },
+      { ask: null },
+    ])
   })
 
   it('is no error, so the project is as well as it was', () => {

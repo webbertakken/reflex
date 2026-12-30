@@ -113,7 +113,9 @@ export const whyOf = ({ project, reasons, says }: Lane): Html =>
     (one) =>
       html`<span class="reason-of"
         ><a href="/${project}/${one.at}">${Sentence.plain(one.about)}</a
-        >${Sentence.plain(one.says)}</span
+        >${Sentence.plain(one.says)}${
+          one.ask !== null && html` <a class="ask" href="/${project}/${one.ask}">Find out why</a>`
+        }</span
       > `,
   )}${says && Sentence.plain(says)}`
 

@@ -1,6 +1,8 @@
+import type { Course } from '@reflex/counting'
 import type { EventNames } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
 import { clock, event, hourly, now, thereWith, today, type ThereGiven } from './ferry.ts'
+import { HappenedEventPage } from './happened-event-page.ts'
 import { HappenedPage } from './happened-page.ts'
 import { Wording } from './wording.ts'
 
@@ -50,6 +52,13 @@ const tests = event(['job', 'wait', 'Tests'], since(9, 9, 9, 9, 9, 9))
 const drawings = event(['job', 'wait', 'Drawings'], since(3, 3, 3, 3, 3, 3))
 
 // docs/specs/004-interface-design/pages.md, "The page of what happens"
+/** Where somebody asks why trips were put off in a project of so many days. */
+const askOf = (course: Course, age = 2) =>
+  pageOf([event(['trip', 'stop', 'later'], course)], {
+    since: today - age,
+    hoursKeptSince: now - 10 * 3_600_000,
+  }).lead?.ask
+
 describe('the kinds of one thing', () => {
   it('are told as that thing, with what it is made of in words that people write', () => {
     const { lead } = pageOf([begun, early, late])
@@ -78,14 +87,47 @@ describe('the kinds of one thing', () => {
     )
   })
 
-  it('lead to why of yesterday, unless nobody saw that day from its beginning', () => {
+  it('lead to why of the day on which more of it came', () => {
     const steady = hourly(...Array.from({ length: 46 }, () => 2))
-    const daily = [event(['trip', 'stop', 'later'], steady)]
-    const askOf = (age: number) =>
-      pageOf(daily, { since: today - age, hoursKeptSince: now - 10 * 3_600_000 }).lead?.ask
+    expect(askOf(steady)).toBe('2026-11-25/happened/trip/stop/later')
+    expect(askOf(hourly(0, 0, 0, 40))).toBe('2026-11-26/happened/trip/stop/later')
+    expect(askOf(steady, 0)).toBeNull()
+  })
 
-    expect(askOf(2)).toBe('2026-11-25/happened/trip/stop/later')
-    expect(askOf(1)).toBeNull()
+  it('say what became of them, on their own page as well', () => {
+    const [stopped, sailed] = [
+      event(['trip', 'stop', 'later'], hourly(20)),
+      event(['trip', 'sail'], hourly(18)),
+    ]
+    const there = {
+      ...thereWith({ since: today }),
+      daily: [stopped, sailed],
+      names: {
+        groups: [],
+        names: [
+          {
+            events: [['trip', 'stop']],
+            name: 'Trips that stopped',
+            means: 'A trip stopped.',
+            more: 'bad',
+            became: { name: 'Trips that sailed', says: 'sailed after all' },
+          },
+          {
+            events: [['trip', 'stop', 'later']],
+            name: 'Trips put off',
+            means: 'A trip was put off.',
+            more: 'bad',
+            became: { name: 'Trips that sailed', says: 'sailed after all' },
+          },
+          { events: [['trip', 'sail']], name: 'Trips that sailed', means: 'It sailed.' },
+        ],
+      },
+    } as const
+    const became = 'All but 2 of them sailed after all.'
+
+    expect(Wording.text(HappenedPage.of('ferry', there, 1, clock).below)).toContain(became)
+    const page = HappenedEventPage.of('ferry', there, ['trip', 'stop', 'later'], 1, clock)
+    expect(Wording.text(page?.below ?? [])).toContain(became)
   })
 
   it('that changed say since when, where only a commit could name the version', () => {

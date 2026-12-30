@@ -11,6 +11,10 @@ export type BadLately = {
   readonly event: ProjectEvent | null
   /** Whether it is of the same kind as the number of the project, so that it is a share of that. */
   readonly isOfVital: boolean
+  /** The day on which most of them came, for whoever asks why. */
+  readonly day: Day
+  /** How many of them ended well after all, and what these did, or null where its makers do not say. */
+  readonly became: { readonly count: number; readonly says: string } | null
 }
 
 /** An event with this share of a name says better what came than the name does (default). */
@@ -44,17 +48,24 @@ export const BadLately = {
         if (those.length === 0) return null
 
         const today = Day.of(new Date(now))
-        const [late, early] = [laterOn(today - 1, now, those), on(today, those)]
-        const countOf = new Map(
-          those.map((one, nth) => [one, Number(late[nth]) + Number(early[nth])]),
-        )
+        /** How often each came since this hour of yesterday, and how many of those came today. */
+        const lately = (events: readonly ProjectEvent[]) => {
+          const [late, early] = [laterOn(today - 1, now, events), on(today, events)]
+          return new Map(
+            events.map((one, nth) => {
+              const since = Number(early[nth])
+              return [one, { count: Number(late[nth]) + since, since }]
+            }),
+          )
+        }
+        const cameOf = lately(those)
         const kinds = new Set(vital.map(([category]) => category))
 
         const [most] = bad
           .map(({ name, events }) => {
             const each = events.map((event): Counted => ({
               event,
-              count: Number(countOf.get(event)),
+              count: Number(cameOf.get(event)?.count),
             }))
             return {
               name,
@@ -73,14 +84,26 @@ export const BadLately = {
         const { name, each, count, isOfVital } = most
         const only = each.find((one) => one.count >= NEARLY_ALL * count)
         const its = only && called.event(only.event)
-        return only !== undefined && its !== undefined && (each.length === 1 || its.means !== null)
-          ? {
-              name: each.length === 1 ? name : its.name,
-              count: only.count,
-              event: only.event,
-              isOfVital,
-            }
-          : { name, count, event: null, isOfVital }
+        const said =
+          only !== undefined && its !== undefined && (each.length === 1 || its.means !== null)
+            ? {
+                name: each.length === 1 ? name : its.name,
+                count: only.count,
+                event: only.event,
+              }
+            : { name, count, event: null }
+
+        const since = sumOf(each.map(({ event }) => Number(cameOf.get(event)?.since)))
+        const after = called.after(said.name)
+        return {
+          ...said,
+          isOfVital,
+          day: 2 * since >= count ? today : today - 1,
+          became: after && {
+            count: sumOf([...lately(all.filter(after.isIt)).values()].map((one) => one.count)),
+            says: after.says,
+          },
+        }
       },
     }
   },

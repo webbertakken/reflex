@@ -126,7 +126,8 @@ const alsoOf = (page: HeadOfAny, one: Story): Html =>
           one.came === 'changed'
             ? html`${countsOf(one)}, ${Sentence.plain(one.since)}`
             : Sentence.plain(one.began)
-        }</span
+        }
+        ${one.became}</span
       >${smallColumns({ ...one, before: null, span: page.span, story: one })}</a
     >
   </li>`

@@ -1,4 +1,5 @@
-import { FirstPage, type Answer } from '@reflex/handover'
+import { Day } from '@reflex/counting'
+import { FirstPage, PageText, type Answer } from '@reflex/handover'
 import { answer, clock, ferry, harbour, pulseOf, since, tram } from '@reflex/handover/night'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
@@ -43,6 +44,27 @@ describe('the lanes', () => {
     )
 
     expect(faces).toEqual(['Nw', 'F', 'Te'])
+  })
+
+  it('say what became of what went wrong, with a press beside it that finds out why', () => {
+    const bad = {
+      name: 'Trips broken off',
+      count: 40,
+      event: ['trip', 'stop'],
+      isOfVital: false,
+      day: Day.of(new Date('2026-11-29')),
+      became: { count: 38, says: 'sailed after all' },
+    } as const
+    const page = FirstPage.of([answer('ferry', {}, { pulse: pulseOf({}, { bad }) })], since, clock)
+    const [lane = ''] = lanesIn(PageHtml.of(page, { files, zone: 'UTC', asked: {} }))
+
+    expect(readOf(lane)).toContain(
+      'Trips broken off , 40 times in 24 hours. All but 2 of them sailed after all. Find out why',
+    )
+    expect(lane).toContain('href="/ferry/2026-11-29/happened/trip/stop">Find out why</a>')
+    expect(PageText.of(page)).toContain(
+      '  - to find out why: reflex why ferry/2026-11-29/happened/trip/stop\n',
+    )
   })
 
   it('point up or down beside what there was yesterday, where that can be told', () => {

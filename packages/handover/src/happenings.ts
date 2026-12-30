@@ -1,7 +1,8 @@
 import { Change, Course, Day, type Compared, ProjectEvent } from '@reflex/counting'
-import { FactAt, type EventByDay, type HappenedThere } from '@reflex/ledger'
+import type { EventByDay, HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, type CalledEvent, type CalledGroup } from '@reflex/messages'
 import { Version } from '@reflex/problems'
+import { BadTold } from './bad-told.ts'
 import { ChangedTogether } from './changed-together.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -95,6 +96,8 @@ export type Changed = {
   readonly releases: readonly Release[]
   /** The fact of that day, behind the project: there somebody can ask why. */
   readonly ask: string | null
+  /** What became of it, as in `All but 2 of them went on by themselves.`, or null where nobody says so. */
+  readonly became: string | null
 }
 
 /** The number of steps that follow on each other is how many came to the last of them. */
@@ -327,16 +330,36 @@ export const Happenings = {
       }),
     ).filter(({ ago }) => ago >= 0 && ago < (isByHour ? columns : columns - 1))
 
-    /** Where somebody can ask why, or null of a day that is not over, or was not seen from its beginning. */
+    /** Where somebody can ask why, or null of a day before the project began. */
     const askAt = (event: ProjectEvent, daysAgo: number): string | null =>
-      daysAgo === 0 || today - daysAgo <= firstDay
-        ? null
-        : FactAt.address({ day: today - daysAgo, name: 'happened', event })
+      today - daysAgo < firstDay ? null : BadTold.askAt(event, today - daysAgo)
+
+    /** By the hour that is the day, of these two, on which more of it came. */
+    const askLately = ({ event, course: { days } }: OneThere): string | null =>
+      askAt(event, Number(days.at(-2)) > Number(days.at(-1)) ? 1 : 0)
+
+    /** On the day on which it came last, or null of what did not. */
+    const askOfLast = (one: OneThere): string | null => {
+      const { event, course } = one
+      if (isByHour && counted(course).now > 0) return askLately(one)
+      const nth = course.days.findLastIndex((count) => count > 0)
+      return nth < 0 ? null : askAt(event, course.days.length - 1 - nth)
+    }
+
+    /** What became of what has this name. */
+    const becameOf = (name: string, now: number): string | null => {
+      const after = called.after(name)
+      if (after === null) return null
+      const those = all.filter(({ event }) => after.isIt(event)).map(({ course }) => course)
+      return BadTold.became(now, { count: counted(Course.sum(those)).now, says: after.says })
+    }
 
     const ofOthers = Change.swingOfOthers(bySelf.map(({ compared }) => compared))
 
     /** All that is told of one event, of which something is to be said that began so long ago. */
-    const told = ({ event, at, course, compared, is }: OneThere, beganAgo: number) => {
+    const told = (one: OneThere, beganAgo: number) => {
+      const { event, at, course, compared, is } = one
+      const counts = counted(course)
       const from = stretch.begins(beganAgo)
       const daysAgo = today - Day.of(new Date(from))
       return {
@@ -345,7 +368,7 @@ export const Happenings = {
         at,
         name: is.name,
         means: is.means,
-        counts: counted(course),
+        counts,
         each: inLine(course),
         before: stretch.before(course),
         beganAgo,
@@ -355,9 +378,10 @@ export const Happenings = {
               ? first >= from - HOUR && first < from + HOUR
               : stretch.agoOf(first) === beganAgo,
           )
-          .map((one) => ({ number: one.number, says: Handover.heading(one) })),
+          .map((problem) => ({ number: problem.number, says: Handover.heading(problem) })),
         releases,
-        ask: askAt(event, daysAgo),
+        ask: isByHour ? askLately(one) : askAt(event, daysAgo),
+        became: becameOf(is.name, counts.now),
       }
     }
     const changedOf = (one: OneThere): Changed => {
@@ -550,7 +574,9 @@ export const Happenings = {
             other.distance - one.distance ||
             other.told.many - one.told.many,
         ),
-      askAt,
+      askOfLast,
+
+      becameOf,
 
       /** As in `In the last 7 days, beside the 7 before.` */
       inThese: say`${stretch.inWhole}`,

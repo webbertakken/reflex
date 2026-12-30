@@ -1,4 +1,4 @@
-import type { AboutFault, AboutProblem, ProblemInNews } from '@reflex/ledger'
+import type { AboutEvent, AboutFault, AboutProblem, ProblemInNews } from '@reflex/ledger'
 import { Silence, Version, type Came, type Stop } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
 import { capital } from './capital.ts'
@@ -214,8 +214,10 @@ export const Handover = {
   },
 
   /** What a why is about: a problem by its heading, or a fault by its words. */
-  about: (about: AboutProblem | AboutFault): Wording =>
-    'words' in about ? [{ is: 'version', text: about.words }] : Handover.heading(about),
+  about: (about: AboutProblem | AboutFault | AboutEvent): Wording => {
+    if ('named' in about) return say`${capital(about.named)}`
+    return 'words' in about ? [{ is: 'version', text: about.words }] : Handover.heading(about)
+  },
 
   /** What a problem is called, everywhere. */
   heading: ProblemName.of,

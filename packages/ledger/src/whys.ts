@@ -1,7 +1,8 @@
-import type { Vocabulary } from '@reflex/messages'
+import { Called, type Vocabulary } from '@reflex/messages'
 import type { Task } from '@reflex/tasks'
-import { FactAt, type FactCounted, type FactOfMeasurement } from './fact-at.ts'
+import { FactAt, type FactCounted, type FactOfEvent, type FactOfMeasurement } from './fact-at.ts'
 import type { MeasuredWhen } from './measured-when.ts'
+import { NamesOfEvents } from './names-of-events.ts'
 import { Problems, type AboutProblem } from './problems.ts'
 import { Column, type Row, type Sql } from './sql.ts'
 import { Tasks, taskOf } from './tasks.ts'
@@ -32,8 +33,11 @@ export type WhyOfCounted = AskedAt & { readonly fact: FactCounted; readonly meas
 /** What somebody asked at a fact, and what came of it. */
 export type WhyNow = WhyOfCounted | WhyOfMeasurement
 
-/** What the errors of a problem say, or null for a fact that is about no problem. */
-export type About = AboutProblem | AboutFault | null
+/** What a fact is about, or null for who used a project, and for what is measured. */
+export type About = AboutProblem | AboutFault | AboutEvent | null
+
+/** What people call something that happens. */
+export type AboutEvent = { readonly named: string }
 
 /** The words of a fault that somebody asked an agent to look into. */
 export type AboutFault = { readonly words: string }
@@ -92,6 +96,7 @@ export const LAST = `SELECT max(id) FROM whys JOIN tasks USING (id)
 export const Whys = {
   in: (sql: Sql, vocabulary: Vocabulary) => {
     const [problems, tasks] = [Problems.in(sql, vocabulary), Tasks.in(sql)]
+    const names = NamesOfEvents.in(sql, vocabulary.events, vocabulary.steps)
 
     const aboutProblem = (number: number): AboutProblem => {
       const { place, step, called, file, sentence } = problems.get(number)
@@ -102,9 +107,13 @@ export const Whys = {
       const [row] = sql.run(`SELECT words FROM faults WHERE number = ?`, number)
       return row === undefined ? null : { words: Column.text(row, 'words') }
     }
+    const aboutEvent = ({ event }: FactOfEvent): AboutEvent => ({
+      named: Called.by(names.all()).event(event).name,
+    })
     const about = (fact: FactAt): About => {
       if ('measurement' in fact) return null
       if ('fault' in fact) return aboutFault(fact.fault)
+      if ('event' in fact) return aboutEvent(fact)
       return 'problem' in fact ? aboutProblem(fact.problem) : null
     }
 
@@ -112,6 +121,8 @@ export const Whys = {
       aboutProblem,
 
       aboutFault,
+
+      aboutEvent,
 
       about,
 

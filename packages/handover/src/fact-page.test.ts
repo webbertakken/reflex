@@ -1,7 +1,7 @@
 import type { FactCounted } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { FactPage } from './fact-page.ts'
-import { clock, factNow, now, whys } from './night.ts'
+import { clock, factNow, now, why as askedAt, whys } from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
@@ -83,16 +83,26 @@ describe('a fact at its own address', () => {
     expect(says({ fact, value: 30 })).toBe('30 times')
     expect(pageOf({ fact }).address).toBe('harbour/2026-11/happened/build/end/badly')
     expect(aboutOf({ fact, by: { ...nobody, person: 1, pipeline: 1200, agent: 3 } })).toBe(
-      '"build end badly" happened in November: 1 time by a person, 1,200 times by a pipeline, and 3 times by an agent.',
+      'Builds that ended badly, in November: 1 time by a person, 1,200 times by a pipeline, and 3 times by an agent.',
     )
     expect(aboutOf({ fact, by: { ...nobody, agent: 2 } })).toBe(
-      '"build end badly" happened in November: 2 times by an agent.',
+      'Builds that ended badly, in November: 2 times by an agent.',
     )
     expect(aboutOf({ fact, by: nobody, value: 0 })).toBe(
-      '"build end badly" did not happen in November.',
+      'Builds that ended badly, in November: it did not happen.',
     )
     // It is on no list any more, but somebody asked after it.
-    expect(aboutOf({ fact, by: null })).toBe('"build end badly" happened in November.')
+    expect(aboutOf({ fact, by: null })).toBe('Builds that ended badly, in November.')
+  })
+
+  it('has the name of what happened in the question alone, once somebody asked', () => {
+    const fact = { month, name: 'happened', event: ['build', 'end', 'badly'] } as const
+    const page = pageOf({ fact, value: 30, why: askedAt(fact, 30) })
+
+    expect(Wording.text(page.asks ?? [])).toBe(
+      'Builds that ended badly, 30 times in November. Why?',
+    )
+    expect(Wording.text(page.about)).toBe('In November.')
   })
 
   it('says by which way in repositories came, and what a folder is', () => {

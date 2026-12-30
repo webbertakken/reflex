@@ -530,10 +530,11 @@ describe('what lies behind what happens', () => {
       daily: [event(lost.event, course(0, 1))],
       since: today,
     })
-    expect(rare.html).not.toContain('Find out why')
+    expect(rare.html).toContain('/happened/send/fail/lost">Find out why</a>')
     const gone = eventHtml(['link', 'open'], {
-      daily: [event(opened.event, course(0, 9, ...Array.from({ length: 40 }, () => 0)))],
+      daily: [event(opened.event, course(9, ...Array.from({ length: 60 }, () => 0)))],
     })
+    expect(gone.html).not.toContain('Find out why')
     expect(gone.html).not.toContain('Who did it')
   })
 

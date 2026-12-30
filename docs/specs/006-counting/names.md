@@ -67,6 +67,22 @@ The three words of an event tell it apart; a name says it to a person.
 What holds people up can say how long it lasted: `lasts` has the name of the [timing](#a-timing) that tells it.
 How long all of it lasted is then said before how often it came, as [an estimate](../004-interface-design/parts.md#held-up).
 
+What goes wrong can say what becomes of it, for that decides how bad it is:
+
+```json
+{
+  "events": [["turn", "fail", "cut off"]],
+  "name": "Turns cut off by a restart",
+  "means": "The machine restarted while it ran.",
+  "more": "bad",
+  "became": { "name": "Turns taken up again", "says": "went on by themselves" }
+}
+```
+
+- `name` is the name that counts those which ended well after all, and `says` what these did.
+- It is said as "All but 2 of them went on by themselves.", in [every place that tells it](../004-interface-design/parts.md#what-went-wrong).
+- `says` begins with a small letter and goes on in that sentence, as the harm of a [step](#a-step) does.
+
 ## A page
 
 A page of a site has the name that its makers give to its visits: a name for that one event alone, best its own title.
