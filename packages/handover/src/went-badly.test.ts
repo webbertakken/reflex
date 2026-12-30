@@ -108,15 +108,15 @@ describe('what went badly in the last 24 hours', () => {
     ])
   })
 
-  it('has room for six, and says of the others how many there were', () => {
+  it('has room for five, and says of the others how many there were', () => {
     const came = Array.from({ length: 8 }, (_, nth): Came => [['late', `s${nth}`], 1, 9 - nth])
     const badly = badlyOf(
       came,
       came.map(([event]) => bad(`Late ${event[1]}`, event)),
     )
 
-    expect(badly?.rows).toHaveLength(6)
-    expect(badly?.more).toBe('Late s6: 3, Late s7: 2')
+    expect(badly?.rows).toHaveLength(5)
+    expect(badly?.more).toBe('Late s5: 4, Late s6: 3, Late s7: 2')
   })
 
   it('names what did not happen, for that is good to know', () => {
