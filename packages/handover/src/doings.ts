@@ -11,7 +11,7 @@ import { takenOf, throughOf } from './through.ts'
 const DAYS = 7
 
 /** So many groups are shown, so many names in each, and so many that nobody used are named. */
-const MOST = { groups: 8, names: 4, unused: 6 } as const
+const MOST = { groups: 8, names: 4, unused: 3 } as const
 
 const DOERS = ['person', 'agent', 'pipeline'] as const
 
@@ -71,20 +71,25 @@ const lastOf = (days: readonly number[]): number =>
 /** That a page was opened is told as what people came for, unless it is a step on the way to something. */
 const isVisit = (event: ProjectEvent): boolean => ProjectEvent.visited(event) !== null
 
-/** What its makers named, and nobody ever did. */
+/** What its makers named, and nobody ever did: first what they hope for. */
 const unusedIn = (
   { names }: EventNames,
   isUsed: (event: ProjectEvent) => boolean,
+  isOfTiming: (event: ProjectEvent) => boolean,
 ): readonly string[] => {
   const free = names.filter(
     ({ name, more, events }) =>
-      more !== 'bad' && !name.includes(BLANK) && events.every(([category]) => category !== 'visit'),
+      more !== 'bad' &&
+      !name.includes(BLANK) &&
+      events.every(([category]) => category !== 'visit') &&
+      !events.some(isOfTiming),
   )
   const all = free.map(({ name }) => name)
   // One type of what another name is for is not worth a word where that is told as a whole.
   const isOfAnother = (name: string) => all.some((one) => one !== name && name.startsWith(one))
   return free
     .filter(({ name, events }) => !events.some(isUsed) && !isOfAnother(name))
+    .toSorted((one, other) => Number(other.more === 'good') - Number(one.more === 'good'))
     .map(({ name }) => name)
 }
 
@@ -167,7 +172,7 @@ export const Doings = {
         .filter(({ by }) => Object.values(by).some((course) => Course.inYear(course) > 0))
         .flatMap(({ event }) => [JSON.stringify(event), JSON.stringify(event.slice(0, 2))]),
     )
-    const unused = unusedIn(names, (event) => used.has(JSON.stringify(event)))
+    const unused = unusedIn(names, (event) => used.has(JSON.stringify(event)), called.isOfTiming)
     return {
       title: titleOf(all),
       groups: came.slice(0, MOST.groups),

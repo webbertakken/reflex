@@ -62,10 +62,11 @@ describe('what is done, as bars', () => {
     expect(html).not.toContain('class="doers"')
   })
 
-  it('leads to all of it, and says what has no room and what nobody ever did', () => {
-    expect(readOf(drawn())).toContain('All that happens here With Lights, Horns as well.')
-    expect(readOf(drawn())).toContain('Nobody ever did: Bells, Flags and 4 more.')
-    expect(readOf(drawn({ others: [], unused: null }))).toMatch(/All that happens here $/)
+  it('leads to all of it, and says what nobody ever did', () => {
+    expect(readOf(drawn())).toContain(
+      'All that happens here Nobody ever did: Bells, Flags and 4 more.',
+    )
+    expect(readOf(drawn({ unused: null }))).toMatch(/All that happens here $/)
     expect(readOf(drawn({ unused: { names: ['Bells'], others: 0 } }))).toContain('did: Bells.')
   })
 

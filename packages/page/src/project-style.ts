@@ -45,12 +45,13 @@ ${RANKING_STYLE}
 .badly { border-bottom: 1px solid var(--line); padding-bottom: 22px }
 .badly h2 { font-size: 21px; color: var(--ink) } .badly h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
 .visited { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 0 56px; align-items: start; margin-top: 22px } .visited > :only-child { grid-column: 1 / -1 }
+.visited > .badly { grid-column: 2; margin-bottom: 30px } .visited > .badly + div { grid-area: 1 / 1 / 3 / 2 } .visited:has(> .badly) { grid-template-rows: auto 1fr } .visited .by-hour { grid-template-columns: minmax(0, 1fr) auto } .visited .by-hour > svg { grid-column: 1 / -1 } .visited .marks { margin: 0 }
 .visited .doings { margin: 0 } .visited .groups { grid-template-columns: minmax(0, 1fr) }
 .held-up { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; margin-top: 6px } .held-up > b { font-size: 44px; line-height: 1; letter-spacing: -.03em; white-space: nowrap } .held-up span { font-size: 16px; line-height: 1.4; color: var(--quiet); max-width: 84ch; text-wrap: balance } .held-up span b { color: var(--ink) }
 .folds:empty { display: none } .folds { margin-top: 8px } .folds > section, .folds > div { border-bottom: 1px solid var(--line); padding: 12px 0; margin: 0 } .folds .folded summary { flex-wrap: wrap } .folds .folded summary p { font-size: 14px; color: var(--quiet) } .folds .folded[open] { padding-bottom: 14px } .folds .doings h2 { font-size: 21px }
 @media (max-width: 1180px) { .by-hour, .fast { grid-template-columns: minmax(0, 1fr) auto } .fast .scale-of { grid-column: 1 / -1 } .fast .word { grid-column: 1 / -1; display: flex; gap: 10px; align-items: baseline } .by-hour > svg { grid-column: 1 / -1 } .marks { margin: 0 } }
 @media (max-width: 1180px) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)) }  .grown { grid-template-columns: auto minmax(0, 1fr); gap: 14px 32px } .lately { grid-column: 1 / -1 } .much { justify-self: end } }
-@media (max-width: 1180px) { .visited { grid-template-columns: minmax(0, 1fr); row-gap: 28px } }
+@media (max-width: 1180px) { .visited { grid-template-columns: minmax(0, 1fr); row-gap: 28px } .visited > :is(.badly, .badly + div) { grid-area: auto; margin: 0 } }
 @media (max-width: 820px) {
   .lately .days figcaption:has(:nth-child(3)) { justify-content: center } .lately .days figcaption:has(:nth-child(3)) :nth-child(odd) { display: none } .grown .legend { grid-column: 1 / -1 } .thing details + .choose { padding-top: 10px }
   .grown + .yours .thing { display: block } .grown + .yours .choose { padding-top: 0 } .choose > div { max-width: none } .choose > div:has(p) { width: 100% } .choose { gap: 14px }

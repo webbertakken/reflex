@@ -14,7 +14,7 @@ const { pulse } = wholeOf({}).news
 const topOf = (
   vital: Partial<News['pulse']['vital']>,
   thisWeek: number | null = null,
-  lastHours: LastHours = { from: 0, events: [] },
+  lastHours: LastHours = { from: 0, knownFrom: 0, events: [] },
 ) =>
   ProjectTop.of(
     'ferry',
@@ -65,9 +65,10 @@ describe('the top of the page of a project', () => {
     const hours = Array.from({ length: 24 }, (_, nth) => nth)
     const lastHours = {
       from: 0,
+      knownFrom: 0,
       events: [
-        { event: ['send', 'start'] as const, hours, byPeople: hours },
-        { event: ['link', 'open'] as const, hours, byPeople: hours },
+        { event: ['send', 'start'] as const, hours, byPeople: hours, before: hours },
+        { event: ['link', 'open'] as const, hours, byPeople: hours, before: hours },
       ],
     }
     const beatOf = (counts: News['pulse']['vital']['counts']) =>

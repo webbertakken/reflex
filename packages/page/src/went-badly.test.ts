@@ -12,6 +12,7 @@ const badly: WentBadly = {
       name: 'Late',
       means: 'A ship was late.',
       count: 10,
+      before: 4,
       madeOf: 'In fog 8, On ice 2',
       timed: null,
       lasted: null,
@@ -23,6 +24,7 @@ const badly: WentBadly = {
       name: 'Stuck',
       means: 'A crane stuck.',
       count: 1200,
+      before: null,
       madeOf: null,
       timed: null,
       lasted: null,
@@ -45,7 +47,7 @@ const drawn = (its: Partial<WentBadly> = {}) => badlyOf('mona/ferry', { ...badly
 describe('the clock of what went badly', () => {
   it('has a row for each, with its number, its hours and what it means', () => {
     expect(readOf(drawn())).toMatch(
-      /What went badly in 24 hours Late In fog 8, On ice 2\. 10 The most between 16:00 and 17:00 Stuck A crane stuck\. 1,200/,
+      /What went badly in 24 hours Late In fog 8, On ice 2\. 10 the day before 4 The most between 16:00 and 17:00 Stuck A crane stuck\. 1,200/,
     )
     expect(drawn()).toContain('<a href="/mona/ferry/happened/ship/late">Late</a>')
     expect(drawn()).toContain('<h3>Stuck</h3>')
@@ -66,7 +68,7 @@ describe('the clock of what went badly', () => {
     const [row] = badly.rows
     const html = drawn({ rows: row ? [{ ...row, lasted: 'about 14 hours' }] : [] })
 
-    expect(readOf(html)).toContain('On ice 2. 14 hours 10 times The most')
+    expect(readOf(html)).toContain('On ice 2. 14 hours 10 times the day before 4 The most')
     // A few long ones among many would otherwise read as if each took that long.
     expect(
       readOf(drawn({ rows: row ? [{ ...row, lasted: 'over 14 hours', timed: 4 }] : [] })),

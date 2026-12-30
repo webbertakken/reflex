@@ -180,6 +180,23 @@ describe('what is done in a project', () => {
     expect(doings?.others).toEqual(['g8', 'g9'])
   })
 
+  it('names first what its makers hope for, and nothing that only tells how long it took', () => {
+    const hoped = [
+      name('Lights lit', ['light', 'lit']),
+      name('Bells', ['bell', 'rung']),
+      name('Waits', ['wait', 'took', 'in 1 min']),
+      { ...name('Tickets sold', ['ticket', 'sold']), more: 'good' as const },
+    ]
+    const timings = [
+      { name: 'Wait', means: 'How long.', ranges: [{ events: [['wait', 'took', 'in 1 min']] }] },
+    ] as const
+
+    expect(
+      of([did(['light', 'lit'], { person: 1 })], { names: hoped, groups: [], timings })?.unused
+        ?.names,
+    ).toEqual(['Tickets sold', 'Bells'])
+  })
+
   it('names what nobody ever did, unless it is bad or a kind of something else', () => {
     const before = ferry.event(
       ['horn', 'blown'],
@@ -187,14 +204,14 @@ describe('what is done in a project', () => {
     )
 
     expect(of([did(['light', 'lit'], { person: 1 }), before])?.unused).toEqual({
-      names: ['Ships loaded', 'Ships greeted'],
+      names: ['Ships greeted', 'Ships loaded'],
       others: 0,
     })
     const many = Array.from({ length: 30 }, (_, nth) => name(`${nth} bells`, ['bell', `${nth}`]))
     expect(of([did(['light', 'lit'], { person: 1 })], { names: many, groups: [] })?.unused).toEqual(
       {
-        names: many.slice(0, 6).map((one) => one.name),
-        others: 24,
+        names: many.slice(0, 3).map((one) => one.name),
+        others: 27,
       },
     )
     expect(of([did(['light', 'lit'], { person: 1 })], { names: [], groups: [] })?.unused).toBeNull()

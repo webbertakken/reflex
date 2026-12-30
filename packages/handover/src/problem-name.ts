@@ -78,6 +78,10 @@ export const ProblemName = {
       : say`${what} ${whereOf(about)}.`
   },
 
+  /** What went wrong alone, for where it stands beside the place, as in `A piece of a page did not load`. */
+  what: ({ sentence }: Pick<AboutProblem, 'sentence'>): string =>
+    sentence === null ? 'Something went wrong' : whatOf(sentence),
+
   /** Whether that says other words than its errors do. */
   isInOtherWords: (sentence: KnownSentence): boolean =>
     whatOf(sentence) !== asSentence(sentence.words),

@@ -1,12 +1,36 @@
 import { ProjectEvent } from '@reflex/counting'
+import type { AboutProblem } from '@reflex/ledger'
 import type { EventNames } from '@reflex/messages'
 import { Count } from './count.ts'
 import type { Happenings } from './happenings.ts'
 import { inALine } from './in-a-line.ts'
 import { PageName } from './page-name.ts'
+import { ProblemName } from './problem-name.ts'
 
 /** So many pages of a part have a row, and so many parts. */
 const MOST = { pages: 4, parts: 8 } as const
+
+/** The problem that hurts most of those on a page, by its number and what went wrong. */
+export type Broken = { readonly number: number; readonly says: string }
+
+/** What is broken, by the path of the page on which it came. */
+export const Broken = {
+  by: (
+    /** Those that nobody repaired yet, that which hurts most first. */
+    problems: readonly (AboutProblem & {
+      readonly number: number
+      readonly pages: readonly string[]
+    })[],
+  ): ReadonlyMap<string, Broken> =>
+    new Map(
+      problems
+        .flatMap(({ number, pages, ...about }) =>
+          pages.map((page) => [page, { number, says: ProblemName.what(about) }] as const),
+        )
+        // Of two on one page the last one written stays.
+        .toReversed(),
+    ),
+} as const
 
 /** A page of a site, by the name that people have for it. */
 export type PageSeen = {
@@ -16,8 +40,8 @@ export type PageSeen = {
   /** Its address behind that of the page of what happens. */
   readonly at: string
   readonly visits: number
-  /** Whether an error came on it that is not repaired yet. */
-  readonly isBroken: boolean
+  /** What came on it and is not repaired yet, or null. */
+  readonly broken: Broken | null
 }
 
 /** A part of a site, with its pages. A visit to one of those is the same visit, and stands within it. */
@@ -48,7 +72,7 @@ const byVisits = (one: PageSeen, other: PageSeen): number => other.visits - one.
 const shownOf = (pages: readonly Seen[]): readonly Seen[] => {
   const broken = pages
     .slice(MOST.pages)
-    .filter(({ isBroken }) => isBroken)
+    .filter((page) => page.broken !== null)
     .slice(0, MOST.pages)
   return [...pages.slice(0, MOST.pages - broken.length), ...broken]
 }
@@ -64,8 +88,8 @@ export const CameFor = {
   of: (
     there: Happenings,
     names: EventNames,
-    /** The paths of the pages on which an error came that is not repaired yet. */
-    broken: ReadonlySet<string> = new Set(),
+    /** What is not repaired yet, by the path of the page on which it came. */
+    broken: ReadonlyMap<string, Broken> = new Map(),
   ): CameFor | null => {
     const nameOf = PageName.by(names)
     const seen = (kind: 'part' | 'page'): readonly Seen[] =>
@@ -77,7 +101,7 @@ export const CameFor = {
           within: PageName.within(path),
           at,
           visits: there.counted(course).now,
-          isBroken: kind === 'page' && broken.has(path),
+          broken: (kind === 'page' && broken.get(path)) || null,
         }))
         .filter(({ visits }) => visits > 0)
         .toSorted(byVisits)
@@ -89,10 +113,10 @@ export const CameFor = {
       const isAlone = its.length < 2 && its.every(({ path }) => PageName.isItself(path))
       const shown = isAlone ? [] : shownOf(its)
       // A page that has no row of its own is told at its part.
-      const isBroken = its.some((page) => page.isBroken && !shown.includes(page))
+      const hidden = its.find((page) => page.broken !== null && !shown.includes(page))
       return {
         ...told(part),
-        isBroken,
+        broken: hidden?.broken ?? null,
         pages: shown.map(told),
         more: isAlone ? null : others(its.length - shown.length, 'page'),
       }
