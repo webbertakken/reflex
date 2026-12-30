@@ -259,8 +259,10 @@ describe('the page of one measurement', () => {
   })
 
   it('says what a dot is, also where nobody said what is allowed or how much it was', () => {
-    expect(readOf(oneOf({ values: [30, UNDER], budget: null }).html)).toMatch(
-      /a round the middle of them/,
+    const free = { ...dragging, budget: null }
+    const own = { ...mine, measurements: [{ ...free, measured: { is: 44 } }] }
+    expect(readOf(oneOf({ values: [30, UNDER], budget: null }, [own]).html)).toMatch(
+      /not pushed a round the middle of them/,
     )
     const { html } = oneOf({ values: [30, { under: 90 }, { over: 40 }] })
     expect(readOf(html)).toMatch(/within it more than that, .* less than that, and nobody knows/)

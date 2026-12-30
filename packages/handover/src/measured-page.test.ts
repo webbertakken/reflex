@@ -1,9 +1,12 @@
+import type { ProblemInNews } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
 import { MeasuredPage } from './measured-page.ts'
-import { clock, now } from './night.ts'
+import { MeasuredRow } from './measured-row.ts'
+import { clock, now, problem } from './night.ts'
 import { PageText } from './page-text.ts'
 import { commitOf, dragging, measuring, nights, roundOf, type Nightly } from './rounds-story.ts'
+import { Thing } from './thing.ts'
 import { Wording } from './wording.ts'
 
 const DAY = 86_400_000
@@ -53,6 +56,13 @@ const bringsIn = (kept: ReturnType<typeof measuring>) => {
 }
 
 const bringsOf = (...all: readonly Nightly[]) => bringsIn(measuring(all))
+
+/** A problem, and the same with what each of its choices brings. */
+const chosen = (about: Partial<ProblemInNews>) => {
+  const its = problem(1, about)
+  const thing = Thing.whole({ project: 'tram', problem: its }, clock)
+  return [thing, MeasuredRow.chosenFrom(thing, its)] as const
+}
 
 /** The page so many days after the last round. */
 const daysAfter = (days: number, all: readonly Nightly[]) => {
@@ -285,6 +295,13 @@ describe('what has a word to say of what is measured', () => {
     expect(bringsIn(kept)).toMatchObject({
       later: 'The agent stands still. It goes on once you answer.',
     })
+
+    const close = measuring([often])
+    const at = { measurement: 'opening-city-map-whole', name: 'measured' } as const
+    close.decideMeasured(at.measurement, 'budget', now)
+    close.actOnWhy(at, { does: 'take', agent: 'hubot' }, now)
+    close.actOnWhy(at, { does: 'ask', agent: 'hubot', question }, now)
+    expect(MeasuredPage.of('tram', close.measured.all(now), clock).rows[0]?.what).toBe('decide')
   })
 
   it('says when all of them went over', () => {
@@ -306,6 +323,15 @@ describe('what has a word to say of what is measured', () => {
     kept.takeRounds(old, now)
     const { rows } = MeasuredPage.of('tram', kept.measured.all(now), clock)
     expect(rows.map(({ name }) => name)).toEqual(['Moving a stop'])
+  })
+
+  it('says no more of a repair than is known where no round tells', () => {
+    const measured = { over: [], isOpen: true, furthest: null }
+
+    const [plain, told] = chosen({ measured })
+    expect(told.choices?.[0]).toEqual(plain.choices?.[0])
+    const [error, same] = chosen({})
+    expect(same).toBe(error)
   })
 
   it('says what comes of a repair, by how many commits there are to look through', () => {
