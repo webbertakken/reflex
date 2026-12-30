@@ -113,13 +113,13 @@ const weighed = (found: Found, clock: Clock): Thing => {
 
 /** How many of each project do not go on, among those that need nobody's answer. */
 const thatWait = (told: readonly Told[]): readonly HowMany[] =>
-  told.map(({ project, news: { problems, goingOn } }) => ({
+  told.map(({ project, news: { problems, pressing } }) => ({
     project,
-    count: problems.new.all + problems.back.all - goingOn.new - goingOn.back,
+    count: problems.new.all + problems.back.all - pressing.new - pressing.back,
   }))
 
 const thatGoOn = (told: readonly Told[]): readonly HowMany[] =>
-  told.map(({ project, news: { goingOn } }) => ({ project, count: goingOn.new + goingOn.back }))
+  told.map(({ project, news: { pressing } }) => ({ project, count: pressing.new + pressing.back }))
 
 /** The first of each state, then the second of each, and so on, as many as there is room for. */
 const someOfEach = (states: readonly Things[], most: number): readonly Thing[] => {

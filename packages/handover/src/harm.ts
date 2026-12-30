@@ -5,6 +5,7 @@ import { Count } from './count.ts'
 import { capital, fact, Handover } from './handover.ts'
 import { InHand } from './in-hand.ts'
 import { InRuns } from './in-runs.ts'
+import { Pressing } from './pressing.ts'
 import { State } from './state.ts'
 import { say, Wording } from './wording.ts'
 
@@ -129,8 +130,9 @@ export const Harm = {
   isBroken: (problem: ProblemInNews, ran: number): boolean =>
     problem.rate.goesOn && (eachOf(problem) <= MANY || (InRuns.of(problem) === null && ran === 0)),
 
-  /** What goes on first, then what came more than once, and among those what most of them meet. */
+  /** What goes on for more than a very few first, then what else goes on, then what came more than once, and among those what most of them meet. */
   byWorst: (one: ProblemInNews, other: ProblemInNews): number =>
+    Number(Pressing.goesOn(other)) - Number(Pressing.goesOn(one)) ||
     Number(other.rate.goesOn) - Number(one.rate.goesOn) ||
     Number(one.errors === 1) - Number(other.errors === 1) ||
     eachOf(one) - eachOf(other) ||

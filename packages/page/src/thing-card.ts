@@ -59,7 +59,8 @@ const moreOf = (thing: Thing): Html | false =>
 
 /** Why it can wait, in a word that is read before it is opened. */
 const WAITS: Readonly<Record<NonNullable<Thing['harm']>['is'], string>> = {
-  'goes on': 'Goes on',
+  // What goes on for more than a very few is never among what can wait.
+  'goes on': 'Hits very few',
   'now and then': 'Came more than once',
   once: 'Came once',
   stopped: 'Stopped',

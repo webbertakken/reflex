@@ -14,11 +14,12 @@
    The line under it is the news since they last looked: which repairs held, who works now, and how many more can wait.
    How many new problems came is not said, for most of them may be over: those that are open stand on the page.
 2. **[The lanes](#the-lanes)**: every project with how it is, how much of it there is, its last 24 hours, and why.
-3. **Decide**: what goes on and what an agent asks, the worst first.
+3. **Decide**: what goes on for more than [very few](../007-problems/problems.md#what-hits-very-few) and what an agent asks,
+   the worst first.
    The first one says all that is needed, and each other its name, its harm and its choices.
 4. **Look**: [what agents do](parts.md#work-in-hand), or repaired where none of them works now:
    what they work on, what is watched and what held, and what was answered.
-5. **Can wait**: what came once or stopped by itself, a budget, and a kind of repair that asks for trust.
+5. **Can wait**: what came once, stopped by itself or hits very few, a budget, and a kind of repair that asks for trust.
    Each is its name with how many meet it until it is opened, and none of them counts in the first sentence.
    No page asks for one of them with a bright button, for the first sentence is the whole of what needs somebody.
 

@@ -14,6 +14,7 @@ import { GoingOn } from '@reflex/problems'
 import { Task, type Act, type Question } from '@reflex/tasks'
 import { Clock } from './clock.ts'
 import type { Answer } from './first-page.ts'
+import { Pressing } from './pressing.ts'
 
 type CountedInNews = Extract<WhyInNews, { readonly measured: null }>
 
@@ -77,7 +78,7 @@ export const quiet: News = {
     'in hand': NONE,
     waiting: NONE,
   },
-  goingOn: { new: 0, back: 0 },
+  pressing: { new: 0, back: 0 },
   whys: NO_WHYS,
   trusts: [],
   pulse: pulseOf(),
@@ -133,8 +134,8 @@ export const problem = (number: number, about: Partial<ProblemInNews> = {}): Pro
   ...about,
 })
 
-const goingIn = (problems: readonly ProblemInNews[] = []): number =>
-  problems.filter(({ rate }) => rate.goesOn).length
+const pressingIn = (problems: readonly ProblemInNews[] = []): number =>
+  problems.filter(Pressing.goesOn).length
 
 export const answer = (
   project: string,
@@ -150,7 +151,7 @@ export const answer = (
         Object.entries(problems).map(([state, first]) => [state, { all: first.length, first }]),
       ),
     },
-    goingOn: { new: goingIn(problems.new), back: goingIn(problems.back) },
+    pressing: { new: pressingIn(problems.new), back: pressingIn(problems.back) },
     ...news,
   },
 })

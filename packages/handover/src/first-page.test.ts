@@ -232,7 +232,7 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
           'in hand': NONE,
           waiting: NONE,
         },
-        goingOn: { new: 9, back: 3 },
+        pressing: { new: 9, back: 3 },
         trusts: [{ kind: 'x', held: 5 }],
       },
     )
