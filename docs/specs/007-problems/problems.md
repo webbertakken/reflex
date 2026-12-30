@@ -104,6 +104,13 @@ This goes for a browser, and for a server that tells where in its code an error 
 | proven       | it ran so often without the error that chance is no explanation | counted         |
 | back         | an error came from that version, or from a later one            | counted         |
 
+## What goes on
+
+- Errors **go on** when three or more came in 24 hours, the next is due within six hours,
+  and chance still explains how long none has come (default).
+- What goes on needs somebody now, so it stands before all that does not.
+- Two errors are a slip, however shortly they came after each other.
+
 ## Proven
 
 - Reflex proves a repair, never the agent that made it:

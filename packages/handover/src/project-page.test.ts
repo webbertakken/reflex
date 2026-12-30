@@ -40,7 +40,7 @@ describe('the page of a project', () => {
     })
 
     expect(PageText.ofProject(page))
-      .toBe(`# tram is well. 612 visits in 24 hours, as many as before.
+      .toBe(`# tram is well. 612 visits in 24 hours, the day before 604.
 
 - project: tram
 - how it is: No error.
@@ -103,7 +103,7 @@ describe('the page of a project', () => {
     const page = pageOf({}, { lastMessage: null })
 
     expect(PageText.ofProject(page)).toBe(
-      `# tram is well. 612 visits in 24 hours, as many as before.
+      `# tram is well. 612 visits in 24 hours, the day before 604.
 
 - project: tram
 - how it is: No error.
@@ -147,9 +147,9 @@ describe('the problems on the page of a project', () => {
     expect(text).toContain(`## Only counted
 
 - tram/3, only counted: Not your file: [file].
-  - stands: 1 error since 03:12, from 1.0.4. It is an error of its user.
+  - stands: 1 error since 03:12. It is an error of its user.
 - tram/5, only counted: Downloads run out of disk while they unpack.
-  - stands: 188 errors since 03:12, all from 1.0.4. Somebody chose to only count it.
+  - stands: 188 errors since 03:12. Somebody chose to only count it.
 `)
   })
 

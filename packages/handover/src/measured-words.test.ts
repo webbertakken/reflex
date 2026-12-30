@@ -88,7 +88,7 @@ const pageOf = (its: MeasuredProblem, more: Partial<ProblemInNews> = {}) =>
         pages: [],
         first: Date.parse('2026-12-10T03:09:00Z'),
         hours: { from: now, came: [], missed: [] },
-        rate: { errors: 0, during: 1, silentFor: 0 },
+        rate: { errors: 0, during: 1, silentFor: 0, goesOn: false },
         sentence: {
           words: '',
           owner: 'project',

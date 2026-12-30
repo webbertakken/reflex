@@ -50,8 +50,6 @@ export type CountedProblem = {
   /** Worked out from shared numbers, or null where no repositories are counted. */
   readonly repositories: number | null
   readonly first: number
-  /** The versions that had the error. */
-  readonly versions: readonly string[]
 }
 
 export type WaitsFor =
@@ -127,16 +125,6 @@ const headline = ({ needYou, health }: Meanwhile, silence: number): Wording => {
   return say`${stands} ${needYou === 0 ? say`Nothing needs you` : needsOf(needYou)}.`
 }
 
-const fromVersions = (versions: readonly string[], errors: number): Wording => {
-  const [one, other] = versions.map(version)
-  if (one === undefined) return say``
-  if (other === undefined) return errors === 1 ? say`, from ${one}` : say`, all from ${one}`
-
-  return versions.length === 2
-    ? say`, from ${one} and ${other}`
-    : say`, from ${fact('versions', Count.of(versions.length, 'version'))}`
-}
-
 const beingProven = (
   { place, runs, provenAt }: Extract<RepairStanding, { state: 'being proven' }>,
   clock: Clock,
@@ -203,15 +191,15 @@ export const Handover = {
   /** What a problem is called, everywhere. */
   heading: ProblemName.of,
 
-  /** How often it came, where, since when and from which versions. */
-  counted: ({ errors, repositories, first, versions }: CountedProblem, clock: Clock): Wording => {
+  /** How often it came, where and since when. */
+  counted: ({ errors, repositories, first }: CountedProblem, clock: Clock): Wording => {
     const many = fact('errors', Count.of(errors, 'error'))
     const where =
       repositories === null
         ? say``
         : say` in ${fact('repositories', `about ${Count.of(atLeastOne(repositories), 'repository')}`)}`
 
-    return say`${many}${where} since ${clock.moment(first)}${fromVersions(versions, errors)}.`
+    return say`${many}${where} since ${clock.moment(first)}.`
   },
 
   /** What happens when this person does nothing, which stands above the buttons. */

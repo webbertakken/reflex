@@ -11,6 +11,7 @@ import {
   now,
   problem,
   pulseOf,
+  rateOf,
   repairedIn,
   since,
   tram,
@@ -34,23 +35,23 @@ Since yesterday, 23:10.
 
 ## Projects in the last 24 hours
 
-- harbour, failing: It goes wrong about one in 51 times, and goes on. An agent works on one problem. One repair held.
-  - counted: about 8,204 repositories this month, 9,655 last month. Errors came in 6 of 24 hours, and it ran in all of them.
+- harbour, failing: 188 errors in 24 hours, about 1 in 5 runs, and more come. An agent works on one problem. One repair held.
+  - counted: about 8,204 repositories this month, last month 9,655. Errors came in 6 of 24 hours.
 - tram, well: One repair is watched.
-  - counted: about 311 visitors, 52 % more than the day before. Errors of what is repaired by now came in 2, and it ran in all of them.
+  - counted: about 311 visitors, the day before 204. Errors of what is repaired by now came in 2.
 - ferry, well: No error.
-  - counted: 612 visits, as many as before.
+  - counted: 612 visits, the day before 604.
 
 ## Decide
 
 - harbour/51: Downloads run out of disk while they unpack.
   - words: no space left on device while unpacking [archive]
-  - counted: 188 errors since 03:12, all from 1.0.4.
+  - counted: 188 errors since 03:12.
   - lately: In the last 24 hours 188 errors came.
   - without you: It stays broken, and about 34 more errors come an hour.
   - choices: repair | only count | later
 - harbour/48: Too many requests: [registry].
-  - counted: 240 errors since 24 December, from 3 versions.
+  - counted: 240 errors since 24 December.
   - said: "Wait and try again, or download from the mirror instead?" by mender-1, 07:52
   - without you: The agent stands still.
   - choices: Wait (its own pick) | Use the mirror | later
@@ -96,9 +97,7 @@ const many = (all: number) => ({ all, first: costing(5, 4, 3, 2) })
 
 /** Problems that cost so many errors an hour each. */
 const costing = (...errors: number[]) =>
-  errors.map((each, nth) =>
-    problem(nth + 1, { rate: { errors: each, during: HOUR, silentFor: 0 } }),
-  )
+  errors.map((each, nth) => problem(nth + 1, { rate: rateOf(each, HOUR) }))
 
 // pages.md, "In every state"
 describe('the first page', () => {
@@ -111,7 +110,7 @@ Since yesterday, 23:10.
 ## Projects in the last 24 hours
 
 - ferry, well: No error.
-  - counted: 612 visits, as many as before.
+  - counted: 612 visits, the day before 604.
 `)
   })
 

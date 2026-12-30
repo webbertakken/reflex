@@ -24,21 +24,26 @@ describe('how many meet an error', () => {
     expect(of(version(errors, runs))?.says).toBe(says)
   })
 
-  it('counts what a server did as runs', () => {
-    expect([InRuns.many(651, 'server'), InRuns.many(1, 'browser')]).toEqual(['651 runs', '1 visit'])
+  it('counts what a server did as requests', () => {
+    expect([InRuns.many(651, 'server'), InRuns.many(1, 'browser')]).toEqual([
+      '651 requests',
+      '1 visit',
+    ])
   })
 
   it('counts the versions that have it alone', () => {
     expect(of(version(1, 10), version(0, 9000), version(4, 40))).toEqual({
       says: 'About 1 in 10 runs',
       how: '5 of 50, in the versions that have it',
+      within: 'about 1 in 10 runs',
+      among: '10 runs',
       each: 10,
     })
   })
 
   it.each([
     ['browser', '1 in 16 visits'],
-    ['server', '1 in 16 times'],
+    ['server', '1 in 16 requests'],
   ] as const)('calls a run what it is to whoever uses it: %s', (place, says) => {
     expect(InRuns.of({ versions: [version(1, 16)], place })?.says).toBe(says)
   })

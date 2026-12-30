@@ -10,6 +10,7 @@ import type {
   Pulse,
   WhyInNews,
 } from '@reflex/ledger'
+import { GoingOn } from '@reflex/problems'
 import { Task, type Act, type Question } from '@reflex/tasks'
 import { Clock } from './clock.ts'
 import type { Answer } from './first-page.ts'
@@ -73,6 +74,7 @@ export const quiet: News = {
     'in hand': NONE,
     waiting: NONE,
   },
+  goingOn: { new: 0, back: 0 },
   whys: NO_WHYS,
   trusts: [],
   pulse: pulseOf(),
@@ -89,6 +91,12 @@ export const hoursOf = (
     came: eachHour.map((hour) => came[hour] ?? 0),
     missed: eachHour.map((hour) => missed[hour] ?? 0),
   }
+}
+
+/** So many errors in this time, of which those of a day are all that came. */
+export const rateOf = (errors: number, during: number, silentFor = 0): ProblemInNews['rate'] => {
+  const rate = { errors, during, silentFor }
+  return { ...rate, goesOn: during <= DAY && GoingOn.is(errors + 1, rate) }
 }
 
 export const problem = (number: number, about: Partial<ProblemInNews> = {}): ProblemInNews => ({
@@ -116,10 +124,13 @@ export const problem = (number: number, about: Partial<ProblemInNews> = {}): Pro
   standing: { state: 'new' },
   task: null,
   wentByItself: false,
-  rate: { errors: 187, during: 5.5 * HOUR, silentFor: 0 },
+  rate: rateOf(187, 5.5 * HOUR),
   hours: hoursOf({}),
   ...about,
 })
+
+const goingIn = (problems: readonly ProblemInNews[] = []): number =>
+  problems.filter(({ rate }) => rate.goesOn).length
 
 export const answer = (
   project: string,
@@ -135,6 +146,7 @@ export const answer = (
         Object.entries(problems).map(([state, first]) => [state, { all: first.length, first }]),
       ),
     },
+    goingOn: { new: goingIn(problems.new), back: goingIn(problems.back) },
     ...news,
   },
 })
@@ -297,7 +309,7 @@ export const harbour = answer(
           choices: ['Wait', 'Use the mirror'],
           pick: 0,
         }),
-        rate: { errors: 120, during: DAY, silentFor: 0 },
+        rate: rateOf(120, DAY),
       }),
     ],
     proven: [
@@ -336,7 +348,7 @@ export const tram = answer(
         sentence: { words: 'cannot read parentNode of null', owner: 'project' },
         standing: { state: 'back', expected: 6.1, came: 6 },
         task: repairedIn('2.31.0'),
-        rate: { errors: 6, during: DAY, silentFor: 0 },
+        rate: rateOf(6, DAY),
       }),
     ],
     repaired: [

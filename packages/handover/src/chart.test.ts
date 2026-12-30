@@ -32,7 +32,7 @@ const problem: ProblemInNews = {
   standing: { state: 'new' },
   task: null,
   wentByItself: false,
-  rate: { errors: 34, during: 2 * HOUR, silentFor: 0 },
+  rate: { errors: 34, during: 2 * HOUR, silentFor: 0, goesOn: true },
   hours: { from, came: day({ 18: 12, 23: 8 }), missed: day() },
 }
 
@@ -66,7 +66,7 @@ const marksOf = (chart: Chart | null) =>
 describe('the chart of a problem', () => {
   // docs/specs/004-interface-design/parts.md, "A thing to decide"
   it('has nothing to come once chance hardly explains that none came lately', () => {
-    const rate = { errors: 11, during: 6 * HOUR, silentFor: 3 * HOUR }
+    const rate = { errors: 11, during: 6 * HOUR, silentFor: 3 * HOUR, goesOn: false }
 
     expect(chartOf({ rate })?.ahead).toEqual(ahead(() => 0))
     expect(chartOf({ rate: { ...rate, silentFor: HOUR } })?.ahead).toEqual(ahead(() => 11 / 6))

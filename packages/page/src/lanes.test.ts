@@ -31,9 +31,9 @@ describe('the lanes', () => {
     expect(first).toMatch(
       /class="health is-failing"\s*><svg viewBox="0 0 16 16" aria-hidden="true">/,
     )
-    expect(readOf(first)).toMatch(/about 8,204\s+repositories this month\s+9,655 last month/)
-    expect(first).toContain('aria-label="Errors came in 6 of 24 hours, and it ran in all of them."')
-    expect(readOf(first)).toContain('It goes wrong about one in 51 times, and goes on.')
+    expect(readOf(first)).toMatch(/about 8,204\s+repositories this month\s+last month 9,655/)
+    expect(first).toContain('aria-label="Errors came in 6 of 24 hours."')
+    expect(readOf(first)).toContain('188 errors in 24 hours, about 1 in 5 runs, and more come.')
   })
 
   it('begin with one or two letters of a name, without its account', () => {
@@ -46,12 +46,8 @@ describe('the lanes', () => {
   })
 
   it('point up or down beside what there was yesterday, where that can be told', () => {
-    expect(turned(80, 40)).toMatch(
-      /<path d="M2 11L8 4l6 7z" \/><\/svg>2 times<span class="vh"\s*> the day before/,
-    )
-    expect(turned(40, 80)).toMatch(
-      /<path d="M2 5l6 7 6-7z" \/><\/svg>50 % less<span class="vh"\s*> than the day before/,
-    )
+    expect(turned(80, 40)).toMatch(/<path d="M2 11L8 4l6 7z" \/><\/svg>the day before 40</)
+    expect(turned(40, 80)).toMatch(/<path d="M2 5l6 7 6-7z" \/><\/svg>the day before 80</)
     expect(turned(40, null)).not.toContain('the day before')
   })
 

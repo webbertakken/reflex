@@ -5,12 +5,16 @@ import { Count } from './count.ts'
 export type InRuns = {
   readonly says: string
   readonly how: string
+  /** The same in the midst of a sentence, as in `about 1 in 49 visits`. */
+  readonly within: string
+  /** As in `49 visits`. */
+  readonly among: string
   /** One in so many meets it. */
   readonly each: number
 }
 
-/** What a run is to whoever uses the project. A server answers and does jobs, so only a time is true of both. */
-const RUN = { machine: 'run', browser: 'visit', server: 'time', measured: 'round' } as const
+/** What a run is to whoever uses the project. What a server does by itself is among its requests (default). */
+const RUN = { machine: 'run', browser: 'visit', server: 'request', measured: 'round' } as const
 
 const total = (counts: readonly number[]): number => counts.reduce((sum, count) => sum + count, 0)
 
@@ -37,8 +41,7 @@ export const InRuns = {
   none: (place: keyof typeof NONE): string => NONE[place],
 
   /** As in `47 visits`. */
-  many: (runs: number, place: keyof typeof RUN): string =>
-    Count.of(runs, place === 'server' ? 'run' : RUN[place]),
+  many: (runs: number, place: keyof typeof RUN): string => Count.of(runs, RUN[place]),
 
   of: ({ versions, place }: Pick<ProblemInNews, 'versions' | 'place'>): InRuns | null => {
     const having = versions.filter(({ errors }) => errors > 0)
@@ -51,10 +54,14 @@ export const InRuns = {
     if (runs === 0 || isApart) return null
 
     const met = `${Count.inDigits(Math.min(errors, runs))} of ${Count.inDigits(runs)}`
+    const says = saysOf(errors, runs, RUN[place])
+    const each = Math.max(1, roughly(runs / errors))
     return {
-      says: saysOf(errors, runs, RUN[place]),
+      says,
       how: `${met}, in the versions that have it`,
-      each: Math.max(1, roughly(runs / errors)),
+      within: `${says.charAt(0).toLowerCase()}${says.slice(1)}`,
+      among: Count.of(each, RUN[place]),
+      each,
     }
   },
 } as const

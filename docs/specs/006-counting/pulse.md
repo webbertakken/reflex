@@ -23,8 +23,8 @@ One number says how much of a project there is, and nobody is asked for it.
 - Visitors are told apart by the day alone.
   How many came in some hours of a day is worked out from the visits of those hours, and says "about" (default).
 - Repositories are those of this month, beside the last one.
-- Less than 5 % more or less is as many (default).
-  With fewer than 20 in both together only the counts are told, as with [every share](changes.md).
+- An arrow says whether it is more or less, and the count before stands beside it.
+  It is not there for less than 5 %, and with fewer than 20 in both together (default).
 - It goes back 13 days before today as well, of which only those are told that were seen whole.
 - More repositories than can be told apart have no number.
 

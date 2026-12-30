@@ -40,7 +40,7 @@ export type ProblemInNews = ProblemNow & { readonly rate: Rate; readonly hours: 
 
 export type ProblemsInState = {
   readonly all: number
-  /** Those that cost the most by waiting; or, of the proven ones, those proven last. */
+  /** Those that go on, and then those that cost the most by waiting; or, of the proven ones, those proven last. */
   readonly first: readonly ProblemInNews[]
 }
 
@@ -49,6 +49,8 @@ export type News = Happened & {
   readonly users: Vocabulary['users']
   readonly lastMessage: number | null
   readonly problems: { readonly [state in ProblemState]: ProblemsInState }
+  /** How many of those that a person decides about go on. */
+  readonly goingOn: { readonly [state in 'new' | 'back']: number }
   /** What was asked at its facts and is still open, or was answered since then. */
   readonly whys: { readonly [state in WhyState]: WhyInState }
   /** The kinds of repair that ask whether the next may go without a person. */
@@ -134,7 +136,7 @@ const stateOf = (kept: TaskKept | null, isAlive: boolean): ProblemState | null =
 const MONTH = 30 * 86_400_000
 
 /** A budget that is broken costs nobody a visit that fails. */
-const NOBODY_WAITS: Rate = { errors: 0, during: MONTH, silentFor: 0 }
+const NOBODY_WAITS: Rate = { errors: 0, during: MONTH, silentFor: 0, goesOn: false }
 
 const costOf = ({ rate: { errors, during } }: Candidate): number => errors / during
 
@@ -239,6 +241,7 @@ export const News = {
         const inOrder = all.toSorted(
           (one, other) =>
             Number(other.proven) - Number(one.proven) ||
+            Number(other.rate.goesOn) - Number(one.rate.goesOn) ||
             costOf(other) - costOf(one) ||
             one.number - other.number,
         )
@@ -247,7 +250,9 @@ export const News = {
           first: inOrder.slice(0, most).map(({ number, rate }) => inNews(get(number), rate, now)),
         }
       }
-      return { inState, standsNow }
+      const goingOn = (state: ProblemState): number =>
+        (byState.get(state) ?? []).filter(({ rate }) => rate.goesOn).length
+      return { inState, standsNow, goingOn }
     }
 
     const measuredSince = (since: number, now: number, most: number): News['measured'] => {
@@ -262,7 +267,7 @@ export const News = {
     }
 
     const newsOf = (
-      { inState: standing, standsNow }: ReturnType<typeof standings>,
+      { inState: standing, standsNow, goingOn }: ReturnType<typeof standings>,
       since: number,
       now: number,
       most: number,
@@ -281,6 +286,7 @@ export const News = {
         'in hand': standing('in hand'),
         waiting: standing('waiting'),
       },
+      goingOn: { new: goingOn('new'), back: goingOn('back') },
       whys: whys.since(since, most),
       trusts: trusts(),
       pulse: pulse.of(now, standsNow),

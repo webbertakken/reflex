@@ -61,7 +61,7 @@ describe('the page and its text', () => {
     const read = lettersOf(readOf(drawn(page)))
     const sentences = page.parts.flatMap(({ things, more }) => [
       ...things.flatMap(({ project, number, says, about, stands, counted, withoutYou, said }) => [
-        number === undefined ? project : `${project} ${number}`,
+        number === undefined ? project : `${project} problem ${number}`,
         ...[says, about, stands, counted, withoutYou].map((one) => Wording.text(one ?? [])),
         said ? `${said.words} said by ${said.by}, ${said.at}` : '',
       ]),
@@ -158,7 +158,7 @@ describe('the page', () => {
     const full = Array.from({ length: 24 }, (_, hour) => 1 + (hour % 7))
     const crowded = (nth: number) =>
       problem(nth, {
-        rate: { errors: 900, during: HOUR, silentFor: 0 },
+        rate: { errors: 900, during: HOUR, silentFor: 0, goesOn: true },
         hours: { from: now - 23.67 * HOUR, came: full, missed: full },
         task: null,
       })
@@ -314,7 +314,9 @@ describe('a fact', () => {
 
     expect(html).toContain('<title>3 versions, harbour. Reflex</title>')
     expect(html).toContain('href="/harbour/51/versions?zone=UTC&amp;as=text"')
-    expect(readOf(html)).toContain('harbour 51. Downloads run out of disk while they unpack.')
+    expect(readOf(html)).toContain(
+      'harbour problem 51. Downloads run out of disk while they unpack.',
+    )
     expect(html).toContain('1.0.3.\n\nIt is never emptied.</q>')
     expect(html).toMatch(
       /<form method="post" action="\/harbour\/51\/versions">\s*<input type="hidden" name="does" value="why" \/>/,
@@ -568,7 +570,7 @@ describe('the page of a problem', () => {
     expect(page).toContain('<a href="/harbour/42">The licence file is written again.</a>')
     expect(page).toContain('<a class="more-of" href="/harbour/51">More about it</a>')
     expect(page).not.toContain('href="/tram/trust"')
-    expect(drawn(wondering)).toContain('<a class="id" href="/harbour/51">51</a>')
+    expect(drawn(wondering)).toContain('<a class="id" href="/harbour/51">problem 51</a>')
   })
 })
 

@@ -242,7 +242,7 @@ describe('the problems that a page tells of', () => {
     [
       'an hour, however young it is',
       [40 * DAY - 2, 40 * DAY - 1, 40 * DAY],
-      { errors: 2, during: HOUR, silentFor: 0 },
+      { errors: 2, during: HOUR, silentFor: 0, goesOn: true },
     ],
   ])('are told with how often they come: %s', (_, moments, rate) => {
     const ledger = open()
@@ -250,7 +250,23 @@ describe('the problems that a page tells of', () => {
     for (const moment of errors) ledger.visit(moment, [gone(1)])
     const now = start + 40 * DAY
 
-    expect(ledger.news(start, now, 10).problems.new.first[0]?.rate).toEqual(rate)
+    expect(ledger.news(start, now, 10).problems.new.first[0]?.rate).toEqual({
+      goesOn: false,
+      ...rate,
+    })
+  })
+
+  // docs/specs/007-problems/problems.md, "What goes on"
+  it('begin with what goes on, and are counted by that', () => {
+    const ledger = open()
+    const [now, burst] = [start + DAY, start + 12 * HOUR]
+    for (let nth = 0; nth < 40; nth++) ledger.visit(burst + nth, [gone(1)])
+    for (const hour of [1, 7, 13, 19, 23]) ledger.visit(start + hour * HOUR, [gone(2)])
+
+    const { problems, goingOn } = ledger.news(start, now, 10)
+
+    expect(problems.new.first.map(({ rate }) => rate.goesOn)).toEqual([true, false])
+    expect(goingOn).toEqual({ new: 1, back: 0 })
   })
 })
 
