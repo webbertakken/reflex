@@ -56,7 +56,9 @@ export const FirstPage = {
     const messages = told.flatMap(({ news: { lastMessage } }) => lastMessage ?? [])
 
     const lanes = answers.map(({ project, news, isRenewing }) =>
-      isRenewing ? Lane.renewed(project) : Lane.of(project, news, clock),
+      isRenewing
+        ? Lane.renewed(project)
+        : Lane.of(project, news, clock, Parts.askedOf(parts, project)),
     )
     const begins =
       home !== null && answers.length === 0

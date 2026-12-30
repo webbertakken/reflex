@@ -25,7 +25,8 @@ const SILENCE = HOUR
 const MORE = {
   Decide: { one: 'needs you', many: 'need you' },
   'Can wait': { one: 'can wait', many: 'can wait' },
-  Look: { one: 'goes on without you', many: 'go on without you' },
+  // How each of them stands says its own page, and here only that there are more.
+  Look: { one: '', many: '' },
   'Only counted': { one: 'is only counted', many: 'are only counted' },
 } as const satisfies { readonly [name in PartName]: object }
 
@@ -127,9 +128,8 @@ const newsOf = ({ came, proven, failed, working }: Meanwhile): Wording => {
   const sentences = [
     mended && (back.count > 0 ? say`${mended}, and ${broken}${back.at} did not.` : say`${mended}.`),
     !mended && back.count > 0 && say`${broken}${back.at} did not hold.`,
-    came === 0
-      ? say`No new problem came.`
-      : say`${fact('came', capital(Count.ofInWords(came, 'new problem')))} came.`,
+    // Those that came stand on the page, and their number says nothing of how many are still open.
+    came === 0 && say`No new problem came.`,
     working === 0
       ? say`No agent works now.`
       : say`Agents work on ${Count.ofInWords(working, 'thing')} now.`,
@@ -146,7 +146,7 @@ const lastCame = (lastMessage: number | null, clock: Clock): Wording =>
   lastMessage === null ? FirstMessage.says : say`The last message came ${clock.ago(lastMessage)}.`
 
 const moreOf = (part: PartName, count: number): string =>
-  `${Count.inDigits(count)} more ${count === 1 ? MORE[part].one : MORE[part].many}`
+  `${Count.inDigits(count)} more ${count === 1 ? MORE[part].one : MORE[part].many}`.trim()
 
 const headline = ({ needYou, canWait, health }: Meanwhile, silence: number): Wording => {
   const quiet = silence >= SILENCE ? Clock.whole(silence) : null
@@ -214,7 +214,9 @@ export const Handover = {
       below:
         needYou === 0 && silence < SILENCE
           ? say`${wentOn} ${lastCame(lastMessage, clock)}`
-          : wentOn,
+          : needYou > 0 && canWait > 0
+            ? say`${wentOn} ${{ is: 'can wait', text: `${capital(Count.inWords(canWait))} more` }} can wait.`
+            : wentOn,
     }
   },
 
@@ -249,12 +251,9 @@ export const Handover = {
       const nobody = isCounted ? 'It is only counted' : 'Nobody repairs it'
       return say`${nobody}, and none came for ${Clock.span(silentFor)}.`
     }
-    if (Silence.isBetweenBursts(thing)) {
-      const before = `It was quiet for ${Clock.span(thing.pause)} before, and came back`
-      return isCounted ? say`It is only counted. ${before}.` : say`It stays broken. ${before}.`
-    }
     const [rate, itIs] = [errors / during, isCounted ? 'It is only counted' : 'It stays broken']
-    if (Often.isHardlyEver(rate)) return say`${itIs}.`
+    // After a pause how many come in a day is known no more, and that they came back is its harm.
+    if (Silence.isBetweenBursts(thing) || Often.isHardlyEver(rate)) return say`${itIs}.`
 
     const { count, more, each } = Often.of(rate)
     return say`${itIs}, and ${fact('rate', `about ${more}`)} ${count === 1 ? 'comes' : 'come'} ${each}.`

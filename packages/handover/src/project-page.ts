@@ -249,7 +249,13 @@ export const ProjectPage = {
       clock,
       isForItsPages ? MOST_BAD_OF_SITE : undefined,
     )
-    const top = ProjectTop.of(project, { ...whole, lastHours }, its, clock)
+    const top = ProjectTop.of(
+      project,
+      { ...whole, lastHours },
+      its,
+      clock,
+      Parts.askedOf(parts, project),
+    )
     const problems = [...Object.values(news.problems), onlyCounted].flatMap(({ first }) => first)
     const unrepaired = UNREPAIRED.flatMap((state) => news.problems[state].first)
     const broken = Broken.by(

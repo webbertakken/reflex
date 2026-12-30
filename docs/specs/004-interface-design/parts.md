@@ -171,24 +171,34 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## The harm
 
-- **Tells**: how bad a problem is for whoever uses the project, in one sentence. It serves choosing what to look at first.
+- **Tells**: how bad a problem is for whoever uses the project. It serves choosing what to look at first.
 - **Words**: how often it came, [how many meet it](#how-many-meet-it), and whether it goes on.
   "15 errors in 24 hours, about 1 in 72 requests, and more come."
   "15 errors in 24 hours, about 1 in 72 requests. The last one came 5 hours ago."
-  "It came once in 730 visits, 2½ hours ago."
-  Where its makers said [what somebody cannot do](../006-counting/names.md#a-step) there, it begins with that:
-  "Somebody could not open a room. 15 errors in 24 hours, about 1 in 72 requests, and more come."
+  "An error came once in 730 visits, 2½ hours ago."
+  Where its makers said [what somebody cannot do](../006-counting/names.md#a-step) there, a sentence of that comes first.
+  How many meet it stands before their words, which can end in anything:
+  "In about 1 in 72 requests somebody could not open a room. 15 errors in 24 hours, and more come."
   That is of all that can go wrong there, so it stands with an error that nobody knows, and not with one
   whose own words say more (default).
-  Who repaired it knows better, and takes their place there: "Somebody saw an empty room, says mender-1."
+  Who repaired it knows better, and takes their place there: "… somebody saw an empty room, says mender-1."
   On its own page the first part stands alone under its name, for the counts stand beside it.
+  In a list of what can wait it is one line: that first part, or "15 errors, about 1 in 72 requests."
 - **States**: [it goes on](../007-problems/problems.md#what-goes-on), it stopped, it came now and then, or once.
   Where it comes and goes: "18 errors in 24 hours. It was quiet for 14 hours before, and came back."
-- What goes on hurts more than what does not, and among those the one that more people meet.
+- What goes on hurts more than what does not, what came more than once more than what came once,
+  and among those the one that more people meet. One error alone says little of how many will.
   Where nobody knows how often it ran, it comes after what is broken,
   and is called that only when nothing ran in 24 hours.
-- The lane of a project says that of the problem that hurts most there, by its name, and never a share of all that ran.
+- The lane of a project says that of the problem that hurts most there, and never a share of all that ran.
 - **Never**: "times" without saying of what, or a number of people from anybody's words: only what is counted has one.
+
+## How many errors
+
+- **Tells**: how many errors came, in the same words on every page.
+- **Words**: what is open first, and beside it what is repaired by now: "2 errors, and 588 of what is repaired by now".
+  Where only one of the two came it is said alone: "588 errors of what is repaired by now".
+- **Never**: one of the two alone where both came, for two pages would then tell two numbers of the same hours.
 
 ## The dots
 
@@ -218,7 +228,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: how the projects are, and how many things need this person. It serves all five acts.
 - **Words**: "Tram is failing. Four things need you.", or "All is well. Nothing needs you."
   A project is called by its name there, so "tram" stays as its makers write it.
-  Numbers up to twelve are words. The next line is the news: which repairs held, which did not, what came, and whether an agent works now.
+  Numbers up to twelve are words. The next line is the news: which repairs held, which did not, whether an agent works now, and how many more can wait.
 - **Looks**: 44 px at 600, at most two lines; only the number and its noun are orange, and they lead to those things.
 - **States**: while somebody decides, it counts down; at nought it says so and loses its orange.
   "Nothing needs you now." where something is left that can wait.
@@ -230,7 +240,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: one fact, what it costs to wait, and the choices. It serves saying go and answering.
 - **Words**: the fact in one sentence, [the harm](#the-harm), whether its repair held, and the choices.
   Opened, the error's known words and what comes of each choice stand there as well.
-  What happens without a person is what comes of Later.
+  What happens without a person is what comes of Later, with until when: "It moves up by itself once it goes on."
   How many more errors come follows from the last 24 hours, or from the last 30 days when none came in those.
   It never follows from less than an hour, for a burst says nothing of the hours to come (default).
   Once chance would explain only once in twenty times that none came for an hour or more, no more are
@@ -239,10 +249,11 @@ A part is designed when each of these is answered, or left out because it does n
   It keeps its place in the order, for what comes in bursts may come back (default).
 - **Looks**: the project and the number of the problem, and under them the fact, the harm and the choices in one row.
 - **States**: one stands in full: the first to decide.
-  It is larger, its first choice is filled, and under them stands which choice is best, why, and what comes of it.
+  It is larger, and its choices stand under each other, each a button that says what comes of it.
+  The first is filled, and says that it is the best one, and why.
   Each other one is small, for the same words under each of four things say nothing.
   What comes of its choices is there on focus and under a pointer until `Escape`, for a screen reader, and once it is opened.
-  What can wait is its name with why it can, such as "Stopped", and has its choices once it is opened.
+  What can wait is its name with why it can, such as "Stopped", and how many meet it. It has its choices once it is opened.
   On the page of its project nothing says whose it is.
   Opening another one closes none, for then it would move away from under the finger.
   Decided, it folds to one line with **Undo**, which stands until an agent takes the task.
@@ -259,7 +270,8 @@ A part is designed when each of these is answered, or left out because it does n
   and repair a budget that most of its rounds are over (default). It says why: "Best: close it, for it stopped."
   On the page of a problem that of a repair says how long its proof takes, or why no count can prove it.
 - **Looks**: 44 px high at least. The first is filled with orange, the others have an edge.
-  One filled button on a page, at the thing that stands in full.
+  One filled button on a page, at the thing that stands in full, and only where that needs somebody now:
+  it goes on, or its agent asks. What can wait has none on any page, nor has a budget that would become wider.
   On the ground of a [state](#the-state) it is filled with the ink of that ground.
 - **States**: pressed, it answers within 100 ms by what it did: "On the queue, first in line".
   Refused, it says why, in the same place.
@@ -401,9 +413,10 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: what agents do now, what is watched, and what held. It serves looking, and judging a repair.
 - **Words**: one sentence of how far it is.
   "An agent has worked on it for 18 minutes." "Proven about 12:27, if no error comes."
-  "Repaired within 3 hours of its first error, and it held."
+  "Repaired within 3 hours, and it held.", which counts from its first error.
   How many runs and errors that goes by stands on the page of the problem.
-- **Looks**: three columns under **What agents do**, each with a sign that is known before it is read:
+- **Looks**: three columns under **What agents do**, or **What agents repaired** where none works or is to.
+  Each has a sign that is known before it is read:
   a blue ring that turns for work, a bar for how much of a proof is there, a green tick for what held.
   A column with nothing in it is not there.
 - **States**: without a sign for an hour it says so, for from then on another agent may take it (default).
@@ -421,8 +434,9 @@ A part is designed when each of these is answered, or left out because it does n
   with what it counts and what the day before was, as in "46 visitors, the day before 41", and why.
 - **Looks**: a face, the name with its health, the number at 28 px, and the hours over the reason, each in a column.
   The face is a square with one or two letters of the name.
-  Every health has a shape of its own: a triangle, a diamond, an open ring, a hollow ring, a square, a disc.
-- **States**: a project that did not answer has neither a number nor hours, for nobody knows them.
+  Every health has a shape of its own: a triangle, a diamond, columns that die away, an open ring, a hollow ring, a square, a cross, a disc.
+- **States**: a project that did not answer, or waits for its first message, has neither a number nor hours.
+  What [runs by the clock](../006-counting/pulse.md#when-it-is-due) has the time of its last run in the place of the number.
 - **Hands**: the whole lane leads to the page of its project, and each reason in it to its own.
 - **Aloud**: the name, the health, the number and the reason; the hours are one sentence.
 - **Small**: the face, the name and the number stand beside each other, and the hours and the reason under them.
@@ -432,8 +446,8 @@ A part is designed when each of these is answered, or left out because it does n
 ## The beat
 
 - **Tells**: when a project ran in the last 24 hours, and when something went wrong.
-- **Looks**: a column for each hour: red and whole where an error came of a problem that is open,
-  green and in slices where all that came is repaired by now.
+- **Looks**: a column for each hour, and from below how much of it went wrong: red and whole of a problem that is open,
+  green and in slices of what is repaired by now. One error in a busy hour is still seen.
   Its height is the root of its count, so that a quiet hour is still seen beside a busy one.
 - **Aloud**: "Errors came in 6 of 24 hours."
 - Under the first ones of a page one line says what the colours mean, of those that are there.

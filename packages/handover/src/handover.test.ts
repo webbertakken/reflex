@@ -98,10 +98,13 @@ describe('the first sentence', () => {
   })
 })
 
+const below = (counts: Partial<Meanwhile>) =>
+  Handover.opening({ ...night, ...still, ...counts }, clock).below
+
 describe('the line under it', () => {
   it.each<[string, Partial<Meanwhile>]>([
     [
-      'Six repairs held at harbour and tram, and one at tram did not. Nine new problems came. Agents work on two things now.',
+      'Six repairs held at harbour and tram, and one at tram did not. Agents work on two things now.',
       {},
     ],
     [
@@ -116,19 +119,26 @@ describe('the line under it', () => {
       'Three repairs held. No new problem came. No agent works now.',
       { ...still, proven: ['a', 'b', 'c'].map((one) => some(one, 1)) },
     ],
-    ['One new problem came. Agents work on one thing now.', { ...still, came: 1, working: 1 }],
+    ['Agents work on one thing now.', { ...still, came: 1, working: 1 }],
     ['No new problem came. No agent works now.', still],
   ])('is the news: %s', (says, meanwhile) => {
     expect(opening(meanwhile)[1]).toBe(says)
   })
 
-  it('has a fact behind each of its numbers', () => {
-    const { below } = Handover.opening(night, clock)
+  it('leads to what can wait, beside what needs somebody', () => {
+    expect(text(below({ canWait: 10 }))).toBe(
+      'No new problem came. No agent works now. Ten more can wait.',
+    )
+    expect(below({ canWait: 10 })).toContainEqual({ is: 'can wait', text: 'Ten more' })
+    expect(text(below({ needYou: 0, canWait: 10 }))).not.toContain('can wait')
+  })
 
-    expect(below.filter(({ is }) => is === 'fact')).toEqual([
+  it('has a fact behind each of its numbers', () => {
+    const news = Handover.opening(night, clock).below
+
+    expect(news.filter(({ is }) => is === 'fact')).toEqual([
       { is: 'fact', text: 'Six repairs', fact: 'proven' },
       { is: 'fact', text: 'one', fact: 'failed' },
-      { is: 'fact', text: 'Nine new problems', fact: 'came' },
     ])
   })
 })
@@ -146,8 +156,8 @@ describe('what stands beside the things', () => {
     ['Decide', 2, '2 more need you.'],
     ['Can wait', 1, '1 more can wait.'],
     ['Can wait', 2, '2 more can wait.'],
-    ['Look', 1, '1 more goes on without you.'],
-    ['Look', 1200, '1,200 more go on without you.'],
+    ['Look', 1, '1 more.'],
+    ['Look', 1200, '1,200 more.'],
     ['Only counted', 1, '1 more is only counted.'],
     ['Only counted', 2, '2 more are only counted.'],
   ] as const)('says how many more there are: %s, %i', (part, count, told) => {
@@ -163,7 +173,7 @@ describe('what stands beside the things', () => {
 
     expect(text(Handover.moreAt('Can wait', [harbour]))).toBe('1 more can wait at harbour.')
     expect(text(Handover.moreAt('Look', [harbour, tram, ferry]))).toBe(
-      '1,203 more go on without you: 1 at harbour, 2 at tram, and 1,200 at ferry.',
+      '1,203 more: 1 at harbour, 2 at tram, and 1,200 at ferry.',
     )
     expect(Handover.moreAt('Decide', [harbour])).toContainEqual({
       is: 'project',
@@ -216,16 +226,14 @@ describe('what happens without this person', () => {
     )
   })
 
-  it('says that it came back from a silence as long as this one', () => {
+  it('says no rate of what came back from a silence as long as this one', () => {
     const [silentFor, pause] = [3 * HOUR, 14 * HOUR]
     const inBursts = { errors: 17, during: 21 * HOUR, silentFor, pause }
     const says = (waitsFor: 'a go' | 'nothing') =>
       text(Handover.withoutYou({ waitsFor, ...inBursts }))
 
-    expect(says('a go')).toBe('It stays broken. It was quiet for 14 hours before, and came back.')
-    expect(says('nothing')).toBe(
-      'It is only counted. It was quiet for 14 hours before, and came back.',
-    )
+    expect(says('a go')).toBe('It stays broken.')
+    expect(says('nothing')).toBe('It is only counted.')
   })
 
   it('says of one that is only counted whether it goes on', () => {

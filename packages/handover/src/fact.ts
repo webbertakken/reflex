@@ -5,7 +5,6 @@ import type { Part } from './wording.ts'
 
 /** How each fact is counted: docs/specs/004-interface-design/parts.md, "A fact". */
 const HOW = {
-  came: 'Problems of which the first error came in this time.',
   proven:
     'Repairs that were found proven in this time: they ran so often without the error that chance explains it once in twenty times.',
   failed: 'Repairs after which their error came again, in this time.',

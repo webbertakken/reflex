@@ -2,11 +2,11 @@ import type { ProblemInNews } from '@reflex/ledger'
 import { Silence } from '@reflex/problems'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
-import { fact } from './handover.ts'
+import { capital, fact, Handover } from './handover.ts'
 import { InHand } from './in-hand.ts'
 import { InRuns } from './in-runs.ts'
 import { State } from './state.ts'
-import { say, type Wording } from './wording.ts'
+import { say, Wording } from './wording.ts'
 
 const HOUR = 3_600_000
 
@@ -14,6 +14,8 @@ const HOUR = 3_600_000
 export type Harm = {
   readonly is: 'goes on' | 'now and then' | 'once' | 'stopped'
   readonly says: Wording
+  /** How many meet it in one line, for where only its name stands, or null of what came once. */
+  readonly brief: Wording | null
 }
 
 /** From one in so many on, whoever uses it meets it soon enough to call it broken (default). */
@@ -36,20 +38,59 @@ const isOf = (problem: ProblemInNews): Harm['is'] => {
 }
 
 /**
- * What somebody could not do, as in `Somebody could not open a room`: by the word of whoever repaired
+ * What somebody could not do, as in `somebody could not open a room`: by the word of whoever repaired
  * it, for that is the more exact one, or else of its makers. Theirs is of all that can go wrong at a
  * step, so it is not said of an error whose words say more. How many it hit is always counted.
  */
 const whoCouldNot = ({ task, harm, sentence }: ProblemInNews): string | null => {
   if (task?.state === 'repaired' && task.noticed !== undefined) {
-    return `Somebody ${task.noticed}, says ${InHand.shortName(task.agent)}.`
+    return `somebody ${task.noticed}, says ${InHand.shortName(task.agent)}`
   }
-  return harm === null || sentence !== null ? null : `Somebody ${harm}.`
+  return harm === null || sentence !== null ? null : `somebody ${harm}`
 }
 
 const amongOf = (problem: ProblemInNews): string => {
   const met = InRuns.of(problem)
   return met === null || met.each === 1 ? '' : ` in ${met.among}`
+}
+
+/** How many come before what they could not do, for that can be any words, and as many as it takes. */
+const inPeople = (problem: ProblemInNews): Wording | null => {
+  const [who, met] = [whoCouldNot(problem), InRuns.of(problem)]
+  if (who === null) return null
+  if (problem.errors === 1) {
+    return say`Once${amongOf(problem)}, ${agoOf(problem)}, ${who}.`
+  }
+  return met === null ? say`${capital(who)}.` : say`In ${met.within} ${who}.`
+}
+
+/** How many errors came, and whether more do, or null where that is said in people already. */
+const inErrors = (problem: ProblemInNews): Wording | null => {
+  const [is, met, today] = [isOf(problem), InRuns.of(problem), lately(problem)]
+  const isInPeople = whoCouldNot(problem) !== null
+  if (is === 'once') {
+    return isInPeople ? null : say`An error came once${amongOf(problem)}, ${agoOf(problem)}.`
+  }
+
+  const share = met === null || isInPeople ? '' : `, ${met.within}`
+  const lately24 = say`${fact('errors', Count.of(today, 'error'))} in 24 hours${share}`
+  if (is === 'goes on') {
+    return Silence.isBetweenBursts(problem.rate)
+      ? say`${lately24}. It was quiet for ${Clock.span(problem.rate.pause)} before, and came back.`
+      : say`${lately24}, and more come.`
+  }
+  const many =
+    today > 0 ? lately24 : say`${fact('errors', Count.of(problem.errors, 'error'))}${share}`
+  return say`${many}. The last one came ${agoOf(problem)}.`
+}
+
+const briefOf = (problem: ProblemInNews): Wording | null => {
+  const met = InRuns.of(problem)
+  if (problem.errors === 1) return null
+  return (
+    inPeople(problem) ??
+    say`${Count.of(problem.errors, 'error')}${met === null ? '' : `, ${met.within}`}.`
+  )
 }
 
 export const Harm = {
@@ -59,35 +100,25 @@ export const Harm = {
   felt: (problem: ProblemInNews): Wording | null => {
     const [who, met] = [whoCouldNot(problem), InRuns.of(problem)]
     if (who === null) return null
-    if (problem.errors === 1) return say`${who} It happened once${amongOf(problem)}.`
-    return say`${who} It happened ${met ? `in ${met.within}` : Count.of(problem.errors, 'time')}.`
+    if (problem.errors === 1) return say`Once${amongOf(problem)} ${who}.`
+    return say`${met ? `In ${met.within}` : capital(Count.of(problem.errors, 'time'))} ${who}.`
   },
 
-  /** The same for all pages: what somebody could not do, how often it came, and whether it goes on. */
-  of: (problem: ProblemInNews): Harm => {
-    const [is, met, today] = [isOf(problem), InRuns.of(problem), lately(problem)]
-    const felt = whoCouldNot(problem)
-    const begin = felt === null ? '' : `${felt} `
-    if (is === 'once') {
-      return { is, says: say`${begin}It came once${amongOf(problem)}, ${agoOf(problem)}.` }
-    }
+  /**
+   * The same in two parts: what somebody could not do, or what broke where nobody said so, and how
+   * many errors that were.
+   */
+  told: (problem: ProblemInNews): { readonly what: Wording; readonly errors: Wording | null } => ({
+    what: inPeople(problem) ?? Handover.heading(problem),
+    errors: inErrors(problem),
+  }),
 
-    const share = met === null ? '' : `, ${met.within}`
-    if (is === 'goes on' && Silence.isBetweenBursts(problem.rate)) {
-      const came = say`${fact('errors', Count.of(today, 'error'))} in 24 hours${share}`
-      const quiet = Clock.span(problem.rate.pause)
-      return { is, says: say`${begin}${came}. It was quiet for ${quiet} before, and came back.` }
-    }
-    if (is === 'goes on') {
-      const more = say`${fact('errors', Count.of(today, 'error'))} in 24 hours${share}, and more come.`
-      return { is, says: say`${begin}${more}` }
-    }
-    const many =
-      today > 0
-        ? say`${fact('errors', Count.of(today, 'error'))} in 24 hours`
-        : say`${fact('errors', Count.of(problem.errors, 'error'))}`
-    return { is, says: say`${begin}${many}${share}. The last one came ${agoOf(problem)}.` }
-  },
+  /** The same words on all pages: how many meet it, how often it came, and whether it goes on. */
+  of: (problem: ProblemInNews): Harm => ({
+    is: isOf(problem),
+    says: Wording.after([inPeople(problem), inErrors(problem)]),
+    brief: briefOf(problem),
+  }),
 
   /**
    * Whether it goes on and hits so many that it is broken for them. Where nobody knows of how many, it
@@ -96,9 +127,10 @@ export const Harm = {
   isBroken: (problem: ProblemInNews, ran: number): boolean =>
     problem.rate.goesOn && (eachOf(problem) <= MANY || (InRuns.of(problem) === null && ran === 0)),
 
-  /** What goes on first, and among those what most of them meet. */
+  /** What goes on first, then what came more than once, and among those what most of them meet. */
   byWorst: (one: ProblemInNews, other: ProblemInNews): number =>
     Number(other.rate.goesOn) - Number(one.rate.goesOn) ||
+    Number(one.errors === 1) - Number(other.errors === 1) ||
     eachOf(one) - eachOf(other) ||
     lately(other) - lately(one),
 } as const

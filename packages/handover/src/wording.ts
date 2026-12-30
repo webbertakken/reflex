@@ -6,6 +6,8 @@ export type Part =
   | { readonly is: 'words'; readonly text: string }
   /** What needs this person. */
   | { readonly is: 'you'; readonly text: string }
+  /** What can wait, which stands on the same page. */
+  | { readonly is: 'can wait'; readonly text: string }
   /** The name of a project. */
   | { readonly is: 'name'; readonly text: string }
   /** What came of a change, by what the makers say is good. */
@@ -55,4 +57,10 @@ export const say = (
 export const Wording = {
   /** The sentence as an agent reads it, and as it is read aloud. */
   text: (wording: Wording): string => wording.map(({ text }) => text).join(''),
+
+  /** One sentence after the other, of those that there are. */
+  after: (sentences: readonly (Wording | null)[]): Wording =>
+    sentences
+      .filter((one) => one !== null)
+      .flatMap((one, nth): Wording => (nth === 0 ? one : say` ${one}`)),
 } as const

@@ -31,18 +31,18 @@ describe('the first page as text', () => {
     expect(textOf(harbour, tram, ferry))
       .toBe(`# harbour and tram are failing. Three things need you.
 
-Six repairs held at harbour, and one at tram did not. Nine new problems came. Agents work on one thing now.
+Six repairs held at harbour, and one at tram did not. Agents work on one thing now. One more can wait.
 Since yesterday, 23:10.
 
 ## Projects in the last 24 hours
 
-- harbour, failing: Downloads run out of disk while they unpack. 188 errors in 24 hours, about 1 in 5 runs, and more come.
+- harbour, failing: Problem 51 goes on, and waits for you.
   - all of it: reflex show harbour/51
   - counted: about 8,204 repositories this month, last month 9,655. Errors came in 6 of 24 hours.
-- tram, failing: Cannot read parentNode of null. 6 errors in 24 hours, about 1 in 5 runs, and more come. Its repair did not hold.
+- tram, failing: Problem 49 goes on, and waits for you.
   - all of it: reflex show tram/49
   - counted: about 311 visitors, the day before 204. Errors of what is repaired by now came in 2.
-- ferry, well: No error.
+- ferry, well
   - counted: 612 visits, the day before 604.
 
 ## Decide
@@ -73,7 +73,7 @@ Since yesterday, 23:10.
 ## Look
 
 - harbour/42, proven: The licence file is written again.
-  - stands: Repaired within 1 minute of its first error, and it held.
+  - stands: Repaired within 1 minute, and it held.
 - tram/46, proof 1 of 3: Downloads run out of disk while they unpack.
   - stands: Proven about 14:40, if no error comes.
 - harbour/50, in hand: Something went wrong in the step "unpack".
@@ -119,7 +119,7 @@ Since yesterday, 23:10.
 
 ## Projects in the last 24 hours
 
-- ferry, well: No error.
+- ferry, well
   - counted: 612 visits, the day before 604.
 `)
   })
@@ -243,7 +243,7 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     expect(mores(page)).toEqual([
       '8 more need you at harbour.',
       '4 more can wait at harbour.',
-      '1 more goes on without you at harbour.',
+      '1 more at harbour.',
     ])
     expect(PageText.of(page)).toContain(
       '\n- 8 more need you at harbour.\n  - more: reflex show harbour\n',
@@ -274,7 +274,7 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     expect(numbers(page)).toEqual({
       Look: ['harbour/1', 'harbour/2', 'harbour/3', 'tram/1', 'tram/2', 'harbour/1'],
     })
-    expect(mores(page)).toEqual(['1 more goes on without you at tram.'])
+    expect(mores(page)).toEqual(['1 more at tram.'])
   })
 
   it('tells how it knows where a repair stands', () => {

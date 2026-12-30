@@ -76,7 +76,7 @@ const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): read
         '## Projects in the last 24 hours',
         '',
         ...lanes.flatMap((lane) => [
-          `- ${lane.project}${calledIn(faces.get(lane.project))}, ${lane.word.toLowerCase()}: ${text(Lane.why(lane))}`,
+          `- ${lane.project}${calledIn(faces.get(lane.project))}, ${[lane.word.toLowerCase(), text(Lane.why(lane))].filter((one) => one !== '').join(': ')}`,
           ...lane.reasons.flatMap(({ at, ask }) => [
             ...line('all of it', `reflex show ${lane.project}/${at}`),
             ...line(
@@ -93,14 +93,19 @@ const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): read
 const calledIn = (face: Face | undefined): string => (face === undefined ? '' : ` (${face.name})`)
 
 const countedIn = (vital: VitalTold | null, beat: Beat | null): string | undefined => {
-  const { count = '', isAbout = false, of = '', when = '', before = null } = vital ?? {}
   const said = [
-    vital &&
-      `${isAbout ? 'about ' : ''}${count} ${of}${when === 'in 24 hours' ? '' : ` ${when}`}${before === null ? '' : `, ${before}`}.`,
+    // The heading says of which hours it is.
+    vital && `${Lane.much(vital).replace(' in 24 hours', '')}.`,
     // That it ran in every hour, and well, is what nobody has to be told.
     beat && !beat.isPlain ? text(beat.says) : null,
   ].filter((part) => part !== null)
   return said.length === 0 ? undefined : said.join(' ')
+}
+
+/** Why it is as it is, or nothing where its first words say it all. */
+const howIn = (lane: Lane): readonly string[] => {
+  const why = text(Lane.why(lane))
+  return why === '' ? [] : [`- how it is: ${why}`]
 }
 
 /** For how long somebody was held up, which is the first thing to know after how it is. */
@@ -344,7 +349,7 @@ export const PageText = {
       `# ${text(says)}`,
       '',
       `- project: ${project}`,
-      `- how it is: ${text(Lane.why(top.lane))}`,
+      ...howIn(top.lane),
       ...(badly?.held ? [heldIn(badly.held)] : []),
       ...[top.week, top.usual, top.saysDays, words(top.lane.beat?.says)].flatMap((one) =>
         one ? [`- ${one}`] : [],

@@ -152,7 +152,7 @@ describe('what a person decides', () => {
       'says',
       'It waits for you again.',
     )
-    expect(await text()).toContain('# mona/harbour had errors. Nothing needs you now.')
+    expect(await text()).toContain('# mona/harbour is quiet again. Nothing needs you now.')
     expect(await decide('/mona/harbour/1', { does: 'only count' })).toHaveProperty(
       'says',
       'It is only counted from now on.',
@@ -273,7 +273,7 @@ describe('what a person decides', () => {
       'status',
       403,
     )
-    expect(await text()).toContain('# mona/harbour had errors. Nothing needs you now.')
+    expect(await text()).toContain('# mona/harbour is quiet again. Nothing needs you now.')
   })
 
   it('is short, of a project that is there, and never only read', async () => {
@@ -299,7 +299,7 @@ describe('a project at its address', () => {
     expect(await ask('/mona/harbour', { headers: key })).toEqual([
       200,
       expect.stringMatching(
-        /^# mona\/harbour had errors\. 1 visit in 24 hours\.\n\n- project: mona\/harbour\n[^#]*\n\n## Can wait\n\n- mona\/harbour\/1: Can't load \[file\]\.\n/,
+        /^# mona\/harbour is quiet again\. 1 visit in 24 hours\.\n\n- project: mona\/harbour\n[^#]*\n\n## Can wait\n\n- mona\/harbour\/1: Can't load \[file\]\.\n/,
       ),
     ])
     expect(await page.text()).toMatch(/<h1><span class="its">mona\/<\/span>harbour<\/h1>/)
@@ -374,7 +374,7 @@ describe('a problem at its address', () => {
     expect(page).toContain('- choices: repair | undo\n')
     expect(page).toContain('- 11:00: Somebody chose to only count it.\n')
     await decide('/mona/harbour/1', { does: 'undo' })
-    expect(await text()).toContain('# mona/harbour had errors. Nothing needs you now.')
+    expect(await text()).toContain('# mona/harbour is quiet again. Nothing needs you now.')
   })
 })
 

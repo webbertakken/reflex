@@ -5,7 +5,7 @@ import { Count } from './count.ts'
 import { HowNear } from './how-near.ts'
 import { LoudFirst } from './loud-first.ts'
 import { MeasuredAge } from './measured-age.ts'
-import { say, type Part, type Wording } from './wording.ts'
+import { say, Wording, type Part } from './wording.ts'
 
 const worse = (text: string): Part => ({ is: 'verdict', text, verdict: 'worse' })
 
@@ -30,13 +30,16 @@ export const MeasuredShort = {
       : say`Everything is ${HowNear.says('within', each)}.`
   },
 
-  /** The same with how many more are over their budgets, for a page that does not list them. */
-  says: (measured: MeasuredBriefly, clock: Clock): Wording => {
-    const headline = MeasuredShort.headline(measured, clock)
+  /** How many more are over their budgets, for a page that does not list them, or null of none. */
+  more: (measured: MeasuredBriefly, clock: Clock): Wording | null => {
     const over = measured.each.filter(({ state }) => state === 'over').map(({ group }) => group)
     const more = new Set(over).size - 1
-    if (more < 1 || !MeasuredShort.isOver(measured, clock.now)) return headline
+    if (more < 1 || !MeasuredShort.isOver(measured, clock.now)) return null
     const them = more === 1 ? 'more is over its budget' : 'more are over their budgets'
-    return say`${headline} ${capital(Count.inWords(more))} ${them}.`
+    return say`${capital(Count.inWords(more))} ${them}.`
   },
+
+  /** Both of them. */
+  says: (measured: MeasuredBriefly, clock: Clock): Wording =>
+    Wording.after([MeasuredShort.headline(measured, clock), MeasuredShort.more(measured, clock)]),
 } as const

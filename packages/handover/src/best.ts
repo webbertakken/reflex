@@ -10,12 +10,12 @@ const BY_HARM: Readonly<Record<Harm['is'], readonly Pick[]>> = {
   'goes on': [['repair', 'it goes on']],
   stopped: [
     ['close', 'it stopped'],
-    ['later', 'it stopped, and moves up by itself once it goes on'],
+    ['later', 'it stopped'],
   ],
   'now and then': [['repair', 'it came more than once']],
   once: [
     ['close', 'it came once'],
-    ['later', 'it came once, and moves up by itself once it goes on'],
+    ['later', 'it came once'],
   ],
 }
 

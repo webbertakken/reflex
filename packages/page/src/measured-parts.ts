@@ -32,7 +32,7 @@ export const decisionOf = (thing: Thing): Html => {
     choices.length > 0 &&
     formsOf(choices, {
       to: addressOf(thing),
-      first: thing.mark === 'needs a person' || thing.mark === 'failed' ? 'first' : '',
+      first: thing.presses === true ? 'first' : '',
       next: '',
     })
   }`
@@ -42,13 +42,13 @@ export const decisionOf = (thing: Thing): Html => {
 export const askOf = (
   project: string,
   path: string,
-  { state, stands, said, choices }: MeasuredAsk,
+  { presses, stands, said, choices }: MeasuredAsk,
 ): Html =>
   html`${stands && html`<p class="quiet">${Sentence.plain(stands)}</p>`}${said && markedOf(said)}${
     choices.length > 0 &&
     formsOf(choices, {
       to: `/${project}/measured/${path}`,
-      first: state === 'needs a person' ? 'first' : '',
+      first: presses ? 'first' : '',
       next: '',
     })
   }`

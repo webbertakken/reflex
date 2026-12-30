@@ -379,10 +379,10 @@ describe('the first page', () => {
       200,
       'text/markdown; charset=utf-8',
     ])
-    expect(text).toContain('# mona/harbour had errors. Nothing needs you now.\n')
+    expect(text).toContain('# mona/harbour is quiet again. Nothing needs you now.\n')
     expect(text).toContain('- mona/harbour/1: Something went wrong in the step "pull".\n')
     expect(text).toMatch(
-      /^- mona\/harbour, had errors: [^]*^- mona\/tram, silent: It waits for its first message\.$/m,
+      /^- mona\/harbour, quiet again: [^]*^- mona\/tram, new: It waits for its first message\.$/m,
     )
     expect(await ask('/')).toEqual([401, 'This takes the key of its makers.'])
   })

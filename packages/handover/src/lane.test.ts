@@ -67,7 +67,7 @@ describe('the health of a project', () => {
     ['Failing', answer('tram', { asking: [goesOn] })],
     ['Has errors', having(seldom)],
     ['Failing', having(seldom, goesOn)],
-    ['Had errors', answer('tram', { new: [once] })],
+    ['Quiet again', answer('tram', { new: [once] })],
     ['Silent', silent],
     ['Over budget', answer('quay', {}, { ...silent.news, lastMessage: null, measured })],
     ['In repair', answer('tram', { 'in hand': [once] })],
@@ -124,8 +124,20 @@ describe('why it is so', () => {
       answer('tram', {}, { measured: measuredIn(2) }),
     ],
     ['Moving a stop is slow. One repair held.', answer('tram', { proven: [once] }, { measured })],
-    ['No error.', answer('tram', {})],
-    ['No error.', answer('tram', {}, { pulse: pulseOf({}, { mended: { 3: 7 } }) })],
+    ['', answer('tram', {})],
+    ['', answer('tram', {}, { pulse: pulseOf({}, { mended: { 3: 9 } }) })],
+    [
+      'In all 588 errors of what is repaired by now.',
+      answer('tram', {}, { pulse: pulseOf({}, { mended: { 3: 500, 4: 88 } }) }),
+    ],
+    [
+      `${broke} An error came once in 5 runs, 19 hours ago. In all 1 error, and 12 of what is repaired by now.`,
+      answer(
+        'tram',
+        { new: [once] },
+        { pulse: pulseOf({}, { errors: { 23: 1 }, mended: { 3: 12 } }) },
+      ),
+    ],
     [
       'An agent works on one problem. One repair held.',
       answer('tram', { 'in hand': [once], proven: [once] }),
@@ -154,7 +166,30 @@ describe('why it is so', () => {
     expect(saysOf(having(stopped, seldom))).toMatch(/ 30 errors .* 1 in 3,300 runs/)
     expect(saysOf(having(once, stopped))).toMatch(/ 900 errors /)
     const later = coming({ 20: 1 }, { silentFor: 3 * HOUR })
-    expect(saysOf(having(stopped, later))).toMatch(/ It came once .* 3 hours ago\.$/)
+    expect(saysOf(having(stopped, later))).toMatch(
+      / 900 errors .* 5 hours ago\. .* An error came once .* 3 hours ago\.$/,
+    )
+  })
+
+  it('says of what the page asks beside it that alone, and never the same twice', () => {
+    const asks = [goesOn, { ...goesOn, rate: { ...goesOn.rate, goesOn: false } }]
+    const lanes = asks.map((one) => Lane.of('tram', having(one).news, clock, [1]))
+
+    expect(lanes.map((lane) => Wording.text(Lane.why(lane)))).toEqual([
+      'Problem 1 goes on, and waits for you.',
+      'Problem 1 waits for you.',
+    ])
+  })
+
+  it('begins with what somebody could not do, where its makers said so', () => {
+    const inPeople = { sentence: null, harm: 'could not get off' }
+
+    expect(saysOf(having({ ...seldom, ...inPeople }))).toMatch(
+      /^In about 1 in 3,300 runs somebody could not get off\. 30 errors in 24 hours/,
+    )
+    expect(saysOf(having({ ...once, ...inPeople }))).toBe(
+      'Once in 5 runs, 19 hours ago, somebody could not get off.',
+    )
   })
 
   it('says beside what fails who has it', () => {
@@ -187,8 +222,8 @@ describe('a day that is not like the others', () => {
   it.each([
     [90, 'Far fewer turns than usual, for a usual day brings 400.'],
     [1300, 'Far more turns than usual, for a usual day brings 400.'],
-    [100, 'No error.'],
-    [1200, 'No error.'],
+    [100, ''],
+    [1200, ''],
   ])('is said of %i where other days brought 200 to 600', (came, says) => {
     expect(Wording.text(Lane.why(onDay(came, [200, 600, 300, 400, 500])))).toBe(says)
   })
@@ -239,9 +274,9 @@ describe('what the makers of a project call bad', () => {
   it('is said with its share, beside what fails, and leads to its page', () => {
     const lane = laneWith({}, [goesOn])
 
-    expect(lane.reasons.map(({ at }) => at)).toEqual(['1', 'happened/turn/failed/restart'])
+    expect(lane.reasons.map(({ at }) => at)).toEqual(['happened/turn/failed/restart', '1'])
     expect(Wording.text(Lane.why(lane))).toMatch(
-      /and more come\. Turns cut off, 206 times in 24 hours, about one to every 10 turns\.$/,
+      /^Turns cut off, 206 times in 24 hours, about one to every 10 turns\. .* and more come\.$/,
     )
   })
 
@@ -256,6 +291,17 @@ describe('what the makers of a project call bad', () => {
       { ask: null },
       { ask: null },
     ])
+  })
+
+  it('stands behind a problem that more of them meet, and behind any where it is of another kind', () => {
+    const worse = { ...goesOn, ...met(300, 900) }
+
+    expect(laneWith({}, [worse]).reasons.map(({ at }) => at)[0]).toBe('1')
+    expect(laneWith({ isOfVital: false }, [goesOn]).reasons.map(({ at }) => at)[0]).toBe('1')
+
+    // Of those that went on by themselves nobody lost anything.
+    const became = { count: 205, says: 'went on by themselves' }
+    expect(laneWith({ became }, [goesOn]).reasons.map(({ at }) => at)[0]).toBe('1')
   })
 
   it('is no error, so the project is as well as it was', () => {
@@ -294,8 +340,7 @@ describe('the number that a project is there for', () => {
     ['60 turns in 24 hours, the day before 0', turns(60, 0)],
     ['1 turn in 24 hours', turns(1, null)],
     ['1 routine in 24 hours', called('Routines', null, 1)],
-    ['0 times the daily run in 24 hours', called('The daily run', null, 0)],
-    ['1 time the daily run in 24 hours', called('The daily run', null, 1)],
+    ['2 times the daily run in 24 hours', called('The daily run', null, 2)],
     ['1 searches in 24 hours', called('Searches', null, 1)],
     ['2 people in 24 hours', called('Who came', ['person', 'people'], 2)],
     [
@@ -346,15 +391,63 @@ const named: Readonly<Record<Health, (project: string) => Answer>> = {
   failing: (project) => answer(project, { new: [goesOn] }),
   'no answer': (project) => ({ project, news: null }),
   'has errors': (project) => answer(project, { new: [seldom] }),
-  'had errors': (project) => answer(project, { new: [once] }),
+  'quiet again': (project) => answer(project, { new: [once] }),
   silent: (project) => ({ ...silent, project }),
   'in repair': (project) => answer(project, { 'in hand': [once] }),
   'being renewed': (project) => ({ project, news: null, isRenewing: true }),
   'over budget': (project) => answer(project, {}, { measured }),
+  new: (project) => answer(project, {}, { lastMessage: null, pulse: pulseOf({}, { ran: 0 }) }),
   well: (project) => answer(project, {}),
 }
 
 const togetherOf = (...all: readonly Answer[]) => Wording.text(Lane.together(all.map(laneOf)))
+
+const ranAgo = (hours: number, each: readonly number[] = [1, 1, 0]) =>
+  laneOf(
+    answer(
+      'quay',
+      {},
+      {
+        lastMessage: now - hours * HOUR,
+        pulse: pulseOf(
+          {
+            counts: { group: 'The daily run', called: null },
+            each,
+            lately: { now: 0, before: 1, isWorkedOut: false },
+          },
+          { ran: 0 },
+        ),
+      },
+    ),
+  )
+const told = (lane: Lane) => [
+  lane.word,
+  lane.vital && Lane.much(lane.vital),
+  Wording.text(Lane.why(lane)),
+]
+
+// docs/specs/006-counting/pulse.md, "When it is due"
+describe('what runs by the clock', () => {
+  it('says when it ran last, and when it is due', () => {
+    expect(told(ranAgo(20))).toEqual([
+      'Well',
+      'the daily run at 12:40, yesterday',
+      'It is due again about 12:40.',
+    ])
+  })
+
+  it('says that it did not come, once it is more than an hour late', () => {
+    expect(told(ranAgo(26))).toEqual([
+      'Silent',
+      'the daily run at 06:40, yesterday',
+      'It was due 06:40, and did not come.',
+    ])
+  })
+
+  it('goes by the days on which it came', () => {
+    expect(ranAgo(30, [1, 0, 1, 0]).word).toBe('Well')
+  })
+})
 
 describe('all projects', () => {
   it('stand with what is worst first, and else as they came', () => {
@@ -386,11 +479,11 @@ describe('all projects', () => {
     ['tram and ferry are in repair.', [named['in repair']('tram'), named['in repair']('ferry')]],
     ['tram is silent.', [named.silent('tram'), named['in repair']('ferry')]],
     ['tram and ferry are silent.', [named.silent('tram'), named.silent('ferry')]],
-    ['tram had errors.', [named['had errors']('tram'), named.silent('ferry')]],
-    ['tram has errors.', [named['has errors']('tram'), named['had errors']('ferry')]],
+    ['tram is quiet again.', [named['quiet again']('tram'), named.silent('ferry')]],
+    ['tram has errors.', [named['has errors']('tram'), named['quiet again']('ferry')]],
     ['tram and ferry have errors.', ['tram', 'ferry'].map(named['has errors'])],
     ['tram is being renewed.', [named['being renewed']('tram'), named['over budget']('ferry')]],
-    ['tram did not answer.', [named['no answer']('tram'), named['had errors']('ferry')]],
+    ['tram did not answer.', [named['no answer']('tram'), named['quiet again']('ferry')]],
     ['tram is failing.', [named['no answer']('ferry'), named.failing('tram')]],
     ['a, b and c are failing.', ['a', 'b', 'c'].map(named.failing)],
     ['Four projects are failing.', ['a', 'b', 'c', 'd'].map(named.failing)],

@@ -178,7 +178,7 @@ describe('the page of a problem', () => {
     const text = PageText.ofProblem(page)
 
     expect(text).toContain(
-      '- harm: Somebody saw an empty room, says mender-1. It happened in about 1 in 5 runs.\n',
+      '- harm: In about 1 in 5 runs somebody saw an empty room, says mender-1.\n',
     )
     expect(text).toContain('What was wrong: "No folder was made."')
     expect(page.done.map((one) => one.said)).toEqual([undefined, 'It was full.', undefined])
