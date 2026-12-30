@@ -89,6 +89,7 @@ describe('how often something happened', () => {
     expect(valueOf('2026-11/happened/a%20%2F%20b/c.d', '2026-11-30T23:59')).toBeUndefined()
     expect(valueOf('2026-10/happened/a%20%2F%20b/c.d')).toBeUndefined()
     expect(valueOf('2026-11/happened/build/end')).toBeUndefined()
+    expect(valueOf('2026-11/happened/build/end/well')).toBe(0)
   })
 })
 

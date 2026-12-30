@@ -21,6 +21,8 @@ const month = (nth: number, used: Partial<UsedIn> = {}): UsedIn => ({
 const pageOf = (used: Partial<ProjectWhole['usedOverTime']> = {}, news: Partial<News> = {}) =>
   ProjectPage.of('tram', wholeOf({ users: 'visitors', ...news }, used), nothingThere, clock)
 const chartOf = (...args: Parameters<typeof pageOf>) => pageOf(...args).months?.chart ?? []
+const visit = (kind: string, path: string, count: number) =>
+  ferry.event(['visit', kind, path], ferry.course(0, count, 0))
 const footOf = (page: ProjectPage) => page.foot.map(Wording.text)
 const comesBack = ({ months }: ProjectPage) => months && Wording.text(months.says)
 
@@ -230,6 +232,26 @@ One thing got worse, and one got better.
 `)
   })
 
+  it('leaves the visits to what people came for', () => {
+    const daily = [
+      visit('part', '/notes', 9),
+      ...['/notes/cranes/hook', '/notes/a', '/notes/b', '/notes/c', '/notes/d'].map((path, nth) =>
+        visit('page', path, 9 - nth),
+      ),
+      ...Array.from({ length: 9 }, (_, nth) => visit('part', `/part-${nth}`, 8)),
+    ]
+    const text = PageText.ofProject(pageWith({ daily, since: ferry.today - 2 }))
+
+    expect(text).toContain(`## What people came for, by their visits since 24 November
+
+- Notes: 9, event visit/part/%2Fnotes
+  - Hook (cranes): 9, event visit/page/%2Fnotes%2Fcranes%2Fhook
+`)
+    expect(text).toContain('\n  - 1 other page\n')
+    expect(text).toContain('\n- 2 other parts\n')
+    expect(text).not.toContain('## What happened')
+  })
+
   it('says at the end what cannot be told yet', () => {
     const whole = wholeOf({ users: 'visitors' }, { months: [month(0)] })
 
@@ -245,7 +267,8 @@ One thing got worse, and one got better.
   it('is what happens most where nothing changed, or where nobody can know yet', () => {
     const calm = pageWith({ daily: [ferry.sent, ferry.lost] })
     const steady = calm.happened
-    const young = pageWith({ since: ferry.today - 2 }).happened
+    const early = pageWith({ since: ferry.today - 2 })
+    const young = early.happened
 
     expect(steady?.events.map(({ name, verdict }) => [name, verdict])).toEqual([
       ['Files sent', null],
@@ -255,6 +278,7 @@ One thing got worse, and one got better.
     expect(
       young?.events.every(({ counts, verdict }) => counts.was === null && verdict === null),
     ).toBe(true)
+    expect(PageText.ofProject(early)).toContain('## What happened\n\n- Files sent: 793')
     expect([young?.says, Wording.text(steady?.says ?? [])]).toEqual([
       null,
       'Nothing changed more than usual.',

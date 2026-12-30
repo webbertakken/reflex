@@ -173,6 +173,16 @@ describe('the page of a project', () => {
     expect(htmlOf(pageWith({}))).not.toContain('class="numbers"')
   })
 
+  it('begins with what people came for, where they visit pages', () => {
+    const at = Clock.at(ferry.now, 'UTC')
+    const daily = [ferry.event(['visit', 'part', '/news'], ferry.course(0, 7)), ferry.opened]
+    const page = ProjectPage.of('ferry', wholeOf({}), ferry.thereWith({ daily }), at)
+    const html = htmlOf(page)
+
+    expect(missingIn(PageText.ofProject(page), html)).toEqual([])
+    expect(namesIn(html)).toEqual(['came-for', 'what-happened'])
+  })
+
   it('stands under how it is, how much came and why', () => {
     const vital = { counts: 'visitors', each: [41, 38, 44, 49], byNow: null } as const
     const { pulse } = wholeOf({}).news
