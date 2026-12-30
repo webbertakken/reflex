@@ -1,7 +1,7 @@
 import { capital } from './handover.ts'
 import type { MeasuredAsk } from './measured-ask.ts'
 import type { MeasuredPage } from './measured-page.ts'
-import type { MeasuredRow } from './measured-row.ts'
+import type { MeasuredNear, MeasuredRow } from './measured-row.ts'
 import type { MeasurementPage } from './measurement-page.ts'
 import type { MeasurementRow } from './measurement-told.ts'
 import type { RoundTold } from './round-told.ts'
@@ -50,12 +50,15 @@ const HEADS = {
   leave: 'Leave it for now',
 } as const
 
+const nearIn = ({ is, budget, times }: Pick<MeasuredNear, 'is' | 'budget' | 'times'>): string =>
+  [is, budget, times].filter((one) => one !== null).join(', ')
+
 const loudOf = (
-  { name, worst, path, verdict, is, budget, times, says, problem, ask, follows }: MeasuredRow,
+  { name, worst, path, verdict, says, problem, ask, follows, ...near }: MeasuredRow,
   thingIn: (thing: Thing) => readonly string[],
 ): readonly string[] => [
   ...(problem === null ? [`- ${name}, ${worst}: ${verdict}`] : thingIn(problem)),
-  ...line('is', [`${worst}: ${is}`, budget, times].filter((one) => one !== null).join(', ')),
+  ...line('is', `${worst}: ${nearIn(near)}`),
   ...line('known', text(says)),
   ...line('at', path),
   ...askIn(ask),
@@ -98,19 +101,24 @@ export const MeasuredText = {
     ].join('\n'),
 
   ofOne: (page: MeasurementPage, thingIn: (thing: Thing) => readonly string[]): string => {
-    const { project, says, below, problem, known, range, how, ask, done } = page
+    const { project, near, says, below, problem, follows, known, range, how, ask, done } = page
     const { rounds, more, line: its, whole, stretches, group } = page
     return [
       `# ${text(says)}`,
       '',
-      ...(below.length === 0 ? [] : [text(below), '']),
+      text(below),
+      '',
       ...section('What is known', [
+        ...(near === null ? [] : [`- it is ${nearIn(near)}`]),
         ...known.map((one) => `- ${text(one)}`),
         ...(range === null ? [] : [`- commits: git log --oneline ${range}`]),
         ...(how === null ? [] : [`- measure again: ${how}`]),
         `- send a round: reflex measured ${project} round.json`,
       ]),
-      ...section('What to do', askLines(ask)),
+      ...section('What to do', [
+        ...askLines(ask),
+        ...(follows === null ? [] : [`- if so: ${text(follows)}`]),
+      ]),
       ...section('Its problem', problem === null ? [] : thingIn(problem)),
       ...section(
         'What it was',

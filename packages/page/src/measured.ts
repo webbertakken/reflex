@@ -7,7 +7,7 @@ import type {
   WhatToDo,
 } from '@reflex/handover'
 import { html, type Html } from './html.ts'
-import { askOf, decisionOf, measurementsOf } from './measured-parts.ts'
+import { askOf, decisionOf, measurementsOf, muchOf } from './measured-parts.ts'
 import { largeRoundsOf } from './rounds-line.ts'
 import { allOnRuler, rulerOf } from './ruler.ts'
 import { Sentence } from './sentence.ts'
@@ -21,16 +21,6 @@ const HEADS = {
 
 /** So many commands stand there, for a product may have one for each of its pages. */
 const COMMANDS = 3
-
-/** A number large, with its unit beside it. */
-const muchOf = ({ is, times, state }: MeasuredRow): Html => {
-  const unit = is.replace(/^\D*[\d.,]+/, '')
-  const number = is.slice(0, is.length - unit.length)
-  return html`<p class="much ${state === 'over' && 'bad'}">
-    <b>${number}${unit !== '' && html`<small>${unit}</small>`}</b
-    >${times && html`<span>${times}</span>`}
-  </p>`
-}
 
 const thingOf = (project: string, row: MeasuredRow, isFirst: boolean): Html => {
   const { name, worst, path, state, says, means, ruler, budget, line, problem, ask, follows } = row

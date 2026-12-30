@@ -1,5 +1,6 @@
 import type { Round } from '@reflex/measuring'
 import { describe, expect, it } from 'vitest'
+import { Clock } from './clock.ts'
 import { MeasurementPage } from './measurement-page.ts'
 import { clock, now } from './night.ts'
 import { PageText } from './page-text.ts'
@@ -65,15 +66,15 @@ describe('the page of one measurement', () => {
       },
     )
 
-    expect(PageText.ofMeasurement(page))
-      .toBe(`# Moving a stop, City map, whole: 71 ms, over its budget of 50 ms.
+    expect(PageText.ofMeasurement(page)).toBe(`# Moving a stop is slow.
 
-The longest the page stands still while a stop is dragged. Less is better.
+City map, whole. The longest the page stands still while a stop is dragged. Less is better. Measured 5 hours ago.
 
 ## What is known
 
+- it is 73 ms, its budget is 50 ms, 1.5 times its budget
 - It was over in 3 of 3 rounds since 24 December.
-- That began within the 10 commits from 03ebaab to 03eaaab.
+- 10 commits came just before that.
 - 5 rounds in a row within its budget prove it mended.
 - The machine does not explain it.
 - From one round to the next it swings 1.1 times, while nothing changes.
@@ -81,11 +82,15 @@ The longest the page stands still while a stop is dragged. Less is better.
 - measure again: yarn measure:map
 - send a round: reflex measured tram round.json
 
+## What to do
+
+- if so: An agent looks for it in the 10 commits that came just before, and repairs it. 5 rounds in a row within its budget prove it mended.
+
 ## Its problem
 
 - tram/1: Moving a stop takes 1.5 times its budget.
   - stands: It waits for you.
-  - counted: City map, whole was over its budget in 3 of 3 rounds since 24 December. That began within the 10 commits from 03ebaab to 03eaaab.
+  - counted: City map, whole was over its budget in 3 of 3 rounds since 24 December. 10 commits came just before that.
   - its last rounds: over its budget in 3 of 6 rounds
   - without you: It stays over its budget.
   - choices: repair | only count | later
@@ -114,55 +119,89 @@ The longest the page stands still while a stop is dragged. Less is better.
 
 ## Beside it, Moving a stop
 
-- moving-a-stop-line-map: Line map. 40 of 50 ms, within its budget
+- moving-a-stop-line-map: Line map. 40 of 50 ms, fast enough
 `)
   })
 
   it.each<[string, Nightly]>([
-    ['44 ms, within its budget of 50 ms.', { values: [44] }],
-    ['57 ms, over its budget of 50 ms for once.', { values: [...nights(9, 40), 57] }],
+    ['is fast enough.', { values: [44] }],
+    ['is slow the last time.', { values: [...nights(9, 40), 57] }],
+    ['is slow.', { values: [...nights(5, 40), ...nights(4, 70), 44] }],
     [
-      '44 ms in the last round, and over its budget of 50 ms before that.',
-      { values: [...nights(5, 40), ...nights(4, 70), 44] },
-    ],
-    [
-      '40 ms, too close to its budget of 50 ms to tell.',
+      'is slow now and then.',
       { values: Array.from({ length: 20 }, (_, nth) => (nth % 5 === 1 ? 60 : 40)) },
     ],
-    ['49 ms, worse, within its budget of 50 ms.', { values: [...nights(8, 20), ...nights(5, 49)] }],
+    ['is slower than before.', { values: [...nights(8, 20), ...nights(5, 49)] }],
+    ['is fast again.', { values: [...nights(5, 40), ...nights(6, 80), ...nights(4, 41)] }],
+    ['is without a budget.', { values: [38.4], budget: null }],
     [
-      '41 ms, back within its budget of 50 ms.',
-      { values: [...nights(5, 40), ...nights(6, 80), ...nights(4, 41)] },
-    ],
-    ['38.4 ms.', { values: [38.4], budget: null }],
-    [
-      '49 ms, worse than before.',
+      'is slower than before.',
       { values: [...nights(8, 20), ...nights(5, 49)], budget: null, isMoreGood: false },
     ],
   ])('begins: %s', (says, its) => {
-    expect(saysOf(its)).toBe(`Moving a stop, City map, whole: ${says}`)
+    expect(saysOf(its)).toBe(`Moving a stop ${says}`)
   })
 
   it('begins with it that no round counts, where nothing was pushed', () => {
     const page = pageOf({ values: [44] }, { more: () => ({ isPushed: false }) })
 
-    expect(Wording.text(page.says)).toBe(
-      'Moving a stop, City map, whole: none of its rounds counts yet.',
+    expect(Wording.text(page.says)).toBe('Moving a stop has no round that counts yet.')
+    expect(Wording.text(page.below)).toBe(
+      'City map, whole. The longest the page stands still while a stop is dragged.',
     )
-    expect(page.known).toEqual([])
+    expect([page.known, page.near, page.steps]).toEqual([[], null, []])
     expect(page.rounds).toHaveLength(1)
+  })
+
+  it('says that nobody measured it for long, and tells of then', () => {
+    const at = now + 20 * 86_400_000
+    const one = measuring([{ values: nights(5, 40) }]).measured.one(PATH, at)
+    const page = one && MeasurementPage.of('tram', one, Clock.at(at, 'UTC'))
+
+    expect(page && Wording.text(page.says)).toBe('Moving a stop was fast enough.')
+    expect(page && Wording.text(page.below)).toContain(
+      'Nobody has measured it for 20 days, so how it is today is not known.',
+    )
+  })
+
+  it('has what it was for a while each, the last four of them', () => {
+    const { steps } = pageOf({
+      values: [...nights(9, 400), ...nights(9, 30), ...nights(9, 90)],
+    })
+
+    expect(steps).toEqual([
+      { since: '30 November', is: '400 ms', isOver: true },
+      { since: '9 December', is: '30 ms', isOver: false },
+      { since: '18 December', is: '90 ms', isOver: true },
+    ])
+    expect(pageOf({ values: [40], budget: null }).steps).toMatchObject([{ isOver: false }])
+  })
+
+  it('says what comes of a yes only where somebody is asked', () => {
+    const swinging = Array.from({ length: 20 }, (_, nth) => (nth % 5 === 1 ? 60 : 40))
+    const { follows } = pageOf({ values: swinging })
+    expect(follows && Wording.text(follows)).toMatch(/^An agent sets the budget to 60 ms/)
+    expect(pageOf({ values: [44] }).follows).toBeNull()
   })
 
   it('says which way is better, as far as somebody said so', () => {
     const below = (its: Partial<Nightly>) =>
       Wording.text(pageOf({ values: [44], means: null, ...its }).below)
 
-    expect(below({ budget: { atLeast: 20 } })).toBe('More is better.')
-    expect(below({ budget: null, isMoreGood: false })).toBe('Less is better.')
-    expect(below({ budget: null, means: 'Files.' })).toBe('Files.')
+    expect(below({ budget: { atLeast: 20 } })).toBe(
+      'City map, whole. More is better. Measured 5 hours ago.',
+    )
+    expect(below({ budget: null, isMoreGood: false })).toBe(
+      'City map, whole. Less is better. Measured 5 hours ago.',
+    )
+    expect(below({ budget: null, means: 'Files.' })).toBe(
+      'City map, whole. Files. Measured 5 hours ago.',
+    )
     const { how: _, ...rest } = dragging
     const silent = pageOf({ ...rest, values: [44], means: null, budget: null, how: null })
-    expect(PageText.ofMeasurement(silent)).toMatch(/ms\.\n\n## What is known\n\n- send a round/)
+    expect(PageText.ofMeasurement(silent)).toMatch(
+      /ago\.\n\n## What is known\n\n- it is 44 ms\n- send a round/,
+    )
   })
 
   it('says whether it goes with the machine', () => {
@@ -195,7 +234,7 @@ The longest the page stands still while a stop is dragged. Less is better.
       '5 rounds in a row within its budget prove it mended. One came so far.',
     )
     expect(knownOf({ values: [...over, ...nights(5, 40)] })[0]).toBe(
-      'It was over in 3 of 8 rounds since 19 December. That ended with 03e8aab, 03:40.',
+      'It was over in 3 of 8 rounds since 19 December. That ended with the round of 03:40.',
     )
     expect(knownOf({ values: [70, 70] }).join(' ')).toContain('19 rounds in a row')
   })

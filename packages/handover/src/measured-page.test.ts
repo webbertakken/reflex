@@ -67,7 +67,7 @@ It takes 1.5 times its budget. Opening is slow now and then. Measured 5 hours ag
 
 - tram/1: Moving a stop takes 1.5 times its budget.
   - stands: It waits for you.
-  - counted: City map, whole was over its budget in 3 of 3 rounds since 24 December. That began within the 10 commits from 03ebaab to 03eaaab.
+  - counted: City map, whole was over its budget in 3 of 3 rounds since 24 December. 10 commits came just before that.
   - its last rounds: over its budget in 3 of 12 rounds
   - without you: It stays over its budget.
   - choices: repair | only count | later
@@ -92,16 +92,16 @@ It takes 1.5 times its budget. Opening is slow now and then. Measured 5 hours ag
 
 ## Opening: slow now and then
 
-- opening-city-map-whole: City map, whole. 2,500 of 3,000 ms, too close to tell
+- opening-city-map-whole: City map, whole. 2,500 of 3,000 ms, slow now and then
 
 ## Choosing a stop: slower than before
 
-- choosing-a-stop-city-map: City map. 84 of 100 ms, worse, within its budget
+- choosing-a-stop-city-map: City map. 84 of 100 ms, slower than before
 
 ## Moving a stop: slow
 
-- moving-a-stop-city-map-whole: City map, whole. 71 of 50 ms, over its budget
-- moving-a-stop-line-map: Line map. under 50 of 50 ms, within its budget
+- moving-a-stop-city-map-whole: City map, whole. 71 of 50 ms, slow
+- moving-a-stop-line-map: Line map. under 50 of 50 ms, fast enough
 
 ## How it is measured
 
@@ -209,9 +209,9 @@ All of one: reflex show tram/measured/<what stands before its name>
     ])
 
     expect(groups[0]?.rows.map(({ name, is, stands }) => [name, is, stands])).toEqual([
-      ['City map', '84 ms', 'worse'],
-      ['Bus map', '44 of 50 ms', 'over its budget until lately'],
-      ['Line map', 'under 50 of 50 ms', 'within its budget'],
+      ['City map', '84 ms', 'slower than before'],
+      ['Bus map', '44 of 50 ms', 'slow until lately'],
+      ['Line map', 'under 50 of 50 ms', 'fast enough'],
       ['Tunnels', '40 ms', 'without a budget'],
     ])
   })
@@ -267,8 +267,10 @@ describe('what has a word to say of what is measured', () => {
     const ended = [...nights(5, 40), ...nights(4, 70), 44]
 
     expect(rowsOf({ values: ended }, { name: 'Bus map', values: ended })[0]?.[4]).toBe(
-      'Slow since 22 December, in all 2 measurements. It was 40 ms before. The last round was within it.',
+      'Slow since 22 December, in both measurements. It was 40 ms before. The last round was within it.',
     )
+    const all = [ended, ended, ended].map((values, nth) => ({ name: `Map ${nth}`, values }))
+    expect(rowsOf(...all)[0]?.[4]).toContain(', in all 3 measurements.')
     expect(rowsOf({ values: [70, 72, 71] })[0]?.[4]).toBe('Slow since 24 December.')
   })
 

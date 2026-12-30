@@ -18,8 +18,6 @@ const SIGNS: Readonly<Record<Sign, readonly [tone: string, shape: Html | 'full' 
   kept: ['faint', 'hollow'],
 }
 
-export const toneOf = (sign: Sign): string => SIGNS[sign][0]
-
 /** The shape before words that say the same: docs/specs/015-measurements/measurements.md, "On the pages". */
 export const signOf = (sign: Sign): Html => {
   const [tone, shape] = SIGNS[sign]

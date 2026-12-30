@@ -144,13 +144,13 @@ describe('the page of what is measured', () => {
   })
 
   it('has no ruler where nobody said what is allowed, nor where no number is known', () => {
-    expect(pageOf({ ...within, budget: null }).html).not.toContain('class="ruler"')
-    expect(pageOf(within).html).not.toContain('class="ruler"')
+    expect(pageOf({ ...within, budget: null }).html).not.toContain('<div class="ruler"')
+    expect(pageOf(within).html).not.toContain('<div class="ruler"')
     const freed = measuring([{ values: [70, 72, 74, null] }])
     freed.takeRounds([roundOf(0, [{ ...dragging, budget: null, measured: { is: 73 } }])], now)
     const { html } = pageIn(freed)
     expect(html).toContain('class="much bad"')
-    expect(html).not.toContain('class="ruler"')
+    expect(html).not.toContain('<div class="ruler"')
   })
 
   it('stops a bar at the end of its ruler, and shows a bound as one', () => {
@@ -214,7 +214,7 @@ describe('the page of what is measured', () => {
     const { html, text } = pageOf(within, { ...within, name: 'Tunnels', values: [40, null] })
 
     expect(html).toContain('<small>measured yesterday, 03:40</small>')
-    expect(text).toContain('40 of 50 ms, within its budget, measured yesterday, 03:40\n')
+    expect(text).toContain('40 of 50 ms, fast enough, measured yesterday, 03:40\n')
   })
 
   it('has the command that sends the first round, and nothing else, before that', () => {
@@ -242,11 +242,15 @@ describe('the page of one measurement', () => {
 
     expect(missingIn(text, html)).toEqual([])
     expect(readOf(html)).toContain(
-      'Moving a stop, City map, whole: 71 ms, over its budget of 50 ms.',
+      'Moving a stop is slow. City map, whole. The longest the page stands still',
     )
-    expect(readOf(html)).toContain('Measured by yarn measure:map')
+    expect(readOf(html)).toContain('measures it again with yarn measure:map')
+    expect(readOf(html)).toContain('under 50 ms since 15 December 73 ms since 24 December')
+    expect(readOf(html)).toContain(
+      'repairs it. 5 rounds in a row within its budget prove it mended. All of problem 1',
+    )
     expect(html).toContain('<a href="/mona/tram/measured/moving-a-stop-line-map"')
-    expect(html).toContain('id="problem-1" data-state="needs a person"')
+    expect(html).toContain('id="to-do" data-state="needs a person"')
   })
 
   it('has a line on which each kind of round looks otherwise, and no line joins them', () => {
@@ -261,22 +265,21 @@ describe('the page of one measurement', () => {
     expect(readOf(html)).toMatch(/not pushed over within somewhere under middle/)
   })
 
-  it('has the table of eight rounds, and the older ones behind a press', () => {
+  it('has each round behind a press, with its link, its commit and its machine', () => {
     const { html } = oneOf({ values: [...nights(9, 40), 73] }, [mine])
 
-    expect(html).toContain('<summary>3 more</summary>')
+    expect(html).toContain('<summary>Each round, and how it is measured</summary>')
     expect(html).toContain('<a href="https://github.com/mona/tram/actions/runs/1000">03:40</a>')
     expect(html).toMatch(/<code>03e9aab<\/code\s*><small>not pushed<\/small>/)
     expect(html).toMatch(/<b class="bad">73 ms<span class="vh">, over<\/span><\/b\s*>/)
   })
 
-  it('has the line since the first round where there are more than 32, with smaller dots for many', () => {
+  it('draws all rounds since the first one, with smaller dots for many', () => {
     const { html } = oneOf({ values: nights(70, 40) })
 
-    expect(readOf(html)).toContain('Since the first round')
     expect(html).toContain('class="rounds crowded"')
+    expect(countOf(html, /class="large"/g)).toBe(1)
     expect(readOf(html)).toContain('38 rounds came before those.')
-    expect(oneOf({ values: nights(32, 40) }).html).not.toContain('Since the first round')
   })
 
   it('counts upwards in times where one was over five times its budget, with nought at the foot', () => {
@@ -294,7 +297,7 @@ describe('the page of one measurement', () => {
     const { html } = oneOf({ values: [0, 0], budget: null, how: null, means: null })
 
     expect(dotsOf(html, 'in')).toBe('M250 0h0M750 0h0')
-    expect(html).not.toContain('Measured by')
+    expect(html).not.toContain('measures it again')
     expect(html).toContain('class="rounds-of free"')
   })
 
@@ -308,13 +311,13 @@ describe('the page of one measurement', () => {
     expect(html).toMatch(new RegExp(`text-anchor="${anchor}"\\s*>\\S`))
   })
 
-  it('has what can be decided about it under what is known, and what was done to that', () => {
+  it('has what can be decided about it beside its number, and what was done to that', () => {
     const kept = measuring([
       { values: Array.from({ length: 20 }, (_, nth) => (nth % 5 === 1 ? 60 : 40)) },
     ])
     const path = 'moving-a-stop-city-map-whole'
     expect(oneIn(kept).html).toMatch(
-      /<div class="decision" data-state="needs a person">\s*<div class="choices">/,
+      /<div class="decision" id="to-do" data-state="needs a person">\s*<h2>Decide<\/h2>/,
     )
     expect(oneIn(kept).html).not.toContain('What was done')
 
@@ -329,15 +332,19 @@ describe('the page of one measurement', () => {
     expect(html).toContain('<summary>What was done</summary>')
   })
 
-  it('has what is known alone where nothing is asked, and neither where no round counts', () => {
+  it('asks nothing where all is well, and has no number where no round counts', () => {
     const { html: calm } = oneIn(measuring([within]), 'moving-a-stop-line-map')
-    expect(calm).toContain('What is known')
+    expect(calm).toContain('class="is-known"')
     expect(calm).not.toContain('<form')
+    expect(calm).not.toContain('Decide')
+    // What is only known as less than something has no strokes.
+    expect(calm).not.toContain('Each stroke')
 
     const kept = measuring([{ values: [44] }], () => ({ isPushed: false, speed: null }))
     const { html } = oneIn(kept)
-    expect(html).not.toContain('What is known')
-    expect(html).not.toContain('Beside it')
+    expect(html).not.toContain('class="is-known"')
+    expect(html).not.toContain('class="much')
+    expect(html).not.toContain('The others of')
   })
 })
 

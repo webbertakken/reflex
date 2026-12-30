@@ -27,6 +27,22 @@ export const rulerOf = ({ is, isBound, rounds }: OnRuler, budget: string): Html 
   </div>`
 }
 
+/** One among others, whose words say the same beside it. */
+export const smallRulerOf = ({ is, isBound }: OnRuler): Html => {
+  const at = across(is)
+  return html`<svg
+    class="ruler"
+    viewBox="0 0 ${END} 40"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <path class="track" d="M0 20H${END}" />
+    <path class="${isBound ? 'at-most' : 'far'}" d="M0 20H${Math.min(at, BUDGET)}" />
+    ${at > BUDGET && html`<path class="beyond" d="M${BUDGET} 20H${at}" />`}
+    <path class="limit" d="M${BUDGET} 4V36" />
+  </svg>`
+}
+
 /** Many on one ruler, each as a dot, for whoever only wants to know that all of them are far from the end. */
 export const allOnRuler = (places: readonly number[]): Html =>
   html`<div class="ruler">

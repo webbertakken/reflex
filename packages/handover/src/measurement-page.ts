@@ -1,12 +1,15 @@
-import type { OneMeasured } from '@reflex/ledger'
-import { Budget, type State } from '@reflex/measuring'
+import type { MeasurementListed, MeasurementNow, OneMeasured } from '@reflex/ledger'
+import { Budget } from '@reflex/measuring'
 import { Amount } from './amount.ts'
 import type { Clock } from './clock.ts'
 import { Commits } from './commits.ts'
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
+import { HowNear } from './how-near.ts'
+import { MeasuredAge } from './measured-age.ts'
 import { MeasuredAsk } from './measured-ask.ts'
 import { MeasuredKnown } from './measured-known.ts'
+import { MeasuredRow, type MeasuredNear } from './measured-row.ts'
 import { MeasurementTold, type MeasurementRow } from './measurement-told.ts'
 import { RoundTold } from './round-told.ts'
 import { RoundsLine } from './rounds-line.ts'
@@ -14,16 +17,25 @@ import { Story, type Done } from './story.ts'
 import { Thing, type WholeThing } from './thing.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
+/** What it was for a while, until it moved. */
+export type MeasuredStep = {
+  readonly since: string
+  readonly is: string
+  readonly isOver: boolean
+}
+
 /** One measurement: docs/specs/015-measurements/measurements.md, "One measurement". */
 export type MeasurementPage = {
   readonly project: string
   readonly path: string
-  readonly state: State
-  /** The same in words. */
-  readonly stands: string
+  /** What it is beside its budget, or null while no round counts. */
+  readonly near: MeasuredNear | null
   readonly says: Wording
   readonly below: Wording
   readonly problem: WholeThing | null
+  /** What comes of the first choice, where somebody has to choose. */
+  readonly follows: Wording | null
+  readonly steps: readonly MeasuredStep[]
   /** What can be decided about its budget or its move, or what came of that. */
   readonly ask: MeasuredAsk | null
   /** What was done to that, the last first. */
@@ -45,28 +57,37 @@ export type MeasurementPage = {
   readonly group: { readonly name: string; readonly rows: readonly MeasurementRow[] }
 }
 
+/** So many stretches stand there, for what was long ago explains nothing of today. */
+const MOST_STEPS = 4
+
 /** So many of the last rounds stand there: as many as its line has. */
 const MOST_ROUNDS = 32
 
-const worse = (text: string): Part => ({ is: 'verdict', text, verdict: 'worse' })
-
-const stateIn = ({ state, standing, latest, unit }: OneMeasured['measurement']): Wording => {
-  const { budget, isOverNow } = standing
-  if (latest === null) return say`none of its rounds counts yet`
-
-  const is = Amount.of(latest.measured, unit)
-  if (budget === null) return say`${is}${state === 'worse' ? ', worse than before' : ''}`
-  const its = `its budget of ${Amount.allowed(budget, unit)}`
-  if (state === 'over') {
-    return isOverNow
-      ? say`${is}, ${worse('over its budget')} of ${Amount.allowed(budget, unit)}`
-      : say`${is} in the last round, and ${worse('over its budget')} of ${Amount.allowed(budget, unit)} before that`
-  }
-  if (state === 'too close') return say`${is}, too close to ${its} to tell`
-  if (state === 'over once') return say`${is}, over ${its} for once`
-  if (state === 'worse') return say`${is}, worse, within ${its}`
-  return say`${is}, ${state === 'back' ? 'back ' : ''}within ${its}`
+/** The same as the first sentence of all that is measured, for one of them. */
+const saysOf = (one: OneMeasured['measurement'], isOld: boolean): Wording => {
+  const { group, state, latest } = one
+  if (latest === null) return say`${group} has no round that counts yet.`
+  const verdict = HowNear.says(state, [one])
+  const isBad =
+    state === 'over' || state === 'too close' || state === 'over once' || state === 'worse'
+  const how: Part | string = isBad ? { is: 'verdict', text: verdict, verdict: 'worse' } : verdict
+  return say`${group} ${isOld ? 'was' : 'is'} ${how}.`
 }
+
+/** What it was in each of its last stretches, the first one first, and since when. */
+const stepsOf = (
+  { standing: { stretches, budget }, lately, unit }: OneMeasured['measurement'],
+  clock: Clock,
+): readonly MeasuredStep[] =>
+  stretches
+    .flatMap(({ from, middle }) =>
+      lately.slice(from, from + 1).map(({ at }) => ({
+        since: clock.day(at),
+        is: Amount.of(middle, unit),
+        isOver: budget !== null && Budget.isOver(budget, middle) === true,
+      })),
+    )
+    .slice(-MOST_STEPS)
 
 const isGoodIn = ({
   isMoreGood,
@@ -74,10 +95,10 @@ const isGoodIn = ({
 }: OneMeasured['measurement']): boolean | null =>
   budget === null ? isMoreGood : 'atLeast' in budget
 
-const meansIn = (one: OneMeasured['measurement']): Wording => {
+const meansIn = (one: OneMeasured['measurement']): readonly string[] => {
   const isMoreGood = isGoodIn(one)
   const better = isMoreGood === null ? [] : [isMoreGood ? 'More is better.' : 'Less is better.']
-  return say`${[...(one.means === null ? [] : [one.means]), ...better].join(' ')}`
+  return [...(one.means === null ? [] : [one.means]), ...better]
 }
 
 const changedBudget = (
@@ -133,6 +154,36 @@ const stretchesOf = (
     })
     .toReversed()
 
+const isListed = (one: MeasurementNow): one is MeasurementListed => one.latest !== null
+
+const isOldNow = ({ lately, latest }: MeasurementNow, now: number): boolean =>
+  latest !== null &&
+  MeasuredAge.isOld(
+    { many: lately.length, since: Math.min(...lately.map(({ at }) => at)), last: latest },
+    now,
+  )
+
+/** When it was measured last, or since when nobody did where that is long ago. */
+const ageIn = ({ latest }: MeasurementNow, isOld: boolean, clock: Clock): readonly string[] => {
+  if (latest === null) return []
+  const ago = clock.ago(latest.at)
+  if (!isOld) return [`Measured ${ago}.`]
+  return [
+    `Nobody has measured it for ${ago.replace(/ ago$/, '')}, so how it is today is not known.`,
+  ]
+}
+
+const followsOf = (
+  one: MeasurementNow,
+  problem: WholeThing | null,
+  ask: MeasuredAsk | null,
+): Wording | null => {
+  const { spell } = one.standing
+  if (problem?.mark === 'needs a person' && spell !== null)
+    return MeasuredRow.follows.repair([spell])
+  return ask?.state === 'needs a person' ? MeasuredRow.follows.budget(one) : null
+}
+
 export const MeasurementPage = {
   of: (project: string, one: OneMeasured, clock: Clock): MeasurementPage => {
     const { measurement, apart, beside, problem } = one
@@ -144,15 +195,19 @@ export const MeasurementPage = {
     const last = all.slice(-MOST_ROUNDS)
     const lastRound = latest?.round ?? null
     const older = one.rounds - MOST_ROUNDS
+    const thing = problem && Thing.whole({ project, problem }, clock)
+    const ask = MeasuredAsk.of(measurement, clock)
+    const isOld = isOldNow(measurement, clock.now)
     return {
       project,
       path,
-      state: measurement.state,
-      stands: MeasurementTold.stands(measurement),
-      says: say`${MeasurementTold.nameOf(measurement)}: ${stateIn(measurement)}.`,
-      below: meansIn(measurement),
-      problem: problem && Thing.whole({ project, problem }, clock),
-      ask: MeasuredAsk.of(measurement, clock),
+      near: isListed(measurement) ? MeasuredRow.near(measurement) : null,
+      says: saysOf(measurement, isOld),
+      below: say`${measurement.name}. ${[...meansIn(measurement), ...ageIn(measurement, isOld, clock)].join(' ')}`,
+      problem: thing,
+      ask,
+      follows: followsOf(measurement, thing, ask),
+      steps: stepsOf(measurement, clock),
       done: Story.of(one.history, clock),
       known: knownOf(one, clock),
       range: spell === null || spell.ended !== null ? null : Commits.range(spell),

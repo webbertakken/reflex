@@ -145,8 +145,7 @@ One value over the budget says little.
   It has a number, a state, a page and a task.
 - Reflex speaks of it from the round on that told it, and it began earlier:
   with the first round over in that row. Its range runs from the commit of the round before to that one.
-- Reflex says that it began within those commits, and never that one of them did it.
-- When only one commit lies between them it names that one, and says no more than that it is the only one.
+- Reflex says how many commits came just before, and never that one of them did it. The range stands behind a press.
 - When there are no commits in between, it says that no commit did it.
 - Its heading is made by a rule: "Moving a stop takes 1.5 times its budget."
   That is the middle of the rounds since it began, of the one that is furthest over.
@@ -282,23 +281,27 @@ This is [what changed](../006-counting/changes.md), for a value in the place of 
 
 ### One measurement
 
-1. **The first sentence**: its last value, and how that stands to its budget.
-   Under it stand what it means and whether less is better.
-2. **The line**: a dot for each of the last 32 rounds, the middle of each stretch as a line, and the budget as dashes.
+1. **The first sentence** says it as the page of all does: "Dragging a shape is slow."
+   Under it stand which measurement it is, what it means, whether less is better, and when it was measured last.
+   Where that is [old](#how-old-it-is) it tells of then: "Dragging a shape was slow."
+2. **Its number** on [a ruler](../004-interface-design/parts.md#the-ruler), the same as on the page of all,
+   and beside it what can be decided, with what comes of the first choice, or who has its task.
+3. **How it went**: what it was for a while each, as in "736 ms, then under 50 ms, then 73 ms", and since when.
+   So a number says whether it is good for this one. The last four of these stand there.
+4. **The line**: a dot for each round since the first one, the middle of each stretch as a line, and the budget as dashes.
    A dot over the budget is larger and red. One that is only known as under something is small.
    One that is not pushed is hollow. No line joins the dots, for between two rounds nobody measured.
    Where it went over its budget, or moved lately, the day of that stands above it.
    Its scale begins at nought. It counts in times where the largest is over five times the budget (default),
    for a mended one may have been twenty times as much.
    Without a budget the middle of its rounds stands in for that.
-3. **What is known**: since which commits, in how many rounds it was over, whether the machine explains it,
-   its swing, and how many rounds prove a repair.
-4. **What to do**: the choices of its problem or its budget, or **Find out why**.
-   Where it has a task, it says what was asked, who has it and what an agent said.
-5. **The last rounds**: when, commit, value and machine, with the link of the round.
-   Eight stand there, and the others of its line are behind a press.
-6. **Since the first round**: the same line of all of them, where there are more than 32.
-7. **Its group**.
+5. **What is known**: in how many rounds it was over, how many commits came just before, whether the machine
+   explains it, its swing, and how many rounds prove a repair.
+6. **The others of its group**, each with a small ruler.
+7. Behind a press: what was done, each of its last 32 rounds with its commit, its value, its machine and its link,
+   the command that measures it again, and the range of commits for git.
+
+No commit stands in a sentence. An agent finds the range in the text of the page.
 
 ### Beside problems of errors
 

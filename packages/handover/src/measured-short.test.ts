@@ -88,7 +88,7 @@ describe('what leads to what is measured', () => {
       )
 
     expect(PageText.ofFound(pageOf('tram stop city'))).toContain(
-      '- tram/measured/moving-a-stop-city-map-whole: Moving a stop, City map, whole. Measured: 71 of 50 ms, over its budget.\n',
+      '- tram/measured/moving-a-stop-city-map-whole: Moving a stop, City map, whole. Measured: 71 of 50 ms, slow.\n',
     )
     expect(pageOf('moving bus').measurements.map(({ says }) => Wording.text(says))).toEqual([
       'Measured, and none of its rounds counts yet.',

@@ -33,14 +33,16 @@ describe('what is measured in a project', () => {
       200,
       expect.stringContaining('# Moving a stop is slow the last time.\n'),
     ])
-    expect(all).toContain('- moving-a-stop-städte-100: Städte, 100%. 60 of 50 ms, over once\n')
+    expect(all).toContain(
+      '- moving-a-stop-städte-100: Städte, 100%. 60 of 50 ms, slow the last time\n',
+    )
 
     const [, one] = await ask('/mona/tram/measured/moving-a-stop-city-map', { headers: mona })
-    expect(one).toContain('# Moving a stop, City map: 60 ms, over its budget of 50 ms for once.\n')
+    expect(one).toContain('# Moving a stop is slow the last time.\n\nCity map. ')
     const [, other] = await ask('/mona/tram/measured/moving-a-stop-st%C3%A4dte-100', {
       headers: mona,
     })
-    expect(other).toContain('# Moving a stop, Städte, 100%: 60 ms')
+    expect(other).toContain('# Moving a stop is slow the last time.\n\nStädte, 100%. ')
   })
 
   it.each([
@@ -48,7 +50,10 @@ describe('what is measured in a project', () => {
       '/mona/tram/measured',
       '<h1>Moving a stop is <span class="bad">slow the last time</span>.</h1>',
     ],
-    ['/mona/tram/measured/moving-a-stop-city-map', '<h1>Moving a stop, City map: 60 ms'],
+    [
+      '/mona/tram/measured/moving-a-stop-city-map',
+      '<h1>Moving a stop is <span class="bad">slow the last time',
+    ],
   ])('is a page for whoever comes with a browser: %s', async (address, says) => {
     const { ask } = await withRound()
 
