@@ -190,6 +190,7 @@ A part is designed when each of these is answered, or left out because it does n
   Who repaired it knows better, and takes their place there: "… somebody saw an empty room, says mender-1."
   On its own page the first part stands alone under its name, for the counts stand beside it.
   In a list of what can wait it is one line: that first part, or "15 errors, about 1 in 72 requests."
+  Of what came once it says when that was: "8½ hours ago."
 - **States**: [it goes on](../007-problems/problems.md#what-goes-on), it stopped, it came now and then, or once.
   Where it comes and goes: "18 errors in 24 hours. It was quiet for 14 hours before, and came back."
   Where nobody knows how many meet it, it says in how many bursts it came: "6 errors in 24 hours, in two bursts."

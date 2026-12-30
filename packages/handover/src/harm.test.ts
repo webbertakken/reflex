@@ -71,8 +71,11 @@ describe('the harm in one line', () => {
     expect(briefOf(met(15, 0, DAY))).toBe('15 errors.')
   })
 
-  it('is nothing of what came once', () => {
-    expect(briefOf({ ...met(1, 730, DAY), harm })).toBeNull()
+  it('is when it came, of what came once', () => {
+    expect(briefOf(met(1, 730, 5 * HOUR, 5 * HOUR))).toBe('5 hours ago.')
+    expect(briefOf({ ...met(1, 730, HOUR), harm })).toBe(
+      'Within the last hour somebody could not open a room.',
+    )
   })
 })
 

@@ -156,7 +156,7 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
      Beside them stand the last 24 hours, with the hours in which errors came.
    - Under it stands how long people and agents were [held up](parts.md#held-up), where its makers tell that.
    - Then one or two sentences say why it is so.
-     What stands right under it to be decided is not told there, and what it tells is not told again where that can wait.
+     A problem that stands right under it, to be decided or as what can wait, is told there alone.
    - Where the number is that of a group, the hours are those of the group: how often a server was asked says less.
 
 Two kinds of people read it, and each asks in an order of their own.

@@ -28,19 +28,6 @@ const IN_THE_CHART = 4
 /** What people came for, and what happened, is told of so many days. */
 const DAYS_LATELY = 7
 
-/** What the top says already of a problem is not said once more where it waits. */
-const saidOnce = (parts: readonly Part[], { lane }: ProjectTop): readonly Part[] => {
-  const told = new Set(lane.reasons.map(({ at }) => at))
-  return parts.map((part) => ({
-    ...part,
-    things: part.things.map((thing) =>
-      part.name === 'Can wait' && thing.harm !== undefined && told.has(String(thing.number))
-        ? { ...thing, harm: { ...thing.harm, brief: null } }
-        : thing,
-    ),
-  }))
-}
-
 /** How many things each part shows: docs/specs/004-interface-design/pages.md, "The page of a project". */
 const MOST = { Decide: 12, 'Can wait': 12, Look: 12 } as const
 
@@ -263,13 +250,7 @@ export const ProjectPage = {
       clock,
       isForItsPages ? MOST_BAD_OF_SITE : undefined,
     )
-    const top = ProjectTop.of(
-      project,
-      { ...whole, lastHours },
-      its,
-      clock,
-      Parts.askedOf(parts, project),
-    )
+    const top = ProjectTop.of(project, { ...whole, lastHours }, its, clock, Parts.shownOf(parts))
     const problems = [...Object.values(news.problems), onlyCounted].flatMap(({ first }) => first)
     const unrepaired = UNREPAIRED.flatMap((state) => news.problems[state].first)
     const broken = Broken.by(
@@ -282,7 +263,7 @@ export const ProjectPage = {
       says: ProjectTop.says(project, top),
       needs: needYou === 0 ? null : Handover.needs(needYou),
       parts: withPages(
-        saidOnce([...parts, ...Parts.onlyCounted(project, onlyCounted, clock)], top),
+        [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
         problems,
         there.names,
       ),

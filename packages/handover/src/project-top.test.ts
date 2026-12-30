@@ -4,7 +4,8 @@ import { Clock } from './clock.ts'
 import * as ferry from './ferry.ts'
 import { Happenings } from './happenings.ts'
 import type { LastHours } from './last-hours.ts'
-import { wholeOf } from './night.ts'
+import { answer, clock, hoursOf, nothingThere, problem, rateOf, wholeOf } from './night.ts'
+import { ProjectPage } from './project-page.ts'
 import { ProjectTop } from './project-top.ts'
 import { Wording } from './wording.ts'
 
@@ -105,5 +106,20 @@ describe('the top of the page of a project', () => {
         }),
       ),
     ).toBe('ferry is well. About 49 visitors in 24 hours.')
+  })
+})
+
+describe('the problems of a project', () => {
+  it('are told once, where they stand right under the top', () => {
+    const once = problem(4, {
+      errors: 1,
+      rate: rateOf(0, 9 * 3_600_000, 9 * 3_600_000),
+      hours: hoursOf({ 14: 1 }),
+    })
+    const { news: quietAgain } = answer('tram', { new: [once] })
+    const { top, parts } = ProjectPage.of('tram', wholeOf(quietAgain ?? {}), nothingThere, clock)
+
+    expect(parts.map(({ name, things }) => [name, things.length])).toEqual([['Can wait', 1]])
+    expect(top.lane).toMatchObject({ health: 'quiet again', reasons: [] })
   })
 })

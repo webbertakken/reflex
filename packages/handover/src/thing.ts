@@ -87,7 +87,8 @@ export type Thing = {
   readonly harm?: {
     readonly is: Harm['is'] | 'over budget'
     readonly says: Wording
-    readonly brief: Harm['brief']
+    /** Null of what is measured, whose name says it. */
+    readonly brief: Wording | null
   }
   /** What somebody asked after. */
   readonly about?: Wording
