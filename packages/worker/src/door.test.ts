@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { StillRenewing } from './same-code.ts'
 import { mona, now, open, visit, vocabulary } from './try-door.ts'
 
 /** What a stranger could write, which may stand in no answer and in no log. */
@@ -520,6 +521,22 @@ describe('the door', () => {
     expect(await post(visit)).toEqual([500, 'Something broke here. It is written down.'])
     expect(logged).toMatchObject([{ level: 'error', what: 'something broke' }])
     expect(logged[0]?.why).toMatch(why)
+  })
+
+  // docs/specs/003-system-architecture/architecture.md, "While a new version comes"
+  it('has a browser ask again by itself while a project is being renewed', async () => {
+    const { door, logged, enlist } = open({
+      broken: { whole: () => Promise.reject(new StillRenewing('it runs other code')) },
+    })
+    enlist('harbour')
+
+    const answer = await door(new Request('https://reflex.example/mona/harbour', { headers: mona }))
+
+    expect(answer.status).toBe(503)
+    expect(answer.headers.get('refresh')).toBe('2')
+    expect(answer.headers.get('retry-after')).toBe('2')
+    expect(await answer.text()).toMatch(/^A new version of Reflex is being put in its place/)
+    expect(logged).toEqual([])
   })
 
   it('lets no page of another site use its answers', async () => {

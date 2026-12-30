@@ -1,11 +1,13 @@
 import { GitHub, People } from '@reflex/sign-in'
 import { note, Strangers } from '@reflex/strangers'
+import versions from 'virtual:versions'
 import { Door, type Taken } from './door.ts'
 import type { Env } from './env.ts'
 import { pageFiles } from './files.ts'
 import { FramedBy } from './framed-by.ts'
 import { LinesSetting } from './lines-setting.ts'
 import { Remembered } from './remembered.ts'
+import { SameCode } from './same-code.ts'
 import type { SignIn } from './way-in.ts'
 
 /** What strangers sent within this minute. */
@@ -23,6 +25,13 @@ const exports = Strangers.count(Date.now, 3)
 /** Where messages went within this minute, and by which keys they came. */
 const places = Remembered.of<Taken>(Date.now)
 const keys = Remembered.of<readonly string[]>(Date.now)
+
+/** How an object is waited for that still runs the code before a deploy. */
+const patience = {
+  now: Date.now,
+  wait: (time: number) => new Promise<void>((resolve) => setTimeout(resolve, time)),
+  note,
+}
 
 export { Accounts } from './accounts.ts'
 export { Project } from './project.ts'
@@ -70,7 +79,11 @@ export default {
       keepsLines: keepsLines(env),
       key: env.REFLEX_KEY || null,
       signIn: signIn(env),
-      accounts: env.ACCOUNTS.getByName('all'),
+      accounts: SameCode.asking(env.ACCOUNTS.getByName('all'), {
+        version: versions.accounts,
+        ofAnyCode: ['takes'],
+        ...patience,
+      }),
       places,
       keys,
       strangers,
@@ -80,7 +93,12 @@ export default {
       framedBy: framedBy(env),
       now: Date.now,
       zone: env.AT_HOME === 'yes' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
-      project: (object) => env.PROJECT.getByName(object),
+      project: (object) =>
+        SameCode.asking(env.PROJECT.getByName(object), {
+          version: versions.project,
+          ofAnyCode: ['take'],
+          ...patience,
+        }),
       files: pageFiles,
       note,
     })

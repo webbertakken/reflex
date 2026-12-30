@@ -21,6 +21,13 @@ export const say = (
 
 export const nothingHere = (): Response => say(404, 'There is nothing here.')
 
+/** A browser asks again by itself, and whoever else reads this is told when to. */
+export const beingRenewed = (): Response =>
+  say(503, 'A new version of Reflex is being put in its place. This page opens in a few seconds.', {
+    'retry-after': '2',
+    refresh: '2',
+  })
+
 export const noProject = (): Response => say(404, 'There is no such project here.')
 
 export const nothingChanged = ({ refused }: { readonly refused: string }): Response =>

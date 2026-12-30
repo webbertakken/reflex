@@ -7,3 +7,9 @@ declare module 'virtual:files' {
   }
   export default files
 }
+
+/** Which code of each kind of object came with this Worker, put into it by `rolldown.config.ts`. */
+declare module 'virtual:versions' {
+  const versions: { readonly project: string; readonly accounts: string }
+  export default versions
+}
