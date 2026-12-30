@@ -66,7 +66,10 @@ const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): read
         '',
         ...lanes.flatMap(({ project, word, says, vital, beat }) => [
           `- ${project}${calledIn(faces.get(project))}, ${word.toLowerCase()}: ${text(says)}`,
-          ...line('counted', beat === null ? undefined : `${vitalIn(vital)}${text(beat.says)}`),
+          ...line(
+            vital?.of ?? 'counted',
+            beat === null ? undefined : `${vitalIn(vital)}${text(beat.says)}`,
+          ),
         ]),
         '',
       ]
@@ -76,8 +79,8 @@ const calledIn = (face: Face | undefined): string => (face === undefined ? '' : 
 
 const vitalIn = (vital: VitalTold | null): string => {
   if (vital === null) return ''
-  const { count, of, before } = vital
-  return `${count} ${of}${before === null ? '' : `, ${before}`}. `
+  const { count, before } = vital
+  return `${count}${before === null ? '' : `, ${before}`}. `
 }
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */

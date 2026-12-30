@@ -36,14 +36,16 @@ const FEW = 3
 /** Errors of which the next one is due within so long go on, and rarer ones only happen. */
 const SOON = 6 * 3_600_000
 
+const DAY = 24 * 3_600_000
+
 /** What a project is there for, in one number. */
 export type VitalTold = {
-  readonly count: string
-  /** As in `visitors today`. */
+  /** As in `Turns in 24 hours` and `Visitors today`. */
   readonly of: string
-  /** Whether it is more or less than the day before by this hour, or null when nobody can tell. */
+  readonly count: string
+  /** Whether it is more or less than in the 24 hours before those, or null when nobody can tell. */
   readonly to: 'up' | 'down' | null
-  /** As in `11 % more than yesterday` or `41 yesterday`, or null when that was not seen whole. */
+  /** As in `11 % more than the day before` or `41 yesterday`, or null when that was not seen whole. */
   readonly before: string | null
 }
 
@@ -141,41 +143,46 @@ const workOf = ({ problems }: News): Wording | null => {
   return parts.length === 0 ? null : say`${capital(Wording.text(listed(parts)))}.`
 }
 
-/** What is counted, by one where there is one. Makers may call a group by any word, so only a plain plural is undone. */
-const nameOf = (counts: Vital['counts'], count: number): string => {
-  const name = typeof counts === 'string' ? counts : counts.group.toLowerCase()
-  if (count !== 1) return name
-  return name === 'repositories' ? 'repository' : name.replace(/(?<!s|ie|[hosxz]e)s$/, '')
-}
-
 /** Less than this share more or less is as much as before, to anybody who only looks. */
 const ALIKE = 0.05
 
-/** As in `11 % more than yesterday` and `3 times yesterday`, beside what that had brought by this hour. */
-const besideYesterday = (today: number, byNow: number): Pick<VitalTold, 'to' | 'before'> | null => {
-  const isTold = today > 0 && byNow > 0 && HowMuch.of(today, byNow) !== null
-  if (!isTold) return null
-  if (Math.abs(today / byNow - 1) < ALIKE) return { to: null, before: 'as many as yesterday' }
+/** As in `11 % more than the day before`. */
+const besideBefore = (now: number, was: number | null): Pick<VitalTold, 'to' | 'before'> => {
+  if (was === null) return { to: null, before: null }
+  const isTold = now > 0 && was > 0 && HowMuch.of(now, was) !== null
+  if (!isTold) return { to: null, before: `${Count.inDigits(was)} the day before` }
+  if (Math.abs(now / was - 1) < ALIKE) return { to: null, before: 'as many as the day before' }
 
-  const { to, says } = HowMuch.turn(today, byNow)
+  const { to, says } = HowMuch.turn(now, was)
   const more = says.endsWith('%') ? `${says} ${to === 'up' ? 'more' : 'less'} than` : says
-  return { to, before: `${more} yesterday` }
+  return { to, before: `${more} the day before` }
 }
 
-const vitalOf = ({ counts, each, byNow }: Vital): VitalTold | null => {
-  const [today = null, before = null] = each.toReversed()
-  if (today === null) return null
+/** Until so late in a day of UTC the one before says more of a project. */
+const NOON = 12 * 3_600_000
 
-  const [now, last] =
-    counts === 'repositories' ? ['this month', 'last month'] : ['today', 'yesterday']
-  return {
-    count: Count.inDigits(today),
-    of: `${nameOf(counts, today)} ${now}`,
-    ...((byNow === null ? null : besideYesterday(today, byNow)) ?? {
-      to: null,
-      before: before === null ? null : `${Count.inDigits(before)} ${last}`,
-    }),
+const nameOf = (counts: Vital['counts']): string =>
+  typeof counts === 'string' ? capital(counts) : counts.group
+
+const vitalOf = ({ counts, each, lately: rolling }: Vital, { now }: Clock): VitalTold | null => {
+  const toldOf = (when: string, count: number, was: number | null, ago: string): VitalTold => ({
+    of: `${nameOf(counts)} ${when}`,
+    count: Count.inDigits(count),
+    to: null,
+    before: was === null ? null : `${Count.inDigits(was)} ${ago}`,
+  })
+  if (rolling !== null) {
+    const { now: count, before } = rolling
+    return { ...toldOf('in 24 hours', count, null, ''), ...besideBefore(count, before) }
   }
+
+  const [last = null, before = null] = each.toReversed()
+  if (last === null) return null
+  if (counts === 'repositories') return toldOf('this month', last, before, 'last month')
+  // A day that began lately has little to say, so the whole one before it leads until noon.
+  return before !== null && now % DAY < NOON
+    ? toldOf('yesterday', before, last, 'so far today')
+    : toldOf('today', last, before, 'yesterday')
 }
 
 /** In how many hours there was any. */
@@ -240,7 +247,7 @@ export const Lane = {
       health,
       word: WORDS[health],
       says: parts.length === 0 ? calm : parts.reduce((all, part) => say`${all} ${part}`),
-      vital: vitalOf(news.pulse.vital),
+      vital: vitalOf(news.pulse.vital, clock),
       beat: beatOf(news.pulse),
     }
   },

@@ -21,8 +21,11 @@ export type Vital = {
    * one. It is null where there were too many to tell.
    */
   readonly each: readonly (number | null)[]
-  /** What the day before had brought by this hour, or null when nobody can tell. */
-  readonly byNow: number | null
+  /**
+   * What the last 24 hours brought, and what the 24 before those did where they were seen whole. It is
+   * null of what is only told apart by the day or the month.
+   */
+  readonly lately: { readonly now: number; readonly before: number | null } | null
 }
 
 /** How a project lives: how much of it there is, and what went wrong by the hour. */
@@ -117,25 +120,33 @@ export const Pulse = {
           )
           .map((row) => [Column.number(row, 'day'), Column.number(row, 'count')]),
       )
-      // What came at this hour or later on that day is not among what it had brought by now.
-      const later = sql
-        .run(
-          `SELECT day_before.count - coalesce(earlier.count, 0) AS count FROM
-            (SELECT category, action, type, person + pipeline + agent AS count FROM events
-              WHERE day = ?2 AND ${isAmong}) AS day_before
-          JOIN (SELECT category, action, type, min(hour), person + pipeline + agent AS count
-            FROM earlier WHERE day = ?2 AND hour >= ?3 GROUP BY category, action, type) AS earlier
-          USING (category, action, type)`,
-          those,
-          today - 1,
-          Math.floor(now / HOUR) % HOURS,
+      const on = (day: Day): number => counts.get(day) ?? 0
+      /** What came on a day at this hour or later. */
+      const laterOn = (day: Day): number =>
+        sumOf(
+          sql
+            .run(
+              `SELECT day_before.count - coalesce(earlier.count, 0) AS count FROM
+                (SELECT category, action, type, person + pipeline + agent AS count FROM events
+                  WHERE day = ?2 AND ${isAmong}) AS day_before
+              JOIN (SELECT category, action, type, min(hour), person + pipeline + agent AS count
+                FROM earlier WHERE day = ?2 AND hour >= ?3 GROUP BY category, action, type) AS earlier
+              USING (category, action, type)`,
+              those,
+              day,
+              Math.floor(now / HOUR) % HOURS,
+            )
+            .map((row) => Column.number(row, 'count')),
         )
-        .map((row) => Column.number(row, 'count'))
-      const before = counts.get(today - 1) ?? 0
+      const [yesterday, later] = [today - 1, laterOn(today - 1)]
+      const isSeen = days.includes(today - 2)
       return {
         counts: { group: name },
-        each: days.map((day) => counts.get(day) ?? 0),
-        byNow: days.length < 2 ? null : before - sumOf(later),
+        each: days.map(on),
+        lately: {
+          now: on(today) + later,
+          before: isSeen ? on(yesterday) - later + laterOn(today - 2) : null,
+        },
       }
     }
 
@@ -150,18 +161,22 @@ export const Pulse = {
       return {
         counts: 'repositories',
         each: [...before, month].map((one) => soFar({ month: one })),
-        byNow: null,
+        lately: null,
       }
     }
+
+    const ofDays = (now: number): Vital => ({
+      counts: counted,
+      each: wholeDays(now).map((day) => soFar({ day })),
+      lately: null,
+    })
 
     const vital = (now: number): Vital => {
       if (counted === 'repositories') return ofRepositories(now)
       const called = names.all()
       const [first] =
         called.groups.length === 0 ? [] : Called.by(called).groups(ProjectEvent.all(events))
-      return counted === 'visits' && first !== undefined
-        ? ofGroup(first, now)
-        : { counts: counted, each: wholeDays(now).map((day) => soFar({ day })), byNow: null }
+      return first === undefined ? ofDays(now) : ofGroup(first, now)
     }
 
     return {

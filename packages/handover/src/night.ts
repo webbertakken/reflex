@@ -36,7 +36,7 @@ export const pulseOf = (
   vital: Partial<Pulse['vital']> = {},
   { ran, errors = {} }: { readonly ran?: number; readonly errors?: Record<number, number> } = {},
 ): Pulse => ({
-  vital: { counts: 'visits', each: [612, 40], byNow: null, ...vital },
+  vital: { counts: 'visits', each: [612, 40], lately: null, ...vital },
   from: at('2026-12-25T09:00:00Z'),
   ran: Array.from({ length: 24 }, () => ran ?? 25),
   errors: Array.from({ length: 24 }, (_, hour) => errors[hour] ?? 0),

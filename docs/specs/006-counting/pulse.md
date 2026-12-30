@@ -9,20 +9,21 @@ Whether people stay takes a whole month to know, and stands with [the visitors](
 
 One number says how much of a project there is, and nobody is asked for it.
 
-- A project that counts [visitors](visitors.md) has those of the day.
-- One that counts repositories has those of the month, for they are only told apart by the month.
-- Any other has what its first [group](names.md#a-group) counts, such as Tickets, by the name that its makers gave it.
+- What its first [group](names.md#a-group) counts, such as Tickets, by the name that its makers gave it.
   Makers write first what their project is there for, so no word of its own is asked of them (default).
-- One without a group has its visits.
+- A project that counts repositories has those of the month, for they are only told apart by the month.
+  They come before a group, as the only number of who uses a tool.
+- One without a group has its [visitors](visitors.md) of a day, or its visits where nobody is told apart.
 - It is never a sum of things that differ in kind: how many events there were says nothing.
 
-- It goes back 13 days before today, and tells of those only the days that were seen whole.
-- A day is one in UTC, as with [the visitors](visitors.md).
-- Of a group it is held against what the day before had brought by this hour.
-  Else every morning would look like a fall.
-  At which hour visitors came is not kept, so beside theirs stands what the whole day before was.
+- A group is told of the last 24 hours, beside the 24 before those.
+  So it says the same at midnight as at noon, and covers the same time as the beat.
+- Visitors are only told apart by the day, which is one in UTC.
+  Until noon the whole day before leads, "Visitors yesterday", with how many came so far beside it.
+  From noon on it is today, beside yesterday (default).
 - Less than 5 % more or less is as many (default).
   With fewer than 20 in both together only the counts are told, as with [every share](changes.md).
+- It goes back 13 days before today as well, of which only those are told that were seen whole.
 - More repositories than can be told apart have no number.
 
 ## The beat

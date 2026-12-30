@@ -107,7 +107,7 @@ describe('what a project is there for', () => {
     expect(pulse().vital).toEqual({
       counts: 'visits',
       each: [5, ...until(3, 2).slice(1)],
-      byNow: null,
+      lately: null,
     })
   })
 
@@ -119,7 +119,14 @@ describe('what a project is there for', () => {
     visits('2026-12-25', 'Day.New')
     visits('2026-12-26', 'Day.Returning')
 
-    expect(pulse().vital).toEqual({ counts: 'visitors', each: until(2, 1), byNow: null })
+    expect(pulse().vital).toEqual({ counts: 'visitors', each: until(2, 1), lately: null })
+  })
+
+  it('is the first group of its makers before its visitors, for that they chose', () => {
+    const ledger = open('visitors')
+    ledger.takeNames(JSON.stringify(NAMES))
+
+    expect(ledger.pulse().vital.counts).toEqual({ group: 'Tickets' })
   })
 
   it.each([
@@ -129,7 +136,7 @@ describe('what a project is there for', () => {
     expect(open('repositories', began).pulse().vital).toEqual({
       counts: 'repositories',
       each,
-      byNow: null,
+      lately: null,
     })
   })
 
@@ -157,32 +164,40 @@ describe('what a project is there for', () => {
     expect(pulse().vital).toEqual({
       counts: { group: 'Tickets' },
       each: until(7, 42, 40),
-      byNow: 30,
+      lately: { now: 52, before: 37 },
     })
   })
 
-  it('is told beside what yesterday had brought by this hour', () => {
+  it('is what the last 24 hours brought, also as a day changes', () => {
     const { sells, pulse } = counter()
+    sells('2026-12-24T09:59', 100)
+    sells('2026-12-24T10:00', 50)
     sells('2026-12-25T09:59', 30)
     sells('2026-12-25T10:00', 4)
     sells('2026-12-25T23:59', 8)
 
-    const byNow = (moment: string) => pulse(at(moment)).vital.byNow
-    expect(byNow('2026-12-26T00:00')).toBe(0)
-    expect(byNow('2026-12-26T09:59')).toBe(0)
-    expect(byNow('2026-12-26T10:00')).toBe(30)
-    expect(byNow('2026-12-26T11:00')).toBe(34)
-    expect(byNow('2026-12-26T23:59')).toBe(34)
+    const lately = (moment: string) => pulse(at(moment)).vital.lately
+    expect(lately('2026-12-25T23:59')).toEqual({ now: 42, before: 150 })
+    expect(lately('2026-12-26T00:00')).toEqual({ now: 42, before: 150 })
+    expect(lately('2026-12-26T09:59')).toEqual({ now: 42, before: 150 })
+    expect(lately('2026-12-26T10:00')).toEqual({ now: 12, before: 80 })
+    expect(lately('2026-12-26T11:00')).toEqual({ now: 8, before: 34 })
   })
 
-  it('has nothing beside it on the first day, nor of a day that was not seen whole', () => {
+  it('has nothing beside it until the 24 hours before those were seen whole', () => {
     const { sells, pulse } = counter('2026-12-25T08:00')
     sells('2026-12-25T09:00', 30)
     sells('2026-12-26T09:00', 4)
 
-    expect(pulse().vital).toMatchObject({ each: [4], byNow: null })
-    expect(pulse(at('2026-12-27T00:00')).vital).toMatchObject({ each: [4, 0], byNow: 0 })
-    expect(pulse(at('2026-12-28T10:00')).vital).toMatchObject({ each: [4, 0, 0], byNow: 0 })
+    expect(pulse().vital).toMatchObject({ each: [4], lately: { now: 4, before: null } })
+    expect(pulse(at('2026-12-27T00:00')).vital).toMatchObject({
+      each: [4, 0],
+      lately: { now: 4, before: null },
+    })
+    expect(pulse(at('2026-12-28T10:00')).vital).toMatchObject({
+      each: [4, 0, 0],
+      lately: { now: 0, before: 0 },
+    })
   })
 })
 

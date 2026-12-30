@@ -1,6 +1,7 @@
 import type { MeasuredCounts, News, ProblemInNews, Vital } from '@reflex/ledger'
 import { Task } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
+import { Clock } from './clock.ts'
 import type { Answer } from './first-page.ts'
 import { Lane, type Health } from './lane.ts'
 import { answer, clock, hoursOf, inHand, now, problem, pulseOf } from './night.ts'
@@ -145,46 +146,45 @@ describe('why it is so', () => {
 const vitalOf = (vital: Partial<Vital>) =>
   laneOf(answer('tram', {}, { pulse: pulseOf(vital) })).vital
 
+const evening = Clock.at(Date.parse('2026-12-26T12:00:00Z'), 'UTC')
+const turns = (count: number, before: number | null): Partial<Vital> => ({
+  counts: { group: 'Turns' },
+  lately: { now: count, before },
+})
+
 describe('the number that a project is there for', () => {
   it.each<[string, Partial<Vital>]>([
-    ['96 visitors today, 311 yesterday', { counts: 'visitors', each: [204, 311, 96] }],
+    ['Turns in 24 hours: 1,861, 25 % more than the day before, up', turns(1861, 1490)],
+    ['Turns in 24 hours: 50, 50 % less than the day before, down', turns(50, 100)],
+    ['Turns in 24 hours: 300, 3 times the day before, up', turns(300, 100)],
+    ['Turns in 24 hours: 104, as many as the day before', turns(104, 100)],
+    ['Turns in 24 hours: 50, as many as the day before', turns(50, 50)],
+    // Of so few their counts say more than a share, and so they do beside nothing.
+    ['Turns in 24 hours: 5, 12 the day before', turns(5, 12)],
+    ['Turns in 24 hours: 0, 400 the day before', turns(0, 400)],
+    ['Turns in 24 hours: 60, 0 the day before', turns(60, 0)],
+    ['Turns in 24 hours: 60', turns(60, null)],
     [
-      '1,861 turns today, 25 % more than yesterday, up',
-      { counts: { group: 'Turns' }, each: [1520, 1861], byNow: 1490 },
-    ],
-    [
-      '50 turns today, 50 % less than yesterday, down',
-      { counts: { group: 'Turns' }, each: [300, 50], byNow: 100 },
-    ],
-    [
-      '300 turns today, 3 times yesterday, up',
-      { counts: { group: 'Turns' }, each: [400, 300], byNow: 100 },
-    ],
-    [
-      '104 turns today, as many as yesterday',
-      { counts: { group: 'Turns' }, each: [300, 104], byNow: 100 },
-    ],
-    [
-      '8,204 repositories this month, 9,655 last month',
+      'Repositories this month: 8,204, 9,655 last month',
       { counts: 'repositories', each: [9655, 8204] },
     ],
-    // Of so few their counts say more than a share, and so does the whole day beside nothing.
-    ['5 turns today, 12 yesterday', { counts: { group: 'Turns' }, each: [12, 5], byNow: 4 }],
-    ['0 turns today, 400 yesterday', { counts: { group: 'Turns' }, each: [400, 0], byNow: 90 }],
-    ['60 turns today, 400 yesterday', { counts: { group: 'Turns' }, each: [400, 60], byNow: 0 }],
-    [
-      '50 turns today, as many as yesterday',
-      { counts: { group: 'Turns' }, each: [80, 50], byNow: 50 },
-    ],
-    ['9 visits today', { each: [9] }],
-    ['1 visit today', { each: [1] }],
-    ['1 repository this month', { counts: 'repositories', each: [1] }],
-    ['1 routine today', { counts: { group: 'Routines' }, each: [1] }],
-    ['1 searches today', { counts: { group: 'Searches' }, each: [1] }],
+    ['Repositories this month: 1', { counts: 'repositories', each: [1] }],
+    ['Visitors yesterday: 311, 96 so far today', { counts: 'visitors', each: [204, 311, 96] }],
+    ['Visits today: 9', { each: [9] }],
   ])('is %s', (told, vital) => {
     const { count, of, before, to } = vitalOf(vital) ?? {}
 
-    expect([`${count} ${of}`, before, to].filter((part) => part !== null).join(', ')).toBe(told)
+    expect([`${of}: ${count}`, before, to].filter((part) => part !== null).join(', ')).toBe(told)
+  })
+
+  it('is that of today from noon on', () => {
+    const news = answer('tram', {}, { pulse: pulseOf({ counts: 'visitors', each: [311, 96] }) })
+
+    expect(Lane.of('tram', news.news, evening).vital).toMatchObject({
+      of: 'Visitors today',
+      count: '96',
+      before: '311 yesterday',
+    })
   })
 
   it('is not known where there were too many to tell', () => {

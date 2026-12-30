@@ -35,11 +35,11 @@ Since yesterday, 23:10.
 ## Projects
 
 - harbour, failing: Downloads run out of disk while they unpack. It came 188 times in 24 hours, and about 34 more errors come an hour. An agent works on one problem, and one repair held.
-  - counted: 8,204 repositories this month, 9,655 last month. Errors came in 6 of 24 hours, and it ran in 24.
+  - Repositories this month: 8,204, 9,655 last month. Errors came in 6 of 24 hours, and it ran in 24.
 - tram, well: One repair is watched.
-  - counted: 96 visitors today, 311 yesterday. Errors came in 2 of 24 hours, and it ran in 24.
+  - Visitors yesterday: 311, 96 so far today. Errors came in 2 of 24 hours, and it ran in 24.
 - ferry, well: No error in 24 hours.
-  - counted: 40 visits today, 612 yesterday. Ran in all 24 hours.
+  - Visits yesterday: 612, 40 so far today. Ran in all 24 hours.
 
 ## Decide
 
@@ -112,7 +112,7 @@ Since yesterday, 23:10.
 ## Projects
 
 - ferry, well: No error in 24 hours.
-  - counted: 40 visits today, 612 yesterday. Ran in all 24 hours.
+  - Visits yesterday: 612, 40 so far today. Ran in all 24 hours.
 `)
   })
 
