@@ -16,22 +16,23 @@ const barsOf = ({ verdict, counts: { now, was } }: Changed['events'][number]): H
 }
 
 /** What came more or less often than before, and since when: docs/specs/004-interface-design/parts.md, "What changed". */
-export const changedOf = (project: string, { span, within, events }: Changed): Html =>
+export const changedOf = (project: string, { span, within, says, events }: Changed): Html =>
   html`<section class="changed" aria-labelledby="what-changed">
     <h2 id="what-changed">
       What changed
       <span>${within}</span>
     </h2>
+    ${events.length === 0 && html`<p>${Sentence.plain(says)}</p>`}
     <ul>
       ${events.map((one) => {
         const { name, means, madeOf, at, verdict, counts, how, since } = one
-        const says = madeOf === null ? means : `${madeOf}.`
+        const told = madeOf === null ? means : `${madeOf}.`
         return html`<li class="fast">
           <div>
             <h3>
               ${markedBy(verdict)}${at === null ? name : html`<a href="/${project}/happened/${at}?days=${span}">${name}</a>`}
             </h3>
-            ${says !== null && html`<p>${says}</p>`}
+            ${told !== null && html`<p>${told}</p>`}
           </div>
           <b>${many(counts.now)}</b>
           <div>

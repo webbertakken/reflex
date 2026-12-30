@@ -24,7 +24,6 @@ export const idOf = (name: string): string => name.replaceAll(' ', '-').toLowerC
 type Whose = string | null
 
 const inHtml = (part: WordingPart, whose: Whose): Html | string => {
-  if (part.is === 'you') return html`<span class="you">${part.text}</span>`
   if (part.is === 'can wait') return html`<a href="#${idOf(part.is)}">${part.text}</a>`
   if (part.is === 'name') return Sentence.name(part.text)
   if (part.is === 'verdict') return html`<span class="${toneOf(part.verdict)}">${part.text}</span>`
@@ -32,7 +31,8 @@ const inHtml = (part: WordingPart, whose: Whose): Html | string => {
   if (part.is === 'words') return withBlanks(part.text)
   if (part.is === 'project')
     return html`<a href="/${part.text}#${idOf(part.part)}">${Sentence.name(part.text)}</a>`
-  if (whose === null) return html`<b>${part.text}</b>`
+  // What needs somebody leads on where a headline says it, and nowhere else.
+  if (whose === null || part.is === 'you') return html`<b>${part.text}</b>`
 
   return Fact.hasAddress(part.fact)
     ? html`<a class="fact" href="${whose}/${part.at ?? part.fact}">${part.text}</a>`

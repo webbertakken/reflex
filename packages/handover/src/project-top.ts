@@ -91,7 +91,12 @@ export const ProjectTop = {
       .slice(-sinceMonday)
       .reduce((sum, count) => sum + count, 0)
     const week = typeof counts === 'string' ? thisWeek : inGroup
-    const lane = beatingBy(Lane.of(project, news, clock, asked), group && group.total, lastHours)
+    const whole = beatingBy(Lane.of(project, news, clock), group && group.total, lastHours)
+    // What the page asks stands right under its top, with all that is said of it.
+    const lane: Lane = {
+      ...whole,
+      reasons: whole.reasons.filter(({ at }) => !asked.some((number) => String(number) === at)),
+    }
     const now = each.at(-1) ?? 0
     const usual = UsualDay.of(news.pulse.vital, LEAST_BEFORE)
     const days =

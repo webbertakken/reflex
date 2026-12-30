@@ -313,7 +313,7 @@ One thing got worse, and one got better.
     ).toContain(
       `## What went badly in 24 hours
 
-- Sends that failed: 14, the day before 0. The receiver was asleep 7, Lost 7. The most between 18:00 and 19:00. A send failed.
+- Sends that failed: 14. The receiver was asleep 7, Lost 7. The most between 18:00 and 19:00. A send failed.
 - version: 2.9.0, out at 15:00
 `,
     )
@@ -324,10 +324,9 @@ One thing got worse, and one got better.
       name: 'Ships that waited',
       means: 'One waited.',
       count: 9,
-      before: null,
+      beside: null,
       madeOf: 'For the tide 6, For a pilot 3',
-      lasted: 'about 3 hours',
-      timed: null,
+      waited: { longest: 'up to 1 hour', half: 'half of them took 2 minutes or less', timed: null },
       hours: [],
       at: null,
       ask: '2026-11-25/happened/ship/wait',
@@ -335,50 +334,54 @@ One thing got worse, and one got better.
       when: 'Between 03:00 and 04:00',
     }
     const held = {
-      whose: null,
-      lasted: 'about 3 hours',
+      name: 'Ships that waited',
+      longest: 'over 4 hours',
+      half: null,
+      timed: null,
       before: null,
-      most: null,
-      when: 'The most between 03:00 and 04:00',
+      whose: null,
     }
     const badly = {
       held,
       rows: [row],
       more: 'Lost: 1',
+      heldKnownFrom: null,
       versions: [],
       marks: [],
     }
     const crowded = PageText.ofProject({ ...pageWith(), badly })
     expect(
       PageText.ofProject({ ...pageWith(), badly: { ...badly, rows: [{ ...row, madeOf: null }] } }),
-    ).toContain('- Ships that waited: 9, about 3 hours together. Between 03:00')
+    ).toContain(
+      '- Ships that waited: 9, up to 1 hour, half of them took 2 minutes or less. Between 03:00',
+    )
     expect(crowded).toContain('\n- Lost: 1\n')
     expect(crowded).toContain(
       'All of them left.\n  - to find out why: reflex why ferry/2026-11-25/happened/ship/wait\n',
     )
     expect(crowded).toContain(
-      '\n- held up in 24 hours: about 3 hours, all who waited added up. The most between 03:00 and 04:00.\n',
+      '\n- held up the longest in 24 hours: Ships that waited, over 4 hours.\n',
     )
-    const most = { name: 'Ships that waited', lasted: 'over 2 hours' }
     const early = {
       ...badly,
-      rows: [{ ...row, timed: 2, before: 1200 }],
+      rows: [{ ...row, waited: null, beside: 'the day before 1,200' }],
+      heldKnownFrom: 'How long it was the day before is known from 27 November on.',
       held: {
         ...held,
-        most,
-        before: 'The day before it was about 2 hours',
-        when: null,
+        half: 'half of them took 9 minutes or less',
+        timed: 1200,
+        before: 'the day before up to 1 hour',
         whose: 'agents 7 times, people 2 times',
       },
     }
-    expect(PageText.ofProject({ ...pageWith(), badly: early })).toContain(
-      'all who waited added up. The day before it was about 2 hours. Ships that waited took over 2 hours of it. Agents 7 times, people 2 times.\n',
+    const earlier = PageText.ofProject({ ...pageWith(), badly: early })
+    expect(earlier).toContain(
+      'Ships that waited, over 4 hours, half of them took 9 minutes or less, by 1,200 that were timed, the day before up to 1 hour. Agents 7 times, people 2 times.\n',
     )
-    expect(PageText.ofProject({ ...pageWith(), badly: early })).toContain(
-      '- Ships that waited: 9, the day before 1,200, about 3 hours together, 2 of them timed.',
-    )
+    expect(earlier).toContain('- Ships that waited: 9, the day before 1,200. For the tide 6')
+    expect(earlier).toContain('\n- How long it was the day before is known from 27 November on.\n')
     expect(crowded).toContain(
-      '- Ships that waited: 9, about 3 hours together. For the tide 6, For a pilot 3. Between 03:00',
+      '- Ships that waited: 9, up to 1 hour, half of them took 2 minutes or less. For the tide 6, For a pilot 3. Between 03:00',
     )
   })
 
@@ -395,16 +398,16 @@ One thing got worse, and one got better.
     } as const
     const lift = { ...door, name: 'A lift', was: null, verdict: null }
 
-    expect(textOf({ first: [door], rest: [lift], says: null })).toContain(
+    expect(textOf({ within: 'in 7 days', first: [door], rest: [lift], says: null })).toContain(
       `## How fast it is, by what three of four stayed within
 
 - A door: 140 ms, could be better. Good up to 100 ms, poor over 400 ms. It got worse, was 90 ms.
 - A lift: 140 ms, could be better. Good up to 100 ms, poor over 400 ms.
 `,
     )
-    expect(textOf({ first: [{ ...door, was: null }], rest: [], says: null })).not.toContain(
-      'got worse',
-    )
+    expect(
+      textOf({ within: 'in 7 days', first: [{ ...door, was: null }], rest: [], says: null }),
+    ).not.toContain('got worse')
   })
 
   it('leaves the visits to what people came for', () => {
@@ -461,8 +464,12 @@ One thing got worse, and one got better.
     const calm = PageText.ofProject(pageWith({ daily: [ferry.sent, ferry.lost] }))
     const early = pageWith({ since: ferry.today })
 
-    expect(calm).toContain('- Nothing changed more than usual.\n')
-    expect(calm).not.toContain('## What changed')
+    expect(calm).toContain(`## What changed in 7 days, beside the 7 days before
+
+Nothing got worse or better by more than one week differs from the next, so no version stands out.`)
+    // What changed stands among all that happens as well, where it began three days ago.
+    const lately = pageWith({ since: ferry.today - 2, daily: [ferry.sent] })
+    expect(Wording.text(lately.changed?.says ?? [])).toContain('more than one day differs')
     expect(early.changed).toBeNull()
     expect(PageText.ofProject(early)).not.toContain('## What changed')
   })
@@ -470,7 +477,7 @@ One thing got worse, and one got better.
   it('stands beside what is done there, by whom and in which group', () => {
     const text = PageText.ofProject(pageWith({ since: ferry.today }))
 
-    expect(text).toContain(`## What people and agents do in 7 days
+    expect(text).toContain(`## What people and agents do today
 
 - Sending: 793, by person 650, agent 13, pipeline 130
   - Files sent: 793, by person 650, agent 13, pipeline 130
@@ -482,12 +489,13 @@ One thing got worse, and one got better.
     const { doings } = page
     const crowded = doings && {
       ...doings,
-      groups: doings.groups.map((group) => ({ ...group, others: 3 })),
+      groups: doings.groups.map((group) => ({ ...group, others: 3, byFew: 'Without Red.' })),
       others: ['Lights'],
       unused: { names: ['Bells'], others: 2 },
     }
     const other = PageText.ofProject({ ...page, doings: crowded })
     expect(other).toContain('\n  - 3 more\n')
+    expect(other).toContain('\n  - Without Red.\n')
     const steps = doings && {
       ...doings,
       groups: doings.groups.map((group) => ({ ...group, isInOrder: true, often: '10 of 42' })),

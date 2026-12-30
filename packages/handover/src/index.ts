@@ -83,7 +83,7 @@ export {
 export type { Beat, Health, Lane, VitalTold } from './lane.ts'
 export type { ShortNews } from './short-news.ts'
 export type { Broken, CameFor, PageSeen, PartSeen } from './came-for.ts'
-export type { BadHours, HeldUp, VersionOut, WentBadly } from './went-badly.ts'
+export type { BadHours, HeldUp, VersionOut, Waited, WentBadly } from './went-badly.ts'
 export type { ByDoers, Doing, DoerOf, Doings, DoingsInGroup } from './doings.ts'
 export type { HowFast, OnScale } from './how-fast.ts'
 export type { DayColumn, ProjectTop } from './project-top.ts'

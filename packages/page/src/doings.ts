@@ -56,16 +56,16 @@ const rowOf = (one: Doing, most: number, doers: readonly DoerOf[]): Html =>
     >${barOf(one.by, most, doers)}<b>${many(one.count)}</b>${saysWho(one.by, doers)}
   </li>`
 
-const groupOf = (all: string, group: DoingsInGroup, doers: readonly DoerOf[]): Html => {
-  const { name, means, often, holds, isInOrder, others } = group
+const groupOf = (all: string, group: DoingsInGroup, { doers, days }: Doings): Html => {
+  const { name, means, often, of, shares, holds, isInOrder, others, byFew } = group
   const most = Math.max(...holds.map((one) => one.count))
   const rows = holds.map((one) => rowOf(one, most, doers))
   return html`<section class="doing">
     <h3>
-      <a href="${all}/${encodeURIComponent(name)}?days=7">${Sentence.capital(name)}</a>
-      <b>${often}</b>
+      <a href="${all}/${encodeURIComponent(name)}?days=${days}">${Sentence.capital(name)}</a>
+      <b>${often}${of !== null && html` <small>${of}</small>`}</b>
     </h3>
-    ${means !== null && html`<p>${means}</p>`}
+    ${shares.length > 0 ? html`<p>${Sentence.capital(shares.join(', '))}</p>` : means !== null && html`<p>${means}</p>`}
     ${
       isInOrder
         ? html`<ol>
@@ -76,6 +76,7 @@ const groupOf = (all: string, group: DoingsInGroup, doers: readonly DoerOf[]): H
           </ul>`
     }
     ${others > 0 && html`<p class="others">${many(others)} more</p>`}
+    ${byFew !== null && html`<p class="others">${byFew}</p>`}
   </section>`
 }
 
@@ -89,11 +90,12 @@ const neverOf = ({ names, others }: NonNullable<Doings['unused']>): Html =>
   >`
 
 /** What is done in a project: docs/specs/004-interface-design/parts.md, "What is done". */
-export const doingsOf = (project: string, { title, groups, doers, unused }: Doings): Html => {
+export const doingsOf = (project: string, doings: Doings): Html => {
+  const { title, within, groups, doers, unused } = doings
   const all = `/${project}/happened`
-  const drawn = groups.map((group) => groupOf(all, group, doers))
+  const drawn = groups.map((group) => groupOf(all, group, doings))
   return html`<section class="doings" aria-labelledby="doings">
-    <h2 id="doings">${title} <span>in 7 days</span></h2>
+    <h2 id="doings">${title} <span>${within}</span></h2>
     ${
       doers.length > 0 &&
       html`<p class="doers">

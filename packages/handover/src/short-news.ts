@@ -2,7 +2,7 @@ import { capital } from './handover.ts'
 import type { DaysOfPage, Happenings, HeldAgainst, Verdict } from './happenings.ts'
 import { howItWent } from './how-it-went.ts'
 import { HowMuch } from './how-much.ts'
-import type { Wording } from './wording.ts'
+import { say, type Wording } from './wording.ts'
 
 const MOST = 6
 
@@ -34,6 +34,10 @@ export type ShortNews = {
 const howOf = ({ now, was, says }: HeldAgainst): string =>
   String([HowMuch.of(now, Number(was)), says].find((one) => one !== null))
 
+/** What is held against one time before says nothing of what is usual. */
+const calmIn = (span: DaysOfPage): Wording =>
+  say`Nothing got worse or better by more than one ${span === 1 ? 'day' : 'week'} differs from the next, so no version stands out.`
+
 export const ShortNews = {
   /** Null while nothing can be compared. */
   of: ({ changedTogether: changed, isEarly, stretch }: Happenings): ShortNews | null =>
@@ -42,7 +46,7 @@ export const ShortNews = {
       : {
           span: stretch.span,
           within: `${stretch.within}, beside ${stretch.than.replace(/^in /, '')}`,
-          says: howItWent(changed).says,
+          says: changed.length === 0 ? calmIn(stretch.span) : howItWent(changed).says,
           events: changed
             .slice(0, MOST)
             .map(({ name, at, verdict, means, madeOf, counts, since }) => ({

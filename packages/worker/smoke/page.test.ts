@@ -1,6 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { overlaps } from './overlaps.ts'
 import { Reflex } from './reflex.ts'
 
 const steps = ['fetch', 'unpack', 'publish', 'sign']
@@ -152,13 +153,13 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
   it('lets somebody go through all that a project asks on its own page', async () => {
     const { page, faults } = await open()
     await page.getByRole('link', { name: 'harbour', exact: true }).click()
-    await page.getByRole('link', { name: /Three things need you\.$/ }).click()
-    await isAt(page, 'harbour#yours')
-    expect(new URL(page.url()).hash).toBe('#yours')
+    await isAt(page, 'harbour')
+    const toDecide = page.getByRole('region', { name: 'Decide' }).locator('.thing')
+    const first = await toDecide.first().getAttribute('id')
     // What can be done stands at each, so none is open, and a key means the first.
     expect(await openThings(page)).toEqual([])
     await page.keyboard.press('2')
-    await page.getByRole('link', { name: /Two things need you\.$/ }).waitFor()
+    await page.locator(`#${first}[data-decided]`).waitFor()
     expect(await openThings(page)).toEqual(['harbour-2'])
 
     await page.reload()
@@ -170,6 +171,18 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     const { violations } = await new AxeBuilder({ page }).analyze()
     expect(violations.map(({ id, nodes }) => [id, nodes[0]?.html])).toEqual([])
     expect(faults).toEqual([])
+  })
+
+  it('lays no text of a project over another, on a wide screen and on a phone', async () => {
+    const { page } = await open()
+    await page.getByRole('link', { name: 'harbour', exact: true }).click()
+    await isAt(page, 'harbour')
+    await page.getByRole('region', { name: 'Decide' }).waitFor()
+
+    for (const width of [1440, 1000, 760, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      expect([width, await overlaps(page)]).toEqual([width, []])
+    }
   })
 
   // parts.md, "Find"

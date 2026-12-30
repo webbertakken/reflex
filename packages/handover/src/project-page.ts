@@ -27,6 +27,19 @@ const IN_THE_CHART = 4
 /** What people came for, and what happened, is told of so many days. */
 const DAYS_LATELY = 7
 
+/** What the top says already of a problem is not said once more where it waits. */
+const saidOnce = (parts: readonly Part[], { lane }: ProjectTop): readonly Part[] => {
+  const told = new Set(lane.reasons.map(({ at }) => at))
+  return parts.map((part) => ({
+    ...part,
+    things: part.things.map((thing) =>
+      part.name === 'Can wait' && thing.harm !== undefined && told.has(String(thing.number))
+        ? { ...thing, harm: { ...thing.harm, brief: null } }
+        : thing,
+    ),
+  }))
+}
+
 /** How many things each part shows: docs/specs/004-interface-design/pages.md, "The page of a project". */
 const MOST = { Decide: 12, 'Can wait': 12, Look: 12 } as const
 
@@ -268,7 +281,7 @@ export const ProjectPage = {
       says: ProjectTop.says(project, top),
       needs: needYou === 0 ? null : Handover.needs(needYou),
       parts: withPages(
-        [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
+        saidOnce([...parts, ...Parts.onlyCounted(project, onlyCounted, clock)], top),
         problems,
         there.names,
       ),
@@ -276,8 +289,9 @@ export const ProjectPage = {
       fast: HowFast.of(its, there.names),
       isForItsPages,
       cameFor,
-      doings: Doings.of(there),
-      changed: changed !== null && changed.events.length > 0 ? changed : null,
+      // Of what has visits or repositories too little comes in one day.
+      doings: Doings.of(there, clock, isForItsPages ? DAYS_LATELY : 1),
+      changed,
       measured: news.measured && MeasuredShort.says(news.measured, clock),
       months: monthsIn(months, users, clock.now),
       tables: [
@@ -296,7 +310,6 @@ export const ProjectPage = {
               say`What changed is told once there is enough to compare: ${recent.stretch.canBeCompared}.`,
             ]
           : []),
-        ...(changed?.events.length === 0 ? [changed.says] : []),
         // Where an error came it would deny what stands at the top.
         ...(badly?.rows.length === 0 && top.lane.health === 'well'
           ? [say`Nothing went badly in 24 hours.`]

@@ -10,6 +10,9 @@ const ships: DoingsInGroup = {
   means: 'What came in?',
   count: 1200,
   often: '1,200',
+  of: null,
+  shares: [],
+  byFew: null,
   by: by(300, 900),
   holds: [
     { name: 'Loaded', count: 1000, by: by(250, 750) },
@@ -21,6 +24,8 @@ const ships: DoingsInGroup = {
 
 const doings: Doings = {
   title: 'What people and agents do',
+  within: 'in 7 days',
+  days: 7,
   groups: [ships],
   others: ['Lights', 'Horns'],
   doers: ['person', 'agent'],
@@ -36,6 +41,17 @@ describe('what is done, as bars', () => {
       /Ships &amp; boats 1,200 What came in\? Loaded 1,000 : 250 people, 750 agents Greeted 200 : 200 people 3 more/,
     )
     expect(drawn()).toContain('href="/mona/ferry/happened/Ships%20%26%20boats?days=7"')
+  })
+
+  it('says who did how much of it in the place of the question, and what its number counts', () => {
+    const byFew = 'Without Loaded, 90 times.'
+    const group = { ...ships, shares: ['agents 75 %', 'people 25 %'], of: 'landings', byFew }
+    const read = readOf(drawn({ groups: [group], within: 'in 24 hours', days: 1 }))
+
+    expect(read).toContain('What people and agents do in 24 hours')
+    expect(read).toContain('1,200 landings Agents 75 %, people 25 % Loaded 1,000')
+    expect(read).toContain(`3 more ${byFew}`)
+    expect(drawn({ days: 1 })).toContain('boats?days=1"')
   })
 
   it('has three questions, and the others behind one press', () => {

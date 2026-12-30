@@ -24,7 +24,7 @@ import type { QueuePage } from './queue-page.ts'
 import type { Stage, Stages } from './stages.ts'
 import { choicesIn, line, measuredIn, quote, section, storyIn } from './text-parts.ts'
 import type { Thing } from './thing.ts'
-import type { HeldUp, WentBadly } from './went-badly.ts'
+import type { HeldUp, Waited, WentBadly } from './went-badly.ts'
 import { Wording } from './wording.ts'
 
 const { text } = Wording
@@ -108,21 +108,26 @@ const howIn = (lane: Lane): readonly string[] => {
   return why === '' ? [] : [`- how it is: ${why}`]
 }
 
+const waitedIn = ({ longest, half, timed }: Waited): string =>
+  `${longest}${half === null ? '' : `, ${half}`}${timed === null ? '' : `, by ${Count.inDigits(timed)} that were timed`}`
+
 /** For how long somebody was held up, which is the first thing to know after how it is. */
-const heldIn = ({ lasted, before, most, when, whose }: HeldUp): string =>
-  `- held up in 24 hours: ${lasted}, all who waited added up.${before === null ? '' : ` ${before}.`}${when === null ? '' : ` ${when}.`}${most === null ? '' : ` ${most.name} took ${most.lasted} of it.`}${whose === null ? '' : ` ${capital(whose)}.`}`
+const heldIn = ({ name, before, whose, ...waited }: HeldUp): string =>
+  `- held up the longest in 24 hours: ${name}, ${waitedIn(waited)}${before === null ? '' : `, ${before}`}.${whose === null ? '' : ` ${capital(whose)}.`}`
 
 /** What should not have happened in 24 hours, and what came out meanwhile. */
-const badlyIn = (project: string, { rows, more, versions }: WentBadly): readonly string[] =>
+const badlyIn = (
+  project: string,
+  { rows, more, versions, heldKnownFrom }: WentBadly,
+): readonly string[] =>
   section('What went badly in 24 hours', [
-    ...rows.flatMap(
-      ({ name, count, before, madeOf, lasted, timed, when, means, at, ask, became }) => [
-        `- ${name}: ${Count.inDigits(count)}${before === null ? '' : `, the day before ${Count.inDigits(before)}`}${lasted === null ? '' : `, ${lasted} together`}${timed === null ? '' : `, ${Count.inDigits(timed)} of them timed`}.${madeOf === null ? '' : ` ${madeOf}.`} ${when}. ${means}${became === null ? '' : ` ${became}`}`,
-        ...line('event', at ?? undefined),
-        ...line('to find out why', ask === null ? undefined : `reflex why ${project}/${ask}`),
-      ],
-    ),
+    ...rows.flatMap(({ name, count, beside, madeOf, waited, when, means, at, ask, became }) => [
+      `- ${name}: ${Count.inDigits(count)}${beside === null ? '' : `, ${beside}`}${waited === null ? '' : `, ${waitedIn(waited)}`}.${madeOf === null ? '' : ` ${madeOf}.`} ${when}. ${means}${became === null ? '' : ` ${became}`}`,
+      ...line('event', at ?? undefined),
+      ...line('to find out why', ask === null ? undefined : `reflex why ${project}/${ask}`),
+    ]),
     ...(more === null ? [] : [`- ${more}`]),
+    ...(heldKnownFrom === null ? [] : [`- ${heldKnownFrom}`]),
     ...versions.map(({ name, at }) => `- version: ${name}, out at ${at}`),
   ])
 
@@ -156,11 +161,12 @@ const byWhom = ({ by }: Doing, doers: Doings['doers']): string => {
 /** What is done there, by who did it where that differs. */
 const doingsIn = (
   project: string,
-  { title, groups, others, doers, unused }: Doings,
+  { title, within, groups, others, doers, unused }: Doings,
 ): readonly string[] =>
-  section(`${title} in 7 days`, [
+  section(`${title} ${within}`, [
     ...groups.flatMap((group) => [
       `- ${group.name}: ${group.often}${group.isInOrder ? '' : byWhom(group, doers)}`,
+      ...(group.byFew === null ? [] : [`  - ${group.byFew}`]),
       ...group.holds.map(
         (one) => `  - ${one.name}: ${Count.inDigits(one.count)}${byWhom(one, doers)}`,
       ),
