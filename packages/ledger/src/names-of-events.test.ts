@@ -69,9 +69,9 @@ describe('the name of a step', () => {
   }
 
   it('is what its makers call it', () => {
-    const quay = { steps: ['/object/Quay'], name: 'the page where people board' }
+    const quay = { steps: ['/object/Quay'], name: 'the hall where people wait' }
 
-    expect(calledAt('/object/Quay', { steps: [quay] })).toBe('the page where people board')
+    expect(calledAt('/object/Quay', { steps: [quay] })).toBe('the hall where people wait')
     expect(calledAt('/object/Quay', {})).toBeNull()
   })
 

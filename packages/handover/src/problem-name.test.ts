@@ -68,6 +68,15 @@ describe('what a problem is called', () => {
     )
   })
 
+  it('leaves out which part of a program says it', () => {
+    expect(nameOf({ step: '/desk', ...says('session: The guest did not answer.') })).toBe(
+      'The guest did not answer in "desk".',
+    )
+    expect(nameOf({ step: '/desk', ...says('file not found: [file]') })).toBe(
+      'File not found: [file] in "desk".',
+    )
+  })
+
   it('names the file of the makers from which an error came that nobody knows', () => {
     const about = { step: '/relay', file: 'src/routes.ts' }
 
