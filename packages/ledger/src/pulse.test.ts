@@ -42,6 +42,7 @@ const open = (users: string, began = '2026-01-01T00:00', sql = memory()) => {
       ticket: { buy: ['day', 'month'], 'give back': [] },
       trip: { lost: [] },
       refund: { paid: ['late', 'lost'] },
+      wait: { took: ['a minute', 'longer'] },
     },
     sentences: [
       { words: "can't load [file]", owner: 'project' },
@@ -87,7 +88,7 @@ const NAMES = {
 
 const counter = (began?: string, sql?: Sql) => {
   const ledger = open('visits', began, sql)
-  expect(ledger.takeNames(JSON.stringify(NAMES))).toMatchObject({ events: 6 })
+  expect(ledger.takeNames(JSON.stringify(NAMES))).toMatchObject({ events: 8 })
   return {
     ...ledger,
     sells: (moment: string, times: number) =>
@@ -351,6 +352,19 @@ const called = (...names: object[]) => {
       groups: [
         { name: 'Tickets', means: 'Sold.', holds: ['Day tickets'], called: ['ticket', 'tickets'] },
       ],
+      timings: [
+        {
+          name: 'A wait',
+          means: 'How long somebody waited.',
+          unit: 'ms',
+          ranges: [
+            { events: [['wait', 'took', 'a minute']], upTo: 60_000 },
+            { events: [['wait', 'took', 'longer']] },
+          ],
+          good: 1000,
+          poor: 9000,
+        },
+      ],
     }),
   )
   const came = (moment: string, event: readonly string[], times: number) =>
@@ -372,18 +386,33 @@ describe('what came most of what its makers call bad', () => {
       bad([lost], 'Trips that were lost'),
     )
     came('2026-12-25T09:00', givenBack, 50)
-    came('2026-12-25T18:00', givenBack, 4)
+    came('2026-12-25T18:00', givenBack, 9)
     came('2026-12-26T09:00', givenBack, 3)
+    came('2026-12-26T09:00', sold, 120)
     came('2026-12-26T09:00', lost, 30)
 
     expect(pulse().bad).toEqual({
       name: 'Tickets given back',
-      count: 7,
+      count: 12,
       event: givenBack,
       isOfVital: true,
+      among: 10,
       day: Day.of(new Date('2026-12-25')),
       became: null,
     })
+  })
+
+  it('is what never got done, before what was only late', () => {
+    const { came, pulse } = called(
+      { ...bad([givenBack], 'Tickets that waited'), lasts: 'A wait' },
+      bad([lost], 'Trips that were lost'),
+    )
+    came('2026-12-26T09:00', givenBack, 300)
+    came('2026-12-26T09:00', lost, 9)
+    expect(pulse().bad?.name).toBe('Tickets that waited')
+
+    came('2026-12-26T09:00', lost, 1)
+    expect(pulse().bad?.name).toBe('Trips that were lost')
   })
 
   it('has how many of them ended well after all, where its makers say what these did', () => {
@@ -409,7 +438,18 @@ describe('what came most of what its makers call bad', () => {
     expect(pulse().bad).toMatchObject({ name: 'Trips that were lost', count: 30, isOfVital: false })
   })
 
-  it('is one type of a name where nearly all of it was that', () => {
+  it('is the more frequent one of two that harm alike', () => {
+    const { came, pulse } = called(
+      bad([['refund', 'paid']], 'Refunds'),
+      bad([lost], 'Trips that were lost'),
+    )
+    came('2026-12-26T09:00', ['refund', 'paid', 'late'], 20)
+    came('2026-12-26T09:00', lost, 30)
+
+    expect(pulse().bad).toMatchObject({ name: 'Trips that were lost', among: 101 })
+  })
+
+  it('is one type of a name where most of it was that', () => {
     const { came, pulse } = called(
       bad([['refund', 'paid']], 'Refunds'),
       bad([['refund', 'paid', 'late']], 'Refunds for a tram that was late'),
@@ -422,7 +462,7 @@ describe('what came most of what its makers call bad', () => {
     expect(pulse().bad).toMatchObject({ name: 'Refunds', count: 18, event: null })
   })
 
-  it('keeps its name where nobody named the type of which nearly all of it was', () => {
+  it('keeps its name where nobody named the type of which most of it was', () => {
     const { came, pulse } = called(bad([['refund', 'paid']], 'Refunds'))
     came('2026-12-26T09:00', ['refund', 'paid', 'late'], 9)
 

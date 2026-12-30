@@ -1,4 +1,5 @@
 import { Change, type Course } from '@reflex/counting'
+import type { ThereFor } from '@reflex/messages'
 import { capital, uncapital } from './capital.ts'
 import type { Counting, GroupThere, Happenings, HeldAgainst, InSpan } from './happenings.ts'
 import { HowMuch } from './how-much.ts'
@@ -27,6 +28,9 @@ export type VitalSaid = {
   readonly each: readonly number[]
   readonly before: readonly number[] | null
 }
+
+/** The first word of an event by its address, as `Turn` of `Turn/Failed`. */
+const kindOf = (at: string): string => at.replace(/\/.*/, '')
 
 type Told = {
   readonly title: string
@@ -98,6 +102,14 @@ const told = (
 export const VitalSaid = {
   /** The addresses of what the number counts, or none where that is no event. */
   eventsOf: (its: Happenings): readonly string[] => groupOf(its)?.total ?? [],
+
+  /** What it is held against how much of something went wrong, of which so many came. */
+  thereFor: (its: Happenings, count: number | null): ThereFor => ({
+    count,
+    kinds: new Set(VitalSaid.eventsOf(its).map(kindOf)),
+  }),
+
+  kindOf,
 
   /**
    * Who came to a site, or the group that its makers count, exactly as the first page has it.

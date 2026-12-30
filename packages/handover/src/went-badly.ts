@@ -1,6 +1,6 @@
 import { Course, type ProjectEvent } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
-import { BLANK, Called, type NameOfEvents } from '@reflex/messages'
+import { BLANK, Called, HowBad, type NameOfEvents, type ThereFor } from '@reflex/messages'
 import { BadTold, type After } from './bad-told.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -10,6 +10,7 @@ import { HowMuch } from './how-much.ts'
 import type { LastHours } from './last-hours.ts'
 import { MadeOf } from './made-of.ts'
 import { Stretch } from './stretch.ts'
+import { VitalSaid } from './vital-said.ts'
 import { Waits } from './waits.ts'
 
 const HOUR = 3_600_000
@@ -78,7 +79,7 @@ export type WentBadly = {
   readonly held: HeldUp | null
   /** From when on it is known how long that was the day before, or null where it is, or never will be. */
   readonly heldKnownFrom: string | null
-  /** The most frequent first. */
+  /** What did the most harm first. */
   readonly rows: readonly BadHours[]
   /** Those that have no room, as in `Orphans: 3, Lent and lost: 1`, or null when these are all. */
   readonly more: string | null
@@ -180,6 +181,13 @@ const heldBefore = (
   return { before, knownFrom: null }
 }
 
+/** What is told of it where it is held against what the project is there for. */
+const harmOf = ({ count, events }: Told, called: ReturnType<typeof Called.by>) => ({
+  count,
+  kinds: events.map((event) => VitalSaid.kindOf(addressOf(event))),
+  isLate: events.every(called.isLate),
+})
+
 const longOf = ({ waits }: Told): number => (waits === null ? 0 : Waits.together(waits))
 
 const waitedOf = (waits: Waits): Waited => ({
@@ -249,7 +257,10 @@ export const WentBadly = {
       versions,
       began,
       hoursKeptSince,
-    }: Pick<HappenedThere, 'daily' | 'names' | 'versions' | 'began' | 'hoursKeptSince'>,
+      thereFor,
+    }: Pick<HappenedThere, 'daily' | 'names' | 'versions' | 'began' | 'hoursKeptSince'> & {
+      readonly thereFor: ThereFor
+    },
     clock: Clock,
     /** So many have a row. */
     mostRows = 5,
@@ -335,8 +346,13 @@ export const WentBadly = {
     const came = told.filter(({ count }) => count > 0)
     const rows = came
       .filter((one) => !came.some((other) => isSaidBy(one, other)))
-      // What held somebody up comes first, by how much of their time it took in all.
-      .toSorted((one, other) => longOf(other) - longOf(one) || other.count - one.count)
+      // Of what was only late that comes first which took the most of their time in all.
+      .toSorted(
+        (one, other) =>
+          HowBad.first(thereFor)(harmOf(one, called), harmOf(other, called)) ||
+          longOf(other) - longOf(one) ||
+          other.count - one.count,
+      )
     const others = rows.slice(mostRows)
     const out = versions.filter(({ cameOut }) => cameOut >= from)
     const earlier = heldBefore(told, last, clock)

@@ -2,7 +2,7 @@ import type { EventByDay, HappenedThere, News, ProjectWhole, UsedIn } from '@ref
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
 import * as ferry from './ferry.ts'
-import { answer, clock, nothingThere, problem, wholeOf } from './night.ts'
+import { answer, clock, nothingThere, problem, pulseOf, wholeOf } from './night.ts'
 import { PageText } from './page-text.ts'
 import { ProjectPage } from './project-page.ts'
 import { Wording } from './wording.ts'
@@ -82,7 +82,8 @@ describe('the page of a project', () => {
     expect(comesBack(pageOf({ months: [month(0, { by: 0 }), month(1)] }))).toBe(
       'No visitor came in November.',
     )
-    expect(comesBack(pageOf({ months: [month(0), month(1)] }, repositories))).toBe(
+    const pulse = pulseOf({ counts: 'repositories', each: [4], lately: null })
+    expect(comesBack(pageOf({ months: [month(0), month(1)] }, { ...repositories, pulse }))).toBe(
       '50 % of the repositories of October came back in November.',
     )
   })

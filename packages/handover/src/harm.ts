@@ -1,4 +1,5 @@
 import type { ProblemInNews } from '@reflex/ledger'
+import { HowBad } from '@reflex/messages'
 import { Silence } from '@reflex/problems'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
@@ -19,9 +20,6 @@ export type Harm = {
   readonly brief: Wording | null
 }
 
-/** From one in so many on, whoever uses it meets it soon enough to call it broken (default). */
-const MANY = 100
-
 const lately = ({ hours }: ProblemInNews): number =>
   hours.came.reduce((sum, count) => sum + count, 0)
 
@@ -30,7 +28,7 @@ const agoOf = ({ rate: { silentFor } }: ProblemInNews): string =>
   silentFor < HOUR ? 'within the last hour' : `${Clock.span(silentFor)} ago`
 
 /** One in so many meets it. Where nobody knows of how many, it is not called broken, and else the worst. */
-const eachOf = (problem: ProblemInNews): number => InRuns.of(problem)?.each ?? MANY + 1
+const eachOf = (problem: ProblemInNews): number => InRuns.of(problem)?.each ?? HowBad.UNKNOWN
 
 const isOf = (problem: ProblemInNews): Harm['is'] => {
   if (problem.errors === 1) return 'once'
@@ -95,8 +93,6 @@ const briefOf = (problem: ProblemInNews): Wording | null => {
 }
 
 export const Harm = {
-  MANY,
-
   each: eachOf,
 
   /** What somebody could not do, and how often, or null where nobody said so. */
@@ -128,7 +124,8 @@ export const Harm = {
    * is only when nothing ran there at all.
    */
   isBroken: (problem: ProblemInNews, ran: number): boolean =>
-    problem.rate.goesOn && (eachOf(problem) <= MANY || (InRuns.of(problem) === null && ran === 0)),
+    problem.rate.goesOn &&
+    (eachOf(problem) <= HowBad.MANY || (InRuns.of(problem) === null && ran === 0)),
 
   /** What goes on for more than a very few first, then what else goes on, then what came more than once, and among those what most of them meet. */
   byWorst: (one: ProblemInNews, other: ProblemInNews): number =>

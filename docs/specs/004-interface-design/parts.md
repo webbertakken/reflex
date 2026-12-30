@@ -517,7 +517,8 @@ The last 24 hours of several things, one under the other, so that what came toge
   Of fewer than six such hours, and of too few to tell, nothing is said.
 - Where [its makers say](../006-counting/names.md#a-name) how long it lasted, its row says how long the longest took,
   and half of them. The one that held somebody up the longest has that in [the top](#held-up) alone.
-- What held people and agents up the most stands first, then the most frequent, and what has no room is named with its number.
+- What [did the most harm](../006-counting/names.md#what-did-the-most-harm) stands first.
+  Of what was only late that is what took the most time in all. What has no room is named with its number.
 - Nothing is counted twice. A name for one type of another name stands within that.
   When two names came to the same number, the one for fewer types stands, for it says better what it was.
 - How long something took is no row: a [timing](../006-counting/names.md#a-timing) tells that beside what is good.

@@ -74,6 +74,7 @@ describe('the lanes', () => {
       count: 200,
       event: null,
       isOfVital: false,
+      among: 101,
       day: Day.of(new Date(now)),
       became: null,
     }
@@ -132,6 +133,7 @@ describe('the lanes', () => {
       count: 40,
       event: ['trip', 'stop'],
       isOfVital: false,
+      among: 101,
       day: Day.of(new Date('2026-11-29')),
       became: { count: 38, says: 'sailed after all' },
     } as const

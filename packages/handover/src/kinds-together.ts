@@ -6,8 +6,6 @@ import type { OneThere } from './happenings.ts'
 export type Together = {
   readonly name: string
   readonly means: string | null
-  /** Whether its makers time it: then it got done after all, only later. */
-  readonly isLate: boolean
   readonly course: Course
   readonly first: OneThere
   readonly kinds: readonly OneThere[]
@@ -27,7 +25,6 @@ export const kindsTogether = (
   { names }: Pick<EventNames, 'names'>,
   all: readonly OneThere[],
 ): readonly Together[] => {
-  const late = new Set(names.flatMap(({ name, lasts }) => (lasts === undefined ? [] : [name])))
   const wholes = names.map(({ name, means, events }) => ({
     name: (name.includes(BLANK) ? name.slice(0, name.indexOf(BLANK)) : name).replace(BETWEEN, ''),
     // What is said of each kind has a blank for that, which nothing fills for all of them.
@@ -52,7 +49,6 @@ export const kindsTogether = (
     return {
       name,
       means,
-      isLate: late.has(name),
       course: Course.together(kinds.map(({ course }) => course)),
       first: each.one,
       kinds,

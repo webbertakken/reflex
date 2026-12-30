@@ -166,6 +166,10 @@ export const Called = {
       /** Whether it says how long something took, and nothing by itself. */
       isOfTiming,
 
+      /** Whether its makers say how long it lasts: then it got done after all, only later. */
+      isLate: (one: ProjectEvent): boolean =>
+        keysOf(one).some((key) => namesOf(key).some(({ lasts }) => lasts !== undefined)),
+
       /** The groups that the makers named, whether or not an event came of them, and what is in none. */
       groups: (all: readonly ProjectEvent[]): readonly CalledGroup[] => {
         if (groups.length === 0) {

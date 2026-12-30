@@ -259,6 +259,7 @@ describe('what the makers of a project call bad', () => {
     count: 206,
     event: ['turn', 'failed', 'restart'],
     isOfVital: true,
+    among: 10,
     day: Day.of(new Date('2026-11-29')),
     became: null,
   } as const
@@ -297,11 +298,8 @@ describe('what the makers of a project call bad', () => {
     const worse = { ...goesOn, ...met(300, 900) }
 
     expect(laneWith({}, [worse]).reasons.map(({ at }) => at)[0]).toBe('1')
-    expect(laneWith({ isOfVital: false }, [goesOn]).reasons.map(({ at }) => at)[0]).toBe('1')
-
-    // Of those that went on by themselves nobody lost anything.
-    const became = { count: 205, says: 'went on by themselves' }
-    expect(laneWith({ became }, [goesOn]).reasons.map(({ at }) => at)[0]).toBe('1')
+    const among = 102
+    expect(laneWith({ isOfVital: false, among }, [goesOn]).reasons.map(({ at }) => at)[0]).toBe('1')
   })
 
   it('is no error, so the project is as well as it was', () => {

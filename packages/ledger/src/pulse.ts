@@ -241,9 +241,11 @@ export const Pulse = {
 
       of: (now: number, standsNow: (problem: number) => StandsNow): Pulse => {
         const [from, group] = [beganAt(now), chosen()]
+        const its = vital(now, group)
+        const thereFor = { events: group?.total ?? [], count: its.lately && its.lately.now }
         return {
-          vital: vital(now, group),
-          bad: badLately.of(now, names.all(), group?.total ?? []),
+          vital: its,
+          bad: badLately.of(now, names.all(), thereFor),
           from,
           ran: ranSince(from),
           ...errorsSince(from, standsNow),
