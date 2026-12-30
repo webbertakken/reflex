@@ -68,6 +68,12 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
       204,
       '',
     ])
+    const ofProject = await context.newPage()
+    await ofProject.goto(`${reflex.address}/mona/harbour`)
+    await ofProject.getByText('It has waited for its first message since').waitFor()
+    expect((await new AxeBuilder({ page: ofProject }).analyze()).violations).toEqual([])
+    await page.bringToFront()
+
     // The page goes on by itself, and the key that it shows stays.
     await page.getByRole('heading', { name: 'harbour is set up. Now use it once.' }).waitFor()
     await once.getByText(key).waitFor()
@@ -83,6 +89,11 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
     await page.getByRole('heading', { name: 'The first message of harbour came.' }).waitFor()
     await once.getByText(key).waitFor()
     expect(await failsAxe()).toEqual([])
+
+    await ofProject.bringToFront()
+    await ofProject.locator('h1', { hasText: 'harbour' }).waitFor()
+    await ofProject.getByText('It has waited').waitFor({ state: 'detached' })
+    await ofProject.close()
 
     await page.goto(`${reflex.address}/mona`)
     await page.getByText('Set up agents for the tasks').click()

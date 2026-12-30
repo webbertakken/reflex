@@ -114,7 +114,7 @@ describe('why it is so', () => {
       answer('quay', {}, { ...silent.news, lastMessage: now - 20 * HOUR }),
     ],
     ['The last message came 1 day ago.', silent],
-    ['No message came yet.', answer('quay', {}, { ...silent.news, lastMessage: null })],
+    ['It waits for its first message.', answer('quay', {}, { ...silent.news, lastMessage: null })],
     ['Five of 38 measurements are over budget.', answer('tram', {}, { measured })],
     [
       'Five of 38 measurements are over budget. One repair held.',

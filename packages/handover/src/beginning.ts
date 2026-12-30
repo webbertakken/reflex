@@ -1,5 +1,6 @@
 import { Begins } from './begins.ts'
 import type { Clock } from './clock.ts'
+import { FirstMessage } from './first-message.ts'
 import { say, type Wording } from './wording.ts'
 
 /** So long a project that just began is greeted once its first message came. */
@@ -39,7 +40,6 @@ type Known = {
   readonly origin: string
   /** The name of the account, or null at home, where nobody needs a key. */
   readonly account: string | null
-  readonly hasKey: boolean
   readonly clock: Clock
 }
 
@@ -110,7 +110,7 @@ const headOf = (stands: Beginning['stands'], began: Began | null, clock: Clock) 
       }
     : {
         says: say`${name} is set up. Now use it once.`,
-        below: say`It has waited for its first message since ${clock.moment(began.since)}. This page shows it by itself.`,
+        below: say`${FirstMessage.since(began.since, clock)} This page shows it by itself.`,
       }
 }
 
@@ -119,8 +119,10 @@ const beganOf = (projects: readonly Began[], { clock }: Known): Began | null => 
   const latest = projects.reduce((one, other) => (other.since > one.since ? other : one))
   if (projects.every(({ hasTold }) => hasTold === false)) return latest
 
+  // Where several tell something already, none of them is the first any more.
+  const [told, ...others] = projects.filter(({ hasTold }) => hasTold !== false)
   const isYoung = projects.every(({ since }) => clock.now - since < DAY)
-  return (isYoung && projects.find(({ hasTold }) => hasTold === true)) || null
+  return told?.hasTold === true && others.length === 0 && isYoung ? told : null
 }
 
 const stepsFrom = (stands: Beginning['stands'], began: Began | null, known: Known) => {
@@ -141,13 +143,19 @@ const wholeOf = (stands: Beginning['stands'], began: Began | null, known: Known)
   steps: stepsFrom(stands, began, known),
   words: Begins.project(known.origin, known.account),
   missed:
-    stands === 'message' && began !== null ? Begins.missed(known.origin, began.project) : null,
+    stands === 'message' && began !== null
+      ? Begins.missed(known.origin, began.project, known.account !== null)
+      : null,
 })
 
 export const Beginning = {
   /** How a project begins of which nothing is there yet. */
-  next: (known: Known): Beginning =>
-    wholeOf(known.account === null || known.hasKey ? 'agent' : 'key', null, known),
+  next: (known: Known, hasKey: boolean): Beginning =>
+    wholeOf(known.account === null || hasKey ? 'agent' : 'key', null, known),
+
+  /** What this project waits for, which never told anything. */
+  awaits: (known: Known, its: Omit<Began, 'hasTold'>): Beginning =>
+    wholeOf('message', { ...its, hasTold: false }, known),
 
   /** How the first of these goes on, or null once it told something long ago. */
   first: (known: Known, projects: readonly Began[]): Beginning | null => {

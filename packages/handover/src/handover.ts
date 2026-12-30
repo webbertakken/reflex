@@ -5,6 +5,7 @@ import { capital } from './capital.ts'
 import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import type { FactName } from './fact.ts'
+import { FirstMessage } from './first-message.ts'
 import { InRuns } from './in-runs.ts'
 import { Often } from './often.ts'
 import type { HowMany, PartName } from './parts.ts'
@@ -135,9 +136,7 @@ const needsOf = (needYou: number): Wording => {
 }
 
 const lastCame = (lastMessage: number | null, clock: Clock): Wording =>
-  lastMessage === null
-    ? say`No message came yet.`
-    : say`The last message came ${clock.ago(lastMessage)}.`
+  lastMessage === null ? FirstMessage.says : say`The last message came ${clock.ago(lastMessage)}.`
 
 const moreOf = (part: PartName, count: number): string =>
   `${Count.inDigits(count)} more ${count === 1 ? MORE[part].one : MORE[part].many}`

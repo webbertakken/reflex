@@ -192,7 +192,7 @@ describe('what was found', () => {
     expect(Wording.text(page.says)).toBe('Find a project, a page or a problem.')
     expect(page.projects.map((one) => `${one.project}: ${Wording.text(one.says)}`)).toEqual([
       'harbour: The last message came 2 seconds ago.',
-      'tram: No message came yet.',
+      'tram: It waits for its first message.',
     ])
     expect([page.problems, page.events]).toEqual([[], []])
   })

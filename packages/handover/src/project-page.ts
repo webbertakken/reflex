@@ -281,8 +281,10 @@ export const ProjectPage = {
         ...tableOf('By the day', days, users, clock.now),
       ],
       foot: [
-        // A silent one says so at the top.
-        ...(top.lane.health === 'silent' ? [] : [Handover.lastCame(lastMessage, clock)]),
+        // A silent one says so at the top, and of what is only measured none ever comes.
+        ...(top.lane.health === 'silent' || lastMessage === null
+          ? []
+          : [Handover.lastCame(lastMessage, clock)]),
         ...(recent.isEarly && recent.all.length > 0
           ? [
               say`What changed is told once there is enough to compare: ${recent.stretch.canBeCompared}.`,

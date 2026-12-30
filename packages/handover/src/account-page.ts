@@ -278,8 +278,8 @@ export const AccountPage = {
     const shown = told
       .map((one) => projectOf(one, most.messages, clock))
       .toSorted((one, other) => fullness(other) - fullness(one))
-    const known = { origin, account, hasKey: keys.makers !== null, clock }
-    const next = Beginning.next(known)
+    const known = { origin, account, clock }
+    const next = Beginning.next(known, keys.makers !== null)
     const beganAt = new Map(projects.map(({ name, since }) => [`${account}/${name}`, since]))
     const began = told.map(({ project, uses }) => ({
       project,

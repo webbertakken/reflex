@@ -151,7 +151,7 @@ As it goes now, it told all that it may about 30 December. Then the rest is refu
 
 - mona/harbour: 85 % of what it may tell. About 850,000 of 1,000,000 messages. The last message came 2 minutes ago. That is most of what it may tell. After that the rest is refused.
 - mona/buoy: under 1 % of what it may tell. 402 of 1,000,000 messages. The last message came 3 minutes ago.
-- mona/tram: 0 % of what it may tell. No message came yet.
+- mona/tram: 0 % of what it may tell. It waits for its first message.
 - mona/ferry: mona/ferry did not answer, so it may have more.
 
 4 of 20 projects.

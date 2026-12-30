@@ -255,6 +255,10 @@ export const PageText = {
       ...(page.ended.length === 0 ? [] : ['']),
     ].join('\n'),
 
+  /** A project before its first message. */
+  ofAwaited: (page: Beginning): string =>
+    `# ${text(page.says)}\n\n${text(page.below)}\n\n${beginningIn(page)}\n`,
+
   /** An account that somebody ended. */
   ofEnded: ({ says, below }: EndedAccount): string => `# ${text(says)}\n\n${text(below)}\n`,
 

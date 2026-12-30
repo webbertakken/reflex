@@ -1,9 +1,11 @@
 import {
   AccountPage,
+  Beginning,
   Clock,
   EndedAccount,
   FactPage,
   FindPage,
+  FirstMessage,
   FirstPage,
   HappenedEventPage,
   HappenedEverywherePage,
@@ -111,6 +113,16 @@ type Behind = {
   readonly zone: string
   readonly keyless: (asked: Asked) => Promise<Response>
   readonly note: (noted: Noted) => void
+}
+
+/** What a project waits for that never told anything. */
+const awaited = ({ name, since }: Reached, { url, maker }: Asked, clock: Clock): Written => {
+  const account = maker?.by === 'home' ? null : name.replace(/\/.*/, '')
+  const page = Beginning.awaits({ origin: url.origin, account, clock }, { project: name, since })
+  return {
+    text: () => PageText.ofAwaited(page),
+    html: (setting) => PageHtml.ofAwaited(name, page, setting),
+  }
 }
 
 /** All that is read here, as a page for a person and as a text for anybody else. */
@@ -338,9 +350,13 @@ export const Pages = {
 
     const projectPage = (name: string, asked: Asked): Promise<Response> =>
       inBothWays(asked, async (_, clock) => {
-        const inside = reach(name, asked)
-        const [found, there] = await Promise.all([inside?.whole(), inside?.happenedThere(false)])
-        if (!found || !there) return null
+        const its = reachedBy(asked).find((one) => one.name === name)
+        if (its === undefined) return null
+
+        const inside = project(its.object)
+        const [found, there] = await Promise.all([inside.whole(), inside.happenedThere(false)])
+        if (found === null || there === null) return null
+        if (FirstMessage.isAwaited(found.news)) return awaited(its, asked, clock)
 
         const page = ProjectPage.of(name, found, there, clock)
         return {

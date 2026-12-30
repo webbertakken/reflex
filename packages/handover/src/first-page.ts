@@ -56,7 +56,7 @@ export const FirstPage = {
     const lanes = answers.map(({ project, news }) => Lane.of(project, news, clock))
     const begins =
       home !== null && answers.length === 0
-        ? Beginning.next({ origin: home, account: null, hasKey: false, clock })
+        ? Beginning.next({ origin: home, account: null, clock }, false)
         : null
     const opening = Handover.opening(
       {

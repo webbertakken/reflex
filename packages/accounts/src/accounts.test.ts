@@ -19,7 +19,7 @@ const opened = () => {
   return accounts
 }
 
-const harbourOf = (object: string): ProjectSeen => ({ name: 'harbour', object })
+const harbourOf = (object: string): ProjectSeen => ({ name: 'harbour', object, since: now })
 const refusalOf = (outcome: object | Refused): string | null =>
   'refused' in outcome ? outcome.refused : null
 

@@ -40,10 +40,10 @@ describe('an address', () => {
   })
 
   it('is what every page and text calls a project by', () => {
-    const projects = [{ name: 'harbour', object: 'object-1' }]
+    const projects = [{ name: 'harbour', object: 'object-1', since: 1 }]
 
     const most = { projects: 20, messages: 7 }
-    const its = { object: 'object-1', most: 7 }
+    const its = { object: 'object-1', since: 1, most: 7 }
     expect(Address.reached([{ name: 'mona', formerly: [], projects, most }])).toEqual([
       { name: 'mona/harbour', ...its },
     ])

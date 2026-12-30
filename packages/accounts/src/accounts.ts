@@ -31,7 +31,12 @@ const MOST: Most = { projects: 20, messages: 1_000_000 }
 export type Someone = { readonly number: number; readonly name: string }
 
 /** A project, and the object that keeps all that it told, by a name that nobody outside ever hears. */
-export type ProjectSeen = { readonly name: string; readonly object: string }
+export type ProjectSeen = {
+  readonly name: string
+  readonly object: string
+  /** When an agent handed over what it may tell for the first time. */
+  readonly since: number
+}
 
 /** All that somebody can reach of an account. Whatever is not in here is not there for them. */
 export type AccountSeen = {
@@ -62,10 +67,7 @@ export type AccountWhole = {
   /** When all of it is gone for good, once somebody ended it. */
   readonly gone: number | null
   readonly most: Most
-  readonly projects: readonly (ProjectSeen & {
-    readonly since: number
-    readonly gone: number | null
-  })[]
+  readonly projects: readonly (ProjectSeen & { readonly gone: number | null })[]
   readonly people: readonly (Someone & { readonly since: number })[]
   /** Who was let in and did not come yet, by their name at GitHub. */
   readonly expected: readonly { readonly name: string; readonly until: number }[]
@@ -153,6 +155,7 @@ const plain = (name: string): string => name.toLowerCase()
 const projectIn = (row: Row): ProjectSeen => ({
   name: Column.text(row, 'name'),
   object: Column.text(row, 'object'),
+  since: Column.number(row, 'since'),
 })
 
 const mostIn = (row: Row): Most => ({
@@ -190,7 +193,7 @@ export const Accounts = {
       const projects =
         goneIn(row) === null
           ? sql.run(
-              `SELECT name, object FROM projects WHERE account = ? AND ended IS NULL ORDER BY nth`,
+              `SELECT name, object, since FROM projects WHERE account = ? AND ended IS NULL ORDER BY nth`,
               Column.number(row, 'id'),
             )
           : []
@@ -329,7 +332,6 @@ export const Accounts = {
             .run(`SELECT * FROM projects WHERE account = ? ORDER BY nth`, id)
             .map((one) => ({
               ...projectIn(one),
-              since: Column.number(one, 'since'),
               gone: goneIn(one),
             })),
           people: sql
@@ -563,7 +565,7 @@ export const Accounts = {
         const row = accountOf(name)
         if (goneIn(row) !== null) return { refused: `${name} was ended` }
         const id = Column.number(row, 'id')
-        const all = sql.run(`SELECT name, object, ended FROM projects WHERE account = ?`, id)
+        const all = sql.run(`SELECT name, object, since, ended FROM projects WHERE account = ?`, id)
         const same = all.find((one) => one['name'] === project)
         if (same !== undefined) {
           return same['ended'] === null
@@ -581,7 +583,7 @@ export const Accounts = {
           object,
           now,
         )
-        return { name: project, object }
+        return { name: project, object, since: now }
       },
 
       ...Ending.in(sql, idOf),

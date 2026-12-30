@@ -372,6 +372,20 @@ describe('a Reflex at home', () => {
     expect(after).toContain('# No message came yet.')
   })
 
+  it('shows what a project waits for until its first message, and then the project', async () => {
+    const { ask, put, post } = open({ atHome: true })
+    await put(vocabulary, {})
+    const [status, before] = await ask('/harbour')
+    await post(visit)
+
+    expect(status).toBe(200)
+    expect(before).toMatch(
+      /^# harbour is set up\. Now use it once\.\n\nIt has waited for its first message since /,
+    )
+    expect(before).toContain('Is REFLEX_URL http://localhost:8787 where it runs?')
+    expect((await ask('/harbour'))[1]).toMatch(/^# harbour is well\./)
+  })
+
   it('asks nobody who they are', async () => {
     const { put } = open({ atHome: true })
 
@@ -428,7 +442,7 @@ describe('the first page', () => {
     expect(text).toContain('# mona/harbour had errors. Nothing needs you now.\n')
     expect(text).toContain('- mona/harbour/1: Something went wrong in the step "pull".\n')
     expect(text).toMatch(
-      /^- mona\/harbour, had errors: [^]*^- mona\/tram, silent: No message came yet\.$/m,
+      /^- mona\/harbour, had errors: [^]*^- mona\/tram, silent: It waits for its first message\.$/m,
     )
     expect(await ask('/')).toEqual([401, 'This takes the key of its makers.'])
   })

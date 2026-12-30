@@ -12,6 +12,7 @@ export type Address = {
 export type Reached = {
   readonly name: string
   readonly object: string
+  readonly since: number
   /** How many messages a month it takes. */
   readonly most: number
 }
@@ -43,9 +44,10 @@ export const Address = {
   /** All projects in these accounts. */
   reached: (accounts: readonly AccountSeen[]): readonly Reached[] =>
     accounts.flatMap(({ name: account, projects, most }) =>
-      projects.map(({ name, object }) => ({
+      projects.map(({ name, object, since }) => ({
         name: Address.nameOf(account, name),
         object,
+        since,
         most: most.messages,
       })),
     ),
