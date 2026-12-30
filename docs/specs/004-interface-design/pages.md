@@ -352,6 +352,8 @@ It is for who wants to see everything at once, and how unusual a change is besid
   An event that came fewer than 10 times in both together has none, for its place would say more than anybody knows.
 - A stroke says where the group as a whole is, and its number stands at the end of the row.
 - What only began has no place there. It is told in the news.
+  A group of which most only began is **too new** at the end of its row.
+- Under it stands what the shapes mean, of those that are there.
 - It has no time in it. When something began is on [the page of that event](#the-page-of-one-event).
 - Until there is something to hold these days against, it has **everything by when it came**.
   Each group has a strip with a place for every hour, day or week, filled the more the busier that was.

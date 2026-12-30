@@ -153,7 +153,7 @@ describe('what happens in all projects', () => {
     const { field } = ofAll(ferry, { ...ferry, project: 'mona/pier' }, young)
 
     expect(field).toContain('class="field"')
-    expect(readOf(field)).toContain('too young to stand beside the time before')
+    expect(readOf(field)).toContain('too new')
     const alone = ofAll(young).field
     expect(alone).not.toContain('class="field"')
     expect(alone).toMatch(/href="\/mona\/tram\/happened\/door\?days=7"/)
