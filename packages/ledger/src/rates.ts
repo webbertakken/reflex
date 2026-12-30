@@ -1,4 +1,4 @@
-import type { Came } from '@reflex/problems'
+import { GoingOn, type Came } from '@reflex/problems'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 
 const HOUR = 3_600_000
@@ -8,7 +8,10 @@ const DAY = 24 * HOUR
 const MONTH = 30 * DAY
 
 /** How many errors came in how long, the first of all left out: it only starts the clock. */
-export type Rate = Came
+export type Rate = Came & {
+  /** Whether they go on, and so need somebody now. */
+  readonly goesOn: boolean
+}
 
 /** By the last day, or by the last 30 when nothing came in that; never by less than an hour. */
 const rateIn = (row: Row, first: number, now: number): Rate => {
@@ -16,14 +19,15 @@ const rateIn = (row: Row, first: number, now: number): Rate => {
   // The stretch in which the last one came is over with its hour at the latest.
   const last = Column.number(row, 'last_began')
   const silentFor = Math.max(0, now - (last - (last % HOUR) + HOUR))
-  const within = (span: number, came: string): Rate => ({
+  const within = (span: number, came: string): Came => ({
     errors: Column.number(row, came) - (age <= span ? 1 : 0),
     during: Math.min(Math.max(age, HOUR), span),
     silentFor,
   })
 
   const lately = within(DAY, 'in_a_day')
-  return lately.errors > 0 ? lately : within(MONTH, 'in_a_month')
+  const rate = lately.errors > 0 ? lately : within(MONTH, 'in_a_month')
+  return { ...rate, goesOn: GoingOn.is(Column.number(row, 'in_a_day'), rate) }
 }
 
 /** How often the errors of a problem come. */

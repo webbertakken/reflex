@@ -1,7 +1,7 @@
 import type { Queue, QueuedRepair } from '@reflex/ledger'
 import { Task } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
-import { clock, inHand, now, problem, whys } from './night.ts'
+import { clock, inHand, now, problem, rateOf, whys } from './night.ts'
 import { PageText } from './page-text.ts'
 import { QueuePage, type QueueOf } from './queue-page.ts'
 
@@ -11,7 +11,7 @@ const waiting = Task.put('repair', now - HOUR)
 
 const repair = (number: number, errors: number, during = HOUR, task: Task = waiting) => {
   const { hours: _, ...its } = problem(number)
-  return { ...its, task, rate: { errors, during, silentFor: 0 } } satisfies QueuedRepair
+  return { ...its, task, rate: rateOf(errors, during) } satisfies QueuedRepair
 }
 const queueOf = (project: string, queue: Partial<Queue> = {}): QueueOf => ({
   project,

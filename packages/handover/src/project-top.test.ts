@@ -87,9 +87,7 @@ describe('the top of the page of a project', () => {
     })
     const says = (one: typeof top) => Wording.text(ProjectTop.says('ferry', one))
 
-    expect(says(top)).toBe(
-      'ferry is well. About 60 visitors in 24 hours, 50 % more than the day before.',
-    )
+    expect(says(top)).toBe('ferry is well. About 60 visitors in 24 hours, the day before 40.')
     expect(says({ ...top, lane: { ...top.lane, health: 'failing', vital: null } })).toBe(
       'ferry is failing.',
     )

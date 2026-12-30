@@ -42,6 +42,7 @@ import { linePageOf } from './log-line.ts'
 import { linesPageOf } from './log-lines.ts'
 import { markOf } from './mark.ts'
 import { MeasuredHtml } from './measured-html.ts'
+import { numbered } from './numbered.ts'
 import { problemOf } from './problem.ts'
 import { projectOf } from './project.ts'
 import { largeRoundsOf, roundsOf } from './rounds-line.ts'
@@ -98,8 +99,7 @@ const isPlaced = ({ says, on = '' }: Thing): boolean => Wording.text(says).inclu
 const whoOf = ({ project, number, on }: Thing): Html =>
   html`<div class="who">
     ${on === undefined && KnownBy.smallFace(project)}<span
-      >${on === undefined ? Sentence.name(project) : `On ${on}`}
-      ${number !== undefined && html`<span class="id">${number}</span>`}</span
+      >${on === undefined ? Sentence.name(project) : `On ${on}`} ${numbered(number)}</span
     >
   </div>`
 
@@ -172,7 +172,7 @@ const rowOf = (thing: Thing, away: number): Html => {
       ${on !== undefined && !isPlaced(thing) && html`<p>On ${on}</p>`}
       <p>
         ${on === undefined && html`${KnownBy.smallFace(project)}${Sentence.name(project)}`}
-        <span class="id">${number}</span>. ${Sentence.of(stands, whose)}
+        ${numbered(number)}. ${Sentence.of(stands, whose)}
       </p>
       ${choicesOf(thing, '', 'usage')}
     </div>
@@ -184,7 +184,7 @@ const rowOf = (thing: Thing, away: number): Html => {
 const whyOf = (thing: Thing, isAmongOthers: boolean): Html => {
   const { project, number, mark, says, about, stands, said } = thing
   const whose = factsOf(thing)
-  const id = number !== undefined && html` <a class="id" href="${whose}">${number}</a>`
+  const id = number !== undefined && html` <a class="id" href="${whose}">problem ${number}</a>`
   return html`<li class="row why" id="${nameOf(thing)}">
     ${markOf(mark)}
     <div>
@@ -538,7 +538,7 @@ export const PageHtml = {
         asText: `${itsAddress}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
         look: 'problem',
         whose: html`<a href="/${thing.project}">${Sentence.name(thing.project)}</a>
-          <span class="id">${thing.number}</span>`,
+          ${numbered(thing.number)}`,
         main: problemOf(page, (why) => whyOf(why, false)),
       },
       setting,
@@ -574,7 +574,7 @@ export const PageHtml = {
     const { project, number, says, about } = page
     const main = html`${saidLarge(page)}
       <p class="below">
-        ${Sentence.name(project)}${number !== undefined && html` <span class="id">${number}</span>`}.
+        ${Sentence.name(project)}${number !== undefined && html` ${numbered(number)}`}.
         ${Sentence.plain(about)}
       </p>
       ${factOf(page)}`

@@ -131,18 +131,10 @@ const problemIn = ({ project, problem }: Found, clock: Clock) => {
   }
 }
 
-const countedOf = (
-  { errors, first, versions, measured }: ProblemInNews,
-  clock: Clock,
-  /** Its own page has a part for them. */
-  told?: 'without its versions',
-): Wording => {
-  if (measured) return MeasuredWords.counted(measured, clock)
-  const having = told
-    ? []
-    : versions.filter((one) => one.errors > 0).map(({ version }) => version.name)
-  return Handover.counted({ errors, repositories: null, first, versions: having }, clock)
-}
+const countedOf = ({ errors, first, measured }: ProblemInNews, clock: Clock): Wording =>
+  measured
+    ? MeasuredWords.counted(measured, clock)
+    : Handover.counted({ errors, repositories: null, first }, clock)
 
 const repairIn = (
   version: string,
@@ -300,7 +292,7 @@ export const Thing = {
     const { standing, sentence, task, rate } = found.problem
     const thing = {
       ...problemIn(found, clock),
-      counted: countedOf(found.problem, clock, 'without its versions'),
+      counted: countedOf(found.problem, clock),
     }
     if (!Problem.isMadeBy(sentence)) {
       return { ...thing, mark: 'only counted', stands: Handover.ofItsUser }

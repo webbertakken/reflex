@@ -152,13 +152,28 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: how bad a problem is for whoever uses the project. It serves saying go.
 - **Words**: one in so many, and the counts: "About 1 in 49 visits", "14 of 687, in the versions that have it".
-  In a browser it is a visit, on a machine a run, and at a server a time, for a server also does jobs.
+  In a browser it is a visit, on a machine a run, and at a server a request, its own jobs among them (default).
+  Runs are counted by the place and not by the step, so no page says "1 in 72 room requests".
+  Every page that says a share says this one.
   From a hundred on it is rounded to two figures.
 - **Looks**: that many dots, of which one is red, from 3 to 100 of them. Below and above that the words stand alone.
 - **States**: a server that had more errors than runs has none, for those came in no run.
 - **Aloud**: the words. The dots are silent.
 - **Text**: `often`.
 - **Never**: a share in per cent, which nobody can see before them.
+
+## The harm
+
+- **Tells**: how bad a problem is for whoever uses the project, in one sentence. It serves choosing what to look at first.
+- **Words**: how often it came, [how many meet it](#how-many-meet-it), and whether it goes on.
+  "15 errors in 24 hours, about 1 in 72 requests, and more come."
+  "15 errors in 24 hours, about 1 in 72 requests. The last one came 5 hours ago."
+  "It came once in 730 visits, 2½ hours ago."
+- **States**: [it goes on](../007-problems/problems.md#what-goes-on), it stopped, it came now and then, or once.
+- What goes on hurts more than what does not, and among those the one that more people meet.
+  Where nobody knows how often it ran, all may meet it.
+- The lane of a project says that of the problem that hurts most there, and never a share of all that it ran.
+- **Never**: "times" without saying of what.
 
 ## The dots
 
@@ -353,7 +368,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: how one project is, how much of it there is, and why. It serves wondering, and what to look at first.
 - **Words**: the [health](pages.md#the-lanes) in one or two words, the [vital](../006-counting/pulse.md#the-vital)
-  with what it counts and what the day before was, and one or two sentences.
+  with what it counts and what the day before was, as in "46 visitors, the day before 41", and one or two sentences.
 - **Looks**: a face, the name with its health, the number at 34 px, and the hours over the reason, each in a column.
   The face is a square with one or two letters of the name.
   Every health has a shape of its own: a triangle, a diamond, an open ring, a hollow ring, a square, a disc.
@@ -370,7 +385,8 @@ A part is designed when each of these is answered, or left out because it does n
 - **Looks**: a column for each hour: red and whole where an error came of a problem that is open,
   green and in slices where all that came is repaired by now.
   Its height is the root of its count, so that a quiet hour is still seen beside a busy one.
-- **Aloud**: "Errors came in 6 of 24 hours, and it ran in all of them."
+- **Aloud**: "Errors came in 6 of 24 hours."
+- Under the first ones of a page one line says what the colours mean, of those that are there.
 - **Never**: an axis, or a number on a column: the page of the project has those.
 
 ## The months

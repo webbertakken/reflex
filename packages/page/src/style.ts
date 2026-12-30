@@ -50,7 +50,7 @@ main:focus { outline: none }
 .you { color: var(--you) } .good { color: var(--good) } .bad { color: var(--bad) }
 .quiet { color: var(--quiet) } .faint { color: var(--faint) }
 
-code, .words, .id { font-family: var(--mono) }
+code, .words { font-family: var(--mono) }
 code { font-size: .93em; letter-spacing: -.04em; margin-right: .06em }
 h3 code { font-size: .94em; letter-spacing: -.075em }
 

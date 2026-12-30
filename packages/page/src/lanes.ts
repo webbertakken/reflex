@@ -30,7 +30,7 @@ const ARROWS = { up: 'M2 11L8 4l6 7z', down: 'M2 5l6 7 6-7z' }
 
 /** Among the lanes the heading says of which hours it is, and nowhere else. */
 export const vitalOf = (
-  { count, isAbout, of, when, before, than, to }: VitalTold,
+  { count, isAbout, of, when, before, to }: VitalTold,
   { isAmongLanes }: { readonly isAmongLanes: boolean },
 ): Html =>
   html`<p class="vital">
@@ -39,7 +39,7 @@ export const vitalOf = (
       >${of}${isAmongLanes && when === 'in 24 hours' ? html`<span class="vh"> in 24 hours</span>` : ` ${when}`}</span
     >
     <small
-      >${to && html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROWS[to]}" /></svg>`}${before}${than !== '' && html`<span class="vh">${than}</span>`}</small
+      >${to && html`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROWS[to]}" /></svg>`}${before}</small
     >
   </p>`
 
@@ -76,6 +76,36 @@ export const beatOf = ({ ran, errors, mended, says }: Beat): Html => {
   </svg>`
 }
 
+const MARKS = {
+  wrong: 'an error came',
+  mended: 'an error that is repaired by now',
+  now: 'the last one, until now',
+} as const
+
+/** What the colours of the first columns of a page mean, in one line: those that are there. */
+export const legendOf = (marks: readonly (keyof typeof MARKS)[]): Html | false =>
+  marks.length > 0 &&
+  html`<p class="legend">
+    ${marks.map(
+      (mark) =>
+        html`<span
+          ><svg class="beat" viewBox="0 0 10 12" aria-hidden="true">
+            <path class="${mark}" d="M5 12V0" /></svg
+          >${MARKS[mark]}</span
+        >`,
+    )}
+  </p>`
+
+/** Of all these lanes together. */
+const marksIn = (lanes: readonly Lane[]): readonly ('wrong' | 'mended')[] => {
+  const has = (which: 'errors' | 'mended'): boolean =>
+    lanes.some(({ beat }) => beat?.[which].some((count) => count > 0))
+  return [
+    ...(has('errors') ? ['wrong' as const] : []),
+    ...(has('mended') ? ['mended' as const] : []),
+  ]
+}
+
 const laneOf = (lane: Lane): Html => {
   const { project, says, vital, beat } = lane
   return html`<li class="lane">
@@ -93,7 +123,8 @@ const laneOf = (lane: Lane): Html => {
 export const lanesOf = ({ lanes }: FirstPage): Html | false =>
   lanes.length > 0 &&
   html`<section class="lanes" aria-labelledby="projects">
-    <h2 id="projects">Projects <small>in the last 24 hours</small></h2>
+    <h2 id="projects">Projects <small>in the last 24 hours, each column an hour</small></h2>
+    ${legendOf(marksIn(lanes))}
     <ul>
       ${lanes.map(laneOf)}
     </ul>

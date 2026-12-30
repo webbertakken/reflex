@@ -1,3 +1,4 @@
+export { GoingOn } from './going-on.ts'
 export { KnownSentence } from './known-sentence.ts'
 export { RecognisedSentence } from './recognised-sentence.ts'
 export { Recogniser } from './recogniser.ts'

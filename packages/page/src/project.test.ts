@@ -67,7 +67,7 @@ describe('the page of a project', () => {
     expect(html).toContain('<a class="fact" href="/tram/2026-11-30/came-back">70 %</a>')
     expect(html).toContain('href="/tram?zone=UTC&amp;as=text"')
     expect(html).toContain(
-      '<title>tram is well. 612 visits in 24 hours, as many as before. Reflex</title>',
+      '<title>tram is well. 612 visits in 24 hours, the day before 604. Reflex</title>',
     )
   })
 
@@ -204,7 +204,7 @@ describe('the page of a project', () => {
     const html = of(vital.each, 87)
 
     expect(readOf(html)).toMatch(
-      /tram\s+Well\s+about 60 visitors in 24 hours\s+50 % more\s+than the day before 87 this week, 41 on a usual day/,
+      /tram\s+Well\s+about 60 visitors in 24 hours\s+the day before 40 87 this week, 41 on a usual day/,
     )
     expect(html).toContain('aria-label="Wed 41, Thu 38, Fri 44, Sat 49"')
     expect(html.match(/class="today" d="M35 32v-32"/g)).toHaveLength(1)
@@ -287,7 +287,7 @@ describe('the page of a project', () => {
     const whole = wholeOf(news ?? {}, {}, [problem(5, on)])
     const read = readOf(htmlOf(ProjectPage.of('tram', whole, nothingThere, clock)))
 
-    expect(read).toMatch(/On Hook 9 [^]*On Hook 7 [^]*On Hook 5\./)
+    expect(read).toMatch(/On Hook problem 9 [^]*On Hook problem 7 [^]*On Hook problem 5\./)
   })
 
   it('says nowhere whose a problem is, nor twice on which page it came', () => {

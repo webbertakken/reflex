@@ -1,7 +1,7 @@
 import type { FoundHere } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { FindPage, type FoundIn } from './find-page.ts'
-import { clock, NONE, now, problem } from './night.ts'
+import { clock, NONE, now, problem, rateOf } from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
 
@@ -13,7 +13,7 @@ const foundIn = (project: string, found: Partial<FoundHere> = {}): FoundIn => ({
 
 /** A problem that brings so many errors in this time. */
 const costing = (number: number, errors: number, during = HOUR) =>
-  problem(number, { rate: { errors, during, silentFor: 0 } })
+  problem(number, { rate: rateOf(errors, during) })
 
 const happened = (count: number, ...event: [string, string, string]) => ({
   is: 'event' as const,

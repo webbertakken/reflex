@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
-import { clock, hoursOf, now, problem } from './night.ts'
+import { clock, hoursOf, now, problem, rateOf } from './night.ts'
 import { Trend } from './trend.ts'
 
 const HOUR = 3_600_000
@@ -36,7 +36,7 @@ describe('whether a problem grows', () => {
       Trend.of(
         problem(51, {
           hours: hoursOf({ 19: errors }),
-          rate: { errors: errors - 1, during: 6 * HOUR, silentFor },
+          rate: rateOf(errors - 1, 6 * HOUR, silentFor),
         }),
         clock,
       )
@@ -64,7 +64,7 @@ describe('whether a problem grows', () => {
   })
 
   it('says when the last one came where there are too few to compare', () => {
-    const rate = { errors: 0, during: 9 * HOUR, silentFor: 9 * HOUR }
+    const rate = rateOf(0, 9 * HOUR, 9 * HOUR)
 
     expect(trendOf(0, 0).how).toBe('the last one within the last hour')
     expect(Trend.of(problem(51, { errors: 1, rate }), clock)).toEqual({

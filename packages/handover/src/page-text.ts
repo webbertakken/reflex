@@ -81,10 +81,10 @@ const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): read
 const calledIn = (face: Face | undefined): string => (face === undefined ? '' : ` (${face.name})`)
 
 const countedIn = (vital: VitalTold | null, beat: Beat | null): string | undefined => {
-  const { count = '', isAbout = false, of = '', when = '', before = null, than = '' } = vital ?? {}
+  const { count = '', isAbout = false, of = '', when = '', before = null } = vital ?? {}
   const said = [
     vital &&
-      `${isAbout ? 'about ' : ''}${count} ${of}${when === 'in 24 hours' ? '' : ` ${when}`}${before === null ? '' : `, ${before}${than}`}.`,
+      `${isAbout ? 'about ' : ''}${count} ${of}${when === 'in 24 hours' ? '' : ` ${when}`}${before === null ? '' : `, ${before}`}.`,
     // That it ran in every hour, and well, is what nobody has to be told.
     beat && !beat.isPlain ? text(beat.says) : null,
   ].filter((part) => part !== null)

@@ -1,6 +1,7 @@
 import type { Progress } from '@reflex/handover'
 import { html, type Html } from './html.ts'
 import { KnownBy } from './known-by.ts'
+import { numbered } from './numbered.ts'
 import { proofBar } from './proof-bar.ts'
 
 /** What agents do with a problem, in the order in which somebody asks for it. */
@@ -65,7 +66,7 @@ export const workOf = (
       ${
         !isKnown &&
         html`<p class="quiet">
-          ${on === undefined ? KnownBy.name(project) : `On ${on}`} <span class="id">${number}</span>
+          ${on === undefined ? KnownBy.name(project) : `On ${on}`} ${numbered(number)}
         </p>`
       }
       ${farOf(progress, stands)}${more}

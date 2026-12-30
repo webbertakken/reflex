@@ -160,35 +160,18 @@ describe('what stands beside the things', () => {
   })
 })
 
-const counted = (errors: number, repositories: number | null, ...versions: string[]) =>
-  text(
-    Handover.counted({ errors, repositories, first: at('2026-12-26T03:12:00Z'), versions }, clock),
-  )
+const counted = (errors: number, repositories: number | null) =>
+  text(Handover.counted({ errors, repositories, first: at('2026-12-26T03:12:00Z') }, clock))
 
 describe('what was counted of a problem', () => {
-  it('says how many errors, where, since when and from which version', () => {
-    expect(counted(188, 71.3, '1.0.4')).toBe(
-      '188 errors in about 71 repositories since 03:12, all from 1.0.4.',
-    )
-    expect(counted(1, 1, '1.0.4')).toBe('1 error in about 1 repository since 03:12, from 1.0.4.')
-    expect(counted(9655, null, '1.0.4')).toBe('9,655 errors since 03:12, all from 1.0.4.')
-  })
-
-  it('names two versions, and counts more', () => {
-    expect(counted(8, null, '1.0.3', '1.0.4')).toBe('8 errors since 03:12, from 1.0.3 and 1.0.4.')
-    expect(counted(8, null, '1.0.2', '1.0.3', '1.0.4')).toBe(
-      '8 errors since 03:12, from 3 versions.',
-    )
-  })
-
-  it('says nothing of versions that nobody told', () => {
-    expect(counted(8, null)).toBe('8 errors since 03:12.')
+  it('says how many errors, where and since when', () => {
+    expect(counted(188, 71.3)).toBe('188 errors in about 71 repositories since 03:12.')
+    expect(counted(1, 1)).toBe('1 error in about 1 repository since 03:12.')
+    expect(counted(9655, null)).toBe('9,655 errors since 03:12.')
   })
 
   it('never says that there are no repositories', () => {
-    expect(counted(2, 0.2, '1.0.4')).toBe(
-      '2 errors in about 1 repository since 03:12, all from 1.0.4.',
-    )
+    expect(counted(2, 0.2)).toBe('2 errors in about 1 repository since 03:12.')
   })
 })
 
@@ -364,23 +347,9 @@ describe('what can be pressed or copied', () => {
   it('says of each number what it counts', () => {
     const first = now - HOUR
 
-    expect(
-      marks(Handover.counted({ errors: 188, repositories: 71, first, versions: ['1.0.4'] }, clock)),
-    ).toEqual([
+    expect(marks(Handover.counted({ errors: 188, repositories: 71, first }, clock))).toEqual([
       ['errors', '188 errors'],
       ['repositories', 'about 71 repositories'],
-      ['version', '1.0.4'],
-    ])
-    expect(
-      marks(
-        Handover.counted(
-          { errors: 2, repositories: null, first, versions: ['1', '2', '3'] },
-          clock,
-        ),
-      ),
-    ).toEqual([
-      ['errors', '2 errors'],
-      ['versions', '3 versions'],
     ])
     expect(
       marks(Handover.withoutYou({ waitsFor: 'a go', errors: 34, during: HOUR, silentFor: 0 })),
