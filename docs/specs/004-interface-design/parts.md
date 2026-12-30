@@ -126,26 +126,38 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## Whether it grows
 
-- **Tells**: whether errors come faster than before. It serves saying go.
-- **Words**: a verdict, and the counts that it is made of: "Getting worse", "36 since 03:00, 22 in the 6 hours before".
+- **Tells**: whether it still happens, and faster than before. It serves saying go.
+- **Words**: a verdict, and what it is made of: "Getting worse", "36 since 03:00, 22 in the 6 hours before".
 
-| Verdict            | When                                                                                                                   |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Getting worse      | the last 6 hours had more than the 6 before, beyond chance                                                             |
-| Getting better     | they had fewer, beyond chance                                                                                          |
-| It stopped         | they had none, and the 6 before at least five; or the repair is proven; or chance hardly explains that none came since |
-| About the same     | chance explains the difference                                                                                         |
-| Too few to compare | both together had fewer than five                                                                                      |
-| None lately        | both had none                                                                                                          |
+| Verdict        | When                                                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Getting worse  | the last 6 hours had more than the 6 before, beyond chance                                                             |
+| Getting better | they had fewer, beyond chance                                                                                          |
+| It stopped     | they had none, and the 6 before at least five; or the repair is proven; or chance hardly explains that none came since |
+| It goes on     | chance explains the difference                                                                                         |
+| Now and then   | both together had fewer than five                                                                                      |
+| Once so far    | the first error is the only one                                                                                        |
+| None lately    | both had none, and there were more than one                                                                            |
 
 - Beyond chance is what equal hours would bring in one of twenty cases at most (default).
 - The running hour counts for as much of it as is over.
 - One that stopped within the last 6 hours says since when: "11 since 04:00, none since 08:00".
+- Where few came it says when the last one did: "4 in 12 hours, the last one 3 hours ago".
 - **Looks**: an arrow or a line before it. Only what gets worse is red, and only what is proven is green.
-- Beside it stands in how many runs it comes: "About 1 in 60 runs", of the versions that have it.
-  From a hundred on that is rounded to two figures.
-- **Text**: `trend` and `often`, each with its counts.
-- **Never**: a verdict without its counts.
+- **Text**: `trend`, with its counts.
+- **Never**: a verdict without its counts, or that there are too few to say anything: when it came last is always known.
+
+## How many meet it
+
+- **Tells**: how bad a problem is for whoever uses the project. It serves saying go.
+- **Words**: one in so many, and the counts: "About 1 in 49 visits", "14 of 687, in the versions that have it".
+  In a browser it is a visit, on a machine a run, and at a server a time, for a server also does jobs.
+  From a hundred on it is rounded to two figures.
+- **Looks**: that many dots, of which one is red, from 3 to 100 of them. Below and above that the words stand alone.
+- **States**: a server that had more errors than runs has none, for those came in no run.
+- **Aloud**: the words. The dots are silent.
+- **Text**: `often`.
+- **Never**: a share in per cent, which nobody can see before them.
 
 ## The dots
 

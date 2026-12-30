@@ -1,6 +1,6 @@
 import type { ProblemInNews } from '@reflex/ledger'
 import { Silence } from '@reflex/problems'
-import type { Clock } from './clock.ts'
+import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 
 const MINUTE = 60_000
@@ -19,14 +19,15 @@ const SAYS = {
   worse: 'Getting worse',
   better: 'Getting better',
   stopped: 'It stopped',
-  same: 'About the same',
-  unclear: 'Too few to compare',
+  same: 'It goes on',
+  once: 'Once so far',
+  few: 'Now and then',
   quiet: 'None lately',
 } as const
 
 type Goes = keyof typeof SAYS
 
-/** Whether errors come faster than before: docs/specs/004-interface-design/parts.md, "Whether it grows". */
+/** Whether it still happens, and faster than before: docs/specs/004-interface-design/parts.md, "Whether it grows". */
 export type Trend = {
   readonly goes: Goes
   readonly says: string
@@ -42,11 +43,13 @@ const many = (count: number): string => (count === 0 ? 'none' : Count.inDigits(c
 const silentSince = (now: number, silentFor: number): number =>
   Math.round((now - silentFor) / MINUTE) * MINUTE
 
+/** When the last one came. A ledger knows the hour of it, and no more. */
+const lastOf = (silentFor: number): string =>
+  silentFor < HOUR ? 'within the last hour' : `${Clock.span(silentFor)} ago`
+
 /** How these hours compare with those before, of which the first have only begun in part. */
 const compared = (lately: number, before: number, over: number): Goes => {
   const all = lately + before
-  if (all === 0) return 'quiet'
-  if (all < FEWEST) return 'unclear'
   if (lately === 0) return 'stopped'
 
   const share = over / (over + SPAN)
@@ -56,14 +59,21 @@ const compared = (lately: number, before: number, over: number): Goes => {
 }
 
 export const Trend = {
-  of: ({ hours: { from, came }, standing, rate }: ProblemInNews, clock: Clock): Trend => {
+  of: ({ errors, hours: { from, came }, standing, rate }: ProblemInNews, clock: Clock): Trend => {
     const [lately, before] = [sum(came.slice(-SPAN)), sum(came.slice(-2 * SPAN, -SPAN))]
     const since = from + (came.length - SPAN) * HOUR
     const isSilent = lately + before >= FEWEST && Silence.isBeyondChance(rate)
-    const goes =
-      isSilent || (standing.state === 'proven' && lately === 0)
-        ? 'stopped'
-        : compared(lately, before, (clock.now - since) / HOUR)
+    const all = lately + before
+    const hasStopped = isSilent || (standing.state === 'proven' && lately === 0)
+    if (!hasStopped && all < FEWEST) {
+      const last = lastOf(rate.silentFor)
+      if (errors === 1) return { goes: 'once', says: SAYS.once, how: `it came ${last}` }
+      const goes = all === 0 ? 'quiet' : 'few'
+      const counted = all === 0 ? '' : `${all} in 12 hours, `
+      return { goes, says: SAYS[goes], how: `${counted}the last one ${last}` }
+    }
+
+    const goes = hasStopped ? 'stopped' : compared(lately, before, (clock.now - since) / HOUR)
     const then =
       isSilent && lately > 0
         ? `none since ${clock.moment(silentSince(clock.now, rate.silentFor))}`
@@ -73,7 +83,7 @@ export const Trend = {
       goes,
       says: SAYS[goes],
       how:
-        lately + before === 0
+        all === 0
           ? `none since ${clock.moment(since - SPAN * HOUR)}`
           : `${many(lately)} since ${clock.moment(since)}, ${then}`,
     }

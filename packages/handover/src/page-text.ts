@@ -341,7 +341,7 @@ export const PageText = {
             `- repaired: reflex done ${thing.project}/${thing.number} <commit>`,
           ]
         : [`- trend: ${page.trend.says}, ${page.trend.how}`]),
-      ...(page.inRuns === null ? [] : [`- often: ${page.inRuns.says} ${page.inRuns.how}`]),
+      ...(page.inRuns === null ? [] : [`- often: ${page.inRuns.says}: ${page.inRuns.how}`]),
       '',
       ...section(
         'What was measured',

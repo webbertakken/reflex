@@ -130,7 +130,7 @@ export const ProblemPage = {
       state: State.of(problem),
       measured: measured && MeasuredWords.there(measured, clock),
       trend: Trend.of(problem, clock),
-      inRuns: InRuns.of(versions),
+      inRuns: InRuns.of(problem),
       place,
       where: whereOf(problem),
       hours: hoursOf(problem, clock),

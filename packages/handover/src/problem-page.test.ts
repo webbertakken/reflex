@@ -83,12 +83,12 @@ describe('the page of a problem', () => {
 - where: It goes wrong in the step "unpack", on a machine.
 - stands: It waits for you.
 - words: no space left on device while unpacking [archive]
-- counted: 188 errors since 03:12, all from 1.0.4.
+- counted: 188 errors since 03:12.
 - lately: In the last 24 hours 103 errors came, and about 9 that were expected did not.
 - without you: It waits, and about 34 more errors come an hour.
 - choices: repair | only count | later
 - trend: Getting worse, 103 since 03:00, none in the 6 hours before
-- often: About 1 in 5 runs of the versions that have it
+- often: About 1 in 5 runs: 188 of 900, in the versions that have it
 
 ## Where in the code
 
