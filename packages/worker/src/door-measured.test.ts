@@ -29,7 +29,10 @@ describe('what is measured in a project', () => {
     const { ask } = await withRound()
 
     const [status, all] = await ask('/mona/tram/measured', { headers: mona })
-    expect([status, all]).toEqual([200, expect.stringContaining('# None of two is over budget.\n')])
+    expect([status, all]).toEqual([
+      200,
+      expect.stringContaining('# Moving a stop is slow the last time.\n'),
+    ])
     expect(all).toContain('- moving-a-stop-städte-100: Städte, 100%. 60 of 50 ms, over once\n')
 
     const [, one] = await ask('/mona/tram/measured/moving-a-stop-city-map', { headers: mona })
@@ -41,7 +44,10 @@ describe('what is measured in a project', () => {
   })
 
   it.each([
-    ['/mona/tram/measured', '<h1>None of two is over budget.</h1>'],
+    [
+      '/mona/tram/measured',
+      '<h1>Moving a stop is <span class="bad">slow the last time</span>.</h1>',
+    ],
     ['/mona/tram/measured/moving-a-stop-city-map', '<h1>Moving a stop, City map: 60 ms'],
   ])('is a page for whoever comes with a browser: %s', async (address, says) => {
     const { ask } = await withRound()

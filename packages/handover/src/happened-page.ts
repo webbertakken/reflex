@@ -220,7 +220,7 @@ export const HappenedPage = {
       isAsked: there.names.groups.length > 0,
       wrong: wrong.filter(({ at }) => !stories.some((one) => one.at === at)).slice(0, MOST),
       releases,
-      measured: there.measured && MeasuredShort.says(there.measured, 'measurement'),
+      measured: there.measured && MeasuredShort.says(there.measured),
     }
   },
 } as const

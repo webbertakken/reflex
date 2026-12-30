@@ -27,6 +27,12 @@ const clock = Clock.at(now, 'UTC')
 const UNDER = { under: 50 }
 const over: Nightly = { values: [...nights(9, UNDER), 73, 75, 71] }
 const within: Nightly = { name: 'Line map', values: nights(9, UNDER) }
+const often: Nightly = {
+  group: 'Opening',
+  name: 'The map',
+  budget: { atMost: 3000 },
+  values: Array.from({ length: 20 }, (_, nth) => (nth % 5 === 1 ? 3300 : 2500)),
+}
 const once = (group: string): Nightly => ({ group, values: [...nights(20, 40), 57] })
 
 type Kept = ReturnType<typeof measuring>
@@ -65,6 +71,8 @@ const firstIn = (kept: Kept): string => {
   return PageHtml.of(page, setting)
 }
 
+const partOf = (html: string, id: string): string =>
+  html.match(new RegExp(`<h2 id="${id}"[^]*?</section>`))?.[0] ?? ''
 const mainOf = (html: string): string => html.replace(/^[^]*<main/, '')
 const countOf = (html: string, what: RegExp): number => [...mainOf(html).matchAll(what)].length
 const largeOf = (html: string): string =>
@@ -78,116 +86,135 @@ describe('the page of what is measured', () => {
     const { html, text } = pageOf(over, within, once('Opening'))
 
     expect(missingIn(text, html)).toEqual([])
-    expect(readOf(html)).toContain('One of three is over budget.')
+    expect(readOf(html)).toContain('Moving a stop is slow.')
   })
 
-  it('opens with the problem that needs a person, its number large, and what can be done', () => {
+  it('begins with what somebody notices, and shows by how much on a ruler that ends at twice the budget', () => {
     const { html } = pageOf(over, within)
 
-    expect(html).toMatch(/<p class="huge bad">\s*73 <small>ms<\/small>\s*<\/p>/)
-    expect(readOf(html)).toContain('was under 50 ms before 24 December')
-    expect(html).toContain('id="problem-1" data-state="needs a person"')
-    expect(html).toMatch(/<form method="post" action="\/mona\/tram\/1">/)
-    expect(html).toContain('<button class="choice first">Let an agent repair it</button>')
-    expect(html).not.toContain('It waits for you')
-    expect(html).not.toContain('class="later"')
+    expect(readOf(html)).toContain('Moving a stop is slow. It takes 1.5 times its budget.')
+    expect(html).toMatch(
+      /<p class="much bad">\s*<b>73<small> ms<\/small><\/b\s*><span>1.5 times its budget/,
+    )
+    expect(html).toContain('<path class="beyond" d="M100 33H146" />')
+    expect(html).toContain('<path class="stroke over" d="M146 0V22M150 0V22M142 0V22" />')
+    expect(html).toContain('<p>its budget is 50 ms</p>')
   })
 
-  it('has the other problems beside it, before what needs nobody', () => {
-    const html = mainOf(pageOf(over, { ...over, group: 'Opening' }, once('Drawing')).html)
+  it('has what somebody decides, with its choices there and what comes of them', () => {
+    const { html } = pageOf(over, { ...over, group: 'Zooming' }, often)
+    const decide = partOf(html, 'decide')
 
-    const [problem, look] = [html.indexOf('id="problem-2"'), html.indexOf('Over once')]
-    expect(problem).toBeGreaterThan(html.indexOf('id="problem-1"'))
-    expect(look).toBeGreaterThan(problem)
-    expect(html).toContain('<a href="/mona/tram/measured/drawing-city-map-whole"')
+    expect(countOf(decide, /<li class="thing-of/g)).toBe(3)
+    expect(countOf(html, /class="choice first"/g)).toBe(3)
+    expect(decide).toContain('action="/mona/tram/1"')
+    expect(decide).toContain('action="/mona/tram/measured/opening-the-map"')
+    expect(readOf(decide)).toContain('problem 2')
+    expect(readOf(decide)).toContain('Without you: It stays over its budget.')
+    expect(readOf(decide)).toContain('An agent sets the budget to 3,300 ms')
+    // One alone is told with all of its rounds.
+    expect(countOf(decide, /class="large"/g)).toBe(1)
   })
 
-  it('says where the work of an agent stands, and what it said', () => {
+  it('has what agents do and what can wait apart from that, in this order', () => {
+    const kept = measuring([over, { ...over, group: 'Zooming' }, once('Panning')])
+    kept.decide(1, 'repair', now)
+    const { html, text } = pageIn(kept)
+
+    expect([...html.matchAll(/<h2 id="([^"]+)"/g)].map(([, id]) => id)).toEqual([
+      'decide',
+      'in-hand',
+      'leave',
+    ])
+    expect(partOf(html, 'leave')).not.toContain('<form')
+    expect(text).toContain('## Agents are on it\n\n- mona/tram/1, waiting: ')
+  })
+
+  it('has all that is well in one line with one shape, and each behind a press', () => {
+    const { html } = pageOf(
+      { ...within, values: nights(9, 40) },
+      { ...within, group: 'Zooming' },
+      { ...within, group: 'Panning', budget: null },
+    )
+
+    expect(readOf(html)).toContain('Three are fast enough Moving a stop · Zooming · Panning')
+    expect(html).toContain('<path class="dots-of" d="M80 33h0" />')
+    expect(html).toMatch(/<details class="fold" >\s*<summary>All 3 measurements/)
+    expect(html).not.toContain('class="yours"')
+  })
+
+  it('has no ruler where nobody said what is allowed, nor where no number is known', () => {
+    expect(pageOf({ ...within, budget: null }).html).not.toContain('class="ruler"')
+    expect(pageOf(within).html).not.toContain('class="ruler"')
+    const freed = measuring([{ values: [70, 72, 74, null] }])
+    freed.takeRounds([roundOf(0, [{ ...dragging, budget: null, measured: { is: 73 } }])], now)
+    const { html } = pageIn(freed)
+    expect(html).toContain('class="much bad"')
+    expect(html).not.toContain('class="ruler"')
+  })
+
+  it('stops a bar at the end of its ruler, and shows a bound as one', () => {
+    expect(pageOf({ values: [...nights(9, 40), 730, 750, 710] }).html).toContain('M100 33H200')
+    const near = { group: 'Opening', budget: { atMost: 100 } }
+    expect(pageOf({ ...near, values: [...nights(9, 20), ...nights(5, UNDER)] }).html).toContain(
+      '<path class="at-most" d="M0 33H50" />',
+    )
+  })
+
+  it('says how to measure it again: at the top once it is old, or else at the foot', () => {
+    const many = Array.from({ length: 5 }, (_, nth) => ({
+      ...within,
+      name: `Map ${nth}`,
+      how: `yarn m ${nth}`,
+    }))
+    const kept = measuring(many)
+    const later = now + 30 * 86_400_000
+    const page = MeasuredPage.of('mona/tram', kept.measured.all(later), Clock.at(later, 'UTC'))
+    const old = PageHtml.ofMeasured(page, setting)
+
+    expect(old).toContain('<div class="measured old">')
+    expect(readOf(old)).toContain('yarn m 2 and 2 more, each beside its measurement.')
+    expect(countOf(old, /yarn m 0/g)).toBe(1)
+    expect(pageOf(within).html).toMatch(/How it is measured<[^]*yarn measure:map/)
+    expect(pageOf({ ...within, how: null }).html).not.toContain('An agent measures it again')
+  })
+
+  it('says what went better without anybody asking', () => {
+    const { html } = pageOf({ ...within, values: [...nights(8, 45), ...nights(6, 20)] })
+
+    expect(readOf(html)).toContain('Moving a stop, Line map 20 ms, was 45 ms, of 50 ms')
+  })
+
+  it('has what an agent said of what somebody asked', () => {
+    const kept = measuring([often])
+    kept.decideMeasured('opening-the-map', 'budget', now)
+    kept.actOnWhy(
+      { measurement: 'opening-the-map', name: 'measured' },
+      { does: 'take', agent: 'Ada' },
+      now,
+    )
+    const { html } = pageIn(kept)
+
+    expect(partOf(html, 'in-hand')).toContain('Asked to')
+  })
+
+  it('says where the work of an agent stands, and what it asks', () => {
     const kept = measuring([over])
     kept.decide(1, 'repair', now)
     expect(readOf(pageIn(kept).html)).toMatch(/waits for an agent/)
 
     kept.act(1, { does: 'take', agent: 'hubot' }, now)
     expect(readOf(pageIn(kept).html)).toContain('An agent has worked on it')
-    kept.act(
-      1,
-      {
-        does: 'ask',
-        agent: 'hubot',
-        question: { words: 'Which map?', choices: ['The city map', 'All'], pick: 0 },
-      },
-      now,
-    )
-    expect(readOf(pageIn(kept).html)).toContain('Which map?')
+    const question = { words: 'Which map?', choices: ['The city map', 'All'], pick: 0 }
+    kept.act(1, { does: 'ask', agent: 'hubot', question }, now)
+    expect(readOf(partOf(pageIn(kept).html, 'decide'))).toContain('Which map?')
   })
 
-  it('lets somebody decide about a budget that is too close to tell, and ask why something moved', () => {
-    const values = Array.from({ length: 20 }, (_, nth) => (nth % 5 === 1 ? 60 : 40))
-    const close: Nightly = { group: 'Städte', values }
-    const slower: Nightly = { group: 'Opening', values: [...nights(9, 20), ...nights(9, 40)] }
-    const { html, text } = pageOf(close, slower)
+  it('says of one when it was measured, where the last round had not', () => {
+    const { html, text } = pageOf(within, { ...within, name: 'Tunnels', values: [40, null] })
 
-    expect(missingIn(text, html)).toEqual([])
-    const at = 'measured-städte-city-map-whole'
-    expect(html).toContain(`<li class="decision" id="${at}" data-state="needs a person">`)
-    expect(html).toContain('<span class="kick you">')
-    expect(html).toContain(
-      '<form method="post" action="/mona/tram/measured/städte-city-map-whole">',
-    )
-    expect(html).toContain('<button class="choice first">Let an agent widen the budget</button>')
-    expect(html).toContain('<input type="hidden" name="does" value="later" />')
-    expect(html).toContain('<button class="choice">Find out why</button>')
-  })
-
-  it('has six with their line, and the others behind a press', () => {
-    const groups = Array.from({ length: 9 }, (_, nth) => once(`Group ${nth}`))
-
-    const { html } = pageOf(...groups)
-    expect(html).toContain('<summary>3 more to look at</summary>')
-    expect(html).not.toContain('class="lead')
-    expect(pageOf(...groups.slice(0, 6)).html).not.toContain('more to look at')
-  })
-
-  it('has each group folded with the line of the one that is told of first, unless it is alone', () => {
-    const { html } = pageOf(over, within, { ...within, group: 'Opening' })
-
-    expect(countOf(html, /<details class="group" ?>/g)).toBe(2)
-    expect(readOf(html)).toMatch(/Moving a stop 1 of 2 over /)
-    expect(readOf(html)).toMatch(/Opening 1 within /)
-    expect(html).toMatch(/Line map<span class="vh">, within its budget<\/span>/)
-    expect(html).toMatch(/City map, whole<small>over its budget<\/small>/)
-    expect(pageOf(within).html).toContain('<details class="group" open>')
-  })
-
-  it('has the groups that are within their budget behind a press, once there are more than twelve', () => {
-    const calm = Array.from({ length: 12 }, (_, nth) => ({ ...within, group: `Group ${nth}` }))
-
-    const { html } = pageOf(...calm, over)
-    const [open = '', folded = ''] = mainOf(html).split('<details class="fold">')
-    expect(folded).toContain('<summary>12 more, none of them over budget</summary>')
-    expect(countOf(folded, /<details class="group" ?>/g)).toBe(12)
-    expect(countOf(open, /<details class="group" ?>/g)).toBe(1)
-    expect(pageOf(...calm).html).not.toContain('none of them over budget')
-    const loud = calm.map(({ group }) => once(group))
-    expect(pageOf(...loud, over).html).not.toContain('none of them over budget')
-  })
-
-  it('has them all in sight where nothing is over budget', () => {
-    const calm = Array.from({ length: 13 }, (_, nth) => ({ ...within, group: `Group ${nth}` }))
-
-    expect(pageOf(...calm).html).not.toContain('none of them over budget')
-  })
-
-  it('says of a group how many were over once, and when one was measured that the last round had not', () => {
-    const { html, text } = pageOf(once('Opening'), {
-      ...within,
-      group: 'Opening',
-      values: [40, 40, null],
-    })
-
-    expect(readOf(html)).toContain('1 of 2 over once')
-    expect(text).toContain('## Opening: 1 of 2 over once')
     expect(html).toContain('<small>measured yesterday, 03:40</small>')
+    expect(text).toContain('40 of 50 ms, within its budget, measured yesterday, 03:40\n')
   })
 
   it('has the command that sends the first round, and nothing else, before that', () => {
@@ -197,17 +224,6 @@ describe('the page of what is measured', () => {
       'The first round comes with reflex measured mona/ tram round.json',
     )
     expect(html).not.toContain('<h2')
-  })
-
-  it('says of no budget that it is one, where the makers took it away', () => {
-    const kept = measuring([{ values: [70, 72, 74, null] }])
-    kept.takeRounds([roundOf(0, [{ ...dragging, budget: null, measured: { is: 73 } }])], now)
-
-    const { html, text } = pageIn(kept)
-    expect(html).toContain('class="lead')
-    expect(html).not.toContain('Its budget is')
-    expect(html).not.toContain('class="its-budget"')
-    expect(text).toContain('furthest over: City map, whole: 73 ms.\n')
   })
 })
 
@@ -286,10 +302,10 @@ describe('the page of one measurement', () => {
     [2, 'start'],
     [20, 'middle'],
     [30, 'end'],
-  ])('names the commit where it began within the picture: after %i rounds', (before, anchor) => {
+  ])('says since when within the picture: after %i rounds', (before, anchor) => {
     const { html } = oneOf({ values: [...nights(before, 20), ...nights(32 - before, 90)] })
 
-    expect(html).toMatch(new RegExp(`text-anchor="${anchor}"\\s*>0`))
+    expect(html).toMatch(new RegExp(`text-anchor="${anchor}"\\s*>\\S`))
   })
 
   it('has what can be decided about it under what is known, and what was done to that', () => {

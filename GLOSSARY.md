@@ -161,6 +161,10 @@ _Avoid_: run, which is a use of the project; build, job, report
 What the makers allow a measurement to be at most, or at least.
 _Avoid_: threshold, limit, target
 
+**Ruler**:
+How far a measurement is from its budget, drawn with the budget always in the middle.
+_Avoid_: gauge, meter, scale, which is how long something takes for people
+
 **Reference**:
 The machine that the budgets were set on.
 Every other machine is told as a share of its speed.

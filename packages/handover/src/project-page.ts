@@ -262,7 +262,7 @@ export const ProjectPage = {
       cameFor,
       doings: Doings.of(there),
       changed: changed !== null && changed.events.length > 0 ? changed : null,
-      measured: news.measured && MeasuredShort.says(news.measured, 'measurement'),
+      measured: news.measured && MeasuredShort.says(news.measured),
       months: monthsIn(months, users, clock.now),
       tables: [
         ...tableOf('By the month', months, users, clock.now),
