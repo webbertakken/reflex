@@ -360,7 +360,10 @@ The last 24 hours of several things, one under the other, so that what came toge
 - Each row has its name and what it means, how often it came, and a column for each hour.
 - All rows stand on the hours of the top of the page, with a mark every six hours in the time of the reader.
 - Each row goes by its own scale: when it was worst says more than how it compares with something of another kind.
-- The most frequent stand first, and what has no room is named with its number.
+- Where [its makers say](../006-counting/names.md#a-name) how long it lasted, that is the number, in hours or minutes.
+  How often it came stands small under it, and each column is as high as the hour was long for whoever waited.
+  It takes a timing of four in five of them, for one that began later would tell too little (default).
+- What lasted longest stands first, then the most frequent, and what has no room is named with its number.
 - Nothing is counted twice. A name for one type of another name stands within that.
   When two names came to the same number, the one for fewer types stands, for it says better what it was.
 - How long something took is no row: a [timing](../006-counting/names.md#a-timing) tells that beside what is good.
@@ -396,6 +399,8 @@ A group of names as its makers made it: its name, its number, the question that 
 
 - It has the four most frequent names (default), and says how many more there are.
 - A group in which each name follows on the one before it keeps their order, also with one that nobody came to.
+  Its number is how many came to the end of those who began, as in "10 of 42", for a sum over steps says nothing.
+  Opening a page can be such a step.
 - Where a question has one or two answers, the kinds of the first are the answer: "Where people come from" names sites.
 - What is bad stands on [the clock](#the-clock), and a timing beside what is good, so neither stands here again.
 - A visit to a page is no bar here, for [the ranking](#the-ranking) has it.

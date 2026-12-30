@@ -48,6 +48,12 @@ describe('the ranking of what people came for', () => {
     expect(html).toMatch(/>Hook<\/a\s*><svg\s+class="broken"[^>]*aria-label="An error came here"/)
   })
 
+  it('says of a tool only which of its pages were opened', () => {
+    expect(readOf(rankingOf('ferry', cameFor, false).html)).toContain(
+      'Which pages were opened visits',
+    )
+  })
+
   it('says how many parts have no room', () => {
     expect(rankingOf('ferry', { ...cameFor, more: '2 other parts' }).html).toContain(
       '2 other parts',

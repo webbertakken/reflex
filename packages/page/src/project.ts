@@ -40,10 +40,10 @@ export const projectOf = (
   { toDo, goesOn }: { readonly toDo: readonly Html[]; readonly goesOn: readonly Html[] },
 ): Html => {
   const { project, badly, fast, cameFor, doings, changed, measured, months: back, foot } = page
-  const pages = cameFor && rankingOf(project, cameFor)
+  const pages = cameFor && rankingOf(project, cameFor, page.isForItsPages)
   const done = doings && doingsOf(project, doings)
   const main = [
-    ...(page.isForItsPages ? [pages, done] : [done, pages]),
+    pages,
     back &&
       section(
         'comes-back',
@@ -56,12 +56,15 @@ export const projectOf = (
   const yours = toDo.length > 0 && html`<div class="yours" id="yours">${toDo}</div>`
   // Beside the clock is no room for it, and under that it would come too late.
   const comesFirst = badly !== null || fast !== null || changed !== null
-  return html`${topOf(page)}${comesFirst && yours}${badly && badlyOf(project, badly)}${changed && changedOf(project, changed)}${fast && fastOf(project, fast)}
+  // It is as wide as the page, so that no column beside it ends halfway.
+
+  return html`${topOf(page)}${comesFirst && yours}${badly && badlyOf(project, badly)}${changed && changedOf(project, changed)}${fast && fastOf(project, fast)}${!page.isForItsPages && done}
     <div class="board">
       ${!comesFirst && yours}
       <div class="lively">${main}</div>
       ${goesOn.length > 0 && html`<div class="care">${goesOn}</div>`}
     </div>
+    ${page.isForItsPages && done}
     <div id="usage">${numbersOf(page)}</div>
     <footer class="foot">${foot.map((one) => html`<p>${Sentence.plain(one)}</p>`)}</footer>`
 }

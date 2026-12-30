@@ -19,7 +19,9 @@ export const PROJECT_STYLE = `
 .came-for > ul > li { padding: 9px 0; border-top: 1px solid var(--line) } .came-for > ul > li > .seen { font-size: 21px; font-weight: 600 } .came-for > ul > li > .seen .share { height: 14px } .came-for > ul > li > .seen small { font-weight: 400 }
 .came-for ul ul { color: var(--quiet) } .came-for .others { font-size: 14px; color: var(--faint); padding: 4px 0 6px }
 .folded summary { display: flex; align-items: baseline; gap: 10px } .folded summary h2 { margin: 0 } .folded summary::before { content: '+'; font-size: 21px; width: 1ch; color: var(--quiet) } .folded[open] summary::before { content: '−' } .folded summary:hover h2 { text-decoration: underline 1.5px; text-underline-offset: 5px } .folded ul { margin-top: 8px }
-.doings > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 44px } .doings .seen { grid-template-columns: minmax(0, 1fr) 34% 6.4ch; min-height: 30px; gap: 12px } .doings .what { white-space: normal; line-height: 1.3 } .doings .seen b { font-weight: 500 }
+.doings { margin-top: 30px } .doings h2 { font-size: 21px; color: var(--ink) } .doings h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
+.doings > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 44px } .doings .seen { grid-template-columns: minmax(0, 1fr) 34% 6.4ch; min-height: 30px; gap: 12px } 
+.doings .what { white-space: normal; line-height: 1.3 } .doings .seen b { font-weight: 500 }
 .doing { border-top: 1px solid var(--line); padding-top: 10px } .doing h3 { display: flex; justify-content: space-between; gap: 12px; font-size: 21px } .doing h3 a { color: inherit; text-decoration: none } .doing h3 a:hover { text-decoration: underline; text-underline-offset: 4px } .doing > p { font-size: 14px; color: var(--quiet); line-height: 1.35; margin-bottom: 4px } .doing .others { color: var(--faint) }
 .doing ol, .doing ul { list-style: none } .doers { display: flex; gap: 18px; font-size: 14px; color: var(--quiet); margin: -2px 0 10px } .doers svg { width: 12px; height: 12px; margin-right: 7px }
 .share .by-person, .doers .by-person { fill: var(--ink) } .share .by-agent, .doers .by-agent { fill: var(--ahead) } .share .by-pipeline, .doers .by-pipeline { fill: var(--calm) }
@@ -28,10 +30,10 @@ export const PROJECT_STYLE = `
 .numbers > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px }
 .foot { margin-top: 20px; font-size: 14px }
 .clocked { grid-template-columns: 320px 200px minmax(0, 1fr); gap: 14px 36px; border: 0; padding-bottom: 6px } .clocked .lately figcaption { display: none } @media (min-width: 1181px) { .clocked .lately { display: contents } .clocked .lately figure:last-child { grid-column: 3; grid-row: 1 } .clocked .days { grid-column: 1; grid-row: 2 } .clocked .days .beat { height: 44px } .clocked .days figcaption { display: flex } .clocked:has(.days) .reason { grid-column: 2 / -1; align-self: start } }
-.grown + .yours { margin: 4px 0 14px } .grown + .yours > section + section { margin-top: 14px }
+.grown + .yours { margin: 4px 0 14px } .yours h2 { margin: 0 0 10px; font-size: 21px; color: var(--ink) } .grown + .yours > section + section { margin-top: 14px }
 .by-hour { display: grid; grid-template-columns: 320px 200px minmax(0, 1fr); gap: 4px 36px; align-items: end; padding: 12px 0; border-top: 1px solid var(--line) }
 .by-hour h3 { font-size: 16px } .by-hour h3 a { color: inherit; text-decoration: none } .by-hour h3 a:hover { text-decoration: underline; text-underline-offset: 4px } .by-hour p, .badly > .quiet { font-size: 14px; color: var(--quiet); line-height: 1.35 }
-.by-hour b { font-size: 34px; line-height: 1; letter-spacing: -.02em } .by-hour .beat { height: 40px } .beat .held { stroke: var(--warning) }
+.by-hour .lasted b { display: block; white-space: nowrap; color: var(--ink); margin-bottom: 4px } .by-hour b { font-size: 34px; line-height: 1; letter-spacing: -.02em } .by-hour .beat { height: 40px } .beat .held { stroke: var(--warning) }
 .out { align-items: center } .out b { font-size: 21px } .out > svg { width: 100%; overflow: visible } .out path { fill: var(--key) }
 .fast { display: grid; grid-template-columns: 320px 200px minmax(0, 1fr) 190px; gap: 4px 36px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line) }
 .fast h3 { font-size: 16px } .fast h3 a { color: inherit; text-decoration: none } .fast h3 a:hover { text-decoration: underline; text-underline-offset: 4px } .fast div > p, .how-fast > .quiet { font-size: 14px; color: var(--quiet); line-height: 1.35 } .how-fast > .quiet { margin-top: 10px }
@@ -45,7 +47,7 @@ export const PROJECT_STYLE = `
 .spared { margin-top: 10px; font-size: 14px; color: var(--quiet) } .badly { border-bottom: 1px solid var(--line); padding-bottom: 22px }
 .badly h2 { font-size: 21px; color: var(--ink) } .badly h2 span { font-size: 14px; font-weight: 400; color: var(--faint); margin-left: 8px }
 @media (max-width: 1180px) { .by-hour, .fast { grid-template-columns: minmax(0, 1fr) auto } .fast .scale-of { grid-column: 1 / -1 } .fast .word { grid-column: 1 / -1; display: flex; gap: 10px; align-items: baseline } .by-hour > svg { grid-column: 1 / -1 } .marks { margin: 0 } }
-@media (max-width: 1180px) { .lively, .yours, .care { grid-column: 1; grid-row: auto } .yours { margin: 0 } .grown { grid-template-columns: auto minmax(0, 1fr); gap: 14px 32px } .lately { grid-column: 1 / -1 } .much { justify-self: end } }
+@media (max-width: 1180px) { .doings > div { grid-template-columns: repeat(2, minmax(0, 1fr)) } .lively, .yours, .care { grid-column: 1; grid-row: auto } .yours { margin: 0 } .grown { grid-template-columns: auto minmax(0, 1fr); gap: 14px 32px } .lately { grid-column: 1 / -1 } .much { justify-self: end } }
 @media (max-width: 820px) {
   .grown { gap: 14px 12px; padding-top: 6px } .grown .face { width: 48px; height: 48px; font-size: 21px } .grown .who { gap: 12px; padding: 0 } .grown h1 { font-size: 21px } .grown .vital b { font-size: 44px }
   .grown .vital { text-align: right } .much p { text-align: right } .lately .beat { height: 48px } .lately { gap: 16px } .lately .days { flex: 0 1 34% } .reason { font-size: 17px }

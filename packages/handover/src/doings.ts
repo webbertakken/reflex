@@ -61,6 +61,9 @@ const countOf = ({ person, agent, pipeline }: ByDoers): number => person + agent
 const lastOf = (days: readonly number[]): number =>
   days.slice(-DAYS).reduce((sum, count) => sum + count, 0)
 
+/** That a page was opened is told as what people came for, unless it is a step on the way to something. */
+const isVisit = (event: ProjectEvent): boolean => ProjectEvent.visited(event) !== null
+
 /** What its makers named, and nobody ever did. */
 const unusedIn = (
   { names }: EventNames,
@@ -84,8 +87,8 @@ export const Doings = {
   of: ({ daily, names }: Pick<HappenedThere, 'daily' | 'names'>): Doings | null => {
     const called = Called.by(names)
     const kindOf = PageName.ofKind(names)
-    const others = daily.filter(({ event }) => ProjectEvent.visited(event) === null)
-    const lately = others.map(({ event, by }) => ({
+
+    const lately = daily.map(({ event, by }) => ({
       event,
       by: {
         person: lastOf(by.person.days),
@@ -117,11 +120,13 @@ export const Doings = {
     }
 
     const came = called
-      .groups(others.map(({ event }) => event))
+      .groups(daily.map(({ event }) => event))
       .map(({ name, means, holds, total, inOrder }): DoingsInGroup => {
         // What is bad stands by the hour, and how long something took beside what is good.
         const those = holds.filter(
-          ({ more, events }) => inOrder || (more !== 'bad' && !events.every(called.isOfTiming)),
+          ({ more, events }) =>
+            inOrder ||
+            (more !== 'bad' && !events.every(called.isOfTiming) && !events.every(isVisit)),
         )
         const shown = inOrder ? those.map(doingOf) : kindsIn(those)
         return {
@@ -137,7 +142,7 @@ export const Doings = {
       .filter(({ holds }) => holds.some(({ count }) => count > 0))
     if (came.length === 0) return null
 
-    const all = together(lately.map(({ by }) => by))
+    const all = together(lately.filter(({ event }) => !isVisit(event)).map(({ by }) => by))
     const doers = DOERS.filter((doer) => all[doer] > 0)
     const used = new Set(
       daily

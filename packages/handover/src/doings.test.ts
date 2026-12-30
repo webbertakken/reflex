@@ -129,6 +129,19 @@ describe('what is done in a project', () => {
     expect(of(daily, called)?.unused).toBeNull()
   })
 
+  it('counts a page as the first step on the way to something', () => {
+    const page: EventByDay['event'] = ['visit', 'page', '/tools/knots']
+    const called: EventNames = {
+      names: [name('Tool opened', page), name('Lights lit', ['light', 'lit'])],
+      groups: [
+        { name: 'The way', means: 'How far?', holds: ['Tool opened', 'Lights lit'], inOrder: true },
+      ],
+    }
+    const daily = [did(page, { person: 9 }), did(['light', 'lit'], { person: 4 })]
+
+    expect(shown(of(daily, called))).toEqual([['The way', 13, 'Tool opened 9', 'Lights lit 4']])
+  })
+
   it('leaves visits to what people came for, and how long something took to the timings', () => {
     const slow: EventByDay['event'] = ['door', 'opened', 'in 5 s']
     const called = {
