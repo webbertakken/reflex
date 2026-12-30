@@ -1,15 +1,21 @@
 import type { ErrorsPage, FaultRow } from '@reflex/handover'
 import { courseOf } from './course.ts'
 import { html, type Html } from './html.ts'
-import { aroundLines, DIGITS, SHORT, tabsOf } from './lines-head.ts'
+import { aroundLines, DIGITS, tabsOf } from './lines-head.ts'
+import { Sentence } from './sentence.ts'
+import { signOf } from './sign.ts'
 
 const rowOf = (fault: FaultRow): Html =>
   html`<li class="fault ${fault.level}">
-    <span class="level">${SHORT[fault.level]}</span>
+    <span class="level"
+      >${signOf(fault.level === 'error' ? 'over' : 'over once')}<span class="vh"
+        >${fault.level}</span
+      ></span
+    >
     <div class="what">
       <p>
-        ${!fault.isUsual && html`<b class="flag">${fault.state}</b> `}${
-          fault.problem !== null && html`<b class="number">${fault.problem.number}</b> `
+        ${!fault.isUsual && html`<b class="flag${fault.isYours && ' yours-to'}">${fault.state}</b> `}${
+          fault.problem !== null && html`<b class="number">problem ${fault.problem.number}</b> `
         }<a class="text" href="${fault.to}"
           >${fault.words.map(({ text, isBlank }) => (isBlank ? html`<i>${text}</i>` : text))}</a
         >
@@ -19,10 +25,7 @@ const rowOf = (fault: FaultRow): Html =>
     <span class="source">${fault.source}</span>
     <span class="came">${DIGITS.format(fault.times)}<span class="vh"> times</span></span>
     ${courseOf(fault.course)}
-    <p class="seen">
-      <span class="vh">last </span>${fault.last}
-      <span class="since"><span class="vh">first </span>${fault.first}</span>
-    </p>
+    <p class="seen">${fault.last}<span class="since">first ${fault.first}</span></p>
   </li>`
 
 /** What goes wrong in a project, one row for each fault: docs/specs/004-interface-design/pages.md. */
@@ -30,7 +33,6 @@ export const errorsPageOf = (page: ErrorsPage): Html =>
   aroundLines(
     page,
     html`<section class="list">
-      <h1 class="vh">Errors in ${page.whose}, ${page.time}</h1>
       <div class="tabs">
         ${tabsOf(page, 'Errors')}
         <nav class="order" aria-label="In which order">
@@ -50,4 +52,8 @@ export const errorsPageOf = (page: ErrorsPage): Html =>
       </ol>
       ${page.more !== null && html`<p class="none">${page.more}</p>`}
     </section>`,
+    html`<header class="how-now">
+      <h1>${Sentence.plain(page.now.says)}</h1>
+      <p>${page.now.below}</p>
+    </header>`,
   )

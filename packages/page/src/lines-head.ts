@@ -116,40 +116,43 @@ export const tabsOf = ({ open, otherList }: LinesHead, on: 'Errors' | 'Lines'): 
 }
 
 /** What stands above and beside a list, or what is shown in its place. */
-export const aroundLines = (head: LinesHead, within: Html): Html =>
-  html`<div class="lines">
-    <div class="tools">
-      ${scopeOf(head)}
-      <nav class="times" aria-label="Which time">
-        ${head.times.map(
-          ({ name, isOn, to }) =>
-            html`<a href="${to}" ${isOn && html`aria-current="true"`}>${name}</a>`,
+export const aroundLines = (head: LinesHead, within: Html, first: Html | null = null): Html =>
+  html`${first}
+    <div class="lines">
+      <div class="tools">
+        ${scopeOf(head)}
+        <nav class="times" aria-label="Which time">
+          ${head.times.map(
+            ({ name, isOn, to }) =>
+              html`<a href="${to}" ${isOn && html`aria-current="true"`}>${name}</a>`,
+          )}
+        </nav>
+        ${head.chips.map(
+          ({ says, to }) =>
+            html`<a class="chip" href="${to}"
+              ><span class="vh">Leave out </span>${says}<i>×</i></a
+            >`,
         )}
-      </nav>
-      ${head.chips.map(
-        ({ says, to }) =>
-          html`<a class="chip" href="${to}"><span class="vh">Leave out </span>${says}<i>×</i></a>`,
-      )}
-      <form action="${head.list}">
-        ${head.rest.map(
-          ([name, value]) => html`<input type="hidden" name="${name}" value="${value}" />`,
-        )}
-        <input
-          type="search"
-          name="words"
-          minlength="3"
-          value="${head.words}"
-          placeholder="Look for words"
-          aria-label="Look for words"
-        />
-      </form>
-    </div>
-    <div class="when">
-      ${barsOf(head.columns)} ${readOut(head.columns)}
-      <p class="edges" aria-hidden="true">
-        ${head.edges.map((edge) => html`<span>${edge}</span>`)}
-      </p>
-      ${head.notes.map((note) => html`<p class="note">${note}</p>`)}
-    </div>
-    <div class="both">${besideOf(head)} ${within}</div>
-  </div>`
+        <form action="${head.list}">
+          ${head.rest.map(
+            ([name, value]) => html`<input type="hidden" name="${name}" value="${value}" />`,
+          )}
+          <input
+            type="search"
+            name="words"
+            minlength="3"
+            value="${head.words}"
+            placeholder="Look for words"
+            aria-label="Look for words"
+          />
+        </form>
+      </div>
+      <div class="when">
+        ${barsOf(head.columns)} ${readOut(head.columns)}
+        <p class="edges" aria-hidden="true">
+          ${head.edges.map((edge) => html`<span>${edge}</span>`)}
+        </p>
+        ${head.notes.map((note) => html`<p class="note">${note}</p>`)}
+      </div>
+      <div class="both">${besideOf(head)} ${within}</div>
+    </div>`

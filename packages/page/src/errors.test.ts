@@ -90,14 +90,16 @@ describe('the page of errors', () => {
   it('says how grave each is and how it stands, unless that is as usual', () => {
     const read = readOf(htmlOf())
 
-    expect(read).toMatch(/ERR\s+Came back\s+no/)
-    expect(read).toMatch(/WRN\s+no/)
+    expect(read).toMatch(/ error Came back\s+no/)
+    expect(read).toMatch(/ warn\s+no/)
   })
 
   it('has the number of a problem, and leads there', () => {
     const html = htmlOf({}, '', [], [{ ...fault, problem: problem(51) }])
 
-    expect(html).toMatch(/<b class="flag">Repair it\?<\/b>\s*<b class="number">51<\/b>/)
+    expect(html).toMatch(
+      /<b class="flag yours-to">Repair it\?<\/b>\s*<b class="number">problem 51<\/b>/,
+    )
     expect(html).toContain('href="/harbour/51"')
   })
 

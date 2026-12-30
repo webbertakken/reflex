@@ -88,6 +88,7 @@ describe('the page of errors', () => {
         level: 'error',
         state: 'Came back',
         isUsual: false,
+        isYours: false,
         problem: null,
         words: [
           { text: 'no room for ', isBlank: false },
@@ -257,7 +258,7 @@ describe('the text of it', () => {
   it('has the same facts', () => {
     const text = ErrorsPage.text(pageOf())
 
-    expect(text).toContain('# Errors in mona/harbour, the last 24 hours\n\n1 fault is open.')
+    expect(text).toContain('Errors in mona/harbour, the last 24 hours.\n\n1 fault is open.')
     expect(text).toContain(
       '- levels: error 2 (asked for), warn 1 (asked for), info 1,200, debug 0\n- sources: harbour-api 3\n',
     )

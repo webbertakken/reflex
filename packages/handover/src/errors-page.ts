@@ -1,9 +1,12 @@
 import { FaultWords, type Level } from '@reflex/lines'
 import { Count } from './count.ts'
 import { FaultStanding, type ProblemOfFault } from './fault-standing.ts'
+import { GoingWrong } from './going-wrong.ts'
 import { LinesAmong, type FaultsAt, type LinesAt } from './lines-among.ts'
 import type { FaultsLookedFor } from './lines-asked.ts'
 import { LinesHead, LinesQuery, listAt, shortSource, type LinesSetting } from './lines-head.ts'
+import { State } from './state.ts'
+import { Wording } from './wording.ts'
 
 /** Which are ticked while nobody chose any. */
 const GRAVE = ['error', 'warn'] as const satisfies readonly Level[]
@@ -17,6 +20,8 @@ export type FaultRow = {
   readonly state: string
   /** Whether that word is worth a look, for most of them are ongoing. */
   readonly isUsual: boolean
+  /** Whether that word asks for this person. */
+  readonly isYours: boolean
   /** The problem that it is. Then its row says what that says, and leads there. */
   readonly problem: ProblemOfFault | null
   readonly words: ReturnType<typeof FaultWords.parts>
@@ -31,6 +36,8 @@ export type FaultRow = {
 }
 
 export type ErrorsPage = LinesHead & {
+  /** Whether anything goes wrong now. */
+  readonly now: GoingWrong
   readonly faults: readonly FaultRow[]
   /** How many there are besides those that are shown. */
   readonly more: string | null
@@ -38,6 +45,9 @@ export type ErrorsPage = LinesHead & {
   readonly orders: readonly { readonly says: string; readonly isOn: boolean; readonly to: string }[]
   readonly all: { readonly isOn: boolean; readonly to: string }
 }
+
+/** The states of a problem in which somebody has to say what becomes of it. */
+const ASKING: ReadonlySet<State> = new Set(['new', 'back', 'asking', 'stopped'])
 
 const ORDERS = [
   ['last', 'Last seen'],
@@ -65,6 +75,15 @@ export const ErrorsPage = {
     const isNarrowed = head.words !== '' || head.chips.length > 0 || asked.levels.length > 0
     return {
       ...head,
+      now: GoingWrong.of(
+        {
+          faults,
+          whose: head.whose,
+          time: head.time,
+          isNarrowed: isNarrowed || asked.until !== null,
+        },
+        clock,
+      ),
       faults: faults.map((fault) => {
         const [source, ...others] = fault.sources
         const problem = FaultStanding.problem(fault, fault.project)
@@ -74,6 +93,7 @@ export const ErrorsPage = {
           level: fault.level,
           state: FaultStanding.word(fault),
           isUsual: problem === null && fault.state === 'ongoing',
+          isYours: fault.problem !== null && ASKING.has(State.of(fault.problem)),
           problem,
           words:
             problem === null
@@ -113,7 +133,11 @@ export const ErrorsPage = {
   /** The same for an agent. */
   text: (page: ErrorsPage): string =>
     [
-      `# Errors in ${page.whose}, ${page.time}`,
+      `# ${Wording.text(page.now.says)}`,
+      '',
+      page.now.below,
+      '',
+      `Errors in ${page.whose}, ${page.time}.`,
       '',
       `${Count.of(page.open, 'fault')} ${page.open === 1 ? 'is' : 'are'} open. A fault is what warnings and errors have in common that say the same.`,
       '',
