@@ -25,6 +25,7 @@ A line tagged `(default)` fills a silence and stands until a person confirms or 
 - ./009-sending/package.md - when working on what somebody installs: its doors, its files, what it may cost
 - ./009-sending/tool.md - when a command-line tool tells something: whom it asks, what it tells, how it is sent
 - ./009-sending/server.md - when a server tells something: its requests, its routes, what breaks there
+- ./010-places/face.md - when working on what a project is called, or on its picture
 - ./010-places/places.md - when a project joins Reflex, or when something must differ between two projects
 - ./011-logs/logs.md - when working on log lines at home: what is kept of them, how they are found, when they go
 - ./011-logs/faults.md - when working on warnings and errors in log lines: what makes them one, and their states

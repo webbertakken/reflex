@@ -1,5 +1,6 @@
 import { Fact } from '@reflex/handover'
 import { html, type Html } from './html.ts'
+import { KnownBy, type KnownFaces } from './known-by.ts'
 import { Logo } from './logo.ts'
 import { hasRounds } from './rounds-line.ts'
 import { howOf } from './sentence.ts'
@@ -45,6 +46,8 @@ export type Setting = {
   readonly mayOpen?: boolean
   /** Whether there are log lines, and so faults in them. */
   readonly hasLines?: boolean
+  /** What people know the projects by that it tells of. */
+  readonly faces?: KnownFaces
 }
 
 const TRIANGLE = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
@@ -80,7 +83,7 @@ const HAS_NO_THINGS: ReadonlySet<string | undefined> = new Set([
 ])
 
 type Page = {
-  readonly title: string
+  readonly title: string | Html
   /** Where the same is told as an agent reads it. */
   readonly asText: string
   readonly bar?: Html
@@ -99,7 +102,7 @@ const HOW = Fact.names
   .filter((name) => !Fact.hasAddress(name))
   .map((name) => html`<p class="sheet" id="${howOf(name)}" popover>${Fact.how(name)}</p>`)
 
-const headOf = (title: string, files: Faces): Html =>
+const headOf = (title: string | Html, files: Faces): Html =>
   html`<meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>${title}</title>
@@ -141,11 +144,10 @@ export const bareShell = (
 const scriptOf = (look: Page['look'], files: Files): string =>
   look === 'account' || look === 'lines' ? files[look] : files.script
 
-/** What every page has around what it tells. */
-export const shell = (
+const around = (
   { title, asText, bar, happened, look, isTimed = false, whose, main }: Page,
   { files, zone, signedInAs, accounts = [], mayOpen = false, hasLines = false }: Setting,
-): string =>
+): Html =>
   html`<!doctype html>
     <html lang="en-GB" data-zone="${zone}" ${accounts.length === 1 && html`data-one`}>
       <head>
@@ -194,4 +196,8 @@ export const shell = (
         }
         ${HOW}
       </body>
-    </html>`.html
+    </html>`
+
+/** What every page has around what it tells. */
+export const shell = (page: Page, setting: Setting): string =>
+  KnownBy.fillIn(around(page, setting).html, setting.faces ?? new Map())

@@ -39,6 +39,8 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
   return {
     publish: async (text) => ledger.publish(text, now),
     takeNames: async (text) => ledger.kept()?.takeNames(text) ?? null,
+    takeFace: async (text) => ledger.kept()?.takeFace(text) ?? null,
+    face: async () => ledger.kept()?.face() ?? null,
     takeRounds: async (rounds, most) => ledger.kept()?.takeRounds(rounds, now, most) ?? null,
     take: async (text, most, hasKey) => ledger.kept()?.take(text, now, most, hasKey) ?? null,
     uses: async () => ledger.kept()?.uses(now) ?? null,

@@ -7,9 +7,10 @@ import {
   type WhyInNews,
 } from '@reflex/ledger'
 import { Problem, Proof, type Standing } from '@reflex/problems'
+import { Task } from '@reflex/tasks'
 import { Chart } from './chart.ts'
 import { Choice } from './choice.ts'
-import type { Clock } from './clock.ts'
+import { Clock } from './clock.ts'
 import { Handover, type RepairStanding } from './handover.ts'
 import { InHand, type Said } from './in-hand.ts'
 import { MeasuredAsk } from './measured-ask.ts'
@@ -30,9 +31,42 @@ export type Mark =
   | 'waiting'
   | 'only counted'
 
+/** How far the work on a problem is, for who only looks. */
+export type Progress =
+  | { readonly is: 'working' | 'silent' | 'waiting' | 'held' }
+  /** How much of its proof is there, of one. */
+  | { readonly is: 'watched'; readonly share: number }
+
+const progressOf = ({ standing, task }: ProblemInNews, clock: Clock): Progress => {
+  if (standing.state === 'proven') return { is: 'held' }
+  if (task?.state === 'in hand')
+    return { is: Task.isSilent(task, clock.now) ? 'silent' : 'working' }
+  if (task?.state !== 'repaired') return { is: 'waiting' }
+  const share = standing.state === 'being proven' ? standing.runs / standing.needed : 0
+  return { is: 'watched', share: Math.min(1, share) }
+}
+
+const wentBy = ({ wentByItself }: ProblemInNews, stands: Wording): Wording =>
+  wentByItself ? say`${stands} ${Handover.byItself}` : stands
+
+/** The same in one sentence. What there is besides stands on the page of the problem. */
+const farOf = (problem: ProblemInNews, clock: Clock): Wording => {
+  const { standing, task, first, measured } = problem
+  if (measured || task?.state !== 'repaired') return standsOf(problem, clock)
+  if (standing.state === 'proven')
+    return say`Repaired within ${Clock.span(Math.max(0, task.at - first))} of its first error, and it held.`
+  if (standing.state !== 'being proven') return say`The repair did not run yet.`
+  const at = Proof.provenAt(standing, clock.now)
+  return at === null
+    ? say`Too few errors came before to prove it.`
+    : say`Proven ${clock.toCome(at)}, if no error comes.`
+}
+
 /** A problem on the page, a kind of repair that asks for trust, or a why. What is not there is not told. */
 export type Thing = {
   readonly project: string
+  /** Of what goes on without a person. */
+  readonly progress?: Progress
   /** What people and agents call a problem by. A kind of repair has none. */
   readonly number?: number
   /** Where somebody asked why, as in `51/errors`. */
@@ -220,8 +254,8 @@ export const Thing = {
 
   /** Tells of what goes on, or went well, without anybody. */
   toLookAt: (found: Found, clock: Clock): Thing => {
-    const { words: _, ...rest } = problemIn(found, clock)
-    const stands = standsOf(found.problem, clock)
+    const { words: _, chart: __, ...rest } = problemIn(found, clock)
+    const stands = farOf(found.problem, clock)
     const { task } = found.problem
     const [back, said] = [
       task && InHand.toTakeBack(task, clock.now),
@@ -231,8 +265,9 @@ export const Thing = {
       ...rest,
       ...(said === null ? {} : { said: InHand.short(said) }),
       mark: markOf(found.problem.standing),
+      progress: progressOf(found.problem, clock),
       ...(back === null ? {} : { choices: [back] }),
-      stands: found.problem.wentByItself ? say`${stands} ${Handover.byItself}` : stands,
+      stands: wentBy(found.problem, stands),
     }
   },
 
@@ -273,6 +308,10 @@ export const Thing = {
     if (task && InHand.isAsking(task)) {
       return { ...thing, stands: Handover.inHand(task, clock), ...Thing.toDecide(found, clock) }
     }
-    return { ...thing, ...Thing.toLookAt(found, clock) }
+    return {
+      ...thing,
+      ...Thing.toLookAt(found, clock),
+      stands: wentBy(found.problem, standsOf(found.problem, clock)),
+    }
   },
 } as const

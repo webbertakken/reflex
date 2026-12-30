@@ -213,7 +213,7 @@ describe('where a problem stands on its page', () => {
     })
     expect(thingOf({ standing: { state: 'in hand' }, task: inHand() })).toMatchObject({
       mark: 'in hand',
-      stands: 'An agent has it, and gave a sign 40 seconds ago.',
+      stands: 'An agent has worked on it for 1 hour.',
       choices: [],
     })
   })

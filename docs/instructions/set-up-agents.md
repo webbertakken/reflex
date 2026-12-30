@@ -115,7 +115,7 @@ A why is the safest first one: it goes the whole way round and changes nothing.
 
 ## The last checks
 
-- Stop the agent halfway: after ten minutes the page says that it gave no sign, and after an hour the task is free.
+- Stop the agent halfway: after an hour the page says that it gave no sign, and the task is free.
 - Take the key away: `reflex list` ends with 1 and says what to set, and whatever starts the agent writes that down.
 - Let an agent give a task back: no other agent is started for it.
 - Put two tasks on the queue: no more agents run at once than were meant to.
@@ -127,7 +127,7 @@ A why is the safest first one: it goes the whole way round and changes nothing.
 | -------------------------------------------- | ------------------------------------------------------------------------------- |
 | "It waits for an agent", and nothing happens | nothing started one: look in the log of what should, and at "Who listens"       |
 | "another agent has it"                       | another session has it, or your agent changed its name halfway                  |
-| "gave no sign for 16 minutes"                | often nothing: a sign is due twice an hour. After an hour it can be taken back  |
+| "gave no sign for 1 hour"                    | often nothing: a sign is due twice an hour. After an hour it can be taken back  |
 | "does not work here: it ended with 1"        | the agent is not signed in there: run its command by hand and read what it says |
 | "ended 3 times without saying how it stands" | the agent may not do something: run its command by hand with a small question   |
 | a repair that is never proven                | `done` named a version that the project does not tell                           |

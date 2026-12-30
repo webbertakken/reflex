@@ -292,7 +292,7 @@ describe('a project at its address', () => {
     expect(await ask('/mona/harbour', { headers: key })).toEqual([
       200,
       expect.stringMatching(
-        /^# mona\/harbour had errors\. 1 visit today\.\n\n- project: mona\/harbour\n[^#]*- One thing needs you\.\n\n## Decide\n\n- mona\/harbour\/1: can't load \[file\]\n/,
+        /^# mona\/harbour had errors\. 1 visit in 24 hours\.\n\n- project: mona\/harbour\n[^#]*- One thing needs you\.\n\n## Decide\n\n- mona\/harbour\/1: can't load \[file\]\n/,
       ),
     ])
     expect(await page.text()).toMatch(/<h1><span class="its">mona\/<\/span>harbour<\/h1>/)

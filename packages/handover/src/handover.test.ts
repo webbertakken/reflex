@@ -313,15 +313,15 @@ const said = (...acts: [minutesAgo: number, act: Act][]) => {
 }
 
 describe('work in hand', () => {
-  it('says when the agent gave its last sign', () => {
+  it('says for how long the agent has it', () => {
     expect(said([30, { does: 'take', agent: 'Ada' }], [9, { does: 'alive', agent: 'Ada' }])).toBe(
-      'An agent has it, and gave a sign 9 minutes ago.',
+      'An agent has worked on it for 30 minutes.',
     )
   })
 
-  it('says so when there was none for ten minutes', () => {
+  it('says so when it gave no sign for an hour, and not before', () => {
     expect(said([10, { does: 'take', agent: 'Ada' }])).toBe(
-      'An agent has it, and gave no sign for 10 minutes.',
+      'An agent has worked on it for 10 minutes.',
     )
     expect(said([180, { does: 'take', agent: 'Ada' }])).toBe(
       'An agent has it, and gave no sign for 3 hours.',
@@ -340,9 +340,9 @@ describe('work in hand', () => {
     )
     expect(
       said(...asked, [5, { does: 'choose', choice: 0 }], [2, { does: 'alive', agent: 'Ada' }]),
-    ).toBe('An agent has it, and gave a sign 2 minutes ago.')
-    expect(said(...asked, [25, { does: 'choose', choice: 0 }])).toBe(
-      'An agent has it, and gave no sign for 25 minutes.',
+    ).toBe('An agent has worked on it for 1½ hours.')
+    expect(said(...asked, [70, { does: 'choose', choice: 0 }])).toBe(
+      'An agent has it, and gave no sign for 1 hour.',
     )
   })
 

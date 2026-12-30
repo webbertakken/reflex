@@ -41,6 +41,8 @@ const writtenIn = async (file: string, what: Written): Promise<unknown> => {
   }
 }
 
+const bytesIn = (file: string): Promise<string> => readFile(file, 'base64')
+
 /** What git says in the folder in which this runs, or null when it says no. */
 const git = (...words: readonly string[]): Promise<string | null> =>
   new Promise((ends) => {
@@ -96,6 +98,7 @@ process.exitCode = await run(process.argv.slice(2), {
   piped: () => text(process.stdin),
   mapsIn,
   writtenIn,
+  bytesIn,
   git,
   say: (words) => process.stdout.write(`${words}\n`),
   complain: (words) => process.stderr.write(`${words}\n`),

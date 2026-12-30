@@ -32,6 +32,7 @@ import type {
   Uses,
 } from '@reflex/ledger'
 import type { Round } from '@reflex/measuring'
+import type { Face } from '@reflex/messages'
 import type { ActOfAgent } from '@reflex/tasks'
 
 /** What a task is about: a problem by its number, or the fact at which somebody asked why. */
@@ -42,6 +43,9 @@ export type ProjectInside = {
   readonly publish: (text: string) => Promise<{ readonly published: true } | Refused>
   /** Takes what the makers call the events, in the place of what they were called. */
   readonly takeNames: (text: string) => Promise<Named | Refused | null>
+  /** Takes what people know it by, in the place of what that was. */
+  readonly takeFace: (text: string) => Promise<{ readonly taken: true } | Refused | null>
+  readonly face: () => Promise<Face | null>
   /** Counts a message, of which it takes at most so many a month: with a key, and as many without one. */
   readonly take: (
     text: string,

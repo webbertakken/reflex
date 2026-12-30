@@ -8,7 +8,7 @@ import { Parts, type Part, type Told } from './parts.ts'
 import { say, type Wording } from './wording.ts'
 
 /** How many things each part shows: docs/specs/004-interface-design/pages.md. */
-const MOST = { Decide: 4, Check: 2, Look: 4 } as const
+const MOST = { Decide: 4, Check: 2, Look: 6 } as const
 
 /** What a project answered, or null when it did not. */
 export type Answer = {

@@ -20,6 +20,8 @@ export type Around = {
   ) => AsyncIterable<{ readonly file: string; readonly text: string }>
   /** The vocabulary, the names or the rounds that a file holds, or undefined when it holds none. */
   readonly writtenIn: (file: string, what: Written) => Promise<unknown>
+  /** All of a file, in base64. */
+  readonly bytesIn: (file: string) => Promise<string>
   readonly git: Git
   readonly say: (words: string) => void
   readonly complain: (words: string) => void
@@ -43,6 +45,21 @@ const A_MINUTE = 60
 
 /** So many rounds go at once, of which Reflex takes 200. */
 const ROUNDS_AT_ONCE = 100
+
+/** What a picture is, by how its file ends. */
+const PICTURES = [
+  ['.svg', 'image/svg+xml'],
+  ['.png', 'image/png'],
+] as const
+
+/** What the makers hand over of a project. */
+type OfMakers = Extract<
+  Command,
+  { face: string } | { measured: string } | { below: string } | { to: string }
+>
+
+const isOfMakers = (command: Command): command is OfMakers =>
+  ['face', 'measured', 'below', 'to'].some((field) => field in command)
 
 class NoMap extends Error {}
 
@@ -213,6 +230,28 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     return 0
   }
 
+  const show = async ({
+    face,
+    name,
+    picture,
+  }: Extract<Command, { face: string }>): Promise<End> => {
+    const kind =
+      picture === null ? null : PICTURES.find(([ending]) => picture.toLowerCase().endsWith(ending))
+    if (kind === undefined) {
+      complain(`${picture} has to end in .svg or .png.`)
+      return 1
+    }
+    try {
+      const shown = picture && kind && `data:${kind[1]};base64,${await around.bytesIn(picture)}`
+      return endWith(
+        await ask(face, { method: 'PUT', body: JSON.stringify({ name, picture: shown }) }),
+      )
+    } catch (error) {
+      complain(`${picture} cannot be read: ${String(error)}`)
+      return 1
+    }
+  }
+
   /** Sends what was measured, and says what Reflex makes of it. It ends well whatever that is. */
   const measured = async ({
     measured: path,
@@ -241,10 +280,14 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     return 0
   }
 
-  if ('measured' in command) return measured(command)
+  const handOverAny = (of: OfMakers): Promise<End> => {
+    if ('face' in of) return show(of)
+    if ('measured' in of) return measured(of)
+    return 'below' in of ? handOver(of) : teach(of)
+  }
+
+  if (isOfMakers(command)) return handOverAny(command)
   if ('works' in command) return work(command.works, { ...around, ask })
-  if ('below' in command) return handOver(command)
-  if ('to' in command) return teach(command)
   if ('reads' in command) {
     const answer = await ask(command.reads)
     const isTooSoon = command.waits && answer?.status === NOT_YET

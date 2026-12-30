@@ -20,6 +20,7 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 | `reflex why <address>`                          | asks why a fact is as it is, for the person whom it works for   |
 | `reflex vocabulary <project> <file>`            | hands over all that a project may tell                          |
 | `reflex names <project> <file>`                 | hands over what its events are called, their groups and timings |
+| `reflex face <project> <name> [<picture>]`      | says what people call a project, and hands over its picture     |
 | `reflex measured <project> <file>`              | sends what the makers measured, with its commit                 |
 | `reflex maps <project> <version> <folder>`      | hands over the source maps of a site, without its code          |
 
