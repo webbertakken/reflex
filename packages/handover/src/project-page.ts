@@ -215,7 +215,8 @@ const withPages = (
     }),
   )
   const told = (thing: Thing): Thing => {
-    const its = thing.number === undefined ? undefined : on.get(thing.number)
+    // What is no problem has no number, and came on no page.
+    const its = on.get(Number(thing.number))
     return its === undefined ? thing : { ...thing, on: its }
   }
   return parts.map((part) => ({ ...part, things: part.things.map(told) }))
