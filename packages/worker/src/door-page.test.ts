@@ -443,7 +443,7 @@ describe('a fact at its address', () => {
       200,
       expect.stringMatching(/^# 1 error\n\n- fact: mona\/harbour\/1\/errors\n/),
     ])
-    expect(await page.text()).toContain('<h1>1 error</h1>')
+    expect(await page.text()).toContain('<h1 class="said-large"><b>1</b> error</h1>')
     expect(page.headers.get('content-security-policy')).toContain("default-src 'none'")
     expect(await ask('/mona/harbour/1/errors')).toHaveProperty('0', 401)
     expect(await ask('/mona/harbour/1/errors?as=pdf', { headers: key })).toHaveProperty('0', 400)

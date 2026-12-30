@@ -48,6 +48,8 @@ A problem is called by what went wrong and where, on every page and in every tex
 - **Where** is what the makers [call its step](../006-counting/names.md#a-step), or the name of its page.
   Without either it is the best that the step says: `/relay/webhook` reads as "relay webhook" (default).
   An example: "A piece of a page did not load on "Fares of a day"."
+  It is not said twice: "Plugin mail send failed" of the step `/plugin/mail` says it already.
+  Before a meaning with a second clause it stands first: "On "Fares": The page differs, so it is drawn again."
 - The stage of a tool stands there only when it has such a name, or when nothing else is known (default).
 - What is measured is called by how far it is over its budget.
 

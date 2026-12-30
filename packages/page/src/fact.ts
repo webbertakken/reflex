@@ -1,4 +1,4 @@
-import type { FactPage } from '@reflex/handover'
+import { Wording, type FactPage } from '@reflex/handover'
 import { formsOf, markedOf } from './choices.ts'
 import { html, type Html } from './html.ts'
 import { Sentence } from './sentence.ts'
@@ -13,6 +13,7 @@ export const askedOf = ({ address, stands, said, choices, done }: FactPage): Htm
     choices.length > 0 &&
     formsOf(choices, { to: `/${address}`, first: isAsking ? 'first' : '', next: '' })
   }
+  ${choices.map(({ brings }) => brings !== undefined && html`<p class="quiet">${brings}</p>`)}
   ${
     done.length > 0 &&
     html`<details>
@@ -20,6 +21,12 @@ export const askedOf = ({ address, stands, said, choices, done }: FactPage): Htm
       ${storyOf(done)}
     </details>`
   }`
+}
+
+/** The number of a fact stands large, wherever it is in its words. */
+export const saidLarge = ({ says }: FactPage): Html => {
+  const [before, number, ...after] = Wording.text(says).split(/(\d[\d,.½]*)/)
+  return html`<h1 class="said-large">${before}<b>${number}</b>${after}</h1>`
 }
 
 /** What a fact says for itself, on a page of its own or in place on another. */

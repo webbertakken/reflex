@@ -26,7 +26,7 @@ import { columnsOf, workOf } from './at-work.ts'
 import { formsOf, markedOf, saidOf } from './choices.ts'
 import { dots } from './dots.ts'
 import { errorsPageOf } from './errors.ts'
-import { factOf } from './fact.ts'
+import { factOf, saidLarge } from './fact.ts'
 import { faultPageOf } from './fault.ts'
 import { foundOf } from './found.ts'
 import { everywherePageOf } from './happened-everywhere.ts'
@@ -552,7 +552,7 @@ export const PageHtml = {
   /** A fact at its own address, for whoever has no script, or was sent there. */
   ofFact: (page: FactPage, setting: Setting): string => {
     const { project, number, says, about } = page
-    const main = html`<h1>${Sentence.plain(says)}</h1>
+    const main = html`${saidLarge(page)}
       <p class="below">
         ${Sentence.name(project)}${number !== undefined && html` <span class="id">${number}</span>`}.
         ${Sentence.plain(about)}

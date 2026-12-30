@@ -68,6 +68,23 @@ describe('what a problem is called', () => {
     )
   })
 
+  it('says the place first where the meaning has a second clause', () => {
+    const drawn = says('Error #418', 'The page differs, so it is drawn again.')
+
+    expect(nameOf({ ...drawn, place: 'browser', step: '/fares' })).toBe(
+      'On "Fares": The page differs, so it is drawn again.',
+    )
+  })
+
+  it('says no place twice, unless its makers gave it a name', () => {
+    const failed = { step: '/plugin/mail', ...says('plugin.mail.send.failed') }
+
+    expect(nameOf(failed)).toBe('Plugin mail send failed.')
+    expect(nameOf({ ...failed, called: 'the post room' })).toBe(
+      'Plugin mail send failed in the post room.',
+    )
+  })
+
   it('leaves out which part of a program says it', () => {
     expect(nameOf({ step: '/desk', ...says('session: The guest did not answer.') })).toBe(
       'The guest did not answer in "desk".',

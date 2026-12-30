@@ -18,6 +18,12 @@ const wordsOfRoute = (step: string): string =>
     .replaceAll(/[-_\s]+/g, ' ')
     .trim()
 
+/** Whether the words of a step stand in what went wrong, as those of `/plugin/mail` do in "Plugin mail failed". */
+const saysAlready = (what: string, step: string): boolean => {
+  const words = wordsOfRoute(step).toLowerCase()
+  return words !== '' && what.toLowerCase().includes(words)
+}
+
 /** A name that begins with a small letter goes on in the sentence, as in `a room where people play`. */
 const isPhrase = (name: string): boolean => /^\p{Ll}/u.test(name)
 
@@ -61,7 +67,12 @@ export const ProblemName = {
     }
     // The stage of a tool is part of what its sentences mean, until its makers give it a name.
     const isSaid = called !== null || step.startsWith('/')
-    return say`${whatOf(sentence)}${isSaid ? ` ${whereOf(about)}` : ''}.`
+    const what = whatOf(sentence)
+    if (!isSaid || (called === null && saysAlready(what, step))) return say`${what}.`
+    // Behind a second clause it would read as if that alone happened there.
+    return /[,;]/.test(what)
+      ? say`${capital(whereOf(about))}: ${what}.`
+      : say`${what} ${whereOf(about)}.`
   },
 
   /** Whether that says other words than its errors do. */

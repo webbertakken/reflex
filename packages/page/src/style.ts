@@ -70,6 +70,7 @@ kbd { font: 400 13px var(--mono); color: var(--faint); border: 1px solid var(--e
 .since .bar:hover { text-decoration: underline }
 
 h1 { font-size: 44px; font-weight: 600; line-height: 1.14; letter-spacing: -.024em; margin: 12px 0 6px; text-wrap: balance; overflow-wrap: anywhere }
+.said-large { font-size: 26px; letter-spacing: -.01em } .said-large b { font-size: 76px; line-height: 1.05; font-weight: 800; letter-spacing: -.05em; margin-right: .06em }
 .below { font-size: 19px; color: var(--quiet) }
 .below a:not(.fact), .more a { color: inherit; text-underline-offset: 5px }
 .silent { margin-top: 8px; color: var(--quiet) }
