@@ -187,4 +187,24 @@ describe('what is found in a project', () => {
       'tram came',
     ])
   })
+
+  it('is a page by its path alone where one name stands for all pages', () => {
+    const ledger = Ledger.open(memory(), { atHome: false })
+    const paths = ['/tram/[line]', '/tram/']
+    ledger.publish(JSON.stringify({ users: 'visits', events: { visit: { page: paths } } }), start)
+    const kept = ledger.kept()
+    const events = [...paths, '/tram/'].map((path) => ['visit', 'page', path])
+    const message = { place: 'browser', version: '1.0.0', by: 'person', runs: 1, events }
+    kept?.take(JSON.stringify(message), start)
+    const named = { events: [['visit', 'page']], name: 'Pages seen: [type]', means: 'Seen [type].' }
+    kept?.takeNames(JSON.stringify({ names: [named] }))
+
+    const namesOf = (word: string) =>
+      kept?.find([word], later, 9).pages.first.map(({ name, far }) => [name, far])
+    expect(namesOf('seen')).toEqual([])
+    expect(namesOf('tram')).toEqual([
+      ['visit page /tram/', 2],
+      ['visit page /tram/[line]', 2],
+    ])
+  })
 })

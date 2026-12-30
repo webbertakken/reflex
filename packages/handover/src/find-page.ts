@@ -108,6 +108,18 @@ const headline = ({ words }: FindAsked, kinds: FindPage['kinds']): Wording => {
   return say`${all.length === 0 ? last : say`${all} and ${last}`} ${isOne ? 'has' : 'have'} ${its}.`
 }
 
+/**
+ * Whoever only wrote the name of a project means that project, and not each problem in it. They get
+ * those once they ask for problems.
+ */
+const meantBy =
+  ({ words, kind }: FindAsked) =>
+  (one: Told): Told => {
+    const isMeant = wordsOf(words).length > 0 && FindPage.within(one.project, words).length === 0
+    const problems = { all: 0, first: [] }
+    return isMeant && kind !== 'problems' ? { ...one, found: { ...one.found, problems } } : one
+  }
+
 const costOf = ({ rate }: FoundHere['problems']['first'][number]): number =>
   rate.errors / rate.during
 
@@ -205,7 +217,7 @@ export const FindPage = {
 
   of: (asked: FindAsked, answers: readonly FoundIn[], clock: Clock): FindPage => {
     const words = wordsOf(asked.words)
-    const [told, most] = [answers.filter(isTold), FindPage.mostOf(asked)]
+    const [told, most] = [answers.filter(isTold).map(meantBy(asked)), FindPage.mostOf(asked)]
     const named = told.filter(({ project }) => words.length === 0 || words.some(isInName(project)))
     const countOf = ({ project, found }: Told, kind: FoundKind): number => {
       if (kind === 'projects') return Number(named.some((one) => one.project === project))

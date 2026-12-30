@@ -40,6 +40,12 @@ const ownWords = (event: ProjectEvent): string => {
 const nameOf = (event: ProjectEvent, name: string): string =>
   name === event.join(' ') ? ownWords(event) : name
 
+/** What stands for all pages with the path of one filled in is no name of that page. */
+const ownNameOf = (event: ProjectEvent, name: string): string => {
+  const [, , path = ''] = event
+  return isVisit(event) && name.split(' ').includes(path) ? event.join(' ') : name
+}
+
 /**
  * Finds events by their words, by what their makers call them, and by the groups that they are in,
  * and groups and timings by their name.
@@ -98,7 +104,7 @@ export const EventsFound = {
       )
       const events = Array.from(inGroups, ([event, within]) => ({
         event,
-        name: called.event(event).name,
+        name: ownNameOf(event, called.event(event).name),
         within: within.map(({ group }) => group),
       }))
         .filter(({ event, name, within }) =>
