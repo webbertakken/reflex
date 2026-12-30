@@ -66,7 +66,9 @@ describe('the page of a project', () => {
     expect(html).toContain('<a class="fact" href="/tram/2026-11/three-months">200</a>')
     expect(html).toContain('<a class="fact" href="/tram/2026-11-30/came-back">70 %</a>')
     expect(html).toContain('href="/tram?zone=UTC&amp;as=text"')
-    expect(html).toContain('<title>tram is well. 40 visits today, 612 yesterday. Reflex</title>')
+    expect(html).toContain(
+      '<title>tram is well. 612 visits in 24 hours, as many as before. Reflex</title>',
+    )
   })
 
   it('draws a column for each month, and a band for those who came again', () => {
@@ -137,7 +139,7 @@ describe('the page of a project', () => {
     expect(html).toContain('<h2 id="decide">Decide</h2>')
     expect(html).toContain('<h2 id="only-counted">Only counted</h2>')
     expect(html).toContain('id="tram-9"')
-    expect(html).toContain('<h3><a href="/tram/7">')
+    expect(html).toContain('<h4><a href="/tram/7">')
     expect(html).not.toMatch(/<details\s+open/)
     // After the last of them Later leads to who uses it.
     expect(html).toContain('<a class="later" href="#usage">')
@@ -184,7 +186,11 @@ describe('the page of a project', () => {
   })
 
   it('stands under how it is, how much came and why', () => {
-    const vital = { counts: 'visitors', each: [41, 38, 44, 49], byNow: null } as const
+    const vital = {
+      counts: 'visitors',
+      each: [41, 38, 44, 49],
+      lately: { now: 60, before: 40, isWorkedOut: true },
+    } as const
     const { pulse } = wholeOf({}).news
     const of = (each: readonly number[], thisWeek: number | null) =>
       htmlOf(
@@ -198,7 +204,7 @@ describe('the page of a project', () => {
     const html = of(vital.each, 87)
 
     expect(readOf(html)).toMatch(
-      /tram\s+Well\s+49 visitors today 44 yesterday 87 this week, 41 on a usual day/,
+      /tram\s+Well\s+about 60 visitors in 24 hours\s+50 % more\s+than the day before 87 this week, 41 on a usual day/,
     )
     expect(html).toContain('aria-label="Wed 41, Thu 38, Fri 44, Sat 49"')
     expect(html.match(/class="today" d="M35 32v-32"/g)).toHaveLength(1)

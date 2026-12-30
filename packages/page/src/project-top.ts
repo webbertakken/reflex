@@ -1,6 +1,7 @@
 import type { ProjectPage } from '@reflex/handover'
 import { html, type Html } from './html.ts'
-import { beatOf, columns, faceOf, healthOf, vitalOf } from './lanes.ts'
+import { KnownBy } from './known-by.ts'
+import { beatOf, columns, healthOf, vitalOf } from './lanes.ts'
 import { Sentence } from './sentence.ts'
 
 const WIDE = 10
@@ -37,7 +38,7 @@ export const topOf = ({ project, top, needs, badly }: ProjectPage): Html => {
   // Its hours stand on one clock with those of what went badly.
   return html`<header class="grown${badly && ' clocked'}">
     <div class="who">
-      ${faceOf(project)}
+      ${KnownBy.face(project)}
       <div>
         <h1>${Sentence.name(project)}</h1>
         ${healthOf(lane)}
@@ -46,7 +47,7 @@ export const topOf = ({ project, top, needs, badly }: ProjectPage): Html => {
     ${
       lane.vital &&
       html`<div class="much">
-        ${vitalOf(lane.vital)}${more.length > 0 && html`<p>${more.join(', ')}</p>`}
+        ${vitalOf(lane.vital, { isAmongLanes: false })}${more.length > 0 && html`<p>${more.join(', ')}</p>`}
       </div>`
     }
     <div class="lately">

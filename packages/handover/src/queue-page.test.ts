@@ -52,7 +52,7 @@ Take one with: reflex take <its address> --as <a name of your own>
 ## In hand
 
 - harbour/53, in hand: Downloads run out of disk while they unpack.
-  - stands: An agent has it, and gave a sign 40 seconds ago.
+  - stands: An agent has worked on it for 1 hour.
   - agent: mender-1
 - harbour/2026-11/came-back, in hand: Why did 95 % come back in November?
   - stands: An agent has it, and waits for an answer.

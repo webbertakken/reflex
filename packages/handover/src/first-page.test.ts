@@ -32,14 +32,14 @@ describe('the first page as text', () => {
 In 9½ hours 9 problems came, 6 repairs were proven, and 1 did not hold.
 Since yesterday, 23:10.
 
-## Projects
+## Projects in the last 24 hours
 
-- harbour, failing: Downloads run out of disk while they unpack. It came 188 times in 24 hours, and about 34 more errors come an hour. An agent works on one problem, and one repair held.
-  - counted: 8,204 repositories this month, 9,655 last month. Errors came in 6 of 24 hours, and it ran in 24.
-- tram, well: One repair is watched.
-  - counted: 96 visitors today, 311 yesterday. Errors came in 2 of 24 hours, and it ran in 24.
-- ferry, well: No error in 24 hours.
-  - counted: 40 visits today, 612 yesterday. Ran in all 24 hours.
+- harbour, failing: Errors go on: 188 in 24 hours, and about 34 more an hour. About one in 51 times it went wrong. An agent works on one problem. One repair held.
+  - counted: about 8,204 repositories this month, 9,655 last month. Errors came in 6 of 24 hours, and it ran in all of them.
+- tram, well: 6 errors came of what is repaired by now. One repair is watched.
+  - counted: about 311 visitors, 52 % more than the day before. Errors of what is repaired by now came in 2, and it ran in all of them.
+- ferry, well: No error.
+  - counted: 612 visits, as many as before.
 
 ## Decide
 
@@ -69,12 +69,11 @@ Since yesterday, 23:10.
 ## Look
 
 - harbour/42, proven: The licence file is written again.
-  - stands: 31 errors were expected after 1.0.4, and none came.
-  - lately: In the last 24 hours about 31 errors were expected, and none came.
+  - stands: Repaired within 1 minute of its first error, and it held.
 - tram/46, proving 1 of 3: Downloads run out of disk while they unpack.
-  - stands: No error came in 300 runs of 4.8.1. It is proven about 14:40, if none comes.
+  - stands: Proven about 14:40, if no error comes.
 - harbour/50, in hand: An unknown error in the step "unpack".
-  - stands: An agent has it, and gave a sign 40 seconds ago. It went onto the queue by itself.
+  - stands: An agent has worked on it for 1 hour. It went onto the queue by itself.
 `)
   })
 })
@@ -109,10 +108,10 @@ describe('the first page', () => {
 In 9½ hours no problem came. The last message came 2 seconds ago.
 Since yesterday, 23:10.
 
-## Projects
+## Projects in the last 24 hours
 
-- ferry, well: No error in 24 hours.
-  - counted: 40 visits today, 612 yesterday. Ran in all 24 hours.
+- ferry, well: No error.
+  - counted: 612 visits, as many as before.
 `)
   })
 
@@ -145,14 +144,16 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     expect(PageText.of(FirstPage.of([ferry], since, clock, at))).toBe(textOf(ferry))
   })
 
-  it('tells only the hours of a project of which there were too many to count', () => {
-    const crowded = { pulse: pulseOf({ counts: 'repositories', each: [null] }) }
+  it('tells what it can of a project of which there were too many to count', () => {
+    const vital = { counts: 'repositories', each: [null], lately: null } as const
+    const of = (ran: number) => textOf(answer('ferry', {}, { pulse: pulseOf(vital, { ran }) }))
 
-    expect(textOf(answer('ferry', {}, crowded))).toContain('  - counted: Ran in all 24 hours.\n')
+    expect(of(0)).toContain('  - counted: Ran in 0 of 24 hours.\n')
+    expect(of(1)).not.toContain('counted')
   })
 
   it('has no list of projects without one', () => {
-    expect(textOf()).not.toContain('## Projects')
+    expect(textOf()).not.toContain('## Projects in the last 24 hours')
   })
 
   it('goes by the last message of any project', () => {
@@ -256,9 +257,9 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     )
 
     expect(numbers(page)).toEqual({
-      Look: ['harbour/1', 'harbour/2', 'tram/1', 'harbour/1'],
+      Look: ['harbour/1', 'harbour/2', 'harbour/3', 'tram/1', 'tram/2', 'harbour/1'],
     })
-    expect(mores(page)).toEqual(['3 more go on without you: 1 at harbour, and 2 at tram.'])
+    expect(mores(page)).toEqual(['1 more goes on without you at tram.'])
   })
 
   it('tells how it knows where a repair stands', () => {
@@ -271,7 +272,7 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     const text = textOf(answer('harbour', { repaired: [repaired], waiting: [waiting] }))
 
     expect(text).toContain(`- harbour/1, said: Downloads run out of disk while they unpack.
-  - stands: The repair is in 1.0.5, which did not run yet.
+  - stands: The repair did not run yet.
 - harbour/2, waiting: Downloads run out of disk while they unpack.
   - stands: It waits for an agent. It went onto the queue by itself.
 `)
@@ -286,7 +287,10 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
     const lines = textOf(answer('harbour', { asking: [asking] })).split('\n')
     const said = lines.find((line) => line.includes('said')) ?? ''
 
-    expect(lines.filter((line) => line.startsWith('## '))).toEqual(['## Projects', '## Decide'])
+    expect(lines.filter((line) => line.startsWith('## '))).toEqual([
+      '## Projects in the last 24 hours',
+      '## Decide',
+    ])
     expect(said).toMatch(/^ {2}- said: "Go on\? ## Decide - harbour\/1: x+…" by mender-1, 07:52$/)
     expect(said.length).toBeLessThan(330)
     expect(lines).toContain('  - choices: Yes - no | No (its own pick) | later')

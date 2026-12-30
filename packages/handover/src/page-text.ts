@@ -1,3 +1,4 @@
+import type { Face } from '@reflex/messages'
 import type { AccountPage } from './account-page.ts'
 import type { CameFor, PageSeen } from './came-for.ts'
 import { Count } from './count.ts'
@@ -7,7 +8,7 @@ import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
 import { HappenedText } from './happened-text.ts'
 import { InHand } from './in-hand.ts'
-import type { Lane, VitalTold } from './lane.ts'
+import type { Beat, Lane, VitalTold } from './lane.ts'
 import type { MeasuredPage } from './measured-page.ts'
 import { MeasuredText } from './measured-text.ts'
 import type { MeasurementPage } from './measurement-page.ts'
@@ -60,23 +61,31 @@ const partIn = ({ name, things, more }: Part): string[] => [
 const headIn = ({ name, at }: Head): string => (at === undefined ? name : `${name}, ${at}`)
 
 /** How each project is, with how much of it there is. */
-const lanesIn = (lanes: readonly Lane[]): readonly string[] =>
+const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): readonly string[] =>
   lanes.length === 0
     ? []
     : [
-        '## Projects',
+        '## Projects in the last 24 hours',
         '',
         ...lanes.flatMap(({ project, word, says, vital, beat }) => [
-          `- ${project}, ${word.toLowerCase()}: ${text(says)}`,
-          ...line('counted', beat === null ? undefined : `${vitalIn(vital)}${text(beat.says)}`),
+          `- ${project}${calledIn(faces.get(project))}, ${word.toLowerCase()}: ${text(says)}`,
+          ...line('counted', countedIn(vital, beat)),
         ]),
         '',
       ]
 
-const vitalIn = (vital: VitalTold | null): string => {
-  if (vital === null) return ''
-  const { count, of, before } = vital
-  return `${count} ${of}${before === null ? '' : `, ${before}`}. `
+/** An agent goes by the address, and hears the name from people. */
+const calledIn = (face: Face | undefined): string => (face === undefined ? '' : ` (${face.name})`)
+
+const countedIn = (vital: VitalTold | null, beat: Beat | null): string | undefined => {
+  const { count = '', isAbout = false, of = '', when = '', before = null, than = '' } = vital ?? {}
+  const said = [
+    vital &&
+      `${isAbout ? 'about ' : ''}${count} ${of}${when === 'in 24 hours' ? '' : ` ${when}`}${before === null ? '' : `, ${before}${than}`}.`,
+    // That it ran in every hour, and well, is what nobody has to be told.
+    beat && !beat.isPlain ? text(beat.says) : null,
+  ].filter((part) => part !== null)
+  return said.length === 0 ? undefined : said.join(' ')
 }
 
 /** What should not have happened in 24 hours, and what came out meanwhile. */
@@ -110,7 +119,7 @@ const seenIn = ({ name, within, at, visits }: PageSeen): string =>
 
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
-  of: (page: FirstPage): string => {
+  of: (page: FirstPage, faces: ReadonlyMap<string, Face> = new Map()): string => {
     const { headline, below, since, nearing, parts, begins } = page
     if (begins !== null) {
       return [`# ${text(headline)}`, text(below), '## To begin a project', `${begins}\n`].join(
@@ -125,7 +134,7 @@ export const PageText = {
       text(since),
       ...nearing.map(text),
       '',
-      ...lanesIn(page.lanes),
+      ...lanesIn(page.lanes, faces),
       ...parts.flatMap(partIn),
     ].join('\n')
   },

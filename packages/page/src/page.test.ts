@@ -93,7 +93,7 @@ const thingsOf = (page: string) =>
   )
 
 const thing = (page: string, name: string): string =>
-  new RegExp(`<li class="\\w+" id="${name}">[^]*?</li>`).exec(page)?.[0] ?? ''
+  new RegExp(`<li class="[\\w ]+" id="${name}"[^>]*>[^]*?</li>`).exec(page)?.[0] ?? ''
 
 // pages.md, "The first page is the handover"
 describe('the page', () => {
@@ -202,7 +202,7 @@ describe('a thing', () => {
     expect(asking).toMatch(/<a class="later" href="#tram-a-picture-that-is-gone"\s*>Later</)
   })
 
-  it('shows its errors by the hour: small beside it, large in it, and tiny in a row', () => {
+  it('shows its errors by the hour: small beside it, and large in it', () => {
     const hours = hoursOf({ 20: 3 })
     const page = drawn(
       FirstPage.of(
@@ -215,7 +215,7 @@ describe('a thing', () => {
       [...thing(page, id).matchAll(/class="dots (\w+)"/g)].map(([, size]) => size)
 
     expect(sizesOf('harbour-1')).toEqual(['small', 'large'])
-    expect(sizesOf('harbour-2')).toEqual(['tiny'])
+    expect(sizesOf('harbour-2')).toEqual([])
   })
 
   it('shows the repairs that held, for a kind that asks for trust', () => {

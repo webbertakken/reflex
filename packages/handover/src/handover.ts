@@ -15,9 +15,6 @@ const YEAR = 365 * DAY
 /** Without a message for so long, the page says so: silence may be a fault as well. */
 const SILENCE = HOUR
 
-/** Without a sign for so long, the page says that an agent gave none. */
-const NO_SIGN = HOUR / 6
-
 /** What the things of a part do that it has no room for. */
 const MORE = {
   Decide: { one: 'needs you', many: 'need you' },
@@ -263,17 +260,18 @@ export const Handover = {
     }
     if (task?.state !== 'in hand') return say`It waits for an agent.`
 
-    const { question, lastSign } = task
+    const { question, lastSign, since } = task
     const chosen = question?.chosen
     if (chosen === null) return say`An agent has it, and waits for an answer.`
 
     const quiet = Task.quietFor(task, clock.now)
-    const long = quiet >= NO_SIGN ? Clock.whole(quiet) : null
+    // An agent may wait long for a build, so it is only told once another one may take it.
+    const long = Task.isSilent(task, clock.now) ? Clock.whole(quiet) : null
     if (long) return say`An agent has it, and gave no sign for ${Count.of(long.count, long.unit)}.`
 
     return chosen !== undefined && chosen.at > lastSign
       ? say`An agent has it, and got an answer ${clock.ago(chosen.at)}.`
-      : say`An agent has it, and gave a sign ${clock.ago(lastSign)}.`
+      : say`An agent has worked on it for ${Clock.span(clock.now - since)}.`
   },
 
   /** How many errors the last day brought, and how many of those to be expected it did not. */

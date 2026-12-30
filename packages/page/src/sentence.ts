@@ -1,5 +1,6 @@
 import { Fact, type FactName, type Wording, type WordingPart } from '@reflex/handover'
 import { html, type Html } from './html.ts'
+import { KnownBy } from './known-by.ts'
 import { toneOf } from './line.ts'
 import { versionOf } from './to-the-letter.ts'
 
@@ -43,11 +44,8 @@ export const Sentence = {
   /** With a large letter at its beginning. */
   capital: (says: string): string => says.slice(0, 1).toUpperCase() + says.slice(1),
 
-  /** What a project is called. Its account is hidden from whoever is in one alone, by `data-one`. */
-  name: (project: string): Html => {
-    const its = project.slice(project.indexOf('/') + 1)
-    return html`${its !== project && html`<span class="its">${project.slice(0, -its.length)}</span>`}${its}`
-  },
+  /** What a project is called. */
+  name: KnownBy.name,
 
   /** A sentence of which each number can be pressed. */
   of: (wording: Wording | undefined, whose = ''): Html =>
