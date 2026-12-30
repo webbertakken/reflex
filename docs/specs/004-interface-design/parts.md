@@ -625,7 +625,7 @@ A group of names as its makers made it: its name, its number, the question that 
   Opening a page can be such a step.
 - Where a name says [how it ends](../006-counting/names.md#a-name), that stands under the group with what is left:
   "How they ended: Turns done 1,809, Turns that failed 265. The other 23 run still, or told no end."
-- What began to be told later than the project says so, where chance would explain that only once in twenty times:
+- What began to be told later than all else there says so, where chance would explain that once in twenty times:
   "The first of them came today, so those before it are not told."
 - Where a question has one or two answers, the kinds of the first are the answer: "Where people come from" names sites.
   One kind alone is told as well, for "Google 9" says more than "Where people come from 9".

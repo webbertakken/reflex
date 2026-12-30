@@ -95,7 +95,7 @@ describe('what is done in a project', () => {
       shares: [],
       byFew: null,
       ended: null,
-      late: ['The first of them came on 25 November, so those before it are not told.'],
+      late: [],
       by: { person: 12, agent: 6, pipeline: 0 },
       holds: [
         { name: 'Grain', count: 7, by: { person: 2, agent: 5, pipeline: 0 } },
@@ -192,6 +192,13 @@ describe('what is done in a project', () => {
     // Some that ended began before.
     expect(endedOf(10, 9, 2)).toBe('How they ended: Trips done 9, Trips that sank 2.')
     expect(endedOf(10, 0, 0)).toBeNull()
+  })
+
+  it('says of a group that began to be told later since when it is', () => {
+    const lit = ferry.event(['light', 'lit'], ferry.course(0, 0, 30))
+    const each = of([did(['ship', 'greeted'], { person: 90 }), lit])?.groups.map(({ late }) => late)
+
+    expect(each).toEqual([[], ['The first of them came today, so those before it are not told.']])
   })
 
   it('says who does something there', () => {
