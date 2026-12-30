@@ -20,7 +20,10 @@ type OfMeasurement = { readonly about: FactOfMeasurement } & (
 
 /** What a person decided: about a problem by its number, at a fact, of a fault, of a measurement, or about a kind of repair. */
 export type Decided =
-  | ({ readonly about: number } & ({ readonly does: 'repair' | 'only count' | 'undo' } | Chosen))
+  | ({ readonly about: number } & (
+      | { readonly does: 'repair' | 'only count' | 'close' | 'undo' }
+      | Chosen
+    ))
   | AtFact
   | OfFault
   | OfMeasurement
@@ -30,6 +33,7 @@ export type Decided =
 const FOLLOWS = {
   repair: 'It is on the queue, for the next agent that is free.',
   'only count': 'It is only counted from now on.',
+  close: 'It is closed. If an error comes again, it asks you again.',
   why: 'It is on the queue, for the next agent that is free.',
   budget: 'It is on the queue, for the next agent that is free.',
   later: 'It asks again once it was over its budget more often.',
@@ -91,10 +95,17 @@ export const Choice = {
       : FOLLOWS[decided.does]
   },
 
-  repair: choice('repair', 'Let an agent repair it', { does: 'repair' }),
+  repair: {
+    ...choice('repair', 'Let an agent repair it', { does: 'repair' }),
+    brings: 'The next agent that is free takes it, and Reflex watches whether it holds.',
+  },
+  close: {
+    ...choice('close', 'Close it', { does: 'close' }),
+    brings: 'It is over. If an error comes again, it asks you again.',
+  },
   onlyCount: {
     ...choice('only count', 'Only count it', { does: 'only count' }),
-    brings: 'Only counted, nobody repairs it, and you are not asked again.',
+    brings: 'Nobody repairs it, and you are not asked again.',
   },
   later: choice('later', 'Later', null),
 
@@ -115,6 +126,9 @@ export const Choice = {
 
   /** Lets a problem that is only counted need a person again. */
   askAgain: choice('undo', 'Let it ask me again', { does: 'undo' }),
+
+  /** The same for one that somebody closed. */
+  reopen: choice('undo', 'Open it again', { does: 'undo' }),
 
   /** Takes a task off the queue again. */
   undo: choice('undo', 'Take it back', { does: 'undo' }),

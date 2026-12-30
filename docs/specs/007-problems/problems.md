@@ -97,6 +97,7 @@ This goes for a browser, and for a server that tells where in its code an error 
 | ------------ | --------------------------------------------------------------- | --------------- |
 | new          | its first error came                                            | counted         |
 | only counted | a person chose not to have it repaired                          | decided         |
+| closed       | a person saw that it is over                                    | decided         |
 | waiting      | its task is on the queue                                        | decided         |
 | in hand      | an agent has the task                                           | said            |
 | repaired     | the agent named the version that holds the repair               | said            |
@@ -139,6 +140,24 @@ This goes for a browser, and for a server that tells where in its code an error 
 ### How fast it was
 
 - **Reaction time** is the time from the first error of a problem until the version came out that was proven.
+
+## What stopped
+
+- Errors can stop though nobody told of a repair. Then Reflex asks whether to close the problem, and not to repair it.
+- They stopped when none came for an hour or more, and chance would explain that only once in twenty times (default).
+- They stopped as well when newer versions ran without them for so long that it would prove a repair (default).
+  Then an older version may still have them.
+- What a user of a project does wrong never asks, and [what is measured](../015-measurements/measurements.md)
+  is closed by its rounds.
+
+## Closed by a person
+
+- A person can close a problem that waits for a go, or whose repair did not hold.
+- It is closed in the last version there is: an error from that one, or from a later one, brings it back.
+  An error from an older version is counted, and changes nothing.
+- What comes back asks as it did before, and says that somebody had closed it.
+- Nobody made a repair, so none is proven, and no [trust](../008-tasks/tasks.md#trust) grows from it.
+- Until it comes back a person can open it again, have it repaired after all, or have it only counted.
 
 ## Solved in a version
 

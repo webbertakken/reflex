@@ -1,5 +1,5 @@
-import { State, type ProblemPage, type Thing } from '@reflex/handover'
-import { formsOf, saidOf } from './choices.ts'
+import { State, type Choice, type ProblemPage, type Thing } from '@reflex/handover'
+import { formsOf, saidOf, type Forms } from './choices.ts'
 import { html, type Html } from './html.ts'
 import { linesOfIcon, type Icon } from './icons.ts'
 import { thirdsOf } from './mark.ts'
@@ -20,6 +20,7 @@ const calm = (ring: Ring, icon: Icon): Look => ({ ground: 'calm', ring, icon })
 
 const LOOKS: Readonly<Record<State, Look>> = {
   new: asks('go'),
+  stopped: calm('dotted', 'tick'),
   asking: asks('question'),
   back: asks('back'),
   waiting: calm('hollow', 'hourglass'),
@@ -28,6 +29,7 @@ const LOOKS: Readonly<Record<State, Look>> = {
   'being proven': calm('hollow', 'tick'),
   proven: { ground: 'well', ring: 'solid', icon: 'tick' },
   'only counted': calm('solid', 'tally'),
+  closed: calm('solid', 'tick'),
   'of its user': calm('solid', 'person'),
 }
 
@@ -44,13 +46,31 @@ const emblemOf = ({ ring, icon }: Look, mark: Thing['mark']): Html => {
   </svg>`
 }
 
+/** What can be done, each beside what comes of it. */
+const doesOf = (choices: readonly Choice[], how: Forms): Html =>
+  html`<ul class="does">
+    ${choices.map(
+      (choice, nth) =>
+        html`<li>
+          ${formsOf([choice], { ...how, first: nth === 0 ? how.first : '' })}
+          <p>${choice.brings}</p>
+        </li>`,
+    )}
+  </ul>`
+
 /** What a problem asks or tells before anything is read: docs/specs/004-interface-design/parts.md, "The state". */
 export const stateOf = ({ thing, state }: ProblemPage): Html => {
   const look = LOOKS[state]
   const address = `/${thing.project}/${thing.number}`
   const choices = thing.choices?.filter(({ asks: does }) => does !== null) ?? []
   // The word itself says that it waits for this person.
-  const stands = state === 'new' ? undefined : thing.stands
+  const stands = state === 'new' || state === 'stopped' ? undefined : thing.stands
+  const how = {
+    to: address,
+    first: look.ground === 'asks' || state === 'stopped' ? 'first' : '',
+    next: '',
+  } as const
+  const drawn = choices.some(({ brings }) => brings !== undefined) ? doesOf : formsOf
   return html`<div class="state ${look.ground}">
     ${emblemOf(look, thing.mark)}
     <p class="word">${State.word(state)}</p>
@@ -60,10 +80,6 @@ export const stateOf = ({ thing, state }: ProblemPage): Html => {
     ${
       thing.withoutYou && html`<p><b>Without you:</b> ${Sentence.of(thing.withoutYou, address)}</p>`
     }
-    ${
-      choices.length > 0 &&
-      formsOf(choices, { to: address, first: look.ground === 'asks' ? 'first' : '', next: '' })
-    }
-    ${choices.map(({ brings }) => brings !== undefined && html`<p class="brings">${brings}</p>`)}
+    ${choices.length > 0 && drawn(choices, how)}
   </div>`
 }

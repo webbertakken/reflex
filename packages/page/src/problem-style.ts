@@ -52,7 +52,9 @@ body:has(.problem) .top kbd { display: none }
 .way .quiet { font-size: 15px; overflow-wrap: anywhere } .way .is-alive .quiet { font-size: 16px; color: var(--ink) }
 .way .proof { display: block; width: 100%; height: 8px; margin: 8px 0 4px } .way .proof path { stroke: var(--line); stroke-width: 6 } .way .proof .there { stroke: var(--key) }
 @media (prefers-reduced-motion: no-preference) { .way .is-alive > svg { animation: way 3s linear infinite } } @keyframes way { to { rotate: 1turn } }
-.state .brings { font-size: 15px }
+.does { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 18px } .does li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center }
+.does .choices, .does form { margin: 0; display: grid } .state .does p { font-size: 15px; line-height: 1.35 }
+@media (max-width: 560px) { .does { grid-template-columns: minmax(0, 1fr); gap: 14px } .does li { gap: 6px; justify-items: start } }
 .ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 18px -8px 0; padding-top: 8px; border-top: 1px solid var(--line) }
 .ways a { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px; font-size: 14px; line-height: 1.2; text-align: center; color: var(--quiet); text-decoration: none }
 .ways a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px }

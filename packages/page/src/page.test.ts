@@ -1,4 +1,4 @@
-import { FactPage, FirstPage, PageText, ProblemPage, Wording } from '@reflex/handover'
+import { FactPage, FirstPage, PageText, Wording } from '@reflex/handover'
 import {
   answer,
   askedWhys,
@@ -10,7 +10,6 @@ import {
   inHand,
   now,
   problem,
-  repairedIn,
   since,
   tram,
   whys,
@@ -19,7 +18,6 @@ import type { WhyInNews } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { lettersOf, missingIn, numbersIn, readOf } from './read-page.ts'
-import { toTheLetter, versionOf } from './to-the-letter.ts'
 
 const HOUR = 3_600_000
 
@@ -113,6 +111,15 @@ describe('the page', () => {
       '<h1>harbour is failing. <a class="you" href="#yours">Four things</a> need you.</h1>',
     )
     expect(page).toContain('<title>harbour is failing. Four things need you. Reflex</title>')
+  })
+
+  it('leads to the page of each problem', () => {
+    const page = drawn(night)
+
+    expect(page).toContain('<a href="/harbour/42">The licence file is written again.</a>')
+    expect(page).toContain('<a class="more-of" href="/harbour/51">More about it</a>')
+    expect(page).not.toContain('href="/tram/trust"')
+    expect(drawn(wondering)).toContain('<a class="id" href="/harbour/51">problem 51</a>')
   })
 
   it('has no orange on it when nothing needs anybody', () => {
@@ -337,240 +344,6 @@ describe('a fact', () => {
     const alive = { ...whys.inHand, task: { ...task, lastSign: now } }
 
     expect(drawnOf(alive)).not.toContain('class="choices"')
-  })
-})
-
-const problemIn = (page: ProblemPage) => PageHtml.ofProblem(page, { files, zone: 'UTC', asked: {} })
-
-// pages.md, "The page of a problem"
-describe('the path of a file', () => {
-  it('goes on another line behind a slash, and stays words whatever is in it', () => {
-    expect(toTheLetter('src/<b>/board.ts').html).toBe(
-      '<code>src/<wbr />&lt;b&gt;/<wbr />board.ts</code>',
-    )
-    expect(toTheLetter('1.0.4').html).toBe('<code>1.0.4</code>')
-  })
-})
-
-describe('a version', () => {
-  it('is its name, and a digest of a commit is known by its first letters', () => {
-    const digest = '0123456789abcdef0123456789abcdef01234567'
-
-    expect(versionOf(digest).html).toBe(`<code title="${digest}">0123456</code>`)
-    expect(versionOf('1.0.4').html).toBe('<code>1.0.4</code>')
-  })
-})
-
-describe('the page of a problem', () => {
-  const at = now - 60_000
-  const question = { words: 'Wait?\n\nOr not?', choices: ['Yes', 'No'], pick: 1 }
-  const whole = (about: Parameters<typeof problem>[1] = {}, whysOfIt: readonly WhyInNews[] = []) =>
-    ProblemPage.of(
-      'harbour',
-      {
-        written: [{ number: 12, all: 337, last: now - 120_000 }],
-        problem: problem(51, { hours: hoursOf({ 18: 7 }, { 20: 2 }), ...about }),
-        history: [
-          { at, did: { does: 'take', agent: 'mender-1' } },
-          { at, did: { does: 'ask', agent: 'mender-1', question } },
-        ],
-        whys: whysOfIt,
-        users: 'visits',
-      },
-      clock,
-    )
-  const full = whole(
-    {
-      ranOn: [{ platform: 'ubuntu', version: '24.04', errors: 188 }],
-      spots: [{ file: 'src/board.ts', line: 42, version: '1.0.4', errors: 17 }],
-      pages: Array.from({ length: 11 }, (_, nth) => ({ page: `/news/${nth}`, errors: 3 })),
-    },
-    [whys.answered],
-  )
-
-  it('has the rounds of what was measured in the place of errors, versions and platforms', () => {
-    const measured = { over: [], isOpen: true, furthest: null }
-    const page = whole({ place: 'measured', measured, spots: [], pages: [] })
-    const rows = [
-      {
-        name: 'City map',
-        was: '73 of 50 ms',
-        before: null,
-        over: '20 of 22',
-        how: null,
-        path: 'a',
-      },
-    ]
-    const rounds = { rows, range: '7802615..499aaea', known: [], of: null }
-    const html = problemIn({ ...page, measured: rounds })
-    const read = readOf(html)
-
-    for (const said of ['What was measured', 'City map', '73 of 50 ms', '20 of 22']) {
-      expect(read).toContain(said)
-    }
-    expect(html).toContain('7802615..499aaea')
-    expect(html).not.toMatch(/id="(?:ran|versions)"|class="many/)
-    expect(problemIn({ ...page, measured: { ...rounds, range: null } })).not.toContain('git log')
-  })
-
-  it('has every number and every sentence of its text, but for the hours, which are dots', () => {
-    const text = PageText.ofProblem(full)
-    const html = problemIn(full)
-    const read = lettersOf(readOf(html))
-
-    expect(missingIn(text, html)).toEqual([])
-    for (const { says, said = '' } of full.done) {
-      expect(read).toContain(lettersOf(Wording.text(says)))
-      expect(read).toContain(lettersOf(said))
-    }
-    const { says, counted, withoutYou } = full.thing
-    for (const one of [says, counted, withoutYou, full.where])
-      expect(read).toContain(lettersOf(Wording.text(one ?? [])))
-    for (const { says: verdict, how } of [full.trend, full.inRuns ?? { says: '', how: '-' }])
-      expect(read).toContain(lettersOf(verdict + how))
-    expect(read).toContain('VersionCameoutRunsErrors105yesterday231090')
-    expect(read).toContain('PlatformErrorsubuntu')
-    expect(read).toContain('nospaceleftondevicewhileunpackingarchive')
-    expect(read).toContain('WhatwasaskedWhyfrom3versions')
-    expect(read).toContain('ubuntu2404188')
-    expect(read).toContain('LineVersionErrorssrcboardts4210417')
-    expect(read).toContain('PageErrorsnews03news13')
-    expect(read).toContain('1morepagehaderrors')
-    expect(html).toContain('data-hours="0 0')
-  })
-
-  it('leads from each of its facts to that, and offers what can be done', () => {
-    const html = problemIn(full)
-
-    expect(html).toContain('<title>Downloads run out of disk while they unpack. harbour 51. Reflex')
-    expect(html).toContain('<a class="fact" href="/harbour/51/errors">188</a>')
-    expect(html).toMatch(/action="\/harbour\/51">[^]*?<button class="choice first">Let an agent/)
-    expect(html).not.toContain('class="later"')
-    expect(html).toContain('href="/harbour/51?as=text"')
-  })
-
-  it('has no orange button where nothing needs a person', () => {
-    const html = problemIn(whole({ onlyCounted: true, standing: { state: 'only counted' } }))
-
-    expect(html).toContain('<button class="choice">Let an agent repair it</button>')
-    expect(html).toContain('<div class="state calm">')
-  })
-
-  it('leaves out what is not there', () => {
-    const words = 'the code does not compile'
-    const bare = whole({ hours: hoursOf({}), sentence: { words, owner: 'user' } })
-    const html = problemIn(bare)
-
-    for (const one of [
-      'class="chart"',
-      'class="choices"',
-      'class="words"',
-      'What was asked',
-      'Platform',
-      '#asked',
-    ])
-      expect(html).not.toContain(one)
-  })
-
-  it('quotes what an agent said, and says how many versions there are besides', () => {
-    const versions = Array.from({ length: 13 }, (_, nth) => ({
-      version: { name: `1.0.${nth}`, cameOut: at },
-      errors: 0,
-      runs: 9,
-    }))
-    const html = problemIn(
-      whole({ versions, task: inHand(question), standing: { state: 'in hand' } }),
-    )
-
-    expect(html).toContain('<p class="more">1 version came out before those.</p>')
-    expect(html).toContain('<p class="word">Answer it?</p>')
-    expect(html).toContain('<q>Wait?\n\nOr not?</q>')
-  })
-
-  it('is not needed to know why an agent gave a repair back', () => {
-    const { task } = whys.givenBack
-    const back = problem(3, { standing: { state: 'waiting' }, task: { ...task, asks: 'repair' } })
-    const page = drawn(FirstPage.of([answer('harbour', { waiting: [back] })], since, clock))
-
-    expect(readOf(page)).toContain('An agent gave it back, so it waits for the next one.')
-    expect(readOf(page)).toContain('I may not read the logs. said by finder-1, 07:40')
-  })
-
-  it('offers in orange to repair again what did not hold', () => {
-    const back = { state: 'back', expected: 3, came: 9 } as const
-    const html = problemIn(whole({ standing: back, task: repairedIn('1.0.5') }))
-
-    expect(html).toContain('<button class="choice first">Let an agent repair it</button>')
-    expect(html).toContain('<div class="state asks">')
-    expect(html).toContain('<p class="word">Came back</p>')
-  })
-
-  it('says what it asks first, on the colour of whom that is for', () => {
-    const task = repairedIn('1.0.5')
-    const proven = whole({ standing: { state: 'proven', expected: 6 }, task })
-    const proving = whole({
-      standing: { state: 'being proven', expected: 1, thirds: 2, runs: 9, needed: 12, since: at },
-      task,
-    })
-
-    expect(problemIn(full)).toMatch(/class="state asks">[^]*class="word">Repair it\?<\/p>\s*<h1>/)
-    expect(problemIn(proven)).toMatch(/class="state well">[^]*class="word">Solved</)
-    expect(problemIn(proving)).toMatch(/class="state calm">[^]*class="thirds"[^>]*><path/)
-  })
-
-  it('has red for what gets worse alone, and green for what stopped once that is proven', () => {
-    const hours = hoursOf({ 12: 9 })
-    const standing = { state: 'proven', expected: 6 } as const
-    const proven = whole({ hours, standing, task: repairedIn('1.0.5') })
-
-    expect(problemIn(full)).toMatch(/<b class="bad"><svg[^]*?<\/svg>Getting worse/)
-    expect(problemIn(whole({ hours }))).toMatch(/<b class=""><svg[^]*?<\/svg>It stopped/)
-    expect(problemIn(proven)).toMatch(/<b class="good"><svg[^]*?<\/svg>It stopped/)
-  })
-
-  it('leads to each part by an icon and a word', () => {
-    const html = problemIn(full)
-    const ways = [...html.matchAll(/<a href="#([a-z]+)">/g)].map(([, id]) => id)
-
-    expect(ways).toEqual(['ran', 'versions', 'words', 'code', 'pages', 'written', 'asked', 'done'])
-    for (const id of ways) expect(html).toContain(`<h2 id="${id}">`)
-    expect(html).toContain(
-      '<a class="more-of" href="/harbour/errors/12">337 lines, the last 2 minutes ago</a>',
-    )
-  })
-
-  it('makes room for a large number, and says nothing of runs that nobody counted', () => {
-    const version = { version: { name: '1.0.4', cameOut: at }, errors: 1_180_204, runs: 0 }
-    const html = problemIn(whole({ errors: 1_180_204, versions: [version] }))
-
-    expect(html).toContain('<p class="many long">')
-    expect(html).not.toContain('of the versions that have it')
-  })
-
-  it('shows the face of a platform, or as much room beside others that have one', () => {
-    const [ubuntu, docker] = ['ubuntu', 'docker'].map((platform) => ({
-      platform,
-      version: null,
-      errors: 1,
-    }))
-    if (ubuntu === undefined || docker === undefined) throw new Error('there are two')
-
-    expect(problemIn(whole({ ranOn: [ubuntu, docker] })).match(/class="face"/g)).toHaveLength(2)
-    expect(problemIn(whole({ ranOn: [docker] }))).not.toContain('class="face"')
-  })
-
-  it('marks no hours as those that somebody was away, for it tells of no such time', () => {
-    expect(problemIn(full)).toContain('class="dots large"')
-    expect(problemIn(full)).not.toContain('class="away"')
-  })
-
-  it('is one press away from the first page', () => {
-    const page = drawn(night)
-
-    expect(page).toContain('<a href="/harbour/42">The licence file is written again.</a>')
-    expect(page).toContain('<a class="more-of" href="/harbour/51">More about it</a>')
-    expect(page).not.toContain('href="/tram/trust"')
-    expect(drawn(wondering)).toContain('<a class="id" href="/harbour/51">problem 51</a>')
   })
 })
 

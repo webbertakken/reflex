@@ -15,22 +15,17 @@ const fieldsOf = (asks: Asked): Html[] =>
     ([name, value]) => html`<input type="hidden" name="${name}" value="${value}" />`,
   )
 
+/** Where forms lead, and how the first of them looks. */
+export type Forms = {
+  readonly to: string
+  readonly first: 'first' | ''
+  readonly next: string
+  /** What stands beside them. */
+  readonly more?: Html | false
+}
+
 /** What can be done, each a form that works without a script as well. */
-export const formsOf = (
-  choices: readonly Choice[],
-  {
-    to,
-    first,
-    next,
-    more,
-  }: {
-    readonly to: string
-    readonly first: 'first' | ''
-    readonly next: string
-    /** What stands beside them. */
-    readonly more?: Html | false
-  },
-): Html => {
+export const formsOf = (choices: readonly Choice[], { to, first, next, more }: Forms): Html => {
   const drawn = choices.map((choice, nth) => {
     if (choice.asks === null) return html`<a class="later" href="#${next}">${choice.says}</a>`
 

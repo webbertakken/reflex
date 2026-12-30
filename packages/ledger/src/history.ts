@@ -1,3 +1,4 @@
+import { Closings } from './closings.ts'
 import { FactAt } from './fact-at.ts'
 import { Column, type Sql } from './sql.ts'
 import { Tasks, type ActKept } from './tasks.ts'
@@ -10,6 +11,8 @@ export type Did =
   | { readonly does: 'ask why' }
   /** A person chose not to have it repaired. */
   | { readonly does: 'only count' }
+  /** A person saw that it is over, and an error came in spite of it. */
+  | { readonly does: 'close' | 'come back' }
   /** Its repair was found proven, or an error came in spite of it. */
   | { readonly does: 'prove' | 'fail' }
 
@@ -39,8 +42,13 @@ export const History = {
       .run(`SELECT only_counted FROM problems WHERE number = ?`, problem)
       .flatMap((row) => whenever(Column.orNull(row, 'only_counted'), { does: 'only count' }))
 
-    // It is only counted for as long as nothing else is done about it.
-    return [...ofTasks, ...onlyCounted]
+    const closings = Closings.in(sql)
+      .of(problem)
+      .flatMap(({ at, cameBack }) => [
+        ...whenever(at, { does: 'close' }),
+        ...whenever(cameBack, { does: 'come back' }),
+      ])
+    return [...ofTasks, ...closings, ...onlyCounted].toSorted((one, other) => one.at - other.at)
   },
 
   /** All that was done to what people asked at a fact, for as far as an agent ever had it. */

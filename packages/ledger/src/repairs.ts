@@ -1,6 +1,7 @@
 import type { Place, Vocabulary } from '@reflex/messages'
 import { KnownSentence, Problem, Version, type Handling, type Standing } from '@reflex/problems'
 import { Task, Trust, type Act } from '@reflex/tasks'
+import { Closings } from './closings.ts'
 import { MEASURED, MeasuredProblems } from './measured-problems.ts'
 import { COMMIT, NO_COMMIT } from './measurements.ts'
 import type { MetError } from './met-errors.ts'
@@ -24,7 +25,7 @@ export type Acted = {
 }
 
 /** What a person decides about a problem: docs/specs/008-tasks/tasks.md, "Onto the queue". */
-export type Decision = 'repair' | 'only count' | 'undo'
+export type Decision = 'repair' | 'only count' | 'close' | 'undo'
 
 /** A problem, and where it stands. */
 export type ProblemNow = ProblemKept & {
@@ -43,6 +44,9 @@ export type Happened = {
 
 const DONE: Done = { done: true }
 
+/** Where a repair no longer stands in the way of what a person decides. */
+const OPEN_AGAIN: ReadonlySet<Standing['state']> = new Set(['back', 'only counted', 'closed'])
+
 /** History makes no problem of what nobody measures any more. */
 const FRESH = 14 * 86_400_000
 
@@ -52,15 +56,16 @@ const refuse = (refused: string): Refused => ({ refused })
 export const Repairs = {
   in: (sql: Sql, vocabulary: Vocabulary) => {
     const [problems, versions] = [Problems.in(sql, vocabulary), Versions.in(sql)]
-    const [tasks, trusts] = [Tasks.in(sql), Trusts.in(sql)]
+    const [tasks, trusts, closings] = [Tasks.in(sql), Trusts.in(sql), Closings.in(sql)]
     const [rounds, measured] = [Rounds.in(sql), MeasuredProblems.in(sql)]
 
     const standingOf = (
-      { place, step, onlyCounted, versions: counted }: ProblemKept,
+      { number, place, step, onlyCounted, versions: counted }: ProblemKept,
       kept: TaskKept | null,
     ): Standing => {
       const handling = (said: Handling): Standing => Problem.standing(said, counted)
       if (onlyCounted) return handling('only counted')
+      if (closings.current(number) !== null) return handling('closed')
 
       const task = kept?.task
       if (task?.state === 'waiting' || task?.state === 'in hand') return handling(task.state)
@@ -173,9 +178,9 @@ export const Repairs = {
         if (problem === null) return refuse(`there is no problem ${number}`)
         if (!Problem.isMadeBy(problem.sentence)) return refuse('it is an error of its user')
 
-        const { task, onlyCounted } = problem
+        const { task, onlyCounted, versions: counted } = problem
         const { state } = problem.standing
-        if (task?.state === 'repaired' && state !== 'back' && !onlyCounted) {
+        if (task?.state === 'repaired' && !OPEN_AGAIN.has(state)) {
           return refuse(`it is repaired in ${task.version}`)
         }
         if (state === 'waiting' || state === 'in hand') {
@@ -187,6 +192,13 @@ export const Repairs = {
           return decision === 'repair' ? DONE : refuse('it is on the queue')
         }
 
+        if (decision === 'close') {
+          const [first, ...later] = counted.map(({ version }) => version)
+          // No version is known of what is measured alone.
+          if (first === undefined) return refuse('its rounds tell when it is over')
+          if (state === 'closed') return DONE
+          closings.close(number, Version.last([first, ...later]).name, now)
+        } else closings.open(number)
         if (decision !== 'only count') problems.onlyCount(number, null)
         else if (!onlyCounted) problems.onlyCount(number, now)
         if (decision === 'repair') tasks.put(number, false, now)
@@ -211,18 +223,19 @@ export const Repairs = {
         return letGo({ ...begun, sentence: measured.sentence(group) }, now)
       },
 
-      /** Sees that a repair does not hold, when an error comes from a version that has it. */
+      /** Sees that a repair or a closing does not hold, when an error comes from a version that has it. */
       notice: (
         { problem, sentence }: MetError,
         from: { readonly place: Place; readonly version: string },
         now: number,
       ): void => {
-        const kept = tasks.current(problem)
-        if (kept?.task.state !== 'repaired') return
+        const isIn = (version: string): boolean =>
+          Version.holds(versions.find(from.place, from.version), versions.find(from.place, version))
+        const closing = closings.current(problem)
+        if (closing !== null && isIn(closing.version)) closings.cameBack(problem, now)
 
-        const spoke = versions.find(from.place, from.version)
-        const repaired = versions.find(from.place, kept.task.version)
-        if (Version.holds(spoke, repaired)) fail(kept, sentence, now)
+        const kept = tasks.current(problem)
+        if (kept?.task.state === 'repaired' && isIn(kept.task.version)) fail(kept, sentence, now)
       },
 
       /** Judges every repair that waits for its proof. */

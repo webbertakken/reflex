@@ -104,23 +104,25 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: where a problem stands, before anything is read. It serves saying go, and judging.
 - **Words**: one or two, as large as there is room for: at least four times the running text on a wide screen.
 
-| Word       | When                                             | Ground | Shape                               |
-| ---------- | ------------------------------------------------ | ------ | ----------------------------------- |
-| Repair it? | it waits for the go of a person                  | you    | a dotted ring, with a sign to go    |
-| Answer it? | its agent asks something                         | you    | a dotted ring, with a question mark |
-| Came back  | its repair did not hold                          | you    | a dotted ring, with an arrow back   |
-| Waiting    | it is on the queue                               | calm   | a ring, with an hourglass           |
-| In repair  | an agent has it                                  | calm   | a ring, with a spanner              |
-| Repaired   | an agent said so, and nobody used it yet         | calm   | a ring, with a tick                 |
-| Holding    | no error came since its repair, and proof is due | calm   | a ring that fills by thirds         |
-| Solved     | the repair is proven                             | good   | a solid disc, with a tick           |
-| Counted    | a person chose to only count it                  | calm   | a solid disc, with a tally          |
-| Not ours   | its makers say that they cannot mend it          | calm   | a solid disc, with a person         |
+| Word       | When                                                           | Ground | Shape                               |
+| ---------- | -------------------------------------------------------------- | ------ | ----------------------------------- |
+| Repair it? | it waits for the go of a person                                | you    | a dotted ring, with a sign to go    |
+| Close it?  | its errors [stopped](../007-problems/problems.md#what-stopped) | calm   | a dotted ring, with a tick          |
+| Answer it? | its agent asks something                                       | you    | a dotted ring, with a question mark |
+| Came back  | its repair did not hold                                        | you    | a dotted ring, with an arrow back   |
+| Waiting    | it is on the queue                                             | calm   | a ring, with an hourglass           |
+| In repair  | an agent has it                                                | calm   | a ring, with a spanner              |
+| Repaired   | an agent said so, and nobody used it yet                       | calm   | a ring, with a tick                 |
+| Holding    | no error came since its repair, and proof is due               | calm   | a ring that fills by thirds         |
+| Solved     | the repair is proven                                           | good   | a solid disc, with a tick           |
+| Closed     | a person saw that it is over                                   | calm   | a solid disc, with a tick           |
+| Counted    | a person chose to only count it                                | calm   | a solid disc, with a tally          |
+| Not ours   | its makers say that they cannot mend it                        | calm   | a solid disc, with a person         |
 
 - **Looks**: the whole top of the page in the colour of the ground, and the shape of the [mark](#the-mark) drawn large.
   Under the word stands what broke, then what an agent said, what happens without this person, and the choices.
 - **States**: it changes with the fact, never by itself: an open page counts that as [new](#the-bar).
-  A choice whose words do not say what comes of it has that under it: nobody repairs what is only counted.
+  What comes of a choice stands beside its button, and under it on a phone.
 - **Aloud**: the word, before the heading. The shape is silent.
 - **Text**: the mark, such as `needs a person`.
 - **Never**: orange for what needs nobody, or a word that says more than is known: what an agent said is not solved.
@@ -213,7 +215,7 @@ A part is designed when each of these is answered, or left out because it does n
   It never follows from less than an hour, for a burst says nothing of the hours to come (default).
   Once chance would explain only once in twenty times that none came for an hour or more, no more are
   expected.
-  Then it says for how long that is: "Nobody repairs it, and none came for 2 hours." (default)
+  Then it may be closed, and says for how long none came: "It stays open, though none came for 2 hours." (default)
   It keeps its place in the order, for what comes in bursts may come back (default).
 - **Looks**: the project and the number of the problem at the left, the words in the middle, the evidence at the right.
 - **States**: the first is open and the others are one sentence with their evidence.

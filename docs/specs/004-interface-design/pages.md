@@ -82,7 +82,8 @@ It is for who wants to judge it, and for the agent that repairs it.
 
 1. **The [state](parts.md#the-state)**: one word on a colour, with what broke, what happens without this person,
    and the same choices as on the first page.
-   One that is only counted can be repaired after all, or ask again.
+   One whose errors stopped can be closed first, and repaired second.
+   One that is only counted can be repaired after all, or ask again, and one that is closed can be opened again.
 2. **How bad**: the number of errors, [the dots](parts.md#the-dots),
    [whether it goes on](parts.md#whether-it-grows) and [how many meet it](parts.md#how-many-meet-it).
 3. **[The way of a repair](parts.md#the-way-of-a-repair)**: what comes of a go, or how far it is and since when.

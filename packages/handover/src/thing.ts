@@ -18,6 +18,7 @@ import { MeasuredWords } from './measured-words.ts'
 import { MeasurementTold } from './measurement-told.ts'
 import { ProblemName } from './problem-name.ts'
 import { RoundsLine } from './rounds-line.ts'
+import { State } from './state.ts'
 import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
 
@@ -158,11 +159,21 @@ const standsOf = (problem: ProblemInNews, clock: Clock): Wording => {
     : Handover.repair(repairIn(task.version, problem, clock.now), clock)
 }
 
-/** What happens to a problem that waits for a go when nobody gives it. */
-const untilAGo = ({ measured, rate }: ProblemInNews): Wording =>
-  measured?.isOpen
-    ? say`It stays over its budget.`
-    : Handover.withoutYou({ waitsFor: 'a go', ...rate })
+/** What can be done about a problem that waits for a go, and what happens when nobody does. */
+const askedOf = (problem: ProblemInNews): Required<Pick<Thing, 'withoutYou' | 'choices'>> => {
+  const { measured, rate, place } = problem
+  const stop = State.stopped(problem)
+  if (stop) {
+    const choices = [Choice.close, Choice.repair, Choice.onlyCount, Choice.later]
+    return { withoutYou: Handover.stopped(stop, place), choices }
+  }
+  return {
+    withoutYou: measured?.isOpen
+      ? say`It stays over its budget.`
+      : Handover.withoutYou({ waitsFor: 'a go', ...rate }),
+    choices: [Choice.repair, Choice.onlyCount, Choice.later],
+  }
+}
 
 export const Thing = {
   /** Asks whether a problem is to be repaired, or what its agent wants to know. */
@@ -175,11 +186,7 @@ export const Thing = {
       counted: countedOf(found.problem, clock),
     } as const
     if (!asking) {
-      return {
-        ...thing,
-        withoutYou: untilAGo(found.problem),
-        choices: [Choice.repair, Choice.onlyCount, Choice.later],
-      }
+      return { ...thing, ...askedOf(found.problem) }
     }
 
     return {
@@ -256,8 +263,7 @@ export const Thing = {
     ...problemIn(found, clock),
     mark: 'failed',
     stands: standsOf(found.problem, clock),
-    withoutYou: untilAGo(found.problem),
-    choices: [Choice.repair, Choice.onlyCount, Choice.later],
+    ...askedOf(found.problem),
   }),
 
   /** Tells of what goes on, or went well, without anybody. */
@@ -304,6 +310,14 @@ export const Thing = {
         stands: Handover.onlyCounted,
         withoutYou: Handover.withoutYou({ waitsFor: 'nothing', ...rate }),
         choices: [Choice.repair, Choice.askAgain],
+      }
+    }
+    if (standing.state === 'closed') {
+      return {
+        ...thing,
+        mark: 'only counted',
+        stands: Handover.closed,
+        choices: [Choice.reopen, Choice.repair],
       }
     }
     if (standing.state === 'back') return { ...Thing.toCheck(found, clock), ...thing }

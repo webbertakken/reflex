@@ -8,6 +8,7 @@ import { Handover } from './handover.ts'
 import { InHand } from './in-hand.ts'
 import { InRuns } from './in-runs.ts'
 import { MeasuredWords } from './measured-words.ts'
+import { State } from './state.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
 const MINUTE = 60_000
@@ -222,10 +223,12 @@ const askedIn = (history: readonly Happening[], clock: Clock): Stage => {
 }
 
 export const Stages = {
-  /** Null where nobody is asked to repair it. */
+  /** Null where nobody is asked to repair it, or where it stopped or was closed. */
   of: ({ problem, history }: ProblemWhole, clock: Clock): Stages | null => {
     const { sentence, standing, task } = problem
     if (!Problem.isMadeBy(sentence) || MeasuredWords.endedByItself(problem)) return null
+    if (standing.state === 'closed') return null
+    if (standing.state === 'new' && State.stopped(problem)) return null
     const isAsked = standing.state !== 'new' && standing.state !== 'only counted'
     if (!isAsked || task === null) return offered(problem, clock)
 

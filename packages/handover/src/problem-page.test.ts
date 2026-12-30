@@ -182,6 +182,44 @@ describe('where a problem stands on its page', () => {
     })
   })
 
+  // docs/specs/007-problems/problems.md, "What stopped"
+  it('is that it may be closed, where its errors stopped', () => {
+    const silent = { errors: 187, during: 600 * MINUTE, silentFor: 90 * MINUTE, goesOn: false }
+    const choices = ['Close it', 'Let an agent repair it', 'Only count it', 'Later']
+
+    expect(pageOf({ rate: silent }).state).toBe('stopped')
+    expect(pageOf({ rate: silent }).stages).toBeNull()
+    expect(thingOf({ rate: silent })).toEqual({
+      mark: 'needs a person',
+      stands: 'It waits for you.',
+      withoutYou: 'It stays open, though none came for 1½ hours.',
+      choices,
+    })
+    const versions = [
+      { version: { name: '1.0.4', cameOut: now - 9 }, errors: 188, runs: 900 },
+      { version: { name: '1.0.5', cameOut: now - 8 }, errors: 0, runs: 400 },
+    ]
+    expect(thingOf({ versions })).toMatchObject({
+      withoutYou: 'It stays open, though none came in 400 runs of newer versions.',
+      choices,
+    })
+    const back = { standing: { state: 'back', expected: 6, came: 9 }, rate: silent } as const
+    const task = repairedIn('1.0.5')
+    expect(pageOf({ ...back, task }).state).toBe('stopped')
+    expect(thingOf({ ...back, task })).toMatchObject({ mark: 'failed', choices })
+  })
+
+  it('is that somebody closed it, which can be undone', () => {
+    const { state, stages } = pageOf({ standing: { state: 'closed' } })
+    expect([state, stages]).toEqual(['closed', null])
+    expect(thingOf({ standing: { state: 'closed' } })).toEqual({
+      mark: 'only counted',
+      stands: 'Somebody closed it. If an error comes again, it asks you again.',
+      withoutYou: '',
+      choices: ['Open it again', 'Let an agent repair it'],
+    })
+  })
+
   it('is that it is only counted, which can be undone', () => {
     expect(thingOf({ onlyCounted: true, standing: { state: 'only counted' } })).toEqual({
       mark: 'only counted',
@@ -275,21 +313,25 @@ describe('what was done about a problem', () => {
         { does: 'put', byItself: false },
         { does: 'take back' },
         { does: 'only count' },
+        { does: 'close' },
+        { does: 'come back' },
       ),
     ).toEqual([
-      ['08:39', 'Somebody chose to only count it.'],
-      ['08:38', 'Somebody took it off the queue.'],
-      ['08:37', 'Somebody put it on the queue.'],
-      ['08:36', 'An error came from a version that has the repair.'],
-      ['08:35', 'The repair was found proven.'],
-      ['08:34', 'mender-2 said that it is repaired in 1.0.5.'],
-      ['08:33', 'mender-2 took it.'],
-      ['08:32', 'mender-1 gave it back.', 'I cannot.'],
-      ['08:31', 'Somebody took the choice back.'],
-      ['08:30', 'Somebody chose "Go on".'],
-      ['08:29', 'mender-1 asked what to do.', 'Wait,\n or go on?'],
-      ['08:28', 'mender-1 took it.'],
-      ['08:27', 'It went onto the queue by itself.'],
+      ['08:39', 'An error came in spite of that, so it asks again.'],
+      ['08:38', 'Somebody closed it.'],
+      ['08:37', 'Somebody chose to only count it.'],
+      ['08:36', 'Somebody took it off the queue.'],
+      ['08:35', 'Somebody put it on the queue.'],
+      ['08:34', 'An error came from a version that has the repair.'],
+      ['08:33', 'The repair was found proven.'],
+      ['08:32', 'mender-2 said that it is repaired in 1.0.5.'],
+      ['08:31', 'mender-2 took it.'],
+      ['08:30', 'mender-1 gave it back.', 'I cannot.'],
+      ['08:29', 'Somebody took the choice back.'],
+      ['08:28', 'Somebody chose "Go on".'],
+      ['08:27', 'mender-1 asked what to do.', 'Wait,\n or go on?'],
+      ['08:26', 'mender-1 took it.'],
+      ['08:25', 'It went onto the queue by itself.'],
       first,
     ])
   })

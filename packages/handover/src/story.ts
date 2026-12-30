@@ -47,6 +47,10 @@ const saysOf = (did: Did, offered: readonly string[]): Wording => {
       return say`Somebody took it off the queue.`
     case 'only count':
       return say`Somebody chose to only count it.`
+    case 'close':
+      return say`Somebody closed it.`
+    case 'come back':
+      return say`An error came in spite of that, so it asks again.`
     case 'prove':
       return say`The repair was found proven.`
     default:

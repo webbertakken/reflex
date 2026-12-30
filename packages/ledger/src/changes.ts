@@ -292,6 +292,15 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
     `CREATE TABLE face (only INTEGER PRIMARY KEY CHECK (only = 1), name TEXT NOT NULL, picture TEXT)`,
   ],
   [`CREATE TABLE steps_called (step TEXT PRIMARY KEY, name TEXT NOT NULL) WITHOUT ROWID`],
+  [
+    `CREATE TABLE closings (
+      problem INTEGER NOT NULL,
+      at INTEGER NOT NULL,
+      version TEXT NOT NULL,
+      came_back INTEGER,
+      PRIMARY KEY (problem, at)
+    ) WITHOUT ROWID`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */
