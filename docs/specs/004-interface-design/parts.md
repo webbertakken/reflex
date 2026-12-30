@@ -137,19 +137,20 @@ A part is designed when each of these is answered, or left out because it does n
 - **Tells**: whether it still happens, and faster than before. It serves saying go.
 - **Words**: a verdict, and what it is made of: "Getting worse", "36 in the last 6 hours, 22 in the 6 before".
 
-| Verdict                | When                                                                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| It began 2 hours ago   | its first error is no older than 7 hours, so there is nothing to compare with                                          |
-| Getting worse          | the last 6 hours had more than the 6 before, beyond chance                                                             |
-| Getting better         | they had fewer, beyond chance                                                                                          |
-| It stopped             | they had none, and the 6 before at least five; or the repair is proven; or chance hardly explains that none came since |
-| Only in older versions | what still comes is from before the repair, or from before versions that run without it                                |
-| It comes and goes      | it is quiet for no longer than it once was before it came back                                                         |
-| It goes on             | chance explains the difference                                                                                         |
-| Now and then           | both together had fewer than five                                                                                      |
-| Once so far            | the first error is the only one                                                                                        |
-| None lately            | both had none, and there were more than one                                                                            |
+| Verdict                | When                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| It began 2 hours ago   | its first error is no older than 7 hours, so there is nothing to compare with                                                  |
+| Getting worse          | the last 6 hours had more than the 6 before, beyond chance                                                                     |
+| Getting better         | they had fewer, beyond chance                                                                                                  |
+| It stopped             | [it stopped](../007-problems/problems.md#what-stopped), or its repair is proven, or none came after five and it does not go on |
+| Only in older versions | what still comes is from before the repair, or from before versions that run without it                                        |
+| It comes and goes      | it is quiet for no longer than it once was before it came back                                                                 |
+| It goes on             | chance explains the difference, or few came, of what [goes on](../007-problems/problems.md#what-goes-on)                       |
+| Now and then           | the same of what does not go on                                                                                                |
+| Once so far            | the first error is the only one                                                                                                |
+| None lately            | both had none, and there were more than one                                                                                    |
 
+- The word never says otherwise than [the harm](#the-harm), which stands on the same pages.
 - Beyond chance is what equal hours would bring in one of twenty cases at most (default).
 - The running hour counts for as much of it as is over.
 - One that stopped says since when none came, and no other time: "none since 08:00".
@@ -181,20 +182,23 @@ A part is designed when each of these is answered, or left out because it does n
 
 - **Tells**: how bad a problem is for whoever uses the project. It serves choosing what to look at first.
 - **Words**: how often it came, [how many meet it](#how-many-meet-it), and whether it goes on.
-  "15 errors in 24 hours, about 1 in 72 requests, and more come."
+  "15 errors in 24 hours, about 1 in 72 requests. The last one came within the last hour, and more come."
   "15 errors in 24 hours, about 1 in 72 requests. The last one came 5 hours ago."
   "An error came once in 730 visits, 2½ hours ago."
   Where its makers said [what somebody cannot do](../006-counting/names.md#a-step) there, a sentence of that comes first.
   How many meet it stands before their words, which can end in anything:
-  "In about 1 in 72 requests somebody could not open a room. 15 errors in 24 hours, and more come."
+  "In about 1 in 72 requests somebody could not open a room. 15 errors in 24 hours. The last one came 5 hours ago."
+  When the last one came always stands with it, whatever the state is called.
   That is of all that can go wrong there, so it stands with an error that nobody knows, and not with one
   whose own words say more (default).
   Who repaired it knows better, and takes their place there: "… somebody saw an empty room, says mender-1."
   On its own page the first part stands alone under its name, for the counts stand beside it.
-  In a list of what can wait it is one line: that first part, or "15 errors, about 1 in 72 requests."
+  In a list of what can wait it is one line: that first part, or "15 errors, about 1 in 72 requests.",
+  and when the last one came: "The last one came 5 hours ago."
   Of what came once it says when that was: "8½ hours ago."
-- **States**: [it goes on](../007-problems/problems.md#what-goes-on), it stopped, it came now and then, or once.
-  Where it comes and goes: "18 errors in 24 hours. It was quiet for 14 hours before, and came back."
+- **States**: [it goes on](../007-problems/problems.md#what-goes-on), it comes and goes, it stopped,
+  it came now and then, or once. It comes and goes while it is quiet for no longer than once before:
+  "18 errors in 24 hours. The last one came 9 hours ago. It was quiet for 14 hours before, and came back."
   Where nobody knows how many meet it, it says in how many bursts it came: "6 errors in 24 hours, in two bursts."
 - What goes on hurts more than what does not, what came more than once more than what came once,
   and among those the one that more people meet. One error alone says little of how many will.
@@ -226,6 +230,8 @@ A part is designed when each of these is answered, or left out because it does n
   An hour with an error always has a dot (default).
   Without an error there is no chart.
 - **Hands**: pointing at a column of the large one shows its hour and its errors; the arrows walk through the columns.
+- **Its total**: how many errors came since the first one stands beside it, and says how many of them it shows:
+  "16 errors since yesterday, 09:25, 13 of them in the last 24 hours."
 - **Aloud**: one sentence: "In the last 24 hours 3 errors came, and about 9 that were expected did not."
 - **Small**: as wide as the page, with wider hours; in a list only the dots, without words.
 - **Text**: the same sentence, after `lately`.

@@ -183,14 +183,20 @@ describe('what stands beside the things', () => {
   })
 })
 
-const counted = (errors: number, repositories: number | null) =>
-  text(Handover.counted({ errors, repositories, first: at('2026-12-26T03:12:00Z') }, clock))
+const counted = (errors: number, repositories: number | null, lately = errors) =>
+  text(Handover.counted({ errors, repositories, first: at('2026-12-26T03:12:00Z'), lately }, clock))
 
 describe('what was counted of a problem', () => {
   it('says how many errors, where and since when', () => {
     expect(counted(188, 71.3)).toBe('188 errors in about 71 repositories since 03:12.')
     expect(counted(1, 1)).toBe('1 error in about 1 repository since 03:12.')
     expect(counted(9655, null)).toBe('9,655 errors since 03:12.')
+  })
+
+  it('says how many of them came in the hours that a chart of it shows, unless all did', () => {
+    expect(counted(16, null, 13)).toBe('16 errors since 03:12, 13 of them in the last 24 hours.')
+    expect(counted(1, null, 0)).toBe('1 error since 03:12.')
+    expect(counted(16, null, 0)).toBe('16 errors since 03:12, none of them in the last 24 hours.')
   })
 
   it('never says that there are no repositories', () => {
@@ -394,7 +400,9 @@ describe('what can be pressed or copied', () => {
   it('says of each number what it counts', () => {
     const first = now - HOUR
 
-    expect(marks(Handover.counted({ errors: 188, repositories: 71, first }, clock))).toEqual([
+    expect(
+      marks(Handover.counted({ errors: 188, repositories: 71, first, lately: 188 }, clock)),
+    ).toEqual([
       ['errors', '188 errors'],
       ['repositories', 'about 71 repositories'],
     ])

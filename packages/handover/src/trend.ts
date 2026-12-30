@@ -53,13 +53,14 @@ const lastOf = (silentFor: number): string =>
 const compared = (
   { lately, before }: { readonly lately: number; readonly before: number },
   { over, overBefore }: { readonly over: number; readonly overBefore: number },
+  goesOn: boolean,
 ): keyof typeof SAYS => {
   const all = lately + before
-  if (lately === 0) return 'stopped'
+  if (lately === 0 && !goesOn) return 'stopped'
 
   const share = over / (over + overBefore)
   const beyond = lately - all * share
-  if (beyond ** 2 <= BEYOND_CHANCE * all * share * (1 - share)) return 'same'
+  if (beyond ** 2 <= BEYOND_CHANCE * all * share * (1 - share)) return goesOn ? 'same' : 'few'
   return beyond > 0 ? 'worse' : 'better'
 }
 
@@ -75,10 +76,12 @@ export const Trend = {
     const [lately, before] = [sum(came.slice(-SPAN)), sum(came.slice(-2 * SPAN, -SPAN))]
     const all = lately + before
     const isSilent = all >= FEWEST && Silence.isBeyondChance(rate)
+    // The word is that of its harm, for both stand on the same pages.
+    const hasStopped = errors > 1 && State.stopped(problem) !== null
     if (!isSilent && lately > 0 && isOfOlder(problem)) {
       return { goes: 'older', says: SAYS.older, how: `${many(lately)} in the last ${SPAN} hours` }
     }
-    if (isSilent || (standing.state === 'proven' && lately === 0)) {
+    if (isSilent || hasStopped || (standing.state === 'proven' && lately === 0)) {
       return { goes: 'stopped', says: SAYS.stopped, how: noneSince(problem, clock) }
     }
 
@@ -95,13 +98,13 @@ export const Trend = {
       return { goes: 'began', says, how: `the last one ${last}` }
     }
     if (all < FEWEST) {
-      const goes = all === 0 ? 'quiet' : 'few'
+      const goes = all === 0 ? 'quiet' : rate.goesOn ? 'same' : 'few'
       const counted = all === 0 ? '' : `${all} in 12 hours, `
       return { goes, says: SAYS[goes], how: `${counted}the last one ${last}` }
     }
 
     const over = (clock.now - since) / HOUR
-    const goes = compared({ lately, before }, { over, overBefore })
+    const goes = compared({ lately, before }, { over, overBefore }, rate.goesOn)
     const how =
       goes === 'stopped'
         ? noneSince(problem, clock)

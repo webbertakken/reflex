@@ -148,7 +148,7 @@ describe('what was found', () => {
 - harbour: The last message came 2 seconds ago.
 - harbour/51: Downloads run out of disk while they unpack.
   - stands: It waits for you.
-  - counted: 188 errors since 03:12.
+  - counted: 188 errors since 03:12, none of them in the last 24 hours.
 - harbour/happened/build/end/badly: Broken (build end badly), 1,193 times in 30 days.
 - 8 more problems: add &kind=problems
 `)

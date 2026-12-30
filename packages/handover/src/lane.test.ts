@@ -106,9 +106,12 @@ describe('the health of a project', () => {
 describe('why it is so', () => {
   it.each<[string, Answer]>([
     ['Nothing of it is counted here.', { project: 'tram', news: null }],
-    [`${broke} 30 errors in 24 hours, about 1 in 72 runs, and more come.`, having(goesOn)],
     [
-      `${broke} 30 errors in 24 hours, about 1 in 72 runs, and more come. Its repair did not hold.`,
+      `${broke} 30 errors in 24 hours, about 1 in 72 runs. The last one came within the last hour, and more come.`,
+      having(goesOn),
+    ],
+    [
+      `${broke} 30 errors in 24 hours, about 1 in 72 runs. The last one came within the last hour, and more come. Its repair did not hold.`,
       answer('tram', { back: [backAgain] }),
     ],
     // A daily run that came 20 hours ago is not late yet.
@@ -176,8 +179,8 @@ describe('why it is so', () => {
     const lanes = asks.map((one) => Lane.of('tram', having(one).news, clock, ['1']))
 
     expect(lanes.map((lane) => Wording.text(Lane.why(lane)))).toEqual([
-      'Problem 1 goes on, and waits for you.',
-      'Problem 1 waits for you.',
+      'Problem 1 goes on, and waits for you. The last one came within the last hour.',
+      'Problem 1 waits for you. The last one came within the last hour.',
     ])
   })
 

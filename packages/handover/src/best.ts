@@ -9,6 +9,7 @@ type Pick = readonly [name: Choice['name'], because: string]
 
 const BY_HARM: Readonly<Record<Harm['is'], readonly Pick[]>> = {
   'goes on': [['repair', 'it goes on']],
+  'comes and goes': [['repair', 'it comes and goes']],
   stopped: [
     ['close', 'it stopped'],
     ['later', 'it stopped'],

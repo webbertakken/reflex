@@ -148,10 +148,13 @@ const problemIn = ({ project, problem }: Found, clock: Clock) => {
   }
 }
 
-const countedOf = ({ errors, first, measured }: ProblemInNews, clock: Clock): Wording =>
-  measured
+const countedOf = (problem: ProblemInNews, clock: Clock): Wording => {
+  const { errors, first, measured, hours } = problem
+  const lately = hours.came.reduce((sum, count) => sum + count, 0)
+  return measured
     ? MeasuredWords.counted(measured, clock)
-    : Handover.counted({ errors, repositories: null, first }, clock)
+    : Handover.counted({ errors, repositories: null, first, lately }, clock)
+}
 
 /** Of errors that come many at a time nobody can say how many were to be expected, but how long none came. */
 const quietAfter = (name: string, problem: ProblemInNews, now: number): { quietFor?: number } => {
