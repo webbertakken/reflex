@@ -52,7 +52,7 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
     expect(new URL(page.url()).pathname).toBe('/mona')
     expect(await failsAxe()).toEqual([])
 
-    await page.getByRole('button', { name: 'Make it For agents and releases' }).click()
+    await page.getByRole('button', { name: 'Make it The key for agents and releases' }).click()
     const once = page.getByRole('status')
     await once.getByRole('button', { name: 'Copy' }).click()
     await once.getByRole('button', { name: 'Copied' }).waitFor()
@@ -72,7 +72,7 @@ describe('somebody who is new at a hosted Reflex', { timeout: 20_000 }, () => {
     await page.getByText('Set up agents for the tasks').click()
     expect(await failsAxe()).toEqual([])
     await page
-      .getByRole('region', { name: 'Who listens' })
+      .getByRole('region', { name: 'What starts an agent' })
       .getByRole('button', { name: 'Copy' })
       .click()
     await expect.poll(copied).toContain('/docs/instructions/set-up-agents.md')

@@ -19,7 +19,7 @@ describe('whoever ends something', () => {
       404,
       'There is no such project here.',
     ])
-    expect((await browse('/mona')).page).toContain('It was ended, and is gone for good about')
+    expect((await browse('/mona')).page).toContain('Deleted, and gone for good about')
     expect(logged[0]).toEqual({
       level: 'info',
       what: 'somebody changed an account: end',
@@ -76,7 +76,7 @@ describe('whoever ends something', () => {
     const { status, page } = await does({ does: 'end', what })
 
     expect(status).toBe(409)
-    expect(page).toMatch(/<h2 id="ending">Ending<\/h2>\s*<p class="wrong" role="alert">/)
+    expect(page).toMatch(/<h2 id="ending">Delete<\/h2>\s*<p class="wrong" role="alert">/)
     expect(page).toContain(`Nothing changed: ${why}.`)
     expect((await browse('/mona/harbour/1')).status).toBe(200)
   })

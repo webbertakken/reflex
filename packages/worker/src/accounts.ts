@@ -22,8 +22,8 @@ export class Accounts extends DurableObject<Env> {
     return this.#inside.atHome(now)
   }
 
-  openedBy(digest: string, now: number) {
-    return this.#inside.openedBy(digest, now)
+  openedBy(digest: string, now: number, project?: string | null) {
+    return this.#inside.openedBy(digest, now, project)
   }
 
   takes(account: string, project: string) {

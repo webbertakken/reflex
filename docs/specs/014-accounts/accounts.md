@@ -87,6 +87,9 @@ At home there are no accounts, and nothing on this page counts there.
 - A new one takes the place of the old one, which works for one more day, so that nothing stands still (default).
   One that got into other hands is ended at once, by a button of its own.
 - The page says since when each key is there, and never what it is.
+- Reflex keeps for each key by which projects it was used and when, to within an hour, and forgets that with the key.
+  A use of the list of all tasks counts by itself.
+  An old key that is used after there is a new one is written down at once.
 - At most ten of a kind work at once (default).
 - A form that a browser sends twice makes one key.
 - Nobody has a key to every account, not even whoever runs this Reflex.
@@ -103,16 +106,22 @@ At home there are no accounts, and nothing on this page counts there.
 
 `/mona` is for who sets something up, so nobody has to come here to follow the work.
 
-1. **Its projects**, each with when it told something last and how many messages came in this month.
+1. **The first sentence** says whether anything runs out: "All six projects of mona have room.".
+   Under it stand the fullest project with its share, and that Reflex costs nothing.
+   From the third day of a month on it foresees which project is full before the month ends, and when.
+2. **The messages of this month**: each project with a bar of what it told of what it may, the fullest first.
    Beside it is all that is kept of it, as JSON.
-   Below them stands how much the account may use, and what it was called before.
+   Below them stand how many projects there may be, and what the account was called before.
    An agent sets up a new one: the page has the words to hand it, with the address and without a key.
    It shows the steps from there to the first message, and which of them are this person's.
-2. **Its keys**, and making a new one.
-   Without any project they come first, and the key for agents is the one thing that needs this person.
-3. **Who is in it**, and letting somebody in or out.
-4. **Who listens**, with the words to hand an agent that [sets up agents](../../instructions/set-up-agents.md).
-5. **Ending** a project, or all of it, and taking that back.
+3. **Who and what gets in**: people, with letting somebody in or out, and the two keys.
+   A key says what it lets somebody do, where it goes, when it was used last, and by which projects.
+   What happens once a new one takes its place is said before the button that makes it.
+   While the old one still opens, the page says which projects have no new one yet.
+   Without any project the keys come first, and the key for agents is the one thing that needs this person.
+4. **What starts an agent**: the address that hears of new tasks, with the words to hand an agent that
+   [sets up agents](../../instructions/set-up-agents.md).
+5. **Deleting** a project, or all of it, and restoring that.
 
 - It stands in the place of the first page until there is a project.
 - An agent reads it as a text with the key of the makers, and changes nothing there.

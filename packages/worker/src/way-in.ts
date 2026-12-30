@@ -3,6 +3,7 @@ import { WayInHtml, type Files } from '@reflex/page'
 import { Attempt, GitHub, SessionCookie } from '@reflex/sign-in'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
 import type { AccountsInside, CameIn } from './accounts-inside.ts'
+import { Address } from './address.ts'
 import type { Remembered } from './remembered.ts'
 import { say, wantsHtml } from './say.ts'
 
@@ -132,14 +133,16 @@ export const WayIn = {
       return found
     }
 
-    const openedBy = async (key: string) => accounts.openedBy(await Key.digestOf(key), now())
+    const openedBy = async (key: string, project: string | null) =>
+      accounts.openedBy(await Key.digestOf(key), now(), project)
 
     const makerOf = async (request: Request, url: URL): Promise<Maker | null> => {
       if (atHome) return { by: 'home', accounts: [await accounts.atHome(now())] }
 
       const key = keyIn(request)
       if (key !== null) {
-        const opened = await unlessGuessed(request, () => openedBy(key))
+        const project = Address.read(url.pathname, false)?.project ?? null
+        const opened = await unlessGuessed(request, () => openedBy(key, project))
         return opened?.by === 'makers' ? { by: 'key', accounts: [opened.account] } : null
       }
 
@@ -154,14 +157,14 @@ export const WayIn = {
 
     /**
      * Whether a message comes with a key of the account that it goes to. That is remembered for a
-     * minute, for it only says how many of them are taken.
+     * minute for each project, for it only says how many of them are taken, and where a key is used.
      */
-    const isOf = async (account: string, request: Request): Promise<boolean> => {
+    const isOf = async (account: string, project: string, request: Request): Promise<boolean> => {
       const key = keyIn(request)
       if (key === null) return false
 
-      const opens = await keys.recall(await Key.digestOf(key), async () => {
-        const opened = await unlessGuessed(request, () => openedBy(key))
+      const opens = await keys.recall(`${await Key.digestOf(key)} ${project}`, async () => {
+        const opened = await unlessGuessed(request, () => openedBy(key, project))
         return opened && [opened.account.name, ...opened.account.formerly]
       })
       return opens?.includes(account) ?? false
