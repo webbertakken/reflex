@@ -51,7 +51,7 @@ export const ErrorsSaid = {
 
   /** As in `About one to every 105 turns.`, or null of none and of nearly as many errors as turns. */
   often: (
-    { now }: ErrorsCame,
+    { now }: Pick<ErrorsCame, 'now'>,
     vital: { readonly now: number; readonly noun: string | null },
   ): Wording | null => {
     const each = now === 0 ? 0 : Math.round(vital.now / now)

@@ -36,7 +36,6 @@ const CAME = { worse: 'Got worse', better: 'Got better', neither: 'Changed' } as
 const CAME_TO_BE = {
   'went wrong': 'Went wrong',
   'went well': 'Went well',
-  'at once': 'All at once',
 } as const
 
 /** What is said above a story, in a word or two. */
@@ -109,8 +108,8 @@ export const viewsOf = (page: HeadOfAny, shown: 'news' | 'field'): Html => {
   const at = (within: string) => `/${page.project ?? '_'}/${within}${ofDays(page)}`
   const current = html` aria-current="page"`
   return html`<nav class="views" aria-label="How to look at it">
-    <a href="${at('happened')}" ${shown === 'news' && current}>The news</a>
-    <a href="${at('field')}" ${shown === 'field' && current}>The field</a>
+    <a href="${at('happened')}" ${shown === 'news' && current}>What stands out</a>
+    <a href="${at('field')}" ${shown === 'field' && current}>Everything</a>
   </nav>`
 }
 

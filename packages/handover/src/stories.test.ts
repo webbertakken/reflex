@@ -56,7 +56,10 @@ describe('the news of a young project', () => {
       'send fail asleep': [1, 1, 1, 1, 60, 1, 1, 1, 1, 2],
     })
 
-    expect(says).toEqual(['The receiver was asleep, 70 times.', 'Send: 370 in the first 11 hours.'])
+    expect(says).toEqual([
+      'The receiver was asleep, 70 times.',
+      'Whether that is more than usual is known from 27 November, 10:00 on. Send: 370 in the first 11 hours.',
+    ])
     expect(told).toEqual([
       [
         'went wrong',
@@ -83,23 +86,13 @@ describe('the news of a young project', () => {
     expect(wrong([1, 0, 0, 0, 0, 0, 8])).toEqual([])
   })
 
-  it('tells what came all at once, and once what is one thing under two names', () => {
-    const { says, told, page } = young(12, {
-      'send start': [2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3],
-      'link open': [1, 1, 1, 1, 90, 1, 1, 1, 1, 1, 1, 1],
+  it('says nothing of what only came often, for that is neither good nor bad', () => {
+    const { told } = young(12, {
+      'send start': evenly(12, 3),
       'link view': [1, 1, 1, 1, 95, 1, 1, 1, 1, 1, 1, 1],
     })
 
-    expect(says).toEqual([
-      'Files sent, 30 times in the first 13 hours.',
-      'About as many every hour.',
-    ])
-    expect(told).toEqual([
-      ['at once', 'Link view, 106 times.', '95 of them came from 07:00 to 08:00.'],
-    ])
-    expect(PageText.ofHappened(page)).toContain('- at once: Link view, 106 times.\n')
-    expect(page.also[0]).toMatchObject({ verdict: 'neither', beganAgo: 7 })
-    expect(Wording.text(page.also[0]?.since ?? [])).toBe('from 07:00 to 08:00')
+    expect(told).toEqual([])
   })
 
   it('tells what went well, but not how much there was a second time', () => {
@@ -137,22 +130,6 @@ describe('the news of a young project', () => {
     expect(page.lead).toMatchObject({ beganAgo: 3, ask: null })
     expect(page.lead?.each).toHaveLength(24)
     expect(page.lead?.before).toHaveLength(24)
-  })
-
-  it('takes no hour for unusual that was as busy the day before', () => {
-    const sweep = [0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    const others = evenly(60, 9)
-    const sweeping = (each: readonly number[]) =>
-      young(400, { 'send start': others.slice(0, 48), 'link open': each }).told
-
-    expect(sweeping([...sweep, ...sweep])).toEqual([])
-    expect(sweeping([...sweep, ...sweep.toReversed()])).toEqual([
-      [
-        'at once',
-        'Links opened, 40 times.',
-        'All of them came from 10:00 to 11:00, around the time that 2.9.0 came out.',
-      ],
-    ])
   })
 
   it('names a problem and a version that came with the hour in which it began', () => {
@@ -193,7 +170,9 @@ describe('the news of a young project', () => {
       7,
     )
 
-    expect(says[1]).toBe('Send: 100 since 24 November.')
+    expect(says[1]).toBe(
+      'Whether that is more than usual is known from 8 December on. Send: 100 since 24 November.',
+    )
     expect(told).toEqual([['went wrong', 'The receiver was asleep, 20 times.', '']])
   })
 })

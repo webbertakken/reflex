@@ -65,7 +65,7 @@ describe('what happens in a project', () => {
     expect(await at('/mona/harbour/field?days=1')).toEqual(
       await at('/mona/harbour/happened?days=1'),
     )
-    expect((await at('/mona/harbour/field', 'text/html'))[1]).toContain('>The field</a')
+    expect((await at('/mona/harbour/field', 'text/html'))[1]).toContain('>Everything</a')
     expect((await at('/mona/tram/field'))[0]).toBe(404)
     expect((await ask('/mona/harbour/field', { method: 'POST', headers: mona }))[0]).toBe(404)
   })

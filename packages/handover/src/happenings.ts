@@ -8,6 +8,7 @@ import type { ErrorsCame } from './errors-came.ts'
 import { capital, Handover } from './handover.ts'
 import { HowMuch, type Turn } from './how-much.ts'
 import { kindsOf } from './kinds.ts'
+import { inWords } from './made-of.ts'
 import { PageName } from './page-name.ts'
 import { Stretch, type DaysOfPage } from './stretch.ts'
 import { throughOf } from './through.ts'
@@ -177,6 +178,12 @@ const verdictOf = (more: CalledEvent['more'], { now, was }: Compared): Verdict =
   return now > was === (more === 'good') ? 'better' : 'worse'
 }
 
+/** Nobody knows a version by its commit, so within a sentence it is one that came out. */
+const IS_COMMIT = /^[\da-f]{40}$/
+
+const saidOf = ({ name }: Version): Wording =>
+  IS_COMMIT.test(name) ? say`a new version` : [{ is: 'version', text: name }]
+
 const TURNS = ['worse', 'better', null] as const
 
 const inTurn = ({ told }: TimingThere): number => TURNS.indexOf(told.verdict)
@@ -258,7 +265,11 @@ export const Happenings = {
     const kindCalled = PageName.ofKind(names)
     /** Its name, for which the words of a page do where nobody gave one. */
     const isCalled = (event: ProjectEvent): CalledEvent => {
-      const is = called.event(event)
+      const { name, ...rest } = called.event(event)
+      // A kind that a program writes as one word stands in a name as people write it.
+      const kind = event[2] ?? ''
+      const isKind = kind !== '' && name.endsWith(kind) && name !== event.join(' ')
+      const is = { ...rest, name: isKind ? name.slice(0, -kind.length) + inWords(kind) : name }
       const [seen, path] = [ProjectEvent.visited(event), event[2]]
       return is.name === event.join(' ') && seen !== null && path !== undefined
         ? { ...is, name: seen === 'page' ? pageCalled(path) : partCalled(seen, path) }
@@ -298,10 +309,10 @@ export const Happenings = {
         const many = Count.of(out.length, 'version')
         return { began: say`It began ${when}, when ${many} came out.`, since: say`${since}` }
       }
-      const version = { is: 'version', text: only.name } as const
+      const version = saidOf(only)
       return {
         began: say`It began ${when}, ${isByHour ? 'around the time that' : 'when'} ${version} came out.`,
-        since: say`since ${version}`,
+        since: IS_COMMIT.test(only.name) ? say`${since}` : say`since ${version}`,
       }
     }
 
@@ -470,7 +481,7 @@ export const Happenings = {
       /** The version that came out in the hour or on the day of so long ago, or null of none and of several. */
       versionsAround: (ago: number): Wording | null => {
         const [only, ...others] = outAt(ago)
-        return only === undefined || others.length > 0 ? null : [{ is: 'version', text: only.name }]
+        return only === undefined || others.length > 0 ? null : saidOf(only)
       },
 
       all,
@@ -513,6 +524,9 @@ export const Happenings = {
 
       /** As in `In the last 7 days, beside the 7 before.` */
       inThese: say`${stretch.inWhole}`,
+
+      /** What the makers call each thing. */
+      names: names.names,
 
       /** What the project is there for, in one number. */
       counts: whatCounts,

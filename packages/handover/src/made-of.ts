@@ -21,7 +21,8 @@ export type MadeOf = {
 
 type Kind = Pick<CalledEvent, 'name'> & { readonly event: ProjectEvent; readonly count: number }
 
-const inWords = (word: string): string =>
+/** As in `before round six` for `BeforeRoundSix`, and any other word as it is. */
+export const inWords = (word: string): string =>
   withProperNames(
     JOINED.test(word) && word.search(TURNS_CAPITAL) > 0
       ? word.replaceAll(TURNS_CAPITAL, ' ').toLowerCase()

@@ -1,21 +1,27 @@
 import { Count } from './count.ts'
 import { capital } from './handover.ts'
-import type { Changed, Happenings, OneThere, Verdict } from './happenings.ts'
+import type { Changed, Happenings, Verdict } from './happenings.ts'
+import { kindsTogether, type Together } from './kinds-together.ts'
+import { MadeOf } from './made-of.ts'
 import type { Stretch } from './stretch.ts'
 import { VitalSaid } from './vital-said.ts'
 import { say, type Wording } from './wording.ts'
 
-/** How something came to be told: it changed, it went wrong or well, or most of it came in one hour. */
-export type Came = 'changed' | 'went wrong' | 'went well' | 'at once'
+/** How something came to be told. What only came often says nothing of good or bad, so it is not. */
+export type Came = 'changed' | 'went wrong' | 'went well'
 
 /** Something of these hours or days that somebody would tell another. */
-export type Story = Changed & { readonly came: Came }
+export type Story = Changed & {
+  readonly came: Came
+  /** The addresses of all that it is made of. */
+  readonly events: readonly string[]
+}
 
 /** So often it has to have come before it is told by itself. */
 const FEWEST = 10
 
 /** So many of each kind are told. */
-const MOST = 3
+const MOST = 5
 const MOST_THAT_WENT_WELL = 2
 
 /** An hour that brought hardly more than the others is not the busiest one to anybody. */
@@ -38,68 +44,74 @@ const peakOf = (each: readonly number[]): Peak | null => {
 /** How often it comes in one column when that is no busier than the others. */
 const usualOf = (each: readonly number[]): number => sumOf(each) / Math.max(1, each.length)
 
+/** What went wrong or well, for as long as nobody can say what changed. */
 const storiesOf = (its: Happenings) => {
-  const { stretch, versionsAround } = its
+  const { stretch } = its
 
   /** As in `71 of them came from 14:00 to 15:00.`, or nothing when no hour or day stands out. */
   const whenOf = (each: readonly number[], many: number): Wording => {
     const peak = peakOf(each)
     if (peak === null || peak.count < FEWEST / 2 || peak.count < 2 * usualOf(each)) return say``
     const when = stretch.isByHour ? stretch.during(peak.ago) : stretch.at(peak.ago)
-    const out = versionsAround(peak.ago)
+    const out = its.versionsAround(peak.ago)
     const part = peak.count === many ? 'All' : Count.inDigits(peak.count)
     return say`${part} of them came ${when}${out === null ? '' : say`, around the time that ${out} came out`}.`
   }
 
-  const storyOf = (
-    one: OneThere,
-    came: Came,
-    verdict: Verdict,
-    /** The hour in which it came all at once, or null of what is told of every hour. */
-    at: number | null = null,
-  ): Story => {
+  const storyOf = (one: Together, came: Came, verdict: Verdict): Story => {
+    const { first } = one
     const { now } = its.counted(one.course)
     const each = stretch.each(one.course)
+    const kinds = MadeOf.of(
+      one.name,
+      one.kinds.map(({ event, is, course }) => ({
+        event,
+        name: is.name,
+        count: its.counted(course).now,
+      })),
+    )
+    const group = its.groups.find(({ events }) => events.includes(first.at))
+    const isTogether = one.kinds.length > 1
+    const madeOf = isTogether && kinds !== null ? `${MadeOf.says(kinds)}.` : ''
+    const when = whenOf(each, now)
+    // Today has no fact yet that somebody could ask of, and yesterday has.
+    const cameYesterday = Number(first.course.days.at(-2)) > 0
+    const told = its.told(first, peakOf(each)?.ago ?? 0)
     return {
-      ...its.told(one, at ?? peakOf(each)?.ago ?? 0),
+      ...told,
+      at: isTogether ? encodeURIComponent(String(group?.name)) : first.at,
+      events: one.kinds.map(({ at }) => at),
+      name: one.name,
+      means: one.means,
+      counts: its.counted(one.course),
+      each,
+      before: null,
+      ask: told.ask ?? (cameYesterday ? its.askAt(first.event, 1) : null),
       came,
       verdict,
-      beganAgo: at ?? each.length - 1,
-      says: say`${capital(one.is.name)}, ${Count.times(now)}.`,
-      began: whenOf(each, now),
-      since: say`${at === null ? '' : stretch.during(at)}`,
+      beganAgo: each.length - 1,
+      says: say`${capital(one.name)}, ${Count.times(now)}.`,
+      began: say`${when}${when.length > 0 && madeOf !== '' ? ' ' : ''}${madeOf}`,
+      since: say``,
     }
   }
 
-  const most = its.bySelf
-    .map((one) => ({ one, now: its.counted(one.course).now }))
-    .toSorted((one, other) => other.now - one.now)
-
-  const ofGoodness = (more: 'good' | 'bad') =>
-    most
-      .filter(
-        ({ one, now }) => one.is.more === more && now >= (more === 'bad' ? FEWEST : 2 * FEWEST),
+  return (more: 'good' | 'bad', fewest: number): readonly Story[] =>
+    kindsTogether(
+      its,
+      its.bySelf.filter(({ is }) => is.more === more),
+    )
+      .map((one) => ({ one, now: its.counted(one.course).now }))
+      .filter(({ now }) => now >= fewest)
+      // What was only late got done after all, so it comes after what never was.
+      .toSorted(
+        (one, other) => Number(one.one.isLate) - Number(other.one.isLate) || other.now - one.now,
       )
-      .map(({ one }) => one)
-
-  /** What came in one hour more often than in all others, and did not at that hour of the day before. */
-  const atOnce = (): readonly Story[] => {
-    if (!stretch.isByHour) return []
-    const stories = most.flatMap(({ one, now }) => {
-      const each = stretch.each(one.course)
-      const peak = peakOf(each)
-      if (peak === null || now < 2 * FEWEST || peak.count <= now / 2 || one.is.more === 'bad')
-        return []
-      const before = stretch.before(one.course)?.at(-1 - peak.ago) ?? 0
-      return before > peak.count / 2 ? [] : [{ ago: peak.ago, one }]
-    })
-    // What came in the same hour is most often one thing under several names, so it is told once.
-    return stories
-      .filter(({ ago }, nth) => stories.findIndex((other) => other.ago === ago) === nth)
-      .map(({ one, ago }) => storyOf(one, 'at once', 'neither', ago))
-  }
-
-  return { storyOf, ofGoodness, atOnce }
+      .map(({ one }) => {
+        const [came, verdict] =
+          more === 'bad' ? (['went wrong', 'worse'] as const) : (['went well', 'better'] as const)
+        return storyOf(one, came, verdict)
+      })
 }
 
 export const Stories = {
@@ -113,36 +125,20 @@ export const Stories = {
 
   /**
    * What there is to tell, the worst first. A project too young to say what changed tells what went
-   * wrong and well, and any of them at which hour something came all at once.
+   * wrong and well.
    */
   of: (its: Happenings): readonly Story[] => {
     if (its.stretch.span === 365) return []
+    if (!its.isEarly)
+      return its.changed.map((one): Story => ({ ...one, came: 'changed', events: [one.at] }))
 
-    const { storyOf, ofGoodness, atOnce } = storiesOf(its)
-    const changed = its.changed.map((one): Story => ({ ...one, came: 'changed' }))
-    const known = new Set(changed.map(({ at }) => at))
-    const suddenly = atOnce()
-      .filter(({ at }) => !known.has(at))
-      .slice(0, MOST)
-    if (!its.isEarly) return [...changed, ...suddenly]
-
-    const wrong = ofGoodness('bad')
-      .slice(0, MOST)
-      .map((one) => storyOf(one, 'went wrong', 'worse'))
+    const tell = storiesOf(its)
+    const wrong = tell('bad', FEWEST).slice(0, MOST)
     // How much there was of what the project is there for, the page says by itself.
-    const ofVital = VitalSaid.eventsOf(its)
-    const told = new Set([...ofVital, ...[...wrong, ...suddenly].map(({ at }) => at)])
-    const hours = new Set(suddenly.map(({ beganAgo }) => beganAgo))
-    const well = ofGoodness('good')
-      .filter(({ at, course }) => {
-        const peak = peakOf(its.stretch.each(course))
-        // One thing under several names comes all at once under each of them.
-        const isToldAlready =
-          peak !== null && hours.has(peak.ago) && peak.count > its.counted(course).now / 2
-        return !told.has(at) && !isToldAlready
-      })
+    const ofVital = new Set(VitalSaid.eventsOf(its))
+    const well = tell('good', 2 * FEWEST)
+      .filter(({ events }) => !events.some((one) => ofVital.has(one)))
       .slice(0, MOST_THAT_WENT_WELL)
-      .map((one) => storyOf(one, 'went well', 'better'))
-    return [...wrong, ...suddenly, ...well]
+    return [...wrong, ...well]
   },
 } as const
