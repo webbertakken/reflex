@@ -1,6 +1,7 @@
 import type { AccountPage } from './account-page.ts'
 import type { CameFor, PageSeen } from './came-for.ts'
 import { Count } from './count.ts'
+import type { Doing, Doings } from './doings.ts'
 import type { EndedAccount } from './ended-account.ts'
 import type { FactPage } from './fact-page.ts'
 import type { FindPage } from './find-page.ts'
@@ -103,6 +104,32 @@ const cameForIn = ({ within, parts, more }: CameFor): readonly string[] =>
       ...(others === null ? [] : [`  - ${others}`]),
     ]),
     ...(more === null ? [] : [`- ${more}`]),
+  ])
+
+const byWhom = ({ by }: Doing, doers: Doings['doers']): string => {
+  const each = doers.filter((doer) => by[doer] > 0)
+  return each.length === 0
+    ? ''
+    : `, by ${each.map((doer) => `${doer} ${Count.inDigits(by[doer])}`).join(', ')}`
+}
+
+/** What is done there, by who did it where that differs. */
+const doingsIn = (project: string, { groups, others, doers, unused }: Doings): readonly string[] =>
+  section('What is done here in 7 days', [
+    ...groups.flatMap((group) => [
+      `- ${group.name}: ${Count.inDigits(group.count)}${byWhom(group, doers)}`,
+      ...group.holds.map(
+        (one) => `  - ${one.name}: ${Count.inDigits(one.count)}${byWhom(one, doers)}`,
+      ),
+      ...(group.others > 0 ? [`  - ${Count.inDigits(group.others)} more`] : []),
+    ]),
+    ...(others.length > 0 ? [`- as well: ${others.join(', ')}`] : []),
+    ...(unused === null
+      ? []
+      : [
+          `- never done: ${unused.names.join(', ')}${unused.others > 0 ? ` and ${unused.others} more` : ''}`,
+        ]),
+    ...line('more', `reflex show ${project}/happened`),
   ])
 
 const seenIn = ({ name, within, at, visits }: PageSeen): string =>
@@ -224,7 +251,8 @@ export const PageText = {
     parts,
     badly,
     cameFor,
-    happened,
+    doings,
+    changed,
     measured,
     months,
     tables,
@@ -244,7 +272,8 @@ export const PageText = {
       ...(badly === null ? [] : badlyIn(badly)),
       ...parts.flatMap(partIn),
       ...(cameFor === null ? [] : cameForIn(cameFor)),
-      ...HappenedText.inShort(project, happened),
+      ...(doings === null ? [] : doingsIn(project, doings)),
+      ...HappenedText.inShort(project, changed),
       ...(months === null ? [] : section('Who comes back', [text(months.says)])),
       ...measuredIn(project, measured),
       ...tables.flatMap(({ name, heads, rows }) =>

@@ -1,0 +1,151 @@
+import type { EventByDay } from '@reflex/ledger'
+import type { EventNames } from '@reflex/messages'
+import { describe, expect, it } from 'vitest'
+import { Doings } from './doings.ts'
+import * as ferry from './ferry.ts'
+
+const NOBODY = { person: 0, agent: 0, pipeline: 0 }
+
+/** So often on one day of the last seven. */
+const did = (
+  event: EventByDay['event'],
+  { person = 0, agent = 0, pipeline = 0 }: Partial<typeof NOBODY>,
+): EventByDay =>
+  ferry.event(
+    event,
+    ferry.course(0, person, 0),
+    ferry.course(0, pipeline, 0),
+    ferry.course(0, agent, 0),
+  )
+
+const name = (called: string, event: EventByDay['event'], more?: 'good' | 'bad') => ({
+  name: called,
+  events: [event],
+  means: `${called}, told.`,
+  ...(more && { more }),
+})
+
+const names: EventNames = {
+  names: [
+    name('Ships loaded', ['ship', 'loaded']),
+    name('Ships loaded · Grain', ['ship', 'loaded', 'grain']),
+    name('Ships greeted', ['ship', 'greeted'], 'good'),
+    name('Ships sunk', ['ship', 'sunk'], 'bad'),
+    name('Lights lit', ['light', 'lit']),
+    name('Horns blown', ['horn', 'blown']),
+  ],
+  groups: [
+    {
+      name: 'Ships',
+      means: 'What came in?',
+      holds: ['Ships loaded', 'Ships greeted', 'Ships sunk'],
+    },
+    { name: 'Lights', means: 'Did they burn?', holds: ['Lights lit'] },
+  ],
+}
+
+const of = (daily: readonly EventByDay[], called = names) => Doings.of({ daily, names: called })
+
+const shown = (doings: Doings | null) =>
+  doings?.groups.map((group) => [
+    group.name,
+    group.count,
+    ...group.holds.map((one) => `${one.name} ${one.count}`),
+  ])
+
+// docs/specs/004-interface-design/pages.md, "The page of a project"
+describe('what is done in a project', () => {
+  it('is each group of its makers, by who did it, without what is bad', () => {
+    const doings = of([
+      did(['ship', 'loaded', 'grain'], { person: 2, agent: 5 }),
+      did(['ship', 'loaded', 'coal'], { person: 1 }),
+      did(['ship', 'greeted'], { agent: 1 }),
+      did(['ship', 'left'], { agent: 1 }),
+      did(['ship', 'sunk'], { person: 9 }),
+    ])
+
+    expect(doings?.groups[0]).toEqual({
+      name: 'Ships',
+      means: 'What came in?',
+      count: 18,
+      by: { person: 12, agent: 6, pipeline: 0 },
+      holds: [
+        { name: 'Grain', count: 7, by: { person: 2, agent: 5, pipeline: 0 } },
+        { name: 'Coal', count: 1, by: { person: 1, agent: 0, pipeline: 0 } },
+      ],
+      isInOrder: false,
+      others: 0,
+    })
+    expect(doings?.doers).toEqual(['person', 'agent'])
+    // What is in no group stands at the end, and one that nothing came of does not stand there.
+    expect(doings?.groups.map((group) => group.name)).toEqual(['Ships', 'In no group'])
+  })
+
+  it('names nobody where all of it was done by the same', () => {
+    expect(of([did(['light', 'lit'], { person: 3 })])?.doers).toEqual([])
+  })
+
+  it('has its four most frequent names, and counts the others', () => {
+    const each = [3, 9, 5, 7, 1, 8].map((count, nth) => did(['sail', `s${nth}`], { person: count }))
+    const doings = of(each, { names: [], groups: [] })
+
+    expect(shown(doings)).toEqual([
+      ['sail', 33, 'Sail s1 9', 'Sail s5 8', 'Sail s3 7', 'Sail s2 5'],
+    ])
+    expect(doings?.groups[0]).toMatchObject({ others: 2, means: null })
+  })
+
+  it('keeps steps in their order, also one that nobody came to', () => {
+    const steps = ['Horns blown', 'Lights lit', 'Ships greeted']
+    const called = {
+      ...names,
+      groups: [{ name: 'Coming in', means: 'How far?', holds: steps, inOrder: true }],
+    }
+    const daily = [did(['horn', 'blown'], { person: 4 }), did(['ship', 'greeted'], { person: 6 })]
+
+    expect(shown(of(daily, called))).toEqual([
+      ['Coming in', 10, 'Horns blown 4', 'Lights lit 0', 'Ships greeted 6'],
+    ])
+    expect(of(daily, called)?.groups[0]).toMatchObject({ isInOrder: true, others: 0 })
+  })
+
+  it('leaves visits to what people came for, and how long something took to the timings', () => {
+    const slow: EventByDay['event'] = ['door', 'opened', 'in 5 s']
+    const called = {
+      names: [name('Doors', slow)],
+      groups: [{ name: 'Speed', means: 'Fast?', holds: ['Doors'] }],
+      timings: [{ name: 'A door', means: 'How long.', ranges: [{ events: [slow] }] }],
+    }
+
+    expect(of([did(slow, { person: 4 })], called)).toBeNull()
+    expect(of([did(['visit', 'page', '/'], { person: 4 })])).toBeNull()
+  })
+
+  it('has room for eight groups, and names the others', () => {
+    const each = Array.from({ length: 10 }, (_, nth) => did([`g${nth}`, 'a'], { person: 1 }))
+    const doings = of(each, { names: [], groups: [] })
+
+    expect(doings?.groups).toHaveLength(8)
+    expect(doings?.others).toEqual(['g8', 'g9'])
+  })
+
+  it('names what nobody ever did, unless it is bad or a kind of something else', () => {
+    const before = ferry.event(
+      ['horn', 'blown'],
+      ferry.course(0, 1, ...Array.from({ length: 9 }, () => 0)),
+    )
+
+    expect(of([did(['light', 'lit'], { person: 1 }), before])?.unused).toEqual({
+      names: ['Ships loaded', 'Ships greeted'],
+      others: 0,
+    })
+    const many = Array.from({ length: 30 }, (_, nth) => name(`${nth} bells`, ['bell', `${nth}`]))
+    expect(of([did(['light', 'lit'], { person: 1 })], { names: many, groups: [] })?.unused).toEqual(
+      {
+        names: many.slice(0, 24).map((one) => one.name),
+        others: 6,
+      },
+    )
+    expect(of([did(['light', 'lit'], { person: 1 })], { names: [], groups: [] })?.unused).toBeNull()
+  })
+})

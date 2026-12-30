@@ -173,10 +173,10 @@ export const HappenedText = {
   inShort: (project: string, news: ShortNews | null): readonly string[] =>
     news === null
       ? []
-      : section('What happened', [
-          ...(news.says === null ? [] : [text(news.says)]),
+      : section('What changed', [
+          text(news.says),
           ...news.events.flatMap(({ name, at, verdict, counts }) => [
-            `- ${verdict === null ? '' : `${verdict}: `}${name}: ${counts.says}`,
+            `- ${verdict}: ${name}: ${counts.says}`,
             ...line('event', at),
           ]),
           ...line('more', `reflex show ${project}/happened`),
