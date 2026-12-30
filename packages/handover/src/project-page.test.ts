@@ -332,6 +332,8 @@ One thing got worse, and one got better.
       timed: null,
       hours: [],
       at: null,
+      ask: '2026-11-25/happened/ship/wait',
+      became: 'All of them left.',
       when: 'Between 03:00 and 04:00',
     }
     const held = {
@@ -353,6 +355,9 @@ One thing got worse, and one got better.
       PageText.ofProject({ ...pageWith(), badly: { ...badly, rows: [{ ...row, madeOf: null }] } }),
     ).toContain('- Ships that waited: 9, about 3 hours together. Between 03:00')
     expect(crowded).toContain('\n- Lost: 1\n')
+    expect(crowded).toContain(
+      'All of them left.\n  - to find out why: reflex why ferry/2026-11-25/happened/ship/wait\n',
+    )
     expect(crowded).toContain(
       '\n- held up in 24 hours: about 3 hours, all who waited added up. The most between 03:00 and 04:00.\n',
     )

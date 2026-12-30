@@ -157,6 +157,19 @@ describe('a group', () => {
   })
 })
 
+describe('what became of an event', () => {
+  it('is told by the events of another name, where the makers say so', () => {
+    const became = { name: sold.name, says: 'bought another one' }
+    const called = calledBy([sold, { ...given, became }])
+
+    expect(called.after(sold.name)).toBeNull()
+    expect(called.after('Tickets lost')).toBeNull()
+    expect(called.after(given.name)?.says).toBe('bought another one')
+    expect(called.after(given.name)?.isIt(buy('day'))).toBe(true)
+    expect(called.after(given.name)?.isIt(back)).toBe(false)
+  })
+})
+
 describe('a group whose names are steps', () => {
   const steps = {
     name: 'A ticket',

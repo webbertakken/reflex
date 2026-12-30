@@ -88,12 +88,6 @@ const swingOf = (
     : say`At most ${Count.inDigits(most)} on one day, ${when(today - ago)}, and ${averageOf(whole)} a day on average.`
 }
 
-/** How many days ago it came last on a whole one, or null when it did not. */
-const lastCame = (days: readonly number[]): number | null => {
-  const last = days.slice(0, -1).findLastIndex((count) => count > 0)
-  return last < 0 ? null : days.length - 1 - last
-}
-
 /** Of fewer than these in a group a share is no fact. */
 const ENOUGH = 20
 
@@ -119,9 +113,9 @@ export const HappenedEventPage = {
     const story = Stories.of(its).find(({ events }) => events.includes(at)) ?? null
     const path = ProjectEvent.visited(event) === null ? null : event[2]
     const counts = its.counted(course)
-    const ago = lastCame(course.days)
     const each = its.stretch.each(course)
-    const said = [is.means, is.more && GOODNESS[is.more]].filter((part) => part !== null)
+    const became = story?.became ?? its.becameOf(is.name, counts.now)
+    const said = [became, is.means, is.more && GOODNESS[is.more]].filter((part) => part !== null)
     return {
       project,
       span,
@@ -149,7 +143,7 @@ export const HappenedEventPage = {
         story !== null && story.came !== 'changed' && story.began.length > 0
           ? null
           : swingOf(each, its.stretch, clock.now),
-      ask: story?.ask ?? (ago === null ? null : its.askAt(event, ago)),
+      ask: story?.ask ?? its.askOfLast(one),
       who: its.who([one]),
       beside: its.groups.filter(({ events }) => events.includes(at)).map(besideIn),
       releases: its.releases,

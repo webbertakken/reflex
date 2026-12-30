@@ -1,6 +1,7 @@
 import type { ProjectEvent } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, type NameOfEvents, type TimingOfEvents } from '@reflex/messages'
+import { BadTold, type After } from './bad-told.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { addressOf } from './happenings.ts'
@@ -33,6 +34,10 @@ export type BadHours = {
   readonly hours: readonly number[]
   /** Its address behind that of the page of what happens, or null of several events together. */
   readonly at: string | null
+  /** Where somebody asks why, behind the project, or null of several events together. */
+  readonly ask: string | null
+  /** What became of it, or null where nobody says so. */
+  readonly became: string | null
   /** As in `The most between 03:00 and 04:00`. */
   readonly when: string
 }
@@ -209,13 +214,20 @@ const betweenOf = (hours: readonly number[], from: number, clock: Clock): string
 }
 
 const shownOf = (
-  { its, events, count, earlier, lasted, hours }: Told,
-  kindsOf: (events: readonly ProjectEvent[]) => Parameters<typeof MadeOf.of>[1],
+  { its, events, count, earlier, lasted, hours, often }: Told,
+  {
+    kindsOf,
+    after,
+  }: {
+    readonly kindsOf: (events: readonly ProjectEvent[]) => Parameters<typeof MadeOf.of>[1]
+    readonly after: After | null
+  },
   { from, knownFrom }: LastHours,
   clock: Clock,
 ): BadHours => {
   const [only, ...others] = events
   const made = MadeOf.of(its.name, kindsOf(events))
+  const isOne = only !== undefined && others.length === 0
   return {
     name: its.name,
     means: its.means,
@@ -225,7 +237,9 @@ const shownOf = (
     lasted: lasted === null ? null : saidOf([lasted]),
     timed: lasted === null || lasted.isAll ? null : sumOf(lasted.timed),
     hours,
-    at: only === undefined || others.length > 0 ? null : addressOf(only),
+    at: isOne ? addressOf(only) : null,
+    ask: isOne ? BadTold.askAt(only, BadTold.dayOf(often, from)) : null,
+    became: BadTold.became(count, after),
     when: `${count === 1 ? 'B' : 'The most b'}${betweenOf(hours, from, clock).slice(1)}`,
   }
 }
@@ -319,6 +333,13 @@ export const WentBadly = {
       }
     }
 
+    const afterOf = (name: string): After | null => {
+      const after = called.after(name)
+      if (after === null) return null
+      const those = events.filter(({ event }) => after.isIt(event))
+      return { count: sumOf(those.flatMap(({ hours }) => hours)), says: after.says }
+    }
+
     const all = names.names
       .filter(({ more, name }) => more === 'bad' && !name.includes(BLANK))
       .map((its): Told => {
@@ -363,7 +384,9 @@ export const WentBadly = {
     const out = versions.filter(({ cameOut }) => cameOut >= from)
     return {
       held: heldUpBy(rows, beforeOf(told, last, clock), last, clock),
-      rows: rows.slice(0, mostRows).map((one) => shownOf(one, kindsOf, last, clock)),
+      rows: rows
+        .slice(0, mostRows)
+        .map((one) => shownOf(one, { kindsOf, after: afterOf(one.its.name) }, last, clock)),
       more:
         others.length === 0
           ? null

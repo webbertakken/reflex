@@ -74,8 +74,6 @@ const storiesOf = (its: Happenings) => {
     const isTogether = one.kinds.length > 1
     const madeOf = isTogether && kinds !== null ? `${MadeOf.says(kinds)}.` : ''
     const when = whenOf(each, now)
-    // Nobody can ask why of today, and of yesterday they can.
-    const cameYesterday = Number(first.course.days.at(-2)) > 0
     const told = its.told(first, peakOf(each)?.ago ?? 0)
     return {
       ...told,
@@ -86,7 +84,7 @@ const storiesOf = (its: Happenings) => {
       counts: its.counted(one.course),
       each,
       before: null,
-      ask: told.ask ?? (cameYesterday ? its.askAt(first.event, 1) : null),
+      became: its.becameOf(one.name, now),
       came,
       verdict,
       beganAgo: each.length - 1,

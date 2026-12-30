@@ -1,3 +1,4 @@
+import { Day } from '@reflex/counting'
 import { describe, expect, it } from 'vitest'
 import { Ledger } from './ledger.ts'
 import { memory } from './memory.ts'
@@ -362,6 +363,24 @@ describe('what came most of what its makers call bad', () => {
       count: 7,
       event: givenBack,
       isOfVital: true,
+      day: Day.of(new Date('2026-12-25')),
+      became: null,
+    })
+  })
+
+  it('has how many of them ended well after all, where its makers say what these did', () => {
+    const became = { name: 'Day tickets', says: 'were sold again' }
+    const { came, pulse } = called({ ...bad([givenBack], 'Tickets given back'), became })
+    came('2026-12-25T09:00', sold, 20)
+    came('2026-12-25T18:00', givenBack, 3)
+    came('2026-12-25T18:00', sold, 1)
+    came('2026-12-26T09:00', givenBack, 3)
+    came('2026-12-26T09:00', sold, 4)
+
+    expect(pulse().bad).toMatchObject({
+      count: 6,
+      day: Day.of(new Date('2026-12-26')),
+      became: { count: 5, says: 'were sold again' },
     })
   })
 

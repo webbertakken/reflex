@@ -292,7 +292,8 @@ A part is designed when each of these is answered, or left out because it does n
   One of a way in has its name behind it, such as `harbour/2026-11/used/terminal` and `harbour/2026-11/folders/action`.
   How often an event happened is `project/time/happened` with its words, such as
   `harbour/2026-11/happened/build/end/badly`.
-  Pressed, that says how often a person, a pipeline and an agent did it.
+  Pressed, that says how often a person, a pipeline and an agent did it, by the name that its makers gave it.
+  It is there of any time of which something was seen, so nobody waits for the end of a day to ask why.
 - **States**: pressed, it says how it was counted, in place, and offers **Find out why**, with what comes of that.
   Within what is pressed as a whole it is only a word in bold.
   Asked, it says so until the answer is there: "Asked 9 hours ago. It waits for an agent."
@@ -481,6 +482,18 @@ The last 24 hours of several things, one under the other, so that what came toge
 - How long something took is no row: a [timing](../006-counting/names.md#a-timing) tells that beside what is good.
 - A version is a blue diamond where it came out, and its row names it with its time.
 - Aloud a row says in which hour it was worst.
+
+## What went wrong
+
+- **Tells**: something of which [its makers say](../006-counting/names.md#a-name) that more is bad. It serves deciding whether to act.
+- **Words**: its name and how often it came, the share of what the project is there for, and what became of it.
+  As in "Turns cut off by a restart, 189 times in 24 hours, about one to every 12 turns. All but 2 of them went on by themselves."
+- What became of it is said first where there is room for one sentence alone, for it decides how bad it is.
+  It is said of two and more, and only where its makers tell it.
+- **Press**: "Find out why" beside it leads to [the fact](#a-fact) of the day of which most of them are, the running one too.
+  Several events together have no such fact, so they lead to their own page alone.
+- **Text**: `what became of it`, and `to find out why` with the command that asks.
+- It is the same on the first page, that of the project and those of what happens.
 
 ## What changed
 

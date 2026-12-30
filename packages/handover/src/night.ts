@@ -267,6 +267,7 @@ export const factNow = (fact: CountedInNews['fact'], more: Partial<Told> = {}): 
     ...more,
   } as const
   if ('fault' in fact) return { fact, about: { words: 'no room for <num>' }, ...told }
+  if ('event' in fact) return { fact, about: { named: 'Builds that ended badly' }, ...told }
   return 'problem' in fact ? { fact, about, ...told } : { fact, about: null, ...told }
 }
 

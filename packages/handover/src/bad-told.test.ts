@@ -1,0 +1,42 @@
+import { Day } from '@reflex/counting'
+import { describe, expect, it } from 'vitest'
+import { BadTold } from './bad-told.ts'
+
+const says = 'went on by themselves'
+
+// docs/specs/004-interface-design/parts.md, "What went wrong"
+describe('what became of what went wrong', () => {
+  it.each([
+    [189, 189, 'All of them went on by themselves.'],
+    // Some of them were of the day before.
+    [189, 191, 'All of them went on by themselves.'],
+    [189, 187, 'All but 2 of them went on by themselves.'],
+    [189, 57, '57 of them went on by themselves, and 132 did not.'],
+    [2, 1, '1 of them went on by themselves, and 1 did not.'],
+    [189, 0, 'None of them went on by themselves.'],
+  ])('of %i is said by the %i that ended well', (count, after, words) => {
+    expect(BadTold.became(count, { count: after, says })).toBe(words)
+  })
+
+  it('is not said where nobody tells, nor of a single one', () => {
+    expect(BadTold.became(189, null)).toBeNull()
+    expect(BadTold.became(1, { count: 1, says })).toBeNull()
+  })
+})
+
+describe('asking why it happened', () => {
+  const from = Date.parse('2026-12-29T22:00Z')
+  const [monday, tuesday] = [Day.of(new Date(from)), Day.of(new Date(from)) + 1]
+
+  it('is of the day of which most of its hours are, the last where they are as many', () => {
+    expect(BadTold.dayOf([5, 5, 2, 7, 0], from)).toBe(monday)
+    expect(BadTold.dayOf([5, 5, 3, 7, 0], from)).toBe(tuesday)
+    expect(BadTold.dayOf([5, 5, 3, 8, 0], from)).toBe(tuesday)
+  })
+
+  it('has the address of that fact', () => {
+    expect(BadTold.askAt(['turn', 'failed', 'cut off'], tuesday)).toBe(
+      '2026-12-30/happened/turn/failed/cut%20off',
+    )
+  })
+})

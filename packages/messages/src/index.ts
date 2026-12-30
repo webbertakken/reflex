@@ -1,4 +1,10 @@
-export { Called, type CalledEvent, type CalledGroup, type CalledTogether } from './called.ts'
+export {
+  Called,
+  type CameAfter,
+  type CalledEvent,
+  type CalledGroup,
+  type CalledTogether,
+} from './called.ts'
 export {
   BLANK,
   EventNames,

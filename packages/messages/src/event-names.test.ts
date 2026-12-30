@@ -98,6 +98,18 @@ describe('what the makers call the events of a project', () => {
     })
   })
 
+  it('says what became of them by another name, which has to be there', () => {
+    const became = { name: 'Tickets sold', says: 'bought another one' }
+
+    expect(read([sold, { ...back, became }])).toHaveProperty('read.names.1.became', became)
+    expect(read([sold, { ...back, became: { ...became, name: 'Tickets kept' } }])).toEqual({
+      refused: 'names.1: there is no name Tickets kept',
+    })
+    expect(
+      read([sold, { ...back, became: { ...became, says: 'Bought another.' } }]),
+    ).toHaveProperty('refused')
+  })
+
   it('is refused with a group of names that are not there', () => {
     expect(read([sold], [tickets])).toEqual({
       refused: 'groups.0: there is no name Tickets given back',

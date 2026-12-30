@@ -18,6 +18,8 @@ const badly: WentBadly = {
       lasted: null,
       hours,
       at: 'ship/late',
+      ask: '2026-11-25/happened/ship/late',
+      became: 'All but 2 of them left after all.',
       when: 'The most between 16:00 and 17:00',
     },
     {
@@ -30,6 +32,8 @@ const badly: WentBadly = {
       lasted: null,
       hours,
       at: null,
+      ask: null,
+      became: null,
       when: 'The most between 16:00 and 17:00',
     },
   ],
@@ -47,9 +51,10 @@ const drawn = (its: Partial<WentBadly> = {}) => badlyOf('mona/ferry', { ...badly
 describe('the clock of what went badly', () => {
   it('has a row for each, with its number, its hours and what it means', () => {
     expect(readOf(drawn())).toMatch(
-      /What went badly in 24 hours Late In fog 8, On ice 2\. 10 the day before 4 The most between 16:00 and 17:00 Stuck A crane stuck\. 1,200/,
+      /What went badly in 24 hours Late In fog 8, On ice 2\. All but 2 of them left after all\. Find out why 10 the day before 4 The most between 16:00 and 17:00 Stuck A crane stuck\. 1,200/,
     )
     expect(drawn()).toContain('<a href="/mona/ferry/happened/ship/late">Late</a>')
+    expect(drawn()).toContain('href="/mona/ferry/2026-11-25/happened/ship/late">Find out why</a>')
     expect(drawn()).toContain('<h3>Stuck</h3>')
     expect(drawn()).toContain('aria-label="The most between 16:00 and 17:00"')
     // The worst hour is as high as the row, and the next a quarter of that.
@@ -68,7 +73,7 @@ describe('the clock of what went badly', () => {
     const [row] = badly.rows
     const html = drawn({ rows: row ? [{ ...row, lasted: 'about 14 hours' }] : [] })
 
-    expect(readOf(html)).toContain('On ice 2. 14 hours 10 times the day before 4 The most')
+    expect(readOf(html)).toContain('Find out why 14 hours 10 times the day before 4 The most')
     // A few long ones among many would otherwise read as if each took that long.
     expect(
       readOf(drawn({ rows: row ? [{ ...row, lasted: 'over 14 hours', timed: 4 }] : [] })),

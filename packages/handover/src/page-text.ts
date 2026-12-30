@@ -77,9 +77,13 @@ const lanesIn = (lanes: readonly Lane[], faces: ReadonlyMap<string, Face>): read
         '',
         ...lanes.flatMap((lane) => [
           `- ${lane.project}${calledIn(faces.get(lane.project))}, ${lane.word.toLowerCase()}: ${text(Lane.why(lane))}`,
-          ...lane.reasons.flatMap(({ at }) =>
-            line('all of it', `reflex show ${lane.project}/${at}`),
-          ),
+          ...lane.reasons.flatMap(({ at, ask }) => [
+            ...line('all of it', `reflex show ${lane.project}/${at}`),
+            ...line(
+              'to find out why',
+              ask === null ? undefined : `reflex why ${lane.project}/${ask}`,
+            ),
+          ]),
           ...line('counted', countedIn(lane.vital, lane.beat)),
         ]),
         '',
@@ -104,12 +108,15 @@ const heldIn = ({ lasted, before, most, when, whose }: HeldUp): string =>
   `- held up in 24 hours: ${lasted}, all who waited added up.${before === null ? '' : ` ${before}.`}${when === null ? '' : ` ${when}.`}${most === null ? '' : ` ${most.name} took ${most.lasted} of it.`}${whose === null ? '' : ` ${capital(whose)}.`}`
 
 /** What should not have happened in 24 hours, and what came out meanwhile. */
-const badlyIn = ({ rows, more, versions }: WentBadly): readonly string[] =>
+const badlyIn = (project: string, { rows, more, versions }: WentBadly): readonly string[] =>
   section('What went badly in 24 hours', [
-    ...rows.flatMap(({ name, count, before, madeOf, lasted, timed, when, means, at }) => [
-      `- ${name}: ${Count.inDigits(count)}${before === null ? '' : `, the day before ${Count.inDigits(before)}`}${lasted === null ? '' : `, ${lasted} together`}${timed === null ? '' : `, ${Count.inDigits(timed)} of them timed`}.${madeOf === null ? '' : ` ${madeOf}.`} ${when}. ${means}`,
-      ...line('event', at ?? undefined),
-    ]),
+    ...rows.flatMap(
+      ({ name, count, before, madeOf, lasted, timed, when, means, at, ask, became }) => [
+        `- ${name}: ${Count.inDigits(count)}${before === null ? '' : `, the day before ${Count.inDigits(before)}`}${lasted === null ? '' : `, ${lasted} together`}${timed === null ? '' : `, ${Count.inDigits(timed)} of them timed`}.${madeOf === null ? '' : ` ${madeOf}.`} ${when}. ${means}${became === null ? '' : ` ${became}`}`,
+        ...line('event', at ?? undefined),
+        ...line('to find out why', ask === null ? undefined : `reflex why ${project}/${ask}`),
+      ],
+    ),
     ...(more === null ? [] : [`- ${more}`]),
     ...versions.map(({ name, at }) => `- version: ${name}, out at ${at}`),
   ])
@@ -340,7 +347,7 @@ export const PageText = {
       ...foot.map((one) => `- ${text(one)}`),
       ...(needs === null ? [] : [`- ${text(needs)}`]),
       '',
-      ...(badly === null ? [] : badlyIn(badly)),
+      ...(badly === null ? [] : badlyIn(project, badly)),
       ...(fast === null ? [] : fastIn(fast)),
       ...parts.flatMap(partIn),
       ...(cameFor === null ? [] : cameForIn(cameFor)),

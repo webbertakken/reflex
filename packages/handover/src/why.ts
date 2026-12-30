@@ -34,7 +34,7 @@ const ofUse = (its: Part, within: string): Readonly<Record<FactOfUse['name'], Wo
 /** What somebody asked at a fact, in words: docs/specs/004-interface-design/parts.md, "A why". */
 export const Why = {
   /** As in `Why 188 errors?`, with what the fact said when somebody asked. */
-  asks: (why: WhyNow, who: News['users'], clock: Clock): Wording => {
+  asks: (why: WhyNow & Pick<WhyInNews, 'about'>, who: News['users'], clock: Clock): Wording => {
     if (why.measured !== null) return MeasuredAsk.says(why.measured)
 
     const { fact: at, value } = why
@@ -43,14 +43,18 @@ export const Why = {
     if ('problem' in at) return ofProblem(its, value)[at.name]
 
     const within = Times.within(at, clock.now)
-    if ('event' in at) return say`Why did "${at.event.join(' ')}" happen ${its} ${within}?`
+    if ('event' in at) {
+      const what = why.about ? Handover.about(why.about) : say`"${at.event.join(' ')}"`
+      return say`${what}, ${its} ${within}. Why?`
+    }
     return ofUse(its, at.way === undefined ? within : `by ${at.way} ${within}`)[at.name]
   },
 
   /** What it is about, where that is more than a number of the whole project. */
   about: (why: WhyInNews, clock: Clock): Wording | null => {
     if (why.measured !== null) return MeasuredAsk.about(why.measured, clock)
-    return why.about && Handover.about(why.about)
+    // What happened is in the question itself.
+    return why.about && !('named' in why.about) ? Handover.about(why.about) : null
   },
 
   /** Since when it is asked, and what the fact says now unless it said the same then. */

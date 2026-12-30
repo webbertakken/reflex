@@ -81,7 +81,7 @@ Its **health** is one word, the first of these that holds:
   So it never speaks of an older error than the last one in its columns that nobody mends;
 - then whether it is [a day like the others](../006-counting/pulse.md#a-usual-day), where it is far from that;
 - then [what its makers call bad](../006-counting/pulse.md#what-its-makers-call-bad), where that is often enough to be felt.
-  It is no error, so it changes nothing of the health;
+  It is no error, so it changes nothing of the health, and it has [a press beside it](parts.md#what-went-wrong);
 - where neither is there: when it was last heard, what is over its budget, and what agents do about it.
 
 - Each of the first three leads to its own page.
@@ -289,7 +289,7 @@ A project has news from its first hour on.
   "Jobs waited for the machine, 354 times. Tests 187, Drawings 112."
 - Under the first sentence stands of how many that was, "About one to every 11 turns".
   Behind it stands from when on it is known whether that is more than usual.
-- Whoever presses there finds out why, of yesterday where it came then, or sees when it came.
+- Whoever presses there finds out why, or sees when it came.
 - Each says in which hour most of it came, where that is twice as much as in the others.
 - The hour that runs is counted, so that whoever sends a first event finds it there at once.
 - In its first week nearly everything is new (default). A footnote says so once, and nothing is listed as new.
@@ -335,7 +335,7 @@ It answers what somebody wonders who saw it change.
 4. **What is known**: since when it changed or when most of it came, what came out then and which problems began,
    which share of its group it is, the most in one hour or on one day, and the average. A range of a [timing](../006-counting/names.md#a-timing) leads to that.
 5. **Find out why**: leads to [the fact](parts.md#a-fact) of the day on which it changed, where an agent is asked.
-   Without a change it is the last whole day on which it came.
+   Within 24 hours it is the one of both days on which more of it came, and else the last on which any did.
 6. **Its group**: each group that it is in, in the order of [its page](#the-page-of-a-group), and the way there.
    A small one stands whole, and of a larger one the first seven (default). The event itself stands out in it.
 7. **Who did it**: people, agents and what runs automatically, each with their number.

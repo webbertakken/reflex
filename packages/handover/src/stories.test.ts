@@ -127,7 +127,11 @@ describe('the news of a young project', () => {
         'It began at 11:00. No version came out then.',
       ],
     ])
-    expect(page.lead).toMatchObject({ beganAgo: 3, ask: null })
+    expect(page.lead).toMatchObject({
+      beganAgo: 3,
+      ask: '2026-11-26/happened/send/fail/asleep',
+      became: null,
+    })
     expect(page.lead?.each).toHaveLength(24)
     expect(page.lead?.before).toHaveLength(24)
   })

@@ -136,11 +136,12 @@ const besideVital = (its: Happenings, vital: VitalSaid): Wording => {
 
 /** How bad it is that something went wrong: of how many, and whether anybody knows that to be usual. */
 const besideLead = ({ stretch }: Happenings, lead: Story, vital: VitalSaid): Wording => {
-  if (lead.came === 'changed') return vital.says
+  const became = lead.became === null ? '' : `${lead.became} `
+  if (lead.came === 'changed') return say`${became}${vital.says}`
   const isOfThose = vital.noun !== null && lead.name.toLowerCase().includes(vital.noun)
   const often = isOfThose ? ErrorsSaid.often(lead.counts, vital) : null
   const known = `Whether that is more than usual is known ${stretch.canBeCompared}.`
-  return say`${often === null ? '' : say`${often} `}${known} ${vital.says}`
+  return say`${became}${often === null ? '' : say`${often} `}${known} ${vital.says}`
 }
 
 /** What the numbers of the times are, and from when on what is told beside them. */

@@ -35,6 +35,10 @@ const open = (began: string, all: object = vocabulary) => {
       return fact && kept.fact(fact, at(moment))
     },
     lately: (moment: string) => kept.project(at(moment), 0),
+    waiting: (moment: string) => kept.project(at(moment), 1).news.whys.waiting.first,
+    takeNames: (names: readonly object[]) => {
+      expect(kept.takeNames(JSON.stringify({ names }))).toHaveProperty('events')
+    },
   }
 }
 
@@ -64,10 +68,22 @@ describe('how often something happened', () => {
       value: 4,
       isCounted: true,
       by: { person: 2, pipeline: 1, agent: 1 },
+      about: { named: 'build end badly' },
     })
     expect(ledger.fact('2026-11/happened/build/start', '2026-12-01T00:00')).toMatchObject({
       value: 0,
     })
+  })
+
+  it('can be asked after, by the name that its makers gave it', () => {
+    const ledger = open('2026-11-01T00:00')
+    ledger.takeNames([{ events: [words], name: 'Builds that ended badly', means: 'It broke.' }])
+    ledger.tell('2026-11-10T10:00', { events: [words] })
+    ledger.askWhy('2026-11-10/happened/build/end/badly', '2026-11-10T11:00')
+
+    expect(ledger.waiting('2026-11-10T12:00')).toMatchObject([
+      { value: 1, about: { named: 'Builds that ended badly' } },
+    ])
   })
 
   it('came as often as a server says', () => {
@@ -79,14 +95,16 @@ describe('how often something happened', () => {
     expect(ledger.fact('2026-11/happened/build/end/badly', '2026-12-01T00:00')?.value).toBe(521)
   })
 
-  it('is no fact before its time is over, nor when it is on no list', () => {
+  it('is a fact of any time that was seen, and of none before it, nor when it is on no list', () => {
     const ledger = open('2026-11-01T00:00')
     ledger.tell('2026-11-10T10:00', { events: [['a / b', 'c.d']] })
     const valueOf = (address: string, moment = '2026-12-01T00:00') =>
       ledger.fact(address, moment)?.value
 
     expect(valueOf('2026-11/happened/a%20%2F%20b/c.d')).toBe(1)
-    expect(valueOf('2026-11/happened/a%20%2F%20b/c.d', '2026-11-30T23:59')).toBeUndefined()
+    // Whoever asks why it happened need not wait until the day is over.
+    expect(valueOf('2026-11-10/happened/a%20%2F%20b/c.d', '2026-11-10T10:01')).toBe(1)
+    expect(valueOf('2026-11-11/happened/a%20%2F%20b/c.d', '2026-11-10T10:01')).toBeUndefined()
     expect(valueOf('2026-10/happened/a%20%2F%20b/c.d')).toBeUndefined()
     expect(valueOf('2026-11/happened/build/end')).toBeUndefined()
     expect(valueOf('2026-11/happened/build/end/well')).toBe(0)

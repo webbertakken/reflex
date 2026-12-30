@@ -63,6 +63,31 @@ const rowsOf = (badly: WentBadly | null) => badly?.rows.map(({ name, count }) =>
 
 // docs/specs/004-interface-design/pages.md, "The page of a project"
 describe('what went badly in the last 24 hours', () => {
+  it('says what became of it and where to ask why, but not of several events together', () => {
+    const became = { name: 'Ships that left', says: 'left after all' }
+    const badly = badlyOf(
+      [
+        [['crane', 'stuck', 'rust'], 2, 9],
+        [['crane', 'stuck', 'ice'], 12, 5],
+        [['ship', 'late'], 3, 7],
+        [['ship', 'left'], 3, 5],
+      ],
+      [
+        { ...bad('Ships that were late', ['ship', 'late']), became },
+        bad('Cranes that were stuck', ['crane', 'stuck']),
+        { name: 'Ships that left', events: [['ship', 'left']], means: 'They left.' },
+      ],
+    )
+
+    expect(badly?.rows).toMatchObject([
+      { name: 'Cranes that were stuck', became: null, ask: null },
+      {
+        became: 'All but 2 of them left after all.',
+        ask: '2026-11-25/happened/ship/late',
+      },
+    ])
+  })
+
   it('is what its makers call bad, by the hour, the most frequent first', () => {
     const badly = badlyOf(
       [
@@ -90,6 +115,8 @@ describe('what went badly in the last 24 hours', () => {
         timed: null,
         hours: inHour(2, 3).map((count, nth) => (nth === 12 ? 5 : count)),
         at: null,
+        ask: null,
+        became: null,
         when: 'The most between 03:00 and 04:00',
       },
       {
@@ -102,6 +129,8 @@ describe('what went badly in the last 24 hours', () => {
         timed: null,
         hours: inHour(3, 1),
         at: 'ship/late',
+        ask: '2026-11-25/happened/ship/late',
+        became: null,
         when: 'Between 18:00 and 19:00',
       },
     ])

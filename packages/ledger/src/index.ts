@@ -91,6 +91,7 @@ export type { Pulse, Vital } from './pulse.ts'
 export type { Rate } from './rates.ts'
 export type {
   About,
+  AboutEvent,
   AboutFault,
   WhyInNews,
   WhyInState,

@@ -55,13 +55,18 @@ const changedOf = ({ project, verdict, at, says, counts, began, problems }: Chan
 ]
 
 const storyOf = (story: Story): string[] => {
-  const { came, at, says, counts, began } = story
+  const { project, came, at, says, counts, began, became, ask } = story
   if (came === 'changed') return changedOf(story)
   return [
     `- ${came}: ${text(says)}`,
     ...line('event', at),
     ...line('counted', counts.says),
     ...(began.length === 0 ? [] : [`  - ${text(began)}`]),
+    ...line('what became of it', became ?? undefined),
+    ...line(
+      'to find out why',
+      came === 'went well' || ask === null ? undefined : `reflex why ${project}/${ask}`,
+    ),
   ]
 }
 

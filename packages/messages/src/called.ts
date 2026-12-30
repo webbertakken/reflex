@@ -20,6 +20,12 @@ export type CalledTogether = {
   readonly events: readonly ProjectEvent[]
 }
 
+/** What became of something that went wrong: which events are those that ended well after all, and what these did. */
+export type CameAfter = {
+  readonly isIt: (event: ProjectEvent) => boolean
+  readonly says: string
+}
+
 export type CalledGroup = {
   readonly name: string
   readonly means: string | null
@@ -142,8 +148,20 @@ export const Called = {
         return its.length === 0 ? [] : [{ ...inGroup(name, means, alone(its)), isSeen: true }]
       })
 
+    /** Null where its makers do not say what becomes of it. */
+    const after = (name: string): CameAfter | null => {
+      const [became] = nameCalled(name).flatMap((one) => one.became ?? [])
+      if (became === undefined) return null
+      const keys = new Set(
+        nameCalled(became.name).flatMap(({ events }) => events.map((it) => JSON.stringify(it))),
+      )
+      return { isIt: (one) => keysOf(one).some((key) => keys.has(key)), says: became.says }
+    }
+
     return {
       event,
+
+      after,
 
       /** Whether it says how long something took, and nothing by itself. */
       isOfTiming,
