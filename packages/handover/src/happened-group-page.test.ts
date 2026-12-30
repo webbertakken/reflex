@@ -71,6 +71,27 @@ This group alone. Days are in UTC. Today is counted until 14:00, and so is the d
     )
   })
 
+  it('says that those came beside it which its number does not count', () => {
+    const names = {
+      names: [
+        { events: [['send', 'start']] as const, name: 'Files sent', means: 'Sent.' },
+        { events: [['link', 'open']] as const, name: 'Links opened', means: 'Opened.' },
+      ],
+      groups: [
+        {
+          name: 'Sending',
+          means: 'Does it arrive?',
+          holds: ['Files sent', 'Links opened'],
+          total: ['Files sent'],
+        },
+      ],
+    }
+    const daily = [event(['send', 'start'], course(9)), event(['link', 'open'], course(4))]
+
+    expect(pageOf('Sending', { names, daily })?.title).toBe('What came beside it')
+    expect(pageOf('Sending')?.title).toBe('What is in it')
+  })
+
   it('says how much there was, and under it how many things changed', () => {
     expect(saidOf(steady(3))).toEqual([
       'Page: 2,079 in 7 days, 8 % more than the 7 days before.',

@@ -64,6 +64,8 @@ export type HappenedGroupPage = HappenedHead & {
   readonly group: HappenedGroup
   /** Those of its names with a row: a few as their makers wrote them, and of many what changed and then what came most. */
   readonly holds: readonly InGroup[]
+  /** What stands above those: whether its number counts them, or they came beside it. */
+  readonly title: string
   /** Its names as steps, each of which follows on the one before it, or null of any other group. */
   readonly steps: readonly StepTold[] | null
   /** What the others came to, or null when there are none. */
@@ -159,6 +161,10 @@ export const HappenedGroupPage = {
       times: its.times(group.course),
       group,
       holds,
+      title:
+        group.counts !== null && !holds.some(({ name: one }) => group.counts?.includes(one))
+          ? 'What came beside it'
+          : 'What is in it',
       steps: group.steps && stepsIn(group.steps),
       more:
         rest.length === 0 || group.steps !== null

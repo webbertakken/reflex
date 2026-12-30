@@ -159,6 +159,7 @@ It is for whoever asks how it goes with this one: is it well, how much of it is 
    - Beside that number stands yesterday, then what a usual day brings.
      A usual day is the middle one of those that were seen whole, and it takes three of them (default).
    - The days are columns once there are three of them, and the running one is the brightest, for it is not over.
+     Where the days come to more than the week, for somebody came on several of them, the week says "each of them once".
      Under them stands this week from Monday on, and without them it is left out: a page tells of one time.
      Beside them stand the last 24 hours, with the hours in which errors came.
    - Under it stands how long people and agents were [held up](parts.md#held-up), where its makers tell that.
@@ -404,7 +405,7 @@ A group has a page as well, by its name: `/harbour/happened/Why%20builds%20faile
 1. [One large number](parts.md#one-large-number): how much there was, and what that is beside the time before.
    Under it stand the question of its makers, and how many things in it changed.
 2. **The times** and **the days**: as above, of what the number of the group counts.
-3. **What is in it**: each name with its columns, its number and its [share](parts.md#the-answers) of all.
+3. **What is in it**, or **What came beside it** where its number counts none of them: each name with its columns, its number and its [share](parts.md#the-answers) of all.
    Up to twelve stand as their makers wrote them, for those can be seen at once (default).
    Of more, what changed comes first and then what comes most.
    Forty have a row (default), and what the others came to is said in one sentence.

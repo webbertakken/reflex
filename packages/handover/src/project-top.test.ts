@@ -29,7 +29,8 @@ const weekOf = (group: string) =>
 describe('the top of the page of a project', () => {
   it('has this week at the days, once that is more than today', () => {
     const each = [40, 41, 49]
-    expect(topOf({ counts: 'visitors', each }, 87).week).toBe('87 this week')
+    expect(topOf({ counts: 'visitors', each }, 87).week).toBe('87 this week, each of them once')
+    expect(topOf({ counts: 'visitors', each }, 900).week).toBe('900 this week')
     expect(topOf({ counts: 'visitors', each }, 49).week).toBeNull()
     expect(topOf({ counts: 'visitors', each }).week).toBeNull()
     // Without the days it would be a second number beside one of 24 hours.

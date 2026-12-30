@@ -49,7 +49,7 @@ export const ErrorsSaid = {
     const many =
       all === 0
         ? say`No error ${within}`
-        : say`${capital(within)}: ${ErrorsTold.of({ open: all - over, mended: over, last })}`
+        : say`${capital(within)}: ${ErrorsTold.of({ open: all - over, mended: over, last, problems: open.length })}`
     const before = was === null ? '' : ` ${capital(than)} it was ${Count.inDigits(was)}.`
     return {
       said: say`${many}.${before}`,
