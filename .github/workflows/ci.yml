@@ -72,19 +72,43 @@ jobs:
             docker push "$IMAGE:$tag"
           done
 
+  machines:
+    name: Which machines the package needs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      include: ${{ steps.choose.outputs.include }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      # A Mac is waited for ten times as long as it works, and the package holds nothing of the pages or what they are
+      # made from. So a pull request of those alone goes without one, and main never does.
+      - name: Take the Mac unless only pages change
+        id: choose
+        env:
+          EVENT: ${{ github.event_name }}
+          # The oldest Node that the package takes, and the one between that and this repository's own.
+          ALWAYS: '{"os":"windows-latest"},{"os":"ubuntu-latest","node":"22.1.0"},{"os":"ubuntu-latest","node":"24"}'
+          PAGES: ^(README\.md|docs/|packages/(accounts|handover|ledger|lines|measuring|page|sign-in|tasks)/|packages/worker/(src/|image/|smoke/(framed|page|workerd)\.test\.ts))
+        run: |
+          set -euo pipefail
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          others="$(grep -vE "$PAGES" <<<"$changed" || true)"
+          mac=',{"os":"macos-latest"}'
+          if [ "$EVENT" = pull_request ] && [ -z "$others" ]; then mac=; fi
+          echo "beside the pages: ${others:-nothing}"
+          echo "include=[$ALWAYS$mac]" | tee -a "$GITHUB_OUTPUT"
+
   package:
     name: The package on ${{ matrix.os }}${{ matrix.node && format(', Node {0}', matrix.node) }}
+    needs: machines
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-          - os: macos-latest
-          # The oldest that the package takes, and the one between that and this repository's own.
-          - { os: ubuntu-latest, node: 22.1.0 }
-          - { os: ubuntu-latest, node: '24' }
+        include: ${{ fromJSON(needs.machines.outputs.include) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Node and Yarn (mise.toml)
