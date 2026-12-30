@@ -298,9 +298,11 @@ describe('the page in a browser', { timeout: 20_000 }, () => {
     await page.getByRole('group', { name: 'Errors by the hour.' }).focus()
     await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('ArrowRight')
-    expect(await page.locator('.hour').first().textContent()).toMatch(/^\d\d:00 to \d\d:00, about/)
+    expect(await page.locator('.hour').first().textContent()).toMatch(
+      /^\d\d:00 to \d\d:00, 3 errors$/,
+    )
     await page.keyboard.press('ArrowLeft')
-    expect(await page.locator('.hour').first().textContent()).toMatch(/, 3 errors$/)
+    expect(await page.locator('.hour').first().textContent()).toMatch(/, 0 errors$/)
     expect(faults).toEqual([])
   })
 

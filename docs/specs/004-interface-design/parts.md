@@ -28,25 +28,25 @@ A part is designed when each of these is answered, or left out because it does n
 
 ### Colour
 
-| Name                  | Dark      | Light     | Used for                                              |
-| --------------------- | --------- | --------- | ----------------------------------------------------- |
-| page                  | `#0f1a1f` | `#f6f9f9` | the ground of everything                              |
-| raised                | `#17262c` | `#e9efef` | a choice, and the bar's own buttons                   |
-| away                  | `#14232a` | `#e6eded` | the hours this person was away, in charts             |
-| ink                   | `#eef4f3` | `#10201f` | what is settled                                       |
-| quiet ink             | `#b9c7ca` | `#3c5054` | what explains                                         |
-| faint ink             | `#93a7ad` | `#51666b` | units, numbers of problems, axes                      |
-| good                  | `#4fd08f` | `#0d6e42` | what went well: a repair that is proven               |
-| bad                   | `#ff7466` | `#bd2b1f` | what went wrong: an error, a repair that did not hold |
-| warning               | `#e2c65f` | `#705a00` | a warning in log lines, and nothing else              |
-| word in code          | `#c9b0ff` | `#5f35a8` | a word of the language, in rows of code               |
-| literal in code       | `#86dccb` | `#0a5c57` | a text or a number, in rows of code                   |
-| key                   | `#62b6ff` | `#0b62ab` | what to take in first: a count, and the way on        |
-| you                   | `#ffb357` | `#955000` | what needs this person, and nothing else              |
-| hollow, did not come  | `#c9d6d8` | `#3c5054` | the edge of a dot                                     |
-| hollow, still to come | `#6d868f` | `#728a92` | the edge of a dot after now                           |
-| edge of a choice      | `#63808b` | `#6b838b` | a button that is not filled                           |
-| calm                  | `#22363e` | `#d3dfe1` | the ground of a state that needs nobody               |
+| Name                 | Dark      | Light     | Used for                                              |
+| -------------------- | --------- | --------- | ----------------------------------------------------- |
+| page                 | `#0f1a1f` | `#f6f9f9` | the ground of everything                              |
+| raised               | `#17262c` | `#e9efef` | a choice, and the bar's own buttons                   |
+| away                 | `#14232a` | `#e6eded` | the hours this person was away, in charts             |
+| ink                  | `#eef4f3` | `#10201f` | what is settled                                       |
+| quiet ink            | `#b9c7ca` | `#3c5054` | what explains                                         |
+| faint ink            | `#93a7ad` | `#51666b` | units, numbers of problems, axes                      |
+| good                 | `#4fd08f` | `#0d6e42` | what went well: a repair that is proven               |
+| bad                  | `#ff7466` | `#bd2b1f` | what went wrong: an error, a repair that did not hold |
+| warning              | `#e2c65f` | `#705a00` | a warning in log lines, and nothing else              |
+| word in code         | `#c9b0ff` | `#5f35a8` | a word of the language, in rows of code               |
+| literal in code      | `#86dccb` | `#0a5c57` | a text or a number, in rows of code                   |
+| key                  | `#62b6ff` | `#0b62ab` | what to take in first: a count, and the way on        |
+| you                  | `#ffb357` | `#955000` | what needs this person, and nothing else              |
+| hollow, did not come | `#c9d6d8` | `#3c5054` | the edge of a dot                                     |
+| column of a count    | `#6d868f` | `#728a92` | how often something came, where that is neither       |
+| edge of a choice     | `#63808b` | `#6b838b` | a button that is not filled                           |
+| calm                 | `#22363e` | `#d3dfe1` | the ground of a state that needs nobody               |
 
 - Text has a contrast of 4.5 at least, and a shape 3, on each ground it stands on; a test works them out.
 - The light motif follows the system, by the same names and the same test (default).
@@ -208,13 +208,11 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## The dots
 
-- **Tells**: what came, what did not, and what will. It serves judging, and saying go.
-- **Looks**: 36 hours on one clock, the same in every chart: 24 behind now and 12 ahead.
-  A large one ends at now where nothing is to come.
+- **Tells**: what came, and what did not. It serves judging, and saying go.
+- **Looks**: the last 24 hours on one clock, the same in every chart. It ends at now.
   - A solid dot, in red, is an error that came.
-  - A hollow dot is one that was to be expected: before now it did not come, after now it is still to come.
-    None is to come where the [words](#a-thing-to-decide) expect no more.
-    All of those before now are as many as [the repair](#the-way-of-a-repair) is said to have kept away.
+  - A hollow dot is one that was to be expected and did not come.
+    All of them are as many as [the repair](#the-way-of-a-repair) is said to have kept away.
     Of errors that come many at a time none is expected, for so many an hour says nothing of the next one.
     What stands beside their repair is for how long none came, and that this is longer than ever before.
   - The hours this person was away have a lighter ground; now is a line.
@@ -227,7 +225,7 @@ A part is designed when each of these is answered, or left out because it does n
 - **Aloud**: one sentence: "In the last 24 hours 3 errors came, and about 9 that were expected did not."
 - **Small**: as wide as the page, with wider hours; in a list only the dots, without words.
 - **Text**: the same sentence, after `lately`.
-- **Never**: a line drawn through a few errors, or an axis without its unit.
+- **Never**: a line drawn through a few errors, an axis without its unit, or an error that is still to come.
 
 ## The first sentence
 

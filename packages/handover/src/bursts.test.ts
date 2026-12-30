@@ -53,12 +53,11 @@ describe('errors that come many at a time', () => {
     expect(Bursts.are(repaired(2, { versions: [version('1.0.4', 40, 17)] }))).toBe(true)
   })
 
-  it('leave nothing to be expected, neither before now nor after it', () => {
+  it('leave nothing to be expected', () => {
     for (const one of [problem(51, inBursts), repaired(2)]) {
       const chart = Chart.of(one, clock)
 
       expect(chart?.missed.every((count) => count === 0)).toBe(true)
-      expect(chart?.ahead.every((count) => count === 0)).toBe(true)
       expect(Wording.text(chart?.says ?? [])).toBe('In the last 24 hours 17 errors came.')
     }
   })

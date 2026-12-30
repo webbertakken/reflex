@@ -1,7 +1,6 @@
 import { all, make } from './dom.ts'
 
-const HOURS = 36
-const BEHIND = 24
+const HOURS = 24
 
 const read = (svg: SVGElement, name: string): number[] =>
   (svg.dataset[name] ?? '').split(' ').map(Number)
@@ -14,14 +13,12 @@ const DIGITS = new Intl.NumberFormat('en-GB')
 const errors = (count: number): string =>
   `${DIGITS.format(count)} ${count === 1 ? 'error' : 'errors'}`
 
-/** What an hour of a chart brought, or is to bring. */
+/** What an hour of a chart brought. */
 const wordsOf = (svg: SVGElement, hour: number): string => {
   const [start = '0', minutes = '00'] = (svg.dataset['from'] ?? '').split(':')
   const from = Number(start) + hour
-  const when = `${timeOf(from, minutes)} to ${timeOf(from + 1, minutes)}`
   const count = read(svg, 'hours')[hour] ?? 0
-  if (hour < BEHIND) return `${when}, ${errors(count)}`
-  return count === 0 ? `${when}, hardly any to come` : `${when}, about ${errors(count)} to come`
+  return `${timeOf(from, minutes)} to ${timeOf(from + 1, minutes)}, ${errors(count)}`
 }
 
 /** Tells what one hour of a large chart holds, where somebody points or walks with the arrows. */
@@ -36,7 +33,7 @@ const listen = (chart: HTMLElement): void => {
   chart.role = 'group'
   chart.ariaLabel = 'Errors by the hour. The arrows walk through them.'
 
-  let hour = BEHIND - 1
+  let hour = HOURS - 1
   const show = (at: number): void => {
     hour = Math.min(Math.max(at, 0), HOURS - 1)
     chart.dataset['hour'] = String(hour)
