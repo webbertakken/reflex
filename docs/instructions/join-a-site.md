@@ -40,8 +40,11 @@ How a website comes to tell Reflex something: see what breaks today, choose the 
 
 ## Gotchas
 
-- A page that says it saw what the vocabulary at Reflex does not have loses all that it told with it.
-  So make both lists from one source, and open every page once in step 14.
+- What the vocabulary at Reflex does not have is [left out](../specs/009-sending/messages.md#what-is-left-out), and
+  nobody can count it later.
+  So make both lists from one source, open every page once in step 14, and look for "Left out" on the page of the project.
+- A Worker of the same zone as Reflex, as all of `workers.dev` of one account is, gets a 404 there by the public road.
+  Bind Reflex as a service, and give `fetch` to the small address and to `tellReflex`.
 - Vercel installs once more for a function, with a Yarn 1 that refuses a repository of a newer one.
   `"functions": { "api/reflex.ts": { "installCommand": "" } }` in `vercel.json` leaves that out.
 - The switch has three answers: counted, not counted, and not known.

@@ -348,6 +348,22 @@ describe('when Reflex does not take it', () => {
     ])
   })
 
+  it('goes by the road of the site where it has one of its own', async () => {
+    const asked: string[] = []
+    const { said, sent } = tram({
+      site: {
+        fetch: async (address, { method, headers }) => {
+          asked.push(`${method} ${address} ${headers['authorization']}`)
+          return new Response(null, { status: 204 })
+        },
+      },
+    })
+
+    expect(await said({ told: opened })).toEqual([204, ''])
+    expect(asked).toEqual(['POST https://reflex.example/tram Bearer a site'])
+    expect(sent).toEqual([])
+  })
+
   it('says to nobody but the makers what Reflex left out, for the rest was taken', async () => {
     const { said, reflex, logged } = tram()
     const why = 'Left out: events.0 has to be an event of the vocabulary. All else is taken.'

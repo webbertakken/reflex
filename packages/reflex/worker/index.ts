@@ -3,6 +3,7 @@ import type { Cause } from '@reflex/messages'
 import { StackOfWorker } from '@reflex/spots/stack-of-worker'
 import { note as inLog, type Noted } from '@reflex/strangers'
 import { post } from '../outside/post.ts'
+import type { Fetching } from '../src/fetching.ts'
 import { Answers } from '../src/program/answers.ts'
 import { projectIn } from '../src/program/project.ts'
 import { ServerVocabulary, type SaidOfServer } from '../src/program/server-vocabulary.ts'
@@ -28,6 +29,11 @@ export type ToldByWorker<Words extends ServerVocabulary> = {
   readonly waitUntil: (promise: Promise<unknown>) => void
   /** Where it writes down that Reflex did not take something, when not in the log of the server. */
   readonly note?: (noted: Noted) => void
+  /**
+   * What takes a message to Reflex, when not the public road, which leads no Worker to another of its
+   * own zone: `(address, init) => env.REFLEX.fetch(address, init)`.
+   */
+  readonly fetch?: Fetching
 }
 
 /**
@@ -41,6 +47,7 @@ export const tellReflex = <const Words extends ServerVocabulary>({
   vocabulary,
   waitUntil,
   note = inLog,
+  fetch,
 }: ToldByWorker<Words>) => {
   const to = version === null || reflex === null || projectIn(reflex) === null ? null : reflex
 
@@ -62,7 +69,7 @@ export const tellReflex = <const Words extends ServerVocabulary>({
           }),
         ),
       send: (message) => {
-        if (to !== null) waitUntil(post({ to, key, note }, message))
+        if (to !== null) waitUntil(post({ to, key, note, fetch }, message))
       },
     })
 
