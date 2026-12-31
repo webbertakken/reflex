@@ -10,7 +10,7 @@
   It starts a Reflex in `workerd`, asks it something, and starts it anew.
 - A project is there once its makers handed over its [vocabulary](../009-sending/messages.md#the-vocabulary).
   A message for any other is refused and leaves nothing behind, for anybody can think up a name (default).
-- Reflex writes down what it refuses and why, and never a word or an address of who sent it.
+- Reflex writes down what it refuses or leaves out and why, and never a word or an address of who sent it.
 - When the same happens often within a minute, it writes the first ten times down, then the 100th, the 1,000th and on.
   Those tell how many times it was by then, so nobody can fill the log, and nothing goes unseen (default).
 
@@ -59,6 +59,7 @@
 | since when it can come   | event                                  | as long as the vocabulary has it      |
 | what events are called   | project                                | until there are new names             |
 | visitors                 | word and day                           | for good                              |
+| what was left out        | kind of word, those beside it, and day | until 30 days after the last          |
 | rounds of measuring      | round and measurement                  | for good                              |
 | tallies                  | way in and month                       | for good                              |
 | messages, how many       | month                                  | for good                              |

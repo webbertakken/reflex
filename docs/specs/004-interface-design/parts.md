@@ -378,6 +378,20 @@ A part is designed when each of these is answered, or left out because it does n
   A project that never told anything is not in it.
 - **Never**: a switch that changes something without saying what it will do before.
 
+## Left out
+
+- **Tells**: that something a project told [is on no list](../009-sending/messages.md#what-is-left-out), so it was not
+  counted. It serves the makers, who alone can put the word on a list.
+- **Words**: how many things in seven days and when the last one came.
+  Then each kind of them by the words that are known, how often it came, and which version told the last one, and where.
+  It ends with what to do.
+- **Never**: the word that is on no list. It says that Reflex does not keep it.
+- **Looks**: one folded row under that of autofix, with how many and when beside its name, for what needs somebody
+  comes first. Opened it lists eight kinds at most (default).
+- **Text**: the same, with the command that hands the vocabulary over.
+- **On the first page** one line for each project that has any, which leads there.
+- **Without any** it is not there.
+
 ## The way of a repair
 
 - **Tells**: who is on it, how far it is, and whether it held. It serves judging a repair.

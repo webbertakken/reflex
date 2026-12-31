@@ -37,6 +37,7 @@ import {
   nothingHere,
   onlyRead,
   say,
+  taken,
   tooLong,
   wantsHtml,
 } from './say.ts'
@@ -260,7 +261,7 @@ export const Door = {
         const what = 'no source map or no key tells where an error arose'
         note({ level: 'warn', what, project: name, why: outcome.unmapped })
       }
-      return say(204, '')
+      return taken(outcome.leftOut, name, note)
     }
 
     const vocabulary = async (

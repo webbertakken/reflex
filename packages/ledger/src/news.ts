@@ -6,6 +6,7 @@ import type { AutofixNow } from './autofix.ts'
 import type { EventsKnown } from './events-found.ts'
 import { History, type Happening } from './history.ts'
 import { Hours } from './hours.ts'
+import { LeftOutLately } from './left-out-lately.ts'
 import type { FaultOfProblem } from './logs.ts'
 import { MeasuredBriefly } from './measured-briefly.ts'
 import { MeasuredNow, type MeasurementsAsking, type MeasurementsFound } from './measured-now.ts'
@@ -60,6 +61,8 @@ export type News = Happened &
     readonly isAutofixed: boolean
     /** How many messages came in this month. */
     readonly messages: MessagesTaken
+    /** What was left out of them lately, or null when nothing was. */
+    readonly leftOut: LeftOutLately | null
     /** How what is measured stands, and how much of it was measured since then, or null without any. */
     readonly measured:
       | (MeasuredBriefly & { readonly came: number; readonly asking: MeasurementsAsking })
@@ -167,6 +170,7 @@ export const News = {
     const { find, get, happened, trusts, autofix, isAutofixed } = Repairs.in(sql, vocabulary)
     const [measured, counts] = [MeasuredProblems.in(sql), MeasuredBriefly.in(sql)]
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
+    const leftOut = LeftOutLately.in(sql)
     const pulse = Pulse.in(sql, vocabulary, users, names, whys.ofEvent)
     const repositories = Repositories.in(sql, vocabulary.ways)
 
@@ -309,6 +313,7 @@ export const News = {
       users: vocabulary.users,
       ...Runs.in(sql).heard(),
       messages: messages.of(now),
+      leftOut: leftOut.of(now),
       measured: measuredSince(since, now, most),
       ...happened(since),
       problems: {

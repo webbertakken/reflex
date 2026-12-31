@@ -10,6 +10,7 @@ import { capital, fact, Handover } from './handover.ts'
 import { Happenings } from './happenings.ts'
 import { HowFast } from './how-fast.ts'
 import { LastHours } from './last-hours.ts'
+import { LeftOutTold } from './left-out-told.ts'
 import { MeasuredShort } from './measured-short.ts'
 import { PageName } from './page-name.ts'
 import { Parts, type Part } from './parts.ts'
@@ -71,6 +72,8 @@ export type ProjectPage = {
   readonly needs: Wording | null
   /** Whether each problem goes to an agent by itself. */
   readonly autofix: AutofixTold
+  /** What was left out of its messages lately, or null when nothing was. */
+  readonly leftOut: LeftOutTold | null
   /** What needs a person, what goes on without one, and what is only counted. */
   readonly parts: readonly Part[]
   /** What should not have happened, by the hour, or null when nothing of that did. */
@@ -276,6 +279,7 @@ export const ProjectPage = {
       says: ProjectTop.says(project, top),
       needs: needYou === 0 ? null : Handover.needs(needYou),
       autofix: Autofix.of(whole.autofix),
+      leftOut: LeftOutTold.of(news.leftOut, clock),
       parts: withPages(
         [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
         problems,

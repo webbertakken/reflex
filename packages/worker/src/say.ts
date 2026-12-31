@@ -42,6 +42,23 @@ export const tooLong = (most: number, note: (noted: Noted) => void): Response =>
   return say(413, `This takes at most ${most / 1024} KB.`)
 }
 
+/** How many things that were left out of a message are named in its answer. */
+const MOST_WHYS = 5
+
+/** What Reflex says to a message that it took: nothing, unless it left something of it out. */
+export const taken = (
+  leftOut: readonly string[],
+  project: string,
+  note: (noted: Noted) => void,
+): Response => {
+  if (leftOut.length === 0) return say(204, '')
+
+  const more = leftOut.length - MOST_WHYS
+  const why = [...leftOut.slice(0, MOST_WHYS), ...(more > 0 ? [`and ${more} more`] : [])].join('; ')
+  note({ level: 'warn', what: 'something of a message was left out', project, why })
+  return say(200, `Left out: ${why}. All else is taken.`)
+}
+
 export const wantsHtml = (request: Request): boolean =>
   request.headers.get('accept')?.includes('text/html') === true
 

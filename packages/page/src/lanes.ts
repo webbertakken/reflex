@@ -147,7 +147,7 @@ const laneOf = (lane: Lane): Html => {
 }
 
 /** Every project with how it is: docs/specs/004-interface-design/pages.md, "The lanes". */
-export const lanesOf = ({ lanes, autofix }: FirstPage): Html | false =>
+export const lanesOf = ({ lanes, autofix, leftOut }: FirstPage): Html | false =>
   lanes.length > 0 &&
   html`<section class="lanes" aria-labelledby="projects">
     <h2 id="projects">
@@ -163,4 +163,5 @@ export const lanesOf = ({ lanes, autofix }: FirstPage): Html | false =>
       ${lanes.map(laneOf)}
     </ul>
     ${autofix && html`<p class="autofix-at">${Sentence.of(autofix)}</p>`}
+    ${leftOut.map((one) => html`<p class="autofix-at">${Sentence.of(one)}</p>`)}
   </section>`

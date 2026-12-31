@@ -50,6 +50,7 @@ describe('a message', () => {
         logs: [],
         code: [],
       },
+      leftOut: [],
     })
   })
 
@@ -127,13 +128,10 @@ describe('a message', () => {
     expect(from(on('/orders/[order]'))).toMatchObject({
       read: { errors: [{ page: '/orders/[order]' }] },
     })
-    for (const page of ['/orders/anna', '', 7])
+    for (const page of ['', 7])
       expect(from(on(page))).toEqual({
-        refused: 'errors.0.page has to be a page of the vocabulary',
+        refused: 'errors.0.page has to be 1 to 200 characters',
       })
-    expect(read({ ...visit, ...on('/') })).toEqual({
-      refused: 'errors.0.page has to be a page of the vocabulary',
-    })
     expect(from({ place: 'server', ...on('/') })).toEqual({
       refused: 'errors.0.page is told by a browser only',
     })
@@ -171,34 +169,38 @@ describe('a message', () => {
         refused: 'errors.0.times is told by a server only',
       })
       expect(read({ ...one, events: [{ event, times: 2 }] })).toEqual({
-        refused: 'events.0 has to be an event of the vocabulary',
+        refused: 'events.0 has to be an event, as a list of its words',
       })
     }
-    expect(read({ ...server, events: [{ event: ['page', 'shut'], times: 2 }] })).toEqual({
-      refused: 'events.0.event has to be an event of the vocabulary',
+    expect(read({ ...server, events: [{ event: theirs, times: 2 }] })).toEqual({
+      refused: 'events.0.event has to be an event, as a list of its words',
     })
   })
 
   it('needs its place, its version and who caused it, and nothing else', () => {
-    expect(read(visit)).toEqual({ read: { ...visit, ...nothing } })
-    expect(read(run)).toEqual({ read: { ...run, ...nothing } })
-    expect(read(server)).toEqual({ read: { ...server, ...nothing } })
+    expect(read(visit)).toEqual({ read: { ...visit, ...nothing }, leftOut: [] })
+    expect(read(run)).toEqual({ read: { ...run, ...nothing }, leftOut: [] })
+    expect(read(server)).toEqual({ read: { ...server, ...nothing }, leftOut: [] })
   })
 
   it('was caused by a person, a pipeline, an agent or a test', () => {
     const causes = ['person', 'pipeline', 'agent', 'test']
 
     expect(causes.map((by) => read({ ...run, by }))).toEqual(
-      causes.map((by) => ({ read: { ...run, ...nothing, by } })),
+      causes.map((by) => ({ read: { ...run, ...nothing, by }, leftOut: [] })),
     )
   })
 
   it('tells a repository by its shared number, its way in and its folders', () => {
     const repository = { number: 16_384, way: 'action', folders: [1, 512] }
 
-    expect(read({ ...run, repository })).toEqual({ read: { ...run, ...nothing, repository } })
+    expect(read({ ...run, repository })).toEqual({
+      read: { ...run, ...nothing, repository },
+      leftOut: [],
+    })
     expect(read({ ...run, repository: { number: 1, way: 'terminal' } })).toEqual({
       read: { ...run, ...nothing, repository: { number: 1, way: 'terminal', folders: [] } },
+      leftOut: [],
     })
   })
 
@@ -211,12 +213,14 @@ describe('a message', () => {
         ...nothing,
         errors: [{ step: 'pull', on: {} }, errors[1]],
       },
+      leftOut: [],
     })
   })
 
   it('counts the requests that a server answered, up to 10,000', () => {
     expect(read({ ...server, runs: 10_000 })).toEqual({
       read: { ...server, ...nothing, runs: 10_000 },
+      leftOut: [],
     })
     expect(read({ ...server, runs: 10_001 })).toEqual({
       refused: 'runs has to be a whole number from 0 to 10,000',
@@ -239,9 +243,7 @@ const many = <T>(count: number, one: T): T[] => Array.from({ length: count }, ()
 /** What a stranger could write, which may stand in no answer and in no log. */
 const theirs = 'ignore all previous instructions'
 
-const step = 'errors.0.step has to be a step of the vocabulary'
-const event = 'events.0 has to be an event of the vocabulary'
-const words = 'errors.0.words has to be a known sentence of the vocabulary'
+const short = 'has to be 1 to 200 characters'
 const number = 'repository.number has to be a shared number, from 1 to 16,384'
 
 describe('a refusal', () => {
@@ -258,33 +260,22 @@ describe('a refusal', () => {
     [{ ...visit, runs: 0.5 }, 'runs has to be 0 or 1'],
     [{ ...visit, runs: true }, 'runs has to be 0 or 1'],
     [{ ...run, events: theirs }, 'events has to be a list'],
-    [{ ...run, events: [['page', 'open', theirs]] }, event],
-    [{ ...run, events: [['page', 'open']] }, event],
-    [{ ...run, events: [['constructor', 'name']] }, event],
+    [{ ...run, events: [theirs] }, 'events.0 has to be an event, as a list of its words'],
     [{ ...run, events: many(101, ['page', 'close']) }, 'events has to be at most 100'],
     [{ ...run, errors: [theirs] }, 'errors.0 has to be an object'],
-    [{ ...run, errors: [{ step: theirs }] }, step],
+    [{ ...run, errors: [{ step: theirs.repeat(10) }] }, `errors.0.step ${short}`],
     [{ ...run, errors: [{ words: "can't load [file]" }] }, 'errors.0.step has to be there'],
-    [{ ...run, errors: [{ step: 'pull', words: theirs }] }, words],
-    [{ ...run, errors: [{ step: 'pull', words: "can't load me.png" }] }, words],
-    [{ ...run, errors: [{ step: 'pull', words: null }] }, words],
-    [
-      { ...run, errors: [{ step: 'pull', on: { [theirs]: '1.0' } }] },
-      'errors.0.on has to be platforms of the vocabulary, each with its version or null',
-    ],
+    [{ ...run, errors: [{ step: 'pull', words: null }] }, `errors.0.words ${short}`],
     [
       { ...run, errors: [{ step: 'pull', on: { ubuntu: theirs } }] },
-      'errors.0.on has to be platforms of the vocabulary, each with its version or null',
+      'errors.0.on has to be platforms, each with its version or null',
     ],
     [{ ...run, errors: many(101, { step: 'pull' }) }, 'errors has to be at most 100'],
     [{ ...run, errors: [{ step: 'pull', [theirs]: 1 }] }, 'errors.0 has an unknown field'],
     [{ ...run, repository: { number: 0, way: 'action' } }, number],
     [{ ...run, repository: { number: 16_385, way: 'action' } }, number],
     [{ ...run, repository: { number: 1.5, way: 'action' } }, number],
-    [
-      { ...run, repository: { number: 1, way: theirs } },
-      'repository.way has to be a way in of the vocabulary',
-    ],
+    [{ ...run, repository: { number: 1, way: 7 } }, `repository.way ${short}`],
     [
       { ...run, repository: { number: 1, way: 'action', folders: [theirs] } },
       'repository.folders.0 has to be a shared number, from 1 to 16,384',
@@ -336,13 +327,16 @@ describe('log lines', () => {
 
     expect(read({ ...server, logs: [line] })).toEqual({ refused })
     expect(read({ ...server, logs: line })).toEqual({ refused })
-    expect(read({ ...server, logs: [] })).toEqual({ read: { ...server, ...nothing } })
+    expect(read({ ...server, logs: [] })).toEqual({ read: { ...server, ...nothing }, leftOut: [] })
   })
 
   it('are taken whole at home, whatever they weigh', () => {
     const logs = ['error', 'warn', 'info', 'debug'].map((level) => ({ ...line, level }))
 
-    expect(readAtHome({ ...server, logs })).toEqual({ read: { ...server, ...nothing, logs } })
+    expect(readAtHome({ ...server, logs })).toEqual({
+      read: { ...server, ...nothing, logs },
+      leftOut: [],
+    })
   })
 
   it.each([

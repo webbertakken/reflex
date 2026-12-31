@@ -33,6 +33,17 @@ const TABLES = [
     since INTEGER NOT NULL -- by when at the latest the vocabulary had it
   ) WITHOUT ROWID`,
 
+  `CREATE TABLE left_out (
+    kind TEXT NOT NULL, -- what the word is that stands on no list
+    beside TEXT NOT NULL, -- the words before it that are on one, in JSON
+    day INTEGER NOT NULL,
+    count INTEGER NOT NULL,
+    last INTEGER NOT NULL, -- when the last one came, and from where
+    place TEXT NOT NULL,
+    version TEXT NOT NULL,
+    PRIMARY KEY (kind, beside, day)
+  ) WITHOUT ROWID`,
+
   `CREATE TABLE left_events (
     event TEXT PRIMARY KEY, -- in JSON
     at INTEGER NOT NULL, -- when somebody said that it may stay as it is

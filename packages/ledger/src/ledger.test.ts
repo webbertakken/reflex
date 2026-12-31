@@ -83,7 +83,7 @@ describe('a ledger', () => {
       const { kept } = Ledger.open(sql, { atHome: false })
       const taken = kept()?.take(JSON.stringify(older), at(`${day}T12:00`))
       kept()?.sweep(at(`${day}T12:00`))
-      return taken !== undefined && 'counted' in taken
+      return taken !== undefined && 'counted' in taken && taken.leftOut.length === 0
     }
     const [event, step, platform, said, way] = [
       ['ferry', 'sail'],
@@ -134,10 +134,11 @@ describe('a ledger', () => {
     ledger.kept()?.sweep(at('2027-01-25T11:00'))
     const [reopened, then] = [Ledger.open(sql, { atHome: false }), at('2027-01-25T12:00')]
 
-    expect(reopened.kept()?.take(JSON.stringify(message), then)).toEqual({
-      refused: 'events.0 has to be an event of the vocabulary',
+    expect(reopened.kept()?.take(JSON.stringify(message), then)).toMatchObject({
+      counted: true,
+      leftOut: ['events.0 has to be an event of the vocabulary'],
     })
-    expect(ledger.kept()?.runs('browser', always).person).toBe(1)
+    expect(ledger.kept()?.runs('browser', always).person).toBe(2)
     expect(ledger.kept()?.used({ month: month('2026-11') }, later)).not.toBeNull()
   })
 
@@ -160,10 +161,10 @@ describe('a ledger', () => {
 
   it('counts nothing of a message that it refuses', () => {
     const ledger = open()
-    const message = JSON.stringify({ ...visit, runs: 1, errors: [{ step: 'nowhere' }] })
+    const message = JSON.stringify({ ...visit, runs: 1, errors: [{ step: 7 }] })
 
     expect(ledger.take(message, at('2026-12-26T10:00'))).toEqual({
-      refused: 'errors.0.step has to be a step of the vocabulary',
+      refused: 'errors.0.step has to be 1 to 200 characters',
     })
     expect(ledger.runs('browser', always).person).toBe(0)
   })

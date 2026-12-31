@@ -1,5 +1,6 @@
 import { Day, VisitorCookie } from '@reflex/counting'
 import { note, sentText, Strangers, type Noted } from '@reflex/strangers'
+import { leftOutIn } from '../left-out-in.ts'
 import { PageMessage } from './page-message.ts'
 
 /** As much as Reflex takes: docs/specs/009-sending/messages.md, "What is refused". */
@@ -120,6 +121,10 @@ export const SmallAddress = {
           signal: AbortSignal.timeout(patience),
         })
         const words = await answer.text()
+        const why = leftOutIn(answer, words)
+        if (why !== null) {
+          writeDown({ level: 'warn', what: 'something of what a page told was left out', why })
+        }
         if (answer.ok) return null
         if (answer.status === 400) return refused(400, 'what a page told was refused', words)
         return notTaken(`it answered ${answer.status}`)

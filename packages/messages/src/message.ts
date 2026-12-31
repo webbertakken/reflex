@@ -1,8 +1,9 @@
-import { Day, ProjectEvent, SharedNumber, Visitor, type VisitorWord } from '@reflex/counting'
-import { KnownSentence, Version } from '@reflex/problems'
+import { Day, type ProjectEvent, SharedNumber, Visitor, type VisitorWord } from '@reflex/counting'
+import { Version } from '@reflex/problems'
 import { fields, listOf, Reader, shortText, wholeNumber, type Reading } from '@reflex/reading'
 import { PackedSpot, SourceSpot } from '@reflex/spots'
 import * as v from 'valibot'
+import { LeftOut, type Taken } from './left-out.ts'
 import type { Vocabulary } from './vocabulary.ts'
 
 const MOST = 100
@@ -37,7 +38,10 @@ export type ToldError = {
 }
 
 /** An event of a server that came so many times. */
-export type TimedEvent = { readonly event: ProjectEvent; readonly times: number }
+export type TimedEvent<Event = ProjectEvent> = { readonly event: Event; readonly times: number }
+
+/** An event as somebody sent it, before anybody knows whether it is on a list. */
+export type SentEvent = readonly unknown[]
 
 export type ToldRepository = {
   readonly number: SharedNumber
@@ -65,12 +69,12 @@ export type CodeTold = {
 export type Batch = { readonly of: string; readonly number: number }
 
 /** What a project tells Reflex in one go: docs/specs/009-sending/messages.md. */
-export type Message = {
+export type Message<Event = ProjectEvent> = {
   readonly version: string
   readonly by: Cause
   /** How many runs began with it. */
   readonly runs: number
-  readonly events: readonly (ProjectEvent | TimedEvent)[]
+  readonly events: readonly (Event | TimedEvent<Event>)[]
   readonly errors: readonly ToldError[]
   readonly logs: readonly LogLine[]
   readonly code: readonly CodeTold[]
@@ -82,8 +86,11 @@ export type Message = {
   | { readonly place: 'server' }
 )
 
-/** Reads what a project sent, by the clock of Reflex. */
-export type ReadMessage = (text: string, now: Date) => Reading<Message>
+/** Reads what a project sent, by the clock of Reflex, and says what is left out of it. */
+export type ReadMessage = (
+  text: string,
+  now: Date,
+) => Taken | Extract<Reading<Message>, { readonly refused: string }>
 
 const versionName = (needs: string) => v.pipe(v.string(needs), v.check(Version.isName, needs))
 
@@ -161,14 +168,12 @@ const spots = spotsBy(PackedSpot.read)
 const times = wholeNumber(1, MOST_OF_A_SERVER, 'has to be a whole number from 1 to 10,000')
 
 /** What an error tells only when a browser met it. */
-const ofBrowser = ({ events }: Vocabulary) => ({
-  page: v.exactOptional(
-    v.picklist(events['visit']?.['page'] ?? [], 'has to be a page of the vocabulary'),
-  ),
+const ofBrowser = {
+  page: v.exactOptional(shortText),
   at: v.exactOptional(spots),
   earlier: v.exactOptional(listOf(spots, MOST_EARLIER)),
   times: onlyFrom('server'),
-})
+}
 
 /** The same for one that a server met. */
 const ofServer = {
@@ -185,32 +190,22 @@ const ofMachine = {
   times: onlyFrom('server'),
 }
 
-const errorIn = <More extends v.ObjectEntries>(
-  { steps, platforms, sentences }: Vocabulary,
-  more: More,
-) => {
-  const words = 'has to be a known sentence of the vocabulary'
-  const on = 'has to be platforms of the vocabulary, each with its version or null'
+const ON = 'has to be platforms, each with its version or null'
 
-  return fields({
-    step: v.picklist(steps, 'has to be a step of the vocabulary'),
-    words: v.exactOptional(
-      v.pipe(
-        v.string(words),
-        v.check((said) => KnownSentence.of(said, sentences) !== null, words),
-      ),
-    ),
-    on: v.optional(v.record(v.picklist(platforms, on), v.nullable(versionName(on)), on), {}),
+const errorWith = <More extends v.ObjectEntries>(more: More) =>
+  fields({
+    step: shortText,
+    words: v.exactOptional(shortText),
+    on: v.optional(v.record(v.pipe(v.string(ON), shortText), v.nullable(versionName(ON)), ON), {}),
     ...more,
   })
-}
 
-const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
-  const event = v.custom<ProjectEvent>(
-    ProjectEvent.among(vocabulary.events),
-    'has to be an event of the vocabulary',
-  )
-  const timedEvent = v.lazy((sent) => (Array.isArray(sent) ? event : fields({ event, times })))
+const event = v.custom<SentEvent>(Array.isArray, 'has to be an event, as a list of its words')
+
+const timedEvent = v.lazy((sent) => (Array.isArray(sent) ? event : fields({ event, times })))
+
+/** Whether each word is on a list of the project is asked later: what is on none is left out alone. */
+const messageIn = (atHome: boolean) => {
   const fromAnywhere = {
     version: versionName('has to be a number like 1.0.4, or a commit'),
     by: v.picklist(
@@ -218,14 +213,14 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
       'has to be person, pipeline, agent or test',
     ),
     events: v.optional(listOf(event, MOST), []),
-    errors: v.optional(listOf(errorIn(vocabulary, ofMachine), MOST), []),
+    errors: v.optional(listOf(errorWith(ofMachine), MOST), []),
     logs: v.optional(atHome ? listOf(logLine, MOST_LINES) : nothing<LogLine>(), []),
     code: v.optional(atHome ? listOf(code, MOST_CODE) : nothing<CodeTold>(), []),
     batch: v.exactOptional(atHome ? batch : v.never('has to go to a Reflex at home')),
   }
   const repository = fields({
     number: sharedNumber,
-    way: v.picklist(Object.keys(vocabulary.ways), 'has to be a way in of the vocabulary'),
+    way: shortText,
     folders: v.optional(listOf(sharedNumber, MOST), []),
   })
 
@@ -242,7 +237,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
       fields({
         place: v.literal('browser'),
         ...fromAnywhere,
-        errors: v.optional(listOf(errorIn(vocabulary, ofBrowser(vocabulary)), MOST), []),
+        errors: v.optional(listOf(errorWith(ofBrowser), MOST), []),
         runs: oneRun,
         visitor: v.exactOptional(visitor),
         repository: onlyFrom('machine'),
@@ -251,7 +246,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
         place: v.literal('server'),
         ...fromAnywhere,
         events: v.optional(listOf(timedEvent, MOST), []),
-        errors: v.optional(listOf(errorIn(vocabulary, ofServer), MOST), []),
+        errors: v.optional(listOf(errorWith(ofServer), MOST), []),
         runs: v.optional(
           wholeNumber(0, MOST_OF_A_SERVER, 'has to be a whole number from 0 to 10,000'),
           0,
@@ -266,7 +261,7 @@ const messageIn = (vocabulary: Vocabulary, atHome: boolean) => {
 }
 
 /** What a message tells of another time than it may, for that takes the clock of Reflex. */
-const wrongMoment = (message: Message, now: Date): string | null => {
+const wrongMoment = (message: Message<SentEvent>, now: Date): string | null => {
   const { place } = message
   const daysAgo = place === 'browser' && message.visitor ? Day.of(now) - message.visitor.day : 0
   return daysAgo < 0 || daysAgo > 1 ? `visitor.day ${A_DAY}` : null
@@ -279,19 +274,21 @@ const OURS: ReadonlySet<unknown> = new Set(
 )
 
 export const Message = {
-  /** Reads what a project sends, by its vocabulary. */
+  /** Reads what a project sends, and takes what its vocabulary has. */
   reader: (vocabulary: Vocabulary, { atHome }: { readonly atHome: boolean }): ReadMessage => {
     const read = Reader.ofJson(
-      messageIn(vocabulary, atHome),
+      messageIn(atHome),
       (field) => typeof field === 'number' || OURS.has(field),
     )
+
+    const known = LeftOut.by(vocabulary)
 
     return (text, now) => {
       const reading = read(text)
       if ('refused' in reading) return reading
 
       const wrong = wrongMoment(reading.read, now)
-      return wrong === null ? reading : { refused: wrong }
+      return wrong === null ? known(reading.read) : { refused: wrong }
     }
   },
 } as const

@@ -41,8 +41,12 @@ _Avoid_: bot, worker, runner
 
 **Vocabulary**:
 All that a project may tell: its events, its steps, its platforms, its ways in and its known sentences.
-Whatever is not in it is refused.
+Whatever is not in it is left out.
 _Avoid_: schema, dictionary, configuration
+
+**Left out**:
+Not counted, for a word of it is on no list of the vocabulary, while the rest of its message is.
+_Avoid_: dropped, rejected, unknown event
 
 **Message**:
 What a project tells Reflex in one go.
