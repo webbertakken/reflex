@@ -4,6 +4,7 @@ import { Beginning } from './beginning.ts'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
 import { Lane } from './lane.ts'
+import { LeftOutTold } from './left-out-told.ts'
 import { MessagesOfMonth } from './messages-of-month.ts'
 import { Parts, type Part, type Told } from './parts.ts'
 import type { Wording } from './wording.ts'
@@ -34,6 +35,8 @@ export type FirstPage = {
   readonly lanes: readonly Lane[]
   /** At which of them each problem goes to an agent by itself, or null where nothing came yet. */
   readonly autofix: Wording | null
+  /** One for each that told a word which is on no list. */
+  readonly leftOut: readonly Wording[]
   /** Only those that have something in them. */
   readonly parts: readonly Part[]
   /** What somebody at home hands to an agent for their first project, or null once there is one. */
@@ -96,6 +99,7 @@ export const FirstPage = {
         .filter((one) => one !== null),
       lanes: Lane.inOrder(lanes),
       autofix: Autofix.together(told),
+      leftOut: LeftOutTold.together(told, clock),
       parts,
       begins,
     }

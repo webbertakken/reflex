@@ -1,6 +1,7 @@
 import { Course, Day, type Lately, type Period, ProjectEvent } from '@reflex/counting'
 import type { Round } from '@reflex/measuring'
 import {
+  LeftOut,
   Message,
   SourcesTold,
   Vocabulary,
@@ -24,6 +25,7 @@ import { Facts, type FactNow } from './facts.ts'
 import { FormerWords } from './former-words.ts'
 import { KnownEvents } from './known-events.ts'
 import { KnownProblems } from './known-problems.ts'
+import { LeftOutLately } from './left-out-lately.ts'
 import { Logs, type FaultLookedAt, type FaultSeen } from './logs.ts'
 import { MeasuredBriefly } from './measured-briefly.ts'
 import { MeasuredTasks, type MeasuredDecision } from './measured-tasks.ts'
@@ -80,11 +82,11 @@ const NO_KEY: Refused = { refused: 'logs takes a key of the account' }
 const IN_ONE = 10
 
 /** For how many messages one counts, for each thing in it is a row or two that is paid for. */
-const weightOf = (told: Told): number => {
+const weightOf = (told: Told, leftOut: number): number => {
   const inErrors = told.errors.reduce((sum, { on }) => sum + 1 + Object.keys(on).length, 0)
   const ofVisitor = told.place === 'browser' ? (told.visitor?.tells.length ?? 0) : 0
   const ofRepository = told.place === 'machine' ? (told.repository?.folders.length ?? 0) : 0
-  const things = told.events.length + inErrors + ofVisitor + ofRepository
+  const things = told.events.length + inErrors + ofVisitor + ofRepository + leftOut
   return Math.max(1, Math.ceil(things / IN_ONE))
 }
 
@@ -130,6 +132,8 @@ export type Counted = {
   readonly toTell: boolean
   /** The version of an error that says where it arose, when no source map or no key tells more. */
   readonly unmapped: string | null
+  /** Why something of it was left out, for each such thing. */
+  readonly leftOut: readonly string[]
 }
 
 /** What became of rounds, and whether a repair went onto the queue by itself. */
@@ -180,6 +184,7 @@ const keptOf = (
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
   const formerWords = FormerWords.in(sql)
+  const leftOutLately = LeftOutLately.in(sql)
   const read = Message.reader(vocabulary, { atHome })
 
   const count = (
@@ -259,18 +264,19 @@ const keptOf = (
       const reading = read(text, new Date(now))
       if ('refused' in reading) return reading
 
-      const told = reading.read
+      const { read: told, leftOut } = reading
       if (!hasKey && (told.logs.length > 0 || told.batch)) return NO_KEY
       if (told.batch && batches.isTaken(told.batch)) {
-        return { counted: true, toForget: false, toTell: false, unmapped: null }
+        return { counted: true, toForget: false, toTell: false, unmapped: null, leftOut: [] }
       }
       const counted = sql.whole(() => {
-        messages.add('came', kind, now, weightOf(told))
+        messages.add('came', kind, now, weightOf(told, leftOut.length))
+        leftOutLately.add(leftOut, told, now)
         if (told.batch) batches.take(told.batch)
         return count(told, now, hasKey)
       })
-      const toForget = told.errors.length > 0 || told.logs.length > 0
-      return { counted: true, toForget, ...counted }
+      const toForget = [told.errors, told.logs, leftOut].some((some) => some.length > 0)
+      return { counted: true, toForget, ...counted, leftOut: leftOut.map(LeftOut.why) }
     },
 
     /**
@@ -325,9 +331,10 @@ const keptOf = (
         logs.forget(now - linesFor)
         spots.forget(now - KEPT_FOR)
         formerWords.forget(now - KEPT_FOR)
+        leftOutLately.forget(now - KEPT_FOR)
       })
       const oldest = logs.oldest()
-      const ends = [problems.oldest(), spots.oldest(), formerWords.oldest()]
+      const ends = [problems.oldest(), spots.oldest(), formerWords.oldest(), leftOutLately.oldest()]
         .map((moment) => moment && moment + KEPT_FOR)
         .concat(oldest && oldest + linesFor)
         .filter((moment) => moment !== null)

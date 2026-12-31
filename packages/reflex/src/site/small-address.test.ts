@@ -348,6 +348,17 @@ describe('when Reflex does not take it', () => {
     ])
   })
 
+  it('says to nobody but the makers what Reflex left out, for the rest was taken', async () => {
+    const { said, reflex, logged } = tram()
+    const why = 'Left out: events.0 has to be an event of the vocabulary. All else is taken.'
+    reflex.answers = () => new Response(why)
+
+    expect(await said({ told: opened })).toEqual([204, ''])
+    expect(logged).toEqual([
+      { level: 'warn', what: 'something of what a page told was left out', why },
+    ])
+  })
+
   it.each([302, 404, 429, 500])('says so, and logs that it answered %i', async (status) => {
     const { said, reflex, logged } = tram()
     reflex.answers = () => new Response('of no use to a visitor', { status })

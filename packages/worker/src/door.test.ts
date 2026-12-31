@@ -26,16 +26,48 @@ describe('a message', () => {
     const { post, put, logged } = open()
     await put(vocabulary)
 
-    expect(await post({ ...visit, errors: [{ step: theirs }] })).toEqual([
+    expect(await post({ ...visit, by: theirs })).toEqual([
       400,
-      'errors.0.step has to be a step of the vocabulary',
+      'by has to be person, pipeline, agent or test',
     ])
     expect(logged.at(-1)).toEqual({
       level: 'warn',
       what: 'a message was refused',
       project: 'mona/harbour',
-      why: 'errors.0.step has to be a step of the vocabulary',
+      why: 'by has to be person, pipeline, agent or test',
     })
+  })
+
+  it('is taken without what is on no list, and says what that was by its place alone', async () => {
+    const { ask, post, put, logged } = open()
+    await put(vocabulary)
+    const why = 'errors.0.step has to be a step of the vocabulary'
+
+    expect(await post({ ...visit, errors: [{ step: theirs }] })).toEqual([
+      200,
+      `Left out: ${why}. All else is taken.`,
+    ])
+    expect(logged.at(-1)).toEqual({
+      level: 'warn',
+      what: 'something of a message was left out',
+      project: 'mona/harbour',
+      why,
+    })
+    const [, page] = await ask('/mona/harbour', { headers: mona })
+    expect(page).toContain('An error in a step that is on no list. Once.')
+    expect(page).not.toContain(theirs)
+  })
+
+  it('names the first five of what it left out, however many there are', async () => {
+    const { post, put } = open()
+    await put(vocabulary)
+    const events = Array.from({ length: 7 }, () => [theirs, 'open'])
+    const [status, words] = await post({ ...visit, events })
+
+    expect(status).toBe(200)
+    expect(words).toMatch(
+      /^Left out: events\.0 .*; events\.4 [^;]*; and 2 more\. All else is taken\.$/,
+    )
   })
 
   it('makes no project by its name alone, for anybody can think up a name', async () => {

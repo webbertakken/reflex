@@ -79,6 +79,7 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 - When 100 events or 50 errors wait that all differ, they are told at once (default).
 - It holds no answer up, never throws, and does not keep a process alive.
 - When Reflex does not take a message, a line in the server's own log says so, and that message is lost.
+  When it [left something out](messages.md#what-is-left-out), a line says what that was, and the rest counts.
   What happens often takes ever fewer lines.
   A server whose log wakes somebody gives a function of its own as `note`, which is handed what happened.
 

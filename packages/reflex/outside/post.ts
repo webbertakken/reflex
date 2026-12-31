@@ -1,11 +1,12 @@
 import type { Noted } from '@reflex/strangers'
+import { leftOutIn } from '../src/left-out-in.ts'
 
 const PATIENCE = 5000
 
 export type Reached = {
   readonly to: string
   readonly key: string | null
-  /** Where the server writes down that Reflex did not take what it told. */
+  /** Where the server writes down that Reflex did not take what it told, or left something out. */
   readonly note: (noted: Noted) => void
 }
 
@@ -27,6 +28,9 @@ export const post = async ({ to, key, note }: Reached, message: string): Promise
     })
     const words = await answer.text()
     if (!answer.ok) lost(answer.status === 400 ? words : `it answered ${answer.status}`)
+    const why = leftOutIn(answer, words)
+    if (why !== null)
+      note({ level: 'warn', what: 'Reflex left out some of what this server told', why })
   } catch (error) {
     lost(String(error))
   }

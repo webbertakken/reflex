@@ -14,8 +14,12 @@ export type Part =
   | { readonly is: 'verdict'; readonly text: string; readonly verdict: 'worse' | 'better' }
   /** What must be copied to the letter. */
   | { readonly is: 'version'; readonly text: string }
-  /** A project, whose page has more of the same part, or its switch. */
-  | { readonly is: 'project'; readonly text: string; readonly part: PartName | 'Autofix' }
+  /** A project, whose page has more of the same part, its switch, or what was left out. */
+  | {
+      readonly is: 'project'
+      readonly text: string
+      readonly part: PartName | 'Autofix' | 'Left out'
+    }
   | {
       readonly is: 'fact'
       readonly text: string

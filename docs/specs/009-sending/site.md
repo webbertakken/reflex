@@ -72,15 +72,16 @@ How the pages of a site tell Reflex something, without ever talking to it.
 - It never throws, for that may stop the server of the site: then the answer is 500.
 - It waits five seconds for Reflex, and tells it nothing twice (default).
 - What it refuses or loses stands in the log of the site's server, or goes to the function that it gets as `note`.
+  So does what Reflex [left out](messages.md#what-is-left-out) of a visit, of which the page hears nothing.
 
-| Answer | When                                                                                |
-| ------ | ----------------------------------------------------------------------------------- |
-| 204    | it was taken, or there was nothing to pass on                                       |
-| 400    | a word is not in the vocabulary, or a field is wrong; it says which, as Reflex does |
-| 403    | a page of another site asks                                                         |
-| 413    | it is too long                                                                      |
-| 429    | too much came from one address, with the seconds until it takes more                |
-| 502    | Reflex did not take it, or did not answer                                           |
+| Answer | When                                                                 |
+| ------ | -------------------------------------------------------------------- |
+| 204    | it was taken, or there was nothing to pass on                        |
+| 400    | a field is wrong; it says which, as Reflex does                      |
+| 403    | a page of another site asks                                          |
+| 413    | it is too long                                                       |
+| 429    | too much came from one address, with the seconds until it takes more |
+| 502    | Reflex did not take it, or did not answer                            |
 
 - Each but the 204 is written in the site's own log, with the reason and with no word of a visitor.
   What happens often takes ever fewer lines.

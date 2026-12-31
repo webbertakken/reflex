@@ -49,7 +49,7 @@ A visit to a site that ran into an error:
 
 ## The vocabulary
 
-- A project's vocabulary is all that it may tell.
+- A project's vocabulary is all that it may tell: what is not in it is [left out](#what-is-left-out).
   Its makers hand it to Reflex: `PUT`, at the same address (default).
 - It holds the `events`, the `steps`, the `platforms`, the `ways` in with how many repositories are expected in each,
   and the known `sentences`.
@@ -64,16 +64,42 @@ A visit to a site that ran into an error:
 - `reflex vocabulary mona/harbour src/vocabulary.ts` hands it over.
   It reads JSON, or a module that exports `vocabulary`.
 
+## What is left out
+
+- A word that is on no list of the vocabulary never costs the rest of its message, so no visit is lost by it:
+  [what no list has is left out](../../adr/0017-what-no-list-has-is-left-out.md).
+- Only the least that cannot do without the word goes, and all else of the message counts:
+
+| On no list           | Left out                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------ |
+| an event             | that event                                                                                             |
+| the step of an error | that error, for it would be of no problem                                                              |
+| a sentence           | the sentence, so the error counts as an [unknown](../007-problems/problems.md#what-an-error-tells) one |
+| the page of an error | the page                                                                                               |
+| what an error ran on | that platform                                                                                          |
+| the way in           | the repository, for it is counted by its way                                                           |
+
+- The answer is 200 then, and names up to five of them by their place alone (default):
+  "Left out: events.0 has to be an event of the vocabulary. All else is taken."
+- Whoever sent it writes that in their own log, and so does Reflex in its own.
+- Reflex never keeps or shows the word itself, for anybody can send one.
+  It counts by the day what was left out, by the words beside it that are on a list.
+  So of `page/open/anna` it keeps `page/open`, and that the third word was on no list.
+- With that go the version and the place that told the last one, and all of it is gone after 30 days (default).
+- [The page of the project](../004-interface-design/parts.md#left-out) tells it for seven days, and so does the first
+  page (default).
+- What is left out is weighed as a thing of its message, for it is written down as well.
+
 ## What is refused
 
-- A message is taken whole, or not at all.
-- Refused is one with a field that is not above, or with a word that is not in the project's vocabulary.
+- A message is refused whole when its shape is wrong, for then nobody knows what the rest of it means.
+- So is one with a field that is not above, or with something else in a field than what that holds.
 - So is one of more than 64 KB, or with more than 100 events, errors or folders (default).
 - So is one with log lines, by a Reflex that is hosted.
   At home there may be 1,000 of them in 1 MB, each as long as fits in that, and of the last 29 days (default).
   One at home with keys takes them with a key of the account only, for they are kept as they are written.
 - So is a day that is neither today nor yesterday, by Reflex's own clock (default).
-- The answer names the field and says what it has to be, such as "errors.0.step has to be a step of the vocabulary".
+- The answer names the field and says what it has to be, such as "runs has to be 0 or 1".
   It never repeats what stood there, and neither does the log of Reflex.
 - A browser is refused that posts from another site's page, for a site passes its messages on by itself (default).
 

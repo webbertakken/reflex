@@ -14,6 +14,7 @@ import { HappenedText } from './happened-text.ts'
 import type { HowFast } from './how-fast.ts'
 import { InHand } from './in-hand.ts'
 import { Lane, type Beat, type VitalTold } from './lane.ts'
+import { LeftOutTold } from './left-out-told.ts'
 import type { MeasuredPage } from './measured-page.ts'
 import { MeasuredText } from './measured-text.ts'
 import type { MeasurementPage } from './measurement-page.ts'
@@ -72,7 +73,7 @@ const headIn = ({ name, at }: Head): string => (at === undefined ? name : `${nam
 
 /** How each project is, with how much of it there is. */
 const lanesIn = (
-  { lanes, autofix }: FirstPage,
+  { lanes, autofix, leftOut }: FirstPage,
   faces: ReadonlyMap<string, Face>,
 ): readonly string[] =>
   lanes.length === 0
@@ -93,6 +94,7 @@ const lanesIn = (
         ]),
         '',
         ...(autofix === null ? [] : [text(autofix), '']),
+        ...leftOut.flatMap((one) => [text(one), '']),
       ]
 
 /** An agent goes by the address, and hears the name from people. */
@@ -363,6 +365,7 @@ export const PageText = {
     top,
     needs,
     autofix,
+    leftOut,
     parts,
     badly,
     fast,
@@ -387,6 +390,7 @@ export const PageText = {
       ...(needs === null ? [] : [`- ${text(needs)}`]),
       `- ${Autofix.text(autofix)}`,
       '',
+      ...(leftOut === null ? [] : section('Left out', LeftOutTold.text(project, leftOut))),
       ...(badly === null ? [] : badlyIn(project, badly)),
       ...(fast === null ? [] : fastIn(fast)),
       ...parts.flatMap(partIn),

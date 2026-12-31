@@ -27,6 +27,7 @@ export {
   type ToldRepository,
   type ToldVisit,
 } from './message.ts'
+export { LeftOut, type KindLeftOut } from './left-out.ts'
 export { JoinedWords } from './joined-words.ts'
 export { SourcesTold, type Editor } from './sources-told.ts'
 export { Vocabulary } from './vocabulary.ts'

@@ -313,6 +313,18 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
     ) WITHOUT ROWID`,
   ],
   [`ALTER TABLE about ADD COLUMN autofix INTEGER`],
+  [
+    `CREATE TABLE left_out (
+      kind TEXT NOT NULL,
+      beside TEXT NOT NULL,
+      day INTEGER NOT NULL,
+      count INTEGER NOT NULL,
+      last INTEGER NOT NULL,
+      place TEXT NOT NULL,
+      version TEXT NOT NULL,
+      PRIMARY KEY (kind, beside, day)
+    ) WITHOUT ROWID`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

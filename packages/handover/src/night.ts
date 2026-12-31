@@ -88,6 +88,7 @@ export const quiet: News = {
   whys: NO_WHYS,
   trusts: [],
   isAutofixed: false,
+  leftOut: null,
   pulse: pulseOf(),
 }
 
