@@ -70,4 +70,41 @@ describe('EventOf', () => {
     expect(right.filter(isOurs)).toEqual(right)
     expect(wrong.filter(isOurs)).toEqual([])
   })
+
+  it('takes two words or three where the list is open, and no other number', () => {
+    const right: EventOf<EventList>[] = [
+      ['Video', 'Paused'],
+      ['Video', 'Played', 'Short'],
+    ]
+    const wrong: EventOf<EventList>[] = [
+      // @ts-expect-error -- an event has an action
+      ['Video'],
+      // @ts-expect-error -- and no fourth word
+      ['Video', 'Played', 'Short', 'Twice'],
+      // @ts-expect-error -- each of its words is a text
+      ['Video', 'Played', 7],
+    ]
+
+    expect(right.filter(isOurs)).toEqual(right)
+    expect(wrong.filter(isOurs)).toEqual([])
+  })
+
+  it('holds the words that are known as strictly as ever where only the types are open', () => {
+    type Opened = {
+      readonly Page: { readonly Opened: readonly string[]; readonly Left: readonly [] }
+    }
+    const right: EventOf<Opened>[] = [
+      ['Page', 'Opened'],
+      ['Page', 'Opened', 'Home'],
+      ['Page', 'Left'],
+    ]
+    const wrong: EventOf<Opened>[] = [
+      // @ts-expect-error -- no such action
+      ['Page', 'Closed'],
+      // @ts-expect-error -- this action has no types
+      ['Page', 'Left', 'Home'],
+    ]
+
+    expect([right.length, wrong.length]).toEqual([3, 2])
+  })
 })
