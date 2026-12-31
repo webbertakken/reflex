@@ -26,14 +26,15 @@ type Told = { readonly project: string; readonly news: News }
 const FROM = { browser: 'in a browser', server: 'on a server', machine: 'on a machine' } as const
 
 /** An event tells how many of its words are on a list. */
-const EVENT = [
-  () => 'An event whose first word is on no list',
-  (at: string) => `An event of ${at} whose second word is on no list`,
-  (at: string) => `The event ${at} with a type that does not fit its list`,
-] as const
+const eventBeside = (at: string, known: number): string => {
+  if (known === 0) return 'An event whose first word is on no list'
+  return known === 1
+    ? `An event of ${at} whose second word is on no list`
+    : `The event ${at} with a type that does not fit its list`
+}
 
 const NAMES: Readonly<Record<LeftOutAlike['kind'], (at: string, known: number) => string>> = {
-  event: (at, known) => (EVENT[known] ?? EVENT[0])(at),
+  event: eventBeside,
   step: () => 'An error in a step that is on no list',
   sentence: (at) => `The sentence of an error in ${at}, which counts as an unknown one`,
   page: (at) => `The page of an error in ${at}`,

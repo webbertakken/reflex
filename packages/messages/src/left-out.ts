@@ -41,9 +41,11 @@ const ofEvents = ({ events }: Vocabulary) => {
   const isKnown = ProjectEvent.among(events)
 
   const besideOf = ([category, action]: SentEvent): readonly string[] => {
-    const known = Object.keys(events).find((one) => one === category)
-    if (known === undefined) return []
-    const its = Object.keys(events[known] ?? {}).find((one) => one === action)
+    const of = Object.entries(events).find(([one]) => one === category)
+    if (of === undefined) return []
+
+    const [known, actions] = of
+    const its = Object.keys(actions).find((one) => one === action)
     return its === undefined ? [known] : [known, its]
   }
 
