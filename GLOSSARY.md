@@ -237,6 +237,14 @@ _Avoid_: time to resolution, MTTR
 The version of a project that holds the repair of a problem.
 _Avoid_: closed, fixed
 
+**Report**:
+A bug or an idea that a person tells the makers in their own words, and that gets an answer.
+_Avoid_: feedback, issue, error, which a program tells
+
+**Reporter**:
+Who wrote a report, as the project knows them.
+_Avoid_: user, visitor
+
 ### What is done about it
 
 **Fact**:
