@@ -69,9 +69,9 @@ const goneIn = (problem: ProblemInNews, clock: Clock, changesAt?: string): Stage
   }
 }
 
-const nobodyRepaired = ({ standing }: ProblemInNews): Stage => {
+const nobodyRepaired = ({ task }: ProblemInNews): Stage => {
   const says: Wording =
-    standing.state === 'back'
+    task?.state === 'repaired'
       ? say`The last repair did not hold, and nobody told Reflex of another one.`
       : say`Nobody told Reflex of a repair.`
   return { name: 'Not repaired', is: 'ahead', at: null, says }

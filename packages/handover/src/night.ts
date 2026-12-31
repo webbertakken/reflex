@@ -79,6 +79,7 @@ export const quiet: News = {
     new: NONE,
     asking: NONE,
     back: NONE,
+    closed: NONE,
     proven: NONE,
     repaired: NONE,
     'in hand': NONE,
@@ -112,6 +113,7 @@ export const rateOf = (errors: number, during: number, silentFor = 0): ProblemIn
 }
 
 export const problem = (number: number, about: Partial<ProblemInNews> = {}): ProblemInNews => ({
+  closing: null,
   number,
   place: 'machine',
   step: 'unpack',

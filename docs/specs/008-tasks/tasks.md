@@ -26,7 +26,8 @@
 - It goes once, however many errors it has. A log line, a fault and what the makers call bad never go by themselves.
 - An unknown error goes as well, and so does what is over its budget. An error of a user of the project does not.
 - Whoever turns it on sends those that are open already too, the oldest first.
-- What [stopped](../007-problems/problems.md#what-stopped) stays, for a person is asked whether it is over.
+- What [stopped](../007-problems/problems.md#what-stopped) stays: it closes by itself, or a person is asked whether it
+  is over.
   It goes once an error of it comes again, within the hour (default).
 - What a person decided about stays with them: closed, only counted, or taken back from the queue.
   So does a repair that did not hold, and what an agent gave back stays on the queue (default).

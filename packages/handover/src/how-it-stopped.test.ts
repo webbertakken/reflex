@@ -1,7 +1,7 @@
 import type { ProblemInNews } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { HowItStopped } from './how-it-stopped.ts'
-import { clock, now, problem, rateOf } from './night.ts'
+import { clock, now, problem, rateOf, repairedIn } from './night.ts'
 import { Wording } from './wording.ts'
 
 const HOUR = 3_600_000
@@ -81,7 +81,8 @@ describe('how errors stopped that nobody repaired', () => {
   })
 
   it('is that the last repair did not hold, where there was one', () => {
-    const back = { standing: { state: 'back', expected: 3, came: 2 } } as const
+    const task = repairedIn('1.0.0')
+    const back = { standing: { state: 'back', expected: 3, came: 2 }, task } as const
 
     expect(linesOf({ ...back, versions: versions([9, 15, 687]) })[2]).toBe(
       'Not repaired | ahead | The last repair did not hold, and nobody told Reflex of another one.',

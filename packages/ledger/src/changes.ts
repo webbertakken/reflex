@@ -325,6 +325,11 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
       PRIMARY KEY (kind, beside, day)
     ) WITHOUT ROWID`,
   ],
+  [
+    `ALTER TABLE closings ADD COLUMN runs INTEGER`,
+    `ALTER TABLE closings ADD COLUMN during INTEGER`,
+    `ALTER TABLE closings ADD COLUMN opened INTEGER NOT NULL DEFAULT 0`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

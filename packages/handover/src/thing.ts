@@ -36,15 +36,17 @@ export type Mark =
   | 'in hand'
   | 'waiting'
   | 'only counted'
+  | 'closed'
 
 /** How far the work on a problem is, for who only looks. */
 export type Progress =
-  | { readonly is: 'working' | 'silent' | 'waiting' | 'held' }
+  | { readonly is: 'working' | 'silent' | 'waiting' | 'held' | 'closed' }
   /** How much of its proof is there, of one, or null while nobody can tell. */
   | { readonly is: 'watched'; readonly share: number | null }
 
 const progressOf = ({ standing, task }: ProblemInNews, clock: Clock): Progress => {
   if (standing.state === 'proven') return { is: 'held' }
+  if (standing.state === 'closed') return { is: 'closed' }
   if (task?.state === 'in hand')
     return { is: Task.isSilent(task, clock.now) ? 'silent' : 'working' }
   if (task?.state !== 'repaired') return { is: 'waiting' }
@@ -52,12 +54,13 @@ const progressOf = ({ standing, task }: ProblemInNews, clock: Clock): Progress =
   return { is: 'watched', share: isToTell ? Math.min(1, standing.runs / standing.needed) : null }
 }
 
-const wentBy = ({ wentByItself }: ProblemInNews, stands: Wording): Wording =>
-  wentByItself ? say`${stands} ${Handover.byItself}` : stands
+const wentBy = ({ wentByItself, standing }: ProblemInNews, stands: Wording): Wording =>
+  wentByItself && standing.state !== 'closed' ? say`${stands} ${Handover.byItself}` : stands
 
 /** The same in one sentence. What there is besides stands on the page of the problem. */
 const farOf = (problem: ProblemInNews, clock: Clock): Wording => {
   const { standing, task, first, measured } = problem
+  if (standing.state === 'closed') return closedAs(problem)
   if (measured || task?.state !== 'repaired') return standsOf(problem, clock)
   if (standing.state === 'proven')
     return say`Repaired within ${Clock.span(Math.max(0, task.at - first))}, and it held.`
@@ -129,7 +132,14 @@ export type FoundWhy = {
 const markOf = (standing: Standing): Mark => {
   if (standing.state === 'being proven') return `proof ${standing.thirds} of 3`
   if (standing.state === 'repaired') return 'said'
-  return standing.state === 'proven' || standing.state === 'in hand' ? standing.state : 'waiting'
+  const { state } = standing
+  return state === 'proven' || state === 'in hand' || state === 'closed' ? state : 'waiting'
+}
+
+/** Why it is over, by the word of a person or by what Reflex counted. */
+const closedAs = (problem: ProblemInNews): Wording => {
+  const { byItself } = problem.closing ?? { byItself: null }
+  return byItself === null ? Handover.closed : Handover.closedByItself(byItself, problem)
 }
 
 const problemIn = ({ project, problem }: Found, clock: Clock) => {
@@ -312,9 +322,9 @@ export const Thing = {
   toLookAt: (found: Found, clock: Clock): Thing => {
     const { words: _, chart: __, ...rest } = problemIn(found, clock)
     const stands = farOf(found.problem, clock)
-    const { task } = found.problem
+    const { task, standing } = found.problem
     const [back, said] = [
-      task && InHand.toTakeBack(task, clock.now),
+      standing.state === 'closed' ? Choice.reopen : task && InHand.toTakeBack(task, clock.now),
       task && InHand.said(task, clock),
     ]
     return {
@@ -367,8 +377,8 @@ export const Thing = {
     if (standing.state === 'closed') {
       return {
         ...thing,
-        mark: 'only counted',
-        stands: Handover.closed,
+        mark: 'closed',
+        stands: closedAs(found.problem),
         choices: [Choice.reopen, Choice.repair],
       }
     }

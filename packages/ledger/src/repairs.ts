@@ -9,7 +9,7 @@ import {
 } from '@reflex/problems'
 import { Task, Trust, type Act } from '@reflex/tasks'
 import { Autofix, type AutofixNow, type AutofixTurn } from './autofix.ts'
-import { Closings } from './closings.ts'
+import { Closings, type Closing } from './closings.ts'
 import { MEASURED, MeasuredProblems } from './measured-problems.ts'
 import { COMMIT, NO_COMMIT } from './measurements.ts'
 import type { MetError } from './met-errors.ts'
@@ -42,6 +42,8 @@ export type ProblemNow = ProblemKept & {
   /** The task that asks for its repair, or null when there is none. */
   readonly task: Task | null
   readonly wentByItself: boolean
+  /** What says that it is over, or null while nothing does. */
+  readonly closing: Closing | null
 }
 
 /** What happened since a moment. */
@@ -58,6 +60,9 @@ const OPEN_AGAIN: ReadonlySet<Standing['state']> = new Set(['back', 'only counte
 
 /** History makes no problem of what nobody measures any more. */
 const FRESH = 14 * 86_400_000
+
+/** So long the hours of errors are kept, and what had none since is in no list. */
+const MONTH = 30 * 86_400_000
 
 const refuse = (refused: string): Refused => ({ refused })
 
@@ -128,6 +133,7 @@ export const Repairs = {
         standing: standingOf(problem, kept),
         task: kept?.task ?? null,
         wentByItself: kept?.wentByItself ?? false,
+        closing: closings.current(problem.number),
       }
     }
 
@@ -175,6 +181,21 @@ export const Repairs = {
       problem.place === MEASURED
         ? measured.isListed(problem.step, now)
         : Stopped.of({ versions: problem.versions, rate: Rates.of(sql, problem, now) }) === null
+
+    /**
+     * Closes what waits for a person, once newer versions ran so long without an error that it would
+     * prove a repair. What is only silent stays open: nothing else changed.
+     */
+    const closeByItself = (number: number, now: number): void => {
+      const problem = asItIs(problems.get(number))
+      const { state } = problem.standing
+      if ((state !== 'new' && state !== 'back') || !Problem.isMadeBy(problem.sentence)) return
+
+      const stop = Stopped.of({ versions: problem.versions, rate: Rates.of(sql, problem, now) })
+      if (stop?.is !== 'only in older versions') return
+      const { runs, since } = stop
+      closings.close(number, since.name, now, { runs, during: now - since.cameOut })
+    }
 
     /** What autofix sends: every problem that nobody decided about, and that did not stop. */
     const forAutofix = (now: number): number[] =>
@@ -243,7 +264,7 @@ export const Repairs = {
           if (first === undefined) return refuse('its rounds tell when it is over')
           if (state === 'closed') return DONE
           closings.close(number, Version.last([first, ...later]).name, now)
-        } else closings.open(number)
+        } else closings.open(number, now)
         if (decision !== 'only count') problems.onlyCount(number, null)
         else if (!onlyCounted) problems.onlyCount(number, now)
         if (decision === 'repair') tasks.put(number, false, now)
@@ -300,9 +321,10 @@ export const Repairs = {
         if (kept?.task.state === 'repaired' && isIn(kept.task.version)) fail(kept, sentence, now)
       },
 
-      /** Judges every repair that waits for its proof. */
+      /** Judges every repair that waits for its proof, and closes what is over without one. */
       settle: (now: number): void => {
         for (const kept of tasks.toJudge()) weigh(kept, now)
+        for (const number of closings.mayClose(now - MONTH)) closeByItself(number, now)
       },
 
       happened: (since: number): Happened => ({

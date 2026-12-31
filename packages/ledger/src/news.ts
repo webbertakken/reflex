@@ -33,6 +33,7 @@ export type ProblemState =
   | 'asking'
   | 'back'
   /** What goes on without one. */
+  | 'closed'
   | 'proven'
   | 'repaired'
   | 'in hand'
@@ -121,7 +122,8 @@ type Candidate = {
   readonly called: string
   readonly state: ProblemState | 'only counted' | null
   readonly rate: Rate
-  readonly proven: number | null
+  /** When its repair was proven, or when Reflex closed it by itself. */
+  readonly over: number | null
   readonly task: Task | null
 }
 
@@ -131,8 +133,8 @@ const OPEN: ReadonlySet<Candidate['state']> = new Set(['waiting', 'in hand', 'as
 /** The states in which a problem asks something of a person. */
 const ASKING: ReadonlySet<Candidate['state']> = new Set(['new', 'asking', 'back'])
 
-/** The states of a problem that has its repair. */
-const MENDED: ReadonlySet<Candidate['state']> = new Set(['repaired', 'proven'])
+/** The states of a problem that has its repair, or needs none. */
+const MENDED: ReadonlySet<Candidate['state']> = new Set(['repaired', 'proven', 'closed'])
 
 const stateOf = (kept: TaskKept | null, isAlive: boolean): ProblemState | null => {
   if (kept === null || kept.failed !== null) {
@@ -195,9 +197,10 @@ export const News = {
           SELECT number, place, step, words, file, first, only_counted,
             coalesce(in_a_day, 0) AS in_a_day, coalesce(in_a_month, 0) AS in_a_month,
             coalesce(last_began, 0) AS last_began, coalesce(pause, 0) AS pause,
-            EXISTS (SELECT 1 FROM closings WHERE problem = number AND came_back IS NULL) AS is_closed,
+            closings.at AS closed, closings.runs AS closed_after,
             tasks.*
           FROM problems LEFT JOIN counted ON counted.problem = number
+          LEFT JOIN closings ON closings.problem = number AND came_back IS NULL
           LEFT JOIN tasks ON tasks.id = (SELECT max(id) FROM tasks
             WHERE tasks.problem = number AND task ->> 'state' <> 'taken back')
           WHERE (counted.problem IS NOT NULL OR place = '${MEASURED}')
@@ -213,7 +216,9 @@ export const News = {
               ? measured.isListed(step, now)
               : Column.number(row, 'in_a_month') > 0
           const sentence = sentenceOf(row)
-          const isClosed = row['is_closed'] === 1
+          const closed = Column.orNull(row, 'closed')
+          // What a person closed is over for them, and what Reflex closed they have to hear once.
+          const isToTell = closed !== null && row['closed_after'] !== null && closed >= since
           const isForRepair = row['only_counted'] === null && Problem.isMadeBy(sentence)
           return {
             number,
@@ -226,7 +231,9 @@ export const News = {
               sentence?.repair,
             ].join(' '),
             state: isForRepair
-              ? stateOf(kept, isAlive && !isClosed)
+              ? isToTell
+                ? 'closed'
+                : stateOf(kept, isAlive && closed === null)
               : isAlive
                 ? 'only counted'
                 : null,
@@ -234,7 +241,7 @@ export const News = {
               row['place'] === MEASURED
                 ? NOBODY_WAITS
                 : Rates.in(row, Column.number(row, 'first'), now),
-            proven: kept?.proven ?? null,
+            over: isToTell ? closed : (kept?.proven ?? null),
             task: kept?.task ?? null,
           }
         })
@@ -271,7 +278,7 @@ export const News = {
         const all = byState.get(state) ?? []
         const inOrder = all.toSorted(
           (one, other) =>
-            Number(other.proven) - Number(one.proven) ||
+            Number(other.over) - Number(one.over) ||
             Number(other.isMetOn) - Number(one.isMetOn) ||
             Number(other.rate.goesOn) - Number(one.rate.goesOn) ||
             costOf(other) - costOf(one) ||
@@ -320,6 +327,7 @@ export const News = {
         new: standing('new'),
         asking: standing('asking'),
         back: standing('back'),
+        closed: standing('closed'),
         proven: standing('proven'),
         repaired: standing('repaired'),
         'in hand': standing('in hand'),

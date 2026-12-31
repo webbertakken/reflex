@@ -147,7 +147,7 @@ describe('a problem that a person closed', () => {
     expect(ledger.decide(1, 'close', start + 3 * HOUR)).toEqual({ done: true })
     expect(ledger.state(1)).toBe('closed')
     expect(ledger.whole(1, start + 3 * HOUR)?.history).toEqual([
-      { at: start + 2 * HOUR, did: { does: 'close' } },
+      { at: start + 2 * HOUR, did: { does: 'close', byItself: null } },
     ])
   })
 
@@ -164,7 +164,7 @@ describe('a problem that a person closed', () => {
       ledger.visit(version, start + 4 * HOUR, [gone(1)])
       expect(ledger.state(1)).toBe('new')
       expect(ledger.whole(1, start + 5 * HOUR)?.history).toEqual([
-        { at: start + 2 * HOUR, did: { does: 'close' } },
+        { at: start + 2 * HOUR, did: { does: 'close', byItself: null } },
         { at: start + 4 * HOUR, did: { does: 'come back' } },
       ])
     }

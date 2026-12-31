@@ -49,7 +49,9 @@ export const Autofix = {
         .run(
           `SELECT number FROM problems WHERE only_counted IS NULL
             AND NOT EXISTS (SELECT 1 FROM tasks WHERE problem = number)
-            AND NOT EXISTS (SELECT 1 FROM closings WHERE problem = number)
+            -- What Reflex closed by itself is as nobody ever decided about it, once it came back.
+            AND NOT EXISTS (SELECT 1 FROM closings WHERE problem = number
+              AND (runs IS NULL OR came_back IS NULL OR opened = 1))
             AND (place = 'measured'
               OR EXISTS (SELECT 1 FROM errors WHERE problem = number AND began >= ?))
           ORDER BY first, number`,

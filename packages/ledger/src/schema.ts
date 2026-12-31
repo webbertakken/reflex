@@ -150,9 +150,12 @@ const TABLES = [
 
   `CREATE TABLE closings (
     problem INTEGER NOT NULL,
-    at INTEGER NOT NULL, -- when a person saw that it is over
-    version TEXT NOT NULL, -- the last one then
+    at INTEGER NOT NULL, -- when a person saw that it is over, or Reflex did
+    version TEXT NOT NULL, -- the last one then, or the first one that ran without an error
     came_back INTEGER, -- when an error of that version, or of a later one, came
+    runs INTEGER, -- how many runs without an error made Reflex close it, or null when a person did
+    during INTEGER, -- in how many milliseconds those were
+    opened INTEGER NOT NULL DEFAULT 0, -- 1 when no error came back, but a person opened it again
     PRIMARY KEY (problem, at)
   ) WITHOUT ROWID`,
 

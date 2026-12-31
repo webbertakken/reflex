@@ -6,6 +6,7 @@ const SAYS = [
   [['waiting'], 'waiting for an agent'],
   [['watched'], 'watched'],
   [['held'], 'held'],
+  [['closed'], 'over by itself'],
 ] as const satisfies readonly (readonly [readonly Progress['is'][], string])[]
 
 /** How the work of agents stands, as in `One worked on, two watched.` */

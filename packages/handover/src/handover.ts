@@ -1,4 +1,11 @@
-import type { AboutEvent, AboutFault, AboutProblem, Heard, ProblemInNews } from '@reflex/ledger'
+import type {
+  AboutEvent,
+  AboutFault,
+  AboutProblem,
+  Heard,
+  ProblemInNews,
+  RanWithout,
+} from '@reflex/ledger'
 import { Silence, Version, type Came, type Stop } from '@reflex/problems'
 import { Task } from '@reflex/tasks'
 import { capital } from './capital.ts'
@@ -358,6 +365,10 @@ export const Handover = {
 
   needsYou: say`It waits for you.`,
   closed: say`Somebody closed it. If an error comes again, Reflex asks you again.`,
+
+  /** Why Reflex closed it, as it was then. */
+  closedByItself: ({ runs, during }: RanWithout, problem: ProblemInNews): Wording =>
+    say`Reflex closed it, for none came in ${InRuns.amid(runs, during, problem)} of newer versions. If an error comes again, it is open again.`,
   onlyCounted: say`Somebody chose to only count it.`,
   madeByItsUser: say`It is an error of its user.`,
   ofItsUser: say`Its makers say that they cannot mend this, so nobody is asked to repair it.`,

@@ -101,7 +101,7 @@ This goes for a browser, and for a server that tells where in its code an error 
 | ------------ | --------------------------------------------------------------- | --------------- |
 | new          | its first error came                                            | counted         |
 | only counted | a person chose not to have it repaired                          | decided         |
-| closed       | a person saw that it is over                                    | decided         |
+| closed       | a person saw that it is over, or newer versions ran without it  | decided         |
 | waiting      | its task is on the queue                                        | decided         |
 | in hand      | an agent has the task                                           | said            |
 | repaired     | the agent named the version that holds the repair               | said            |
@@ -162,7 +162,8 @@ This goes for a browser, and for a server that tells where in its code an error 
 
 ## What stopped
 
-- Errors can stop though nobody told of a repair. Then Reflex asks whether to close the problem, and not to repair it.
+- Errors can stop though nobody told of a repair. Then nobody has to repair the problem any more: Reflex
+  [closes it by itself](#closed-by-itself) where newer versions tell enough, and else asks whether to close it.
 - They stopped when none came for an hour or more, and chance would explain that only once in twenty times (default).
   Nor did they stop while that is no longer than they once stayed away before they came back (default).
   Then a page says so: "It was quiet for 14 hours before, and came back."
@@ -170,6 +171,22 @@ This goes for a browser, and for a server that tells where in its code an error 
   Then an older version may still have them.
 - What a user of a project does wrong never asks, and [what is measured](../015-measurements/measurements.md)
   is closed by its rounds.
+
+## Closed by itself
+
+- Reflex closes a problem that waits for a person once newer versions ran without its errors for so long that it would
+  prove a repair (default).
+  Something that changed by then took its cause away, and nobody has to say so.
+- One whose repair did not hold is closed so as well, by the versions after the last one that had it.
+- What is only silent stays open, for nothing else changed: its cause may still be there.
+  So does an error that came once, for no count can prove that it is gone.
+- It says why, in runs of the newer versions, or in hours where its errors come in no run.
+- It is closed in the first of those versions: an error from that one, or from a later one, brings it back.
+  Nobody ever decided about it, so with [autofix](../008-tasks/tasks.md#autofix) it goes to an agent then.
+- Whoever was away sees it under Look, and can open it again.
+  What a person opened again, only a person closes (default).
+- It is looked for with the first message of each hour, and when somebody looks (default).
+- Nobody made a repair, so none is proven, and no [trust](../008-tasks/tasks.md#trust) grows from it.
 
 ## Closed by a person
 

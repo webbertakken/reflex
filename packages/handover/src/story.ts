@@ -1,5 +1,6 @@
-import type { Did, Happening } from '@reflex/ledger'
-import type { Clock } from './clock.ts'
+import type { Did, Happening, RanWithout } from '@reflex/ledger'
+import { Clock } from './clock.ts'
+import { Count } from './count.ts'
 import { Handover } from './handover.ts'
 import { InHand } from './in-hand.ts'
 import { say, type Part, type Wording } from './wording.ts'
@@ -22,6 +23,10 @@ const offeredBefore = (history: readonly Happening[], at: number): readonly stri
     .slice(0, at)
     .flatMap(({ did }) => (did.does === 'ask' ? [did.question.choices] : []))
     .at(-1) ?? []
+
+/** Where nobody counted its runs, the time says how long that was. */
+const ranIn = ({ runs, during }: RanWithout): string =>
+  runs > 0 ? Count.of(runs, 'run') : Clock.span(during)
 
 const saysOf = (did: Did, offered: readonly string[]): Wording => {
   switch (did.does) {
@@ -48,9 +53,13 @@ const saysOf = (did: Did, offered: readonly string[]): Wording => {
     case 'only count':
       return say`Somebody chose to only count it.`
     case 'close':
-      return say`Somebody closed it.`
+      return did.byItself === null
+        ? say`Somebody closed it.`
+        : say`Reflex closed it, for ${ranIn(did.byItself)} of newer versions went by without an error.`
     case 'come back':
-      return say`An error came in spite of that, so it asks again.`
+      return say`An error came in spite of that, so it is open again.`
+    case 'open again':
+      return say`Somebody opened it again.`
     case 'prove':
       return say`The repair was found proven.`
     default:
