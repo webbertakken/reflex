@@ -152,8 +152,10 @@ export const GroupAnswer = {
     const isOne =
       counts === null && parts.length === 1 && holds.some((one) => one.name === parts[0]?.name)
     const most = isOne ? [] : inOrder.slice(0, MOST)
+    // Nought is no answer to whoever sees that something of it came.
+    const isOfOthers = now === 0 && !was && !isQuiet
     return {
-      of: nounOf(called, now),
+      of: isOfOthers ? 'of what it counts' : nounOf(called, now),
       byFew,
       isTelling: means !== null && more !== 'bad' && now >= FEWEST,
       name,
@@ -163,8 +165,8 @@ export const GroupAnswer = {
       question: means,
       now,
       was,
-      says,
-      turn,
+      says: isOfOthers ? Count.inDigits(now) : says,
+      turn: isOfOthers ? null : turn,
       changed,
       each,
       isQuiet,

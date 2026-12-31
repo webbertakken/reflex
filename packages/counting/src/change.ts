@@ -11,6 +11,8 @@ export type Compared = {
   readonly isNew: boolean
   /** How far it went from each whole span to the next, the newest first. */
   readonly steps: readonly number[]
+  /** How often each who did it did so, at least, or nothing where nobody knows that. */
+  readonly each?: number
 }
 
 /** So often it has to have happened in both together. */
@@ -39,7 +41,12 @@ const distance = (one: number, other: number): number =>
 const middle = (distances: readonly number[]): number =>
   distances.toSorted((one, other) => one - other)[Math.floor(distances.length / 2)] ?? 0
 
-const swings = ({ now, was, steps }: Compared, ofOthers = SWING_OF_A_STRANGER): number => {
+const swings = (
+  { now: came, was: cameBefore, steps, each = 1 }: Compared,
+  ofOthers = SWING_OF_A_STRANGER,
+): number => {
+  // What one does ninety times happened to one, and chance goes by those.
+  const [now, was] = [came / each, cameBefore / each]
   const usual = SPREAD_OF_MIDDLE * middle(steps)
   const known = steps.length < ENOUGH_STEPS ? Math.max(usual, ofOthers) : usual
   const ofChance = Math.sqrt(1 / (now + 0.5) + 1 / (was + 0.5))
@@ -89,6 +96,24 @@ const shareOfToday = ({ days, untilHour }: Lately): number => {
   return (until + 0.5) / (whole + 1)
 }
 
+/** How far it went from each whole span to the next, of which the newest ended so many days ago. */
+const stepsUntil = (days: readonly number[], span: SpanOfDays, ago: number): readonly number[] => {
+  const began = days.findIndex((count) => count > 0)
+  const ends = Array.from(
+    { length: MOST_STEPS + 1 },
+    (_, nth) => days.length - 1 - ago - span * nth,
+  )
+  const whole = ends
+    .filter((last) => last - span + 1 >= began)
+    .map((last) => sum(days.slice(last - span + 1, last + 1)))
+  return whole.flatMap((one, nth) =>
+    whole.slice(nth + 1, nth + 2).map((before) => distance(one, before)),
+  )
+}
+
+/** The last 24 hours reach into yesterday, so the day before that is the newest that has none of them. */
+const BEFORE_THE_HOURS = 2
+
 /** So many hours until the running one, and the same hours of the day before. */
 const byHour = (
   { hours }: Lately,
@@ -107,11 +132,10 @@ export const Change = {
   /** Holds the last hours, 24 at most and the running one among them, against the same ones of the day before. */
   ofHours: (course: Lately, many: number): Omit<Compared, 'isNew'> => {
     const each = byHour(course, many)
-    const { steps } = Change.of(course, 1)
     return {
       now: sum(each.map(([now]) => now)),
       was: sum(each.map(([, before]) => before)),
-      steps,
+      steps: stepsUntil(course.days, 1, BEFORE_THE_HOURS),
     }
   },
 
@@ -149,8 +173,6 @@ export const Change = {
 
     const began = days.findIndex((count) => count > 0)
     const was = sum(until(today - span).slice(0, -1)) + untilHour[span]
-    const ends = Array.from({ length: MOST_STEPS + 1 }, (_, nth) => today - span * (nth + 1))
-    const whole = ends.filter((last) => last - span + 1 >= began).map((last) => sum(until(last)))
     // Before 30 days and the 30 before those nothing is known, so there it only has to be absent.
     const isKnownBefore = today - 3 * span + 1 >= 0
 
@@ -158,9 +180,7 @@ export const Change = {
       now: sum(until(today).slice(0, -1)) + untilHour[0],
       was,
       isNew: isKnownBefore ? began > today - 2 * span : was === 0,
-      steps: whole.flatMap((one, nth) =>
-        whole.slice(nth + 1, nth + 2).map((before) => distance(one, before)),
-      ),
+      steps: stepsUntil(days, span, span),
     }
   },
 

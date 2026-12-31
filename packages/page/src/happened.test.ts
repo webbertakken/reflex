@@ -63,6 +63,9 @@ const steady = (type: string, before: number, last = before / 2) =>
 
 const seen = (kind: string, path: string) => event(['visit', kind, path], course(9))
 
+const hours = (before: number, lately: number) =>
+  hourly(...Array.from({ length: 34 }, (_, nth) => (nth < 10 ? before : lately)))
+
 /** Events that all went the same way, each from so many a day to more. */
 const risen = (many: number) =>
   Array.from({ length: many }, (_, nth) =>
@@ -356,6 +359,20 @@ describe('the field', () => {
     const html = fieldOf({ daily: [sent, event(['door', 'open'], course(0, 30))] })
 
     expect(html.match(/class="whole"/g)).toHaveLength(1)
+  })
+
+  it('says of what changed since when both counts are, where not all hours are known', () => {
+    const began = at('2026-11-25T05:00')
+    const daily = [
+      event(sent.event, hours(90, 90)),
+      event(lost.event, hours(8, 90)),
+      event(['door', 'open'], hours(40, 8)),
+      event(['door', 'shut'], hours(40, 0)),
+    ]
+    const html = readOf(htmlOf({ daily, began }, 1))
+
+    expect(html).toContain('72 was 360, since 06:00')
+    expect(html).toContain('0 was 360, since 06:00')
   })
 
   it('names the groups of which nothing came', () => {

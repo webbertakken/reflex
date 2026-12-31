@@ -112,6 +112,19 @@ describe('the answers', () => {
     expect(readOf(html)).toContain('Also counted: Quay shut, Quay rare, Everything else')
   })
 
+  it('say of what came beside their number that they do not count it', () => {
+    const group = { name: 'Quays', means: 'Which?', holds: ['Quay left', 'Quay shut'] }
+    const left = { name: 'Left', means: 'How many?', holds: ['Quay left'] }
+    const names = [quay('left'), quay('shut')]
+    const { html } = pageOf({
+      daily: [event(['quay', 'left'], course(9))],
+      names: { names, groups: [left, { ...group, total: ['Quay shut'] }] },
+    })
+
+    expect(readOf(html)).toContain('Also counted: Quays Quays 0 of what it counts')
+    expect(html).not.toContain('of which nothing came')
+  })
+
   it('say what they count, and what one or two did over and over', () => {
     const games = ['chess', 'go', 'poker', 'binary'].map((game) => ['game', 'start', game] as const)
     const { html, text } = pageOf(

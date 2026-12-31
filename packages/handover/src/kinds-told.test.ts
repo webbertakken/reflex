@@ -88,6 +88,20 @@ describe('the kinds of one thing', () => {
     )
   })
 
+  it('that are told by other words by now did not come "none"', () => {
+    const [waited, others] = [
+      event(['job', 'halt', 'Tests'], hourly(9, ...Array.from({ length: 24 }, () => 0))),
+      event(['job', 'halt', 'Drawings'], hourly(4, ...Array.from({ length: 24 }, () => 0))),
+    ]
+    const sumOf = (leftAt: number | null) =>
+      pageOf([begun, ...[waited, others].map((one) => ({ ...one, leftAt }))], {
+        since: today - 5,
+      }).groups.find(({ name }) => name === 'Everything else')
+
+    expect(sumOf(null)).toMatchObject({ now: 0, was: 13, isQuiet: false })
+    expect(sumOf(now - 24 * 3_600_000)).toMatchObject({ now: 0, was: null, isQuiet: true })
+  })
+
   it('lead to why of the day on which more of it came', () => {
     const steady = hourly(...Array.from({ length: 46 }, () => 2))
     expect(askOf(steady)).toBe('2026-11-25/happened/trip/stop/later')

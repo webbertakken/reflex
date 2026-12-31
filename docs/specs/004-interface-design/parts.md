@@ -585,6 +585,7 @@ What came more or less often than before, the worst first, in rows as those of t
 
 - A row has its name with what it means, how often it came, and two bars by one scale: before, and now.
   Where only some hours of the day before are known, both bars are of those, as in "46 since 02:00, was 129".
+  Among what else changed on the page of what happens both counts are of those hours too: "0 was 75, since 06:00".
 - Several kinds of one thing that all went the same way are one row by the name of that thing.
   It says which of them changed and has no page, and where only one of them did, that one stands there.
 - The bar of now is red where that got worse, green where it got better, and grey where nobody says which it is.

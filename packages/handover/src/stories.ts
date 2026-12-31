@@ -2,7 +2,7 @@ import { HowBad } from '@reflex/messages'
 import type { ChangedTogether } from './changed-together.ts'
 import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
-import type { Changed, Happenings } from './happenings.ts'
+import type { Changed, Happenings, SideBySide } from './happenings.ts'
 import { Harm } from './harm.ts'
 import { HeldAgainst } from './held-against.ts'
 import { HowMuch } from './how-much.ts'
@@ -26,6 +26,8 @@ export type Story = Changed & {
   readonly problem: number | null
   /** What matters most of what is known, for where it has one line: what became of it, or how it stands beside before. */
   readonly brief: Wording
+  /** The two counts of what changed, of the same hours or days, or null of what went wrong. */
+  readonly beside: SideBySide | null
   /** When it began or most of it came, without how it stands beside the time before. */
   readonly when: Wording
   /** Whether it stands under what went wrong: it broke, or its makers call it bad. */
@@ -109,6 +111,7 @@ const problemsOf = ({ erred, line, stretch, project }: Happenings): readonly Sto
         ...plainly,
         project,
         came: 'went wrong',
+        beside: null,
         verdict: 'worse',
         isWrong: true,
         problem: number,
@@ -175,6 +178,7 @@ const badOf = (its: Happenings): readonly Story[] => {
       before: null,
       became,
       came: 'went wrong',
+      beside: null,
       verdict: 'worse',
       isWrong: true,
       problem: null,

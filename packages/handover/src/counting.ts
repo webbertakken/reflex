@@ -19,7 +19,7 @@ export const Counting = {
       if (stretch.isEarly(days)) return HeldAgainst.alone(many)
       const compared = stretch.compared(course, days)
       // A kind that nobody tells any more did not come "none", for it has another word by now.
-      if (compared.isNew && (many > 0 || course.kindOf !== undefined)) {
+      if (many > 0 ? compared.isNew : stretch.isToldAnew(course)) {
         const partly = days === 1 && many > 0 ? stretch.whyUnknown(course) : null
         return { ...HeldAgainst.alone(many), partly }
       }

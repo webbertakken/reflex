@@ -95,11 +95,12 @@ const answerOf = (page: Within, one: GroupAnswer): Html => {
 const listOf = (page: Within, all: readonly GroupAnswer[]): Html =>
   html`<ul class="briefly">
     ${all.map(
-      ({ name, often, turn, judged, changed }) =>
+      ({ name, now, often, of, turn, judged, changed }) =>
         html`<li>
           <a href="${groupAt(page, name)}"
             ><span>${capital(name)}${changed.slice(0, 1).map(shapeOf)}</span
-            ><b>${often}</b>${judgedTurnOf(turn, judged)}</a
+            ><b>${often}</b
+            >${now === 0 && of !== null && html` <small>${of}</small>`}${judgedTurnOf(turn, judged)}</a
           >
         </li>`,
     )}
