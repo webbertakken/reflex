@@ -60,7 +60,7 @@ Why Reflex takes them: [a report is somebody's own words](../../adr/0018-a-repor
 
 - A report that names a known error says so beside the [problem](../007-problems/problems.md) of that error,
   and the problem says how many people wrote.
-- A person or an agent joins a report to a problem or to another report. Reflex proposes it, and never does it (default).
+- A person or an agent joins a report to a problem or to another report. Reflex only proposes it (default).
 - One repair then answers everybody who is joined to it, each with their own answer.
 - An error that comes back brings back the reports of its problem.
 
