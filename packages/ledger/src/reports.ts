@@ -280,11 +280,7 @@ export const Reports = {
       /** What one reporter reads of all that they wrote, the newest first. `by` says who answers them. */
       seenBy: (reporter: string, by: string): ReportsSeen => {
         const its = answers.toReporter(reporter)
-        const inHand = new Set(
-          tasks
-            .openReports()
-            .flatMap(({ report, task }) => (task.state === 'in hand' ? [report] : [])),
-        )
+        const inHand = tasks.inHandOf(reporter)
         const mine = `report IN (SELECT number FROM reports WHERE reporter = ?)`
         const pictures = picturesOf(mine, reporter)
         const points = { bug: 0, idea: 0 }
