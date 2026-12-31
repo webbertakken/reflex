@@ -58,7 +58,7 @@ A report holds all that its reporter wrote and all that helps to repair it: with
 - Without that key a report is refused. So nobody can put words here past the project.
 - A message that Reflex does not take is lost, and a report never is.
   The project keeps it until Reflex has it, and says "Saved" to the reporter meanwhile (default).
-- The package has the form, the picture of the page and the list of one's reports, for a project to show as its own.
+- The form, the picture of the page and the list of one's reports are the project's own, in its own look.
 
 ## Whose turn it is
 
