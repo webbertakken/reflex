@@ -1,5 +1,6 @@
 import { FirstPage, PageText, ProjectPage } from '@reflex/handover'
 import { clock, nothingThere, now, quiet, since, wholeOf } from '@reflex/handover/night'
+import type { LeftOutLately } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 
@@ -21,9 +22,9 @@ const alike = {
   place: 'browser',
   version: 'c0ffee1',
 } as const
-const leftOut = { all: 40, days: 7, last: now, alike: [alike] }
+const leftOut: LeftOutLately = { all: 40, days: 7, last: now, alike: [alike] }
 
-const pageWith = (its: typeof leftOut | null) =>
+const pageWith = (its: LeftOutLately | null) =>
   ProjectPage.of('tram', wholeOf({ ...quiet, leftOut: its }), nothingThere, clock)
 
 // docs/specs/004-interface-design/parts.md, "Left out"
@@ -34,6 +35,14 @@ describe('what was left out', () => {
     expect(html).toContain('id="left-out"')
     expect(html).toContain('An event of page whose second word is on no list')
     expect(PageHtml.ofProject(pageWith(null), setting)).not.toContain('id="left-out"')
+  })
+
+  it('says how many kinds more there are than it shows', () => {
+    const all = Array.from({ length: 10 }, (_, nth) => ({ ...alike, beside: [`c${nth}`] }))
+
+    expect(PageHtml.ofProject(pageWith({ ...leftOut, alike: all }), setting)).toContain(
+      'And 2 more.',
+    )
   })
 
   it('stands in the text of that page, for an agent', () => {
