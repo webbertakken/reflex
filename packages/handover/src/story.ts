@@ -42,7 +42,11 @@ const saysOf = (did: Did, offered: readonly string[]): Wording => {
       return did.choice === null
         ? say`Somebody took the choice back.`
         : say`Somebody chose "${InHand.onOneLine(String(offered[did.choice]))}".`
+    case 'decline':
+      return say`${nameOf(did.agent)} said that it will not be done.`
     case 'done':
+      if (did.tell !== undefined)
+        return say`${nameOf(did.agent)} said that it is done in ${version(did.version)}.`
       return say`${nameOf(did.agent)} said that it is repaired in ${version(did.version)}.`
     case 'answer':
       return say`${nameOf(did.agent)} answered.`

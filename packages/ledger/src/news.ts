@@ -18,7 +18,7 @@ import { Problems } from './problems.ts'
 import { Pulse, type StandsNow } from './pulse.ts'
 import { Rates, type Rate } from './rates.ts'
 import { Repairs, type Happened, type ProblemNow } from './repairs.ts'
-import type { QueuedReport, Reports } from './reports.ts'
+import type { QueuedReport, ReportsInNews, ReportsRead } from './reports-read.ts'
 import { Repositories, type WaysLately } from './repositories.ts'
 import { Runs, type Heard } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
@@ -59,6 +59,8 @@ export type News = Happened &
     readonly whys: { readonly [state in WhyState]: WhyInState }
     /** The kinds of repair that ask whether the next may go without a person. */
     readonly trusts: readonly Asking[]
+    /** What people reported and somebody has to see to. */
+    readonly reports: ReportsInNews
     /** Whether each problem goes to an agent by itself. */
     readonly isAutofixed: boolean
     /** How many messages came in this month. */
@@ -84,6 +86,8 @@ export type ProjectWhole = {
   readonly ways: WaysLately | null
   /** How many came since Monday, or null where nobody knows. */
   readonly thisWeek: number | null
+  /** How many reports of people are kept. */
+  readonly reported: number
 }
 
 export type QueuedRepair = ProblemNow & { readonly task: Task; readonly rate: Rate }
@@ -169,7 +173,7 @@ export const News = {
     messages: ReturnType<typeof MessagesTaken.in>,
     measuredTasks: ReturnType<typeof MeasuredTasks.in>,
     names: ReturnType<typeof NamesOfEvents.in>,
-    reports: Pick<ReturnType<typeof Reports.in>, 'queued'>,
+    reports: Pick<ReturnType<typeof ReportsRead.in>, 'queued' | 'inNews' | 'count'>,
   ) => {
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts, autofix, isAutofixed } = Repairs.in(sql, vocabulary)
@@ -339,6 +343,7 @@ export const News = {
       pressing: { new: pressing('new'), back: pressing('back') },
       whys: whys.since(since, most),
       trusts: trusts(),
+      reports: reports.inNews(most),
       isAutofixed: isAutofixed(),
       pulse: pulse.of(now, standsNow),
     })
@@ -359,6 +364,7 @@ export const News = {
           ways: waysLately(now),
 
           thisWeek: users.soFar({ week: Day.week(Day.of(new Date(now))) }, vocabulary.users),
+          reported: reports.count(),
         }
       },
 

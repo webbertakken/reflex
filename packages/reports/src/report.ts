@@ -70,6 +70,9 @@ const MOST_IN_A_DAY: Readonly<Record<ReporterKind, number>> = {
 export const Report = {
   read,
 
+  /** What the best of them earns. */
+  mostPoints: 3,
+
   mostInADay: (kind: ReporterKind): number => MOST_IN_A_DAY[kind],
 
   /** For how many messages it counts, for a picture takes more room than a thousand of those. */

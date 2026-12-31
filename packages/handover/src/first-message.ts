@@ -9,8 +9,15 @@ const checkOf = (at: number | undefined, clock: Clock): string =>
 /** What is said of a project before its first message, wherever it stands: docs/specs/014-accounts/accounts.md, "The first minute". */
 export const FirstMessage = {
   /** Whether it never told anything by itself, for a test is no message of it. What told something once is silent, and what is only measured never tells a message. */
-  isAwaited: ({ lastMessage, measured }: Pick<News, 'lastMessage' | 'measured'>): boolean =>
-    lastMessage === null && measured === null,
+  isAwaited: ({
+    lastMessage,
+    measured,
+    reports,
+  }: Pick<News, 'lastMessage' | 'measured' | 'reports'>): boolean =>
+    lastMessage === null &&
+    measured === null &&
+    // Whoever was written to has something to read.
+    Object.values(reports).every(({ all }) => all === 0),
 
   /** Beside the name of the project. */
   says: say`It waits for its first message.`,

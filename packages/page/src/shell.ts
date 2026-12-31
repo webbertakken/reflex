@@ -18,6 +18,8 @@ import {
   styleOfNowhere,
   styleOfProblem,
   styleOfProject,
+  styleOfReport,
+  styleOfReports,
   styleOfRounds,
   styleOfTimed,
   styleOfThings,
@@ -73,6 +75,8 @@ const STYLES = {
   first: styleOfFirst,
   project: styleOfProject,
   problem: styleOfProblem,
+  report: styleOfReport,
+  reports: styleOfReports,
   account: styleOfAccount,
   happened: styleOfHappened,
   everywhere: styleOfEverywhere,
@@ -103,6 +107,7 @@ const HAS_NO_THINGS: ReadonlySet<string | undefined> = new Set([
   'measured',
   'nowhere',
   'found',
+  'reports',
 ])
 
 type Page = {

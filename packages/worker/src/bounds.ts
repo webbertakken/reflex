@@ -21,7 +21,7 @@ export const boundsOf = async (
     `script-src ${here}`,
     `font-src ${here}`,
     `connect-src ${here}`,
-    'img-src data:',
+    `img-src data: ${here}`,
     `form-action ${here}`,
     "base-uri 'none'",
     `frame-ancestors ${frames.length === 0 ? "'none'" : frames.join(' ')}`,

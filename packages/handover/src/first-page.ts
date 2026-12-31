@@ -78,7 +78,10 @@ export const FirstPage = {
         canWait,
         health: Lane.together(lanes),
         came: total(({ came }) => came),
-        working: total(({ problems, whys }) => problems['in hand'].all + whys['in hand'].all),
+        working: total(
+          ({ problems, whys, reports }) =>
+            problems['in hand'].all + whys['in hand'].all + reports['in hand'].all,
+        ),
         proven: told.map(({ project, news }) => ({ project, count: news.proven })),
         failed: told.map(({ project, news }) => ({ project, count: news.failed })),
       },

@@ -10,6 +10,7 @@ import {
   type Stretches,
   type MapOfFile,
   type NewTask,
+  type ReportsAsked,
 } from '@reflex/ledger'
 import type { Round } from '@reflex/measuring'
 import { note } from '@reflex/strangers'
@@ -204,6 +205,10 @@ export class Project extends DurableObject<Env> {
 
   report(number: number) {
     return this.#ledger.kept()?.report(number) ?? null
+  }
+
+  reports(asked: ReportsAsked) {
+    return this.#ledger.kept()?.reports.list(asked) ?? null
   }
 
   /** All that is kept of it, for its makers to take along. */

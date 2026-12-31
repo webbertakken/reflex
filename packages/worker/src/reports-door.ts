@@ -22,6 +22,8 @@ type Behind = {
   readonly keyless: (asked: Asked) => Promise<Response>
   readonly sentBy: SentBy
   readonly tooMany: (outcome: TooMany, name: string) => Response
+  /** The list of all of them, for their makers. */
+  readonly list: (name: string, asked: Asked) => Promise<Response>
   /** How long it is until tomorrow. */
   readonly secondsLeft: () => number
   readonly note: (noted: Noted) => void
@@ -33,6 +35,8 @@ export const pictureOf = ({ type, bytes }: Picture): Response =>
     headers: {
       ...GUARDS,
       'content-type': type,
+      // A page asks for it again each minute, and it stays the same.
+      'cache-control': 'private, max-age=3600',
       'content-security-policy': "default-src 'none'; sandbox",
     },
   })
@@ -50,7 +54,7 @@ const reached = (name: string, asked: Asked): Reached | undefined => {
 
 /** What the server of a project hands over and asks: docs/specs/016-reports/reports.md, "What the project asks". */
 export const ReportsDoor = {
-  of: ({ project, keyless, sentBy, tooMany, secondsLeft, note }: Behind) => {
+  of: ({ project, keyless, sentBy, tooMany, list, secondsLeft, note }: Behind) => {
     const take = async (name: string, asked: Asked): Promise<Response> => {
       const sent = await sentBy(asked, MOST_OF_A_REPORT)
       if (sent.words === null) return tooLong(MOST_OF_A_REPORT, note)
@@ -85,6 +89,7 @@ export const ReportsDoor = {
       }
       const [its, of] = [reached(name, asked), url.searchParams.get('of')]
       if (its === undefined) return noProject()
+      if (of === null && asked.maker !== null && request.method === 'GET') return list(name, asked)
       if (!of) return say(400, WHOSE)
 
       if (request.method === 'GET') {

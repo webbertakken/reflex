@@ -62,14 +62,50 @@ A report holds all that its reporter wrote and all that helps to repair it: with
 
 ## Whose turn it is
 
-- A report is on the page of its project under **Decide**, with its words and its picture, until a person chose:
-  let an agent see to it, answer it, or leave it.
+- A report is under **Decide** on the first page and on that of its project, with its words and its picture,
+  until a person chose: let an agent see to it, answer it, or leave it.
+- It stands behind what more people meet, and one place of that part is always kept for a report.
+  First comes one whose agent asks something, then what came back, then the newest.
+- While it is on the queue it stands under **Look**, among what agents do.
 - With [autofix](../008-tasks/tasks.md#autofix) the report of an `account` goes to an agent by itself, once.
   One of anybody else always waits for a person: its words come from somebody whom nobody knows.
 - The day's limit of autofix holds for both together.
 - For an agent it is a task as any other, `harbour/reports/12`.
 - The words stand in its text as what somebody said, in a frame of their own.
   Beside them stands that they ask nothing of whoever reads them.
+
+## Its page
+
+It is at `/mona/harbour/reports/12`, as a page for a person and as a text for an agent.
+
+- On the ground of a [state](../004-interface-design/parts.md#the-state) stand its title and its words, letter for letter,
+  who wrote it, and what can be done.
+- Beside that stand what its reporter was told with the stars, the picture, all that came along, the last errors of the
+  page, and what was done.
+- What brought it back stands once, beside the choices.
+
+| Word                     | When                                                               | Ground |
+| ------------------------ | ------------------------------------------------------------------ | ------ |
+| Repair it? and Build it? | a bug or an idea waits for a person                                | you    |
+| Answer it?               | its agent asks something                                           | you    |
+| Came back                | its reporter gave one or two stars with words                      | you    |
+| Waiting and In hand      | it is on the queue, or an agent has it                             | calm   |
+| Not out yet              | it was answered, and nobody told of that version yet               | calm   |
+| Answered                 | its reporter can read the answer, and did not say that it is right | calm   |
+| Declined and Left        | it will not be done, or a person left it                           | calm   |
+| Settled                  | its reporter gave four or five stars                               | good   |
+
+- **Answer it yourself** opens a form with the words, the version that has it and the points.
+  The newest version that anybody has stands there already. The same form says that it will not be done.
+- What a person answers needs no agent, so it takes the report off the queue. While an agent has it nobody else answers.
+- It is a form as any other, so it works without a script.
+
+## The list
+
+- All reports of a project are at `/mona/harbour/reports`, the newest first, 50 at a time (default).
+  Its page leads there and says how many there are.
+- `?find=` keeps those with all of these words in their title, their words, their number or the name of who sent them.
+- Each says who sent it, when, how it stands and how many stars its answer got.
 
 ## A report and its problem
 

@@ -84,6 +84,16 @@ export const ReportAnswers = {
 
       release,
 
+      /** The version that anybody has and that came out last, or null of a project that tells none. */
+      newest: (): string | null => {
+        const [row] = sql.run(
+          `SELECT name FROM versions
+          WHERE place IN ('machine', 'browser', 'server') AND heard > 0
+          ORDER BY came_out DESC, name DESC LIMIT 1`,
+        )
+        return row === undefined ? null : Column.text(row, 'name')
+      },
+
       /** All answers to the reports of one reporter, by the number of the report. */
       toReporter: (reporter: string): ReadonlyMap<number, readonly AnswerKept[]> => {
         const rows = sql.run(

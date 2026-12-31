@@ -58,6 +58,13 @@ export type ToReporter = {
   readonly points: number
 }
 
+/** The same as somebody says it, before it is known to be readable. */
+type ToldToReporter = {
+  readonly words: string
+  readonly version: string | null
+  readonly points?: number | undefined
+}
+
 type Ended = { readonly at: number } & (
   | ({ readonly state: 'repaired'; readonly agent: string; readonly version: string } & Findings)
   | { readonly state: 'answered'; readonly agent: string; readonly answer: string }
@@ -177,6 +184,22 @@ const NOBODY = 'nobody wrote it, so there is nobody to tell'
 const ASKS_ANSWER = 'it asks for an answer'
 const ASKS_WORDS = 'it asks for words to its reporter, with done or decline'
 
+/** What a reporter reads, or why it is not fit for them. What will not be done earns nothing. */
+const toReporter = ({
+  words,
+  version,
+  points = 1,
+}: ToldToReporter): ToReporter | { readonly refused: string } => {
+  if (!isReadable(words, MOST_TO_A_REPORTER)) {
+    return { refused: 'its reporter has to be told something, in at most 2,000 characters' }
+  }
+  if (version === null) return { words, version, points: 0 }
+  if (!Version.isName(version)) return { refused: NO_VERSION }
+  return [1, 2, 3].includes(points)
+    ? { words, version, points }
+    : { refused: 'it earns 1, 2 or 3 points' }
+}
+
 /** Without words to its reporter no report ends. */
 const told = (
   { asks, agent }: Asks & { readonly agent: string },
@@ -184,17 +207,12 @@ const told = (
   now: number,
 ): Outcome => {
   if (asks !== 'report') return refuse(NOBODY)
-  const { tell: words } = act
-  if (!isReadable(words, MOST_TO_A_REPORTER)) {
-    return refuse('its reporter has to be told something, in at most 2,000 characters')
-  }
-  const end = { asks, state: 'told', agent, words, at: now } as const
-  if (act.does === 'decline') return { task: { ...end, version: null, points: 0 } }
-
-  const { version, points = 1 } = act
-  if (!Version.isName(version)) return refuse(NO_VERSION)
-  if (![1, 2, 3].includes(points)) return refuse('it earns 1, 2 or 3 points')
-  return { task: { ...end, version, points } }
+  const end = toReporter(
+    act.does === 'decline'
+      ? { words: act.tell, version: null }
+      : { words: act.tell, version: act.version, points: act.points },
+  )
+  return 'refused' in end ? end : { task: { asks, state: 'told', agent, at: now, ...end } }
 }
 
 type EndOfReport = ActOfAgent & {
@@ -281,6 +299,10 @@ const isSameEnd = (task: Ended, act: Act): boolean => {
 export const Task = {
   quietFor,
   isSilent,
+  toReporter,
+
+  /** Whether its agent waits for a person. */
+  isAsking: (task: Task): boolean => task.state === 'in hand' && task.question?.chosen === null,
 
   /** Puts a new task on the queue. */
   put: (asks: Task['asks'], now: number): Task => ({ asks, state: 'waiting', since: now }),

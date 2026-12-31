@@ -3,6 +3,8 @@ import {
   type News,
   type ProblemsInState,
   type ProblemState,
+  type ReportState,
+  type ReportWhole,
   type WhyState,
 } from '@reflex/ledger'
 import { BadAsk } from './bad-ask.ts'
@@ -74,6 +76,17 @@ const tooCloseIn = (told: readonly Told[], clock: Clock): Things => ({
   ),
 })
 
+const reportsIn = (
+  told: readonly Told[],
+  state: ReportState,
+  draw: (project: string, report: ReportWhole) => Thing,
+): Things => ({
+  all: told.map(({ project, news }) => ({ project, count: news.reports[state].all })),
+  first: told.flatMap(({ project, news }) =>
+    news.reports[state].first.map((report) => draw(project, report)),
+  ),
+})
+
 const drawn = <One>({ all, first }: InState<One>, draw: (one: One) => Thing): Things => ({
   all,
   first: first.map(draw),
@@ -82,6 +95,18 @@ const drawn = <One>({ all, first }: InState<One>, draw: (one: One) => Thing): Th
 const sumOf = (all: readonly HowMany[]): number => all.reduce((sum, { count }) => sum + count, 0)
 
 const allOf = (states: readonly Things[]): readonly HowMany[] => states.flatMap(({ all }) => all)
+
+const isReport = ({ report }: Thing): boolean => report !== undefined
+
+/**
+ * What one person wrote stands behind what more of them meet, so without a place that is kept for it
+ * nobody would read it on a bad day.
+ */
+const withReport = (things: readonly Thing[], most: number): readonly Thing[] => {
+  const [shown, left] = [things.slice(0, most), things.slice(most)]
+  const first = left.find(isReport)
+  return first === undefined || shown.some(isReport) ? shown : [...shown.slice(0, -1), first]
+}
 
 /** What people meet stands before what is only over its budget. */
 const byHarm = ({ problem: one }: Found, { problem: other }: Found): number =>
@@ -192,8 +217,9 @@ const partOf = (
 const moreHere: typeof Handover.moreAt = (name, left) => Handover.more(name, sumOf(left))
 
 /** Where all of it stands behind its project: a problem at its number, and what happens at its words. */
-const placeOf = ({ number, fact }: Thing): readonly string[] => {
+const placeOf = ({ number, fact, report }: Thing): readonly string[] => {
   if (number !== undefined) return [String(number)]
+  if (report !== undefined) return []
   return fact === undefined ? [] : [fact.slice(fact.indexOf('/') + 1)]
 }
 
@@ -276,6 +302,11 @@ export const Parts = {
     const whys = (state: WhyState) =>
       drawn(whysIn(told, state), (found) => Thing.ofWhy(found, clock))
     const bad = badIn(told, clock)
+    const reports = (state: Exclude<ReportState, 'asking'>) =>
+      reportsIn(told, state, (project, one) => Thing.reportAtWork(project, one, clock))
+    const reported = reportsIn(told, 'asking', (project, one) =>
+      Thing.ofReport(project, one, clock),
+    )
     const goesOn = [
       besides(
         whys('answered'),
@@ -284,6 +315,8 @@ export const Parts = {
       ...(['closed', 'proven', 'repaired', 'in hand', 'waiting'] as const).map((state) =>
         drawn(inState(told, state), (found) => Thing.toLookAt(found, clock)),
       ),
+      reports('in hand'),
+      reports('waiting'),
       whys('in hand'),
       whys('waiting'),
     ]
@@ -294,6 +327,7 @@ export const Parts = {
     const waiting = open.filter(({ problem }) => !Pressing.problem(problem))
     const toDecide = [
       ...inPlace(pressing.toSorted(byHarm), bad.first, clock),
+      ...reported.first.filter(isAsking).map((one) => Later.told(one)),
       ...wondering.first.filter(isAsking).map((one) => Later.told(one)),
     ]
     const agents = askedAbout(told)
@@ -305,7 +339,7 @@ export const Parts = {
       return agent === undefined ? thing : { ...thing, agent }
     })
     const [decide, wait, goOn] = [
-      [...bad.all, ...thatGoOn(told), ...asking.all, ...wondering.all],
+      [...bad.all, ...thatGoOn(told), ...asking.all, ...reported.all, ...wondering.all],
       [...thatWait(told), ...trusts.all, ...close.all],
       allOf(goesOn),
     ]
@@ -314,7 +348,7 @@ export const Parts = {
       canWait: sumOf(wait),
       goOn: sumOf(goOn),
       parts: [
-        ...partOf('Decide', toDecide.slice(0, most.Decide), decide, tellsMore),
+        ...partOf('Decide', withReport(toDecide, most.Decide), decide, tellsMore),
         ...partOf('Can wait', canWait.slice(0, most['Can wait']), wait, tellsMore),
         ...partOf('Look', someOfEach(goesOn, most.Look), goOn, tellsMore),
       ],

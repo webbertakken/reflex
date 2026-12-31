@@ -1,6 +1,6 @@
 import type { ProblemInNews } from '@reflex/ledger'
 import { Met } from '@reflex/problems'
-import { InHand } from './in-hand.ts'
+import { Task } from '@reflex/tasks'
 
 type GoingOn = Pick<ProblemInNews, 'rate' | 'harm' | 'sentence' | 'versions' | 'isOutsideRuns'>
 
@@ -15,5 +15,5 @@ export const Pressing = {
 
   /** A problem that goes on, or whose agent stands still until somebody answers. */
   problem: (problem: GoingOn & Pick<ProblemInNews, 'task'>): boolean =>
-    Pressing.goesOn(problem) || (problem.task !== null && InHand.isAsking(problem.task)),
+    Pressing.goesOn(problem) || (problem.task !== null && Task.isAsking(problem.task)),
 } as const

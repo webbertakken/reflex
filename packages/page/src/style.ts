@@ -11,6 +11,7 @@ import { NOWHERE_STYLE } from './nowhere-style.ts'
 import { Palette } from './palette.ts'
 import { PROBLEM_STYLE } from './problem-style.ts'
 import { PROJECT_STYLE } from './project-style.ts'
+import { REPORT_STYLE, REPORTED_STYLE, REPORTS_STYLE } from './report-style.ts'
 import { IN_FULL, THINGS_STYLE } from './things-style.ts'
 import { WAY_IN_STYLE } from './way-in-style.ts'
 
@@ -192,7 +193,7 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 }`)
 
 /** What a thing to decide, a repair and the months look like, wherever there may be any. */
-export const styleOfThings = inOneLine(THINGS_STYLE)
+export const styleOfThings = inOneLine(`${THINGS_STYLE}${REPORTED_STYLE}`)
 
 /** What the first page looks like besides. */
 export const styleOfFirst = inOneLine(LANES_STYLE)
@@ -200,6 +201,10 @@ export const styleOfProject = inOneLine(LANES_STYLE + PROJECT_STYLE)
 
 /** What the page of a problem looks like besides, which no other page has to bring. */
 export const styleOfProblem = inOneLine(PROBLEM_STYLE)
+
+/** The same of a report, which stands on a ground as a problem does, and the list of them. */
+export const styleOfReport = inOneLine(`${PROBLEM_STYLE}${REPORT_STYLE}`)
+export const styleOfReports = inOneLine(REPORTS_STYLE)
 
 /** The same of errors and of log lines. */
 export const styleOfLines = inOneLine(`${IN_FULL}${LINES_STYLE}`)

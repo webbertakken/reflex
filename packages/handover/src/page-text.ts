@@ -33,6 +33,12 @@ const { text } = Wording
 
 const words = (wording: Wording | undefined): string | undefined => wording && text(wording)
 
+/** The words of a stranger, on one line of their own. */
+const wroteIn = (report: Thing['report']): string | undefined =>
+  report?.words == null
+    ? undefined
+    : `"${report.words}"${report.picture === null ? '' : ', with a picture'}`
+
 const thingIn = ({ project, number, fact, mark, says, ...thing }: Thing): string[] => {
   const within = fact ?? number
   const name = within === undefined ? project : `${project}/${within}`
@@ -42,6 +48,7 @@ const thingIn = ({ project, number, fact, mark, says, ...thing }: Thing): string
     ...line('on', thing.on),
     ...line('how bad', words(thing.harm?.says)),
     ...line('about', words(thing.about)),
+    ...line('wrote', wroteIn(thing.report)),
     ...line('stands', words(thing.stands)),
     ...line('agent', thing.agent),
     ...line('words', thing.words),
@@ -366,6 +373,7 @@ export const PageText = {
     needs,
     autofix,
     leftOut,
+    reported,
     parts,
     badly,
     fast,
@@ -391,6 +399,9 @@ export const PageText = {
       `- ${Autofix.text(autofix)}`,
       '',
       ...(leftOut === null ? [] : section('Left out', LeftOutTold.text(project, leftOut))),
+      ...(reported === null
+        ? []
+        : [`- ${reported}`, ...line('more', `reflex show ${project}/reports`), '']),
       ...(badly === null ? [] : badlyIn(project, badly)),
       ...(fast === null ? [] : fastIn(fast)),
       ...parts.flatMap(partIn),

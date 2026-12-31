@@ -16,6 +16,8 @@ import {
   ProblemPage,
   ProjectPage,
   QueuePage,
+  ReportPage,
+  ReportsPage,
   ReportText,
   Stretch,
   type CameOf,
@@ -359,16 +361,32 @@ export const Pages = {
         }
       })
 
-    /** What somebody reported, as an agent reads it. */
-    const report = async (name: string, number: number, asked: Asked): Promise<Response> => {
-      if (asked.maker === null) return keyless(asked)
-      const found = await reach(name, asked)?.report(number)
-      if (!found) return nothingHere()
+    /** What somebody reported. */
+    const report = (name: string, number: number, asked: Asked): Promise<Response> =>
+      inBothWays(asked, async (_, clock) => {
+        const found = await reach(name, asked)?.report(number)
+        return found
+          ? {
+              text: () => ReportText.of(name, found, clock),
+              html: (setting) => PageHtml.ofReport(ReportPage.of(name, found, clock), setting),
+            }
+          : null
+      })
 
-      const its = ReaderZone.of(asked.request.headers.get('cookie')) ?? zone
-      const clock = Clock.at(now(), Clock.zone(its))
-      return say(200, ReportText.of(name, found, clock), { 'content-type': MARKDOWN })
-    }
+    /** All that people reported, or what has some words. */
+    const reports = (name: string, asked: Asked): Promise<Response> =>
+      inBothWays(asked, async ({ find }, clock) => {
+        const before = Number(asked.url.searchParams.get('before')) || null
+        const words = find?.words ?? ''
+        const found = await reach(name, asked)?.reports(ReportsPage.asked(words, before))
+        if (!found) return null
+
+        const page = ReportsPage.of(name, found, words, clock)
+        return {
+          text: () => ReportsPage.text(page),
+          html: (setting) => PageHtml.ofReports(page, setting),
+        }
+      })
 
     /** What is open in one project, or in all of them. */
     const queue = async (asked: Asked, only: string | null): Promise<Response> => {
@@ -496,6 +514,7 @@ export const Pages = {
       ]),
       problem,
       report,
+      reports,
       fact,
       queue,
     }

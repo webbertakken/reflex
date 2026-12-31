@@ -1,46 +1,14 @@
-import type { ReportWhole } from '@reflex/ledger'
+import type { ReportLookedAt, ReportWhole } from '@reflex/ledger'
 import { Task } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
 import { clock, inHand, now } from './night.ts'
 import { ReportText } from './report-text.ts'
+import { answer, report } from './reported-story.ts'
 
-const HOUR = 3_600_000
-
-const report: ReportWhole = {
-  number: 12,
-  id: 'report-12',
-  kind: 'bug',
-  title: 'The timetable jumps back to today',
-  details: null,
-  reporter: { id: 'u_81f2', name: 'Ada', kind: 'account' },
-  version: null,
-  page: null,
-  context: [],
-  errors: [],
-  at: now - HOUR,
-  changed: now,
-  stands: 'received',
-  isSettled: false,
-  points: 0,
-  picture: null,
-  answers: [],
-  task: null,
-  isLeft: false,
-}
-
-const answer = {
-  nth: 1,
-  at: now,
-  out: now,
-  words: 'It now stays on the day you chose.',
-  version: '1.4.3',
-  points: 1,
-  stars: null,
-  hasPicture: false,
-}
-
-const textOf = (more: Partial<ReportWhole> = {}) =>
-  ReportText.of('mona/harbour', { ...report, ...more }, clock)
+const textOf = (
+  more: Partial<ReportWhole> = {},
+  { history = [], newest = null }: Partial<ReportLookedAt> = {},
+) => ReportText.of('mona/harbour', { report: { ...report, ...more }, history, newest }, clock)
 
 // docs/specs/016-reports/reports.md, "Whose turn it is"
 describe('a report, for an agent', () => {
@@ -99,6 +67,17 @@ Its reporter reads what you tell them, and nothing else of your work. Write to t
     expect(text).toContain('- picture: one that they chose.')
     expect(text).not.toContain('How to end it')
     expect(text.endsWith('Reporter: Ada (u_81f2)\n~~~~')).toBe(true)
+  })
+
+  it('tells what a person can do about it, what was done, and which version is the newest', () => {
+    const history = [{ at: now, did: { does: 'put', byItself: false } }] as const
+    const text = textOf({}, { history, newest: '1.4.3' })
+
+    expect(text).toContain('- without you: Ada reads that it was received, and nothing more.')
+    expect(text).toContain('- choices: repair | answer | leave it')
+    expect(text).toContain('- newest version: 1.4.3')
+    expect(text).toContain('## What was done\n\n- 08:40: A person asked for it.')
+    expect(textOf({ isLeft: true })).not.toContain('choices')
   })
 
   it('lets no words out of their frame', () => {

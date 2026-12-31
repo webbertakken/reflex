@@ -1,6 +1,6 @@
 import type { ProblemNow } from '@reflex/ledger'
 import { Problem, Stopped, type Came, type Stop } from '@reflex/problems'
-import { InHand } from './in-hand.ts'
+import { Task } from '@reflex/tasks'
 import { MeasuredWords } from './measured-words.ts'
 
 const WORDS = {
@@ -42,7 +42,7 @@ export const State = {
     if (!Problem.isMadeBy(sentence)) return 'of its user'
     if (standing.state !== 'closed' && State.stopped(problem)) return 'stopped'
     if (MeasuredWords.endedByItself({ standing, measured })) return 'proven'
-    return task !== null && InHand.isAsking(task) ? 'asking' : standing.state
+    return task !== null && Task.isAsking(task) ? 'asking' : standing.state
   },
 
   word: (state: State): string => WORDS[state],

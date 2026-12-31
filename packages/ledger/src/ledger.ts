@@ -43,7 +43,8 @@ import { PeopleCame, type YearTold } from './people-came.ts'
 import { Problems, type ErrorsOfHours, type ProblemBegun } from './problems.ts'
 import type { Vital } from './pulse.ts'
 import { Repairs, type Acted, type Decision, type Done, type Refused } from './repairs.ts'
-import { Reports, type ReportsSeen, type ReportTaken, type TooManyOfOne } from './reports.ts'
+import type { ReportsSeen } from './reports-read.ts'
+import { Reports, type ReportTaken, type TooManyOfOne } from './reports.ts'
 import { Repositories } from './repositories.ts'
 import { Rounds, type Taken } from './rounds.ts'
 import { Runs, type ByCause, type Heard, type Span } from './runs.ts'
@@ -479,9 +480,11 @@ const keptOf = (
       reports.seenBy(reporter, namesOfEvents.all().answersBy ?? faces.now()?.name ?? project),
 
     /** One report, with all that was said of it. */
-    report: reports.whole,
+    report: reports.lookedAt,
 
     reports: {
+      list: reports.list,
+      answer: reports.answer,
       newsFor: reports.newsFor,
       picture: reports.picture,
       star: reports.star,

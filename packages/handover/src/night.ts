@@ -88,6 +88,7 @@ export const quiet: News = {
   pressing: { new: 0, back: 0 },
   whys: NO_WHYS,
   trusts: [],
+  reports: { asking: NONE, waiting: NONE, 'in hand': NONE },
   isAutofixed: false,
   leftOut: null,
   pulse: pulseOf(),
@@ -178,6 +179,7 @@ export const wholeOf = (
   usedOverTime: { months: [], weeks: [], days: [], ...used },
   ways: null,
   thisWeek: null,
+  reported: 0,
 })
 
 /** What happened in a project of which nothing was ever told. */

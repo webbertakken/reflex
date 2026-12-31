@@ -51,6 +51,8 @@ const MOST = 64 * KILOBYTE
 const MOST_WITH_LOGS = 1024 * KILOBYTE
 const MOST_OF_A_VOCABULARY = 1024 * KILOBYTE
 const MOST_OF_A_DECISION = KILOBYTE
+/** 2,000 letters of any script, as a form writes them down. */
+const MOST_OF_AN_ANSWER = 32 * KILOBYTE
 const MOST_OF_AN_ACT = 32 * KILOBYTE
 /** The same with a picture of 1 MB for whoever reported it. */
 const MOST_FOR_A_REPORTER = 1536 * KILOBYTE
@@ -292,8 +294,10 @@ export const Door = {
       const { request, url } = asked
       if (asked.maker === null) return keyless(asked)
 
-      const sent = await sentBy(asked, MOST_OF_A_DECISION)
-      if (sent.words === null) return tooLong(MOST_OF_A_DECISION, note)
+      const isOfReport = typeof about === 'object' && 'report' in about
+      const most = isOfReport ? MOST_OF_AN_ANSWER : MOST_OF_A_DECISION
+      const sent = await sentBy(asked, most)
+      if (sent.words === null) return tooLong(most, note)
 
       const { maker } = sent
       const question = Decision.read(about, sent.words)
@@ -369,6 +373,7 @@ export const Door = {
     const mapsAt = MapsDoor.of({ project, keyless, sentBy, tooMany, note })
     const reportsAt = ReportsDoor.of({
       project,
+      list: pages.reports,
       keyless,
       sentBy,
       tooMany,

@@ -9,6 +9,7 @@
     "./ferry": "./src/ferry.ts",
     "./lines": "./src/lines-story.ts",
     "./night": "./src/night.ts",
+    "./reported": "./src/reported-story.ts",
     "./rounds": "./src/rounds-story.ts"
   },
   "dependencies": {

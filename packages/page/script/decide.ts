@@ -17,9 +17,10 @@ const post = async (address: string, fields: URLSearchParams): Promise<Told> => 
 const tell = (address: string, fields: URLSearchParams): Promise<Told> =>
   decided(post(address, fields))
 
-const fieldsOf = (form: HTMLFormElement): URLSearchParams => {
+/** What a form says, with what the button says that sent it. */
+const fieldsOf = (form: HTMLFormElement, sentBy: HTMLElement | null): URLSearchParams => {
   const fields = new URLSearchParams()
-  for (const [name, value] of new FormData(form))
+  for (const [name, value] of new FormData(form, sentBy))
     if (typeof value === 'string') fields.set(name, value)
   return fields
 }
@@ -93,14 +94,14 @@ const wait = (thing: HTMLElement, isWaiting: boolean): void => {
   for (const choice of all('.choice', thing)) choice.ariaDisabled = isWaiting ? 'true' : null
 }
 
-const decide = async (form: HTMLFormElement): Promise<void> => {
+const decide = async (form: HTMLFormElement, sentBy: HTMLElement | null): Promise<void> => {
   const article = form.closest('article')
   const thing = article ?? thingOf(form) ?? form.closest<HTMLElement>('.setting')
   const choices = form.closest('.choices')
   if (thing === null || choices === null || 'waiting' in thing.dataset) return
 
   wait(thing, true)
-  const fields = fieldsOf(form)
+  const fields = fieldsOf(form, sentBy)
   const { isDone, says } = await tell(form.action, fields)
   if (!isDone) {
     wait(thing, false)
@@ -126,7 +127,7 @@ export const decideHere = (): void => {
   document.addEventListener('submit', (event) => {
     if (!(event.target instanceof HTMLFormElement) || event.target.method !== 'post') return
     event.preventDefault()
-    void decide(event.target)
+    void decide(event.target, event.submitter)
   })
   document.addEventListener('click', (event) => {
     const later = event.target instanceof Element && event.target.closest('.later')

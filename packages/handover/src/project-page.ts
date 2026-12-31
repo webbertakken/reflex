@@ -74,6 +74,8 @@ export type ProjectPage = {
   readonly autofix: AutofixTold
   /** What was left out of its messages lately, or null when nothing was. */
   readonly leftOut: LeftOutTold | null
+  /** How many reports of people are kept, or null when there is none. */
+  readonly reported: string | null
   /** What needs a person, what goes on without one, and what is only counted. */
   readonly parts: readonly Part[]
   /** What should not have happened, by the hour, or null when nothing of that did. */
@@ -280,6 +282,7 @@ export const ProjectPage = {
       needs: needYou === 0 ? null : Handover.needs(needYou),
       autofix: Autofix.of(whole.autofix),
       leftOut: LeftOutTold.of(news.leftOut, clock),
+      reported: whole.reported === 0 ? null : `${Count.of(whole.reported, 'report')} from people`,
       parts: withPages(
         [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
         problems,

@@ -1,4 +1,5 @@
 import type {
+  AnswerOfPerson,
   AutofixTurn,
   FactCounted,
   FactOfMeasurement,
@@ -33,6 +34,7 @@ export type AtReport = { readonly report: number }
 
 export type DecidedOfReport = { readonly about: AtReport } & (
   | { readonly does: ReportDecision }
+  | ({ readonly does: 'answer' } & AnswerOfPerson)
   | Chosen
 )
 
@@ -56,6 +58,7 @@ const FOLLOWS = {
   close: 'It is closed. If an error comes again, Reflex asks you again.',
   why: 'It is on the queue, for the next agent that is free.',
   leave: 'It is left as it is. Reflex asks you again once it comes twice as often.',
+  answer: 'Its reporter reads that once this version came out.',
   budget: 'It is on the queue, for the next agent that is free.',
   later: 'Reflex asks again once it was over its budget more often.',
   investigate: 'It is on the queue, for the next agent that is free.',
@@ -87,6 +90,8 @@ export type Choice = {
   readonly brings?: string
   /** The same in one line, for where it stands on its button. */
   readonly brief?: string
+  /** Where somebody makes it, for one that needs more than a press. */
+  readonly at?: string
   /** Why it is the best one, as in `it goes on`. Of the others nothing is said. */
   readonly because?: string
 }
@@ -125,6 +130,7 @@ export const Choice = {
     if (Choice.isOfReport(decided) && decided.does === 'leave') {
       return 'It is left as it is. Its reporter still reads that it was received.'
     }
+    if (decided.does === 'answer' && decided.version === null) return 'Its reporter can read that.'
     // Of what happens it takes back a question, or that somebody left it.
     const isAsBefore =
       Choice.isOfMeasurement(decided) || (Choice.isAtFact(decided) && 'event' in decided.about)
@@ -221,6 +227,33 @@ export const Choice = {
     asks: { does: 'choose', choice: String(nth) },
     isPick,
   }),
+
+  /** What can be done about what somebody reported, by the name of whoever did. */
+  ofReport: {
+    hand: (kind: 'bug' | 'idea', name: string): Choice => ({
+      ...choice('repair', kind === 'bug' ? 'Let an agent repair it' : 'Let an agent build it', {
+        does: 'repair',
+      }),
+      brings: `The next agent that is free takes it, and tells ${name} what came of it.`,
+      brief: `An agent takes it, and tells ${name}.`,
+    }),
+    /** The same of what was answered before. */
+    handAgain: (name: string): Choice => ({
+      ...choice('repair', 'Let an agent take it up again', { does: 'repair' }),
+      brings: `The next agent that is free reads all of it, and tells ${name} what came of that.`,
+    }),
+    answer: (name: string, at: string): Choice => ({
+      ...choice('answer', 'Answer it yourself', { does: 'answer' }),
+      at,
+      brings: `${name} reads your words, and no agent has to do anything.`,
+      brief: `${name} reads your words.`,
+    }),
+    leave: (name: string): Choice => ({
+      ...choice('leave it', 'Leave it', { does: 'leave' }),
+      brings: `Nobody does anything, and ${name} hears nothing more.`,
+      brief: `${name} hears nothing more.`,
+    }),
+  },
 
   resolve: {
     ...choice('resolve', 'Resolve', { does: 'resolve' }),
