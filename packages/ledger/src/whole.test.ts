@@ -41,6 +41,7 @@ describe('all that is known of a problem', () => {
       problem: onPage,
       history: [],
       written: [],
+      wrote: [],
       whys: [],
       users: 'visits',
     })

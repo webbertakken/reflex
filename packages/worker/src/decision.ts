@@ -1,7 +1,7 @@
 import { Choice, type Decided, type DecidedOfReport } from '@reflex/handover'
 import type { Done, Kept, Refused } from '@reflex/ledger'
 import { fields, Reader, shortText, wholeNumber, type Reading } from '@reflex/reading'
-import { Report } from '@reflex/reports'
+import { goesWith, Report } from '@reflex/reports'
 import * as v from 'valibot'
 
 const CHOICE = 'has to be 0, 1 or 2, or nothing to take it back'
@@ -93,9 +93,18 @@ const aboutReport = Reader.by(
         }),
         v.transform(({ words }) => ({ does: 'answer' as const, words, version: null })),
       ),
+      v.pipe(
+        fields({
+          does: v.literal('join'),
+          to: goesWith,
+          // A box that nobody ticked is not in a form.
+          new: v.exactOptional(v.string()),
+        }),
+        v.transform(({ does, to, new: ticked }) => ({ does, to, isNew: ticked !== undefined })),
+      ),
       choosing,
     ],
-    'has to be repair, answer, decline, leave, undo or choose',
+    'has to be repair, answer, decline, join, leave, undo or choose',
   ),
   () => true,
 )
@@ -135,6 +144,7 @@ const aboutTheReport = (
 ): Done | Refused => {
   if (decided.does === 'choose')
     return doneBy(reports.act(report, { act: chosenIn(decided), picture: null }, now))
+  if (decided.does === 'join') return reports.join(report, decided, now)
   if (decided.does !== 'answer') return reports.decide(report, decided.does, now)
   const { does: _, ...said } = decided
   return reports.answer(report, said, now)

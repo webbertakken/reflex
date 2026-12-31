@@ -36,11 +36,11 @@ describe('what an agent says', () => {
     // What a person decides.
     [
       { agent, does: 'choose', choice: 1 },
-      'does has to be take, alive, ask, done, decline, answer or',
+      'does has to be take, alive, ask, done, decline, answer, give back or',
     ],
     [
       { agent, does: 'take back' },
-      'does has to be take, alive, ask, done, decline, answer or give back',
+      'does has to be take, alive, ask, done, decline, answer, give back or join',
     ],
     [{ does: 'take' }, 'agent has to be there'],
     [{ agent: '', does: 'take' }, 'agent has to be 1 to 60 letters'],

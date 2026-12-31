@@ -40,10 +40,11 @@ import {
   type ProjectWhole,
 } from './news.ts'
 import { PeopleCame, type YearTold } from './people-came.ts'
+import { ProblemsReported } from './problems-reported.ts'
 import { Problems, type ErrorsOfHours, type ProblemBegun } from './problems.ts'
 import type { Vital } from './pulse.ts'
 import { Repairs, type Acted, type Decision, type Done, type Refused } from './repairs.ts'
-import type { ReportsSeen } from './reports-read.ts'
+import type { ReportLookedAt, ReportsSeen } from './reports-read.ts'
 import { Reports, type ReportTaken, type TooManyOfOne } from './reports.ts'
 import { Repositories } from './repositories.ts'
 import { Rounds, type Taken } from './rounds.ts'
@@ -170,16 +171,13 @@ const keptOf = (
     Users.in(sql, began),
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
-  const reports = Reports.in(sql, messages)
+  const reports = Reports.in(sql, messages, repairs.find)
+  const known = KnownProblems.in(sql, vocabulary, repairs.find)
+  const reported = ProblemsReported.in(sql, repairs, known)
   const [batches, rounds] = [Batches.in(sql), Rounds.in(sql)]
   const measuredTasks = MeasuredTasks.in(sql, rounds.judgeOne)
   const [logs, news] = [
-    Logs.in(
-      sql,
-      linesFor,
-      KnownProblems.in(sql, vocabulary, repairs.find),
-      Whys.in(sql, vocabulary).ofFaults,
-    ),
+    Logs.in(sql, linesFor, known, Whys.in(sql, vocabulary).ofFaults),
     News.in(sql, vocabulary, users, messages, measuredTasks, namesOfEvents, reports),
   ]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
@@ -377,6 +375,7 @@ const keptOf = (
         whole && {
           ...whole,
           written: logs.ofProblem(number),
+          wrote: reports.about(number),
           ...(changesAt === undefined ? {} : { changesAt }),
         }
       )
@@ -388,7 +387,7 @@ const keptOf = (
 
     /** What an agent or a person does with the task of a problem. */
     act: (number: number, act: Act, now: number): Acted | Refused =>
-      sql.whole(() => repairs.act(number, act, now)),
+      sql.whole(() => reported.act(number, act, now)),
 
     /** A fact by its address, or null when there is no such fact. A measurement has a page of its own. */
     fact: (fact: FactAt, now: number): FactNow | null =>
@@ -480,11 +479,15 @@ const keptOf = (
       reports.seenBy(reporter, namesOfEvents.all().answersBy ?? faces.now()?.name ?? project),
 
     /** One report, with all that was said of it. */
-    report: reports.lookedAt,
+    report: (number: number): ReportLookedAt | null => {
+      const looked = reports.lookedAt(number)
+      return looked && { ...looked, mayGoWith: reported.mayGoWith(looked.report) }
+    },
 
     reports: {
       list: reports.list,
       answer: reports.answer,
+      join: reports.join,
       newsFor: reports.newsFor,
       picture: reports.picture,
       star: reports.star,

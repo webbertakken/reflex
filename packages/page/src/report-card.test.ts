@@ -1,5 +1,5 @@
 import { FirstPage, PageText, ProjectPage } from '@reflex/handover'
-import { clock, nothingThere, quiet, since, wholeOf } from '@reflex/handover/night'
+import { clock, nothingThere, problem, quiet, since, wholeOf } from '@reflex/handover/night'
 import { report, taken } from '@reflex/handover/reported'
 import type { News, ReportWhole } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
@@ -56,6 +56,17 @@ describe('a report on a card', () => {
 
     expect(html).toContain('<h4><a href="/mona/harbour/reports/12"><q>&lt;b&gt;Jumps')
     expect(readOf(html)).toContain('An agent has worked on it for')
+  })
+})
+
+describe('a problem that people wrote about', () => {
+  it('says how many did beside how bad it is', () => {
+    const first = [problem(51, { wrote: 2 })]
+    const problems = { ...quiet.problems, new: { all: 1, first } }
+    const news = { ...quiet, problems, pressing: { new: 1, back: 0 } }
+    const page = FirstPage.of([{ project: 'mona/harbour', news }], since, clock)
+
+    expect(PageHtml.of(page, setting)).toContain('<b>2 people wrote about it.</b>')
   })
 })
 

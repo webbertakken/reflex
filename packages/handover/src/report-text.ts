@@ -1,5 +1,5 @@
 import type { ReportLookedAt, ReportWhole } from '@reflex/ledger'
-import type { Report } from '@reflex/reports'
+import { GoesWith, type Report } from '@reflex/reports'
 import type { Task } from '@reflex/tasks'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
@@ -92,6 +92,7 @@ const endIn = (called: string): readonly string[] => [
   'Its reporter reads what you tell them, and nothing else of your work. Write to them as one person to another: what is different for them now, in plain words, and no names of code.',
   '',
   `- done: reflex done ${called} <version> --tell "<words to the reporter>" [--points <1 to 3>] [--picture <file>]`,
+  `- it is what a problem or another report tells already: reflex join ${called} <its number, or reports/<its number>> [--new]. Whoever ends that answers this reporter too, and --new earns them a point for what only they told`,
   `- it will not be done: reflex decline ${called} --tell "<words to the reporter, with the reason>"`,
   '- points: 1 for a report that helped, which it earns by itself, 2 for one that was hard to find, 3 for one that saved others from harm',
   '- picture: a PNG, a JPEG or a WebP of how it looks now, of at most 1 MB',
@@ -106,8 +107,12 @@ export const ReportText = {
   heading: ({ kind, title }: Pick<Report, 'kind' | 'title'>): Wording =>
     say`Somebody reports ${KINDS[kind]}: "${InHand.onOneLine(title).replaceAll('"', "'")}"`,
 
-  of: (project: string, { report, history, newest }: ReportLookedAt, clock: Clock): string => {
-    const { number, kind, reporter, at, stands, points, picture, task, isLeft } = report
+  of: (
+    project: string,
+    { report, history, newest, others, mayGoWith }: ReportLookedAt,
+    clock: Clock,
+  ): string => {
+    const { number, kind, reporter, at, stands, points, picture, task, isLeft, joined } = report
     const called = `${project}/reports/${number}`
     const inHand = isOpen(task) && task?.state !== 'told'
     const asksPerson = ReportStanding.needsOne(ReportStanding.of(report))
@@ -122,6 +127,22 @@ export const ReportText = {
       ...(inHand ? [`- task: ${Wording.text(Handover.inHand(task, clock))}`] : []),
       ...(givenBack ? [`- given back: ${InHand.onOneLine(givenBack)}`] : []),
       ...(isLeft ? ['- left: a person chose to leave it as it is'] : []),
+      ...(joined === null
+        ? []
+        : [
+            `- goes with: ${project}/${GoesWith.address(joined)}. Whoever ends that answers its reporter too.`,
+          ]),
+      ...(mayGoWith === null
+        ? []
+        : [
+            `- may go with: ${project}/${mayGoWith}, whose error its page met. When that is what they tell of: reflex join ${called} ${mayGoWith}`,
+          ]),
+      ...others
+        .map(ReportTold.alike)
+        .map(
+          (one) =>
+            `- wrote the same: ${one.name}, in ${project}/reports/${one.number}. They read your words too.`,
+        ),
       ...(asksPerson && !inHand
         ? [
             `- without you: ${Wording.text(ReportTold.withoutYou(report))}`,

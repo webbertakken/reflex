@@ -12,6 +12,7 @@ import { MeasuredWords, type MeasuredThere } from './measured-words.ts'
 import { Pressing } from './pressing.ts'
 import { ProblemName } from './problem-name.ts'
 import { Quiet } from './quiet.ts'
+import { ReportTold } from './report-told.ts'
 import { Stages } from './stages.ts'
 import { State } from './state.ts'
 import { Story, type Done } from './story.ts'
@@ -91,6 +92,8 @@ export type ProblemPage = {
   /** How its errors stopped though nobody repaired it, or null where that is not so. */
   readonly stopped: Stages | null
   readonly done: readonly Done[]
+  /** Who wrote about it. */
+  readonly wrote: readonly ReturnType<typeof ReportTold.alike>[]
   /** Whether anything was done that neither the count nor the way of the repair tells. */
   readonly hasMoreDone: boolean
   readonly whys: readonly Thing[]
@@ -217,6 +220,7 @@ export const ProblemPage = {
         says: `${Count.of(all, 'line')}, the last ${clock.ago(last)}`,
         to: `/${project}/errors/${number}`,
       })),
+      wrote: whole.wrote.map(ReportTold.alike),
       ...stateIn(problem),
       felt: Harm.felt(problem),
       doubt: Quiet.doubt(problem, clock.now),

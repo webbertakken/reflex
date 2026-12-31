@@ -15,6 +15,7 @@ import { COMMIT, NO_COMMIT } from './measurements.ts'
 import type { MetError } from './met-errors.ts'
 import { Problems, type ProblemKept } from './problems.ts'
 import { Rates } from './rates.ts'
+import { ReportJoins } from './report-joins.ts'
 import { Rounds } from './rounds.ts'
 import type { Sql } from './sql.ts'
 import { Tasks, type TaskKept } from './tasks.ts'
@@ -31,6 +32,8 @@ export type Acted = {
   readonly isMeasured?: boolean
   /** What came out since the task was taken, when nobody ever heard of the version that holds the repair. */
   readonly newer?: string
+  /** How many people wrote about it, and read what it ended with. */
+  readonly tells?: number
 }
 
 /** What a person decides about a problem: docs/specs/008-tasks/tasks.md, "Onto the queue". */
@@ -72,7 +75,7 @@ export const Repairs = {
     const [problems, versions] = [Problems.in(sql, vocabulary), Versions.in(sql)]
     const [tasks, trusts, closings] = [Tasks.in(sql), Trusts.in(sql), Closings.in(sql)]
     const [rounds, measured] = [Rounds.in(sql), MeasuredProblems.in(sql)]
-    const autofix = Autofix.in(sql)
+    const [autofix, joins] = [Autofix.in(sql), ReportJoins.in(sql)]
 
     const standingOf = (
       { number, place, step, onlyCounted, versions: counted, pause }: ProblemKept,
@@ -101,6 +104,7 @@ export const Repairs = {
     const fail = (kept: TaskKept, sentence: KnownSentence | null, now: number): void => {
       if (kept.failed !== null) return
       tasks.fail(kept, now)
+      joins.comeBack(kept.problem, now)
       follow(sentence, Trust.failed)
     }
 
@@ -195,6 +199,7 @@ export const Repairs = {
       if (stop?.is !== 'only in older versions') return
       const { runs, since } = stop
       closings.close(number, since.name, now, { runs, during: now - since.cameOut })
+      joins.letGo(number)
     }
 
     /** What autofix sends: every problem that nobody decided about, and that did not stop. */
@@ -268,6 +273,7 @@ export const Repairs = {
         if (decision !== 'only count') problems.onlyCount(number, null)
         else if (!onlyCounted) problems.onlyCount(number, now)
         if (decision === 'repair') tasks.put(number, false, now)
+        if (decision === 'close' || decision === 'only count') joins.letGo(number)
         return DONE
       },
 

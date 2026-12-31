@@ -1,4 +1,4 @@
-import type { ReportWhole } from '@reflex/ledger'
+import type { ReportLookedAt, ReportWhole } from '@reflex/ledger'
 import { now } from './night.ts'
 
 // A report as its makers see it, and an answer to it, for the tests of the page and of its text.
@@ -25,6 +25,7 @@ export const report: ReportWhole = {
   answers: [],
   task: null,
   isLeft: false,
+  joined: null,
 }
 
 export const answer: ReportWhole['answers'][number] = {
@@ -35,6 +36,7 @@ export const answer: ReportWhole['answers'][number] = {
   version: '1.4.3',
   points: 1,
   stars: null,
+  undone: null,
   hasPicture: false,
 }
 
@@ -56,3 +58,16 @@ export const taken = {
   question: null,
 } as const
 export const asking = { ...taken, question }
+
+/** A report as whoever looks at it sees all of it. */
+export const lookedAt = (
+  more: Partial<ReportWhole> = {},
+  its: Partial<Omit<ReportLookedAt, 'report'>> = {},
+): ReportLookedAt => ({
+  report: { ...report, ...more },
+  history: [],
+  newest: null,
+  others: [],
+  mayGoWith: null,
+  ...its,
+})

@@ -86,6 +86,16 @@ describe('what an agent is told of its task', () => {
   it('names the version that came out meanwhile, when nobody heard of its own', () => {
     const task = after('repair', take, { does: 'done', agent, version: 'c7a8f08' })
 
+    const taken = after('repair', take)
+    expect(Wording.text(ForAgent.stands('harbour/51', taken, { tells: 1 }))).toContain(
+      'reflex done harbour/51 <version> --tell <what is different for the people who wrote about it>',
+    )
+    expect(Wording.text(ForAgent.stands('harbour/51', task, { tells: 1 }))).toContain(
+      ' Whoever wrote about it reads your words once it came out.',
+    )
+    expect(Wording.text(ForAgent.stands('harbour/51', task, { tells: 2 }))).toContain(
+      ' The 2 people who wrote about it read your words once it came out.',
+    )
     expect(Wording.text(ForAgent.stands('harbour/51', task, { newer: '9045f60' }))).toBe(
       'harbour/51 is said to be repaired in c7a8f08. Nobody told Reflex of that version yet, and 9045f60 came out since you took this. When that one has the repair too, name it instead, or its runs count as those without it: reflex done harbour/51 9045f60',
     )

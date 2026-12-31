@@ -11,6 +11,8 @@ export type AnswerKept = ToReporter & {
   /** Since when the reporter can read it, or null while its version did not come out. */
   readonly out: number | null
   readonly stars: Stars | null
+  /** When an error of its problem came in spite of it, or null. */
+  readonly undone: number | null
 }
 
 const textOrNull = (row: Row, column: string): string | null =>
@@ -29,6 +31,7 @@ const answerIn = (row: Row): AnswerKept => ({
   version: textOrNull(row, 'version'),
   points: Column.number(row, 'points'),
   stars: starsIn(row),
+  undone: Column.orNull(row, 'undone'),
 })
 
 /** What reporters are told: docs/specs/016-reports/reports.md, "The answer". */
@@ -143,7 +146,7 @@ export const ReportAnswers = {
 
       star: (report: number, nth: number, { given, words, at }: Stars): void => {
         sql.run(
-          `UPDATE answers SET stars = ?, said = ?, starred = ? WHERE report = ? AND nth = ?`,
+          `UPDATE answers SET stars = ?, said = ?, starred = ?, undone = NULL WHERE report = ? AND nth = ?`,
           given,
           words,
           at,
@@ -151,6 +154,17 @@ export const ReportAnswers = {
           nth,
         )
         changed(report, at)
+      },
+
+      /** Notes that the last one did not hold. */
+      undo: (report: number, now: number): void => {
+        sql.run(
+          `UPDATE answers SET undone = ?1 WHERE report = ?2
+            AND nth = (SELECT max(nth) FROM answers WHERE report = ?2)`,
+          now,
+          report,
+        )
+        changed(report, now)
       },
 
       /** The one that the reporter read last, or null before the first. */

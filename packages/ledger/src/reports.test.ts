@@ -80,6 +80,7 @@ describe('a report that comes in', () => {
       answers: [],
       task: null,
       isLeft: false,
+      joined: null,
     })
     expect(report(2)).toBeNull()
   })

@@ -15,7 +15,15 @@ const question = { words: 'Wait,\n or go on?', choices: ['Wait', 'Go  on'], pick
 const pageOf = (about: Partial<ProblemWhole['problem']> = {}, more: Partial<ProblemWhole> = {}) =>
   ProblemPage.of(
     'harbour',
-    { problem: problem(51, about), history: [], whys: [], users: 'visits', written: [], ...more },
+    {
+      problem: problem(51, about),
+      history: [],
+      whys: [],
+      users: 'visits',
+      written: [],
+      wrote: [],
+      ...more,
+    },
     clock,
   )
 /** What these acts left behind, one a minute. */

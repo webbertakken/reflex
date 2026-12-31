@@ -38,7 +38,7 @@ export type Command =
 export type Written = 'vocabulary' | 'names' | 'rounds'
 
 export type Act = { readonly agent: string; readonly does: string } & Readonly<
-  Record<string, string | number | readonly string[]>
+  Record<string, string | number | boolean | readonly string[]>
 >
 
 export type Wrong = { readonly wrong: string }
@@ -72,7 +72,8 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
                                     ask a person to choose; the first is your own pick
   reflex done <address> <version> [--found <words>] [--noticed <words>]
                                     say which version holds the repair, what was wrong, and
-                                    what somebody could not do, as in "could not open a room"
+                                    what somebody could not do, as in "could not open a room";
+                                    with --tell when people wrote about it, for them to read
   reflex answer <address> <words>   answer a why
   reflex back <address> <words>     give a task back, and say why
 
@@ -82,6 +83,9 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
                                     what it earns them, and how it looks now
   reflex decline <address> --tell <words> [--picture <file>]
                                     end it when it will not be done, with the reason
+  reflex join <address> <other> [--new]
+                                    let it go with a problem, as in 51, or with reports/7: whoever ends
+                                    that answers its reporter too, and --new is for what only they told
 
   reflex work <project> [--a-day <10>] [--hours <2>] -- <your agent>
                                     start your agent for each task, and do so until it is stopped
@@ -136,6 +140,7 @@ const ACTS: Readonly<Record<string, { readonly does: string; readonly field?: st
   decline: { does: 'decline' },
   answer: { does: 'answer', field: 'words' },
   back: { does: 'give back', field: 'why' },
+  join: { does: 'join', field: 'to' },
 }
 
 const OPTIONS = {
@@ -143,6 +148,7 @@ const OPTIONS = {
   choice: { type: 'string', multiple: true },
   found: { type: 'string' },
   noticed: { type: 'string' },
+  new: { type: 'boolean' },
   ...REPORT_OPTIONS,
   wait: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
@@ -167,6 +173,7 @@ type Options = ReportEnd & {
   readonly choice?: string[]
   readonly found?: string
   readonly noticed?: string
+  readonly new?: boolean
   readonly wait?: boolean
   readonly version?: boolean
 }
@@ -179,6 +186,7 @@ const misused = (name: string, options: Options): Wrong | null => {
   if ((found ?? noticed) !== undefined && name !== 'done') {
     return wrong('Only done has --found and --noticed.')
   }
+  if (options.new && name !== 'join') return wrong('Only join has --new.')
   const ofReport = ReportEnd.misused(name, options)
   if (ofReport !== null) return wrong(ofReport)
   return wait && name !== 'ask' && name !== 'list' ? wrong('Only ask and list have --wait.') : null
@@ -220,6 +228,7 @@ const actOf = (
       ...(name === 'ask' && { choices, pick: 0 }),
       ...(options.found !== undefined && { found: options.found }),
       ...(options.noticed !== undefined && { noticed: options.noticed }),
+      ...(options.new && { isNew: true }),
       ...ReportEnd.fields(options, piped),
     },
     ...(options.picture !== undefined && { shows: options.picture }),

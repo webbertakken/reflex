@@ -1,10 +1,18 @@
 import { Day } from '@reflex/counting'
-import { Answer, Report, StarsTold, type Picture, type PictureTold } from '@reflex/reports'
-import { Task, type Act, type ToReporter } from '@reflex/tasks'
+import {
+  Answer,
+  Report,
+  StarsTold,
+  type GoesWith,
+  type Picture,
+  type PictureTold,
+} from '@reflex/reports'
+import { Task, type Act } from '@reflex/tasks'
 import { Autofix } from './autofix.ts'
 import type { MessagesTaken, TooMany } from './messages-taken.ts'
-import type { Done, Refused } from './repairs.ts'
+import type { Done, ProblemNow, Refused } from './repairs.ts'
 import { ReportAnswers } from './report-answers.ts'
+import { ReportJoins } from './report-joins.ts'
 import { isWords, REPORTED, ReportsRead } from './reports-read.ts'
 import { Column, onlyRow, type Sql } from './sql.ts'
 import { Tasks } from './tasks.ts'
@@ -36,7 +44,12 @@ export type ReportActed = {
   readonly task: Task
   /** The version that its reporter waits for, when that did not come out yet. */
   readonly waitsFor?: string
+  /** What it goes with from now on. */
+  readonly joined?: GoesWith
 }
+
+/** What a report is to go with, and whether it told something that this did not. */
+export type Joining = { readonly to: GoesWith; readonly isNew: boolean }
 
 const DONE: Done = { done: true }
 
@@ -44,10 +57,59 @@ const refuse = (refused: string): Refused => ({ refused })
 
 /** What people report, from their words to their stars. */
 export const Reports = {
-  in: (sql: Sql, messages: ReturnType<typeof MessagesTaken.in>) => {
+  in: (
+    sql: Sql,
+    messages: ReturnType<typeof MessagesTaken.in>,
+    findProblem: (number: number) => Pick<ProblemNow, 'task' | 'standing'> | null,
+  ) => {
     const [tasks, autofix, answers] = [Tasks.in(sql), Autofix.in(sql), ReportAnswers.in(sql)]
     const read = ReportsRead.in(sql)
     const { rowOf, isOf } = read
+    const joins = ReportJoins.in(sql)
+    const { tell, weigh } = joins
+
+    /** What it can go with, or why it cannot: whatever went with something else leads there. */
+    const joinable = (number: number, to: GoesWith): GoesWith | Refused => {
+      if ('report' in to) {
+        const lead = read.whole(to.report)
+        if (lead === null) return refuse(`there is no report ${to.report}`)
+        const last = lead.joined ?? to
+        if ('report' in last && last.report === number) return refuse('that is the report itself')
+        return last
+      }
+      const problem = findProblem(to.problem)
+      if (problem === null) return refuse(`there is no problem ${to.problem}`)
+      const { task, standing } = problem
+      if (standing.state === 'back' || task === null || task.state !== 'repaired')
+        return standing.state === 'closed' || standing.state === 'only counted'
+          ? refuse('nobody is asked to repair that, so nobody would answer here')
+          : to
+      return refuse(`that is repaired in ${task.version}, so end this with that version`)
+    }
+
+    /** Lets it go with something. What was answered already answers this one too. */
+    const join = (
+      number: number,
+      { to, isNew }: Joining,
+      now: number,
+    ): { readonly joined: GoesWith } | Refused => {
+      if (!joins.isOpen(number)) return refuse('it was answered already')
+      const joined = joinable(number, to)
+      if ('refused' in joined) return joined
+
+      joins.join(number, joined, isNew)
+      const last = 'report' in joined ? answers.of(joined.report).at(-1) : undefined
+      if (last !== undefined && 'report' in joined && !joins.isOpen(joined.report)) {
+        const { words, version } = last
+        tell(
+          number,
+          { words, version, points: joins.pointsOf(number, version) },
+          { isAgain: false },
+          now,
+        )
+      }
+      return { joined }
+    }
 
     const keepPicture = (
       { number, nth, source }: { number: number; nth: number; source: PictureTold['source'] },
@@ -88,18 +150,9 @@ export const Reports = {
         sql.run(`DELETE FROM tasks WHERE report = ?`, number)
         sql.run(`DELETE FROM report_pictures WHERE report = ?`, number)
         sql.run(`DELETE FROM answers WHERE report = ?`, number)
+        for (const one of joins.ofReport(number)) joins.partFrom(one)
         sql.run(`DELETE FROM reports WHERE number = ?`, number)
       }
-    }
-
-    /** Whether a person or an agent has to see to it, but for what is on the queue: that is asked of its task. */
-    const weigh = (number: number): void => {
-      const stands = Answer.stands(answers.of(number), false)
-      sql.run(
-        `UPDATE reports SET needs = left_at IS NULL AND ? WHERE number = ?`,
-        stands === 'received' || stands === 'back' ? 1 : 0,
-        number,
-      )
     }
 
     const mayCome = ({ reporter: { id, kind } }: Report, now: number): boolean => {
@@ -131,19 +184,9 @@ export const Reports = {
       return number
     }
 
-    /** Tells whoever wrote it. The same words with another version correct what was said before. */
-    const tell = (
-      number: number,
-      told: ToReporter,
-      { isAgain }: { readonly isAgain: boolean },
-      now: number,
-    ): void => {
-      const last = answers.of(number).at(-1)
-      if (isAgain && last?.words === told.words) answers.correct(number, last.nth, told, now)
-      else answers.add(number, told, now)
-      sql.run(`UPDATE reports SET left_at = NULL WHERE number = ?`, number)
-      weigh(number)
-    }
+    /** A person saw to it, so no agent has to. */
+    const offQueue = (kept: Parameters<typeof tasks.done>[0], now: number): void =>
+      tasks.done(kept, { does: 'take back' }, { asks: 'report', state: 'taken back', at: now }, now)
 
     return {
       ...read,
@@ -195,10 +238,24 @@ export const Reports = {
           answers.star(number, last.nth, { given, words, at: now })
           // Whoever left it did not know this.
           sql.run(`UPDATE reports SET left_at = NULL WHERE number = ?`, number)
-          weigh(number)
+          // What it went with has ended, and only this one did not get what it asked for.
+          if (joins.isOpen(number)) joins.partFrom(number)
+          else weigh(number)
           return DONE
         })
       },
+
+      /** Lets it go with a problem or with another report, as a person says. */
+      join: (number: number, joining: Joining, now: number): Done | Refused =>
+        sql.whole(() => {
+          if (rowOf(number) === null) return refuse(`there is no report ${number}`)
+          const kept = tasks.ofReport(number)
+          if (kept?.task.state === 'in hand') return refuse('an agent has it')
+          const outcome = join(number, joining, now)
+          if ('refused' in outcome) return outcome
+          if (kept?.task.state === 'waiting') offQueue(kept, now)
+          return DONE
+        }),
 
       /** Takes what a person tells its reporter, for which no agent has to do anything any more. */
       answer: (number: number, said: AnswerOfPerson, now: number): Done | Refused =>
@@ -209,14 +266,7 @@ export const Reports = {
 
           const kept = tasks.ofReport(number)
           if (kept?.task.state === 'in hand') return refuse('an agent has it')
-          if (kept?.task.state === 'waiting') {
-            tasks.done(
-              kept,
-              { does: 'take back' },
-              { asks: 'report', state: 'taken back', at: now },
-              now,
-            )
-          }
+          if (kept?.task.state === 'waiting') offQueue(kept, now)
           tell(number, told, { isAgain: true }, now)
           return DONE
         }),
@@ -234,6 +284,12 @@ export const Reports = {
           const outcome = Task.after(kept.task, act, now)
           if ('refused' in outcome) return outcome
           const { task } = outcome
+          if (act.does === 'join') {
+            const joining = join(number, { to: act.to, isNew: act.isNew }, now)
+            if ('refused' in joining) return joining
+            tasks.done(kept, act, task, now)
+            return { task, joined: joining.joined }
+          }
           tasks.done(kept, act, task, now)
           if (task.state !== 'told') return { task }
 
@@ -243,6 +299,10 @@ export const Reports = {
           const last = answers.of(number).at(-1)
           if (last !== undefined && picture !== null) {
             keepPicture({ number, nth: last.nth, source: 'uploaded' }, picture, now)
+            for (const other of joins.ofReport(number)) {
+              const nth = answers.of(other).length
+              keepPicture({ number: other, nth, source: 'uploaded' }, picture, now)
+            }
           }
           return last?.out === null && task.version !== null
             ? { task, waitsFor: task.version }
@@ -267,6 +327,11 @@ export const Reports = {
             if (state === 'waiting' || state === 'in hand') return refuse('it is on the queue')
             sql.run(`UPDATE reports SET left_at = ? WHERE number = ?`, now, number)
             weigh(number)
+            return DONE
+          }
+          if (row['joined'] !== null || row['problem'] !== null) {
+            if (!joins.isOpen(number)) return refuse('it was answered already')
+            joins.partFrom(number)
             return DONE
           }
           if (row['left_at'] !== null) {

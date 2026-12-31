@@ -1,4 +1,5 @@
 import type { AnswerKept, ReportLookedAt, ReportWhole } from '@reflex/ledger'
+import { GoesWith } from '@reflex/reports'
 import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
 import { InHand, type Said } from './in-hand.ts'
@@ -40,6 +41,16 @@ export type ReportPage = {
   readonly withoutYou: Wording | null
   readonly choices: readonly Choice[]
   /** What somebody needs who answers it themselves, or null while an agent has it. */
+  /** What it goes with, or null when it stands alone. */
+  readonly goesWith: { readonly at: string; readonly says: string } | null
+  /** Whether it can be joined to something else. */
+  readonly canJoin: boolean
+  /** Who wrote the same, and reads the same answer. */
+  readonly others: readonly {
+    readonly number: number
+    readonly title: string
+    readonly name: string
+  }[]
   readonly answering: {
     readonly newest: string | null
     readonly mostPoints: number
@@ -101,17 +112,19 @@ const alongIn = ({ version, page, context }: ReportWhole): readonly Along[] => [
 const choicesOf = (
   project: string,
   report: ReportWhole,
-  standing: ReportStanding,
+  { standing, mayGoWith }: { readonly standing: ReportStanding; readonly mayGoWith: number | null },
   clock: Clock,
 ): readonly Choice[] => {
-  const { hand, handAgain } = Choice.ofReport
+  const { hand, handAgain, join, part } = Choice.ofReport
   const name = ReportTold.nameOf(report)
   const asked = report.task && InHand.asking(report.task, clock)
   if (asked) return asked.choices
   if (standing === 'left') return [hand(report.kind, name), Choice.askAgain]
   if (standing === 'received' || standing === 'wished' || standing === 'back') {
-    return ReportTold.choices(project, report)
+    const choices = ReportTold.choices(project, report)
+    return mayGoWith === null ? choices : [join(mayGoWith, name), ...choices]
   }
+  if (standing === 'joined') return report.stands === 'back' ? [] : [part]
   if (standing === 'waiting' || standing === 'in hand') {
     const back = report.task && InHand.toTakeBack(report.task, clock.now)
     return back === null ? [] : [back]
@@ -120,7 +133,11 @@ const choicesOf = (
 }
 
 export const ReportPage = {
-  of: (project: string, { report, history, newest }: ReportLookedAt, clock: Clock): ReportPage => {
+  of: (
+    project: string,
+    { report, history, newest, others, mayGoWith }: ReportLookedAt,
+    clock: Clock,
+  ): ReportPage => {
     const standing = ReportStanding.of(report)
     const thing = Thing.ofReport(project, report, clock)
     const { task, details, title } = report
@@ -142,7 +159,13 @@ export const ReportPage = {
       says: ReportStanding.says(report, clock),
       said,
       withoutYou: ReportStanding.needsOne(standing) ? thing.withoutYou : null,
-      choices: choicesOf(project, report, standing, clock),
+      choices: choicesOf(project, report, { standing, mayGoWith }, clock),
+      goesWith: report.joined && {
+        at: `/${project}/${GoesWith.address(report.joined)}`,
+        says: ReportTold.goesWith(report.joined),
+      },
+      canJoin: standing === 'received' || standing === 'wished' || standing === 'back',
+      others: others.map(ReportTold.alike),
       answering:
         task?.state === 'in hand'
           ? null

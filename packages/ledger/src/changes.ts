@@ -385,6 +385,14 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
         WHERE report = number ORDER BY nth DESC LIMIT 1)`,
     `CREATE INDEX reports_that_need ON reports (number) WHERE needs = 1`,
   ],
+  [
+    `ALTER TABLE reports ADD COLUMN joined INTEGER`,
+    `ALTER TABLE reports ADD COLUMN problem INTEGER`,
+    `ALTER TABLE reports ADD COLUMN is_new INTEGER NOT NULL DEFAULT 0`,
+    `CREATE INDEX reports_by_lead ON reports (joined) WHERE joined IS NOT NULL`,
+    `CREATE INDEX reports_by_problem ON reports (problem) WHERE problem IS NOT NULL`,
+    `ALTER TABLE answers ADD COLUMN undone INTEGER`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

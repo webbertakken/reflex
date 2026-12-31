@@ -27,7 +27,8 @@ export const decline = { does: 'decline', agent, tell: 'It is as it should be.' 
 export const open = () => {
   const sql = memory()
   const ledger = Ledger.open(sql, { atHome: false })
-  ledger.publish(JSON.stringify({ users: 'visits', steps: ['/start'] }), now - 9 * DAY)
+  const sentences = [{ words: "can't read [word] of undefined", owner: 'project' }]
+  ledger.publish(JSON.stringify({ users: 'visits', steps: ['/start'], sentences }), now - 9 * DAY)
   const kept = ledger.kept()
   if (kept === null) throw new Error('nothing is kept')
 
@@ -39,6 +40,11 @@ export const open = () => {
   }
   const visit = (version: string, at: number) =>
     kept.take(JSON.stringify({ place: 'browser', version, by: 'person', runs: 1 }), at)
+  /** An error of that sentence, which is problem 1. */
+  const fail = (version: string, at: number) => {
+    const errors = [{ step: '/start', words: "can't read [word] of undefined" }]
+    kept.take(JSON.stringify({ place: 'browser', version, by: 'person', runs: 1, errors }), at)
+  }
   const act = (number: number, does: Act, at = now, its: typeof after | null = null) =>
     kept.reports.act(number, { act: does, picture: its }, at)
   const star = (
@@ -57,5 +63,18 @@ export const open = () => {
     act(number, take, at)
     return act(number, does, at)
   }
-  return { ...kept, sql, ledger, send, visit, act, star, seen, stands, end }
+  return {
+    ...kept,
+    actOnProblem: (does: Act, at: number) => kept.act(1, does, at),
+    sql,
+    ledger,
+    send,
+    visit,
+    fail,
+    act,
+    star,
+    seen,
+    stands,
+    end,
+  }
 }

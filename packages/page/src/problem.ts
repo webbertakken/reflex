@@ -11,6 +11,7 @@ import { html, type Html } from './html.ts'
 import { iconOf, type Icon } from './icons.ts'
 import { roundsTable } from './measurement.ts'
 import { oneIn } from './one-in.ts'
+import { wroteOf } from './report-card.ts'
 import { largeRoundsOf } from './rounds-line.ts'
 import { Sentence, withBlanks } from './sentence.ts'
 import { stagesOf } from './stages.ts'
@@ -189,6 +190,17 @@ const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[
         ]),
     ...(spots.length === 0 ? [] : [codeOf(page)]),
     ...(pages.length === 0 ? [] : [pagesOf(page)]),
+    ...(page.wrote.length === 0
+      ? []
+      : [
+          {
+            id: 'wrote',
+            icon: 'person',
+            name: 'Who wrote about it',
+            within: html`${wroteOf(thing.project, page.wrote)}
+              <p class="quiet">They read what its repair is ended with.</p>`,
+          } as const,
+        ]),
     ...(written.length === 0
       ? []
       : [

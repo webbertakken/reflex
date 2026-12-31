@@ -47,6 +47,7 @@ const thingIn = ({ project, number, fact, mark, says, ...thing }: Thing): string
     `- ${mark === 'needs a person' ? name : `${name}, ${mark}`}: ${text(says)}`,
     ...line('on', thing.on),
     ...line('how bad', words(thing.harm?.says)),
+    ...line('people', thing.wrote),
     ...line('about', words(thing.about)),
     ...line('wrote', wroteIn(thing.report)),
     ...line('stands', words(thing.stands)),
@@ -490,6 +491,19 @@ export const PageText = {
         ...page.pages.map(({ name, errors }) => `- ${name}: ${errors}`),
         ...(page.morePages === null ? [] : ['', text(page.morePages)]),
       ]),
+      ...section(
+        'What people wrote',
+        page.wrote.length === 0
+          ? []
+          : [
+              ...page.wrote.map(
+                ({ number, title, name }) =>
+                  `- ${thing.project}/reports/${number}, by ${name}: "${InHand.onOneLine(title).replaceAll('"', "'")}"`,
+              ),
+              '',
+              `They read what you end it with: reflex done ${thing.project}/${thing.number} <version> --tell "<what is different for them now>"`,
+            ],
+      ),
       ...section(
         'What was written',
         page.written.map(({ says, to }) => `- ${says}: read them at ${to}`),

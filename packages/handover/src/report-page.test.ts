@@ -2,15 +2,13 @@ import type { ReportLookedAt, ReportWhole } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { clock, now } from './night.ts'
 import { ReportPage } from './report-page.ts'
-import { answer, asking, report, taken } from './reported-story.ts'
+import { answer, asking, lookedAt, taken } from './reported-story.ts'
 import { Wording } from './wording.ts'
 
-const pageOf = (more: Partial<ReportWhole> = {}, its: Partial<ReportLookedAt> = {}) =>
-  ReportPage.of(
-    'mona/harbour',
-    { report: { ...report, ...more }, history: [], newest: '1.4.3', ...its },
-    clock,
-  )
+const pageOf = (
+  more: Partial<ReportWhole> = {},
+  its: Partial<Omit<ReportLookedAt, 'report'>> = {},
+) => ReportPage.of('mona/harbour', lookedAt(more, { newest: '1.4.3', ...its }), clock)
 
 const task = { asks: 'report', state: 'waiting', since: now } as const
 const starred = (given: number, words: string | null = null) => ({
@@ -42,6 +40,34 @@ describe('the page of a report', () => {
       'A person left it as it is. Ada still reads that it was received.',
       'repair, undo',
     ])
+  })
+
+  it('goes with a problem or another report until that is ended', () => {
+    const joined = { problem: 51 }
+    expect(briefly({ joined })).toEqual(['Joined', 'Whoever ends that answers Ada too.', 'undo'])
+    expect(briefly({ joined, stands: 'back', answers: [{ ...answer, undone: now }] })).toEqual([
+      'Joined',
+      'An error came in spite of its answer. Whoever repairs that tells Ada.',
+      '',
+    ])
+    expect(briefly({ joined, stands: 'done', answers: [answer] })[0]).toBe('Answered')
+
+    expect(pageOf({ joined }).goesWith).toEqual({ at: '/mona/harbour/51', says: 'problem 51' })
+    expect(pageOf({ joined: { report: 7 } }).goesWith).toEqual({
+      at: '/mona/harbour/reports/7',
+      says: 'report 7',
+    })
+    expect([pageOf({}).canJoin, pageOf({ joined }).canJoin]).toEqual([true, false])
+  })
+
+  it('may be joined to the problem that its page met, which is offered first', () => {
+    const { choices } = pageOf({}, { mayGoWith: 51 })
+
+    expect(choices.map(({ name }) => name)).toEqual(['join', 'repair', 'answer', 'leave it'])
+    expect(choices[0]).toMatchObject({
+      says: 'Join it to problem 51',
+      asks: { does: 'join', to: '51' },
+    })
   })
 
   it('says how its answer was taken', () => {
@@ -112,6 +138,10 @@ describe('the page of a report', () => {
             at: now,
             did: { does: 'done', agent: 'mender-1', version: '1.4.3', tell: 'Now it does.' },
           },
+          {
+            at: now,
+            did: { does: 'join', agent: 'mender-1', to: { report: 7 }, isNew: false },
+          },
           { at: now, did: { does: 'decline', agent: 'mender-1', tell: 'It is meant so.' } },
         ],
       },
@@ -129,6 +159,7 @@ describe('the page of a report', () => {
     expect(page.picture?.says).toMatch(/^The picture that Ben .* sent$/)
     expect(page.done.map(({ says }) => Wording.text(says))).toEqual([
       'mender-1 said that it will not be done.',
+      'mender-1 joined it to report 7.',
       'mender-1 said that it is done in 1.4.3.',
       expect.any(String),
     ])

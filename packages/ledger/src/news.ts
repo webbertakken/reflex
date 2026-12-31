@@ -18,7 +18,8 @@ import { Problems } from './problems.ts'
 import { Pulse, type StandsNow } from './pulse.ts'
 import { Rates, type Rate } from './rates.ts'
 import { Repairs, type Happened, type ProblemNow } from './repairs.ts'
-import type { QueuedReport, ReportsInNews, ReportsRead } from './reports-read.ts'
+import { ReportJoins } from './report-joins.ts'
+import type { QueuedReport, ReportAlike, ReportsInNews, ReportsRead } from './reports-read.ts'
 import { Repositories, type WaysLately } from './repositories.ts'
 import { Runs, type Heard } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
@@ -40,7 +41,12 @@ export type ProblemState =
   | 'in hand'
   | 'waiting'
 
-export type ProblemInNews = ProblemNow & { readonly rate: Rate; readonly hours: Hours }
+export type ProblemInNews = ProblemNow & {
+  readonly rate: Rate
+  readonly hours: Hours
+  /** How many people wrote about it, where anybody did. */
+  readonly wrote?: number
+}
 
 export type ProblemsInState = {
   readonly all: number
@@ -111,6 +117,8 @@ export type ProblemWhole = {
   readonly users: Vocabulary['users']
   /** The log lines that say the same, where there are any. */
   readonly written: readonly FaultOfProblem[]
+  /** Whose reports go with it, the first one first. */
+  readonly wrote: readonly ReportAlike[]
   /** Where its makers show what changed between two versions, where they say so. */
   readonly changesAt?: string
 }
@@ -179,7 +187,7 @@ export const News = {
     const { find, get, happened, trusts, autofix, isAutofixed } = Repairs.in(sql, vocabulary)
     const [measured, counts] = [MeasuredProblems.in(sql), MeasuredBriefly.in(sql)]
     const [hours, whys] = [Hours.in(sql), Whys.in(sql, vocabulary)]
-    const leftOut = LeftOutLately.in(sql)
+    const [leftOut, joins] = [LeftOutLately.in(sql), ReportJoins.in(sql)]
     const pulse = Pulse.in(sql, vocabulary, users, names, whys.ofEvent)
     const repositories = Repositories.in(sql, vocabulary.ways)
 
@@ -253,11 +261,15 @@ export const News = {
           }
         })
 
-    const inNews = (problem: ProblemNow, rate: Rate, now: number): ProblemInNews => ({
-      ...problem,
-      rate: unlessStopped(rate, problem.versions),
-      hours: hours.of(problem, problem.task, now),
-    })
+    const inNews = (problem: ProblemNow, rate: Rate, now: number): ProblemInNews => {
+      const wrote = joins.countOf(problem.number)
+      return {
+        ...problem,
+        rate: unlessStopped(rate, problem.versions),
+        hours: hours.of(problem, problem.task, now),
+        ...(wrote > 0 ? { wrote } : {}),
+      }
+    }
 
     const measuredNow = MeasuredNow.in(sql, measuredTasks, (number, now) =>
       inNews(get(number), NOBODY_WAITS, now),
@@ -386,7 +398,7 @@ export const News = {
       },
 
       /** All that the page of a problem tells, or null when there is no such problem. */
-      whole: (number: number, now: number): Omit<ProblemWhole, 'written'> | null => {
+      whole: (number: number, now: number): Omit<ProblemWhole, 'written' | 'wrote'> | null => {
         const problem = find(number)
         return (
           problem && {

@@ -3,6 +3,7 @@ import { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { Handover } from './handover.ts'
 import { InHand } from './in-hand.ts'
+import { ReportTold } from './report-told.ts'
 import { say, type Part, type Wording } from './wording.ts'
 
 /** One thing that was done about a problem or a why: docs/specs/004-interface-design/parts.md, "What was done". */
@@ -28,7 +29,23 @@ const offeredBefore = (history: readonly Happening[], at: number): readonly stri
 const ranIn = ({ runs, during }: RanWithout): string =>
   runs > 0 ? Count.of(runs, 'run') : Clock.span(during)
 
+type EndOfReport =
+  | Extract<Did, { readonly does: 'join' | 'decline' }>
+  | (Extract<Did, { readonly does: 'done' }> & { readonly tell: string })
+
+const isEndOfReport = (did: Did): did is EndOfReport => did.does === 'join' || 'tell' in did
+
+/** How an agent ended what somebody reported. */
+const ofReport = (did: EndOfReport): Wording => {
+  const agent = nameOf(did.agent)
+  if (did.does === 'join') return say`${agent} joined it to ${ReportTold.goesWith(did.to)}.`
+  return did.does === 'decline'
+    ? say`${agent} said that it will not be done.`
+    : say`${agent} said that it is done in ${version(did.version)}.`
+}
+
 const saysOf = (did: Did, offered: readonly string[]): Wording => {
+  if (isEndOfReport(did)) return ofReport(did)
   switch (did.does) {
     case 'put':
       return did.byItself ? Handover.byItself : Handover.byPerson
@@ -42,11 +59,7 @@ const saysOf = (did: Did, offered: readonly string[]): Wording => {
       return did.choice === null
         ? say`Somebody took the choice back.`
         : say`Somebody chose "${InHand.onOneLine(String(offered[did.choice]))}".`
-    case 'decline':
-      return say`${nameOf(did.agent)} said that it will not be done.`
     case 'done':
-      if (did.tell !== undefined)
-        return say`${nameOf(did.agent)} said that it is done in ${version(did.version)}.`
       return say`${nameOf(did.agent)} said that it is repaired in ${version(did.version)}.`
     case 'answer':
       return say`${nameOf(did.agent)} answered.`

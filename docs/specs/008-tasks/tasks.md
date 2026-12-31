@@ -126,7 +126,8 @@ Once it [needs a decision](../006-counting/pulse.md#what-needs-a-decision) a per
 - The same agent can name another version, until Reflex found the repair proven or saw that it does not hold (default).
 - Or it answers the why, and the answer stands at the fact where it was asked.
   An answer is said and not counted, so it is hollow wherever it stands.
-- A report ends with `done` or `decline`, and both need words to its reporter.
+- A report ends with `done` or `decline`, and both need words to its reporter, or with `join`, once it goes with
+  a problem or another report. A repair of what people wrote about needs words to them as well.
   Its agent can name another version for the same words, and say more with other words.
 - Or it gives the task back and says why (default).
 

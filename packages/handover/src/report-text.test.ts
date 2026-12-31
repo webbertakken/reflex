@@ -3,12 +3,14 @@ import { Task } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
 import { clock, inHand, now } from './night.ts'
 import { ReportText } from './report-text.ts'
-import { answer, report } from './reported-story.ts'
+import { answer, lookedAt, report } from './reported-story.ts'
+
+const { reporter } = report
 
 const textOf = (
   more: Partial<ReportWhole> = {},
-  { history = [], newest = null }: Partial<ReportLookedAt> = {},
-) => ReportText.of('mona/harbour', { report: { ...report, ...more }, history, newest }, clock)
+  its: Partial<Omit<ReportLookedAt, 'report'>> = {},
+) => ReportText.of('mona/harbour', lookedAt(more, its), clock)
 
 // docs/specs/016-reports/reports.md, "Whose turn it is"
 describe('a report, for an agent', () => {
@@ -54,9 +56,24 @@ The last errors of the page:
 Its reporter reads what you tell them, and nothing else of your work. Write to them as one person to another: what is different for them now, in plain words, and no names of code.
 
 - done: reflex done mona/harbour/reports/12 <version> --tell "<words to the reporter>" [--points <1 to 3>] [--picture <file>]
+- it is what a problem or another report tells already: reflex join mona/harbour/reports/12 <its number, or reports/<its number>> [--new]. Whoever ends that answers this reporter too, and --new earns them a point for what only they told
 - it will not be done: reflex decline mona/harbour/reports/12 --tell "<words to the reporter, with the reason>"
 - points: 1 for a report that helped, which it earns by itself, 2 for one that was hard to find, 3 for one that saved others from harm
 - picture: a PNG, a JPEG or a WebP of how it looks now, of at most 1 MB`)
+  })
+
+  it('says what it goes with, or may go with, and who wrote the same', () => {
+    const others = [{ number: 13, title: 'It jumps', reporter: { ...reporter, name: 'Ben' } }]
+
+    expect(textOf({ joined: { problem: 51 } })).toContain(
+      '- goes with: mona/harbour/51. Whoever ends that answers its reporter too.',
+    )
+    expect(textOf({}, { mayGoWith: 51 })).toContain(
+      '- may go with: mona/harbour/51, whose error its page met. When that is what they tell of: reflex join mona/harbour/reports/12 51',
+    )
+    expect(textOf({}, { others })).toContain(
+      '- wrote the same: Ben, in mona/harbour/reports/13. They read your words too.',
+    )
   })
 
   it('has no way to end it while nobody asked for that', () => {

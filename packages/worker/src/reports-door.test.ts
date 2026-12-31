@@ -276,6 +276,29 @@ describe('a report for an agent', () => {
     expect(JSON.stringify(logged)).not.toContain('é')
   })
 
+  it('goes with another as a person or its agent says', async () => {
+    const { within, act } = await start()
+    await within('POST', 'reports', report)
+    await within('POST', 'reports', { ...report, id: 'the-second-one' })
+    await within('POST', 'reports', { ...report, id: 'the-third-one' })
+    const joins = (number: number, form: string) =>
+      within('POST', `reports/${number}`, `does=join&${form}`, mona)
+
+    expect(await joins(3, 'to=reports/2&new=on')).toEqual([
+      200,
+      'It goes with that now. Whoever ends that answers its reporter too.',
+    ])
+    expect((await joins(3, 'to=soon'))[0]).toBe(400)
+    expect((await joins(3, 'to=reports/9'))[0]).toBe(409)
+
+    await within('POST', 'reports/1', 'does=repair', mona)
+    await act({ does: 'take' })
+    expect(await act({ does: 'join', to: 'reports/3' })).toEqual([
+      200,
+      'mona/harbour/reports/1 goes with report 2 now. Whoever ends that answers its reporter too.',
+    ])
+  })
+
   it('is a page for a person, with its picture, and stands in the list of all', async () => {
     const { within } = await start()
     await within('POST', 'reports', { ...report, picture: { data, source: 'captured' } })

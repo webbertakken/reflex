@@ -84,6 +84,11 @@ describe('the end of a report', () => {
       ['decline', 'mona/harbour/reports/12', '--tell', 'It has to be so.'],
       '{"agent":"mender-1","does":"decline","tell":"It has to be so."}',
     ],
+    [['join', 'mona/harbour/reports/12', '51'], '{"agent":"mender-1","does":"join","to":"51"}'],
+    [
+      ['join', 'mona/harbour/reports/12', 'reports/7', '--new'],
+      '{"agent":"mender-1","does":"join","to":"reports/7","isNew":true}',
+    ],
   ])('ends a report by %j', async (args, body) => {
     const tool = using(undefined, me)
 
@@ -97,6 +102,7 @@ describe('the end of a report', () => {
       'Only done and decline have --tell, --points and --picture.',
     ],
     [['decline', 'harbour/reports/12', '--tell', 'It', '--points', '1'], 'Only done has --points.'],
+    [['decline', 'harbour/reports/12', '--tell', 'It', '--new'], 'Only join has --new.'],
     [
       ['done', 'harbour/reports/12', '1.4.3', '--tell', 'It', '--points', '4'],
       '--points is 1, 2 or 3.',

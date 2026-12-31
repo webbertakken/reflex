@@ -31,7 +31,8 @@ const press = (selector: string, nth = 0): void => {
 }
 
 /** A press, the way to a form, or what opens one. Those within a form that is closed are nobody's yet. */
-const CHOICES = ':is(form .choice, a.choice, summary.choice):not(.answering:not([open]) form *)'
+const CHOICES =
+  ':is(form .choice, a.choice, summary.choice):not(:is(.answering, .joining):not([open]) form *)'
 
 const DOES: Readonly<Record<string, () => void>> = {
   j: () => go(1),

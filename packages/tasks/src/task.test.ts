@@ -465,6 +465,15 @@ describe('a task that somebody reported', () => {
     expect(after(report, [1, takeBack], [2, doneSo])).toEqual({ refused: 'it has ended' })
   })
 
+  it('ends as well once it goes with something else, which no other task does', () => {
+    const join = { does: 'join', agent: take.agent, to: { problem: 51 }, isNew: false } as const
+    expect(after(report, [1, take], [2, join])).toMatchObject({ state: 'taken back' })
+    expect(after(report, [2, join])).toEqual({ refused: 'take it first' })
+    expect(after(repair, [1, take], [2, join])).toEqual({
+      refused: 'only what somebody reported goes with something else',
+    })
+  })
+
   it('is the only one that has somebody to tell', () => {
     const refused = 'nobody wrote it, so there is nobody to tell'
     expect(after(repair, [1, take], [2, doneSo])).toEqual({ refused })

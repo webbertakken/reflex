@@ -105,16 +105,19 @@ export const Tasks = {
         )
         .map((row) => ({ report: Column.number(row, 'report'), task: taskOf(row) })),
 
-    /** Which reports of one reporter an agent has. */
+    /** Which reports of one reporter an agent has, or what they go with. */
     inHandOf: (reporter: string): ReadonlySet<number> =>
       new Set(
         sql
           .run(
-            `SELECT report FROM reports JOIN tasks ON report = number
-            WHERE reporter = ? AND task ->> 'state' = 'in hand'`,
+            `SELECT number FROM reports WHERE reporter = ? AND (
+              EXISTS (SELECT 1 FROM tasks
+                WHERE report = coalesce(joined, number) AND task ->> 'state' = 'in hand')
+              OR EXISTS (SELECT 1 FROM tasks
+                WHERE tasks.problem = reports.problem AND task ->> 'state' = 'in hand'))`,
             reporter,
           )
-          .map((row) => Column.number(row, 'report')),
+          .map((row) => Column.number(row, 'number')),
       ),
 
     /** Puts a task on the queue that is about no problem, and gives its number. */

@@ -12,6 +12,7 @@ const WORDS = {
   back: 'Came back',
   waiting: 'Waiting',
   'in hand': 'In hand',
+  joined: 'Joined',
   left: 'Left',
   'not out': 'Not out yet',
   answered: 'Answered',
@@ -22,10 +23,19 @@ const WORDS = {
 /** Where a report stands for its makers: docs/specs/016-reports/reports.md, "Its page". */
 export type ReportStanding = keyof typeof WORDS
 
-const of = ({ task, answers, isLeft, isSettled, stands, kind }: ReportWhole): ReportStanding => {
+const of = ({
+  task,
+  answers,
+  isLeft,
+  isSettled,
+  joined,
+  stands,
+  kind,
+}: ReportWhole): ReportStanding => {
   if (task && Task.isAsking(task)) return 'asking'
   if (task?.state === 'waiting' || task?.state === 'in hand') return task.state
   if (isLeft) return 'left'
+  if (joined !== null && (answers.length === 0 || stands === 'back')) return 'joined'
   if (answers.at(-1)?.out === null) return 'not out'
   if (stands === 'back') return 'back'
   if (isSettled) return 'settled'
@@ -64,6 +74,10 @@ export const ReportStanding = {
       case 'waiting':
       case 'in hand':
         return Handover.inHand(report.task, clock)
+      case 'joined':
+        return report.stands === 'back'
+          ? say`An error came in spite of its answer. Whoever repairs that tells ${name}.`
+          : say`Whoever ends that answers ${name} too.`
       case 'left':
         return say`A person left it as it is. ${name} still reads that it was received.`
       case 'not out':

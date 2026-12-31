@@ -90,6 +90,7 @@ It is at `/mona/harbour/reports/12`, as a page for a person and as a text for an
 | Answer it?               | its agent asks something                                           | you    |
 | Came back                | its reporter gave one or two stars with words                      | you    |
 | Waiting and In hand      | it is on the queue, or an agent has it                             | calm   |
+| Joined                   | it goes with a problem or another report that is not ended yet     | calm   |
 | Not out yet              | it was answered, and nobody told of that version yet               | calm   |
 | Answered                 | its reporter can read the answer, and did not say that it is right | calm   |
 | Declined and Left        | it will not be done, or a person left it                           | calm   |
@@ -110,11 +111,18 @@ It is at `/mona/harbour/reports/12`, as a page for a person and as a text for an
 ## A report and its problem
 
 - Reflex looks for the [known sentences](../007-problems/problems.md#known-sentences) of the project in its errors.
-  One that has any says so beside the [problem](../007-problems/problems.md) of that error,
-  and the problem says how many people wrote.
+  When one is that of an open [problem](../007-problems/problems.md), the page of the report offers to join it to that.
 - A person or an agent joins a report to a problem or to another report. Reflex only proposes it (default).
-- One repair then answers everybody who is joined to it, each with their own answer.
-- An error that comes back brings back the reports of its problem.
+  `reflex join harbour/reports/12 51` is for a problem, and `reflex join harbour/reports/12 reports/7` for a report.
+- What is joined goes where the other goes, and needs nobody by itself. Its page says what it goes with.
+- A problem says how many people wrote about it, and its page leads to their words.
+- One repair or one answer then goes to everybody who is joined to it, and each gives it stars of their own.
+  A repair of a problem that people wrote about needs words to them, `--tell`, and is refused without.
+- What was answered before answers whoever is joined to it later. A problem that is repaired already takes no report:
+  that one is ended with the version of the repair.
+- An error that comes in spite of the repair brings back the reports of its problem, and the next repair answers them again.
+- When a person closes the problem or only counts it, those who still wait need somebody again.
+- One whose reporter is not content stands alone again, for only that one did not get what it asked for.
 
 ## The answer
 
@@ -151,7 +159,7 @@ It is at `/mona/harbour/reports/12`, as a page for a person and as a text for an
 ## Points
 
 - A report that is done earns one to three points, as whoever ends it says: one without a word (default).
-- One that is declined earns none. One that is joined to another earns one when it told something new.
+- One that is declined earns none. One that is joined to something earns one when it told something new, as whoever joins it says with `--new`.
 - They count from the answer on, and go when the report comes back.
 - Reflex keeps the points and their sum for each reporter.
   What they are called, and which medals and steps they lead to, the project decides and draws.
