@@ -99,6 +99,10 @@ How a server of the makers tells Reflex what it answers and what goes wrong ther
 - It gives back `event`, `error`, `answered` and `ran`, and knows of nothing by itself: the makers call each of them.
 - All of it is of a person, unless the makers say otherwise: `by('test')` gives the same four for a test, and so it
   does for a pipeline and for an agent.
+- Cloudflare leads no Worker to another one of the same zone by its public address, and answers 404.
+  All of `workers.dev` of one account is one zone. So where Reflex runs in the same one, `fetch` hands over what takes the message there, such as a binding of
+  Reflex itself: `fetch: (address, init) => env.REFLEX.fetch(address, init)`.
+  The [small address](site.md#what-it-does-with-it) of a site takes the same.
 - What comes within five seconds in one isolate goes together, for a Worker may only go on for so long (default).
   There are many isolates at once, so a Worker sends more messages than a server does.
   One that is stopped in between loses what waited, and tells what comes after it as before.

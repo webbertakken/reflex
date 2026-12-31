@@ -30,6 +30,13 @@ const FERRY = `
   const reflex = tellReflex({
     reflex: 'https://reflex.example/mona/ferry', key: 'a site', version: '4.8.1', vocabulary, waitUntil,
   })
+  const byBinding = tellReflex({
+    reflex: 'https://reflex.example/mona/pier', version: '4.8.1', vocabulary, waitUntil,
+    fetch: async (to, { headers, body }) => {
+      sent.push({ to: 'the binding, to ' + to, headers, body })
+      return new Response(null, { status: 204 })
+    },
+  })
 
   export class Room extends DurableObject {
     fetch() {
@@ -47,6 +54,7 @@ const FERRY = `
       if (pathname === '/sent') return Response.json(sent)
       reflex.error(new Error('no seat on Pioneer for anna'), pathname)
       reflex.answered(pathname, 200)
+      byBinding.answered(pathname, 200)
       return env.ROOM.get(env.ROOM.idFromName('one')).fetch(request)
     },
   }
@@ -64,6 +72,8 @@ const SETTINGS = {
 const Sent = v.array(
   v.object({ to: v.string(), headers: v.record(v.string(), v.string()), body: v.string() }),
 )
+
+const isBound = ({ to }: { readonly to: string }): boolean => to.startsWith('the binding')
 
 let made: Packed
 beforeAll(async () => {
@@ -98,8 +108,12 @@ describe('what a Worker tells', { timeout: 30_000 }, () => {
         },
         { timeout: 9000, interval: 200 },
       )
-      .toBe(2)
-    const [message, ofTest] = sent.toSorted((one, other) => other.body.length - one.body.length)
+      .toBe(3)
+    const [bound] = sent.filter(isBound)
+    expect(bound?.to).toBe('the binding, to https://reflex.example/mona/pier')
+    expect(bound?.body).toContain('"runs":3')
+    const own = sent.filter((one) => !isBound(one))
+    const [message, ofTest] = own.toSorted((one, other) => other.body.length - one.body.length)
     expect(JSON.parse(String(ofTest?.body))).toMatchObject({
       by: 'test',
       runs: 3,

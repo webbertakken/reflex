@@ -1,5 +1,6 @@
 import { Day, VisitorCookie } from '@reflex/counting'
 import { note, sentText, Strangers, type Noted } from '@reflex/strangers'
+import type { Fetching } from '../fetching.ts'
 import { leftOutIn } from '../left-out-in.ts'
 import { PageMessage } from './page-message.ts'
 
@@ -26,12 +27,14 @@ export type Site = {
   readonly mostAMinute?: number
   /** Where it writes down what was refused or lost, when not in the log of the server. */
   readonly note?: (noted: Noted) => void
+  /** What takes a message to Reflex, when not the public road: that of a binding, in a Worker. */
+  readonly fetch?: Fetching
 }
 
 /** All that is outside of this function. */
 export type Around = {
   /** Node 22 and 24 may lose the time limit of a `Request`, so it is told beside the address. */
-  readonly fetch: (address: string, init: RequestInit) => Promise<Response>
+  readonly fetch: Fetching
   readonly now: () => number
   readonly strangers: Strangers
   readonly note: (noted: Noted) => void
@@ -91,10 +94,12 @@ export const SmallAddress = {
       isFramed = false,
       mostAMinute,
       note: writeDownThere,
+      fetch: fetchThere,
     }: Site,
-    { fetch, now, strangers, note: writeDownHere, patience }: Around = around,
+    { fetch: fetchHere, now, strangers, note: writeDownHere, patience }: Around = around,
   ) => {
     const writeDown = writeDownThere ?? writeDownHere
+    const fetch = fetchThere ?? fetchHere
     const cookie = VisitorCookie.at(seenAt, { isFramed })
 
     const refused = (status: number, what: string, words: string, headers = {}): Response => {

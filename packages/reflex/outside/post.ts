@@ -1,4 +1,5 @@
 import type { Noted } from '@reflex/strangers'
+import type { Fetching } from '../src/fetching.ts'
 import { leftOutIn } from '../src/left-out-in.ts'
 
 const PATIENCE = 5000
@@ -8,10 +9,15 @@ export type Reached = {
   readonly key: string | null
   /** Where the server writes down that Reflex did not take what it told, or left something out. */
   readonly note: (noted: Noted) => void
+  /** What takes the message there, when not the `fetch` of the runtime. */
+  readonly fetch?: Fetching | undefined
 }
 
 /** Sends a message of a server. It never throws, and what is lost stays lost. */
-export const post = async ({ to, key, note }: Reached, message: string): Promise<void> => {
+export const post = async (
+  { to, key, note, fetch = globalThis.fetch }: Reached,
+  message: string,
+): Promise<void> => {
   const lost = (why: string): void =>
     note({ level: 'warn', what: 'Reflex did not take what this server told', why })
 

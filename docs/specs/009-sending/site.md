@@ -71,6 +71,8 @@ How the pages of a site tell Reflex something, without ever talking to it.
 - An answer to a browser that is switched off sets two cookies, so the site's server passes on each of them.
 - It never throws, for that may stop the server of the site: then the answer is 500.
 - It waits five seconds for Reflex, and tells it nothing twice (default).
+- A site whose server is a Worker of the same zone as Reflex gives it a `fetch` of its own, as
+  [a Worker](server.md#a-worker) does.
 - What it refuses or loses stands in the log of the site's server, or goes to the function that it gets as `note`.
   So does what Reflex [left out](messages.md#what-is-left-out) of a visit, of which the page hears nothing.
 
@@ -96,6 +98,8 @@ How the pages of a site tell Reflex something, without ever talking to it.
 - What the small address does not answer within ten seconds is given up, so nothing holds the next question (default).
 - Whether a browser is counted is never guessed: when the small address does not say, neither does the page.
 - The vocabulary is the same that the makers hand to Reflex, so a word that is not in it fails before the site is built.
+  A page that carries no more than the type of its vocabulary, with `string` for each word, may tell any event in two
+  words or in three.
 - It says whether visitors are counted, or visits alone, so that stands in one place.
 - Nothing is told while a browser only prepares a page that nobody has opened yet.
 - A page that a program steers, as in a test of the site, tells that a test caused it.
