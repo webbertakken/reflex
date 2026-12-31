@@ -4,6 +4,9 @@ const HOUR_IN_MS = 3_600_000
 
 const MOST_CHARACTERS = 4000
 
+/** What a reporter reads is a letter, and no report of its own. */
+const MOST_TO_A_REPORTER = 2000
+
 /** A choice has to fit on a button. */
 const MOST_IN_A_CHOICE = 80
 
@@ -46,14 +49,24 @@ export type Findings = {
   readonly noticed?: string
 }
 
+/** What whoever wrote a report is told at its end: docs/specs/016-reports/reports.md, "The answer". */
+export type ToReporter = {
+  readonly words: string
+  /** Which one holds what they asked for, or null when it will not be done. */
+  readonly version: string | null
+  /** What the report earns them. */
+  readonly points: number
+}
+
 type Ended = { readonly at: number } & (
   | ({ readonly state: 'repaired'; readonly agent: string; readonly version: string } & Findings)
   | { readonly state: 'answered'; readonly agent: string; readonly answer: string }
+  | ({ readonly state: 'told'; readonly agent: string } & ToReporter)
   | { readonly state: 'taken back' }
 )
 
-/** What is asked for: the repair of a problem, or why a fact is as it is. */
-type Asks = { readonly asks: 'repair' | 'why' }
+/** What is asked for: the repair of a problem, why a fact is as it is, or an end to what somebody reported. */
+type Asks = { readonly asks: 'repair' | 'why' | 'report' }
 
 export type Task = Asks & (Waiting | InHand | Ended)
 
@@ -62,7 +75,14 @@ export type ActOfAgent = { readonly agent: string } & (
   | { readonly does: 'take' }
   | { readonly does: 'alive' }
   | { readonly does: 'ask'; readonly question: Question }
-  | ({ readonly does: 'done'; readonly version: string } & Findings)
+  | ({
+      readonly does: 'done'
+      readonly version: string
+      /** The words for whoever wrote the report, and what it earns them, which is 1 without a word. */
+      readonly tell?: string
+      readonly points?: number
+    } & Findings)
+  | { readonly does: 'decline'; readonly tell: string }
   | { readonly does: 'answer'; readonly words: string }
   | { readonly does: 'give back'; readonly why: string }
 )
@@ -81,6 +101,7 @@ const refuse = (refused: string): Outcome => ({ refused })
 const isReadable = (words: string, most = MOST_CHARACTERS): boolean =>
   words.trim() !== '' && words.length <= most
 
+const NO_VERSION = 'a version is a number like 1.0.4, or a commit'
 const NOT_READABLE = 'it needs words, and at most 4,000 characters of them'
 
 const isAskable = ({ words, choices, pick }: Question): boolean =>
@@ -152,14 +173,46 @@ const findingsIn = ({ found, noticed }: Findings): Findings => ({
   ...(noticed === undefined ? {} : { noticed }),
 })
 
+const NOBODY = 'nobody wrote it, so there is nobody to tell'
+const ASKS_ANSWER = 'it asks for an answer'
+const ASKS_WORDS = 'it asks for words to its reporter, with done or decline'
+
+/** Without words to its reporter no report ends. */
+const told = (
+  { asks, agent }: Asks & { readonly agent: string },
+  act: EndOfReport,
+  now: number,
+): Outcome => {
+  if (asks !== 'report') return refuse(NOBODY)
+  const { tell: words } = act
+  if (!isReadable(words, MOST_TO_A_REPORTER)) {
+    return refuse('its reporter has to be told something, in at most 2,000 characters')
+  }
+  const end = { asks, state: 'told', agent, words, at: now } as const
+  if (act.does === 'decline') return { task: { ...end, version: null, points: 0 } }
+
+  const { version, points = 1 } = act
+  if (!Version.isName(version)) return refuse(NO_VERSION)
+  if (![1, 2, 3].includes(points)) return refuse('it earns 1, 2 or 3 points')
+  return { task: { ...end, version, points } }
+}
+
+type EndOfReport = ActOfAgent & {
+  readonly does: 'done' | 'decline'
+  readonly tell: string
+}
+
+const isToReporter = (act: Act): act is EndOfReport => 'tell' in act
+
 /** What was found stays with the task when its agent only names another version. */
 const repaired = (
   { asks, agent, ...before }: Asks & Findings & { readonly agent: string },
-  { version, ...said }: { readonly version: string } & Findings,
+  { version, points, ...said }: Extract<ActOfAgent, { readonly does: 'done' }>,
   now: number,
 ): Outcome => {
-  if (asks !== 'repair') return refuse('it asks for an answer')
-  if (!Version.isName(version)) return refuse('a version is a number like 1.0.4, or a commit')
+  if (asks !== 'repair') return refuse(asks === 'why' ? ASKS_ANSWER : ASKS_WORDS)
+  if (points !== undefined) return refuse(NOBODY)
+  if (!Version.isName(version)) return refuse(NO_VERSION)
 
   if (![said.found, said.noticed].every((words = 'none') => isReadable(words)))
     return refuse(NOT_READABLE)
@@ -169,7 +222,7 @@ const repaired = (
 }
 
 const answered = ({ asks, agent }: Asks & InHand, answer: string, now: number): Outcome => {
-  if (asks !== 'why') return refuse('it asks for a repair')
+  if (asks !== 'why') return refuse(asks === 'repair' ? 'it asks for a repair' : ASKS_WORDS)
   if (!isReadable(answer)) return refuse(NOT_READABLE)
 
   return { task: { asks, state: 'answered', agent, answer, at: now } }
@@ -180,6 +233,7 @@ const byItsAgent = (task: Asks & InHand, act: ActOfAgent, now: number): Outcome 
   if (act.does === 'ask') return ask(task, act.question, now)
   if (act.does === 'give back') return giveBack(task, act.why, now)
 
+  if (isToReporter(act)) return told(task, act, now)
   return act.does === 'done' ? repaired(task, act, now) : answered(task, act.words, now)
 }
 
@@ -207,6 +261,11 @@ const whileInHand = (task: Asks & InHand, act: Act, now: number): Outcome => {
 
 const isSameEnd = (task: Ended, act: Act): boolean => {
   if (act.does === 'take back') return task.state === 'taken back'
+  if (isToReporter(act)) {
+    if (task.state !== 'told' || task.agent !== act.agent || task.words !== act.tell) return false
+    if (act.does === 'decline') return task.version === null
+    return task.version === act.version && task.points === (act.points ?? 1)
+  }
   if (act.does === 'done') {
     if (task.state !== 'repaired' || task.agent !== act.agent) return false
     const { version, found, noticed } = { ...task, ...findingsIn(act) }
@@ -232,6 +291,10 @@ export const Task = {
     if (task.state === 'in hand') return whileInHand(task, act, now)
 
     if (isSameEnd(task, act)) return { task }
+    // Its agent may name another version, or have more to say.
+    if (task.state === 'told' && isToReporter(act) && act.agent === task.agent) {
+      return told(task, act, now)
+    }
     // What it named may have been the wrong one, such as one that never came out.
     const isCorrected = task.state === 'repaired' && act.does === 'done' && act.agent === task.agent
     return isCorrected ? repaired(task, act, now) : refuse('it has ended')

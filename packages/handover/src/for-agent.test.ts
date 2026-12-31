@@ -54,6 +54,27 @@ describe('what an agent is told of its task', () => {
     expect(Wording.text(ForAgent.stands('harbour/51', task))).toBe(words)
   })
 
+  // docs/specs/016-reports/reports.md, "The answer"
+  it('is what the reporter reads, once it is for one', () => {
+    const [tell, called] = ['It stays now.', 'harbour/reports/12']
+    const done = after('report', take, { does: 'done', agent, version: '1.4.3', tell })
+    const said = (task: Task, waitsFor?: string) =>
+      Wording.text(ForAgent.stands(called, task, { waitsFor }))
+
+    expect(said(after('report', take))).toBe(
+      'harbour/reports/12 is yours. After an hour without a sign of life another agent may take it. End it with: reflex done harbour/reports/12 <version> --tell <words to its reporter>, or, when it will not be done: reflex decline harbour/reports/12 --tell <words>',
+    )
+    expect(said(done)).toBe(
+      'The reporter of harbour/reports/12 reads your words now, for 1.4.3 is out.',
+    )
+    expect(said(done, '1.4.3')).toBe(
+      'Your words are kept. The reporter of harbour/reports/12 reads them once 1.4.3 came out, of which nobody told Reflex yet. Name another version if that is the wrong one, with the same words.',
+    )
+    expect(said(after('report', take, { does: 'decline', agent, tell }))).toBe(
+      'The reporter of harbour/reports/12 reads that it will not be done, and why.',
+    )
+  })
+
   it('is that nobody has chosen for as long as its question is open', () => {
     expect(ForAgent.isAsking(after('repair', take, ask))).toBe(true)
     expect(ForAgent.isAsking(after('repair', take))).toBe(false)

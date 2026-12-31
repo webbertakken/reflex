@@ -70,10 +70,18 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
     measurement: async (path) => ledger.kept()?.measured.one(path, now) ?? null,
     problem: async (number) => ledger.kept()?.whole(number, now) ?? null,
     queue: async () => ledger.kept()?.queue(now) ?? null,
-    act: async (about, act) => {
+    act: async (about, says) => {
       const kept = ledger.kept()
-      return kept && AgentAct.carryOut(kept, about, act, now)
+      return kept && AgentAct.carryOut(kept, about, says, now)
     },
+    takeReport: async (text, most) => ledger.kept()?.takeReport(text, now, most) ?? null,
+    reportsOf: async (reporter, name) => ledger.kept()?.reportsOf(reporter, name) ?? null,
+    reportNews: async (reporter, since) => ledger.kept()?.reports.newsFor(reporter, since) ?? null,
+    reportPicture: async (number, nth, reporter) =>
+      ledger.kept()?.reports.picture(number, nth, reporter) ?? null,
+    starReport: async (number, text) => ledger.kept()?.reports.star(number, text, now) ?? null,
+    forgetReporter: async (reporter) => ledger.kept()?.reports.forgetReporter(reporter) ?? null,
+    report: async (number) => ledger.kept()?.report(number) ?? null,
     decide: async (decided) => {
       const kept = ledger.kept()
       return kept && Decision.carryOut(kept, decided, now)

@@ -1,5 +1,6 @@
-import type { Acted, Kept, Refused } from '@reflex/ledger'
+import type { Acted, Kept, Refused, ReportActed } from '@reflex/ledger'
 import { clause, fields, listOf, Reader, wholeNumber } from '@reflex/reading'
+import { sentPicture, type Picture } from '@reflex/reports'
 import type { ActOfAgent } from '@reflex/tasks'
 import * as v from 'valibot'
 import type { AboutTask } from './project-inside.ts'
@@ -9,6 +10,13 @@ const PICK = 'has to be 0, 1 or 2'
 
 const agent = v.pipe(v.string(NAME), v.regex(/^[\w.-]{1,60}$/, NAME))
 const words = v.string('has to be a text')
+
+const picture = v.exactOptional(sentPicture)
+
+/** What an agent says, and the picture for whoever reported what it is about. */
+export type AgentSays = ActOfAgent & { readonly picture?: Picture }
+
+const NO_REPORTER = { refused: 'nobody reported it, so there is nobody to show a picture' }
 
 const ask = v.pipe(
   fields({
@@ -38,21 +46,30 @@ export const AgentAct = {
           version: words,
           found: v.exactOptional(words),
           noticed: v.exactOptional(clause),
+          tell: v.exactOptional(words),
+          points: v.exactOptional(wholeNumber(1, 3, 'has to be 1, 2 or 3')),
+          picture,
         }),
+        fields({ does: v.literal('decline'), agent, tell: words, picture }),
         fields({ does: v.literal('answer'), agent, words }),
         fields({ does: v.literal('give back'), agent, why: words }),
       ],
-      'has to be take, alive, ask, done, answer or give back',
+      'has to be take, alive, ask, done, decline, answer or give back',
     ),
     () => true,
   ),
 
   /** Does it in the ledger of its project, or says why not. */
   carryOut: (
-    kept: Pick<Kept, 'act' | 'actOnWhy'>,
+    kept: Pick<Kept, 'act' | 'actOnWhy' | 'reports'>,
     about: AboutTask,
-    act: ActOfAgent,
+    { picture: shown, ...act }: AgentSays,
     now: number,
-  ): Acted | Refused =>
-    typeof about === 'number' ? kept.act(about, act, now) : kept.actOnWhy(about, act, now),
+  ): Acted | ReportActed | Refused => {
+    if (typeof about === 'object' && 'report' in about) {
+      return kept.reports.act(about.report, { act, picture: shown ?? null }, now)
+    }
+    if (shown !== undefined) return NO_REPORTER
+    return typeof about === 'number' ? kept.act(about, act, now) : kept.actOnWhy(about, act, now)
+  },
 } as const

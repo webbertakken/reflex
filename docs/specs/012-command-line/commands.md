@@ -5,25 +5,29 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 
 ## What it can do
 
-| Command                                         | What it does                                                    |
-| ----------------------------------------------- | --------------------------------------------------------------- |
-| `reflex list [project]`                         | what is on the queue: first what can be taken                   |
-| `reflex show [address]`                         | the text of a page; without an address that of the first page   |
-| `reflex find <words>`                           | the projects, problems and events with these words              |
-| `reflex take <address>`                         | takes a task, and shows all that is known of it                 |
-| `reflex alive <address>`                        | gives a sign of life, and tells what a person chose             |
-| `reflex ask <address> <words> --choice <words>` | asks a person to choose between two or three                    |
-| `reflex done <address> <version>`               | says which version holds the repair                             |
-| `… [--found <words>] [--noticed <words>]`       | and what was wrong, and what somebody could not do              |
-| `reflex answer <address> <words>`               | answers a why                                                   |
-| `reflex back <address> <words>`                 | gives a task back, and says why                                 |
-| `reflex work <project> -- <agent>`              | starts an agent for each task                                   |
-| `reflex why <address>`                          | asks why a fact is as it is, for the person whom it works for   |
-| `reflex vocabulary <project> <file>`            | hands over all that a project may tell                          |
-| `reflex names <project> <file>`                 | hands over what its events are called, their groups and timings |
-| `reflex face <project> <name> [<picture>]`      | says what people call a project, and hands over its picture     |
-| `reflex measured <project> <file>`              | sends what the makers measured, with its commit                 |
-| `reflex maps <project> <version> <folder>`      | hands over the source maps of a site, without its code          |
+| Command                                          | What it does                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| `reflex list [project]`                          | what is on the queue: first what can be taken                   |
+| `reflex show [address]`                          | the text of a page; without an address that of the first page   |
+| `reflex find <words>`                            | the projects, problems and events with these words              |
+| `reflex take <address>`                          | takes a task, and shows all that is known of it                 |
+| `reflex alive <address>`                         | gives a sign of life, and tells what a person chose             |
+| `reflex ask <address> <words> --choice <words>`  | asks a person to choose between two or three                    |
+| `reflex done <address> <version>`                | says which version holds the repair                             |
+| `… [--found <words>] [--noticed <words>]`        | and what was wrong, and what somebody could not do              |
+| `reflex answer <address> <words>`                | answers a why                                                   |
+| `reflex picture <address> <file>`                | the picture that somebody reported with, in a file              |
+| `reflex done <address> <version> --tell <words>` | ends a report: what its reporter reads once that version is out |
+| `… [--points <1 to 3>] [--picture <file>]`       | and what it earns them, and how it looks now                    |
+| `reflex decline <address> --tell <words>`        | ends a report when it will not be done, with the reason         |
+| `reflex back <address> <words>`                  | gives a task back, and says why                                 |
+| `reflex work <project> -- <agent>`               | starts an agent for each task                                   |
+| `reflex why <address>`                           | asks why a fact is as it is, for the person whom it works for   |
+| `reflex vocabulary <project> <file>`             | hands over all that a project may tell                          |
+| `reflex names <project> <file>`                  | hands over what its events are called, their groups and timings |
+| `reflex face <project> <name> [<picture>]`       | says what people call a project, and hands over its picture     |
+| `reflex measured <project> <file>`               | sends what the makers measured, with its commit                 |
+| `reflex maps <project> <version> <folder>`       | hands over the source maps of a site, without its code          |
 
 - An address is what a text calls a thing by, such as `mona/harbour/51/errors`, or the link to its page.
   At home there is no account in it: `harbour/51/errors`.

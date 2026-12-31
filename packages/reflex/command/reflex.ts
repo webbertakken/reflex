@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { access, constants, glob, readFile } from 'node:fs/promises'
+import { access, constants, glob, readFile, writeFile } from 'node:fs/promises'
 import { delimiter, join, resolve, sep } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -39,6 +39,8 @@ const writtenIn = async (file: string, what: Written): Promise<unknown> => {
     groups: 'groups' in module ? module.groups : undefined,
     timings: 'timings' in module ? module.timings : undefined,
     steps: 'steps' in module ? module.steps : undefined,
+    changesAt: 'changesAt' in module ? module.changesAt : undefined,
+    answersBy: 'answersBy' in module ? module.answersBy : undefined,
   }
 }
 
@@ -100,6 +102,7 @@ process.exitCode = await run(process.argv.slice(2), {
   mapsIn,
   writtenIn,
   bytesIn,
+  write: (file, bytes) => writeFile(file, bytes),
   git,
   say: (words) => process.stdout.write(`${words}\n`),
   complain: (words) => process.stderr.write(`${words}\n`),

@@ -6,6 +6,7 @@
   Looking into a [fault](../011-logs/faults.md) is a why as well, which a repair can end.
   [A measurement](../015-measurements/measurements.md#a-task-at-a-measurement) has a why, or a repair of its own.
 - A why keeps what the fact said when it was asked, for the count goes on (default).
+- Or it is what somebody [reported](../016-reports/reports.md#whose-turn-it-is), which ends in words to them.
 
 ## Onto the queue
 
@@ -125,6 +126,8 @@ Once it [needs a decision](../006-counting/pulse.md#what-needs-a-decision) a per
 - The same agent can name another version, until Reflex found the repair proven or saw that it does not hold (default).
 - Or it answers the why, and the answer stands at the fact where it was asked.
   An answer is said and not counted, so it is hollow wherever it stands.
+- A report ends with `done` or `decline`, and both need words to its reporter.
+  Its agent can name another version for the same words, and say more with other words.
 - Or it gives the task back and says why (default).
 
 ## Trust

@@ -1,4 +1,5 @@
 import type { Decided } from '@reflex/handover'
+import type { AtReport } from '@reflex/handover'
 import type {
   Acted,
   AllMeasured,
@@ -27,16 +28,22 @@ import type {
   Named,
   Queue,
   Refused,
+  ReportActed,
+  ReportsSeen,
+  ReportTaken,
+  ReportWhole,
   MapOfFile,
   TooMany,
+  TooManyOfOne,
   Uses,
 } from '@reflex/ledger'
 import type { Round } from '@reflex/measuring'
 import type { Face } from '@reflex/messages'
-import type { ActOfAgent } from '@reflex/tasks'
+import type { Picture } from '@reflex/reports'
+import type { AgentSays } from './agent-act.ts'
 
-/** What a task is about: a problem by its number, or the fact at which somebody asked why. */
-export type AboutTask = number | FactAt
+/** What a task is about: a problem by its number, the fact at which somebody asked why, or a report. */
+export type AboutTask = number | FactAt | AtReport
 
 /** What the door asks of a project. The answer is null for as long as that has no vocabulary. */
 export type ProjectInside = {
@@ -98,5 +105,25 @@ export type ProjectInside = {
   readonly problem: (number: number) => Promise<ProblemWhole | null>
   readonly decide: (decided: Decided) => Promise<Done | Refused | null>
   readonly queue: () => Promise<Queue | null>
-  readonly act: (about: AboutTask, act: ActOfAgent) => Promise<Acted | Refused | null>
+  readonly act: (about: AboutTask, says: AgentSays) => Promise<Acted | ReportActed | Refused | null>
+
+  /** Keeps what somebody reported, which counts among the messages of a month. */
+  readonly takeReport: (
+    text: string,
+    most: number,
+  ) => Promise<ReportTaken | Refused | TooMany | TooManyOfOne | null>
+  /** All that one reporter wrote, and what they were told. The project is called by this name. */
+  readonly reportsOf: (reporter: string, project: string) => Promise<ReportsSeen | null>
+  /** How many of theirs were answered since. */
+  readonly reportNews: (reporter: string, since: number) => Promise<number | null>
+  /** Of a report, or of an answer by which that is. With a reporter only what they may see. */
+  readonly reportPicture: (
+    number: number,
+    nth: number,
+    reporter: string | null,
+  ) => Promise<Picture | null>
+  readonly starReport: (number: number, text: string) => Promise<Done | Refused | null>
+  /** Leaves nothing of what one reporter wrote. */
+  readonly forgetReporter: (reporter: string) => Promise<Done | null>
+  readonly report: (number: number) => Promise<ReportWhole | null>
 }

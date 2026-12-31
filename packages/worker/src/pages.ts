@@ -16,6 +16,7 @@ import {
   ProblemPage,
   ProjectPage,
   QueuePage,
+  ReportText,
   Stretch,
   type CameOf,
   type FindAsked,
@@ -358,6 +359,17 @@ export const Pages = {
         }
       })
 
+    /** What somebody reported, as an agent reads it. */
+    const report = async (name: string, number: number, asked: Asked): Promise<Response> => {
+      if (asked.maker === null) return keyless(asked)
+      const found = await reach(name, asked)?.report(number)
+      if (!found) return nothingHere()
+
+      const its = ReaderZone.of(asked.request.headers.get('cookie')) ?? zone
+      const clock = Clock.at(now(), Clock.zone(its))
+      return say(200, ReportText.of(name, found, clock), { 'content-type': MARKDOWN })
+    }
+
     /** What is open in one project, or in all of them. */
     const queue = async (asked: Asked, only: string | null): Promise<Response> => {
       if (asked.maker === null) return keyless(asked)
@@ -483,6 +495,7 @@ export const Pages = {
         ['/_/field', everywhere(PageHtml.ofFieldEverywhere)],
       ]),
       problem,
+      report,
       fact,
       queue,
     }

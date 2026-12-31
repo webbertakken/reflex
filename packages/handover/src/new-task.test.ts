@@ -21,6 +21,12 @@ describe('what is told of a new task', () => {
       says: 'Why 66 errors?',
     })
 
+    expect(TaskTold.of('harbour', { ...task, report: 12 }, clock)).toEqual({
+      task: 'harbour/reports/12',
+      asks: 'report',
+      says: 'Somebody reports something, and waits for an answer.',
+    })
+
     const fact = { fault: 4, name: 'lines' } as const
     const why = { ...whys.waiting, fact, value: 3, about: { words: 'no room' } }
     expect(TaskTold.of('harbour', { ...task, why }, clock)).toEqual({

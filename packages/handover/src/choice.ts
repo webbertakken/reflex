@@ -4,6 +4,7 @@ import type {
   FactOfMeasurement,
   FaultChoice,
   MeasuredDecision,
+  ReportDecision,
 } from '@reflex/ledger'
 
 /** Null takes the choice back. */
@@ -27,7 +28,15 @@ type OfMeasurement = { readonly about: FactOfMeasurement } & (
   | Chosen
 )
 
-/** What a person decided: about a problem by its number, at a fact, of a fault, of a measurement, about a kind of repair, or about autofix. */
+/** What somebody reported, by its number. */
+export type AtReport = { readonly report: number }
+
+export type DecidedOfReport = { readonly about: AtReport } & (
+  | { readonly does: ReportDecision }
+  | Chosen
+)
+
+/** What a person decided: about a problem by its number, a report, at a fact, of a fault, of a measurement, about a kind of repair, or about autofix. */
 export type Decided =
   | ({ readonly about: number } & (
       | { readonly does: 'repair' | 'only count' | 'close' | 'undo' }
@@ -36,6 +45,7 @@ export type Decided =
   | AtFact
   | OfFault
   | OfMeasurement
+  | DecidedOfReport
   | { readonly about: 'trust'; readonly does: 'yes' | 'no' | 'undo'; readonly kind: string }
   | { readonly about: 'autofix'; readonly does: AutofixTurn }
 
@@ -97,7 +107,11 @@ export const Choice = {
   isAtFact: (decided: Decided): decided is AtFact =>
     typeof decided.about === 'object' &&
     !('fault' in decided.about) &&
+    !('report' in decided.about) &&
     !('measurement' in decided.about),
+
+  isOfReport: (decided: Decided): decided is DecidedOfReport =>
+    typeof decided.about === 'object' && 'report' in decided.about,
 
   isOfMeasurement: (decided: Decided): decided is OfMeasurement =>
     typeof decided.about === 'object' && 'measurement' in decided.about,
@@ -107,6 +121,9 @@ export const Choice = {
       return decided.choice === null
         ? 'The question is open again.'
         : 'The agent reads your choice at its next sign.'
+    }
+    if (Choice.isOfReport(decided) && decided.does === 'leave') {
+      return 'It is left as it is. Its reporter still reads that it was received.'
     }
     // Of what happens it takes back a question, or that somebody left it.
     const isAsBefore =

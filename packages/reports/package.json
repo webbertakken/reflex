@@ -1,0 +1,14 @@
+{
+  "name": "@reflex/reports",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@reflex/reading": "workspace:*",
+    "valibot": "^1.6.0"
+  }
+}

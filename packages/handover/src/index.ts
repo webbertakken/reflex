@@ -13,7 +13,14 @@ export { FirstMessage } from './first-message.ts'
 export { Begins, type Awaits } from './begins.ts'
 export type { Chart } from './chart.ts'
 export { inWhole } from './in-whole.ts'
-export { Choice, type Asked, type AtFault, type Decided } from './choice.ts'
+export {
+  Choice,
+  type Asked,
+  type AtFault,
+  type AtReport,
+  type Decided,
+  type DecidedOfReport,
+} from './choice.ts'
 export { Count } from './count.ts'
 export { Clock } from './clock.ts'
 export { capital } from './handover.ts'
@@ -39,6 +46,7 @@ export {
 } from './find-page.ts'
 export { TaskTold } from './new-task.ts'
 export { ForAgent } from './for-agent.ts'
+export { ReportText } from './report-text.ts'
 export { QueuePage, type QueueOf } from './queue-page.ts'
 export { FirstPage, type Answer } from './first-page.ts'
 export type { Part, PartName } from './parts.ts'

@@ -1,3 +1,4 @@
+import type { AccountSeen } from '@reflex/accounts'
 import { Address, type Reached } from './address.ts'
 import type { ProjectInside } from './project-inside.ts'
 import type { Maker } from './way-in.ts'
@@ -7,6 +8,8 @@ export type Asked = {
   readonly request: Request
   readonly url: URL
   readonly maker: Maker | null
+  /** The account whose sites ask, by their key. That opens nothing but what people report of them. */
+  readonly site: AccountSeen | null
 }
 
 /**

@@ -155,6 +155,11 @@ export const steps = [{ steps: ['/object/Quay'], name: 'the hall where people wa
   [what changed by the first version that ran without them](../004-interface-design/parts.md#how-it-stopped).
 - Reflex never opens that address itself, so what stands there is for whoever may see it.
 
+## Who answers
+
+- **`answersBy`** may say, beside `names`, who answers those that [report something](../016-reports/reports.md#the-answer),
+  as in `"answersBy": "Mona"`. Without it that is what people call the project.
+
 ## A group
 
 - A group holds names that answer one question, in the order in which the makers wrote them.

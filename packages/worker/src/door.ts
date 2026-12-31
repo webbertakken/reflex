@@ -1,31 +1,30 @@
 import { Key } from '@reflex/accounts'
 import { Choice, ForAgent, Wording, type Decided } from '@reflex/handover'
-import { FactAt, type TooMany } from '@reflex/ledger'
+import type { TooMany } from '@reflex/ledger'
 import { Vocabulary } from '@reflex/messages'
 import { stylesWith } from '@reflex/page'
-import { Version } from '@reflex/problems'
 import { SessionCookie } from '@reflex/sign-in'
-import { PackedSpot, SourceMap } from '@reflex/spots'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
+import { AboutIn } from './about-in.ts'
 import { AccountDoor, OPENING } from './account-door.ts'
 import type { AccountsInside } from './accounts-inside.ts'
 import { Address } from './address.ts'
 import { AgentAct } from './agent-act.ts'
 import { AnswerPage } from './answer-page.ts'
-import { reachedBy, reaching, type Asked, type SentBy } from './asked.ts'
+import { reaching, type Asked, type SentBy } from './asked.ts'
 import { boundsOf } from './bounds.ts'
 import { cameFrom } from './came-from.ts'
 import { Decision } from './decision.ts'
-import { digestOf } from './digest-of.ts'
 import { Front } from './front.ts'
 import { handedOver } from './handed-over.ts'
 import { LinesDoor } from './lines-door.ts'
-import { readMapList } from './map-list.ts'
+import { MapsDoor } from './maps-door.ts'
 import { NowherePages } from './nowhere-pages.ts'
 import { OWN_NAMES } from './own-names.ts'
 import { Pages, type PageFiles } from './pages.ts'
-import type { AboutTask, ProjectInside } from './project-inside.ts'
+import type { ProjectInside } from './project-inside.ts'
 import type { Remembered } from './remembered.ts'
+import { ReportsDoor } from './reports-door.ts'
 import { roundsDoor } from './rounds-door.ts'
 import { StillRenewing, WorkerIsOlder } from './same-code.ts'
 import {
@@ -51,11 +50,10 @@ const KILOBYTE = 1024
 const MOST = 64 * KILOBYTE
 const MOST_WITH_LOGS = 1024 * KILOBYTE
 const MOST_OF_A_VOCABULARY = 1024 * KILOBYTE
-/** The names of some 10,000 packed files, each with its digest. */
-const MOST_OF_A_LIST = 1024 * KILOBYTE
-const MOST_OF_A_MAP = 8 * 1024 * KILOBYTE
 const MOST_OF_A_DECISION = KILOBYTE
 const MOST_OF_AN_ACT = 32 * KILOBYTE
+/** The same with a picture of 1 MB for whoever reported it. */
+const MOST_FOR_A_REPORTER = 1536 * KILOBYTE
 
 /** Where the messages of a project go, and how many a month may. */
 export type Taken = { readonly object: string; readonly most: number }
@@ -105,20 +103,8 @@ type Coming = { readonly isKnown: boolean } & (
   | { readonly is: 'question'; readonly asked: Asked }
 )
 
-const PROBLEM = /^[1-9]\d{0,14}$/
-
-const aboutTask = (within: string): AboutTask | null =>
-  PROBLEM.test(within) ? Number(within) : FactAt.read(within)
-
-/** What a person can decide about, by its address within a project. */
-const aboutIn = (within: string): AboutTask | 'trust' | 'autofix' | null =>
-  Decision.isSetting(within) ? within : aboutTask(within)
-
 /** What lies behind this within a project is for agents: `queue` itself, and each task on it. */
 const QUEUE = /^queue(?:\/(?<task>.+))?$/
-
-/** What lies behind this within a project are the source maps of a version, each of a packed file. */
-const MAPS = /^maps\/(?<version>[^/]+)(?:\/(?<file>.+))?$/
 
 const isRead = (): Response => say(405, 'The queue is only read here.', { allow: 'GET' })
 
@@ -189,7 +175,7 @@ export const Door = {
     })
     const sentBy: SentBy = async (asked, most) => {
       const words = await sentText(asked.request, most)
-      return { ...asked, words, maker: await wayIn.makerOf(asked.request, asked.url) }
+      return { ...asked, words, ...(await wayIn.whoAsks(asked.request, asked.url)) }
     }
     const nowhere = NowherePages.of({ accounts, inBothWays: pages.inBothWays, keepsLines, now })
     const asPage = AnswerPage.of({ atHome, files: files.paths, bounds, now, zone })
@@ -286,74 +272,6 @@ export const Door = {
       return say(204, '')
     }
 
-    /** The makers say which packed files a version has, and hear of which the source map is not here. */
-    const announced = async (name: string, version: string, asked: Asked): Promise<Response> => {
-      const sent = await sentBy(asked, MOST_OF_A_LIST)
-      if (sent.words === null) return tooLong(MOST_OF_A_LIST, note)
-
-      const reading = readMapList(sent.words)
-      if ('refused' in reading) return say(400, reading.refused)
-
-      const reached = reachedBy(sent).find((one) => one.name === name)
-      const outcome =
-        reached && (await project(reached.object).announceMaps(version, reading.read, reached.most))
-      if (!outcome) return noProject()
-      if ('tooMany' in outcome) return tooMany(outcome, name)
-
-      note({ level: 'info', what: 'the source maps of a version were announced', project: name })
-      return Response.json(outcome.wanted, { headers: GUARDS })
-    }
-
-    const sourceMap = async (
-      name: string,
-      { version = '', file }: Partial<Record<string, string>>,
-      asked: Asked,
-    ): Promise<Response> => {
-      const { request } = asked
-      if (request.method !== 'PUT') {
-        return say(405, 'This takes the source map of a file.', { allow: 'PUT' })
-      }
-      if (asked.maker === null) return keyless(asked)
-      const isOfVersion = Version.isName(version)
-      if (isOfVersion && file === undefined) return announced(name, version, asked)
-      if (!isOfVersion || file === undefined || !PackedSpot.isFile(file)) {
-        return say(
-          400,
-          'the address has to be maps, a version and a script, such as maps/1.0.4/main.js',
-        )
-      }
-
-      const sent = await sentBy(asked, MOST_OF_A_MAP)
-      if (sent.words === null) return tooLong(MOST_OF_A_MAP, note)
-
-      const reading = SourceMap.blocks(sent.words)
-      if ('refused' in reading) return say(400, reading.refused)
-
-      const reached = reachedBy(sent).find((one) => one.name === name)
-      const outcome =
-        reached &&
-        (await project(reached.object).keepMap(
-          version,
-          file,
-          { digest: await digestOf(sent.words), blocks: reading.read },
-          reached.most,
-        ))
-      if (!outcome) return noProject()
-      if ('tooMany' in outcome) return tooMany(outcome, name)
-      if ('refused' in outcome) {
-        note({
-          level: 'warn',
-          what: 'a source map was refused',
-          project: name,
-          why: outcome.refused,
-        })
-        return nothingChanged(outcome)
-      }
-
-      note({ level: 'info', what: 'a source map was handed over', project: name })
-      return say(204, '')
-    }
-
     const file = (path: string): Response => {
       const found = files.at(path)
       if (found === null) return nothingHere()
@@ -402,10 +320,11 @@ export const Door = {
     const act = async (name: string, within: string, asked: Asked): Promise<Response> => {
       if (asked.maker === null) return keyless(asked)
 
-      const about = aboutTask(within)
+      const about = AboutIn.task(within)
       if (about === null) return nothingHere()
-      const sent = await sentBy(asked, MOST_OF_AN_ACT)
-      if (sent.words === null) return tooLong(MOST_OF_AN_ACT, note)
+      const most = AboutIn.isReport(about) ? MOST_FOR_A_REPORTER : MOST_OF_AN_ACT
+      const sent = await sentBy(asked, most)
+      if (sent.words === null) return tooLong(most, note)
 
       const reading = AgentAct.read(sent.words)
       if ('refused' in reading) return say(400, reading.refused)
@@ -422,8 +341,7 @@ export const Door = {
       const stands = Wording.text(
         ForAgent.stands(`${name}/${within}`, outcome.task, {
           isOfFault: typeof about === 'object' && 'fault' in about,
-          isMeasured: outcome.isMeasured,
-          newer: outcome.newer,
+          ...outcome,
         }),
       )
       return say(ForAgent.isAsking(outcome.task) ? 202 : 200, stands)
@@ -448,6 +366,16 @@ export const Door = {
           ] as const)),
     ])
 
+    const mapsAt = MapsDoor.of({ project, keyless, sentBy, tooMany, note })
+    const reportsAt = ReportsDoor.of({
+      project,
+      keyless,
+      sentBy,
+      tooMany,
+      secondsLeft: () => secondsLeftOf('today', now()),
+      note,
+    })
+
     /** What has all projects on one page. */
     const everywhere = new Map<string, (asked: Asked) => Promise<Response>>([
       ...pages.everywhere,
@@ -461,38 +389,46 @@ export const Door = {
       return say(405, 'A project takes a message or a vocabulary.', { allow: 'GET, POST, PUT' })
     }
 
+    const ofQueue = async (
+      name: string,
+      task: string | undefined,
+      asked: Asked,
+    ): Promise<Response> => {
+      const { method } = asked.request
+      if (task === undefined) return method === 'GET' ? pages.queue(asked, name) : isRead()
+      return method === 'POST'
+        ? act(name, task, asked)
+        : say(405, `This takes what an agent does. Read it at /${name}/${task}.`, { allow: 'POST' })
+    }
+
+    /** A problem, a fact, a report or a setting: what it is, and what a person decides about it. */
+    const aboutOne = async (name: string, within: string, asked: Asked): Promise<Response> => {
+      const { method } = asked.request
+      const about = AboutIn.task(within)
+      const decides = Decision.isSetting(within) ? within : about
+      if (decides === null) return nothingHere()
+      if (method === 'POST') return decision(name, decides, asked)
+      if (method !== 'GET' || about === null) {
+        return say(405, 'This takes what a person decides.', { allow: 'POST' })
+      }
+      if (typeof about === 'number') return pages.problem(name, about, asked)
+      return AboutIn.isReport(about)
+        ? pages.report(name, about.report, asked)
+        : pages.fact(name, about, asked)
+    }
+
     /** What lies behind the name of a project: its logs, its source maps, its queue, its problems, trust and autofix. */
     const inProject = async (name: string, within: string, asked: Asked): Promise<Response> => {
       const { request } = asked
-      const named = byWord.get(within) ?? lines?.within(within)
+      const named =
+        byWord.get(within) ?? reportsAt(within) ?? mapsAt(within) ?? lines?.within(within)
       if (named !== undefined) return named(name, asked)
 
       const lookAt = pages.happenedAt(within) ?? pages.measuredAt(within)
       if (lookAt !== null && request.method === 'GET') return lookAt(name, asked)
-      const ofMap = MAPS.exec(within)?.groups
-      if (ofMap !== undefined) return sourceMap(name, ofMap, asked)
-
       const onQueue = QUEUE.exec(within)
-      if (onQueue !== null) {
-        const task = onQueue.groups?.['task']
-        if (task === undefined) {
-          return request.method === 'GET' ? pages.queue(asked, name) : isRead()
-        }
-        return request.method === 'POST'
-          ? act(name, task, asked)
-          : say(405, `This takes what an agent does. Read it at /${name}/${task}.`, {
-              allow: 'POST',
-            })
-      }
-      const about = aboutIn(within)
-      if (about === null) return nothingHere()
-      if (request.method === 'POST') return decision(name, about, asked)
-      if (request.method !== 'GET' || Decision.isSetting(about)) {
-        return say(405, 'This takes what a person decides.', { allow: 'POST' })
-      }
-      return typeof about === 'number'
-        ? pages.problem(name, about, asked)
-        : pages.fact(name, about, asked)
+      if (onQueue !== null) return ofQueue(name, onQueue.groups?.['task'], asked)
+      return aboutOne(name, within, asked)
     }
 
     /** What somebody comes for, and whether it is known who they are. */
@@ -509,8 +445,10 @@ export const Door = {
       if (request.method === 'PUT' && address?.project === null) {
         return { is: 'setting up', account: address.account, isKnown: await shows(request, key) }
       }
-      const maker = await wayIn.makerOf(request, url)
-      return { is: 'question', asked: { request, url, maker }, isKnown: maker !== null }
+      const { maker, site } = await wayIn.whoAsks(request, url)
+      const isOfSite = site !== null && address?.within?.startsWith('reports') === true
+      const isKnown = maker !== null || isOfSite
+      return { is: 'question', asked: { request, url, maker, site }, isKnown }
     }
 
     /** What nobody may, whatever it is: send more than there may be, or speak for another site. */
@@ -568,7 +506,10 @@ export const Door = {
       if (coming.is === 'question') {
         const { asked } = coming
         return nowhere(
-          await question(asked, Address.ofToday(address, asked.maker?.accounts)),
+          await question(
+            asked,
+            Address.ofToday(address, asked.maker?.accounts ?? (asked.site ? [asked.site] : [])),
+          ),
           asked,
         )
       }

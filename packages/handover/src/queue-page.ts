@@ -4,6 +4,7 @@ import { BadAsk } from './bad-ask.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
+import { ReportText } from './report-text.ts'
 import type { Thing } from './thing.ts'
 import { Why } from './why.ts'
 import { say, type Wording } from './wording.ts'
@@ -58,6 +59,21 @@ const repairsIn = (told: readonly QueueOf[], clock: Clock): readonly OnQueue[] =
       },
     }))
 
+/** The first one first, for each has somebody who waits for a word. */
+const reportsIn = (told: readonly QueueOf[], clock: Clock): readonly OnQueue[] =>
+  told
+    .flatMap(({ project, queue }) => (queue?.reports ?? []).map((report) => ({ project, report })))
+    .toSorted((one, other) => one.report.at - other.report.at)
+    .map(({ project, report }) => ({
+      task: report.task,
+      thing: {
+        project,
+        fact: `reports/${report.number}`,
+        says: ReportText.heading(report),
+        ...howItStands(report.task, clock),
+      },
+    }))
+
 const isOf = (one: WhyInNews, other: WhyInNews): boolean =>
   FactAt.address(one.fact) === FactAt.address(other.fact)
 
@@ -103,7 +119,7 @@ const partOf = (tasks: readonly OnQueue[]): PartOfQueue => {
 
 export const QueuePage = {
   of: (told: readonly QueueOf[], clock: Clock): QueuePage => {
-    const tasks = [...repairsIn(told, clock), ...whysIn(told, clock)]
+    const tasks = [...repairsIn(told, clock), ...reportsIn(told, clock), ...whysIn(told, clock)]
     const isFree = ({ task }: OnQueue): boolean =>
       task.state === 'waiting' || (task.state === 'in hand' && Task.isSilent(task, clock.now))
     const free = tasks.filter(isFree)

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { Command, START_ONE, type Written } from './command.ts'
+import { Pictures, type Files } from './pictures.ts'
 import { roundsHere, type Git } from './round-here.ts'
 import { withoutCode } from './source-map.ts'
 import { work, type AroundWork } from './work.ts'
@@ -20,13 +21,12 @@ export type Around = {
   ) => AsyncIterable<{ readonly file: string; readonly text: string }>
   /** The vocabulary, the names or the rounds that a file holds, or undefined when it holds none. */
   readonly writtenIn: (file: string, what: Written) => Promise<unknown>
-  /** All of a file, in base64. */
-  readonly bytesIn: (file: string) => Promise<string>
   readonly git: Git
   readonly say: (words: string) => void
   readonly complain: (words: string) => void
   readonly nameOfItsOwn: () => string
-} & Pick<AroundWork, 'has' | 'start' | 'steps' | 'wait' | 'now'>
+} & Files &
+  Pick<AroundWork, 'has' | 'start' | 'steps' | 'wait' | 'now'>
 
 /** How it ends: it was done, it was not, or the command is wrong. */
 type End = 0 | 1 | 2
@@ -143,6 +143,24 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     if (answer === null) complain(`No Reflex answers at ${reflex.origin}. ${whereElse(env)}`)
     else complain(answer.status === 401 ? `${answer.words} Set REFLEX_KEY.` : answer.words)
     return 1
+  }
+
+  const outcomeOf = (outcome: { readonly said: string } | { readonly wrong: string }): End => {
+    if ('said' in outcome) say(outcome.said)
+    else complain(outcome.wrong)
+    return 'said' in outcome ? 0 : 1
+  }
+
+  /** Puts a picture into a file. */
+  const look = async ({ photo, into }: Extract<Command, { photo: string }>): Promise<End> => {
+    const key = env['REFLEX_KEY']
+    const headers = new Headers(key ? { authorization: `Bearer ${key}` } : {})
+    const answer = await around
+      .ask(new Request(new URL(photo, reflex), { headers }))
+      .catch(() => null)
+    return answer?.ok
+      ? outcomeOf(await Pictures.keep(into, answer, around))
+      : endWith(answer && { status: answer.status, words: await answer.text(), again: null })
   }
 
   const post = (path: string, body: string) => ask(path, { method: 'POST', body })
@@ -286,6 +304,20 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     return 'below' in of ? handOver(of) : teach(of)
   }
 
+  const doWith = async (task: Extract<Command, { act: object }>): Promise<End> => {
+    const { at, about, act, waits, shows } = task
+    const shown = shows === undefined ? null : await Pictures.read(shows, around)
+    if (shown !== null && 'wrong' in shown) return outcomeOf(shown)
+    const tell = () => post(at, JSON.stringify({ ...act, picture: shown?.data }))
+    const answer = await tell()
+    const end = endWith(answer)
+    if (waits && answer?.status === NOT_YET) return endWith(await goOn(tell))
+    if (end !== 0 || act.does !== 'take') return end
+
+    say('')
+    return endWith(await ask(about))
+  }
+
   if (isOfMakers(command)) return handOverAny(command)
   if ('works' in command) return work(command.works, { ...around, ask })
   if ('reads' in command) {
@@ -293,15 +325,8 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     const isTooSoon = command.waits && answer?.status === NOT_YET
     return endWith(isTooSoon ? await goOn(() => ask(command.reads)) : answer)
   }
+  if ('photo' in command) return look(command)
   if ('why' in command) return endWith(await post(command.at, 'does=why'))
 
-  const { at, about, act, waits } = command
-  const tell = () => post(at, JSON.stringify(act))
-  const answer = await tell()
-  const end = endWith(answer)
-  if (waits && answer?.status === NOT_YET) return endWith(await goOn(tell))
-  if (end !== 0 || act.does !== 'take') return end
-
-  say('')
-  return endWith(await ask(about))
+  return doWith(command)
 }
