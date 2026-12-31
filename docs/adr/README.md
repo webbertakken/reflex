@@ -19,4 +19,4 @@ Follow the references below only as needed; never upfront.
 - ./0015-a-measurement-ends-in-a-problem.md - when a benchmark, a comparison of branches or a trace would come into Reflex
 - ./0016-autofix-sends-every-problem-once.md - when asking which problems go to an agent without a person, and why
 - ./0017-what-no-list-has-is-left-out.md - when asking what becomes of a message with a word that the vocabulary lacks
-- ./0018-a-report-is-somebodys-own-words.md - when words or a picture of a person would come into Reflex
+- ./0018-a-report-is-sent-whole.md - when words or a picture of a person would come into Reflex

@@ -51,6 +51,7 @@ We use anonymous telemetry, opt-out in pipelines and asked first at your termina
 - **What never leaves your machine:** Source code, repository names, secrets, environment variables, or personal file paths. Your IP address comes with every message; we drop it before anything is written.
 - **Short memory:** Error reports are automatically purged after 30 days. Anything kept longer is distilled into aggregated, non-identifiable metrics.
 - **Strict access:** Raw reports are visible only to the maintainers. Never sold, never shared, and never monetised.
+- **Bug reports are yours to send:** A report that somebody writes is no telemetry. It is sent whole, as they wrote it, once they press send. The form asks to leave personal information out.
 - **One-switch opt-out:** Prefer complete radio silence? Set `REFLEX_TELEMETRY=0` to disable it permanently, or pass `--no-telemetry` for one run. No nag screens, no hard feelings.
 
 ## Read on

@@ -1,12 +1,14 @@
 # Reports
 
 What somebody who uses a project tells its makers in their own words, and what they hear back.
-Why Reflex takes them: [a report is somebody's own words](../../adr/0018-a-report-is-somebodys-own-words.md).
+Why Reflex takes them: [a report is sent whole](../../adr/0018-a-report-is-sent-whole.md).
 
 - An error is told by a program and counted. A report is told by a person and answered.
 - The two never share a count: ten reports are not ten errors.
 
 ## What a report holds
+
+A report holds all that its reporter wrote and all that helps to repair it: without that nobody can act on it.
 
 ```json
 {
@@ -14,42 +16,54 @@ Why Reflex takes them: [a report is somebody's own words](../../adr/0018-a-repor
   "kind": "bug",
   "title": "The timetable jumps back to today",
   "details": "I chose Saturday, opened a tram, and came back.",
-  "reporter": "k3v9…",
-  "isKnown": true,
+  "reporter": { "id": "u_81f2", "name": "Ada", "kind": "account" },
   "version": "1.4.2",
-  "step": "/timetable",
-  "runsOn": "Chrome 153 on Android, 1429 x 894",
-  "errors": ["can't load [file]"],
-  "picture": "data:image/webp;base64,…"
+  "page": "/timetable",
+  "context": [
+    ["Dialog", "Settings"],
+    ["Browser", "Chrome 153 on Android"],
+    ["Viewport", "1429 x 894 @ 1.96x"],
+    ["Connection", "connected, online"]
+  ],
+  "errors": [{ "at": "2026-12-31T08:29:14Z", "said": "TypeError: can't read 'day' of undefined" }],
+  "picture": { "data": "data:image/webp;base64,…", "source": "captured" }
 }
 ```
 
+- Only `id`, `kind`, `title` and `reporter` have to be there.
 - `kind` is `bug` or `idea`.
 - `title` has at most 200 characters, and `details` at most 5,000 (default).
-- `picture` is one PNG, JPEG or WebP of at most 1 MB (default).
+- `reporter` is who wrote it, as the project knows them: an `id` of at most 128 characters and a `name` of at most 100.
+  Its `kind` is `account`, `guest`, or `anonymous` for somebody who is not signed in.
+- `context` is whatever the project knows that helps, as rows of a name and a value, 40 at most (default).
+  A name has at most 40 characters, and a value 500. No vocabulary has to list them.
+- `errors` are the last ones that the page met, as they were written: 20 at most, of 1,000 characters each (default).
+- `picture` is one PNG, JPEG or WebP of at most 1 MB (default), and says whether it was `captured` or `uploaded`.
   It is told by its first bytes, and whatever is no picture is refused.
-- `step`, `version` and `errors` are words of the [vocabulary](../009-sending/messages.md#the-vocabulary), as in any
-  message. What no list has is left out, and the report is taken all the same.
-- `reporter` is a number that the project makes for one person, and that says nothing about them.
-  Their name, their address and their account stay with the project.
-- `isKnown` says that the project knows who that is: they signed in there, and are no guest (default).
+- Nothing of it is blanked or left out. A report that is wrong in shape is refused whole, and says why.
 - `id` is made where the report is written, so that one that is sent twice is there once.
+
+## The form
+
+- It asks its reporter to leave out personal information, right where they write.
+- It shows the picture and all of what goes along before it is sent, and the picture can be taken out.
+- What it collects by itself is of the page and the machine: no key, no token, and no words typed elsewhere.
 
 ## How it comes in
 
 - The server of the project hands it over, at `POST /mona/harbour/reports`, with the key of the account's sites.
+  The answer is a 201 with `{ "number": 12 }`, and a 200 with the same when it was there already.
 - No page sends one to Reflex by itself, for only the server knows who is signed in, and only it may hold a key.
 - Without that key a report is refused. So nobody can put words here past the project.
 - A message that Reflex does not take is lost, and a report never is.
   The project keeps it until Reflex has it, and says "Saved" to the reporter meanwhile (default).
 - The package has the form, the picture of the page and the list of one's reports, for a project to show as its own.
-  A picture is only sent after the reporter saw it, and can be taken out.
 
 ## Whose turn it is
 
 - A report is on the page of its project under **Decide**, with its words and its picture, until a person chose:
   let an agent see to it, answer it, or leave it.
-- With [autofix](../008-tasks/tasks.md#autofix) the report of a known reporter goes to an agent by itself, once.
+- With [autofix](../008-tasks/tasks.md#autofix) the report of an `account` goes to an agent by itself, once.
   One of anybody else always waits for a person: its words come from somebody whom nobody knows.
 - The day's limit of autofix holds for both together.
 - For an agent it is a task as any other, `harbour/reports/12`.
@@ -58,7 +72,8 @@ Why Reflex takes them: [a report is somebody's own words](../../adr/0018-a-repor
 
 ## A report and its problem
 
-- A report that names a known error says so beside the [problem](../007-problems/problems.md) of that error,
+- Reflex looks for the [known sentences](../007-problems/problems.md#known-sentences) of the project in its errors.
+  One that has any says so beside the [problem](../007-problems/problems.md) of that error,
   and the problem says how many people wrote.
 - A person or an agent joins a report to a problem or to another report. Reflex only proposes it (default).
 - One repair then answers everybody who is joined to it, each with their own answer.
@@ -100,16 +115,51 @@ Why Reflex takes them: [a report is somebody's own words](../../adr/0018-a-repor
 
 ## What the project asks
 
-- `GET /mona/harbour/reports?of=k3v9…` answers the reports of one reporter, with the key of the sites:
-  their words, how each stands, the answers, the stars and the points.
-- `&since=` a moment answers how many of them have news, for a mark at a button.
-- `POST /mona/harbour/reports/12/stars` tells the stars, with the same `reporter`; for another one's it is a 404.
-- Nothing here lists reporters, or reports of more than one.
+All of it needs the key of the sites, and is about one reporter by their `id`.
+
+- `GET /mona/harbour/reports?of=u_81f2` answers their reports, the newest first, 200 at most (default):
+
+```json
+{
+  "points": { "all": 7, "bug": 5, "idea": 2 },
+  "reports": [
+    {
+      "number": 12,
+      "id": "0f8b2c1e-6a57-4a0e-9d0b-3b5f7a1c9e42",
+      "kind": "bug",
+      "title": "The timetable jumps back to today",
+      "details": "I chose Saturday, opened a tram, and came back.",
+      "at": "2026-12-31T08:29:20Z",
+      "stands": "done",
+      "changed": "2026-12-31T11:02:00Z",
+      "hasPicture": true,
+      "answers": [
+        {
+          "by": "Mona",
+          "words": "It now stays on the day you chose.",
+          "at": "2026-12-31T11:02:00Z",
+          "hasPicture": false
+        }
+      ],
+      "stars": { "given": 5, "words": null, "at": "2026-12-31T12:00:00Z" },
+      "points": 1
+    }
+  ]
+}
+```
+
+- `stands` is `received`, `looking`, `done`, `declined` or `back`, as in the table above. `stars` is `null` until given.
+- `GET /mona/harbour/reports/news?of=u_81f2&since=2026-12-31T09:00:00Z` answers `{ "news": 1 }`: how many of them were
+  answered since, for a mark at a button.
+- `GET /mona/harbour/reports/12/picture?of=u_81f2` answers their picture, and `…/answers/1/picture` that of an answer.
+- `POST /mona/harbour/reports/12/stars` takes `{ "of": "u_81f2", "given": 2, "words": "It still jumps." }`.
+- A report of somebody else is a 404 in all of these.
+- The key of the sites lists no reporters, and no reports of more than one.
 
 ## How long
 
 - A picture is kept for 90 days (default).
 - The words and the answers are kept for a year after the last thing that was said (default). The points stay.
-- `DELETE /mona/harbour/reports?of=k3v9…` takes away all of one reporter at once, for when somebody leaves.
+- `DELETE /mona/harbour/reports?of=u_81f2` takes away all of one reporter at once, for when somebody leaves.
 - A report counts as ten messages, and one with a picture as a hundred (default).
-- One reporter sends 20 a day at most, and 200 when known (default). The project hears of it with a 429.
+- A guest sends 20 a day at most, and an account 200 (default). The project hears of it with a 429.

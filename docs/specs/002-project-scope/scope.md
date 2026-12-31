@@ -7,6 +7,8 @@
 - It takes the errors of anything that happens in a project, and gathers those that say the same into one problem:
   [problems](../007-problems/problems.md).
 - It holds a queue of tasks that agents assign themselves, do elsewhere and resolve: [tasks](../008-tasks/tasks.md).
+- It takes the bugs and ideas that people report in their own words, and brings them the answer:
+  [reports](../016-reports/reports.md).
 - It turns what comes in into metrics, which stay after the errors are gone.
 - It keeps what the makers measure of a project, and makes a problem of a budget that is broken:
   [measurements](../015-measurements/measurements.md).
@@ -19,7 +21,7 @@
 - It runs no agents: [the platform runs no agents](../../adr/0001-the-platform-runs-no-agents.md).
 - It does not learn which repositories there are:
   [a repository is a shared number](../../adr/0005-a-repository-is-a-shared-number.md).
-- It takes no word of an error that the project or its tools did not write:
+- It gathers no word of an error that the project or its tools did not write:
   [an error carries known words only](../../adr/0004-an-error-carries-known-words-only.md).
 - It measures nothing itself, compares no branches and stops no release:
   [a measurement ends in a problem](../../adr/0015-a-measurement-ends-in-a-problem.md).
