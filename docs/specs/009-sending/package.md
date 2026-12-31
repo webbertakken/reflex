@@ -10,6 +10,8 @@ What the makers of a project install, whatever that project is: `@webbertakken/r
   The command reads a vocabulary in TypeScript from Node 22.18 on.
 - Every change is tried on Linux, Windows and macOS, in a repository that has nothing but the package.
 
+- A program in Rust has [a crate](program.md) of its own.
+
 ## Its doors
 
 | Door      | For                         | Runs in                                        |

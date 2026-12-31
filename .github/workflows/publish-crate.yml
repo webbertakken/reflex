@@ -1,0 +1,36 @@
+# Publishes the crate when somebody tags a version of it: docs/instructions/release-the-crate.md.
+# crates.io trusts this file in this repository, so no token of it is kept anywhere.
+name: Publish the crate
+
+on:
+  push:
+    tags: ['crate-v*']
+
+permissions:
+  contents: read
+  # How GitHub shows crates.io which workflow this is.
+  id-token: write
+
+jobs:
+  publish:
+    name: The crate on crates.io
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: crates/reflex-telemetry
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - name: Is this version of main, and the one that the crate has?
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          test "$GITHUB_REF_NAME" = "crate-v$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+      - run: cargo test --locked
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+      - run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

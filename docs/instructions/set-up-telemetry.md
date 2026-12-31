@@ -146,6 +146,22 @@ First comes all that needs no setup, then what its makers choose.
 9. Check: run it with `REFLEX_TELEMETRY=0`, and with an address where nobody answers.
    It has to end as fast and with the same exit code.
 
+## A program in Rust
+
+For [a daemon or a tray application](../specs/009-sending/program.md) on somebody's own machine.
+
+1. Write the vocabulary as one file, `reflex-vocabulary.json`, with the step `run`.
+2. Search for each `error!`. List its step, and its sentence with a blank for each word that is filled in.
+   Add a test that fails when an `error!` exists and is not listed.
+3. Call `Reflex::start` at the start, `hear_panics` after it, and add its `layer` to the subscriber.
+   Give it the address, posted to by the HTTP client that the program has already.
+4. Call `ran` wherever it has done what it was asked for, well or badly, or no repair is ever proven.
+5. Ask its owner once in its own window, and keep the answer in its settings, where it can be changed.
+   Say there what is sent, and what is not.
+   Until there is an answer, pass `None`; once there is one, call `turn` in each process of it.
+6. Call `end` before each `process::exit`.
+7. Check: run it with `REFLEX_TELEMETRY=print`, cause an error with a word of your own in it, and see that word nowhere.
+
 ## A server
 
 1. Write its vocabulary with the routes from its router:
