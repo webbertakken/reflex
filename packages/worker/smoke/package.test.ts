@@ -32,6 +32,14 @@ const pageThatTells = (event: string): string => `
   tell(${event})
 `
 
+/** A page that carries no more than the type of its vocabulary. */
+const openPage = (event: string): string => `
+  import { SiteVocabulary, tellReflex } from '${NAME}/page'
+  declare const ANY: Record<string, Record<string, readonly string[]>>
+  const vocabulary = SiteVocabulary.of({ events: ANY })
+  tellReflex({ vocabulary, version: '4.8.1' }).event(${event})
+`
+
 let made: Packed
 beforeAll(async () => {
   made = await Package.pack()
@@ -153,6 +161,33 @@ describe('the package', { timeout: 20_000 }, () => {
     expect(await typesOf({ 'page.ts': pageThatTells("'ticket', 'buy', 'year'") })).toContain(
       'error TS',
     )
+  })
+
+  it('takes two words or three where only the type of a vocabulary is known', async () => {
+    expect(await typesOf({ 'page.ts': openPage("'ticket', 'removed'") })).toBe('')
+    expect(await typesOf({ 'page.ts': openPage("'ticket', 'buy', 'day'") })).toBe('')
+    expect(await typesOf({ 'page.ts': openPage("'ticket'") })).toContain('error TS')
+  })
+
+  it('takes the fetch of a binding, whose types are not those of a browser', async () => {
+    const binding = `
+      type Init = { method?: string; headers?: Record<string, string>; body?: string | null; redirect?: string; signal?: AbortSignal | null; cf?: object }
+      declare const REFLEX: { fetch(to: URL | string, init?: Init): Promise<{ readonly ok: boolean; readonly status: number; text(): Promise<string>; readonly webSocket: null }> }
+    `
+    const files = {
+      'worker.ts': `import { ServerVocabulary, tellReflex } from '${NAME}/worker'
+        ${binding}
+        tellReflex({
+          reflex: null, version: null, waitUntil: () => {},
+          vocabulary: ServerVocabulary.of({ routes: ['/'] }),
+          fetch: (address, init) => REFLEX.fetch(address, init),
+        })`,
+      'small.ts': `import { SmallAddress } from '${NAME}/site'
+        ${binding}
+        SmallAddress.of({ reflex: 'https://reflex.example/tram', key: null, fetch: (address, init) => REFLEX.fetch(address, init) })`,
+    }
+
+    expect(await typesOf(files)).toBe('')
   })
 
   it('lets one vocabulary serve a server and its pages', async () => {

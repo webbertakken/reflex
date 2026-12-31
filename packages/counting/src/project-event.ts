@@ -7,14 +7,22 @@ export type EventList = {
 export type ProjectEvent = readonly [category: string, action: string, type?: string]
 
 /**
+ * The words of one action. Where its types are no more than `string` nobody can tell whether it has
+ * any, as in a program that carries only the type of its vocabulary, so there both are right.
+ */
+type WordsOf<Category, Action, Types extends readonly string[]> = Types extends readonly []
+  ? [Category, Action]
+  : string extends Types[number]
+    ? [Category, Action, type?: string]
+    : [Category, Action, Types[number]]
+
+/**
  * The events of one list, so that a word that is not on it fails before it runs. They are not
  * `readonly`, or `Parameters` finds none in a function that takes one word by word.
  */
 export type EventOf<List extends EventList> = {
   [Category in keyof List & string]: {
-    [Action in keyof List[Category] & string]: List[Category][Action] extends readonly []
-      ? [Category, Action]
-      : [Category, Action, List[Category][Action][number]]
+    [Action in keyof List[Category] & string]: WordsOf<Category, Action, List[Category][Action]>
   }[keyof List[Category] & string]
 }[keyof List & string]
 
