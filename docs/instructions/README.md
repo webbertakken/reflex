@@ -3,6 +3,7 @@
 Follow the references below only as needed; never upfront.
 
 - ./release-the-package.md - when a new version of what somebody installs has to come to npm
+- ./release-the-crate.md - when a new version of the Rust client has to come to crates.io
 - ./design-a-surface.md - when designing or redesigning a page, a command or a message, or criticising one
 - ./set-up-telemetry.md - when a project is to count something: what needs no setup, and how to set up the rest
 - ./open-a-reflex.md - when somebody wants a Reflex of their own, on their machine or at Cloudflare, and a first project

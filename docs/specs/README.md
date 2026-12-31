@@ -24,6 +24,7 @@ A line tagged `(default)` fills a silence and stands until a person confirms or 
 - ./009-sending/site.md - when a site tells something: its small address, what its pages send, or what is refused there
 - ./009-sending/package.md - when working on what somebody installs: its doors, its files, what it may cost
 - ./009-sending/tool.md - when a command-line tool tells something: whom it asks, what it tells, how it is sent
+- ./009-sending/program.md - when a program in Rust that runs for long tells something: its runs, its steps, its owner's answer
 - ./009-sending/server.md - when a server tells something: its requests, its routes, what breaks there
 - ./010-places/face.md - when working on what a project is called, or on its picture
 - ./010-places/places.md - when a project joins Reflex, or when something must differ between two projects

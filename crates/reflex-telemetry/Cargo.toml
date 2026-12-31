@@ -1,0 +1,25 @@
+[package]
+name = "reflex-telemetry"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Tells Reflex what goes wrong in a Rust program, in known words only, and never who uses it."
+license = "MIT"
+repository = "https://github.com/webbertakken/reflex"
+readme = "README.md"
+keywords = ["telemetry", "errors", "tracing", "privacy"]
+categories = ["development-tools::debugging"]
+include = ["src/**", "README.md", "Cargo.toml"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import cases from '../../../crates/reflex-telemetry/tests/sentences.json' with { type: 'json' }
 import type { KnownSentence } from './known-sentence.ts'
 import { RecognisedSentence } from './recognised-sentence.ts'
 
@@ -93,6 +94,13 @@ describe('RecognisedSentence.in', () => {
   it('finds nothing in a sentence without a word of its own', () => {
     expect(finds('[message]', 'my secret')).toBe(false)
     expect(finds('', 'my secret')).toBe(false)
+  })
+
+  // The crate finds them by code of its own, and its tests read the same file.
+  it('finds what the Rust client finds', () => {
+    expect(cases.map(({ words, text }) => ({ words, text, found: finds(words, text) }))).toEqual(
+      cases,
+    )
   })
 
   // An expression that goes back over what it read would need hours for this one.

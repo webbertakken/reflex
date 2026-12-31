@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { Day, ProjectEvent } from '@reflex/counting'
 import { describe, expect, it } from 'vitest'
 import { Message } from './message.ts'
@@ -49,6 +50,32 @@ describe('a message', () => {
         visitor: { day: Day.of(now), tells: ['Day.Returning'] },
         logs: [],
         code: [],
+      },
+      leftOut: [],
+    })
+  })
+
+  it('is read as the Rust client writes it', () => {
+    const file = new URL('../../../crates/reflex-telemetry/tests/message.json', import.meta.url)
+    const sent = readFileSync(file, 'utf8')
+    const known = {
+      ...vocabulary,
+      steps: ['run', 'host load'],
+      platforms: ['linux'],
+      sentences: [{ words: 'could not read [file]', owner: 'project' as const }],
+    }
+
+    expect(Message.reader(known, { atHome: false })(sent, now)).toEqual({
+      read: {
+        ...nothing,
+        place: 'machine',
+        version: '1.2.3',
+        by: 'person',
+        runs: 1,
+        errors: [
+          { step: 'host load', words: 'could not read [file]', on: { linux: '6.8.0' } },
+          { step: 'run', on: { linux: '6.8.0' } },
+        ],
       },
       leftOut: [],
     })
