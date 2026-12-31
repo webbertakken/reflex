@@ -1,63 +1,19 @@
-import type { Act } from '@reflex/tasks'
 import { describe, expect, it } from 'vitest'
-import { Ledger } from './ledger.ts'
-import { memory } from './memory.ts'
-
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
-const now = Date.parse('2026-12-31T08:00:00Z')
-
-const ada = { id: 'u_81f2', name: 'Ada', kind: 'account' } as const
-const ben = { id: 'u_ben', name: 'Ben', kind: 'guest' } as const
-
-const JPEG = [0xff, 0xd8, 0xff, 1]
-const picture = {
-  data: `data:image/jpeg;base64,${new Uint8Array(JPEG).toBase64()}`,
-  source: 'captured',
-}
-const after = { type: 'image/webp', bytes: new Uint8Array([1, 2]) } as const
-
-const agent = 'mender-1'
-const tell = 'It now stays on the day you chose.'
-const take = { does: 'take', agent } as const
-const done = { does: 'done', agent, version: '1.4.3', tell } as const
-const decline = { does: 'decline', agent, tell: 'It is as it should be.' } as const
-
-const open = () => {
-  const sql = memory()
-  const ledger = Ledger.open(sql, { atHome: false })
-  ledger.publish(JSON.stringify({ users: 'visits', steps: ['/start'] }), now - 9 * DAY)
-  const kept = ledger.kept()
-  if (kept === null) throw new Error('nothing is kept')
-
-  let nth = 0
-  const send = (told: object = {}, at = now, most = Infinity) => {
-    nth += 1
-    const words = { id: `report-${nth}`, kind: 'bug', title: `Report ${nth}`, reporter: ada }
-    return kept.takeReport(JSON.stringify({ ...words, ...told }), at, most)
-  }
-  const visit = (version: string, at: number) =>
-    kept.take(JSON.stringify({ place: 'browser', version, by: 'person', runs: 1 }), at)
-  const act = (number: number, does: Act, at = now, its: typeof after | null = null) =>
-    kept.reports.act(number, { act: does, picture: its }, at)
-  const star = (
-    number: number,
-    given: number,
-    words: string | null = null,
-    at = now,
-    of: string = ada.id,
-  ) => kept.reports.star(number, JSON.stringify({ of, given, words }), at)
-  const seen = (of: string = ada.id) => kept.reportsOf(of, 'mona/harbour')
-  const stands = (number: number) => kept.report(number)?.stands
-
-  /** Has an agent end it. */
-  const end = (number: number, at = now, does: Act = done) => {
-    kept.reports.decide(number, 'repair', at)
-    act(number, take, at)
-    return act(number, does, at)
-  }
-  return { ...kept, sql, ledger, send, visit, act, star, seen, stands, end }
-}
+import {
+  ada,
+  after,
+  ben,
+  DAY,
+  decline,
+  done,
+  HOUR,
+  JPEG,
+  now,
+  open,
+  picture,
+  take,
+  tell,
+} from './reported.ts'
 
 // docs/specs/016-reports/reports.md, "How it comes in"
 describe('a report that comes in', () => {
@@ -108,7 +64,7 @@ describe('a report that comes in', () => {
     }
     send({ ...told, picture })
 
-    expect(report(1)).toEqual({
+    expect(report(1)?.report).toEqual({
       ...told,
       number: 1,
       id: 'report-1',
@@ -158,16 +114,16 @@ describe('a report on the queue', () => {
     const { send, report, reports, queue } = open()
     send()
     send({ picture: { ...picture, source: 'uploaded' } })
-    expect(report(2)?.picture).toBe('uploaded')
+    expect(report(2)?.report.picture).toBe('uploaded')
     expect(reports.decide(1, 'undo', now)).toEqual({ refused: 'nobody decided about it' })
     reports.decide(1, 'repair', now)
     expect(reports.decide(1, 'undo', now)).toEqual({ done: true })
     expect(queue(now).reports).toEqual([])
 
     expect(reports.decide(1, 'leave', now)).toEqual({ done: true })
-    expect(report(1)?.isLeft).toBe(true)
+    expect(report(1)?.report.isLeft).toBe(true)
     expect(reports.decide(1, 'undo', now)).toEqual({ done: true })
-    expect(report(1)?.isLeft).toBe(false)
+    expect(report(1)?.report.isLeft).toBe(false)
   })
 
   it('says so when there is none with that number', () => {
@@ -287,7 +243,7 @@ describe('the answer to a report', () => {
     send()
     end(1)
     act(1, { ...done, version: '1.4.2', points: 2 })
-    expect(report(1)?.answers).toMatchObject([{ version: '1.4.2', points: 2, out: now }])
+    expect(report(1)?.report.answers).toMatchObject([{ version: '1.4.2', points: 2, out: now }])
 
     act(1, { ...done, version: '1.4.2', tell: 'It is faster too.' })
     expect(seen().reports[0]?.answers.map(({ words }) => words)).toEqual([
@@ -331,7 +287,7 @@ describe('the stars of a reporter', () => {
 
     expect(star(1, 5, null, now + 1)).toEqual({ done: true })
     expect(star(1, 5, null, now + 2)).toEqual({ done: true })
-    expect(report(1)?.isSettled).toBe(true)
+    expect(report(1)?.report.isSettled).toBe(true)
     const at = new Date(now + 1).toISOString()
     expect(seen().reports[0]).toMatchObject({
       stands: 'done',
@@ -347,7 +303,7 @@ describe('the stars of a reporter', () => {
     star(1, 2, 'It still jumps.')
 
     expect(seen()).toMatchObject({ points: { all: 0 }, reports: [{ stands: 'back', points: 0 }] })
-    expect(report(1)?.isLeft).toBe(false)
+    expect(report(1)?.report.isLeft).toBe(false)
 
     end(1, now + 1, { ...done, tell: 'Now it does stay.', points: 3 })
     expect(seen()).toMatchObject({

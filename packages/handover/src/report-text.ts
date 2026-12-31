@@ -1,10 +1,13 @@
-import type { ReportWhole } from '@reflex/ledger'
+import type { ReportLookedAt, ReportWhole } from '@reflex/ledger'
 import type { Report } from '@reflex/reports'
 import type { Task } from '@reflex/tasks'
 import type { Clock } from './clock.ts'
 import { Handover } from './handover.ts'
 import { InHand } from './in-hand.ts'
-import { quote } from './text-parts.ts'
+import { ReportStanding } from './report-standing.ts'
+import { ReportTold } from './report-told.ts'
+import { Story } from './story.ts'
+import { quote, storyIn } from './text-parts.ts'
 import { Wording, say } from './wording.ts'
 
 const KINDS: Readonly<Record<Report['kind'], string>> = { bug: 'a bug', idea: 'an idea' }
@@ -103,10 +106,12 @@ export const ReportText = {
   heading: ({ kind, title }: Pick<Report, 'kind' | 'title'>): Wording =>
     say`Somebody reports ${KINDS[kind]}: "${InHand.onOneLine(title).replaceAll('"', "'")}"`,
 
-  of: (project: string, report: ReportWhole, clock: Clock): string => {
+  of: (project: string, { report, history, newest }: ReportLookedAt, clock: Clock): string => {
     const { number, kind, reporter, at, stands, points, picture, task, isLeft } = report
     const called = `${project}/reports/${number}`
     const inHand = isOpen(task) && task?.state !== 'told'
+    const asksPerson = ReportStanding.needsOne(ReportStanding.of(report))
+    const choices = ReportTold.choices(project, report).map(({ name }) => name)
     const givenBack = task && quote(InHand.said(task, clock) ?? undefined)
     return [
       `# Report ${number} of ${project}: ${KINDS[kind]}`,
@@ -117,6 +122,13 @@ export const ReportText = {
       ...(inHand ? [`- task: ${Wording.text(Handover.inHand(task, clock))}`] : []),
       ...(givenBack ? [`- given back: ${InHand.onOneLine(givenBack)}`] : []),
       ...(isLeft ? ['- left: a person chose to leave it as it is'] : []),
+      ...(asksPerson && !inHand
+        ? [
+            `- without you: ${Wording.text(ReportTold.withoutYou(report))}`,
+            `- choices: ${choices.join(' | ')}`,
+          ]
+        : []),
+      ...(newest === null ? [] : [`- newest version: ${newest}`]),
       ...(points > 0 ? [`- points: ${points}`] : []),
       ...(picture === null
         ? []
@@ -131,6 +143,7 @@ export const ReportText = {
       ...framed('of the reporter', saidIn(report)),
       '',
       ...answersIn(report, clock),
+      ...storyIn(Story.of(history, clock)),
       ...(isOpen(task) ? endIn(called) : []),
     ]
       .join('\n')

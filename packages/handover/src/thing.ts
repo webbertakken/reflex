@@ -4,6 +4,7 @@ import {
   type MeasurementAsking,
   type News,
   type ProblemInNews,
+  type ReportWhole,
   type WhyInNews,
 } from '@reflex/ledger'
 import { Problem, Proof, type Standing } from '@reflex/problems'
@@ -21,6 +22,8 @@ import { MeasuredWords } from './measured-words.ts'
 import { MeasurementTold } from './measurement-told.ts'
 import { Pressing } from './pressing.ts'
 import { ProblemName } from './problem-name.ts'
+import { ReportText } from './report-text.ts'
+import { ReportTold, type ReportShown } from './report-told.ts'
 import { RoundsLine } from './rounds-line.ts'
 import { State } from './state.ts'
 import { Why } from './why.ts'
@@ -78,8 +81,10 @@ export type Thing = {
   readonly progress?: Progress
   /** What people and agents call a problem by. A kind of repair has none. */
   readonly number?: number
-  /** Where somebody asked why, as in `51/errors`. */
+  /** Where somebody asked why, as in `51/errors`, or a report, as in `reports/12`. */
   readonly fact?: string
+  /** What somebody reported, for whoever shows it in their own words. */
+  readonly report?: ReportShown
   readonly mark: Mark
   /** Whether what it asks is needed now, as `Pressing` tells. Only then its first button is bright. */
   readonly presses?: boolean
@@ -197,6 +202,22 @@ const standsOf = (problem: ProblemInNews, clock: Clock): Wording => {
     : Handover.repair(repairIn(task.version, problem, clock.now), clock)
 }
 
+const reportIn = (project: string, report: ReportWhole, clock: Clock) => {
+  const { title, details } = report
+  const words = details?.trim() || null
+  return {
+    project,
+    fact: ReportTold.within(report),
+    says: ReportText.heading(report),
+    report: {
+      title,
+      from: ReportTold.from(report, clock),
+      words: words && InHand.shortened(words),
+      picture: ReportTold.picture(project, report),
+    },
+  }
+}
+
 /** What can be done about a problem that waits for a go, and what happens when nobody does. */
 const askedOf = (
   problem: ProblemInNews,
@@ -279,6 +300,53 @@ export const Thing = {
             ? 'waiting'
             : 'in hand',
       ...(stands === null ? {} : { stands }),
+      ...(said === null ? {} : { said: InHand.short(said) }),
+      ...(back === null ? {} : { choices: [back] }),
+    }
+  },
+
+  /** Asks what becomes of what somebody reported, or what its agent wants to know. */
+  ofReport: (project: string, report: ReportWhole, clock: Clock): AskingThing => {
+    const { task, stands } = report
+    const asking = task && InHand.asking(task, clock)
+    const thing = {
+      ...reportIn(project, report, clock),
+      about: say`${ReportTold.from(report, clock)}.`,
+      mark: 'needs a person',
+      presses: true,
+    } as const
+    if (asking) {
+      return {
+        ...thing,
+        said: InHand.short(asking.said),
+        withoutYou: Handover.withoutYou({ waitsFor: 'an answer' }),
+        choices: [...asking.choices, Choice.later],
+      }
+    }
+
+    const [stars, said] = [ReportTold.stars(report), ReportTold.saidOfAnswer(report, clock)]
+    return {
+      ...thing,
+      ...(stands === 'back' && stars !== null ? { stands: stars } : {}),
+      ...(stands === 'back' && said !== null ? { said: InHand.short(said) } : {}),
+      withoutYou: ReportTold.withoutYou(report),
+      choices: [...ReportTold.choices(project, report), Choice.later],
+    }
+  },
+
+  /** Tells who sees to a report that is on the queue. */
+  reportAtWork: (project: string, report: ReportWhole, clock: Clock): Thing => {
+    const { task } = report
+    const [said, back] = [
+      task && InHand.said(task, clock),
+      task && InHand.toTakeBack(task, clock.now),
+    ]
+    const isSilent = task?.state === 'in hand' && Task.isSilent(task, clock.now)
+    return {
+      ...reportIn(project, report, clock),
+      mark: task?.state === 'in hand' ? 'in hand' : 'waiting',
+      progress: { is: task?.state !== 'in hand' ? 'waiting' : isSilent ? 'silent' : 'working' },
+      stands: Handover.inHand(task, clock),
       ...(said === null ? {} : { said: InHand.short(said) }),
       ...(back === null ? {} : { choices: [back] }),
     }
@@ -389,7 +457,7 @@ export const Thing = {
     if (standing.state === 'new') {
       return { ...Thing.toDecide(found, clock), ...thing, stands: Handover.needsYou }
     }
-    if (task && InHand.isAsking(task)) {
+    if (task && Task.isAsking(task)) {
       return { ...Thing.toDecide(found, clock), ...thing, stands: Handover.inHand(task, clock) }
     }
     return {

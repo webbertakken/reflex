@@ -4,6 +4,7 @@ import { html, type Html } from './html.ts'
 import { KnownBy } from './known-by.ts'
 import { markOf } from './mark.ts'
 import { numbered } from './numbered.ts'
+import { reportedOf } from './report-card.ts'
 import { largeRoundsOf } from './rounds-line.ts'
 import { Sentence, withBlanks } from './sentence.ts'
 
@@ -84,13 +85,17 @@ export type Place = {
 }
 
 /** A thing on a page of several, with what somebody can do about it: docs/specs/004-interface-design/parts.md, "A thing to decide". */
+const waitsOf = ({ harm }: Thing): Html | undefined =>
+  harm && html`<span class="waits">${WAITS[harm.is]}</span>`
+
 export const ThingCard = {
   /** Its name on the page. */
   nameOf: (thing: Thing): string =>
     [thing.project, thing.kind ?? withinOf(thing)].join('-').replaceAll(/[^\da-z]+/gi, '-'),
 
   /** Where the facts of a thing are, as in `/harbour/51`. */
-  factsOf: (thing: Thing): string => `/${thing.project}/${withinOf(thing).replace(/\/.*/, '')}`,
+  factsOf: (thing: Thing): string =>
+    thing.report ? doorOf(thing) : `/${thing.project}/${withinOf(thing).replace(/\/.*/, '')}`,
 
   /** All of it, which a problem has at its number and a fact at its own address. */
   wholeOf: (thing: Thing): string =>
@@ -103,30 +108,38 @@ export const ThingCard = {
   smallChoicesOf: (thing: Thing): Html | undefined =>
     thing.choices && formsOf(thing.choices, { to: doorOf(thing), first: '', next: 'usage' }),
 
-  whoOf: ({ project, number, on }: Thing): Html =>
-    html`<div class="who">
-      ${on === undefined && KnownBy.smallFace(project)}<span
-        >${on === undefined ? Sentence.name(project) : `On ${on}`} ${numbered(number)}</span
+  whoOf: ({ project, number, on, report }: Thing, isAtHome = false): Html =>
+    html`<div class="who${isAtHome && ' at-home'}">
+      ${on === undefined && !(isAtHome && report) && KnownBy.smallFace(project)}<span
+        >${
+          report
+            ? html`${!isAtHome && Sentence.name(project)}<span class="id">${report.from}</span>`
+            : html`${on === undefined ? Sentence.name(project) : `On ${on}`} ${numbered(number)}`
+        }</span
       >
     </div>`,
 
+  /** What it is called: a sentence of Reflex, or what somebody wrote, letter for letter. */
+  headOf: ({ says, report }: Thing): Html =>
+    report ? html`<q>${report.title}</q>` : Sentence.plain(says),
+
   /** What needs a person: one sentence with how bad it is, which opens, and what can be done. */
   of: (thing: Thing, place: Place): Html => {
-    const { says, about, words, line, held, said } = thing
+    const { about, words, line, held, said, report } = thing
     const isWaiting = place.looks === 'one line'
-    const more = html`${howOf(thing)}${said && markedOf(said)}`
+    const more = html`${reportedOf(thing)}${howOf(thing)}${said && markedOf(said)}`
     const choices = thing.choices && choicesOf(thing, thing.choices, place)
     return html`<li
-      class="thing is-${place.looks.replace(' ', '-')}"
+      class="thing is-${place.looks.replace(' ', '-')}${report && ' said-by'}"
       id="${ThingCard.nameOf(thing)}"
     >
       <details>
         <summary>
-          ${!(place.isAtHome && ThingCard.isPlaced(thing)) && ThingCard.whoOf(thing)}
-          ${isWaiting && thing.harm && html`<span class="waits">${WAITS[thing.harm.is]}</span>`}
+          ${!(place.isAtHome && ThingCard.isPlaced(thing) && !report) && ThingCard.whoOf(thing, place.isAtHome)}
+          ${isWaiting && waitsOf(thing)}
           <div class="says">
-            <h3>${Sentence.plain(says)}</h3>
-            ${about && html`<p class="quiet">${Sentence.plain(about)}</p>`}
+            <h3>${ThingCard.headOf(thing)}</h3>
+            ${about && !report && html`<p class="quiet">${Sentence.plain(about)}</p>`}
             ${isWaiting && waitingOf(thing)}
           </div>
         </summary>

@@ -24,18 +24,21 @@ const go = (by: 1 | -1): void => {
 const press = (selector: string, nth = 0): void => {
   const thing = here()
   if (thing === null) return
-  const details = first('details', thing)
+  const details = first(':scope > details', thing)
   const isSaid = thing.matches('.is-in-full') || details?.hasAttribute('open') !== false
   if (isSaid) all(selector, thing)[nth]?.click()
   else details?.setAttribute('open', '')
 }
 
+/** A press, the way to a form, or what opens one. Those within a form that is closed are nobody's yet. */
+const CHOICES = ':is(form .choice, a.choice, summary.choice):not(.answering:not([open]) form *)'
+
 const DOES: Readonly<Record<string, () => void>> = {
   j: () => go(1),
   k: () => go(-1),
-  1: () => press('form .choice', 0),
-  2: () => press('form .choice', 1),
-  3: () => press('form .choice', 2),
+  1: () => press(CHOICES, 0),
+  2: () => press(CHOICES, 1),
+  3: () => press(CHOICES, 2),
   l: () => press('.later'),
   h: () => first('#to-happened')?.click(),
   e: () => first('#to-errors')?.click(),
@@ -47,7 +50,9 @@ export const listenToKeys = (find: () => void): void => {
   document.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
     // Who types means the letters, and who finds is not on the page.
-    if (event.target instanceof HTMLInputElement || first('dialog[open]') !== null) return
+    const isTyping =
+      event.target instanceof Element && event.target.matches('input, textarea, select')
+    if (isTyping || first('dialog[open]') !== null) return
     const does = event.key === '/' ? find : DOES[event.key.toLowerCase()]
     if (does === undefined) return
     event.preventDefault()

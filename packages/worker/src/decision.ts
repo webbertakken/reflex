@@ -1,6 +1,7 @@
 import { Choice, type Decided, type DecidedOfReport } from '@reflex/handover'
 import type { Done, Kept, Refused } from '@reflex/ledger'
 import { fields, Reader, shortText, wholeNumber, type Reading } from '@reflex/reading'
+import { Report } from '@reflex/reports'
 import * as v from 'valibot'
 
 const CHOICE = 'has to be 0, 1 or 2, or nothing to take it back'
@@ -55,11 +56,46 @@ const aboutFault = Reader.by(
   () => true,
 )
 
+const WORDS = 'has to be what its reporter reads'
+const POINTS = 'has to be 1, 2 or 3'
+
+/** A form ends its lines as a letter of old does. */
+const wordsToReporter = v.pipe(
+  v.string(WORDS),
+  v.transform((words) => words.replaceAll('\r\n', '\n')),
+)
+
+/** What a person tells whoever reported it. How much of it is fit for them the task knows. */
+const answering = fields({
+  does: v.literal('answer'),
+  words: wordsToReporter,
+  version: v.pipe(v.string('has to be the version that has it'), v.trim()),
+  points: v.pipe(
+    v.optional(v.string(POINTS), '1'),
+    v.transform(Number),
+    wholeNumber(1, Report.mostPoints, POINTS),
+  ),
+})
+
 const aboutReport = Reader.by(
   v.variant(
     'does',
-    [fields({ does: v.picklist(['repair', 'leave', 'undo']) }), choosing],
-    'has to be repair, leave, undo or choose',
+    [
+      fields({ does: v.picklist(['repair', 'leave', 'undo']) }),
+      answering,
+      v.pipe(
+        // The same form as for an answer sends it, with a version that nobody meant.
+        fields({
+          does: v.literal('decline'),
+          words: wordsToReporter,
+          version: v.exactOptional(v.string()),
+          points: v.exactOptional(v.string()),
+        }),
+        v.transform(({ words }) => ({ does: 'answer' as const, words, version: null })),
+      ),
+      choosing,
+    ],
+    'has to be repair, answer, decline, leave, undo or choose',
   ),
   () => true,
 )
@@ -96,10 +132,13 @@ const aboutTheReport = (
   reports: Kept['reports'],
   { about: { report }, ...decided }: DecidedOfReport,
   now: number,
-): Done | Refused =>
-  decided.does === 'choose'
-    ? doneBy(reports.act(report, { act: chosenIn(decided), picture: null }, now))
-    : reports.decide(report, decided.does, now)
+): Done | Refused => {
+  if (decided.does === 'choose')
+    return doneBy(reports.act(report, { act: chosenIn(decided), picture: null }, now))
+  if (decided.does !== 'answer') return reports.decide(report, decided.does, now)
+  const { does: _, ...said } = decided
+  return reports.answer(report, said, now)
+}
 
 /** What a person decided, as a form or a program tells it: docs/specs/008-tasks/tasks.md. */
 export const Decision = {

@@ -82,6 +82,7 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
     starReport: async (number, text) => ledger.kept()?.reports.star(number, text, now) ?? null,
     forgetReporter: async (reporter) => ledger.kept()?.reports.forgetReporter(reporter) ?? null,
     report: async (number) => ledger.kept()?.report(number) ?? null,
+    reports: async (asked) => ledger.kept()?.reports.list(asked) ?? null,
     decide: async (decided) => {
       const kept = ledger.kept()
       return kept && Decision.carryOut(kept, decided, now)

@@ -69,7 +69,7 @@ const lastTaken = (history: readonly Happening[]) => lastIn(history)('take')
 
 /** What an agent that has it does now, beside what the state of the problem says of it. */
 const signOf = (task: Extract<Task, { state: 'in hand' }>, now: number): Wording => {
-  if (InHand.isAsking(task)) return say`Its agent goes on once you answered.`
+  if (Task.isAsking(task)) return say`Its agent goes on once you answered.`
   return Task.isSilent(task, now)
     ? say`Another agent may take it now.`
     : say`Its last sign came ${Clock.span(now - task.lastSign)} ago.`

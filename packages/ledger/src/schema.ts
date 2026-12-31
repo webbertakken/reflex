@@ -359,8 +359,10 @@ const TABLES = [
     known INTEGER NOT NULL, -- 1 when its reporter was signed in
     version TEXT,
     words TEXT NOT NULL, -- all of it but the picture, in JSON
-    left_at INTEGER -- when a person chose to leave it
+    left_at INTEGER, -- when a person chose to leave it
+    needs INTEGER NOT NULL DEFAULT 1 -- 1 until it was answered or left, and once it came back
   )`,
+  `CREATE INDEX reports_that_need ON reports (number) WHERE needs = 1`,
   `CREATE INDEX reports_by_reporter ON reports (reporter, at)`,
   `CREATE TABLE answers (
     report INTEGER NOT NULL,

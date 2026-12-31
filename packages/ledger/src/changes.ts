@@ -376,6 +376,15 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
       PRIMARY KEY (reporter, kind)
     ) WITHOUT ROWID`,
   ],
+  [
+    `ALTER TABLE reports ADD COLUMN needs INTEGER NOT NULL DEFAULT 1`,
+    `UPDATE reports SET needs = 0 WHERE left_at IS NOT NULL
+      OR EXISTS (SELECT 1 FROM answers WHERE report = number)`,
+    `UPDATE reports SET needs = 1 WHERE left_at IS NULL
+      AND (SELECT stars <= 2 AND said IS NOT NULL FROM answers
+        WHERE report = number ORDER BY nth DESC LIMIT 1)`,
+    `CREATE INDEX reports_that_need ON reports (number) WHERE needs = 1`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

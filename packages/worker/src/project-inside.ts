@@ -31,7 +31,9 @@ import type {
   ReportActed,
   ReportsSeen,
   ReportTaken,
-  ReportWhole,
+  ReportLookedAt,
+  ReportsAsked,
+  ReportsListed,
   MapOfFile,
   TooMany,
   TooManyOfOne,
@@ -125,5 +127,6 @@ export type ProjectInside = {
   readonly starReport: (number: number, text: string) => Promise<Done | Refused | null>
   /** Leaves nothing of what one reporter wrote. */
   readonly forgetReporter: (reporter: string) => Promise<Done | null>
-  readonly report: (number: number) => Promise<ReportWhole | null>
+  readonly report: (number: number) => Promise<ReportLookedAt | null>
+  readonly reports: (asked: ReportsAsked) => Promise<ReportsListed | null>
 }

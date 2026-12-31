@@ -1,18 +1,12 @@
 import { Day } from '@reflex/counting'
-import {
-  Answer,
-  Report,
-  StarsTold,
-  type Picture,
-  type PictureTold,
-  type Stands,
-} from '@reflex/reports'
-import { Task, type Act } from '@reflex/tasks'
+import { Answer, Report, StarsTold, type Picture, type PictureTold } from '@reflex/reports'
+import { Task, type Act, type ToReporter } from '@reflex/tasks'
 import { Autofix } from './autofix.ts'
 import type { MessagesTaken, TooMany } from './messages-taken.ts'
 import type { Done, Refused } from './repairs.ts'
-import { ReportAnswers, type AnswerKept } from './report-answers.ts'
-import { Column, onlyRow, type Row, type Sql } from './sql.ts'
+import { ReportAnswers } from './report-answers.ts'
+import { isWords, REPORTED, ReportsRead } from './reports-read.ts'
+import { Column, onlyRow, type Sql } from './sql.ts'
 import { Tasks } from './tasks.ts'
 
 const DAY = 86_400_000
@@ -21,64 +15,11 @@ const DAY = 86_400_000
 const PICTURE_FOR = 90 * DAY
 const WORDS_FOR = 365 * DAY
 
-/** How many of one reporter are told at once (default). */
-const MOST_AT_ONCE = 200
-
 /** What a person decides about a report: docs/specs/016-reports/reports.md, "Whose turn it is". */
 export type ReportDecision = 'repair' | 'leave' | 'undo'
 
-/** All that was reported but its picture. */
-type Words = Omit<Report, 'picture'>
-
-export type ReportWhole = Words & {
-  readonly number: number
-  readonly at: number
-  readonly changed: number
-  readonly stands: Stands
-  /** Whether its reporter said that it is as it should be. */
-  readonly isSettled: boolean
-  readonly points: number
-  /** Whether its picture is still here, and whether the page took it of itself. */
-  readonly picture: PictureTold['source'] | null
-  readonly answers: readonly (AnswerKept & { readonly hasPicture: boolean })[]
-  /** The task that asks for its end, or null when there is none. */
-  readonly task: Task | null
-  /** Whether a person chose to leave it. */
-  readonly isLeft: boolean
-}
-
-/** What its reporter reads of a report. */
-export type ReportSeen = Pick<Report, 'id' | 'kind' | 'title' | 'details'> & {
-  readonly number: number
-  readonly at: string
-  readonly stands: Stands
-  readonly changed: string
-  readonly hasPicture: boolean
-  readonly answers: readonly {
-    readonly by: string
-    readonly words: string
-    readonly at: string
-    readonly hasPicture: boolean
-  }[]
-  readonly stars: {
-    readonly given: number
-    readonly words: string | null
-    readonly at: string
-  } | null
-  readonly points: number
-}
-
-export type ReportsSeen = {
-  readonly points: { readonly all: number; readonly bug: number; readonly idea: number }
-  readonly reports: readonly ReportSeen[]
-}
-
-/** A report whose task is open. */
-export type QueuedReport = Pick<Report, 'kind' | 'title'> & {
-  readonly number: number
-  readonly at: number
-  readonly task: Task
-}
+/** What a person tells its reporter by themselves. */
+export type AnswerOfPerson = Parameters<typeof Task.toReporter>[0]
 
 /** What came of handing one over. */
 export type ReportTaken = {
@@ -101,25 +42,12 @@ const DONE: Done = { done: true }
 
 const refuse = (refused: string): Refused => ({ refused })
 
-const isWords = (value: object): value is Words => 'reporter' in value && 'title' in value
-
-const PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
-const SOURCES = ['captured', 'uploaded'] as const
-
-const isoOf = (moment: number): string => new Date(moment).toISOString()
-
-const REPORTED = 0
-
 /** What people report, from their words to their stars. */
 export const Reports = {
   in: (sql: Sql, messages: ReturnType<typeof MessagesTaken.in>) => {
     const [tasks, autofix, answers] = [Tasks.in(sql), Autofix.in(sql), ReportAnswers.in(sql)]
-
-    const rowOf = (number: number): Row | null =>
-      sql.run(`SELECT * FROM reports WHERE number = ?`, number)[0] ?? null
-
-    const isOf = (number: number, reporter: string): boolean =>
-      rowOf(number)?.['reporter'] === reporter
+    const read = ReportsRead.in(sql)
+    const { rowOf, isOf } = read
 
     const keepPicture = (
       { number, nth, source }: { number: number; nth: number; source: PictureTold['source'] },
@@ -138,26 +66,12 @@ export const Reports = {
       )
     }
 
-    /** Which pictures of some reports are here, as in `12 0` for that of the reporter and `12 1` for that of an answer. */
-    const picturesOf = (
-      where: string,
-      value: string | number,
-    ): ReadonlyMap<string, (typeof SOURCES)[number]> =>
-      new Map(
-        sql
-          .run(`SELECT report, nth, source FROM report_pictures WHERE ${where}`, value)
-          .map((row) => [
-            `${Column.number(row, 'report')} ${Column.number(row, 'nth')}`,
-            Column.oneOf(row, 'source', SOURCES),
-          ]),
-      )
-
     /** Lets the reports of whoever is signed in go to an agent, once each, as far as there is room today. */
     const sendOpen = (now: number): boolean => {
       if (autofix.since() === null) return false
       const room = autofix.room(now)
       const open = sql.run(
-        `SELECT number FROM reports WHERE known = 1 AND left_at IS NULL
+        `SELECT number FROM reports WHERE needs = 1 AND known = 1
           AND NOT EXISTS (SELECT 1 FROM tasks WHERE report = number)
           AND NOT EXISTS (SELECT 1 FROM answers WHERE report = number)
         ORDER BY number LIMIT ?`,
@@ -176,6 +90,16 @@ export const Reports = {
         sql.run(`DELETE FROM answers WHERE report = ?`, number)
         sql.run(`DELETE FROM reports WHERE number = ?`, number)
       }
+    }
+
+    /** Whether a person or an agent has to see to it, but for what is on the queue: that is asked of its task. */
+    const weigh = (number: number): void => {
+      const stands = Answer.stands(answers.of(number), false)
+      sql.run(
+        `UPDATE reports SET needs = left_at IS NULL AND ? WHERE number = ?`,
+        stands === 'received' || stands === 'back' ? 1 : 0,
+        number,
+      )
     }
 
     const mayCome = ({ reporter: { id, kind } }: Report, now: number): boolean => {
@@ -207,40 +131,23 @@ export const Reports = {
       return number
     }
 
-    const wholeOf = (row: Row): ReportWhole => {
-      const number = Column.number(row, 'number')
-      const its = answers.of(number)
-      const task = tasks.ofReport(number)?.task ?? null
-      const pictures = picturesOf(`report = ?`, number)
-      return {
-        ...Column.json(row, 'words', isWords),
-        number,
-        at: Column.number(row, 'at'),
-        changed: Column.number(row, 'changed'),
-        stands: Answer.stands(its, task?.state === 'in hand'),
-        isSettled: Answer.isSettled(its),
-        points: Answer.points(its),
-        picture: pictures.get(`${number} ${REPORTED}`) ?? null,
-        answers: its.map((one) => ({ ...one, hasPicture: pictures.has(`${number} ${one.nth}`) })),
-        task,
-        isLeft: row['left_at'] !== null,
-      }
-    }
-
-    /** Notes the end of a report for whoever wrote it. */
+    /** Tells whoever wrote it. The same words with another version correct what was said before. */
     const tell = (
       number: number,
-      before: Task,
-      ended: Extract<Task, { readonly state: 'told' }>,
+      told: ToReporter,
+      { isAgain }: { readonly isAgain: boolean },
       now: number,
     ): void => {
       const last = answers.of(number).at(-1)
-      const isCorrected = before.state === 'told' && last?.words === ended.words
-      if (isCorrected) answers.correct(number, last.nth, ended, now)
-      else answers.add(number, ended, now)
+      if (isAgain && last?.words === told.words) answers.correct(number, last.nth, told, now)
+      else answers.add(number, told, now)
+      sql.run(`UPDATE reports SET left_at = NULL WHERE number = ?`, number)
+      weigh(number)
     }
 
     return {
+      ...read,
+
       sendOpen,
 
       release: answers.release,
@@ -272,90 +179,6 @@ export const Reports = {
         })
       },
 
-      whole: (number: number): ReportWhole | null => {
-        const row = rowOf(number)
-        return row && wholeOf(row)
-      },
-
-      /** What one reporter reads of all that they wrote, the newest first. `by` says who answers them. */
-      seenBy: (reporter: string, by: string): ReportsSeen => {
-        const its = answers.toReporter(reporter)
-        const inHand = tasks.inHandOf(reporter)
-        const mine = `report IN (SELECT number FROM reports WHERE reporter = ?)`
-        const pictures = picturesOf(mine, reporter)
-        const points = { bug: 0, idea: 0 }
-        for (const row of sql.run(
-          `SELECT kind, points FROM report_points WHERE reporter = ?`,
-          reporter,
-        ))
-          points[Column.oneOf(row, 'kind', ['bug', 'idea'])] += Column.number(row, 'points')
-
-        const reports = sql
-          .run(`SELECT * FROM reports WHERE reporter = ? ORDER BY number DESC`, reporter)
-          .map((row): ReportSeen => {
-            const number = Column.number(row, 'number')
-            const { id, kind, title, details } = Column.json(row, 'words', isWords)
-            const all = its.get(number) ?? []
-            const read = all.flatMap(({ nth, words, out }) =>
-              out === null
-                ? []
-                : [{ by, words, at: isoOf(out), hasPicture: pictures.has(`${number} ${nth}`) }],
-            )
-            const stars = all.findLast(({ out }) => out !== null)?.stars ?? null
-            const earned = Answer.points(all)
-            points[kind] += earned
-            return {
-              number,
-              id,
-              kind,
-              title,
-              details,
-              at: isoOf(Column.number(row, 'at')),
-              stands: Answer.stands(all, inHand.has(number)),
-              changed: isoOf(Column.number(row, 'changed')),
-              hasPicture: pictures.has(`${number} ${REPORTED}`),
-              answers: read,
-              stars: stars && { ...stars, at: isoOf(stars.at) },
-              points: earned,
-            }
-          })
-        return {
-          points: { all: points.bug + points.idea, ...points },
-          reports: reports.slice(0, MOST_AT_ONCE),
-        }
-      },
-
-      /** How many reports of theirs were answered since. */
-      newsFor: (reporter: string, since: number): number =>
-        Column.number(
-          onlyRow(
-            sql.run(
-              `SELECT count(DISTINCT report) AS n FROM reports JOIN answers ON report = number
-              WHERE reporter = ? AND out > ?`,
-              reporter,
-              since,
-            ),
-          ),
-          'n',
-        ),
-
-      /** The picture of a report, or of one of its answers by which that is. A reporter sees theirs alone. */
-      picture: (number: number, nth: number, reporter: string | null): Picture | null => {
-        if (reporter !== null) {
-          if (!isOf(number, reporter)) return null
-          const answer = answers.of(number).find((one) => one.nth === nth)
-          if (nth !== REPORTED && (answer?.out ?? null) === null) return null
-        }
-        const [row] = sql.run(
-          `SELECT type, bytes FROM report_pictures WHERE report = ? AND nth = ?`,
-          number,
-          nth,
-        )
-        return row === undefined
-          ? null
-          : { type: Column.oneOf(row, 'type', PICTURE_TYPES), bytes: Column.bytes(row, 'bytes') }
-      },
-
       /** Takes what a reporter says of the last answer that they read, or gives null where nothing of theirs is. */
       star: (number: number, text: string, now: number): Done | Refused | null => {
         const reading = StarsTold.read(text)
@@ -372,9 +195,31 @@ export const Reports = {
           answers.star(number, last.nth, { given, words, at: now })
           // Whoever left it did not know this.
           sql.run(`UPDATE reports SET left_at = NULL WHERE number = ?`, number)
+          weigh(number)
           return DONE
         })
       },
+
+      /** Takes what a person tells its reporter, for which no agent has to do anything any more. */
+      answer: (number: number, said: AnswerOfPerson, now: number): Done | Refused =>
+        sql.whole(() => {
+          if (rowOf(number) === null) return refuse(`there is no report ${number}`)
+          const told = Task.toReporter({ ...said, words: said.words.trim() })
+          if ('refused' in told) return told
+
+          const kept = tasks.ofReport(number)
+          if (kept?.task.state === 'in hand') return refuse('an agent has it')
+          if (kept?.task.state === 'waiting') {
+            tasks.done(
+              kept,
+              { does: 'take back' },
+              { asks: 'report', state: 'taken back', at: now },
+              now,
+            )
+          }
+          tell(number, told, { isAgain: true }, now)
+          return DONE
+        }),
 
       act: (
         number: number,
@@ -392,7 +237,9 @@ export const Reports = {
           tasks.done(kept, act, task, now)
           if (task.state !== 'told') return { task }
 
-          if (task !== kept.task) tell(number, kept.task, task, now)
+          if (task !== kept.task) {
+            tell(number, task, { isAgain: kept.task.state === 'told' }, now)
+          }
           const last = answers.of(number).at(-1)
           if (last !== undefined && picture !== null) {
             keepPicture({ number, nth: last.nth, source: 'uploaded' }, picture, now)
@@ -412,16 +259,19 @@ export const Reports = {
           if (decision === 'repair') {
             if (state === 'in hand') return refuse('an agent has it')
             sql.run(`UPDATE reports SET left_at = NULL WHERE number = ?`, number)
+            weigh(number)
             if (state !== 'waiting') tasks.putReport(number, false, now)
             return DONE
           }
           if (decision === 'leave') {
             if (state === 'waiting' || state === 'in hand') return refuse('it is on the queue')
             sql.run(`UPDATE reports SET left_at = ? WHERE number = ?`, now, number)
+            weigh(number)
             return DONE
           }
           if (row['left_at'] !== null) {
             sql.run(`UPDATE reports SET left_at = NULL WHERE number = ?`, number)
+            weigh(number)
             return DONE
           }
           if (kept === null) return refuse('nobody decided about it')
@@ -429,14 +279,6 @@ export const Reports = {
           if ('refused' in outcome) return outcome
           tasks.done(kept, { does: 'take back' }, outcome.task, now)
           return DONE
-        }),
-
-      /** Every report whose task is open. */
-      queued: (): readonly QueuedReport[] =>
-        tasks.openReports().map(({ report, task }) => {
-          const row = onlyRow(sql.run(`SELECT words, at FROM reports WHERE number = ?`, report))
-          const { kind, title } = Column.json(row, 'words', isWords)
-          return { number: report, kind, title, at: Column.number(row, 'at'), task }
         }),
 
       /** Leaves nothing of one reporter. */

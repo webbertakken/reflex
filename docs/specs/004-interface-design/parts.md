@@ -295,6 +295,16 @@ A part is designed when each of these is answered, or left out because it does n
   Then a problem that is only counted has no Undo.
 - **Never**: "OK", "Submit" or "Are you sure?": there is Undo.
 
+## What somebody reported
+
+- **Tells**: what a person met or wishes, in their own words. It serves saying go, and answering.
+- **Words**: their title and their words, quoted and letter for letter. A bracket in them is no blank.
+  Above them stands whose it is, as in "A bug from Ada, 08:29".
+- **Looks**: the title has 400 where a sentence of Reflex has 600. The picture is small beside the words, and opens whole.
+- **States**: at most 280 characters of the words, and all of them on [its page](../016-reports/reports.md#its-page).
+- **Text**: `wrote`, and whether there is a picture.
+- **Never**: a count of reports among those of errors.
+
 ## What somebody said
 
 - **Tells**: words that Reflex did not count. It serves answering and judging.

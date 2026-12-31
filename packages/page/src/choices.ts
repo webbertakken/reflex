@@ -35,6 +35,10 @@ export const formOf = (
   const tells = toldBy !== false && html` aria-describedby="${toldBy}"`
   const holds = inFull ?? choice.says
   const full = inFull && 'full'
+  if (choice.at !== undefined) {
+    const looks = ['choice', full].filter(Boolean).join(' ')
+    return html`<a class="${looks}" href="${choice.at}" ${tells}>${holds}</a>`
+  }
   if (choice.asks === null)
     return html`<a class="${['later', full].filter(Boolean).join(' ')}" href="#${next}" ${tells}
       >${holds}</a

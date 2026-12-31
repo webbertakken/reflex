@@ -1,49 +1,22 @@
-import { type Choice, type ProblemPage, type State, type Thing } from '@reflex/handover'
+import { type Choice, type ProblemPage, type State } from '@reflex/handover'
 import { formsOf, saidOf, type Forms } from './choices.ts'
+import { emblemOf, Look } from './emblem.ts'
 import { html, type Html } from './html.ts'
-import { linesOfIcon, type Icon } from './icons.ts'
-import { thirdsOf } from './mark.ts'
 import { Sentence } from './sentence.ts'
 
-/** What a ring says: it waits for this person, it is not settled yet, or it is. */
-type Ring = 'dotted' | 'hollow' | 'solid'
-
-type Look = {
-  /** The colour of the ground, by what it means: this person, nobody, or that it went well. */
-  readonly ground: 'asks' | 'calm' | 'well'
-  readonly ring: Ring
-  readonly icon: Icon
-}
-
-const asks = (icon: Icon): Look => ({ ground: 'asks', ring: 'dotted', icon })
-const calm = (ring: Ring, icon: Icon): Look => ({ ground: 'calm', ring, icon })
-
 const LOOKS: Readonly<Record<State, Look>> = {
-  new: asks('go'),
-  stopped: calm('dotted', 'tick'),
-  asking: asks('question'),
-  back: asks('back'),
-  waiting: calm('hollow', 'hourglass'),
-  'in hand': calm('hollow', 'spanner'),
-  repaired: calm('hollow', 'tick'),
-  'being proven': calm('hollow', 'tick'),
-  proven: { ground: 'well', ring: 'solid', icon: 'tick' },
-  'only counted': calm('solid', 'tally'),
-  closed: calm('solid', 'tick'),
-  'of its user': calm('solid', 'person'),
-}
-
-/** One that is being proven fills by thirds, from the first of them on. */
-const emblemOf = ({ ring, icon }: Look, mark: Thing['mark']): Html => {
-  const thirds = thirdsOf(mark)
-  return html`<svg class="emblem ${ring}" viewBox="0 0 120 120" aria-hidden="true">
-    <circle cx="60" cy="60" r="52" />
-    ${
-      thirds
-        ? html`<g class="thirds" transform="translate(16 16) scale(5.5)">${thirds}</g>`
-        : html`<g transform="translate(24 24) scale(3)">${linesOfIcon(icon)}</g>`
-    }
-  </svg>`
+  new: Look.asks('go'),
+  stopped: Look.calm('dotted', 'tick'),
+  asking: Look.asks('question'),
+  back: Look.asks('back'),
+  waiting: Look.calm('hollow', 'hourglass'),
+  'in hand': Look.calm('hollow', 'spanner'),
+  repaired: Look.calm('hollow', 'tick'),
+  'being proven': Look.calm('hollow', 'tick'),
+  proven: Look.well,
+  'only counted': Look.calm('solid', 'tally'),
+  closed: Look.calm('solid', 'tick'),
+  'of its user': Look.calm('solid', 'person'),
 }
 
 /** What can be done, each beside what comes of it. */
@@ -61,7 +34,7 @@ const doesOf = (choices: readonly Choice[], how: Forms): Html =>
 /** What a problem asks or tells before anything is read: docs/specs/004-interface-design/parts.md, "The state". */
 export const stateOf = ({ thing, state, word, presses, felt, doubt }: ProblemPage): Html => {
   const { icon, ...rest } = LOOKS[state]
-  const look = rest.ground === 'asks' && !presses ? calm('dotted', icon) : { ...rest, icon }
+  const look = rest.ground === 'asks' && !presses ? Look.calm('dotted', icon) : { ...rest, icon }
   const address = `/${thing.project}/${thing.number}`
   const choices = thing.choices?.filter(({ asks: does }) => does !== null) ?? []
   // The word itself says that it waits for this person.

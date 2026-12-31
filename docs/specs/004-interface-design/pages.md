@@ -151,6 +151,11 @@ It is for who wants to judge it, and for the agent that repairs it.
 - A part with nothing in it is not there.
 - It holds when an agent that takes the task needs no other page to begin.
 
+## The page of a report
+
+What somebody wrote, on a page as that of a problem: [its page](../016-reports/reports.md#its-page)
+and [the list of all](../016-reports/reports.md#the-list).
+
 ## The page of a project
 
 A project has a page at its own address, such as `/harbour`, and its lane on the first page leads there.

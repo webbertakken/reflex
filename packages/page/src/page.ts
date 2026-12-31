@@ -17,6 +17,8 @@ import {
   type Progress,
   type ProblemPage,
   type ProjectPage,
+  type ReportPage,
+  type ReportsPage,
   type Thing,
   FaultStanding,
 } from '@reflex/handover'
@@ -45,6 +47,8 @@ import { MeasuredHtml } from './measured-html.ts'
 import { numbered } from './numbered.ts'
 import { problemOf } from './problem.ts'
 import { projectOf } from './project.ts'
+import { reportOf } from './report.ts'
+import { reportsOf } from './reports.ts'
 import { roundsOf } from './rounds-line.ts'
 import { Sentence } from './sentence.ts'
 import { shell, type Setting } from './shell.ts'
@@ -130,16 +134,17 @@ const AT_WORK: ReadonlySet<Progress['is']> = new Set(['working', 'silent', 'wait
 /** What goes on without anybody: what agents do with each problem, and what was asked at a fact. */
 const lookOf = (part: Part, { isAtHome, isFolded }: Stands): Html => {
   const rows = part.things.flatMap((thing) => {
-    const { progress, says, project, number, on, said, stands = [] } = thing
+    const { progress, project, number, on, said, report, stands = [] } = thing
     if (progress === undefined) return []
     const whose = {
-      says: Sentence.plain(says),
+      says: ThingCard.headOf(thing),
       id: ThingCard.nameOf(thing),
       to: ThingCard.factsOf(thing),
       project,
-      number: String(number),
+      number,
+      from: report?.from,
       on,
-      isKnown: isAtHome && ThingCard.isPlaced(thing),
+      isKnown: isAtHome && !report && ThingCard.isPlaced(thing),
     }
     const more = html`${said && html`<p>${saidOf(said)}</p>`}${ThingCard.smallChoicesOf(thing)}`
     return [
@@ -482,6 +487,38 @@ export const PageHtml = {
         whose: html`<a href="/${thing.project}">${Sentence.name(thing.project)}</a>
           ${numbered(thing.number)}`,
         main: problemOf(page, (why) => whyOf(why, false)),
+      },
+      setting,
+    )
+  },
+
+  /** All that is known of what somebody reported. */
+  ofReport: (page: ReportPage, setting: Setting): string => {
+    const { project, number, title } = page
+    return shell(
+      {
+        title: `${title.replaceAll(/\s+/g, ' ')} · ${project} · Reflex`,
+        asText: `/${project}/reports/${number}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
+        look: 'report',
+        whose: html`<a href="/${project}">${Sentence.name(project)}</a
+          ><a class="back" href="/${project}/reports">Reports</a>`,
+        main: reportOf(page),
+      },
+      setting,
+    )
+  },
+
+  /** The list of them. */
+  ofReports: (page: ReportsPage, setting: Setting): string => {
+    const { project, says } = page
+    return shell(
+      {
+        title: `${Wording.text(says)} ${project}. Reflex`,
+        asText: `/${project}/reports?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
+        look: 'reports',
+        whose: html`<a href="/${project}">${Sentence.name(project)}</a
+          ><span aria-hidden="true">/</span><b>Reports</b>`,
+        main: reportsOf(page),
       },
       setting,
     )

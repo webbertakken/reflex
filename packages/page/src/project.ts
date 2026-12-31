@@ -76,7 +76,10 @@ export const projectOf = (
         <div class="folds">${calm}</div>`
     : html`${wentBadly}${howItRan}${done}
         <div class="folds">${calm}${pages}${goesOn}${more}</div>`
-  return html`${topOf(page)}${autofixOf(project, page.autofix)}${page.leftOut && leftOutOf(page.leftOut)}${asks}${main}
+  return html`${topOf(page)}${autofixOf(project, page.autofix)}${page.leftOut && leftOutOf(page.leftOut)}${asks}${
+      page.reported !== null &&
+      html`<p class="autofix-at"><a href="/${project}/reports">${page.reported}</a></p>`
+    }${main}
     <div id="usage">${numbersOf(page)}</div>
     <footer class="foot">${foot.map((one) => html`<p>${Sentence.plain(one)}</p>`)}</footer>`
 }

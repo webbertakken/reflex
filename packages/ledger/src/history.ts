@@ -53,6 +53,20 @@ export const History = {
     return [...ofTasks, ...closings, ...onlyCounted].toSorted((one, other) => one.at - other.at)
   },
 
+  /** All that was done about what somebody reported, but for what its reporter was told. */
+  ofReport: (sql: Sql, report: number): readonly Happening[] => {
+    const { actsOf } = Tasks.in(sql)
+    return sql
+      .run(`SELECT id, put, by_itself FROM tasks WHERE report = ? ORDER BY id`, report)
+      .flatMap((row) => [
+        {
+          at: Column.number(row, 'put'),
+          did: { does: 'put', byItself: Column.number(row, 'by_itself') === 1 } as const,
+        },
+        ...actsOf(Column.number(row, 'id')),
+      ])
+  },
+
   /** All that was done to what people asked at a fact, for as far as an agent ever had it. */
   ofFact: (sql: Sql, fact: FactAt): readonly Happening[] => {
     const { actsOf } = Tasks.in(sql)

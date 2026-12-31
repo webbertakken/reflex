@@ -21,13 +21,12 @@ const short = (said: string): string => {
 export const InHand = {
   onOneLine,
 
+  shortened: short,
+
   /** The name of an agent, which it chose itself. */
   shortName: (name: string): string => agentName(short(name)),
 
   short: ({ words, ...said }: Said): Said => ({ ...said, words: short(words) }),
-
-  /** Whether its agent waits for a person. */
-  isAsking: (task: Task): boolean => task.state === 'in hand' && task.question?.chosen === null,
 
   /** What the agent asks of a person, or null when it asks nothing. */
   asking: (

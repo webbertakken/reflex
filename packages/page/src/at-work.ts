@@ -49,6 +49,7 @@ export const workOf = (
     to,
     project,
     number,
+    from,
     on,
     isKnown,
   }: {
@@ -57,7 +58,9 @@ export const workOf = (
     readonly id: string
     readonly to: string
     readonly project: string
-    readonly number: string
+    readonly number: number | undefined
+    /** Who told of it, where a person did. */
+    readonly from: string | undefined
     /** On which pages of a site it came, where its project is known already. */
     readonly on?: string | undefined
     /** Whether the page and its sentence say already whose it is and where it came. */
@@ -73,7 +76,8 @@ export const workOf = (
       ${
         !isKnown &&
         html`<p class="quiet">
-          ${on === undefined ? KnownBy.name(project) : `On ${on}`} ${numbered(number)}
+          ${on === undefined ? KnownBy.name(project) : `On ${on}`}
+          ${numbered(number)}${from !== undefined && html`<span class="id">${from}</span>`}
         </p>`
       }
       ${farOf(progress, stands)}${more}
