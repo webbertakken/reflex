@@ -281,7 +281,7 @@ export const Parts = {
         whys('answered'),
         bad.first.map(({ thing }) => thing),
       ),
-      ...(['proven', 'repaired', 'in hand', 'waiting'] as const).map((state) =>
+      ...(['closed', 'proven', 'repaired', 'in hand', 'waiting'] as const).map((state) =>
         drawn(inState(told, state), (found) => Thing.toLookAt(found, clock)),
       ),
       whys('in hand'),

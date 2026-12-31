@@ -162,7 +162,9 @@ const lookOf = (part: Part, { isAtHome, isFolded }: Stands): Html => {
     ({ progress }) => progress !== undefined && AT_WORK.has(progress.is),
   )
   // Beside what people and agents do there, that would be a name for two things.
-  const title = isAtHome ? 'Repairs' : isAtWork ? 'What agents do' : 'What agents repaired'
+  const isAllClosed = part.things.every(({ progress }) => progress?.is === 'closed')
+  const ofAgents = isAtHome ? 'Repairs' : isAtWork ? 'What agents do' : 'What agents repaired'
+  const title = isAllClosed ? 'What is over' : ofAgents
   return isFolded ? foldOf('look', title, agentsSay(part), drawn) : inPart(part, title, drawn)
 }
 

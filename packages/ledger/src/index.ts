@@ -105,6 +105,7 @@ export type {
 export type { AboutProblem, PageOfErrors, ProblemKept, RanOn } from './problems.ts'
 export type { CameBy, WaysLately } from './repositories.ts'
 export type { Acted, Decision, Done, Happened, ProblemNow, Refused } from './repairs.ts'
+export type { Closing, RanWithout } from './closings.ts'
 export type { LeftOutAlike, LeftOutLately } from './left-out-lately.ts'
 export type { MessagesTaken, TooMany } from './messages-taken.ts'
 export type { NewTask } from './untold.ts'

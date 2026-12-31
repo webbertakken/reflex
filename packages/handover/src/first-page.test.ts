@@ -251,6 +251,7 @@ This Reflex runs on this machine, hears nothing else, and asks for no key.
           new: many(13),
           asking: NONE,
           back: many(3),
+          closed: NONE,
           proven: many(5),
           repaired: NONE,
           'in hand': NONE,

@@ -24,6 +24,9 @@ describe('how the work of agents stands, in a line', () => {
         partOf({ is: 'working' }, { is: 'silent' }, { is: 'waiting' }, watched, { is: 'held' }),
       ),
     ).toBe('Two worked on, one waiting for an agent, one watched, one held.')
+    expect(agentsSay(partOf({ is: 'held' }, { is: 'closed' }))).toBe(
+      'One held, one over by itself.',
+    )
     expect(agentsSay(partOf(watched, undefined))).toBe('One watched, one asked after.')
   })
 })

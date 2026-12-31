@@ -7,6 +7,7 @@ import { ProblemPage } from './problem-page.ts'
 import { Wording } from './wording.ts'
 
 const MINUTE = 60_000
+const DAY = 24 * 60 * MINUTE
 const HOUR = 60 * MINUTE
 const agent = 'mender-1'
 const question = { words: 'Wait,\n or go on?', choices: ['Wait', 'Go  on'], pick: 0 }
@@ -354,9 +355,36 @@ describe('where a problem stands on its page', () => {
     const { state, stages } = pageOf({ standing: { state: 'closed' } })
     expect([state, stages]).toEqual(['closed', null])
     expect(thingOf({ standing: { state: 'closed' } })).toEqual({
-      mark: 'only counted',
+      mark: 'closed',
       stands: 'Somebody closed it. If an error comes again, Reflex asks you again.',
       withoutYou: '',
+      choices: ['Open it again', 'Let an agent repair it'],
+    })
+  })
+
+  it('is that Reflex closed it, by what it counted, with how it stopped', () => {
+    const closing = {
+      at: now,
+      version: '1.0.5',
+      byItself: { runs: 400, during: 9 * HOUR },
+      ended: null,
+      isOpened: false,
+    }
+    const about = {
+      standing: { state: 'closed' },
+      closing,
+      versions: [
+        { version: { name: '1.0.4', cameOut: now - 10 * HOUR }, errors: 188, runs: 900 },
+        { version: { name: '1.0.5', cameOut: now - 9 * HOUR }, errors: 0, runs: 500 },
+      ],
+    } as const
+    const { state, stopped } = pageOf(about)
+
+    expect([state, stopped?.name]).toEqual(['closed', 'How it stopped'])
+    expect(thingOf(about)).toMatchObject({
+      mark: 'closed',
+      stands:
+        'Reflex closed it, for none came in 400 runs of newer versions. If an error comes again, it is open again.',
       choices: ['Open it again', 'Let an agent repair it'],
     })
   })
@@ -454,25 +482,31 @@ describe('what was done about a problem', () => {
         { does: 'put', byItself: false },
         { does: 'take back' },
         { does: 'only count' },
-        { does: 'close' },
+        { does: 'close', byItself: null },
         { does: 'come back' },
+        { does: 'close', byItself: { runs: 16_484, during: DAY } },
+        { does: 'open again' },
+        { does: 'close', byItself: { runs: 0, during: 9 * HOUR } },
       ),
     ).toEqual([
-      ['08:39', 'An error came in spite of that, so it asks again.'],
-      ['08:38', 'Somebody closed it.'],
-      ['08:37', 'Somebody chose to only count it.'],
-      ['08:36', 'Somebody took it off the queue.'],
-      ['08:35', 'A person asked for it.'],
-      ['08:34', 'An error came from a version that has the repair.'],
-      ['08:33', 'The repair was found proven.'],
-      ['08:32', 'mender-2 said that it is repaired in 1.0.5.'],
-      ['08:31', 'mender-2 took it.'],
-      ['08:30', 'mender-1 gave it back.', 'I cannot.'],
-      ['08:29', 'Somebody took the choice back.'],
-      ['08:28', 'Somebody chose "Go on".'],
-      ['08:27', 'mender-1 asked what to do.', 'Wait,\n or go on?'],
-      ['08:26', 'mender-1 took it.'],
-      ['08:25', 'It went onto the queue by itself.'],
+      ['08:39', 'Reflex closed it, for 9 hours of newer versions went by without an error.'],
+      ['08:38', 'Somebody opened it again.'],
+      ['08:37', 'Reflex closed it, for 16,484 runs of newer versions went by without an error.'],
+      ['08:36', 'An error came in spite of that, so it is open again.'],
+      ['08:35', 'Somebody closed it.'],
+      ['08:34', 'Somebody chose to only count it.'],
+      ['08:33', 'Somebody took it off the queue.'],
+      ['08:32', 'A person asked for it.'],
+      ['08:31', 'An error came from a version that has the repair.'],
+      ['08:30', 'The repair was found proven.'],
+      ['08:29', 'mender-2 said that it is repaired in 1.0.5.'],
+      ['08:28', 'mender-2 took it.'],
+      ['08:27', 'mender-1 gave it back.', 'I cannot.'],
+      ['08:26', 'Somebody took the choice back.'],
+      ['08:25', 'Somebody chose "Go on".'],
+      ['08:24', 'mender-1 asked what to do.', 'Wait,\n or go on?'],
+      ['08:23', 'mender-1 took it.'],
+      ['08:22', 'It went onto the queue by itself.'],
       first,
     ])
   })

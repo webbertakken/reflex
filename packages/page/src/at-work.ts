@@ -9,6 +9,7 @@ const COLUMNS = [
   { name: 'Working now', holds: ['working', 'silent', 'waiting'] },
   { name: 'Being watched', holds: ['watched'] },
   { name: 'Held', holds: ['held'] },
+  { name: 'Over by itself', holds: ['closed'] },
 ] as const satisfies readonly { name: string; holds: readonly Progress['is'][] }[]
 
 const RING = html`<svg class="turning" viewBox="0 0 16 16" aria-hidden="true">
@@ -26,7 +27,7 @@ const farOf = (progress: Progress, stands: Html | false): Html => {
     return html`<div class="far">
       ${progress.share !== null && proofBar(progress.share)} ${stands && html`<p>${stands}</p>`}
     </div>`
-  const sign = { working: RING, held: TICK, silent: '', waiting: '' }[progress.is]
+  const sign = { working: RING, held: TICK, closed: TICK, silent: '', waiting: '' }[progress.is]
   return html`<p class="far is-${progress.is}-now">${sign}${stands}</p>`
 }
 

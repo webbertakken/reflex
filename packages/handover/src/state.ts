@@ -25,16 +25,22 @@ export type State = keyof typeof WORDS
 type About = ProblemNow & { readonly rate?: Came }
 
 export const State = {
-  /** How it stopped before anybody told of a repair that holds, or null when it asks for one. */
-  stopped: ({ sentence, standing: { state }, measured, versions, rate }: About): Stop | null => {
-    const isAsking = Problem.isMadeBy(sentence) && (state === 'new' || state === 'back')
-    return isAsking && !measured && rate ? Stopped.of({ versions, rate }) : null
+  /** How it stopped though nobody told of a repair that holds, or null when it asks for one, or a person closed it. */
+  stopped: (problem: About): Stop | null => {
+    const { sentence, standing, measured, versions, rate, closing } = problem
+    const isUnrepaired =
+      standing.state === 'closed'
+        ? closing?.byItself != null
+        : standing.state === 'new' || standing.state === 'back'
+    return Problem.isMadeBy(sentence) && isUnrepaired && !measured && rate
+      ? Stopped.of({ versions, rate })
+      : null
   },
 
   of: (problem: About): State => {
     const { sentence, standing, task, measured } = problem
     if (!Problem.isMadeBy(sentence)) return 'of its user'
-    if (State.stopped(problem)) return 'stopped'
+    if (standing.state !== 'closed' && State.stopped(problem)) return 'stopped'
     if (MeasuredWords.endedByItself({ standing, measured })) return 'proven'
     return task !== null && InHand.isAsking(task) ? 'asking' : standing.state
   },

@@ -1,4 +1,4 @@
-import { Closings } from './closings.ts'
+import { Closings, type RanWithout } from './closings.ts'
 import { FactAt } from './fact-at.ts'
 import { Column, type Sql } from './sql.ts'
 import { Tasks, type ActKept } from './tasks.ts'
@@ -11,8 +11,10 @@ export type Did =
   | { readonly does: 'ask why' }
   /** A person chose not to have it repaired. */
   | { readonly does: 'only count' }
-  /** A person saw that it is over, and an error came in spite of it. */
-  | { readonly does: 'close' | 'come back' }
+  /** A person saw that it is over, or Reflex did by what it counted. */
+  | { readonly does: 'close'; readonly byItself: RanWithout | null }
+  /** An error came in spite of it, or a person opened it again. */
+  | { readonly does: 'come back' | 'open again' }
   /** Its repair was found proven, or an error came in spite of it. */
   | { readonly does: 'prove' | 'fail' }
 
@@ -44,9 +46,9 @@ export const History = {
 
     const closings = Closings.in(sql)
       .of(problem)
-      .flatMap(({ at, cameBack }) => [
-        ...whenever(at, { does: 'close' }),
-        ...whenever(cameBack, { does: 'come back' }),
+      .flatMap(({ at, byItself, ended, isOpened }) => [
+        ...whenever(at, { does: 'close', byItself }),
+        ...whenever(ended, { does: isOpened ? 'open again' : 'come back' }),
       ])
     return [...ofTasks, ...closings, ...onlyCounted].toSorted((one, other) => one.at - other.at)
   },

@@ -118,7 +118,7 @@ A part is designed when each of these is answered, or left out because it does n
 | Repaired   | an agent said so, and nobody used it yet                       | calm   | a ring, with a tick                 |
 | Holding    | no error came since its repair, and proof is due               | calm   | a ring that fills by thirds         |
 | Solved     | the repair is proven                                           | good   | a solid disc, with a tick           |
-| Closed     | a person saw that it is over                                   | calm   | a solid disc, with a tick           |
+| Closed     | a person saw that it is over, or Reflex counted it             | calm   | a solid disc, with a tick           |
 | Counted    | a person chose to only count it                                | calm   | a solid disc, with a tally          |
 | Not ours   | its makers say that they cannot mend it                        | calm   | a solid disc, with a person         |
 
@@ -428,7 +428,7 @@ A part is designed when each of these is answered, or left out because it does n
 ## How it stopped
 
 - **Tells**: what is known of errors that [stopped](../007-problems/problems.md#what-stopped) though nobody repaired them.
-  It serves closing them, or having them repaired after all.
+  It serves closing them, or having them repaired after all, and stands on one that closed by itself as well.
 - **Words**: three stages. **The last error**: in which hour, and in which version.
   **Gone**: the first version that ran without them, for something that changed by then may have mended it.
   It leads to what changed since the last one that had them, where its makers say [where that is](../006-counting/names.md#what-changed).
@@ -460,9 +460,11 @@ A part is designed when each of these is answered, or left out because it does n
   "An agent has worked on it for 18 minutes." "Proven about 12:27, if no error comes."
   "Repaired within 3 hours, and it held.", which counts from its first error.
   How many runs and errors that goes by stands on the page of the problem.
-- **Looks**: three columns under **What agents do**, or **What agents repaired** where none works or is to.
+  What [closed by itself](../007-problems/problems.md#closed-by-itself) says after how many runs, and can be opened again.
+- **Looks**: up to four columns under **What agents do**, or **What agents repaired** where none works or is to.
+  Where nothing but what closed by itself stands there, it is called **What is over**.
   Each has a sign that is known before it is read:
-  a blue ring that turns for work, a bar for how much of a proof is there, a green tick for what held.
+  a blue ring that turns for work, a bar for how much of a proof is there, a green tick for what held, and a grey one for what is over by itself.
   A column with nothing in it is not there.
 - **States**: without a sign for an hour it says so, for from then on another agent may take it (default).
   An agent often waits longer for a build than for a person, so before that nothing is said of signs.

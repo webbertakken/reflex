@@ -18,6 +18,7 @@ const INSIDE: Readonly<Record<string, Html | null>> = {
   ...THIRDS,
   proven: FULL,
   'only counted': FULL,
+  closed: FULL,
   failed: html`<path d="M3.4 12.6 12.6 3.4" />`,
   'needs a person': html`<circle cx="8" cy="8" r="2.2" class="full" />`,
 }
