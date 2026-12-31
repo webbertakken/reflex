@@ -360,8 +360,13 @@ const TABLES = [
     version TEXT,
     words TEXT NOT NULL, -- all of it but the picture, in JSON
     left_at INTEGER, -- when a person chose to leave it
-    needs INTEGER NOT NULL DEFAULT 1 -- 1 until it was answered or left, and once it came back
+    needs INTEGER NOT NULL DEFAULT 1, -- 1 until it was answered, left or joined, and once it came back
+    joined INTEGER, -- the report that it goes with
+    problem INTEGER, -- the same of a problem
+    is_new INTEGER NOT NULL DEFAULT 0 -- 1 when it told something that this did not
   )`,
+  `CREATE INDEX reports_by_lead ON reports (joined) WHERE joined IS NOT NULL`,
+  `CREATE INDEX reports_by_problem ON reports (problem) WHERE problem IS NOT NULL`,
   `CREATE INDEX reports_that_need ON reports (number) WHERE needs = 1`,
   `CREATE INDEX reports_by_reporter ON reports (reporter, at)`,
   `CREATE TABLE answers (
@@ -375,6 +380,7 @@ const TABLES = [
     stars INTEGER, -- of its reporter, with what they said and when
     said TEXT,
     starred INTEGER,
+    undone INTEGER, -- when an error of its problem came in spite of it
     PRIMARY KEY (report, nth)
   ) WITHOUT ROWID`,
   `CREATE INDEX answers_that_wait ON answers (report) WHERE out IS NULL`,

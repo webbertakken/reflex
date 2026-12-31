@@ -91,6 +91,8 @@ export type Thing = {
   readonly says: Wording
   /** On which pages of a site its errors came, as in `News` and `News and 2 other pages`. */
   readonly on?: string
+  /** How many people wrote about it, as in `2 people wrote about it.` */
+  readonly wrote?: string
   /** How bad it is for whoever uses the project. */
   readonly harm?: {
     readonly is: Harm['is'] | 'over budget'
@@ -148,7 +150,7 @@ const closedAs = (problem: ProblemInNews): Wording => {
 }
 
 const problemIn = ({ project, problem }: Found, clock: Clock) => {
-  const { number, sentence } = problem
+  const { number, sentence, wrote = 0 } = problem
   const furthest = problem.measured?.furthest
   const chart = Chart.of(problem, clock)
   return {
@@ -159,6 +161,9 @@ const problemIn = ({ project, problem }: Found, clock: Clock) => {
       ? { words: sentence.words }
       : {}),
     ...(chart === null ? {} : { chart }),
+    ...(wrote === 0
+      ? {}
+      : { wrote: `${wrote === 1 ? 'Somebody' : `${wrote} people`} wrote about it.` }),
     ...(furthest ? { line: RoundsLine.of(furthest, furthest.lately, clock) } : {}),
   }
 }

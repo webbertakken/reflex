@@ -245,6 +245,10 @@ _Avoid_: feedback, issue, error, which a program tells
 Who wrote a report, as the project knows them.
 _Avoid_: user, visitor
 
+**Joined**:
+Said of a report that goes with a problem or another report, whose answer its reporter reads too.
+_Avoid_: duplicate, merged, linked
+
 ### What is done about it
 
 **Fact**:

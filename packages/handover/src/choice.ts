@@ -4,6 +4,7 @@ import type {
   FactCounted,
   FactOfMeasurement,
   FaultChoice,
+  Joining,
   MeasuredDecision,
   ReportDecision,
 } from '@reflex/ledger'
@@ -35,6 +36,7 @@ export type AtReport = { readonly report: number }
 export type DecidedOfReport = { readonly about: AtReport } & (
   | { readonly does: ReportDecision }
   | ({ readonly does: 'answer' } & AnswerOfPerson)
+  | ({ readonly does: 'join' } & Joining)
   | Chosen
 )
 
@@ -59,6 +61,7 @@ const FOLLOWS = {
   why: 'It is on the queue, for the next agent that is free.',
   leave: 'It is left as it is. Reflex asks you again once it comes twice as often.',
   answer: 'Its reporter reads that once this version came out.',
+  join: 'It goes with that now. Whoever ends that answers its reporter too.',
   budget: 'It is on the queue, for the next agent that is free.',
   later: 'Reflex asks again once it was over its budget more often.',
   investigate: 'It is on the queue, for the next agent that is free.',
@@ -248,6 +251,12 @@ export const Choice = {
       brings: `${name} reads your words, and no agent has to do anything.`,
       brief: `${name} reads your words.`,
     }),
+    /** Its page met an error of that problem, so one repair ends both. */
+    join: (problem: number, name: string): Choice => ({
+      ...choice('join', `Join it to problem ${problem}`, { does: 'join', to: String(problem) }),
+      brings: `Its page met that error. Whoever repairs the problem answers ${name} too.`,
+    }),
+    part: choice('undo', 'Let it stand alone again', { does: 'undo' }),
     leave: (name: string): Choice => ({
       ...choice('leave it', 'Leave it', { does: 'leave' }),
       brings: `Nobody does anything, and ${name} hears nothing more.`,

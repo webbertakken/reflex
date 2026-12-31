@@ -18,7 +18,14 @@ const take = { does: 'take', agent } as const
 
 const wayOf = (about: Partial<ProblemWhole['problem']>, done: ProblemWhole['history'] = []) =>
   Stages.of(
-    { problem: problem(51, about), history: done, whys: [], users: 'visits', written: [] },
+    {
+      problem: problem(51, about),
+      history: done,
+      whys: [],
+      users: 'visits',
+      written: [],
+      wrote: [],
+    },
     clock,
   )
 

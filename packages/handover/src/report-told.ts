@@ -1,5 +1,5 @@
-import type { ReportWhole } from '@reflex/ledger'
-import { Report } from '@reflex/reports'
+import type { ReportAlike, ReportWhole } from '@reflex/ledger'
+import { Report, type GoesWith } from '@reflex/reports'
 import { Choice } from './choice.ts'
 import type { Clock } from './clock.ts'
 import { InHand, type Said } from './in-hand.ts'
@@ -76,6 +76,17 @@ export const ReportTold = {
     report.stands === 'back'
       ? say`${nameOf(report)} still waits for what was asked.`
       : say`${nameOf(report)} reads that it was received, and nothing more.`,
+
+  /** What it goes with, as a sentence names it. */
+  goesWith: (to: GoesWith): string =>
+    'problem' in to ? `problem ${to.problem}` : `report ${to.report}`,
+
+  /** Who else wrote the same, by their names and numbers. */
+  alike: ({ number, title, reporter }: ReportAlike) => ({
+    number,
+    title,
+    name: nameOf({ reporter }),
+  }),
 
   choices: (project: string, report: ReportWhole): readonly Choice[] => [
     Choice.ofReport.hand(report.kind, nameOf(report)),

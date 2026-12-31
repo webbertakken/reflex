@@ -3,7 +3,7 @@ import { formsOf, saidOf, type Forms } from './choices.ts'
 import { emblemOf, Look } from './emblem.ts'
 import { html, type Html } from './html.ts'
 import { iconOf, type Icon } from './icons.ts'
-import { pictureOf } from './report-card.ts'
+import { pictureOf, wroteOf } from './report-card.ts'
 import { Sentence } from './sentence.ts'
 import { starsOf } from './stars.ts'
 import { storyOf } from './story.ts'
@@ -15,6 +15,7 @@ const LOOKS: Readonly<Record<ReportStanding, Look>> = {
   back: Look.asks('back'),
   waiting: Look.calm('hollow', 'hourglass'),
   'in hand': Look.calm('hollow', 'spanner'),
+  joined: Look.calm('hollow', 'join'),
   left: Look.calm('solid', 'few'),
   'not out': Look.calm('hollow', 'hourglass'),
   answered: Look.calm('hollow', 'words'),
@@ -83,9 +84,31 @@ const answeringOf = (
 const rowOf = (does: Html | null, { brings }: Pick<Choice, 'brings'>): Html =>
   html`<li>${does} ${brings !== undefined && html`<p>${brings}</p>`}</li>`
 
+/** For whoever knows better than its errors what it goes with. */
+const joiningOf = (to: string): Html =>
+  html`<li>
+    <details class="joining">
+      <summary class="choice">It is the same as…</summary>
+      <div class="choices">
+        <form method="post" action="${to}">
+          <label for="to">A problem by its number, or a report as in reports/12</label>
+          <input id="to" name="to" autocomplete="off" spellcheck="false" required />
+          <p class="when">
+            <label
+              ><input type="checkbox" name="new" /> It told something new, and earns a point for
+              that</label
+            >
+          </p>
+          <button class="choice first" name="does" value="join">Join it</button>
+        </form>
+      </div>
+    </details>
+    <p>One answer then goes to everybody who wrote it.</p>
+  </li>`
+
 /** What can be done, each beside what comes of it, with the answer in its place among them. */
 const doesOf = (page: ReportPage, how: Forms): Html | false => {
-  const { choices, answering } = page
+  const { choices, answering, canJoin } = page
   const form = answering && answeringOf(page, answering, how.to)
   const isAmong = choices.some(({ at }) => at !== undefined)
   if (choices.length === 0 && form === null) return false
@@ -95,12 +118,13 @@ const doesOf = (page: ReportPage, how: Forms): Html | false => {
         ? rowOf(formsOf([choice], { ...how, first: nth === 0 ? how.first : '' }), choice)
         : rowOf(form, choice),
     )}
-    ${!isAmong && form !== null && rowOf(form, {})}
+    ${!isAmong && form !== null && rowOf(form, {})} ${canJoin && joiningOf(how.to)}
   </ul>`
 }
 
 const stateOf = (page: ReportPage): Html => {
-  const { project, number, standing, word, title, from, words, says, said, withoutYou } = page
+  const { project, number, standing, word, title, from, words, says, said, withoutYou, goesWith } =
+    page
   const look = LOOKS[standing]
   const to = `/${project}/reports/${number}`
   return html`<div class="state ${look.ground}">
@@ -108,8 +132,9 @@ const stateOf = (page: ReportPage): Html => {
     <p class="word">${word}</p>
     <h1><q>${title}</q></h1>
     <p class="from">${from}</p>
-    ${words !== null && wordsOf(words)} ${says && html`<p>${Sentence.plain(says)}</p>`}
-    ${said && html`<p>${saidOf(said)}</p>`}
+    ${words !== null && wordsOf(words)}
+    ${goesWith && html`<p>It goes with <a href="${goesWith.at}">${goesWith.says}</a>.</p>`}
+    ${says && html`<p>${Sentence.plain(says)}</p>`} ${said && html`<p>${saidOf(said)}</p>`}
     ${withoutYou && html`<p><b>Without you:</b> ${Sentence.plain(withoutYou)}</p>`}
     ${doesOf(page, { to, first: look.ground === 'asks' ? 'first' : '', next: '' })}
   </div>`
@@ -131,8 +156,9 @@ const answerOf = ({ words, says, picture, stars }: AnswerShown): Html =>
 
 /** A report on a page of its own: docs/specs/016-reports/reports.md, "Its page". */
 export const reportOf = (page: ReportPage): Html => {
-  const { name, standing, answers, picture, along, errors, done, points } = page
-  const hasNothing = [answers, along, errors, done].every((its) => its.length === 0) && !picture
+  const { name, standing, answers, picture, along, errors, done, points, others } = page
+  const hasNothing =
+    [answers, others, along, errors, done].every((its) => its.length === 0) && !picture
   return html`<article class="problem report" data-state="${standing}">
     ${stateOf(page)}
     <div class="told">
@@ -146,6 +172,16 @@ export const reportOf = (page: ReportPage): Html => {
               ${answers.map(answerOf)}
             </ol>
             ${points > 0 && html`<p class="earned">It earned ${name} ${points} ${points === 1 ? 'point' : 'points'}.</p>`}`,
+        )
+      }
+      ${
+        others.length > 0 &&
+        section(
+          'others',
+          'person',
+          'Who wrote the same',
+          html`${wroteOf(page.project, others)}
+            <p class="quiet">They read the same answer.</p>`,
         )
       }
       ${picture && section('picture', 'browser', picture.says, pictureOf(picture))}

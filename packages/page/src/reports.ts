@@ -10,6 +10,7 @@ const MARKS: Readonly<Record<ReportStanding, Mark>> = {
   back: 'needs a person',
   waiting: 'waiting',
   'in hand': 'in hand',
+  joined: 'in hand',
   left: 'closed',
   'not out': 'in hand',
   answered: 'said',

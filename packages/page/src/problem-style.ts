@@ -57,6 +57,7 @@ body:has(.problem) .top kbd { display: none }
 .does .choices, .does form { margin: 0; display: grid } .state .does p { font-size: 15px; line-height: 1.35 }
 @media (max-width: 560px) { .does { grid-template-columns: minmax(0, 1fr); gap: 14px } .does li { gap: 6px; justify-items: start } }
 .told h2 { display: flex; align-items: center; gap: 10px; margin: 28px 0 8px; font-size: 20px; color: var(--ink); scroll-margin-top: 20px } .told h2 .icon { color: var(--faint) }
+.wrote-it { list-style: none } .wrote-it li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 9px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere } .wrote-it li:first-child { border: 0 } .wrote-it a { color: inherit; text-underline-offset: 4px } .told .wrote-it + p { padding-top: 4px }
 .told section > .words { font-family: var(--mono); color: var(--ink) }
 .told .all summary { width: fit-content; min-height: 32px; font-size: 16px; line-height: 32px; color: var(--quiet); cursor: pointer; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px } .told .all summary:hover { color: var(--ink) } .told .all[open] summary { margin-bottom: 6px }
 .told table { font-size: 16px } .told table ~ :is(p, h3) { margin-top: 8px } .told h3 { font-size: 18px; padding-top: 14px } .told > .rounds-of { padding-bottom: 14px } .told td { color: var(--quiet) } .told td:last-child { color: var(--ink); font-weight: 600 }

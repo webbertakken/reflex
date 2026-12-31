@@ -12,6 +12,8 @@ type Told = {
   readonly out: number | null
   readonly points: number
   readonly stars: Stars | null
+  /** When an error came in spite of what it says, or null. */
+  readonly undone?: number | null
 }
 
 /** From so many stars on it is a yes, and up to so many it is a no once it has words. */
@@ -21,8 +23,8 @@ const NO = 2
 const lastOut = (answers: readonly Told[]): Told | undefined =>
   answers.findLast(({ out }) => out !== null)
 
-const isBack = ({ stars }: Told): boolean =>
-  stars !== null && stars.given <= NO && stars.words !== null
+const isBack = ({ stars, undone = null }: Told): boolean =>
+  undone !== null || (stars !== null && stars.given <= NO && stars.words !== null)
 
 /** What the answers to one report come to, the first one first. */
 export const Answer = {
@@ -35,7 +37,10 @@ export const Answer = {
   },
 
   /** Whether the reporter said that it is as it should be. No count can prove that. */
-  isSettled: (answers: readonly Told[]): boolean => (lastOut(answers)?.stars?.given ?? 0) >= YES,
+  isSettled: (answers: readonly Told[]): boolean => {
+    const last = lastOut(answers)
+    return last !== undefined && !isBack(last) && (last.stars?.given ?? 0) >= YES
+  },
 
   /** What it earned. A report that came back has to be answered again first. */
   points: (answers: readonly Told[]): number => {

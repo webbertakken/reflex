@@ -92,6 +92,13 @@ export type ActOfAgent = { readonly agent: string } & (
   | { readonly does: 'decline'; readonly tell: string }
   | { readonly does: 'answer'; readonly words: string }
   | { readonly does: 'give back'; readonly why: string }
+  /** What was reported is what a problem or another report tells already. */
+  | {
+      readonly does: 'join'
+      readonly to: { readonly problem: number } | { readonly report: number }
+      /** Whether it told something that this did not. */
+      readonly isNew: boolean
+    }
 )
 
 type ActOfPerson =
@@ -181,6 +188,7 @@ const findingsIn = ({ found, noticed }: Findings): Findings => ({
 })
 
 const NOBODY = 'nobody wrote it, so there is nobody to tell'
+const NO_REPORT = 'only what somebody reported goes with something else'
 const ASKS_ANSWER = 'it asks for an answer'
 const ASKS_WORDS = 'it asks for words to its reporter, with done or decline'
 
@@ -250,6 +258,7 @@ const byItsAgent = (task: Asks & InHand, act: ActOfAgent, now: number): Outcome 
   if (act.does === 'take' || act.does === 'alive') return { task }
   if (act.does === 'ask') return ask(task, act.question, now)
   if (act.does === 'give back') return giveBack(task, act.why, now)
+  if (act.does === 'join') return task.asks === 'report' ? takeBack(task, now) : refuse(NO_REPORT)
 
   if (isToReporter(act)) return told(task, act, now)
   return act.does === 'done' ? repaired(task, act, now) : answered(task, act.words, now)

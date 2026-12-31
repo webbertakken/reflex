@@ -107,6 +107,7 @@ export type { CameBy, WaysLately } from './repositories.ts'
 export type { AnswerKept } from './report-answers.ts'
 export type {
   AnswerOfPerson,
+  Joining,
   ReportActed,
   ReportDecision,
   ReportTaken,
@@ -114,6 +115,7 @@ export type {
 } from './reports.ts'
 export type {
   QueuedReport,
+  ReportAlike,
   ReportLookedAt,
   ReportsAsked,
   ReportSeen,

@@ -1,7 +1,15 @@
-import { Answer, type Picture, type PictureTold, type Report, type Stands } from '@reflex/reports'
+import {
+  Answer,
+  type GoesWith,
+  type Picture,
+  type PictureTold,
+  type Report,
+  type Stands,
+} from '@reflex/reports'
 import { Task } from '@reflex/tasks'
 import { History, type Happening } from './history.ts'
 import { ReportAnswers, type AnswerKept } from './report-answers.ts'
+import { ReportJoins } from './report-joins.ts'
 import { Column, onlyRow, type Row, type Sql } from './sql.ts'
 import { Tasks } from './tasks.ts'
 
@@ -26,13 +34,22 @@ export type ReportWhole = Words & {
   readonly task: Task | null
   /** Whether a person chose to leave it. */
   readonly isLeft: boolean
+  /** What it goes with, or null when it stands alone. */
+  readonly joined: GoesWith | null
 }
+
+/** Another report of the same thing, as a line tells it. */
+export type ReportAlike = Pick<Report, 'title' | 'reporter'> & { readonly number: number }
 
 /** The same with what was done about it, and the newest version that anybody has. */
 export type ReportLookedAt = {
   readonly report: ReportWhole
   readonly history: readonly Happening[]
   readonly newest: string | null
+  /** The reports that go with it, whose reporters read the same answer. */
+  readonly others: readonly ReportAlike[]
+  /** An open problem whose known sentence is in its errors, or null. Nobody joined them yet. */
+  readonly mayGoWith: number | null
 }
 
 /** Whether a report needs somebody, or how it stands on the queue. */
@@ -109,10 +126,23 @@ const isoOf = (moment: number): string => new Date(moment).toISOString()
 /** Which picture is that of the reporter: those of the answers count from 1. */
 export const REPORTED = 0
 
+const joinedIn = (row: Row): GoesWith | null => {
+  const [report, problem] = [Column.orNull(row, 'joined'), Column.orNull(row, 'problem')]
+  if (report !== null) return { report }
+  return problem === null ? null : { problem }
+}
+
 /** What was reported, as its makers and its reporter read it: docs/specs/016-reports/reports.md. */
 export const ReportsRead = {
   in: (sql: Sql) => {
-    const [tasks, answers] = [Tasks.in(sql), ReportAnswers.in(sql)]
+    const [tasks, answers, joins] = [Tasks.in(sql), ReportAnswers.in(sql), ReportJoins.in(sql)]
+
+    /** Whether an agent has it, or what it goes with. */
+    const isInHand = (task: Task | null, joined: GoesWith | null): boolean => {
+      if (joined === null) return task?.state === 'in hand'
+      const its = 'report' in joined ? tasks.ofReport(joined.report) : tasks.current(joined.problem)
+      return its?.task.state === 'in hand'
+    }
 
     const rowOf = (number: number): Row | null =>
       sql.run(`SELECT * FROM reports WHERE number = ?`, number)[0] ?? null
@@ -138,19 +168,21 @@ export const ReportsRead = {
       const number = Column.number(row, 'number')
       const its = answers.of(number)
       const task = tasks.ofReport(number)?.task ?? null
+      const joined = joinedIn(row)
       const pictures = picturesOf(`report = ?`, number)
       return {
         ...Column.json(row, 'words', isWords),
         number,
         at: Column.number(row, 'at'),
         changed: Column.number(row, 'changed'),
-        stands: Answer.stands(its, task?.state === 'in hand'),
+        stands: Answer.stands(its, isInHand(task, joined)),
         isSettled: Answer.isSettled(its),
         points: Answer.points(its),
         picture: pictures.get(`${number} ${REPORTED}`) ?? null,
         answers: its.map((one) => ({ ...one, hasPicture: pictures.has(`${number} ${one.nth}`) })),
         task,
         isLeft: row['left_at'] !== null,
+        joined,
       }
     }
 
@@ -167,20 +199,34 @@ export const ReportsRead = {
         .filter((one) => one !== null),
     })
 
+    const alikeAt = (numbers: readonly number[]): readonly ReportAlike[] =>
+      numbers.map((number) => {
+        const { title, reporter } = Column.json(
+          onlyRow(sql.run(`SELECT words FROM reports WHERE number = ?`, number)),
+          'words',
+          isWords,
+        )
+        return { number, title, reporter }
+      })
+
     return {
+      /** Who wrote about a problem, the first one first. */
+      about: (problem: number): readonly ReportAlike[] => alikeAt(joins.ofProblem(problem)),
+
       rowOf,
 
       isOf,
 
       whole: wholeAt,
 
-      lookedAt: (number: number): ReportLookedAt | null => {
+      lookedAt: (number: number): Omit<ReportLookedAt, 'mayGoWith'> | null => {
         const report = wholeAt(number)
         return (
           report && {
             report,
             history: History.ofReport(sql, number),
             newest: answers.newest(),
+            others: alikeAt(joins.ofReport(number)),
           }
         )
       },

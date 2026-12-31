@@ -10,7 +10,7 @@ import {
   since,
   whys,
 } from '@reflex/handover/night'
-import type { WhyInNews } from '@reflex/ledger'
+import type { ProblemWhole, WhyInNews } from '@reflex/ledger'
 import { describe, expect, it } from 'vitest'
 import { PageHtml } from './page.ts'
 import { lettersOf, missingIn, readOf } from './read-page.ts'
@@ -55,12 +55,13 @@ describe('the page of a problem', () => {
   const whole = (
     about: Parameters<typeof problem>[1] = {},
     whysOfIt: readonly WhyInNews[] = [],
-    names: { readonly changesAt?: string } = {},
+    names: { readonly changesAt?: string; readonly wrote?: ProblemWhole['wrote'] } = {},
   ) =>
     ProblemPage.of(
       'harbour',
       {
         written: [{ number: 12, all: 337, last: now - 120_000 }],
+        wrote: [],
         problem: problem(51, { hours: hoursOf({ 18: 7 }, { 20: 2 }), ...about }),
         history: [
           { at, did: { does: 'take', agent: 'mender-1' } },
@@ -376,5 +377,15 @@ describe('the page of a problem', () => {
   it('marks no hours as those that somebody was away, for it tells of no such time', () => {
     expect(problemIn(full)).toContain('class="dots large"')
     expect(problemIn(full)).not.toContain('class="away"')
+  })
+
+  it('leads to what people wrote about it, letter for letter', () => {
+    const wrote = [
+      { number: 12, title: '<b>It</b>', reporter: { id: 'a', name: 'Ada', kind: 'account' } },
+    ] as const
+    const html = problemIn(whole({}, [], { wrote }))
+
+    expect(html).toContain('Who wrote about it</h2>')
+    expect(html).toContain('<a href="/harbour/reports/12"><q>&lt;b&gt;It&lt;/b&gt;</q></a>')
   })
 })

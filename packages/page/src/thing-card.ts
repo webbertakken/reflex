@@ -19,12 +19,13 @@ const heldOf = (held: number): Html =>
     ${Array.from({ length: Math.min(held, 9) }, () => markOf('proven'))}${markOf('needs a person')}
   </p>`
 
-/** How bad it is, and that its repair did not hold. */
+/** How bad it is, that its repair did not hold, and how many people wrote about it. */
 const howOf = (thing: Thing): Html | false =>
-  (thing.harm !== undefined || thing.stands !== undefined) &&
+  (thing.harm !== undefined || thing.stands !== undefined || thing.wrote !== undefined) &&
   html`<p class="how">
     ${Sentence.of(thing.harm?.says, ThingCard.factsOf(thing))}
     ${thing.mark === 'failed' && markOf('failed')}${Sentence.plain(thing.stands)}
+    ${thing.wrote && html` <b>${thing.wrote}</b>`}
   </p>`
 
 /** What comes of a choice, and of the best one why it is that. */

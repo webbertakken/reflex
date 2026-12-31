@@ -20,6 +20,7 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 | `reflex done <address> <version> --tell <words>` | ends a report: what its reporter reads once that version is out |
 | `… [--points <1 to 3>] [--picture <file>]`       | and what it earns them, and how it looks now                    |
 | `reflex decline <address> --tell <words>`        | ends a report when it will not be done, with the reason         |
+| `reflex join <address> <other> [--new]`          | lets a report go with a problem, or with another report         |
 | `reflex back <address> <words>`                  | gives a task back, and says why                                 |
 | `reflex work <project> -- <agent>`               | starts an agent for each task                                   |
 | `reflex why <address>`                           | asks why a fact is as it is, for the person whom it works for   |

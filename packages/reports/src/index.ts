@@ -1,3 +1,4 @@
+export { GoesWith, goesWith } from './goes-with.ts'
 export { Answer, type Stars, type Stands } from './answer.ts'
 export { Picture, sentPicture, type PictureType } from './picture.ts'
 export {

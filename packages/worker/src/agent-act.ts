@@ -1,6 +1,6 @@
 import type { Acted, Kept, Refused, ReportActed } from '@reflex/ledger'
 import { clause, fields, listOf, Reader, wholeNumber } from '@reflex/reading'
-import { sentPicture, type Picture } from '@reflex/reports'
+import { goesWith, sentPicture, type Picture } from '@reflex/reports'
 import type { ActOfAgent } from '@reflex/tasks'
 import * as v from 'valibot'
 import type { AboutTask } from './project-inside.ts'
@@ -53,8 +53,14 @@ export const AgentAct = {
         fields({ does: v.literal('decline'), agent, tell: words, picture }),
         fields({ does: v.literal('answer'), agent, words }),
         fields({ does: v.literal('give back'), agent, why: words }),
+        fields({
+          does: v.literal('join'),
+          agent,
+          to: goesWith,
+          isNew: v.optional(v.boolean('has to be true or false'), false),
+        }),
       ],
-      'has to be take, alive, ask, done, decline, answer or give back',
+      'has to be take, alive, ask, done, decline, answer, give back or join',
     ),
     () => true,
   ),
