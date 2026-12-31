@@ -20,6 +20,8 @@ export type EventNames = {
   readonly steps?: readonly NameOfSteps[]
   /** Where somebody sees what changed between two versions: an address with `{from}` and `{to}` in their place. */
   readonly changesAt?: string
+  /** Who answers those that report something, as in `Mona`. Nothing is what people call the project. */
+  readonly answersBy?: string
 }
 
 /** One name for some steps, as in `a room where people play` for `/object/Room`. */
@@ -170,6 +172,7 @@ const read = Reader.ofJson(
       ),
     ),
     changesAt: v.exactOptional(addressOfChanges),
+    answersBy: v.exactOptional(shortText),
   }),
   () => true,
 )

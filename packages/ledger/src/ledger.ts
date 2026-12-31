@@ -43,6 +43,7 @@ import { PeopleCame, type YearTold } from './people-came.ts'
 import { Problems, type ErrorsOfHours, type ProblemBegun } from './problems.ts'
 import type { Vital } from './pulse.ts'
 import { Repairs, type Acted, type Decision, type Done, type Refused } from './repairs.ts'
+import { Reports, type ReportsSeen, type ReportTaken, type TooManyOfOne } from './reports.ts'
 import { Repositories } from './repositories.ts'
 import { Rounds, type Taken } from './rounds.ts'
 import { Runs, type ByCause, type Heard, type Span } from './runs.ts'
@@ -168,6 +169,7 @@ const keptOf = (
     Users.in(sql, began),
   ]
   const [problems, repairs] = [Problems.in(sql, vocabulary), Repairs.in(sql, vocabulary)]
+  const reports = Reports.in(sql, messages)
   const [batches, rounds] = [Batches.in(sql), Rounds.in(sql)]
   const measuredTasks = MeasuredTasks.in(sql, rounds.judgeOne)
   const [logs, news] = [
@@ -177,7 +179,7 @@ const keptOf = (
       KnownProblems.in(sql, vocabulary, repairs.find),
       Whys.in(sql, vocabulary).ofFaults,
     ),
-    News.in(sql, vocabulary, users, messages, measuredTasks, namesOfEvents),
+    News.in(sql, vocabulary, users, messages, measuredTasks, namesOfEvents, reports),
   ]
   const [spots, metErrors] = [Spots.in(sql), MetErrors.in(sql, vocabulary)]
   const measuredBriefly = MeasuredBriefly.in(sql)
@@ -186,6 +188,10 @@ const keptOf = (
   const formerWords = FormerWords.in(sql)
   const leftOutLately = LeftOutLately.in(sql)
   const read = Message.reader(vocabulary, { atHome })
+
+  /** Lets all that waits for nobody go to an agent, the problems first, and says whether any went. */
+  const sendOpen = (now: number): boolean =>
+    [repairs.sendOpen(now), reports.sendOpen(now)].includes(true)
 
   const count = (
     told: Told,
@@ -207,9 +213,12 @@ const keptOf = (
       repairs.notice(error, told, now)
       return wentByItself
     })
-    if (isFirstInStretch) repairs.settle(now)
+    if (isFirstInStretch) {
+      repairs.settle(now)
+      reports.release(now)
+    }
     // What found no room goes once there is some, and what had stopped once it goes on.
-    const wentNow = isFirstInStretch && repairs.sendOpen(now)
+    const wentNow = isFirstInStretch && sendOpen(now)
     // A test is never among what is held against another day.
     if (told.by !== 'test') {
       dailyEvents.note(
@@ -332,11 +341,12 @@ const keptOf = (
         spots.forget(now - KEPT_FOR)
         formerWords.forget(now - KEPT_FOR)
         leftOutLately.forget(now - KEPT_FOR)
+        reports.forget(now)
       })
       const oldest = logs.oldest()
       const ends = [problems.oldest(), spots.oldest(), formerWords.oldest(), leftOutLately.oldest()]
         .map((moment) => moment && moment + KEPT_FOR)
-        .concat(oldest && oldest + linesFor)
+        .concat(oldest && oldest + linesFor, reports.nextToGo())
         .filter((moment) => moment !== null)
       return ends.length === 0 ? null : Math.min(...ends)
     },
@@ -451,7 +461,34 @@ const keptOf = (
 
     /** Lets each problem go to an agent by itself, or has each wait for a person again. */
     turnAutofix: (turn: AutofixTurn, now: number): Done =>
-      sql.whole(() => repairs.turnAutofix(turn, now)),
+      sql.whole(() => {
+        const done = repairs.turnAutofix(turn, now)
+        reports.sendOpen(now)
+        return done
+      }),
+
+    /** Takes what somebody reported, as their project handed it over. */
+    takeReport: (
+      text: string,
+      now: number,
+      most = Infinity,
+    ): ReportTaken | Refused | TooMany | TooManyOfOne => reports.take(text, now, most),
+
+    /** What one reporter reads of all that they wrote. The makers choose who answers, or it is the project. */
+    reportsOf: (reporter: string, project: string): ReportsSeen =>
+      reports.seenBy(reporter, namesOfEvents.all().answersBy ?? faces.now()?.name ?? project),
+
+    /** One report, with all that was said of it. */
+    report: reports.whole,
+
+    reports: {
+      newsFor: reports.newsFor,
+      picture: reports.picture,
+      star: reports.star,
+      act: reports.act,
+      decide: reports.decide,
+      forgetReporter: reports.forgetReporter,
+    },
 
     runs: (place: Place, span: Span): ByCause => runs.during(place, span),
 
@@ -493,7 +530,7 @@ const keptOf = (
         messages.add('came', 'with key', now, Math.ceil(things / IN_ONE))
         const groups = new Set(outcome.taken.map(({ group }) => group))
         const wentByThemselves = [...groups].filter((group) => repairs.noticeMeasured(group, now))
-        const wentNow = repairs.sendOpen(now)
+        const wentNow = sendOpen(now)
         return { ...outcome, toTell: wentNow || wentByThemselves.length > 0 }
       })
     },

@@ -18,6 +18,7 @@ import { Problems } from './problems.ts'
 import { Pulse, type StandsNow } from './pulse.ts'
 import { Rates, type Rate } from './rates.ts'
 import { Repairs, type Happened, type ProblemNow } from './repairs.ts'
+import type { QueuedReport, Reports } from './reports.ts'
 import { Repositories, type WaysLately } from './repositories.ts'
 import { Runs, type Heard } from './runs.ts'
 import { Column, type Sql } from './sql.ts'
@@ -92,6 +93,7 @@ export type Queue = {
   readonly users: Vocabulary['users']
   readonly repairs: readonly QueuedRepair[]
   readonly whys: readonly WhyInNews[]
+  readonly reports: readonly QueuedReport[]
   /** How bad it is what they ask about, where the makers call it bad, or null when none does. */
   readonly bad: Pick<Pulse, 'vital' | 'felt'> | null
 }
@@ -167,6 +169,7 @@ export const News = {
     messages: ReturnType<typeof MessagesTaken.in>,
     measuredTasks: ReturnType<typeof MeasuredTasks.in>,
     names: ReturnType<typeof NamesOfEvents.in>,
+    reports: Pick<ReturnType<typeof Reports.in>, 'queued'>,
   ) => {
     const { sentenceOf } = Problems.in(sql, vocabulary)
     const { find, get, happened, trusts, autofix, isAutofixed } = Repairs.in(sql, vocabulary)
@@ -371,6 +374,7 @@ export const News = {
             task !== null && OPEN.has(state) ? [{ ...get(number), rate, task }] : [],
           ),
           whys: open,
+          reports: reports.queued(),
           bad: open.some(({ fact }) => 'event' in fact) ? pulse.bad(now) : null,
         }
       },

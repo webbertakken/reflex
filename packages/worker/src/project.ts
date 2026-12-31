@@ -13,11 +13,10 @@ import {
 } from '@reflex/ledger'
 import type { Round } from '@reflex/measuring'
 import { note } from '@reflex/strangers'
-import type { ActOfAgent } from '@reflex/tasks'
 import { DurableObject } from 'cloudflare:workers'
 import versions from 'virtual:versions'
 import { Address } from './address.ts'
-import { AgentAct } from './agent-act.ts'
+import { AgentAct, type AgentSays } from './agent-act.ts'
 import { Decision } from './decision.ts'
 import type { Env } from './env.ts'
 import { LinesSetting } from './lines-setting.ts'
@@ -167,9 +166,44 @@ export class Project extends DurableObject<Env> {
   }
 
   /** Does what an agent says with a task. */
-  act(about: AboutTask, act: ActOfAgent) {
+  act(about: AboutTask, says: AgentSays) {
     const kept = this.#ledger.kept()
-    return kept && AgentAct.carryOut(kept, about, act, Date.now())
+    return kept && AgentAct.carryOut(kept, about, says, Date.now())
+  }
+
+  /** Keeps what somebody reported. Its picture has to be forgotten one day. */
+  async takeReport(text: string, most: number) {
+    const outcome = this.#ledger.kept()?.takeReport(text, Date.now(), most) ?? null
+    if (outcome === null || !('number' in outcome)) return outcome
+
+    await this.#wakeToForget()
+    if (outcome.toTell) this.ctx.waitUntil(this.#tell())
+    return outcome
+  }
+
+  /** What one reporter reads of all that they wrote. */
+  reportsOf(reporter: string, project: string) {
+    return this.#ledger.kept()?.reportsOf(reporter, project) ?? null
+  }
+
+  reportNews(reporter: string, since: number) {
+    return this.#ledger.kept()?.reports.newsFor(reporter, since) ?? null
+  }
+
+  reportPicture(number: number, nth: number, reporter: string | null) {
+    return this.#ledger.kept()?.reports.picture(number, nth, reporter) ?? null
+  }
+
+  starReport(number: number, text: string) {
+    return this.#ledger.kept()?.reports.star(number, text, Date.now()) ?? null
+  }
+
+  forgetReporter(reporter: string) {
+    return this.#ledger.kept()?.reports.forgetReporter(reporter) ?? null
+  }
+
+  report(number: number) {
+    return this.#ledger.kept()?.report(number) ?? null
   }
 
   /** All that is kept of it, for its makers to take along. */

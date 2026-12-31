@@ -20,6 +20,7 @@
     "@reflex/page": "workspace:*",
     "@reflex/problems": "workspace:*",
     "@reflex/reading": "workspace:*",
+    "@reflex/reports": "workspace:*",
     "@reflex/sign-in": "workspace:*",
     "@reflex/spots": "workspace:*",
     "@reflex/strangers": "workspace:*",

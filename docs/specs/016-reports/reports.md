@@ -32,6 +32,7 @@ A report holds all that its reporter wrote and all that helps to repair it: with
 
 - Only `id`, `kind`, `title` and `reporter` have to be there.
 - `kind` is `bug` or `idea`.
+- `id` has 8 to 64 letters, digits, dashes and underscores.
 - `title` has at most 200 characters, and `details` at most 5,000 (default).
 - `reporter` is who wrote it, as the project knows them: an `id` of at most 128 characters and a `name` of at most 100.
   Its `kind` is `account`, `guest`, or `anonymous` for somebody who is not signed in.
@@ -85,10 +86,15 @@ A report holds all that its reporter wrote and all that helps to repair it: with
   `reflex done harbour/reports/12 1.4.3 --tell "It now stays on the day you chose." --points 1`
 - `reflex decline harbour/reports/12 --tell "…"` is for what will not be done.
 - Without words to the reporter neither is taken, for an ending that says nothing is none.
+- `reflex picture harbour/reports/12 seen` puts the picture of the reporter into a file for the agent.
 - A picture of how it looks now can go with it, `--picture after.webp`.
 - The answer waits until its version came out, so nobody hears of a repair that they cannot see.
+  A version is out once a message or a report tells of it, or a message of a later one.
+  So a project whose reports are answered tells Reflex which version it runs.
+- What will not be done waits for no version.
 - Several answers may follow each other, and none takes the place of the one before.
-- It is said by the name that the makers choose for their answers, whoever wrote it.
+  The same words with another version are the same answer, whose agent named the wrong one.
+- It is said by [the name that the makers choose](../006-counting/names.md#who-answers) for their answers, whoever wrote it.
 
 | The reporter reads | When                                                      |
 | ------------------ | --------------------------------------------------------- |
@@ -103,6 +109,7 @@ A report holds all that its reporter wrote and all that helps to repair it: with
 - They give the answer one to five stars, and below four can say what is missing (default).
 - Four or five is a **yes**, and settles the report: no count can prove it, and whoever wrote it can.
 - One or two with words brings the report back, with those words, and it needs somebody again.
+- They are about the last answer that they read, and can be given again.
 - Until they say anything the repair is only said, so it is hollow wherever it stands.
 
 ## Points
@@ -153,13 +160,17 @@ All of it needs the key of the sites, and is about one reporter by their `id`.
   answered since, for a mark at a button.
 - `GET /mona/harbour/reports/12/picture?of=u_81f2` answers their picture, and `…/answers/1/picture` that of an answer.
 - `POST /mona/harbour/reports/12/stars` takes `{ "of": "u_81f2", "given": 2, "words": "It still jumps." }`.
+  It answers with a 204, and with a 409 as long as there is no answer.
 - A report of somebody else is a 404 in all of these.
 - The key of the sites lists no reporters, and no reports of more than one.
+- `answers` holds those that can be read, and `changed` moves with anything that was said or done.
 
 ## How long
 
 - A picture is kept for 90 days (default).
 - The words and the answers are kept for a year after the last thing that was said (default). The points stay.
-- `DELETE /mona/harbour/reports?of=u_81f2` takes away all of one reporter at once, for when somebody leaves.
+- `DELETE /mona/harbour/reports?of=u_81f2` takes away all of one reporter at once, their points too, for when somebody leaves.
+  It answers with a 204.
 - A report counts as ten messages, and one with a picture as a hundred (default).
-- A guest sends 20 a day at most, and an account 200 (default). The project hears of it with a 429.
+- A guest and somebody who is not signed in send 20 a day at most, and an account 200 (default).
+  The project hears of it with a 429, and of when it can go on.

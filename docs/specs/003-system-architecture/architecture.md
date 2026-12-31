@@ -51,30 +51,32 @@
 
 - No message is kept: each is added to the counts below, all of it or nothing.
 
-| Kept                     | For each                               | For how long                          |
-| ------------------------ | -------------------------------------- | ------------------------------------- |
-| runs, by who caused them | version, place and hour                | for good                              |
-| events, by who did them  | event and day                          | for good                              |
-| the same until an hour   | event, day and hour in which it came   | 30 days                               |
-| since when it can come   | event                                  | as long as the vocabulary has it      |
-| what events are called   | project                                | until there are new names             |
-| visitors                 | word and day                           | for good                              |
-| what was left out        | kind of word, those beside it, and day | until 30 days after the last          |
-| rounds of measuring      | round and measurement                  | for good                              |
-| tallies                  | way in and month                       | for good                              |
-| messages, how many       | month                                  | for good                              |
-| errors                   | problem, version and hour              | 30 days, and after that only how many |
-| what they ran on         | problem, and platform with its version | until 30 days after the last          |
-| where they arose         | problem, and line of the makers' code  | until 30 days after the last          |
-| on which pages they came | problem, and page of the site          | until 30 days after the last          |
-| source maps, no code     | version and packed file                | until 30 days after its last message  |
-| problems and tasks       | with all that was done to them         | for good                              |
-| log lines, at home       | line                                   | 30 days, or as many as it is told     |
-| how many lines came      | source, level, fault, minute and hour  | as long as the lines                  |
-| faults, with their state | fault                                  | as long as a line of it               |
-| who is signed in         | browser                                | 30 days, or until they sign out       |
-| who is in which account  | account and person                     | until they are taken out, or it ends  |
-| digests of keys          | account and kind                       | one day after there is a new one      |
+| Kept                     | For each                               | For how long                            |
+| ------------------------ | -------------------------------------- | --------------------------------------- |
+| runs, by who caused them | version, place and hour                | for good                                |
+| events, by who did them  | event and day                          | for good                                |
+| the same until an hour   | event, day and hour in which it came   | 30 days                                 |
+| since when it can come   | event                                  | as long as the vocabulary has it        |
+| what events are called   | project                                | until there are new names               |
+| visitors                 | word and day                           | for good                                |
+| what was left out        | kind of word, those beside it, and day | until 30 days after the last            |
+| rounds of measuring      | round and measurement                  | for good                                |
+| tallies                  | way in and month                       | for good                                |
+| messages, how many       | month                                  | for good                                |
+| errors                   | problem, version and hour              | 30 days, and after that only how many   |
+| what they ran on         | problem, and platform with its version | until 30 days after the last            |
+| where they arose         | problem, and line of the makers' code  | until 30 days after the last            |
+| on which pages they came | problem, and page of the site          | until 30 days after the last            |
+| source maps, no code     | version and packed file                | until 30 days after its last message    |
+| problems and tasks       | with all that was done to them         | for good                                |
+| reports, with answers    | report, and picture beside it          | a year after the last word, and 90 days |
+| points of reporters      | reporter and kind                      | for good, or until they leave           |
+| log lines, at home       | line                                   | 30 days, or as many as it is told       |
+| how many lines came      | source, level, fault, minute and hour  | as long as the lines                    |
+| faults, with their state | fault                                  | as long as a line of it                 |
+| who is signed in         | browser                                | 30 days, or until they sign out         |
+| who is in which account  | account and person                     | until they are taken out, or it ends    |
+| digests of keys          | account and kind                       | one day after there is a new one        |
 
 - What stays for good goes with the project, 30 days after somebody
   [ended it](../014-accounts/accounts.md#when-it-ends).

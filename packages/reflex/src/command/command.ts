@@ -1,12 +1,24 @@
 import { parseArgs, type ParseArgsConfig } from 'node:util'
 import { Address } from './address.ts'
+import { REPORT_OPTIONS, ReportEnd } from './report-end.ts'
 import type { Work } from './work.ts'
 
 /** What Reflex is asked for: the text at a path, or something to be done there. */
 export type Command =
   | { readonly reads: string; readonly waits?: boolean }
-  /** What an agent does with a task, at the path that takes it, and where that task can be read. */
-  | { readonly at: string; readonly about: string; readonly act: Act; readonly waits: boolean }
+  /**
+   * What an agent does with a task, at the path that takes it, and where that task can be read. `shows` is the
+   * file of a picture for whoever reported it.
+   */
+  | {
+      readonly at: string
+      readonly about: string
+      readonly act: Act
+      readonly waits: boolean
+      readonly shows?: string
+    }
+  /** A picture that somebody reported with, and the file that it goes to, which gets its ending. */
+  | { readonly photo: string; readonly into: string }
   /** What a person asks at a fact. */
   | { readonly at: string; readonly why: true }
   /** What the makers hand over: the source maps in a folder, of a version at this path. */
@@ -64,6 +76,13 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
   reflex answer <address> <words>   answer a why
   reflex back <address> <words>     give a task back, and say why
 
+  reflex picture <address> <file>   the picture that somebody reported with, in a file
+  reflex done <address> <version> --tell <words> [--points <1 to 3>] [--picture <file>]
+                                    end a report: what its reporter reads once that version is out,
+                                    what it earns them, and how it looks now
+  reflex decline <address> --tell <words> [--picture <file>]
+                                    end it when it will not be done, with the reason
+
   reflex work <project> [--a-day <10>] [--hours <2>] -- <your agent>
                                     start your agent for each task, and do so until it is stopped
 
@@ -78,7 +97,7 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
   reflex maps <project> <version> <folder>
                                     hand over the source maps of a site, without its code
 
-An address is what a text calls a thing by: harbour, harbour/51, harbour/51/errors.
+An address is what a text calls a thing by: harbour, harbour/51, harbour/51/errors, harbour/reports/12.
 A hosted Reflex has the account before that: mona/harbour/51.
 With - in the place of the words they are read from what is piped in.
 
@@ -114,6 +133,7 @@ const ACTS: Readonly<Record<string, { readonly does: string; readonly field?: st
   alive: { does: 'alive' },
   ask: { does: 'ask', field: 'words' },
   done: { does: 'done', field: 'version' },
+  decline: { does: 'decline' },
   answer: { does: 'answer', field: 'words' },
   back: { does: 'give back', field: 'why' },
 }
@@ -123,6 +143,7 @@ const OPTIONS = {
   choice: { type: 'string', multiple: true },
   found: { type: 'string' },
   noticed: { type: 'string' },
+  ...REPORT_OPTIONS,
   wait: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -141,7 +162,7 @@ const partsOf = <const Known extends NonNullable<ParseArgsConfig['options']>>(
   }
 }
 
-type Options = {
+type Options = ReportEnd & {
   readonly as?: string
   readonly choice?: string[]
   readonly found?: string
@@ -158,6 +179,8 @@ const misused = (name: string, options: Options): Wrong | null => {
   if ((found ?? noticed) !== undefined && name !== 'done') {
     return wrong('Only done has --found and --noticed.')
   }
+  const ofReport = ReportEnd.misused(name, options)
+  if (ofReport !== null) return wrong(ofReport)
   return wait && name !== 'ask' && name !== 'list' ? wrong('Only ask and list have --wait.') : null
 }
 
@@ -197,7 +220,9 @@ const actOf = (
       ...(name === 'ask' && { choices, pick: 0 }),
       ...(options.found !== undefined && { found: options.found }),
       ...(options.noticed !== undefined && { noticed: options.noticed }),
+      ...ReportEnd.fields(options, piped),
     },
+    ...(options.picture !== undefined && { shows: options.picture }),
     waits: options.wait ?? false,
   }
 }
@@ -275,6 +300,19 @@ const workOf = (args: readonly string[], reflex: URL): Command | Wrong => {
   }
 }
 
+const pictureOf = (words: readonly string[], reflex: URL): Command | Wrong => {
+  const [address, into, ...more] = words
+  if (address === undefined || into === undefined || more.length > 0) {
+    return wrong('Say of what, and where to: reflex picture harbour/reports/12 report-12.')
+  }
+  const link = linkTo(address, reflex)
+  if ('wrong' in link) return link
+  const photo = Address.ofPicture(link.pathname)
+  return photo === null
+    ? wrong(`${address} is no report: that is one like harbour/reports/12.`)
+    : { photo, into }
+}
+
 /** What asks for a text, or why a fact is as it is. */
 const questionOf = (
   name: string,
@@ -313,6 +351,7 @@ export const Command = {
     const misuse = misused(name, values)
     if (misuse !== null) return misuse
     if (name === 'maps') return mapsOf(words, beside.reflex)
+    if (name === 'picture') return pictureOf(words, beside.reflex)
     if (name === 'face') return faceOf(words, beside.reflex)
     if (name === 'measured') return measuredOf(words, beside)
     if (name === 'vocabulary' || name === 'names') return writtenOf(name, words, beside.reflex)

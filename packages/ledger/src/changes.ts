@@ -330,6 +330,52 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
     `ALTER TABLE closings ADD COLUMN during INTEGER`,
     `ALTER TABLE closings ADD COLUMN opened INTEGER NOT NULL DEFAULT 0`,
   ],
+  [
+    `ALTER TABLE tasks ADD COLUMN report INTEGER`,
+    `CREATE INDEX tasks_by_report ON tasks (report) WHERE report IS NOT NULL`,
+    `CREATE TABLE reports (
+      number INTEGER PRIMARY KEY AUTOINCREMENT,
+      id TEXT NOT NULL UNIQUE,
+      at INTEGER NOT NULL,
+      changed INTEGER NOT NULL,
+      reporter TEXT NOT NULL,
+      known INTEGER NOT NULL,
+      version TEXT,
+      words TEXT NOT NULL,
+      left_at INTEGER
+    )`,
+    `CREATE INDEX reports_by_reporter ON reports (reporter, at)`,
+    `CREATE TABLE answers (
+      report INTEGER NOT NULL,
+      nth INTEGER NOT NULL,
+      at INTEGER NOT NULL,
+      out INTEGER,
+      words TEXT NOT NULL,
+      version TEXT,
+      points INTEGER NOT NULL,
+      stars INTEGER,
+      said TEXT,
+      starred INTEGER,
+      PRIMARY KEY (report, nth)
+    ) WITHOUT ROWID`,
+    `CREATE INDEX answers_that_wait ON answers (report) WHERE out IS NULL`,
+    `CREATE TABLE report_pictures (
+      report INTEGER NOT NULL,
+      nth INTEGER NOT NULL,
+      at INTEGER NOT NULL,
+      type TEXT NOT NULL,
+      source TEXT NOT NULL,
+      bytes BLOB NOT NULL,
+      PRIMARY KEY (report, nth)
+    )`,
+    `CREATE INDEX report_pictures_by_age ON report_pictures (at)`,
+    `CREATE TABLE report_points (
+      reporter TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      points INTEGER NOT NULL,
+      PRIMARY KEY (reporter, kind)
+    ) WITHOUT ROWID`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

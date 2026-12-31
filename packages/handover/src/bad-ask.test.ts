@@ -203,6 +203,7 @@ describe('something bad that an agent looks into', () => {
       users: 'visits',
       repairs: [],
       whys: [asked],
+      reports: [],
       bad: { vital: { counts, each: [], lately: null }, felt: [{ ...cutOff, asked }] },
     } as const
     const text = PageText.ofQueue(QueuePage.of([{ project: 'ferry', queue }], clock))

@@ -36,7 +36,7 @@ export const Autofix = {
       const row = onlyRow(
         sql.run(
           `SELECT count(*) AS went FROM tasks
-          WHERE by_itself = 1 AND problem IS NOT NULL AND put > ?`,
+          WHERE by_itself = 1 AND (problem IS NOT NULL OR report IS NOT NULL) AND put > ?`,
           now - DAY,
         ),
       )

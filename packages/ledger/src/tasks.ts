@@ -75,6 +75,36 @@ export const Tasks = {
         )
         .map(taskIn),
 
+    /** Puts what somebody reported on the queue. */
+    putReport: (report: number, wentByItself: boolean, now: number): void => {
+      sql.run(
+        `INSERT INTO tasks (report, put, by_itself, task) VALUES (?, ?, ?, ?)`,
+        report,
+        now,
+        wentByItself ? 1 : 0,
+        JSON.stringify(Task.put('report', now)),
+      )
+    },
+
+    /** The last task of a report that was not taken back. */
+    ofReport: (report: number): Kept | null => {
+      const [row] = sql.run(
+        `SELECT id, task FROM tasks WHERE report = ? AND task ->> 'state' <> 'taken back'
+        ORDER BY id DESC LIMIT 1`,
+        report,
+      )
+      return row === undefined ? null : { id: Column.number(row, 'id'), task: taskOf(row) }
+    },
+
+    /** The task of every report that is on the queue, the first one first. */
+    openReports: (): readonly { readonly report: number; readonly task: Task }[] =>
+      sql
+        .run(
+          `SELECT report, task FROM tasks WHERE report IS NOT NULL
+            AND task ->> 'state' IN ('waiting', 'in hand') ORDER BY id`,
+        )
+        .map((row) => ({ report: Column.number(row, 'report'), task: taskOf(row) })),
+
     /** Puts a task on the queue that is about no problem, and gives its number. */
     putAtFact: (asks: Task['asks'], now: number): number =>
       Column.number(

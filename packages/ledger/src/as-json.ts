@@ -3,6 +3,9 @@ import { Column, type Row, type Sql } from './sql.ts'
 /** So few that a project of any size fits in the memory that all projects share. */
 const ROWS_AT_ONCE = 500
 
+/** A picture has up to 1 MB, and these stand one by one. */
+const OF_PICTURES = 'report_pictures'
+
 /** All tables but those of the source maps, for the makers handed those over themselves. */
 const TABLES = `SELECT name FROM sqlite_master WHERE type = 'table'
   AND name NOT IN ('maps', 'mapped', 'blocks')
@@ -17,8 +20,9 @@ function* rowsOf(sql: Sql, table: string): Generator<readonly Row[]> {
     .run(`SELECT name FROM pragma_table_info(?) WHERE pk > 0 ORDER BY pk`, table)
     .map((row) => Column.text(row, 'name'))
   const [names, marks] = [key.join(', '), key.map(() => '?').join(', ')]
+  const most = table === OF_PICTURES ? 1 : ROWS_AT_ONCE
   const few = (where: string, after: readonly (string | number)[]) =>
-    sql.run(`SELECT * FROM ${table} ${where} ORDER BY ${names} LIMIT ${ROWS_AT_ONCE}`, ...after)
+    sql.run(`SELECT * FROM ${table} ${where} ORDER BY ${names} LIMIT ${most}`, ...after)
 
   let rows = few('', [])
   for (let last = rows.at(-1); last !== undefined; last = rows.at(-1)) {

@@ -396,3 +396,79 @@ describe('an agent without the task', () => {
     },
   )
 })
+
+describe('a task that somebody reported', () => {
+  const report = Task.put('report', 0)
+  const tell = 'It now stays on the day you chose.'
+  const doneSo = { ...done, version: '1.4.3', tell } as const
+  const decline = { does: 'decline', agent: 'Ada', tell: 'It is as it should be.' } as const
+  const told = { asks: 'report', state: 'told', agent: 'Ada', at: 2 * MINUTE }
+
+  it('ends with words to its reporter, and earns a point when it says nothing else', () => {
+    expect(after(report, [1, take], [2, doneSo])).toEqual({
+      ...told,
+      version: '1.4.3',
+      words: tell,
+      points: 1,
+    })
+    expect(after(report, [1, take], [2, { ...doneSo, points: 3 }])).toMatchObject({ points: 3 })
+  })
+
+  it('may be declined, which earns nothing', () => {
+    expect(after(report, [1, take], [2, decline])).toEqual({
+      ...told,
+      version: null,
+      words: decline.tell,
+      points: 0,
+    })
+  })
+
+  it.each([
+    [done, 'it asks for words to its reporter, with done or decline'],
+    [
+      { does: 'answer', agent: 'Ada', words: 'It rains.' },
+      'it asks for words to its reporter, with done or decline',
+    ],
+    [
+      { ...doneSo, tell: ' ' },
+      'its reporter has to be told something, in at most 2,000 characters',
+    ],
+    [
+      { ...decline, tell: 'a'.repeat(2001) },
+      'its reporter has to be told something, in at most 2,000 characters',
+    ],
+    [{ ...doneSo, version: 'the next one' }, 'a version is a number like 1.0.4, or a commit'],
+    [{ ...doneSo, points: 4 }, 'it earns 1, 2 or 3 points'],
+  ] as const)('does not end by %j', (act, refused) => {
+    expect(after(report, [1, take], [2, act])).toEqual({ refused })
+  })
+
+  it('stays as it is when the same is said again, and takes more words of its agent', () => {
+    const once: [number, Act][] = [
+      [1, take],
+      [2, doneSo],
+    ]
+    const declined: [number, Act][] = [
+      [1, take],
+      [2, decline],
+    ]
+    expect(after(report, ...once, [3, doneSo])).toMatchObject({ at: 2 * MINUTE })
+    expect(after(report, ...declined, [3, decline])).toMatchObject({ at: 2 * MINUTE })
+    expect(after(report, ...once, [3, { ...doneSo, version: '1.4.4' }])).toMatchObject({
+      version: '1.4.4',
+      at: 3 * MINUTE,
+    })
+    expect(after(report, ...once, [3, decline])).toMatchObject({ version: null })
+    expect(after(report, ...once, [3, { ...decline, agent: 'Ben' }])).toEqual({
+      refused: 'it has ended',
+    })
+    expect(after(report, [1, takeBack], [2, doneSo])).toEqual({ refused: 'it has ended' })
+  })
+
+  it('is the only one that has somebody to tell', () => {
+    const refused = 'nobody wrote it, so there is nobody to tell'
+    expect(after(repair, [1, take], [2, doneSo])).toEqual({ refused })
+    expect(after(repair, [1, take], [2, { ...done, points: 1 }])).toEqual({ refused })
+    expect(after(repair, [1, take], [2, decline])).toEqual({ refused })
+  })
+})

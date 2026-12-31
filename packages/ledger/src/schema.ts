@@ -223,9 +223,11 @@ const TABLES = [
     proven INTEGER, -- when its repair was found proven
     expected REAL, -- how many errors were to be expected by then
     failed INTEGER, -- when an error came in spite of it
-    told INTEGER -- when whoever listens was told that it is new
+    told INTEGER, -- when whoever listens was told that it is new
+    report INTEGER -- that it is to end; most have none
   )`,
   `CREATE INDEX tasks_by_problem ON tasks (problem)`,
+  `CREATE INDEX tasks_by_report ON tasks (report) WHERE report IS NOT NULL`,
   `CREATE INDEX tasks_to_judge ON tasks (id) 
     WHERE proven IS NULL AND failed IS NULL AND problem IS NOT NULL`,
 
@@ -347,6 +349,49 @@ const TABLES = [
     PRIMARY KEY (measurement, committed, at, round)
   ) WITHOUT ROWID`,
   `CREATE INDEX measured_by_round ON measured (round)`,
+
+  `CREATE TABLE reports (
+    number INTEGER PRIMARY KEY AUTOINCREMENT,
+    id TEXT NOT NULL UNIQUE, -- made where it was written
+    at INTEGER NOT NULL,
+    changed INTEGER NOT NULL, -- when something of it was said last, by anybody
+    reporter TEXT NOT NULL,
+    known INTEGER NOT NULL, -- 1 when its reporter was signed in
+    version TEXT,
+    words TEXT NOT NULL, -- all of it but the picture, in JSON
+    left_at INTEGER -- when a person chose to leave it
+  )`,
+  `CREATE INDEX reports_by_reporter ON reports (reporter, at)`,
+  `CREATE TABLE answers (
+    report INTEGER NOT NULL,
+    nth INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    out INTEGER, -- since when its reporter can read it, or null until its version is out
+    words TEXT NOT NULL,
+    version TEXT, -- null for what will not be done
+    points INTEGER NOT NULL,
+    stars INTEGER, -- of its reporter, with what they said and when
+    said TEXT,
+    starred INTEGER,
+    PRIMARY KEY (report, nth)
+  ) WITHOUT ROWID`,
+  `CREATE INDEX answers_that_wait ON answers (report) WHERE out IS NULL`,
+  `CREATE TABLE report_pictures (
+    report INTEGER NOT NULL,
+    nth INTEGER NOT NULL, -- of the answer that it goes with, or 0 for that of the reporter
+    at INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    source TEXT NOT NULL, -- captured or uploaded
+    bytes BLOB NOT NULL,
+    PRIMARY KEY (report, nth)
+  )`,
+  `CREATE INDEX report_pictures_by_age ON report_pictures (at)`,
+  `CREATE TABLE report_points (
+    reporter TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    points INTEGER NOT NULL, -- of the reports that are not kept any more
+    PRIMARY KEY (reporter, kind)
+  ) WITHOUT ROWID`,
 ]
 
 const NEWEST = CHANGES.length + 1

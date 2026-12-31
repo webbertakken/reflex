@@ -13,6 +13,7 @@
     "@reflex/measuring": "workspace:*",
     "@reflex/messages": "workspace:*",
     "@reflex/problems": "workspace:*",
+    "@reflex/reports": "workspace:*",
     "@reflex/spots": "workspace:*",
     "@reflex/tasks": "workspace:*"
   },

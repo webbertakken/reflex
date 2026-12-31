@@ -40,7 +40,9 @@ const maps: Readonly<Record<string, readonly { file: string; text: string }[]>> 
   wrong: [{ file: 'main.js', text: 'no map' }],
 }
 
-export type Answered = readonly [status: number, words: string, again?: number] | null
+export type Answered =
+  | readonly [status: number, words: string, again?: number, type?: string]
+  | null
 
 /** The tool, with a Reflex that answers this in turn, and null when it is away. */
 export const using = (
@@ -53,16 +55,21 @@ export const using = (
     [],
     [],
   ]
+  /** What stands in each file that it wrote. */
+  const written = new Map<string, string>()
   const around: Around = {
     env,
     version: '1.4.2',
     zone: 'Asia/Tokyo',
     ask: async (request) => {
-      const [status, words, again] = answers[asked.push(request) - 1] ?? [0, '']
+      const [status, words, again, type] = answers[asked.push(request) - 1] ?? [0, '']
       if (status === 0) throw new Error('nobody is there')
       return new Response(words || null, {
         status,
-        headers: again === undefined ? {} : { 'retry-after': `${again}` },
+        headers: {
+          ...(again !== undefined && { 'retry-after': `${again}` }),
+          ...(type !== undefined && { 'content-type': type }),
+        },
       })
     },
     piped: async () => '- One of two.\n- The other.\n',
@@ -77,8 +84,12 @@ export const using = (
       return what === 'names' ? { names: [] } : { users: 'visits' }
     },
     bytesIn: async (file) => {
-      if (file === 'gone.svg') throw new Error('no such file')
+      if (file.startsWith('gone.')) throw new Error('no such file')
       return btoa(file)
+    },
+    write: async (file, bytes) => {
+      if (file.startsWith('/no/')) throw new Error('no such folder')
+      written.set(file, new TextDecoder().decode(bytes))
     },
     git: async (...words) => git[words.join(' ')] ?? null,
     say: (words) => said.push(words),
@@ -95,6 +106,7 @@ export const using = (
     said,
     complained,
     waited,
+    written,
     reflex: (...args: string[]) => run(args, around),
     /** What was asked last, in one line. */
     last: async () => {

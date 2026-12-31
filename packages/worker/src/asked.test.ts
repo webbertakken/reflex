@@ -9,7 +9,7 @@ const request = new Request(url)
 
 describe('what somebody may reach', () => {
   it('is nothing for a stranger, and no project is ever asked for one', () => {
-    const asked = { request, url, maker: null }
+    const asked = { request, url, maker: null, site: null }
     const reach = reaching((object) => {
       throw new Error(`${object} was asked`)
     })
@@ -20,7 +20,7 @@ describe('what somebody may reach', () => {
   })
 
   it('is what stands in their accounts, by its whole name', () => {
-    const asked = { request, url, maker: { by: 'key', accounts: [mona] } } as const
+    const asked = { request, url, maker: { by: 'key', accounts: [mona] }, site: null } as const
 
     expect(accountsOf(asked)).toEqual(['mona'])
     expect(reachedBy(asked)).toEqual([

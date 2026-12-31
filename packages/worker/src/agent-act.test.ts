@@ -34,8 +34,14 @@ describe('what an agent says', () => {
 
   it.each([
     // What a person decides.
-    [{ agent, does: 'choose', choice: 1 }, 'does has to be take, alive, ask, done, answer or'],
-    [{ agent, does: 'take back' }, 'does has to be take, alive, ask, done, answer or give back'],
+    [
+      { agent, does: 'choose', choice: 1 },
+      'does has to be take, alive, ask, done, decline, answer or',
+    ],
+    [
+      { agent, does: 'take back' },
+      'does has to be take, alive, ask, done, decline, answer or give back',
+    ],
     [{ does: 'take' }, 'agent has to be there'],
     [{ agent: '', does: 'take' }, 'agent has to be 1 to 60 letters'],
     [{ agent: 'two words', does: 'take' }, 'agent has to be 1 to 60 letters'],

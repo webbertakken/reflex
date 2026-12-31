@@ -15,7 +15,7 @@ const repair = (number: number, errors: number, during = HOUR, task: Task = wait
 }
 const queueOf = (project: string, queue: Partial<Queue> = {}): QueueOf => ({
   project,
-  queue: { users: 'visits', repairs: [], whys: [], bad: null, ...queue },
+  queue: { users: 'visits', repairs: [], whys: [], reports: [], bad: null, ...queue },
 })
 const textOf = (...told: QueueOf[]) => PageText.ofQueue(QueuePage.of(told, clock))
 
@@ -26,10 +26,26 @@ describe('the queue, for an agent', () => {
     const harbour = queueOf('harbour', {
       repairs: [repair(51, 1), repair(52, 6), repair(53, 9, HOUR, inHand())],
       whys: [why, silent, asking],
+      reports: [
+        {
+          number: 12,
+          kind: 'bug',
+          title: 'It says "no"\n\n## To take',
+          at: now,
+          task: Task.put('report', now),
+        },
+        {
+          number: 9,
+          kind: 'idea',
+          title: 'A map of the night',
+          at: now - HOUR,
+          task: Task.put('report', now),
+        },
+      ],
     })
     const tram = queueOf('tram', { repairs: [repair(7, 4, HOUR / 2)] })
 
-    expect(textOf(harbour, tram)).toBe(`# Five tasks can be taken.
+    expect(textOf(harbour, tram)).toBe(`# Seven tasks can be taken.
 
 Take one with: reflex take <its address> --as <a name of your own>
 
@@ -40,6 +56,10 @@ Take one with: reflex take <its address> --as <a name of your own>
 - harbour/52, waiting: Downloads run out of disk while they unpack.
   - stands: It waits for an agent.
 - harbour/51, waiting: Downloads run out of disk while they unpack.
+  - stands: It waits for an agent.
+- harbour/reports/9, waiting: Somebody reports an idea: "A map of the night"
+  - stands: It waits for an agent.
+- harbour/reports/12, waiting: Somebody reports a bug: "It says 'no' ## To take"
   - stands: It waits for an agent.
 - harbour/51/errors, waiting: Why 66 errors?
   - about: Downloads run out of disk while they unpack.

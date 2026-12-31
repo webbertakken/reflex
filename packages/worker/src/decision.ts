@@ -1,4 +1,4 @@
-import { Choice, type Decided } from '@reflex/handover'
+import { Choice, type Decided, type DecidedOfReport } from '@reflex/handover'
 import type { Done, Kept, Refused } from '@reflex/ledger'
 import { fields, Reader, shortText, wholeNumber, type Reading } from '@reflex/reading'
 import * as v from 'valibot'
@@ -55,6 +55,15 @@ const aboutFault = Reader.by(
   () => true,
 )
 
+const aboutReport = Reader.by(
+  v.variant(
+    'does',
+    [fields({ does: v.picklist(['repair', 'leave', 'undo']) }), choosing],
+    'has to be repair, leave, undo or choose',
+  ),
+  () => true,
+)
+
 const aboutTrust = Reader.by(
   fields({ does: v.picklist(['yes', 'no', 'undo'], 'has to be yes, no or undo'), kind: shortText }),
   () => true,
@@ -83,6 +92,15 @@ const chosenIn = ({ choice }: { readonly choice: number | null }) =>
 const doneBy = (outcome: object | Refused): Done | Refused =>
   'refused' in outcome ? outcome : { done: true }
 
+const aboutTheReport = (
+  reports: Kept['reports'],
+  { about: { report }, ...decided }: DecidedOfReport,
+  now: number,
+): Done | Refused =>
+  decided.does === 'choose'
+    ? doneBy(reports.act(report, { act: chosenIn(decided), picture: null }, now))
+    : reports.decide(report, decided.does, now)
+
 /** What a person decided, as a form or a program tells it: docs/specs/008-tasks/tasks.md. */
 export const Decision = {
   /** Whether that is something without a page of its own. */
@@ -100,6 +118,7 @@ export const Decision = {
     if (typeof about === 'object' && 'measurement' in about) {
       return withAbout(about, aboutMeasurement(told))
     }
+    if (typeof about === 'object' && 'report' in about) return withAbout(about, aboutReport(told))
     return typeof about === 'number'
       ? withAbout(about, aboutProblem(told))
       : withAbout(about, aboutFact(told))
@@ -120,6 +139,7 @@ export const Decision = {
       | 'leave'
       | 'askAgain'
       | 'logs'
+      | 'reports'
     >,
     decided: Decided,
     now: number,
@@ -133,6 +153,9 @@ export const Decision = {
       if (decided.does === 'undo') return doneBy(kept.actOnWhy(task, TAKE_BACK, now))
       if (decided.does === 'choose') return doneBy(kept.actOnWhy(task, chosenIn(decided), now))
       return doneBy(kept.logs.choose(fault, decided.does, now) ?? NO_FAULT)
+    }
+    if (Choice.isOfReport(decided)) {
+      return aboutTheReport(kept.reports, decided, now)
     }
     if (Choice.isOfMeasurement(decided)) {
       const { about } = decided

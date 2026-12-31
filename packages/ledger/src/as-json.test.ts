@@ -53,6 +53,22 @@ describe('all that is kept of a project, as JSON', () => {
     expect(sql.run(`SELECT count(*) AS n FROM maps`)).toEqual([{ n: 1 }])
   })
 
+  it('has one picture at a time, for each may have a megabyte', () => {
+    const { sql } = open()
+    for (const nth of [0, 1])
+      sql.run(
+        `INSERT INTO report_pictures (report, nth, at, type, source, bytes)
+        VALUES (1, ?, 1, 'image/png', 'captured', ?)`,
+        nth,
+        new Uint8Array([nth]),
+      )
+
+    const pieces = [...AsJson.of(sql)]
+
+    expect(read(pieces)['report_pictures']).toMatchObject([{ bytes: 'AA==' }, { bytes: 'AQ==' }])
+    expect(pieces.filter((piece) => piece.includes('image/png'))).toHaveLength(2)
+  })
+
   it('has each row once, however many there are and whatever is written in between', () => {
     const { sql } = open()
     const add = sql.run.bind(null, `INSERT INTO visitors (day, word, told) VALUES (?, ?, 1)`)

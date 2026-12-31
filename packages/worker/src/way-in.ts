@@ -15,6 +15,9 @@ export type SignedIn = CameIn & { readonly by: 'person'; readonly token: string 
 /** Who may read and decide here: whoever is at this machine, a program with a key, or a person. */
 export type Maker = (Reaching & { readonly by: 'home' | 'key' }) | SignedIn
 
+/** Whoever asks: a site has a key as well, which is no key of its makers. */
+export type WhoAsks = { readonly maker: Maker | null; readonly site: AccountSeen | null }
+
 /** All that signing in takes: docs/specs/013-signing-in/signing-in.md. */
 export type SignIn = {
   /** Whether everybody may open an account, so that a page can say so. */
@@ -145,16 +148,7 @@ export const WayIn = {
     const openedBy = async (key: string, project: string | null) =>
       accounts.openedBy(await Key.digestOf(key), now(), project)
 
-    const makerOf = async (request: Request, url: URL): Promise<Maker | null> => {
-      if (atHome) return { by: 'home', accounts: [await accounts.atHome(now())] }
-
-      const key = keyIn(request)
-      if (key !== null) {
-        const project = Address.read(url.pathname, false)?.project ?? null
-        const opened = await unlessGuessed(request, () => openedBy(key, project))
-        return opened?.by === 'makers' ? { by: 'key', accounts: [opened.account] } : null
-      }
-
+    const cameInBy = async (request: Request, url: URL): Promise<SignedIn | null> => {
       const token = SessionCookie.read(request.headers.get('cookie'))
       if (signIn === null || token === null || !isAskedHere(request, url)) return null
 
@@ -162,6 +156,22 @@ export const WayIn = {
       if (cameIn === null) return null
       const isIn = cameIn.accounts.length > 0 || signIn.mayOpen(cameIn.person.number)
       return isIn ? { by: 'person', token, ...cameIn } : null
+    }
+
+    /** Who asks: one of its makers, or a site of theirs. */
+    const whoAsks = async (request: Request, url: URL): Promise<WhoAsks> => {
+      if (atHome) {
+        return { maker: { by: 'home', accounts: [await accounts.atHome(now())] }, site: null }
+      }
+      const key = keyIn(request)
+      if (key === null) return { maker: await cameInBy(request, url), site: null }
+
+      const project = Address.read(url.pathname, false)?.project ?? null
+      const opened = await unlessGuessed(request, () => openedBy(key, project))
+      if (opened === null) return { maker: null, site: null }
+      return opened.by === 'makers'
+        ? { maker: { by: 'key', accounts: [opened.account] }, site: null }
+        : { maker: null, site: opened.account }
     }
 
     /**
@@ -287,7 +297,7 @@ export const WayIn = {
     }
 
     return {
-      makerOf,
+      whoAsks,
 
       isOf,
       refuse,
