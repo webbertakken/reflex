@@ -294,6 +294,7 @@ What went wrong comes first, by how many of those it met whom the project is the
    Not among those is a group of which hardly anything came, 10 at least, or whose number is all bad:
    that stands under what went wrong. All others are behind a press, by name with their number,
    and so are those of which nothing came. What is in no group is there as **Everything else**.
+   A group whose number is nought while something else of it came says "0 of what it counts", and not that nothing came.
    Where its makers named no group, each word of the events stands for one.
 8. **How long it takes**: each [timing](../006-counting/names.md#a-timing) with how long three of four took at most,
    whether that is good, and what it was before when it was something else.

@@ -48,6 +48,19 @@ describe('what is held against what', () => {
     expect(Change.ofHours(course(1, []), 24)).toMatchObject({ now: 0, was: 0 })
   })
 
+  it('has no step of the hours that it compares', () => {
+    const hours = byHour(1, [])
+    const steps = (last: readonly number[]) =>
+      Change.ofHours({ ...hours, days: course(0, last).days }, 24).steps.map((step) =>
+        step.toFixed(2),
+      )
+
+    // Yesterday, of which the last 24 hours have a part, is no measure of how far those went.
+    expect(steps([24, 72, 3])).toEqual([])
+    expect(steps([4, 4, 1, 72, 3])).toEqual(['1.10', '0.00'])
+    expect(Change.ofHours(hours, 24).steps).toHaveLength(8)
+  })
+
   it('is one course with the hours of all that have any', () => {
     const both = Course.sum([byHour(1, [2]), course(1, []), byHour(3, [4])])
 
@@ -201,6 +214,14 @@ describe('a change', () => {
     expect(changedOf([compared({ now: 8, was: 3 })])).toEqual([])
     expect(changedOf([compared({ now: 9, was: 0 })])).toEqual([])
     expect(changedOf([compared({ now: 20, was: 1 })])).toHaveLength(1)
+  })
+
+  it('is of those who did it, however often each of them did', () => {
+    const byFew = compared({ now: 0, was: 201, steps: [], each: 100 })
+
+    expect(changedOf([byFew])).toEqual([])
+    expect(changedOf([{ ...byFew, each: 2 }])).toHaveLength(1)
+    expect(changedOf([{ ...byFew, now: 200, was: 10, each: 40 }])).toEqual([])
   })
 
   it('has to go further among many than alone', () => {

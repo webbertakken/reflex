@@ -34,6 +34,8 @@ const SAYS: Readonly<Record<DaysOfPage, readonly [within: string, before: string
 /** So many days are held against as many before them, for whatever is told of a year. */
 const heldFor = (days: DaysOfPage): SpanOfDays => (days === YEAR ? LINE : days)
 
+const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
+
 const none = (many: number): readonly number[] => Array.from({ length: many }, () => 0)
 
 const hourOf = (moment: number): number => Math.floor(moment / HOUR)
@@ -81,8 +83,7 @@ export const Stretch = {
     const ownFrom = ({ days, hours, knownSince }: Course): number | null => {
       const nth = hours.findIndex((count) => count > 0)
       // What the days have and the hours do not came before those.
-      const isOlder =
-        days.reduce((sum, one) => sum + one, 0) > hours.reduce((sum, one) => sum + one, 0)
+      const isOlder = sumOf(days) > sumOf(hours)
       if (isOlder) return null
       const from = [
         ...(nth < 0 ? [] : [running - (hours.length - 1 - nth)]),
@@ -102,7 +103,7 @@ export const Stretch = {
     const firstToMatter = (parts: readonly Course[], days: DaysOfPage): Course | undefined => {
       if (parts.length === 1) return parts[0]
       const counts = parts.map((one) => alone(one, days))
-      const upTo = (nth: number) => counts.slice(0, nth + 1).reduce((sum, one) => sum + one, 0)
+      const upTo = (nth: number) => sumOf(counts.slice(0, nth + 1))
       return parts.find((_, nth) => upTo(nth) > Change.mayBeToldLate * upTo(parts.length))
     }
 
@@ -163,7 +164,7 @@ export const Stretch = {
         if (days === YEAR) return course.year
         return days === 1 ? course.hours.slice(-columns) : course.days.slice(-days)
       }
-      return counts().reduce((sum, count) => sum + count, 0)
+      return sumOf(counts())
     }
 
     const isByHour = span === 1
@@ -234,6 +235,10 @@ export const Stretch = {
           ? `since ${timeOf(begins(many - 1))}`
           : null
       },
+
+      /** Whether some of it is told by other kinds since, so that none of those says nothing of it. */
+      isToldAnew: (course: Course): boolean =>
+        partsOf(course).some(({ kindOf }) => kindOf !== undefined),
 
       /** Why the time before is not known of what is told too late for that, or null of a sum. */
       whyUnknown: (course: Course): string | null => {

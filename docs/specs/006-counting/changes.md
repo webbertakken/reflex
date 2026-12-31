@@ -25,6 +25,7 @@ has to look for it.
 - Once the types of an action are other ones, or it has some for the first time, that is told in another way.
   From the moment on at which the old ones left the vocabulary its kinds are held against nothing before that,
   and all of them together are, for they were told all along. The types of a page of a site are what they say.
+  A sum of which nothing comes since then says nothing of the day before, for its parts have other words by now.
 - The ranges of a timing are told by one thing.
   So they are known from the first message of any of them on, and one that was never reached came "none" with truth.
   How long something took stands beside the day before only once all hours of that are known.
@@ -48,10 +49,15 @@ has to look for it.
 
 - Every event has a usual swing: the middle one of its last eight steps from one span to the next, as far as they go.
   The middle one and not the average, or a fault that was mended would hide its own repair.
+- Those steps end before the time that is compared, for a change held against itself never stands out.
+  The last 24 hours reach into yesterday, so for them the newest step goes to the day before that.
 - With fewer than five such steps nobody knows its swing, so it is taken to be what the others in the project swing:
   the middle one of how far those went from the one time to the other, and 1.3 times at least (default).
   With fewer than five others it is 1.6 times (default).
 - It is never less than what chance alone does with so few or so many.
+- Chance goes by who did it, and not by how often: a game that one visitor began ninety times is one visitor.
+  At most as many did it as came to the site in the hours in which it came, or on the days.
+  Of what agents do, and where nobody counts who came, each time stands for itself.
 - Of all changes that are named, about one in twenty may be chance (default).
   The more events are compared, the further one has to swing: among 1,000 events chance alone moves some 50 far.
 - What the whole project grew is not taken off.

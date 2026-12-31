@@ -49,8 +49,12 @@ const FOLDED = 12
 
 const says = (one: Changed): string => unbroken(Wording.text(one.says))
 
-const countsOf = ({ counts }: Changed): Html =>
-  html`<b>${many(counts.now)}</b>${counts.was !== null && html` was ${many(counts.was)}`}`
+/** Both counts and since when, of the hours that are known of both where those are not all, or how else it stands. */
+const standsOf = ({ beside, since, brief }: Story): Html => {
+  if (beside === null) return Sentence.plain(brief)
+  const both = html`<b>${many(beside.now)}</b> was ${many(beside.was)}`
+  return html`${both}, ${beside.since === null ? Sentence.plain(since) : beside.since}`
+}
 
 const beganOf = (one: Changed): Html | false =>
   one.began.length > 0 &&
@@ -129,12 +133,7 @@ const alsoOf = (page: HeadOfAny, one: Story): Html =>
   html`<li>
     <a href="${allAbout(page, one)}"
       >${!one.isWrong && cameOf(one)}<b class="nm">${says(one)}</b
-      ><span class="no"
-        >${
-          one.came === 'changed'
-            ? html`${countsOf(one)}, ${Sentence.plain(one.since)}`
-            : Sentence.plain(one.brief)
-        }</span
+      ><span class="no">${standsOf(one)}</span
       >${smallColumns({ ...one, before: null, span: page.span, story: one })}</a
     >
   </li>`
@@ -158,7 +157,7 @@ const toldAs = (name: string, page: HappenedPage, stories: readonly Story[]): Ht
               (one) =>
                 html`<li>
                   <a href="${allAbout(page, one)}">${markedBy(one.verdict)}${says(one)}</a>
-                  ${countsOf(one)}
+                  ${standsOf(one)}
                 </li>`,
             )}
           </ul>

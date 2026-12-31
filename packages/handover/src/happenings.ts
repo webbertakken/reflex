@@ -9,6 +9,7 @@ import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { Counting, type InSpan } from './counting.ts'
 import { Courses } from './courses.ts'
+import { EachDid } from './each-did.ts'
 import { capital, Handover } from './handover.ts'
 import { HeldAgainst, type SideBySide } from './held-against.ts'
 import { HowMuch } from './how-much.ts'
@@ -127,7 +128,7 @@ export type HappenedGroup = HeldAgainst & {
   /** What came of each of its events that changed, the worst first. */
   readonly changed: readonly Verdict[]
   readonly each: readonly number[]
-  /** Whether nothing came of it, neither in this span nor in the one before it. */
+  /** Whether nothing came of it in this span, nor of its number in the one before it. */
   readonly isQuiet: boolean
   /** All of its names in their order, where each follows on the one before it, or null. */
   readonly steps: readonly NamedCount[] | null
@@ -250,8 +251,15 @@ export const Happenings = {
         : is
     }
 
+    /** Where agents do the work as well, nobody has to come for it. */
+    const came = typeof whatCounts === 'string' ? (whoCame?.course ?? null) : null
+    const comparedOf = (course: Course, by: OneThere['by']): Compared => ({
+      ...stretch.compared(course, span),
+      each: EachDid.of(by, came, span),
+    })
+
     const all: readonly OneThere[] = Courses.of(daily).map(({ event, by, course }) => {
-      const compared = stretch.compared(course, span)
+      const compared = comparedOf(course, by)
       const is = isCalled(event)
       return { event, at: addressOf(event), by, course, compared, is, isWhole: false }
     })
@@ -278,12 +286,13 @@ export const Happenings = {
       const [category, action] = first.event
       const course = Course.together(kinds.map((one) => one.course))
       const of = (doer: keyof OneThere['by']) => Course.sum(kinds.map(({ by }) => by[doer]))
+      const by = { person: of('person'), pipeline: of('pipeline'), agent: of('agent') }
       return {
         event: [category, action],
         at,
-        by: { person: of('person'), pipeline: of('pipeline'), agent: of('agent') },
+        by,
         course,
-        compared: stretch.compared(course, span),
+        compared: comparedOf(course, by),
         is: called.event([category, action]),
         isWhole: true,
       }
@@ -439,8 +448,7 @@ export const Happenings = {
       const { holds, total, byFew } = ByFew.apart(group, {
         those,
         now: (its) => counted(its).now,
-        // Where agents do the work as well, nobody has to come for it.
-        came: typeof whatCounts === 'string' ? whoCame && whoCame.course : null,
+        came,
         kindCalled,
       })
       const inTotal = new Set(total.map(addressOf))
@@ -483,7 +491,10 @@ export const Happenings = {
         events,
         total: total.map(addressOf),
         ...often,
-        isQuiet: last === undefined ? isQuiet(often) : each.every(isQuiet),
+        isQuiet:
+          last === undefined
+            ? isQuiet(often) && each.every(({ now }) => now === 0)
+            : each.every(isQuiet),
         counts: last === undefined ? counts : null,
         holds: each.filter((one) => one.now > 0),
         counted: (kinds ?? withoutSum(inNumber)).filter((one) => one.now > 0),
@@ -608,7 +619,7 @@ export const Happenings = {
 
       /** The problems of which errors came in these hours or days, the most first. */
       erred: erred
-        .map(({ came, ...about }) => ({ ...about, came, now: stretch.alone(came, span) }))
+        .map((one) => ({ ...one, now: stretch.alone(one.came, span) }))
         .filter(({ now }) => now > 0)
         .toSorted((one, other) => other.now - one.now),
 

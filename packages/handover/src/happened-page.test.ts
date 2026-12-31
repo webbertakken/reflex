@@ -268,6 +268,32 @@ How often that was, in each time. Days are in UTC. Today is counted until 14:00,
     expect(namesAt(today - 400)).toEqual(['24 hours', '7 days', '30 days', 'A year'])
   })
 
+  it('says of a group of which only something came that it does not count', () => {
+    const groups = [
+      { name: 'Sending', means: 'Does it arrive?', holds: ['Files sent'] },
+      {
+        name: 'Links',
+        means: 'Who opens them?',
+        holds: ['Naps', 'Links opened'],
+        total: ['Naps'],
+      },
+    ]
+    const napped = { events: [['nap', 'taken'] as const], name: 'Naps', means: 'It slept.' }
+    const page = pageOf({
+      daily: [sent, opened],
+      names: { names: [...names.names, napped], groups },
+    })
+
+    expect(page.groups.map(({ name, isQuiet }) => [name, isQuiet])).toEqual([
+      ['Sending', false],
+      ['Links', false],
+    ])
+    expect(page.answers[1]).toMatchObject({ says: '0', of: 'of what it counts', turn: null })
+    expect(PageText.ofHappened(page)).toContain(
+      '- Links: 0 of what it counts. Who opens them? It counts Naps only.\n  - Links opened: ',
+    )
+  })
+
   it('says in one line of which groups nothing came, unless something did before', () => {
     const groups = [
       { name: 'Sending', means: 'Does it arrive?', holds: ['Files sent'] },

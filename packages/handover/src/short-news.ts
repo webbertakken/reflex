@@ -54,7 +54,10 @@ const beganOf = (since: Wording, { since: counted }: SideBySide): Wording =>
           : {
               ...part,
               text: part.text
-                .replace(/^since (?=\d)/, 'it began at ')
+                .replace(
+                  /^since (?:(yesterday), )?(?=\d)/,
+                  (_, day) => `it began ${day ? 'yesterday ' : ''}at `,
+                )
                 .replace(/^since /, 'it began with '),
             },
       )
