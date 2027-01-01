@@ -77,7 +77,7 @@ describe('the first page for a person', () => {
     expect(page).not.toMatch(/ style="| on\w+="/)
     expect(digests).toHaveLength(many)
     for (const digest of digests) expect(bounds).toMatch(`'sha256-${digest}'`)
-    expect(bounds).toMatch(/default-src 'none'; style-src( 'sha256-[^']+'){20}; script-src 'self'/)
+    expect(bounds).toMatch(/default-src 'none'; style-src( 'sha256-[^']+'){21}; script-src 'self'/)
     expect(bounds).toContain("frame-ancestors 'none'")
   })
 

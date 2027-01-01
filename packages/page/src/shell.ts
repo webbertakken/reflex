@@ -1,5 +1,6 @@
-import { Fact } from '@reflex/handover'
+import { Fact, type NoteTold } from '@reflex/handover'
 import { isAwaited } from './awaited.ts'
+import { notesBelow } from './daybook.ts'
 import { html, type Html } from './html.ts'
 import { KnownBy, type KnownFaces } from './known-by.ts'
 import { Logo } from './logo.ts'
@@ -8,6 +9,7 @@ import { howOf } from './sentence.ts'
 import {
   styleOfAccount,
   styleOfAwaited,
+  styleOfBeside,
   styleOfDaybook,
   styleOfEverywhere,
   styleOfField,
@@ -55,6 +57,10 @@ export type Setting = {
   readonly mayOpen?: boolean
   /** Whether there are log lines, and so faults in them. */
   readonly hasLines?: boolean
+  /** Where the daybook is of what it tells, for a page that does not know that itself. */
+  readonly daybook?: string | undefined
+  /** What was written about what it tells, where that has no place of its own in it. */
+  readonly notes?: readonly NoteTold[]
   /** What people know the projects by that it tells of. */
   readonly faces?: KnownFaces
 }
@@ -102,6 +108,7 @@ export const stylesWith = (faces: Faces): readonly string[] => [
   styleOfTimed,
   styleOfRounds,
   styleOfAwaited,
+  styleOfBeside,
 ]
 
 /** The pages without a thing to decide, which need no style for any. */
@@ -197,12 +204,22 @@ const stylesFor = ({ look, isTimed, main }: Pick<Page, 'look' | 'isTimed' | 'mai
 
 const around = (
   { title, asText, bar, happened, daybook, look, isTimed, whose, main }: Page,
-  { files, zone, signedInAs, accounts = [], mayOpen = false, hasLines = false }: Setting,
+  {
+    files,
+    zone,
+    signedInAs,
+    accounts = [],
+    mayOpen = false,
+    hasLines = false,
+    notes = [],
+  }: Setting,
 ): Html =>
   html`<!doctype html>
     <html lang="en-GB" data-zone="${zone}" ${accounts.length === 1 && html`data-one`}>
       <head>
-        ${headOf(title, files)}${stylesFor({ look, isTimed, main })}
+        ${headOf(title, files)}${stylesFor({ look, isTimed, main })}${
+          notes.length > 0 && styled(styleOfBeside)
+        }
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
         <script type="module" src="${scriptOf(look, files)}"></script>
       </head>
@@ -238,7 +255,7 @@ const around = (
             <a class="bar${bar && ' wide'}" id="as-text" href="${asText}">As text <kbd>T</kbd></a>
           </nav>
         </header>
-        <main tabindex="-1">${main}</main>
+        <main tabindex="-1">${main}${notesBelow(notes)}</main>
         ${
           signedInAs !== undefined &&
           html`<footer class="foot">
@@ -254,4 +271,7 @@ const around = (
 
 /** What every page has around what it tells. */
 export const shell = (page: Page, setting: Setting): string =>
-  KnownBy.fillIn(around(page, setting).html, setting.faces ?? new Map())
+  KnownBy.fillIn(
+    around({ ...page, daybook: page.daybook ?? setting.daybook }, setting).html,
+    setting.faces ?? new Map(),
+  )

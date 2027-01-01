@@ -87,6 +87,7 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
     nameInNote: async (number, text) => ledger.kept()?.notes.name(number, text) ?? null,
     takeBackNote: async (number) => ledger.kept()?.notes.takeBack(number, now) ?? null,
     note: async (number) => ledger.kept()?.notes.one(number) ?? null,
+    notesAbout: async (about) => ledger.kept()?.notes.about(about) ?? null,
     lastNote: async () => ledger.kept()?.notes.last() ?? null,
     dayOfNotes: async (asked) => ledger.kept()?.notes.day(asked) ?? null,
     notesOfKind: async (kind, before, most) =>

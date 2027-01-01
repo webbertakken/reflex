@@ -474,6 +474,11 @@ It is for who has several, and wonders at which of them something is going on.
   Until most of them can be compared it has everything by when it came, with four groups of each project (default).
 - In the text each project has a part of its own, with the number of each of its groups.
 
+## The daybook
+
+What agents and people wrote about their work, a day at a time, beside the repairs that came out then:
+[the page of a day](../017-daybook/daybook.md#the-page-of-a-day).
+
 ## The page of errors
 
 At home a project has a page of its [faults](../011-logs/faults.md), at `/harbour/errors`; `/_/errors` has those of all.

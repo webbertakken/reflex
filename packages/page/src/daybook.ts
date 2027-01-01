@@ -290,3 +290,11 @@ export const notesBeside = (notes: readonly NoteTold[]): Html =>
         </li>`,
     )}
   </ul>`
+
+/** The same below a page that has no place for it. */
+export const notesBelow = (notes: readonly NoteTold[]): Html | false =>
+  notes.length > 0 &&
+  html`<section class="below-it" aria-labelledby="notes">
+    <h2 id="notes">What was written about it</h2>
+    ${notesBeside(notes)}
+  </section>`

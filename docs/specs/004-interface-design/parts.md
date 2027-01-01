@@ -73,7 +73,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 - Focus is a ring of 2 px in ink, 3 px off the part, on every part that can be pressed.
 - `j` and `k` go to the next and the previous thing, and `Enter` opens it.
-- `/` finds, `H` shows what happened, `E` the errors in log lines, `1` to `3` choose, `L` is Later, and `T` shows the text.
+- `/` finds, `H` shows what happened, `E` the errors in log lines, `D` the daybook, `1` to `3` choose, `L` is Later, and `T` shows the text.
 - A key first opens a thing that is closed, so nobody chooses what they did not read (default).
 - Whatever moves takes at most 200 ms, moves because something changed, and stands still for who asks for less motion.
 - Nothing above the finger or the pointer moves when something is pressed.
@@ -752,7 +752,7 @@ A group of names as its makers made it: its name, its number, the question that 
   Both count when they happened in the last 30 days, today among them, and lead to their own page.
   A group and a timing are found by their own names, and stand among the events.
   A [measurement](../015-measurements/measurements.md) is found by its group and its name, however long ago it was taken.
-- **Order**: projects, pages, problems, what happened, what is measured. With the number of a problem, problems come first.
+- **Order**: projects, pages, problems, what happened, what is measured, the daybook. With the number of a problem, problems come first.
   In a kind the nearest name comes first: that very name, one that begins so, a word of it that does, any other.
   Of names that are as near, what came most often stands first.
   Of problems that very number comes first, then what needs somebody now, what can wait, and what costs most.
