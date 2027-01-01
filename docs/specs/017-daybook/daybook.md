@@ -68,7 +68,8 @@ Why it is in Reflex: [a note is written once](../../adr/0019-a-note-is-written-o
 - What an agent says with `reflex done --found` **is a note** about that problem and the version that repairs it.
   Nobody writes it twice, and what was said that way before there was a daybook stands in it as well.
 - A project begins with its [vocabulary](../009-sending/messages.md#the-vocabulary), as always.
-  One that only has notes hands over `{ "users": "visits" }`, and goes on waiting for its first message.
+  One that only has notes hands over `{ "users": "visits" }`.
+  It tells nothing of how it is, so it stands in the daybook alone, and not among the lanes or what happened.
   So a slip in the name of a project is refused, and begins no other one.
 - A person writes one on the page of the running day of a project.
   It is a form as any other, so it works without a script.

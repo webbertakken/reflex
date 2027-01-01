@@ -147,6 +147,25 @@ describe('a project that only has notes', () => {
       '- daybook: reflex show mona/harbour/days',
     )
   })
+
+  it('stands among no others that tell how they are, until it can tell that', async () => {
+    const { ask, put, post } = open()
+    await put(vocabulary)
+    await post(visit)
+    await put({ users: 'visits' }, mona, 'ferry')
+    const seen = async (path: string) => (await ask(path, { headers: mona }))[1]
+    expect(await seen('/')).toContain('mona/ferry')
+
+    const body = JSON.stringify({ id: 'note-of-ada', says: 'So.' })
+    await ask('/mona/ferry/notes', { method: 'POST', headers: mona, body })
+    expect(await seen('/')).not.toContain('mona/ferry')
+    expect(await seen('/')).toContain('- daybook: /_/days')
+    expect(await seen('/_/happened')).not.toContain('mona/ferry')
+    expect(await seen('/_/days')).toContain('## mona/ferry, 1 note')
+
+    await put(vocabulary, mona, 'ferry')
+    expect(await seen('/')).toContain('mona/ferry')
+  })
 })
 
 describe('a note of a person', () => {

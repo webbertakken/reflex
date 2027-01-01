@@ -70,6 +70,7 @@ export const pulseOf = (
 export const quiet: News = {
   users: 'visits',
   hasNotes: false,
+  hasOnlyNotes: false,
   lastMessage: now - 2000,
   messages: { month: 2026 * 12 + 11, came: 402, refused: 0, nearest: 402 },
   measured: null,
@@ -185,6 +186,7 @@ export const wholeOf = (
 
 /** What happened in a project of which nothing was ever told. */
 export const nothingThere: HappenedThere = {
+  hasOnlyNotes: false,
   daily: [],
   names: { names: [], groups: [] },
   lastMessage: null,

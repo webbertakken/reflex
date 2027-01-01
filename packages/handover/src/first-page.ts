@@ -63,11 +63,14 @@ export const FirstPage = {
     const { parts, needYou, canWait } = Parts.of(told, { most: MOST, isAlone: false }, clock)
     const messages = told.flatMap(({ news: { lastMessage } }) => lastMessage ?? [])
 
-    const lanes = answers.map(({ project, news, isRenewing }) =>
-      isRenewing
-        ? Lane.renewed(project)
-        : Lane.inShort(Lane.of(project, news, clock, Parts.askedOf(parts, project))),
-    )
+    // A project that only has notes says nothing of how it is.
+    const lanes = answers
+      .filter(({ news }) => news?.hasOnlyNotes !== true)
+      .map(({ project, news, isRenewing }) =>
+        isRenewing
+          ? Lane.renewed(project)
+          : Lane.inShort(Lane.of(project, news, clock, Parts.askedOf(parts, project))),
+      )
     const begins =
       home !== null && answers.length === 0
         ? Beginning.next({ origin: home, account: null, clock }, false)

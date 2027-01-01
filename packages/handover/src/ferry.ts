@@ -188,6 +188,7 @@ export const thereWith = ({ since, ...there }: ThereGiven = {}): HappenedThere =
   problems: [],
   errors: course(0),
   measured: null,
+  hasOnlyNotes: false,
   ...there,
 })
 
