@@ -27,16 +27,18 @@ export type EventOf<List extends EventList> = {
 }[keyof List & string]
 
 /**
- * Every event of a list, which is also what a site shows to whoever asks what it counts. An empty type
- * among others stands for the action without one, which was told so before it had any, or is again.
+ * The events of one action. An empty type among others stands for the action without one, which was
+ * told so before it had any, or is again.
  */
+const ofTypes = (category: string, action: string, types: readonly string[]): ProjectEvent[] =>
+  types.length === 0
+    ? [[category, action]]
+    : types.map((type) => (type === '' ? [category, action] : [category, action, type]))
+
+/** Every event of a list, which is also what a site shows to whoever asks what it counts. */
 const all = (list: EventList): ProjectEvent[] =>
   Object.entries(list).flatMap(([category, actions]) =>
-    Object.entries(actions).flatMap(([action, types]): ProjectEvent[] =>
-      types.length === 0
-        ? [[category, action]]
-        : types.map((type) => (type === '' ? [category, action] : [category, action, type])),
-    ),
+    Object.entries(actions).flatMap(([action, types]) => ofTypes(category, action, types)),
   )
 
 const isList = (sent: unknown): sent is readonly unknown[] => Array.isArray(sent)
@@ -50,6 +52,13 @@ export type OfVisit = 'part' | 'page'
 
 export const ProjectEvent = {
   all,
+
+  /** The events of one action of a list, and none of an action that is not on it. */
+  ofAction: (list: EventList, category: string, action: string): readonly ProjectEvent[] => {
+    const actions = under<EventList[string]>(list, category)
+    const types = actions && under(actions, action)
+    return types === undefined ? [] : ofTypes(category, action, types)
+  },
 
   /** What a visit came to: a part of the site or a page of it. Null for any other event. */
   visited: ([category, action]: ProjectEvent): OfVisit | null =>

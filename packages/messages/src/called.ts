@@ -23,6 +23,8 @@ export type CalledTogether = {
 /** What became of something that went wrong: which events are those that ended well after all, and what these did. */
 export type CameAfter = {
   readonly isIt: (event: ProjectEvent) => boolean
+  /** Those of them that are found here. */
+  readonly among: (those: ByEvent<ProjectEvent>) => readonly ProjectEvent[]
   readonly says: string
   /** What the others did, or null where nobody says so. */
   readonly others: string | null
@@ -90,9 +92,17 @@ const kindSeen = ([category, action, type]: ProjectEvent): string | null =>
     ? action
     : null
 
+/** What of these stands under any of the names, each of them once. */
+const eventsOf = (
+  names: readonly NameOfEvents[],
+  those: ByEvent<ProjectEvent>,
+): readonly ProjectEvent[] => [
+  ...new Set(names.flatMap(({ events }) => events).flatMap(those.within)),
+]
+
 /** What of these stands under a name, and one for each type under a name with a blank. */
 const together = (its: NameOfEvents, all: ByEvent<ProjectEvent>): CalledTogether[] => {
-  const events = [...new Set(its.events.flatMap(all.within))]
+  const events = eventsOf([its], all)
   const more = its.more ?? null
   if (isForEach(its)) {
     return events.map((one) => ({ name: filled(its.name, one), more, events: [one] }))
@@ -144,9 +154,11 @@ export const Called = {
     const after = (name: string): CameAfter | null => {
       const [became] = nameCalled(name).flatMap((one) => one.became ?? [])
       if (became === undefined) return null
-      const ended = ByEvent.of(nameCalled(became.name), ({ events }) => events)
+      const those = nameCalled(became.name)
+      const ended = ByEvent.of(those, ({ events }) => events)
       return {
         isIt: (one) => standingFor(ended, one).length > 0,
+        among: (events) => eventsOf(those, events),
         says: became.says,
         others: became.others ?? null,
       }
@@ -164,6 +176,33 @@ export const Called = {
           .flatMap((one) => together(one, those))
     }
 
+    const heldBy = (called: readonly string[], those: ByEvent<ProjectEvent>) =>
+      called.flatMap(nameCalled).flatMap((one) => together(one, those))
+
+    /** A step that nobody came to is still one. */
+    const stepsOf = (
+      called: readonly string[],
+      those: ByEvent<ProjectEvent>,
+    ): readonly CalledTogether[] =>
+      called.flatMap(nameCalled).flatMap((one) => {
+        const [its] = together(one, those)
+        return its ?? { name: one.name, more: one.more ?? null, events: [] }
+      })
+
+    const made = (
+      { name, means, holds, total, inOrder = false, called }: GroupOfNames,
+      those: ByEvent<ProjectEvent>,
+    ): CalledGroup => {
+      const group = {
+        ...inGroup(name, means, inOrder ? stepsOf(holds, those) : heldBy(holds, those)),
+        inOrder,
+        called: called ?? null,
+      }
+      return total === undefined
+        ? group
+        : { ...group, total: inGroup(name, means, heldBy(total, those)).total, counts: total }
+    }
+
     return {
       event,
 
@@ -177,6 +216,15 @@ export const Called = {
       /** Whether its makers say how long it lasts: then it got done after all, only later. */
       isLate: (one: ProjectEvent): boolean =>
         standingFor(namesOf, one).some(({ lasts }) => lasts !== undefined),
+
+      /** The first group of its makers that is so, without a look at what the others hold. */
+      firstGroup: (
+        isIt: (named: GroupOfNames) => boolean,
+        those: ByEvent<ProjectEvent>,
+      ): CalledGroup | undefined => {
+        const its = groups.find(isIt)
+        return its && made(its, those)
+      },
 
       /** The groups that the makers named, whether or not an event came of them, and what is in none. */
       groups: (all: readonly ProjectEvent[]): readonly CalledGroup[] => {
@@ -193,34 +241,13 @@ export const Called = {
         }
 
         const those = eventsIn(all)
-        const heldBy = (called: readonly string[]) =>
-          called.flatMap(nameCalled).flatMap((one) => together(one, those))
-        /** A step that nobody came to is still one. */
-        const stepsOf = (called: readonly string[]): readonly CalledTogether[] =>
-          called
-            .flatMap((one) => nameCalled(one))
-            .flatMap((one) => {
-              const [its] = together(one, those)
-              return its ?? { name: one.name, more: one.more ?? null, events: [] }
-            })
-        const made = groups.map(
-          ({ name, means, holds, total, inOrder = false, called: words = null }) => {
-            const group = {
-              ...inGroup(name, means, inOrder ? stepsOf(holds) : heldBy(holds)),
-              inOrder,
-              called: words,
-            }
-            return total === undefined
-              ? group
-              : { ...group, total: inGroup(name, means, heldBy(total)).total, counts: total }
-          },
-        )
-        const held = new Set(made.flatMap(({ holds }) => holds.flatMap(({ events }) => events)))
+        const named = groups.map((one) => made(one, those))
+        const held = new Set(named.flatMap(({ holds }) => holds.flatMap(({ events }) => events)))
         const left = all.filter((one) => !held.has(one) && !isOfTiming(one))
 
         const others = left.filter((one) => kindSeen(one) === null)
         return [
-          ...made,
+          ...named,
           ...seenAmong(left),
           ...(others.length === 0 ? [] : [inGroup('Everything else', null, alone(others))]),
         ]

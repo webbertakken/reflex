@@ -1,4 +1,4 @@
-import { ByEvent, Day, ProjectEvent, type EventList } from '@reflex/counting'
+import { Day, type ByEvent, type ProjectEvent } from '@reflex/counting'
 import { BLANK, Called, HowBad, type EventNames } from '@reflex/messages'
 import { EventsLately } from './events-lately.ts'
 import { LeftEvents, type LeftEvent } from './left-events.ts'
@@ -54,7 +54,11 @@ type BadByName = {
 type There = { readonly events: readonly ProjectEvent[]; readonly count: number | null }
 
 export const BadLately = {
-  in: (sql: Sql, list: EventList, askedOf: (event: ProjectEvent) => WhyInNews | null) => {
+  in: (
+    sql: Sql,
+    found: ByEvent<ProjectEvent>,
+    askedOf: (event: ProjectEvent) => WhyInNews | null,
+  ) => {
     const left = LeftEvents.in(sql)
     const inADay = (now: number, events: readonly ProjectEvent[]) =>
       EventsLately.inADay(sql, now, events)
@@ -67,13 +71,12 @@ export const BadLately = {
         vital: There,
       ): { readonly bad: BadLately | null; readonly felt: readonly BadFelt[] } => {
         const called = Called.by(names)
-        const all = ProjectEvent.all(list).filter((one) => !called.isOfTiming(one))
-        const found = ByEvent.of(all, (one) => [one])
+        const isTold = (one: ProjectEvent): boolean => !called.isOfTiming(one)
         const bad = names.names
           .filter(({ more, name }) => more === 'bad' && !name.includes(BLANK))
           .map(({ name, events }) => ({
             name,
-            events: [...new Set(events.flatMap(found.within))],
+            events: [...new Set(events.flatMap(found.within))].filter(isTold),
           }))
         const those = [...new Set(bad.flatMap(({ events }) => events))]
         if (those.length === 0) return { bad: null, felt: [] }
@@ -110,7 +113,9 @@ export const BadLately = {
             day: 2 * since >= one.count ? today : today - 1,
             became: after && {
               count: sumOf(
-                [...inADay(now, all.filter(after.isIt)).values()].map((its) => its.count),
+                [...inADay(now, after.among(found).filter(isTold)).values()].map(
+                  (its) => its.count,
+                ),
               ),
               says: after.says,
               others: after.others,
