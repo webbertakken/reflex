@@ -28,6 +28,9 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 | `reflex names <project> <file>`                  | hands over what its events are called, their groups and timings |
 | `reflex face <project> <name> [<picture>]`       | says what people call a project, and hands over its picture     |
 | `reflex measured <project> <file>`               | sends what the makers measured, with its commit                 |
+| `reflex note <project> <words>`                  | writes a note into the daybook                                  |
+| `… [--title <words>] [--kind <kind>]`            | and what it is called, and whether it is a lesson, an idea …    |
+| `… [--about <address>]`                          | and which problem, event or version it is about                 |
 | `reflex maps <project> <version> <folder>`       | hands over the source maps of a site, without its code          |
 
 - An address is what a text calls a thing by, such as `mona/harbour/51/errors`, or the link to its page.

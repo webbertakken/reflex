@@ -273,6 +273,15 @@ _Avoid_: verified, pending
 What a person or an agent stated and Reflex did not count.
 _Avoid_: claimed, reported
 
+**Note**:
+What an agent or a person wrote about their work on a project, kept whole.
+It may name the signals that it is about, and is said, never counted.
+_Avoid_: entry, comment, log
+
+**Daybook**:
+The notes of a project, a day at a time, beside what Reflex counted on that day.
+_Avoid_: diary, which is about a person; journal, changelog
+
 **Handover**:
 The first page: how each project is, what needs a person, and what went on while they were away.
 _Avoid_: dashboard, overview

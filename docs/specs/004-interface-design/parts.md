@@ -238,7 +238,7 @@ A part is designed when each of these is answered, or left out because it does n
 
 ## The first sentence
 
-- **Tells**: how the projects are, and how many things need this person. It serves all five acts.
+- **Tells**: how the projects are, and how many things need this person. It serves the first five acts.
 - **Words**: "Tram is failing. Four things need you.", or "All is well. Nothing needs you."
   A project is called by its name there, so "tram" stays as its makers write it.
   Numbers up to twelve are words. The next line is the news: which repairs held, which did not, whether an agent works now, and how many more can wait.

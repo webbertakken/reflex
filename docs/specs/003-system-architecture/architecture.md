@@ -71,6 +71,7 @@
 | problems and tasks       | with all that was done to them         | for good                                |
 | reports, with answers    | report, and picture beside it          | a year after the last word, and 90 days |
 | points of reporters      | reporter and kind                      | for good, or until they leave           |
+| notes                    | note, and signal that it names         | for good                                |
 | log lines, at home       | line                                   | 30 days, or as many as it is told       |
 | how many lines came      | source, level, fault, minute and hour  | as long as the lines                    |
 | faults, with their state | fault                                  | as long as a line of it                 |
