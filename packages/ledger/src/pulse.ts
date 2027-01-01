@@ -1,4 +1,4 @@
-import { Day, onceFor, ProjectEvent, type Period } from '@reflex/counting'
+import { ByEvent, Day, onceFor, ProjectEvent, type Period } from '@reflex/counting'
 import { Called, type CalledGroup, type EventNames, type Vocabulary } from '@reflex/messages'
 import { BadLately, type BadFelt } from './bad-lately.ts'
 import { EventsLately } from './events-lately.ts'
@@ -89,20 +89,32 @@ type Group = CalledGroup | undefined
 type Chosen = { readonly its: EventNames; readonly group: Group }
 
 /** What its makers chose to be counted: who came, or the first group that says so. */
-const chosenOf = (counted: Vocabulary['users'], groups: readonly CalledGroup[]) =>
-  groups.find((group) => group.called !== null) ??
-  // A sum of steps counts whoever went on once for each.
-  (counted === 'visits' ? groups.find((group) => !group.inOrder) : undefined)
+const chosenOf = (
+  { users, events }: Vocabulary,
+  its: EventNames,
+  found: ByEvent<ProjectEvent>,
+): Group => {
+  const called = Called.by(its)
+  const said = called.firstGroup((group) => group.called !== undefined, found)
+  if (said !== undefined || users !== 'visits') return said
+  return (
+    // A sum of steps counts whoever went on once for each.
+    called.firstGroup((group) => group.inOrder !== true, found) ??
+    called.groups(ProjectEvent.all(events)).find((group) => !group.inOrder)
+  )
+}
 
 export const Pulse = {
   in: (
     sql: Sql,
-    { users: counted, events }: Vocabulary,
+    vocabulary: Vocabulary,
     users: ReturnType<typeof Users.in>,
     names: ReturnType<typeof NamesOfEvents.in>,
     askedOf: ReturnType<typeof Whys.in>['ofEvent'],
   ) => {
-    const [eventsLately, badLately] = [EventsLately.in(sql), BadLately.in(sql, events, askedOf)]
+    const counted = vocabulary.users
+    const found = ByEvent.in(vocabulary.events)
+    const [eventsLately, badLately] = [EventsLately.in(sql), BadLately.in(sql, found, askedOf)]
     const [known, former] = [KnownEvents.in(sql), FormerWords.in(sql)]
 
     // Of old versions there are many, so those that were heard lately lead to their hours.
@@ -240,11 +252,11 @@ export const Pulse = {
       }
     }
 
-    /** A project may have twenty thousand events, and each page asks for this more than once. */
+    /** Each page asks for this more than once. */
     const groupIn = onceFor((its: EventNames): Group =>
       counted === 'repositories' || its.groups.length === 0
         ? undefined
-        : chosenOf(counted, Called.by(its).groups(ProjectEvent.all(events))),
+        : chosenOf(vocabulary, its, found),
     )
     const chosen = (): Chosen => {
       const its = names.all()

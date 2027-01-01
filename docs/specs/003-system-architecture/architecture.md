@@ -105,6 +105,7 @@
 - A project that wakes reads its vocabulary once, as it was read when its makers handed it over.
 - It makes nothing of the events and the sentences in it before something asks for one of them.
   A vocabulary may have twenty thousand events, and a message tells one or two.
+- The pages look up the events that a name stands for, and go through no others to find what a project is there for.
 
 ### While a new version comes
 

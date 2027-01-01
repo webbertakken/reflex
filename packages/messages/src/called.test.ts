@@ -1,3 +1,4 @@
+import { ByEvent } from '@reflex/counting'
 import { describe, expect, it } from 'vitest'
 import { Called } from './called.ts'
 import type { EventNames, NameOfEvents } from './event-names.ts'
@@ -162,6 +163,27 @@ describe('a group', () => {
     ])
     expect(calledBy([sold, given], [group]).groups([back])[0]?.holds).toHaveLength(1)
   })
+
+  it('is made alone for whoever needs one of them, and is the same as among all', () => {
+    const other = { name: 'Lost', means: 'What people lose.', holds: [given.name], inOrder: true }
+    const called = calledBy([sold, given], [group, other])
+    const found = ByEvent.of(all, (one) => [one])
+    const onlyBack = {
+      ...found,
+      within: (event: NameOfEvents['events'][number]) => {
+        if (event !== back) throw new Error('it looked for the events of another group')
+        return found.within(event)
+      },
+    }
+
+    expect(called.firstGroup(({ name: its }) => its === 'Tickets', found)).toEqual(
+      called.groups(all)[0],
+    )
+    expect(called.firstGroup(({ inOrder }) => inOrder === true, onlyBack)).toEqual(
+      called.groups(all)[1],
+    )
+    expect(called.firstGroup(({ name: its }) => its === 'Found', found)).toBeUndefined()
+  })
 })
 
 describe('what became of an event', () => {
@@ -175,6 +197,9 @@ describe('what became of an event', () => {
     expect(called.after(given.name)?.others).toBeNull()
     expect(called.after(given.name)?.isIt(buy('day'))).toBe(true)
     expect(called.after(given.name)?.isIt(back)).toBe(false)
+    expect(called.after(given.name)?.among(ByEvent.of([back, buy('day')], (one) => [one]))).toEqual(
+      [buy('day')],
+    )
 
     const others = { ...became, others: 'went home' }
     expect(calledBy([sold, { ...given, became: others }]).after(given.name)?.others).toBe(

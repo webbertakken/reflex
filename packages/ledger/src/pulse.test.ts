@@ -1,8 +1,12 @@
 import { Day } from '@reflex/counting'
+import { Vocabulary } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
 import { Ledger } from './ledger.ts'
 import { memory } from './memory.ts'
-import { Column, type Sql, type Value } from './sql.ts'
+import { NamesOfEvents } from './names-of-events.ts'
+import { Pulse } from './pulse.ts'
+import { Column, onlyRow, type Sql, type Value } from './sql.ts'
+import { Users } from './users.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -167,6 +171,15 @@ describe('what a project is there for', () => {
     ledger.takeNames(JSON.stringify({ ...NAMES, groups: [regrets, tickets] }))
 
     expect(ledger.pulse().vital.counts).toMatchObject({ group: 'Tickets' })
+  })
+
+  it('is what stands in no group where each of those is of steps, which count nobody', () => {
+    const ledger = open('visits')
+    const steps = { name: 'A ticket', means: 'How far people get.', holds: ['Day tickets'] }
+    const groups = [{ ...steps, inOrder: true }]
+    ledger.takeNames(JSON.stringify({ ...NAMES, groups }))
+
+    expect(ledger.pulse().vital.counts).toMatchObject({ group: 'Everything else' })
   })
 
   it.each([
@@ -350,6 +363,23 @@ describe('what it costs to ask for it', () => {
     expect(plans).toContainEqual(expect.stringMatching(/^SEARCH runs USING PRIMARY KEY .*began>/))
     expect(plans).toContain('SEARCH errors USING INDEX errors_by_age (began>?)')
     expect(plans.filter((plan) => /^SCAN (?:runs|events|earlier)\b/.test(plan))).toEqual([])
+  })
+
+  it('is the events that it tells of, and not all that a project could tell', () => {
+    const sql = memory()
+    const { sells } = counter(undefined, sql)
+    sells('2026-12-26T09:00', 3)
+    const about = onlyRow(sql.run('SELECT vocabulary FROM about'))
+    const vocabulary = Vocabulary.again(Column.text(about, 'vocabulary'))
+    const names = NamesOfEvents.in(sql, vocabulary.events, [])
+    const events = new Proxy(vocabulary.events, {
+      ownKeys: () => {
+        throw new Error('it went through the vocabulary')
+      },
+    })
+    const pulse = Pulse.in(sql, { ...vocabulary, events }, Users.in(sql, 0), names, () => null)
+
+    expect(pulse.of(now, () => 'open').vital.lately?.now).toBe(3)
   })
 })
 
