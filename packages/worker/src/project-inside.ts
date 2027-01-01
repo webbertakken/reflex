@@ -103,7 +103,11 @@ export type ProjectInside = {
   readonly news: (since: number) => Promise<News | null>
   readonly fact: (fact: FactAt) => Promise<FactNow | null>
   readonly find: (words: readonly string[], most: number) => Promise<FoundHere | null>
-  readonly whole: () => Promise<ProjectWhole | null>
+  /** All that its own page tells, and all that happened there, for that page tells of both. */
+  readonly whole: () => Promise<{
+    readonly found: ProjectWhole
+    readonly there: HappenedThere
+  } | null>
   /** With `isByWeek` the year goes by its weeks. */
   readonly happenedThere: (isByWeek: boolean) => Promise<HappenedThere | null>
   readonly measured: () => Promise<AllMeasured | null>

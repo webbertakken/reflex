@@ -423,9 +423,9 @@ export const Pages = {
     const projectPage = (name: string, asked: Asked): Promise<Response> =>
       inBothWays(asked, async (_, clock) => {
         const its = reachedBy(asked).find((one) => one.name === name)
-        const inside = its && project(its.object)
-        const [found, there] = await Promise.all([inside?.whole(), inside?.happenedThere(false)])
-        if (!its || !found || !there) return null
+        const whole = its && (await project(its.object).whole())
+        if (!its || !whole) return null
+        const { found, there } = whole
         if (FirstMessage.isAwaited(found.news)) return awaited(its, found.news, asked, clock)
 
         const page = ProjectPage.of(name, found, there, clock)

@@ -2,6 +2,7 @@ import type { Decided } from '@reflex/handover'
 import {
   Ledger,
   type FactAt,
+  type Kept,
   type Chosen,
   type FaultLookedAt,
   type FaultsAsked,
@@ -240,10 +241,7 @@ export class Project extends DurableObject<Env> {
 
   /** What was written on a day, and the repairs that came out on it. */
   dayOfNotes(asked: DayAsked) {
-    const now = Date.now()
-    const kept = this.#ledger.kept()
-    kept?.settle(now)
-    return kept?.notes.day(asked) ?? null
+    return this.#look(({ notes }) => notes.day(asked))
   }
 
   notesOfKind(kind: NoteKind, before: number, most: number) {
@@ -263,54 +261,44 @@ export class Project extends DurableObject<Env> {
 
   /** What is open. */
   queue() {
-    return this.#ledger.kept()?.queue(Date.now()) ?? null
+    const kept = this.#ledger.kept()
+    return kept && kept.atOnce(() => kept.queue(Date.now()))
   }
 
-  /** A fact by its address. Its repairs are judged first, as for the first page. */
+  /** A fact by its address. */
   fact(fact: FactAt) {
-    const now = Date.now()
-    const kept = this.#ledger.kept()
-    kept?.settle(now)
-    return kept?.fact(fact, now) ?? null
+    return this.#look((kept, now) => kept.fact(fact, now))
   }
 
-  /** All that its own page tells. Its repairs are judged first, as for the first page. */
+  /** All that its own page tells. */
   whole() {
-    const now = Date.now()
-    const kept = this.#ledger.kept()
-    kept?.settle(now)
-    return kept?.project(now, MOST_ON_ITS_PAGE) ?? null
+    return this.#look((kept, now) => ({
+      found: kept.project(now, MOST_ON_ITS_PAGE),
+      there: kept.happenedThere(now),
+    }))
   }
 
   /** All that the page of what happens tells. */
   happenedThere(isByWeek: boolean) {
+    const kept = this.#ledger.kept()
     return (
-      this.#ledger.kept()?.happenedThere(Date.now(), isByWeek ? 'by the week' : 'in one number') ??
-      null
+      kept &&
+      kept.atOnce(() => kept.happenedThere(Date.now(), isByWeek ? 'by the week' : 'in one number'))
     )
   }
 
-  /** All that is measured of it. Its repairs are judged first, as for the first page. */
+  /** All that is measured of it. */
   measured() {
-    const now = Date.now()
-    const kept = this.#ledger.kept()
-    kept?.settle(now)
-    return kept?.measured.all(now) ?? null
+    return this.#look(({ measured }, now) => measured.all(now))
   }
 
   measurement(path: string) {
-    const now = Date.now()
-    const kept = this.#ledger.kept()
-    kept?.settle(now)
-    return kept?.measured.one(path, now) ?? null
+    return this.#look(({ measured }, now) => measured.one(path, now))
   }
 
   /** All that is known of one of its problems. */
   problem(number: number) {
-    const now = Date.now()
-    const kept = this.#ledger.kept()
-    kept?.settle(now)
-    return kept?.whole(number, now) ?? null
+    return this.#look((kept, now) => kept.whole(number, now))
   }
 
   /** What it has by some words. */
@@ -318,12 +306,22 @@ export class Project extends DurableObject<Env> {
     return this.#ledger.kept()?.find(words, Date.now(), most) ?? null
   }
 
-  /** What the first page tells of it. Its repairs are judged first, so it tells how they stand now. */
+  /** What the first page tells of it. */
   news(since: number) {
-    const now = Date.now()
+    return this.#look((kept, now) => kept.news(since, now, MOST_OF_A_STATE))
+  }
+
+  /** What a page asks. The repairs are judged first, so it tells how they stand now. */
+  #look<Told>(ask: (kept: Kept, now: number) => Told): Told | null {
     const kept = this.#ledger.kept()
-    kept?.settle(now)
-    return kept?.news(since, now, MOST_OF_A_STATE) ?? null
+    const now = Date.now()
+    return (
+      kept &&
+      kept.atOnce(() => {
+        kept.settle(now)
+        return ask(kept, now)
+      })
+    )
   }
 
   async alarm() {
