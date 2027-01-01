@@ -1,6 +1,7 @@
 import type { ReportsListed, ReportWhole } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { FROM_A_USER } from './from-a-user.ts'
 import { ReportStanding } from './report-standing.ts'
 import { ReportTold } from './report-told.ts'
 import { say, Wording } from './wording.ts'
@@ -82,6 +83,7 @@ export const ReportsPage = {
     [
       `# ${Wording.text(says)}`,
       '',
+      ...(rows.length === 0 ? [] : [FROM_A_USER, '']),
       ...rows.flatMap(({ number, title, from, stands }) => [
         `- ${project}/reports/${number}: "${title.replaceAll(/\s+/g, ' ').replaceAll('"', "'")}"`,
         `  - ${from}. ${stands}.`,
