@@ -17,6 +17,7 @@ type Said = {
   readonly before?: { readonly commit: string; readonly nth: number | null } | null
   readonly night?: string
   readonly how?: string | null
+  readonly within?: number
 }
 
 /** A measurement that went over its budget on this night, and was so in 6 of 7 rounds. */
@@ -28,6 +29,7 @@ const over = ({
   before = { commit: '7802615aaaaaaa', nth: 64 },
   night = '2026-12-09T03:09:00Z',
   how = 'yarn measure:map',
+  within = 0,
 }: Said = {}): OverKept => {
   const round = {
     round: 1,
@@ -57,8 +59,8 @@ const over = ({
         told: round,
         ended: null,
         over: 6,
-        of: 7,
-        within: 0,
+        of: 7 + within,
+        within,
         before: before && { ...round, ...before },
       },
     },
@@ -206,5 +208,18 @@ describe('the page of a problem that was measured', () => {
     expect(Wording.text(thing.stands ?? [])).toBe(
       'The repair is in 499aaea, and no round has it yet.',
     )
+  })
+
+  it.each<[string, ProblemInNews['standing']]>([
+    ['4 rounds in a row within its budget prove it mended.', { state: 'repaired' }],
+    [
+      '3 rounds in a row within its budget prove it mended. One came so far.',
+      { state: 'being proven', expected: 1, thirds: 0, runs: 1, needed: 3, since: now },
+    ],
+  ])('counts for the proof only rounds that have its repair: %s', (says, standing) => {
+    const task = repairedIn('499aaeabbbbbbb')
+    const { measured: there } = pageOf(measured(over({ within: 1 })), { task, standing })
+
+    expect(there?.known.map(Wording.text)).toEqual([says])
   })
 })

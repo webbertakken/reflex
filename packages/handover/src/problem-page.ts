@@ -224,7 +224,7 @@ export const ProblemPage = {
       ...stateIn(problem),
       felt: Harm.felt(problem),
       doubt: Quiet.doubt(problem, clock.now),
-      measured: measured && MeasuredWords.there(measured, clock),
+      measured: measured && MeasuredWords.there(measured, problem.standing, clock),
       trend: Trend.of(problem, clock),
       inRuns: InRuns.of(problem),
       place,
