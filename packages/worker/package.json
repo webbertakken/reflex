@@ -17,6 +17,7 @@
     "@reflex/lines": "workspace:*",
     "@reflex/measuring": "workspace:*",
     "@reflex/messages": "workspace:*",
+    "@reflex/notes": "workspace:*",
     "@reflex/page": "workspace:*",
     "@reflex/problems": "workspace:*",
     "@reflex/reading": "workspace:*",
