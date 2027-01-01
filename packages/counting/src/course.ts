@@ -43,11 +43,21 @@ export type ToldAnew = {
 
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
 
-/** What they come to in each of so many places. A page sums thousands, so it makes one list for all of them. */
+/** As many places as the longest list has, to be copied: that is sooner done than to fill another one. */
+const NOTHING = Array.from({ length: Math.max(DAYS, WEEKS, HOURS + 1) }, () => 0)
+
+/**
+ * What they come to in each of so many places. A page sums tens of thousands, so one list is made for
+ * all of them, and none where there is only one.
+ */
 const sumsOf = (many: number, each: readonly (readonly number[])[]): readonly number[] => {
-  const sums = Array.from({ length: many }, () => 0)
+  const [only] = each
+  if (each.length === 1 && only?.length === many) return only
+
+  const sums = NOTHING.slice(0, many)
   for (const counts of each) {
-    for (let nth = 0; nth < many; nth++) sums[nth] = Number(sums[nth]) + (counts[nth] ?? 0)
+    const known = Math.min(many, counts.length)
+    for (let nth = 0; nth < known; nth++) sums[nth] = Number(sums[nth]) + Number(counts[nth])
   }
   return sums
 }

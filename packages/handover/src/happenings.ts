@@ -1,4 +1,4 @@
-import { Change, Course, Day, type Compared, ProjectEvent } from '@reflex/counting'
+import { Change, Course, Day, onceFor, type Compared, ProjectEvent } from '@reflex/counting'
 import type { EventByDay, HappenedThere } from '@reflex/ledger'
 import { BLANK, Called, type CalledEvent, type CalledGroup } from '@reflex/messages'
 import { Version } from '@reflex/problems'
@@ -15,12 +15,13 @@ import { HeldAgainst, type SideBySide } from './held-against.ts'
 import { HowMuch } from './how-much.ts'
 import { kindsOf } from './kinds.ts'
 import { inWords } from './made-of.ts'
+import { onceAsked } from './once-asked.ts'
 import { PageName } from './page-name.ts'
 import { Releases, type Release } from './releases.ts'
 import { Share } from './share.ts'
 import { Stretch, type DaysOfPage } from './stretch.ts'
-import { throughOf } from './through.ts'
-import { Timings, type TimingThere } from './timings.ts'
+import { throughSteps } from './through.ts'
+import { Timings } from './timings.ts'
 import { say, type Wording } from './wording.ts'
 
 export type { Counting, InSpan } from './counting.ts'
@@ -180,10 +181,6 @@ const IS_COMMIT = /^[\da-f]{40}$/
 const saidOf = ({ name }: Version): Wording =>
   IS_COMMIT.test(name) ? say`a new version` : [{ is: 'version', text: name }]
 
-const TURNS = ['worse', 'better', null] as const
-
-const inTurn = ({ told }: TimingThere): number => TURNS.indexOf(told.verdict)
-
 const isQuiet = ({ now, was }: HeldAgainst): boolean => now === 0 && !was
 
 const byCount = (one: HeldAgainst, other: HeldAgainst): number => other.now - one.now
@@ -191,17 +188,6 @@ const byCount = (one: HeldAgainst, other: HeldAgainst): number => other.now - on
 /** What got worse, then what got better, then the rest, each as they stood. */
 const inOrder = <One extends Pick<Changed, 'verdict'>>(changed: readonly One[]): readonly One[] =>
   ORDER.flatMap((verdict) => changed.filter((one) => one.verdict === verdict))
-
-/** How many came to the last step, beside those at the first. */
-const throughSteps = (last: HeldAgainst, steps: readonly HeldAgainst[]): HeldAgainst => {
-  const now = throughOf(steps.map((step) => step.now))
-  if (last.was === null) return { ...last, says: now }
-  const [was, how] = [
-    throughOf(steps.map((step) => Number(step.was))),
-    HowMuch.of(last.now, last.was),
-  ]
-  return { ...last, says: `${now}, was ${was}${how === null ? '' : `, ${how}`}` }
-}
 
 /** All that is said of what happens in a project in these days, for whichever page tells it. */
 export const Happenings = {
@@ -239,7 +225,7 @@ export const Happenings = {
     const [partCalled, pageCalled] = [PageName.by(names), PageName.alone(names)]
     const kindCalled = PageName.ofKind(names)
     /** Its name, for which the words of a page do where nobody gave one. */
-    const isCalled = (event: ProjectEvent): CalledEvent => {
+    const isCalled = onceFor((event: ProjectEvent): CalledEvent => {
       const { name, ...rest } = called.event(event)
       // A kind that a program writes as one word stands in a name as people write it.
       const kind = event[2] ?? ''
@@ -249,7 +235,7 @@ export const Happenings = {
       return is.name === event.join(' ') && seen !== null && path !== undefined
         ? { ...is, name: seen === 'page' ? pageCalled(path) : partCalled(seen, path) }
         : is
-    }
+    })
 
     /** Where agents do the work as well, nobody has to come for it. */
     const came = typeof whatCounts === 'string' ? (whoCame?.course ?? null) : null
@@ -258,13 +244,22 @@ export const Happenings = {
       each: EachDid.of(by, came, span),
     })
 
-    const all: readonly OneThere[] = Courses.of(daily).map(({ event, by, course }) => {
-      const compared = comparedOf(course, by)
-      const is = isCalled(event)
-      return { event, at: addressOf(event), by, course, compared, is, isWhole: false }
-    })
+    const all: readonly OneThere[] = Courses.of(daily).map(({ event, by, course }) => ({
+      event,
+      at: addressOf(event),
+      by,
+      course,
+      compared: comparedOf(course, by),
+      // Every one of them is compared, and few are shown.
+      get is() {
+        return isCalled(event)
+      },
+      isWhole: false,
+    }))
 
-    const lateAt = new Set(all.filter(({ event }) => called.isLate(event)).map(({ at }) => at))
+    const lateAt = onceAsked(
+      () => new Set(all.filter(({ event }) => called.isLate(event)).map(({ at }) => at)),
+    )
 
     /** Those that say something by themselves, unlike a range of a timing. */
     const bySelf = all.filter(({ event }) => !called.isOfTiming(event))
@@ -506,7 +501,12 @@ export const Happenings = {
       }
     }
 
-    const groups = called.groups(all.map(({ event }) => event)).map(groupOf)
+    const groupsCalled = onceAsked(() => called.groups(all.map(({ event }) => event)))
+    const groups = onceAsked(() =>
+      groupsCalled()
+        .map(groupOf)
+        .filter(({ events }) => events.length > 0),
+    )
 
     const errorsCame = (): HeldAgainst | null => {
       // Errors are told from the first message on, whether any came or not.
@@ -545,10 +545,14 @@ export const Happenings = {
       named,
       isEarly: isEarly(span),
 
-      groups: groups.filter(({ events }) => events.length > 0),
+      /** Those of which something came in the last year. Not every page tells of them. */
+      groups,
 
       /** Those that their makers named, also when nothing of them came in the last year. */
-      groupNamed: (name: string): GroupThere | undefined => groups.find((one) => one.name === name),
+      groupNamed: (name: string): GroupThere | undefined => {
+        const group = groupsCalled().find((one) => one.name === name)
+        return group && groupOf(group)
+      },
 
       line: inLine,
 
@@ -558,23 +562,20 @@ export const Happenings = {
       /** Those of all that say something by themselves. */
       bySelf,
 
-      /** How long each thing takes, what got slower first, then what got faster, then what is furthest from good. */
-      timings: (names.timings ?? [])
-        .map((timing) =>
-          Timings.of(project, timing, {
-            span,
-            eachBefore: stretch.eachBefore,
-            counted,
-            line: inLine,
-            courseOf: (events) => Course.together(those(events).map((one) => one.course)),
-          }),
-        )
-        .toSorted(
-          (one, other) =>
-            inTurn(one) - inTurn(other) ||
-            other.distance - one.distance ||
-            other.told.many - one.told.many,
+      /** How long each thing takes. */
+      timings: onceAsked(() =>
+        Timings.inOrder(
+          (names.timings ?? []).map((timing) =>
+            Timings.of(project, timing, {
+              span,
+              eachBefore: stretch.eachBefore,
+              counted,
+              line: inLine,
+              courseOf: (events) => Course.together(those(events).map((one) => one.course)),
+            }),
+          ),
         ),
+      ),
       askOfLast,
 
       /** Those of its kinds that came, the most first. */
@@ -592,7 +593,7 @@ export const Happenings = {
       becameOf,
 
       /** Whether all of these got done after all, only later. */
-      isLate: (events: readonly string[]): boolean => events.every((at) => lateAt.has(at)),
+      isLate: (events: readonly string[]): boolean => events.every((at) => lateAt().has(at)),
 
       /** As in `In the last 7 days, beside the 7 before.` */
       inThese: say`${stretch.inWhole}`,

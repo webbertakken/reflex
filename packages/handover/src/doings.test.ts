@@ -152,6 +152,19 @@ describe('what is done in a project', () => {
     expect(group?.byFew).toBe(
       'Without Red, 90 times: 90 of those came in one hour, from 2 visitors at most.',
     )
+    // Without a type it goes by its name.
+    const lit = (['red', 'green', 'blue', 'white'] as const).map((one) => ['lamp', one] as const)
+    const each = { ...name('Lamps', ['lamp', 'red']), events: lit }
+    const byName = {
+      names: [name('The red lamp', ['lamp', 'red']), each],
+      groups: [{ name: 'Lamps', means: 'Which?', holds: ['Lamps'] }],
+    }
+    const untyped = lit.map((event, nth) =>
+      ferry.event(event, ferry.hourly(nth === 0 ? 90 : 4, 0, 0)),
+    )
+    expect(of(untyped, byName, { counts: 'visitors', people })?.groups[0]?.byFew).toMatch(
+      /^Without The red lamp, 90 times/,
+    )
     // Where agents do the work nobody has to come for it.
     const counts = { group: 'Lamps', called: null }
     expect(of(daily, lampsLit, { counts, people })?.groups[0]?.count).toBe(99)
@@ -325,6 +338,30 @@ describe('what is done in a project', () => {
       of([did(['light', 'lit'], { person: 1 })], { names: hoped, groups: [], timings })?.unused
         ?.names,
     ).toEqual(['Tickets sold', 'Bells'])
+  })
+
+  it('names a kind of something else with that, wherever it stands among the others', () => {
+    const called = [
+      'Oars, long',
+      'Oar',
+      'Lamps',
+      'Oars',
+      'Lamps of brass',
+      'Lamps of a red boat',
+      'Lamps',
+      'Lam',
+    ]
+    const bare = called.map((one, nth) => name(one, ['boat', `${nth}`]))
+
+    expect(of([did(['light', 'lit'], { person: 1 })], { names: bare, groups: [] })?.unused).toEqual(
+      {
+        names: ['Oar', 'Lam'],
+        others: 0,
+      },
+    )
+    expect(
+      of([did(['light', 'lit'], { person: 1 })], { names: bare.slice(0, 7), groups: [] })?.unused,
+    ).toEqual({ names: ['Oar', 'Lamps', 'Lamps'], others: 0 })
   })
 
   it('names what nobody ever did, unless it is bad or a kind of something else', () => {

@@ -1,4 +1,4 @@
-import { Course, ProjectEvent } from '@reflex/counting'
+import { Course, onceFor, ProjectEvent } from '@reflex/counting'
 import type { EventByDay } from '@reflex/ledger'
 
 const actionOf = ({ event: [category, action] }: EventByDay): string =>
@@ -23,9 +23,13 @@ const toldAnewOf = (all: readonly EventByDay[]): Course['kindOf'] => {
   }
 }
 
+/** An event with how often it came, whoever did it. */
+export type WithCourse = EventByDay & { readonly course: Course }
+
 /** How often each event came, whoever did it, and since when it is told as that. */
 export const Courses = {
-  of: <One extends EventByDay>(daily: readonly One[]): readonly (One & { course: Course })[] => {
+  /** Several parts of a page tell of the same events. */
+  of: onceFor((daily: readonly EventByDay[]): readonly WithCourse[] => {
     const anew = new Map(
       [...Map.groupBy(daily, actionOf)].map(([action, all]) => [action, toldAnewOf(all)]),
     )
@@ -33,5 +37,5 @@ export const Courses = {
       const kindOf = anew.get(actionOf(one))
       return { ...one, course: { ...courseOf(one), ...(kindOf && { kindOf }) } }
     })
-  },
+  }),
 } as const

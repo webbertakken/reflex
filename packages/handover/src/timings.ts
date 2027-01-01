@@ -154,8 +154,23 @@ type Counting = {
   readonly line: (course: Course) => readonly number[]
 }
 
+const TURNS = ['worse', 'better', null] as const
+
+type InTurn = { readonly told: Pick<TimingTold, 'verdict' | 'many'>; readonly distance: number }
+
+const inTurn = ({ told: { verdict } }: InTurn): number => TURNS.indexOf(verdict)
+
 /** How long one thing takes, by the ranges into which it fell. */
 export const Timings = {
+  /** What got slower first, then what got faster, then what is furthest from good. */
+  inOrder: <One extends InTurn>(all: readonly One[]): readonly One[] =>
+    all.toSorted(
+      (one, other) =>
+        inTurn(one) - inTurn(other) ||
+        other.distance - one.distance ||
+        other.told.many - one.told.many,
+    ),
+
   /** As in `1.4 s`, or the number itself where that is no time. */
   says: told,
 

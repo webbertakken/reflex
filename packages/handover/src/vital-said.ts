@@ -57,7 +57,7 @@ const titleOf = ({ all }: Happenings, { name, means, total, counts }: GroupThere
 
 /** Of a project whose makers count nobody: the first group that has something to say. */
 const firstOf = ({ groups }: Happenings): GroupThere | undefined => {
-  const named = groups.filter(({ steps }) => steps === null)
+  const named = groups().filter(({ steps }) => steps === null)
   return named.find(({ now, was }) => now > 0 || Number(was) > 0) ?? named[0]
 }
 

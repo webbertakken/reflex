@@ -157,7 +157,7 @@ export const HappenedEventPage = {
       until: say`${ofWhat(one)}. ${its.isEarly ? say`${its.canBeCompared} ` : ''}${its.until}`,
       times: its.times(course),
       story,
-      shares: its.groups.flatMap((group) => shareOf(group, at, counts.now)),
+      shares: its.groups().flatMap((group) => shareOf(group, at, counts.now)),
       each,
       before: its.stretch.before(course),
       // In which hour most of it came is told already.
@@ -172,7 +172,10 @@ export const HappenedEventPage = {
       }),
       kinds: one.isWhole ? its.kindsOf(at) : null,
       who: its.who(one),
-      beside: its.groups.filter(({ events }) => events.includes(at)).map(besideIn),
+      beside: its
+        .groups()
+        .filter(({ events }) => events.includes(at))
+        .map(besideIn),
       releases: its.releases,
     }
   },

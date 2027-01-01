@@ -1,4 +1,4 @@
-import { ByEvent, type ProjectEvent } from '@reflex/counting'
+import { ByEvent, onceFor, type ProjectEvent } from '@reflex/counting'
 import { BLANK, type EventNames, type GroupOfNames, type NameOfEvents } from './event-names.ts'
 import { JoinedWords } from './joined-words.ts'
 
@@ -108,7 +108,8 @@ export const Called = {
     return all.every((more) => more === first) ? first : null
   },
 
-  by: ({ names, groups, timings = [] }: EventNames) => {
+  /** A page asks this in several places, of the same names. */
+  by: onceFor(({ names, groups, timings = [] }: EventNames) => {
     const ofTimings = ByEvent.of(timings, ({ ranges }) => ranges.flatMap(({ events }) => events))
     const isOfTiming = (one: ProjectEvent): boolean => ofTimings.at(one).length > 0
 
@@ -225,5 +226,5 @@ export const Called = {
         ]
       },
     }
-  },
+  }),
 } as const

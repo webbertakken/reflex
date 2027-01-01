@@ -31,6 +31,17 @@ describe('what the events of a project are called', () => {
     expect(ledger.kept()?.names()).toEqual({ names: [day], groups: [] })
   })
 
+  it('is read once for as long as nobody says otherwise, for each page asks for it several times', () => {
+    const kept = open().kept()
+    kept?.takeNames(JSON.stringify({ names: [sold] }))
+    const before = kept?.names()
+    expect(kept?.names()).toBe(before)
+
+    kept?.takeNames(JSON.stringify({ names: [day] }))
+    expect(kept?.names()).toEqual({ names: [day], groups: [] })
+    expect(before).toEqual({ names: [sold], groups: [] })
+  })
+
   it('stays as it was when new names are refused, or when a word leaves the vocabulary', () => {
     const ledger = open()
     ledger.kept()?.takeNames(JSON.stringify({ names: [day] }))

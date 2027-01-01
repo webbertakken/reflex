@@ -34,38 +34,49 @@ const NONE: EventNames = { names: [], groups: [] }
 
 const isThem = (value: object): value is EventNames => 'names' in value && 'groups' in value
 
+/** What was read out of a text. */
+type Read = { readonly text: string; readonly names: EventNames }
+
 /** What the makers call these events and steps: docs/specs/006-counting/names.md. */
 export const NamesOfEvents = {
-  in: (sql: Sql, list: EventList, steps: readonly string[]) => ({
-    /** Takes them in the place of all that were there. */
-    take: (text: string): Named | Refused => {
-      const reading = EventNames.read(text, list, steps)
-      if ('refused' in reading) return reading
+  in: (sql: Sql, list: EventList, steps: readonly string[]) => {
+    let last: Read | null = null
+    return {
+      /** Takes them in the place of all that were there. */
+      take: (text: string): Named | Refused => {
+        const reading = EventNames.read(text, list, steps)
+        if ('refused' in reading) return reading
 
-      sql.run(
-        `INSERT INTO names (only, names) VALUES (1, ?)
-        ON CONFLICT DO UPDATE SET names = excluded.names`,
-        JSON.stringify(reading.read),
-      )
-      sql.run(`DELETE FROM steps_called`)
-      for (const [step, { name, harm, outsideRuns }] of stepsIn(reading.read)) {
         sql.run(
-          `INSERT INTO steps_called (step, name, harm, outside_runs) VALUES (?, ?, ?, ?)`,
-          step,
-          name,
-          harm,
-          outsideRuns ? 1 : null,
+          `INSERT INTO names (only, names) VALUES (1, ?)
+        ON CONFLICT DO UPDATE SET names = excluded.names`,
+          JSON.stringify(reading.read),
         )
-      }
-      return {
-        events: ProjectEvent.all(list).length,
-        without: EventNames.without(reading.read, list),
-      }
-    },
+        sql.run(`DELETE FROM steps_called`)
+        for (const [step, { name, harm, outsideRuns }] of stepsIn(reading.read)) {
+          sql.run(
+            `INSERT INTO steps_called (step, name, harm, outside_runs) VALUES (?, ?, ?, ?)`,
+            step,
+            name,
+            harm,
+            outsideRuns ? 1 : null,
+          )
+        }
+        return {
+          events: ProjectEvent.all(list).length,
+          without: EventNames.without(reading.read, list),
+        }
+      },
 
-    all: (): EventNames => {
-      const [row] = sql.run(`SELECT names FROM names`)
-      return row === undefined ? NONE : Column.json(row, 'names', isThem)
-    },
-  }),
+      /** The very same for as long as nobody gives others, so that what is made of them can stay as well. */
+      all: (): EventNames => {
+        const [row] = sql.run(`SELECT names FROM names`)
+        if (row === undefined) return NONE
+
+        const text = Column.text(row, 'names')
+        if (last?.text !== text) last = { text, names: Column.json(row, 'names', isThem) }
+        return last.names
+      },
+    }
+  },
 } as const

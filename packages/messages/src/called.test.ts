@@ -20,6 +20,13 @@ const calledBy = (names: EventNames['names'], groups: EventNames['groups'] = [])
 
 // docs/specs/006-counting/names.md, "A name"
 describe('what an event is called by itself', () => {
+  it('is worked out once for the same names, which several parts of a page ask for', () => {
+    const names = { names: [sold], groups: [] }
+
+    expect(Called.by(names)).toBe(Called.by(names))
+    expect(Called.by({ ...names })).not.toBe(Called.by(names))
+  })
+
   it('is the name that stands for it alone', () => {
     expect(calledBy([sold, each, given]).event(back)).toEqual({
       name: 'Tickets given back',
