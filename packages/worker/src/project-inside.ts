@@ -4,6 +4,8 @@ import type {
   Acted,
   AllMeasured,
   Counted,
+  DayAsked,
+  DayWhole,
   Done,
   FactAt,
   FactNow,
@@ -21,6 +23,8 @@ import type {
   Stretches,
   LogQuestion,
   News,
+  NoteAnswered,
+  NoteKept,
   OneMeasured,
   ProblemWhole,
   ProjectWhole,
@@ -41,6 +45,7 @@ import type {
 } from '@reflex/ledger'
 import type { Round } from '@reflex/measuring'
 import type { Face } from '@reflex/messages'
+import type { NoteKind } from '@reflex/notes'
 import type { Picture } from '@reflex/reports'
 import type { AgentSays } from './agent-act.ts'
 
@@ -129,4 +134,20 @@ export type ProjectInside = {
   readonly forgetReporter: (reporter: string) => Promise<Done | null>
   readonly report: (number: number) => Promise<ReportLookedAt | null>
   readonly reports: (asked: ReportsAsked) => Promise<ReportsListed | null>
+
+  /** Keeps what somebody wrote about their work, which counts among the messages of a month. */
+  readonly takeNote: (
+    text: string,
+    most: number,
+  ) => Promise<NoteAnswered | Refused | TooMany | null>
+  readonly nameInNote: (number: number, text: string) => Promise<Done | Refused | null>
+  readonly takeBackNote: (number: number) => Promise<Done | Refused | null>
+  readonly note: (number: number) => Promise<NoteKept | null>
+  readonly lastNote: () => Promise<number | null>
+  readonly dayOfNotes: (asked: DayAsked) => Promise<DayWhole | null>
+  readonly notesOfKind: (
+    kind: NoteKind,
+    before: number,
+    most: number,
+  ) => Promise<readonly NoteKept[] | null>
 }

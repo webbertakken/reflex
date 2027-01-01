@@ -65,6 +65,8 @@ export type MonthColumn = {
 
 export type ProjectPage = {
   readonly project: string
+  /** Whether anybody wrote in its daybook. */
+  readonly hasNotes: boolean
   /** How it is, and how much of what it is there for came today. */
   readonly says: Wording
   readonly top: ProjectTop
@@ -277,6 +279,7 @@ export const ProjectPage = {
     )
     return {
       project,
+      hasNotes: whole.news.hasNotes,
       top,
       says: ProjectTop.says(project, top),
       needs: needYou === 0 ? null : Handover.needs(needYou),

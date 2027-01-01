@@ -42,6 +42,7 @@ const PLURAL = {
   problems: 'Problems',
   events: 'What happened',
   measurements: 'Measured',
+  notes: 'In the daybook',
 } as const satisfies Record<FoundKind, string>
 
 const drawn = (path: Html): Html =>
@@ -53,6 +54,7 @@ const SHAPES = {
   event: drawn(html`<path d="M1 8h3l2-5 4 10 2-5h3" />`),
   group: drawn(html`<path d="M2 14V9M6 14V3M10 14V6M14 14v-3" />`),
   timing: drawn(html`<circle cx="8" cy="8" r="6" /><path d="M8 4.5V8l2.5 1.5" />`),
+  note: drawn(html`<path d="M3.5 1.5h9v13h-9zM6 1.5v13M8.5 5h2M8.5 8h2" />`),
   measurement: drawn(html`<path d="M1.5 5h13v6h-13zM4.5 5v3M8 5v3M11.5 5v3" />`),
 } as const satisfies Record<FoundEvent['is'], Html>
 
@@ -120,6 +122,7 @@ export const foundOf = (page: FindPage, setting: Asked): Html => {
     problems: page.problems.map(problemOf(words)),
     events: page.events.map(eventOf(words)),
     measurements: page.measurements.map(eventOf(words)),
+    notes: page.notes.map(eventOf(words)),
   } as const satisfies Record<FoundKind, readonly Html[]>
   const partOf = ({ kind, all }: FindPage['kinds'][number]): Html | false =>
     rows[kind].length > 0 &&

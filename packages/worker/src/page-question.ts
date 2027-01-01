@@ -1,4 +1,10 @@
-import { Clock, FindPage, type DaysOfPage, type FindAsked } from '@reflex/handover'
+import {
+  Clock,
+  FindPage,
+  type DaybookView,
+  type DaysOfPage,
+  type FindAsked,
+} from '@reflex/handover'
 import { fields, Reader, shortText, type Reading } from '@reflex/reading'
 import * as v from 'valibot'
 import { moment } from './moment.ts'
@@ -15,6 +21,9 @@ const read = Reader.by(
     /** The older ones of a list, which begin before this. */
     before: v.exactOptional(v.pipe(v.string(), v.regex(/^\d{1,15}$/, 'has to be a number'))),
     days: v.exactOptional(v.picklist(['1', '7', '30', '365'], 'has to be 1, 7, 30 or 365')),
+    /** The note that stands open in a daybook, and the way to read that. */
+    note: v.exactOptional(shortText),
+    view: v.exactOptional(v.picklist(['kept'], 'has to be kept')),
     as: v.exactOptional(v.picklist(['text'], 'has to be text')),
   }),
   () => true,
@@ -31,6 +40,11 @@ export type Question = {
   readonly find: FindAsked | null
   /** How many days it is about, where it tells of days, or null when nobody says so. */
   readonly days: DaysOfPage | null
+  /** Before which the older ones of a list begin, or null for its first page. */
+  readonly before: number | null
+  /** The note that stands open, or null for the first. */
+  readonly note: string | null
+  readonly view: DaybookView
 }
 
 /** Since when a page tells, and in which time zone: docs/specs/004-interface-design/parts.md. */
@@ -57,6 +71,9 @@ export const PageQuestion = {
                 kind: question.read.kind ?? null,
                 project: question.read.in ?? null,
               },
+        before: question.read.before === undefined ? null : Number(question.read.before),
+        note: question.read.note ?? null,
+        view: question.read.view ?? 'read',
         days: question.read.days === undefined ? null : DAYS[question.read.days],
       },
     }

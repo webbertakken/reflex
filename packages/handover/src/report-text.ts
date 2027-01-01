@@ -2,6 +2,7 @@ import type { ReportLookedAt, ReportWhole } from '@reflex/ledger'
 import { GoesWith, type Report } from '@reflex/reports'
 import type { Task } from '@reflex/tasks'
 import type { Clock } from './clock.ts'
+import { framed } from './framed.ts'
 import { Handover } from './handover.ts'
 import { InHand } from './in-hand.ts'
 import { ReportStanding } from './report-standing.ts'
@@ -25,18 +26,6 @@ const STANDS: Readonly<Record<ReportWhole['stands'], string>> = {
   done: 'Done, and its reporter was told.',
   declined: 'It will not be done, and its reporter was told.',
   back: 'Back: its reporter said that it is not as it should be.',
-}
-
-/** Longer than any row of its kind in the words, so that nothing in there can end it. */
-const fenceFor = (words: string): string => {
-  const longest = Math.max(0, ...[...words.matchAll(/~+/g)].map(([row]) => row.length))
-  return '~'.repeat(Math.max(4, longest + 1))
-}
-
-/** What somebody else wrote, in a frame that says whose it is. */
-const framed = (whose: string, words: string): readonly string[] => {
-  const fence = fenceFor(words)
-  return [`${fence}text ${whose}`, words, fence]
 }
 
 const saidIn = ({

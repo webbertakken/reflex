@@ -20,6 +20,12 @@ const go = (by: 1 | -1): void => {
   next.focus()
 }
 
+/** A day of the daybook has one note open, and all others have things to go through. */
+const turnOr = (way: string, by: 1 | -1): void => {
+  if (first('#note') === null) go(by)
+  else first(way)?.click()
+}
+
 /** Presses a choice of the thing where somebody is, but only when they can see what it is. */
 const press = (selector: string, nth = 0): void => {
   const thing = here()
@@ -35,14 +41,15 @@ const CHOICES =
   ':is(form .choice, a.choice, summary.choice):not(:is(.answering, .joining):not([open]) form *)'
 
 const DOES: Readonly<Record<string, () => void>> = {
-  j: () => go(1),
-  k: () => go(-1),
+  j: () => turnOr('#to-next', 1),
+  k: () => turnOr('#to-prev', -1),
   1: () => press(CHOICES, 0),
   2: () => press(CHOICES, 1),
   3: () => press(CHOICES, 2),
   l: () => press('.later'),
   h: () => first('#to-happened')?.click(),
   e: () => first('#to-errors')?.click(),
+  d: () => first('#to-daybook')?.click(),
   t: () => first('#as-text')?.click(),
 }
 

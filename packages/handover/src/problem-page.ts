@@ -9,6 +9,7 @@ import { HowItStopped } from './how-it-stopped.ts'
 import { InRuns } from './in-runs.ts'
 import { inWhole } from './in-whole.ts'
 import { MeasuredWords, type MeasuredThere } from './measured-words.ts'
+import { NoteTold } from './note-told.ts'
 import { Pressing } from './pressing.ts'
 import { ProblemName } from './problem-name.ts'
 import { Quiet } from './quiet.ts'
@@ -94,6 +95,8 @@ export type ProblemPage = {
   readonly done: readonly Done[]
   /** Who wrote about it. */
   readonly wrote: readonly ReturnType<typeof ReportTold.alike>[]
+  /** What was written about it in the daybook. */
+  readonly notes: readonly NoteTold[]
   /** Whether anything was done that neither the count nor the way of the repair tells. */
   readonly hasMoreDone: boolean
   readonly whys: readonly Thing[]
@@ -221,6 +224,7 @@ export const ProblemPage = {
         to: `/${project}/errors/${number}`,
       })),
       wrote: whole.wrote.map(ReportTold.alike),
+      notes: whole.notes.map((note) => NoteTold.of(project, note, clock)),
       ...stateIn(problem),
       felt: Harm.felt(problem),
       doubt: Quiet.doubt(problem, clock.now),

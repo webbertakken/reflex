@@ -15,6 +15,7 @@ const pageOf = (wrote: ProblemWhole['wrote'], count?: number) =>
       users: 'visits',
       written: [],
       wrote,
+      notes: [],
     },
     clock,
   )

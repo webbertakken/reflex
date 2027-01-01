@@ -1,5 +1,7 @@
 import type { Choice } from './choice.ts'
+import type { FindPage } from './find-page.ts'
 import { InHand, type Said } from './in-hand.ts'
+import type { ProblemPage } from './problem-page.ts'
 import type { Done } from './story.ts'
 import { Wording } from './wording.ts'
 
@@ -47,3 +49,17 @@ export const measuredIn = (project: string, measured: Wording | null): readonly 
 /** A part under its own name, or nothing when there is nothing in it. */
 export const section = (name: string, lines: readonly string[]): readonly string[] =>
   lines.length === 0 ? [] : [`## ${name}`, '', ...lines, '']
+
+/** A line of what is known, or none where nobody knows it. */
+export const known = (name: string, what: string | null | false): readonly string[] =>
+  what === null || what === false ? [] : [`- ${name}: ${what}`]
+
+/** Something that was found, by its address. */
+export const eventFound = ({ at, name, words: own, says }: FindPage['pages'][number]): string =>
+  `- ${at}: ${name}${own === null ? '' : ` (${own})`}, ${Wording.text(says)}.`
+
+/** What somebody could not do, and why its repair proves less than it seems to. */
+export const harmIn = ({ felt, doubt }: Pick<ProblemPage, 'felt' | 'doubt'>): readonly string[] => [
+  ...known('harm', felt && Wording.text(felt)),
+  ...known('doubt', doubt && Wording.text(doubt)),
+]

@@ -14,6 +14,7 @@ import { MEASURED, MeasuredProblems } from './measured-problems.ts'
 import type { MeasuredTasks } from './measured-tasks.ts'
 import type { MessagesTaken } from './messages-taken.ts'
 import type { NamesOfEvents } from './names-of-events.ts'
+import { Notes, type NoteKept, type NotesFound } from './notes.ts'
 import { Problems } from './problems.ts'
 import { Pulse, type StandsNow } from './pulse.ts'
 import { Rates, type Rate } from './rates.ts'
@@ -67,6 +68,8 @@ export type News = Happened &
     readonly trusts: readonly Asking[]
     /** What people reported and somebody has to see to. */
     readonly reports: ReportsInNews
+    /** Whether anybody ever wrote a note. */
+    readonly hasNotes: boolean
     /** Whether each problem goes to an agent by itself. */
     readonly isAutofixed: boolean
     /** How many messages came in this month. */
@@ -119,6 +122,8 @@ export type ProblemWhole = {
   readonly written: readonly FaultOfProblem[]
   /** Whose reports go with it, the first one first. */
   readonly wrote: readonly ReportAlike[]
+  /** What was written about it, the last first. */
+  readonly notes: readonly NoteKept[]
   /** Where its makers show what changed between two versions, where they say so. */
   readonly changesAt?: string
 }
@@ -128,6 +133,7 @@ export type FoundHere = EventsKnown &
   Heard & {
     readonly problems: ProblemsInState
     readonly measurements: MeasurementsFound
+    readonly notes: NotesFound
   }
 
 type Candidate = {
@@ -366,6 +372,7 @@ export const News = {
       whys: whys.since(since, most),
       trusts: trusts(),
       reports: reports.inNews(most),
+      hasNotes: Notes.areThere(sql),
       isAutofixed: isAutofixed(),
       pulse: pulse.of(now, standsNow),
     })
@@ -408,7 +415,10 @@ export const News = {
       },
 
       /** All that the page of a problem tells, or null when there is no such problem. */
-      whole: (number: number, now: number): Omit<ProblemWhole, 'written' | 'wrote'> | null => {
+      whole: (
+        number: number,
+        now: number,
+      ): Omit<ProblemWhole, 'written' | 'wrote' | 'notes'> | null => {
         const problem = find(number)
         return (
           problem && {
@@ -429,7 +439,7 @@ export const News = {
         words: readonly string[],
         now: number,
         most: number,
-      ): Omit<FoundHere, keyof EventsKnown | 'measurements'> => {
+      ): Omit<FoundHere, keyof EventsKnown | 'measurements' | 'notes'> => {
         const isIt = ({ number }: Candidate): boolean => words.includes(String(number))
         const problems = candidates(0, now)
           .filter(({ called }) => hasAll(called, words))

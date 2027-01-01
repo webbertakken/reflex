@@ -6,13 +6,14 @@ import { Count } from './count.ts'
 import { capital, Handover } from './handover.ts'
 import { addressOf } from './happenings.ts'
 import { MeasurementTold } from './measurement-told.ts'
+import { NoteTold } from './note-told.ts'
 import { PageName } from './page-name.ts'
 import { Pressing } from './pressing.ts'
 import { Thing } from './thing.ts'
 import { say, type Wording } from './wording.ts'
 
 /** What can be found, in the order in which it stands: what people have a name for comes first. */
-const KINDS = ['projects', 'pages', 'problems', 'events', 'measurements'] as const
+const KINDS = ['projects', 'pages', 'problems', 'events', 'measurements', 'notes'] as const
 export type FoundKind = (typeof KINDS)[number]
 
 const DAY = 86_400_000
@@ -41,7 +42,7 @@ export type FoundIn = { readonly project: string; readonly found: FoundHere | nu
 export type FoundEvent = {
   readonly project: string
   readonly at: string
-  readonly is: 'page' | EventFound['is'] | 'measurement'
+  readonly is: 'page' | EventFound['is'] | 'measurement' | 'note'
   readonly name: string
   /** What its makers' own words for it are, where that is not its name. */
   readonly words: string | null
@@ -61,6 +62,7 @@ export type FindPage = {
   readonly problems: readonly Thing[]
   readonly events: readonly FoundEvent[]
   readonly measurements: readonly FoundEvent[]
+  readonly notes: readonly FoundEvent[]
   /** The kinds of which there is something, in the order in which they stand, with how many there are. */
   readonly kinds: readonly { readonly kind: FoundKind; readonly all: number }[]
   /** The projects in which something was found. */
@@ -103,6 +105,7 @@ const ONE = {
   problems: 'problem',
   events: 'event',
   measurements: 'measurement',
+  notes: 'note',
 } as const satisfies Record<FoundKind, string>
 
 const headline = ({ words }: FindAsked, kinds: FindPage['kinds']): Wording => {
@@ -253,6 +256,24 @@ const measurementsIn = (told: readonly Told[], most: number): readonly FoundEven
       }
     })
 
+/** The last one first, whichever project it is of. */
+const notesIn = (told: readonly Told[], most: number, clock: Clock): readonly FoundEvent[] =>
+  told
+    .flatMap(({ project, found }) => found.notes.first.map((note) => ({ project, note })))
+    .toSorted((one, other) => other.note.at - one.note.at)
+    .slice(0, most)
+    .map(({ project, note }) => {
+      const { to, title, kind, day } = NoteTold.of(project, note, clock)
+      return {
+        project,
+        at: to.slice(1),
+        is: 'note',
+        name: title,
+        words: null,
+        says: say`${kind === null ? day : `${kind}, ${day}`}`,
+      }
+    })
+
 export const FindPage = {
   kinds: KINDS,
 
@@ -306,6 +327,7 @@ export const FindPage = {
       problems: has('problems') ? problemsIn(its, words, clock, most) : [],
       events: has('events') ? eventsIn(its, 'events', most, clock) : [],
       measurements: has('measurements') ? measurementsIn(its, most) : [],
+      notes: has('notes') ? notesIn(its, most, clock) : [],
       kinds,
       within: told
         .filter((one) => KINDS.some((kind) => countOf(one, kind) > 0))

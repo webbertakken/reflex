@@ -69,6 +69,7 @@ export const pulseOf = (
 
 export const quiet: News = {
   users: 'visits',
+  hasNotes: false,
   lastMessage: now - 2000,
   messages: { month: 2026 * 12 + 11, came: 402, refused: 0, nearest: 402 },
   measured: null,

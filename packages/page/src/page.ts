@@ -27,6 +27,7 @@ import { beginsAtHome } from './account.ts'
 import { agentsSay } from './agents-say.ts'
 import { columnsOf, workOf } from './at-work.ts'
 import { saidOf } from './choices.ts'
+import { DaybookHtml } from './daybook-html.ts'
 import { dots } from './dots.ts'
 import { errorsPageOf } from './errors.ts'
 import { factOf, saidLarge } from './fact.ts'
@@ -315,6 +316,7 @@ export const PageHtml = {
         look: 'first',
         bar: sinceOf(page, setting.asked),
         happened: happenedIn(page),
+        daybook: page.daybook ?? undefined,
         main,
       },
       setting,
@@ -341,6 +343,7 @@ export const PageHtml = {
         look: 'project',
         asText: `/${page.project}?${new URLSearchParams({ ...setting.asked, as: 'text' })}`,
         happened: `/${page.project}/happened`,
+        daybook: page.hasNotes ? `/${page.project}/days` : undefined,
         // It tells of no time that somebody was away.
         main: projectOf(
           page,
@@ -471,6 +474,9 @@ export const PageHtml = {
       setting,
     )
   },
+
+  ofDaybook: DaybookHtml.of,
+  ofNotes: DaybookHtml.ofKind,
 
   ofMeasured: MeasuredHtml.of,
   ofMeasurement: MeasuredHtml.ofOne,

@@ -18,13 +18,24 @@ import { LeftOutTold } from './left-out-told.ts'
 import type { MeasuredPage } from './measured-page.ts'
 import { MeasuredText } from './measured-text.ts'
 import type { MeasurementPage } from './measurement-page.ts'
+import { NoteTold } from './note-told.ts'
 import type { NowherePage } from './nowhere-page.ts'
 import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
 import type { Head, ProjectPage } from './project-page.ts'
 import type { QueuePage } from './queue-page.ts'
-import type { Stage, Stages } from './stages.ts'
-import { choicesIn, line, measuredIn, quote, section, storyIn } from './text-parts.ts'
+import { wayIn } from './stages-text.ts'
+import {
+  choicesIn,
+  eventFound,
+  harmIn,
+  known,
+  line,
+  measuredIn,
+  quote,
+  section,
+  storyIn,
+} from './text-parts.ts'
 import type { Thing } from './thing.ts'
 import type { HeldUp, Waited, WentBadly } from './went-badly.ts'
 import { Wording } from './wording.ts'
@@ -201,33 +212,11 @@ const doingsIn = (
 
 const keyUsedBy = (project: string | null): string => project ?? 'the tasks of all projects'
 
-const stageIn = ({ name, is, at, says, found, leads }: Stage): string => {
-  const when = at === null ? '' : `, ${at}`
-  const told = says.length === 0 ? '' : `: ${text(says)}`
-  const wrong = found === undefined ? '' : ` What was wrong: "${InHand.onOneLine(found)}"`
-  const more = leads === undefined ? '' : ` ${leads.says}: ${leads.to}`
-  return `- ${name}, ${is}${when}${told}${wrong}${more}`
-}
-
 /** What is not known is not told. */
-const known = (name: string, what: string | null): readonly string[] =>
-  what === null ? [] : [`- ${name}: ${what}`]
-
-const eventFound = ({ at, name, words: own, says }: FindPage['pages'][number]): string =>
-  `- ${at}: ${name}${own === null ? '' : ` (${own})`}, ${text(says)}.`
-
-const harmIn = ({ felt, doubt }: Pick<ProblemPage, 'felt' | 'doubt'>): readonly string[] => [
-  ...known('harm', felt && text(felt)),
-  ...known('doubt', doubt && text(doubt)),
-]
-
-const wayIn = (stages: Stages | null): readonly string[] =>
-  stages === null ? [] : section(stages.name, stages.all.map(stageIn))
-
 /** The first page as an agent reads it, in Markdown: docs/specs/004-interface-design/parts.md. */
 export const PageText = {
   of: (page: FirstPage, faces: ReadonlyMap<string, Face> = new Map()): string => {
-    const { headline, below, since, nearing, parts, begins } = page
+    const { headline, below, since, nearing, parts, begins, daybook } = page
     if (begins !== null) {
       return [`# ${text(headline)}`, text(below), `${beginningIn(begins)}\n`].join('\n\n')
     }
@@ -241,6 +230,7 @@ export const PageText = {
       '',
       ...lanesIn(page, faces),
       ...parts.flatMap(partIn),
+      ...known('daybook', daybook),
     ].join('\n')
   },
 
@@ -340,7 +330,7 @@ export const PageText = {
           ...(counted && { counted }),
         }),
       ),
-      ...[...page.events, ...page.measurements].map(eventFound),
+      ...[...page.events, ...page.measurements, ...page.notes].map(eventFound),
       ...page.kinds
         .map(({ kind, all }) => ({ kind, left: all - page[kind].length }))
         .filter(({ left }) => left > 0)
@@ -385,11 +375,13 @@ export const PageText = {
     months,
     tables,
     foot,
+    hasNotes,
   }: ProjectPage): string =>
     [
       `# ${text(says)}`,
       '',
       `- project: ${project}`,
+      ...known('daybook', hasNotes && `reflex show ${project}/days`),
       ...howIn(top.lane),
       ...(badly?.held ? [heldIn(badly.held)] : []),
       ...[top.week, top.usual, top.saysDays, words(top.lane.beat?.says)].flatMap((one) =>
@@ -504,6 +496,7 @@ export const PageText = {
               `They read what you end it with: reflex done ${thing.project}/${thing.number} <version> --tell "<what is different for them now>"`,
             ],
       ),
+      ...NoteTold.beside(page.notes),
       ...section(
         'What was written',
         page.written.map(({ says, to }) => `- ${says}: read them at ${to}`),

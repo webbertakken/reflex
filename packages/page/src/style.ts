@@ -1,5 +1,6 @@
 import { ACCOUNT_STYLE } from './account-style.ts'
 import { AWAITED_STYLE } from './awaited-style.ts'
+import { BESIDE_STYLE, DAYBOOK_STYLE } from './daybook-style.ts'
 import { FOUND_STYLE } from './found-style.ts'
 import { ANSWERS_STYLE } from './group-answers-style.ts'
 import { EVERYWHERE_STYLE } from './happened-everywhere-style.ts'
@@ -200,7 +201,8 @@ export const styleOfFirst = inOneLine(LANES_STYLE)
 export const styleOfProject = inOneLine(LANES_STYLE + PROJECT_STYLE)
 
 /** What the page of a problem looks like besides, which no other page has to bring. */
-export const styleOfProblem = inOneLine(PROBLEM_STYLE)
+export const styleOfDaybook = inOneLine(DAYBOOK_STYLE)
+export const styleOfProblem = inOneLine(PROBLEM_STYLE + BESIDE_STYLE)
 
 /** The same of a report, which stands on a ground as a problem does, and the list of them. */
 export const styleOfReport = inOneLine(`${PROBLEM_STYLE}${REPORT_STYLE}`)

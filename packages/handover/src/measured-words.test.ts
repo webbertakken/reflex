@@ -103,6 +103,7 @@ const pageOf = (its: MeasuredProblem, more: Partial<ProblemInNews> = {}) =>
       users: 'visits',
       written: [],
       wrote: [],
+      notes: [],
     },
     clock,
   )

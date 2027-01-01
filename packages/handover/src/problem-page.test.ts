@@ -22,6 +22,7 @@ const pageOf = (about: Partial<ProblemWhole['problem']> = {}, more: Partial<Prob
       users: 'visits',
       written: [],
       wrote: [],
+      notes: [],
       ...more,
     },
     clock,

@@ -41,6 +41,8 @@ export type FirstPage = {
   readonly parts: readonly Part[]
   /** What somebody at home hands to an agent for their first project, or null once there is one. */
   readonly begins: Beginning | null
+  /** Where the daybook of all of them is, or of the only one. Null until somebody wrote in it. */
+  readonly daybook: string | null
 }
 
 const isTold = (answer: Answer): answer is Answer & Told => answer.news !== null
@@ -101,6 +103,11 @@ export const FirstPage = {
         )
         .filter((one) => one !== null),
       lanes: Lane.inOrder(lanes),
+      daybook: !told.some(({ news }) => news.hasNotes)
+        ? null
+        : answers.length === 1
+          ? `/${String(answers[0]?.project)}/days`
+          : '/_/days',
       autofix: Autofix.together(told),
       leftOut: LeftOutTold.together(told, clock),
       parts,

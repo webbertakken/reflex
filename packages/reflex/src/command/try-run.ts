@@ -57,7 +57,17 @@ export const using = (
   ]
   /** What stands in each file that it wrote. */
   const written = new Map<string, string>()
+  /** The notes that wait on this machine, by their files. */
+  const waiting = new Map<string, string>()
   const around: Around = {
+    waiting: {
+      keep: async (text) => {
+        if (env['HOME'] === '/no') throw new Error('no such folder')
+        waiting.set(`${waiting.size + 1}.json`, text)
+      },
+      all: async () => [...waiting].map(([file, text]) => ({ file, text })),
+      drop: async (file) => void waiting.delete(file),
+    },
     env,
     version: '1.4.2',
     zone: 'Asia/Tokyo',
@@ -107,6 +117,7 @@ export const using = (
     complained,
     waited,
     written,
+    waiting,
     reflex: (...args: string[]) => run(args, around),
     /** What was asked last, in one line. */
     last: async () => {

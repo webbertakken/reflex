@@ -1,5 +1,6 @@
 import { parseArgs, type ParseArgsConfig } from 'node:util'
 import { Address } from './address.ts'
+import { Note, NOTE_OPTIONS, type NoteCommand, type NoteOptions } from './note.ts'
 import { REPORT_OPTIONS, ReportEnd } from './report-end.ts'
 import type { Work } from './work.ts'
 
@@ -29,6 +30,8 @@ export type Command =
   | { readonly face: string; readonly name: string; readonly picture: string | null }
   /** What the makers measured, out of a file or as it was piped in. */
   | { readonly measured: string; readonly file: string; readonly piped: string | null }
+  /** What an agent writes into the daybook. */
+  | NoteCommand
   /** What starts an agent for each task. */
   | { readonly works: Work }
   /** What it says of itself, for which nobody is asked. */
@@ -90,6 +93,14 @@ export const HELP = `Reflex: what goes wrong in a project, and the work that com
   reflex work <project> [--a-day <10>] [--hours <2>] -- <your agent>
                                     start your agent for each task, and do so until it is stopped
 
+  reflex note <project> <words> [--title <words>] [--kind <lesson, idea, left or said>]
+       [--about <address>]          write down what you did, found or learned, and what it is about:
+                                    a problem like 51, a version, happened/build/end or measured/map
+  reflex note <its address> --about <address>, or --undo within the hour
+                                    say later what it is about, or take it back
+  reflex show <project>/days        the daybook: what was written and repaired, a day at a time;
+                                    days/2026-12-31 is one day, and days/lessons has every lesson
+
   reflex why <address>              ask why a fact is as it is, for the person you work for
 
   reflex vocabulary <project> <file>
@@ -150,6 +161,7 @@ const OPTIONS = {
   noticed: { type: 'string' },
   new: { type: 'boolean' },
   ...REPORT_OPTIONS,
+  ...NOTE_OPTIONS,
   wait: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -168,15 +180,16 @@ const partsOf = <const Known extends NonNullable<ParseArgsConfig['options']>>(
   }
 }
 
-type Options = ReportEnd & {
-  readonly as?: string
-  readonly choice?: string[]
-  readonly found?: string
-  readonly noticed?: string
-  readonly new?: boolean
-  readonly wait?: boolean
-  readonly version?: boolean
-}
+type Options = ReportEnd &
+  NoteOptions & {
+    readonly as?: string
+    readonly choice?: string[]
+    readonly found?: string
+    readonly noticed?: string
+    readonly new?: boolean
+    readonly wait?: boolean
+    readonly version?: boolean
+  }
 
 /** Why a command has no such option, or null when all is well. */
 const misused = (name: string, options: Options): Wrong | null => {
@@ -187,8 +200,8 @@ const misused = (name: string, options: Options): Wrong | null => {
     return wrong('Only done has --found and --noticed.')
   }
   if (options.new && name !== 'join') return wrong('Only join has --new.')
-  const ofReport = ReportEnd.misused(name, options)
-  if (ofReport !== null) return wrong(ofReport)
+  const misuse = Note.misused(name, options) ?? ReportEnd.misused(name, options)
+  if (misuse !== null) return wrong(misuse)
   return wait && name !== 'ask' && name !== 'list' ? wrong('Only ask and list have --wait.') : null
 }
 
@@ -278,6 +291,17 @@ const measuredOf = (words: readonly string[], { reflex, piped }: Beside): Comman
   return { measured: `${link.pathname}/rounds`, file, piped: file === '-' ? piped : null }
 }
 
+const noteOf = (
+  [address = '', ...words]: readonly string[],
+  options: Options,
+  { reflex, agent = '', piped }: Beside,
+): Command | Wrong => {
+  const link = linkTo(address, reflex)
+  if ('wrong' in link) return link
+  const said = words.map((word) => (word === '-' ? piped : word)).join(' ')
+  return Note.of(link.pathname, said, options, options.as ?? agent)
+}
+
 const A_NUMBER = /^[1-9]\d{0,3}$/
 
 /** What stands after `--` is the agent, with options of its own. */
@@ -363,6 +387,7 @@ export const Command = {
     if (name === 'picture') return pictureOf(words, beside.reflex)
     if (name === 'face') return faceOf(words, beside.reflex)
     if (name === 'measured') return measuredOf(words, beside)
+    if (name === 'note') return noteOf(words, values, beside)
     if (name === 'vocabulary' || name === 'names') return writtenOf(name, words, beside.reflex)
     if (Object.hasOwn(ACTS, name)) return actOf(name, words, values, beside)
     return questionOf(name, words, values, beside.reflex)

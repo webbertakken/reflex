@@ -8,6 +8,7 @@ import { howOf } from './sentence.ts'
 import {
   styleOfAccount,
   styleOfAwaited,
+  styleOfDaybook,
   styleOfEverywhere,
   styleOfField,
   styleOfFound,
@@ -71,6 +72,10 @@ const PULSE = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
   <path d="M1 8h3l2-5 4 10 2-5h3" />
 </svg>`
 
+const BOOK = html`<svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M3.5 1.5h9v13h-9zM6 1.5v13M8.5 5h2M8.5 8h2" />
+</svg>`
+
 const STYLES = {
   first: styleOfFirst,
   project: styleOfProject,
@@ -78,6 +83,7 @@ const STYLES = {
   report: styleOfReport,
   reports: styleOfReports,
   account: styleOfAccount,
+  daybook: styleOfDaybook,
   happened: styleOfHappened,
   everywhere: styleOfEverywhere,
   field: styleOfField,
@@ -100,6 +106,7 @@ export const stylesWith = (faces: Faces): readonly string[] => [
 
 /** The pages without a thing to decide, which need no style for any. */
 const HAS_NO_THINGS: ReadonlySet<string | undefined> = new Set([
+  'daybook',
   'everywhere',
   'happened',
   'field',
@@ -117,6 +124,8 @@ type Page = {
   readonly bar?: Html
   /** Where that is told which happens in what the page is about. */
   readonly happened?: string | undefined
+  /** Where its daybook is, once anybody wrote in that. */
+  readonly daybook?: string | undefined
   /** Which page has a look of its own besides. */
   readonly look?: keyof typeof STYLES | undefined
   /** Whether it tells how long something takes, or of steps. */
@@ -187,7 +196,7 @@ const stylesFor = ({ look, isTimed, main }: Pick<Page, 'look' | 'isTimed' | 'mai
   }`
 
 const around = (
-  { title, asText, bar, happened, look, isTimed, whose, main }: Page,
+  { title, asText, bar, happened, daybook, look, isTimed, whose, main }: Page,
   { files, zone, signedInAs, accounts = [], mayOpen = false, hasLines = false }: Setting,
 ): Html =>
   html`<!doctype html>
@@ -214,6 +223,13 @@ const around = (
               html`<a class="bar" id="to-errors" href="${happened.replace(/happened$/, 'errors')}"
                 >${TRIANGLE}<span class="vh narrow">Errors</span
                 ><span class="wide">Errors <kbd>E</kbd></span></a
+              >`
+            }
+            ${
+              daybook !== undefined &&
+              html`<a class="bar" id="to-daybook" href="${daybook}"
+                >${BOOK}<span class="vh narrow">Daybook</span
+                ><span class="wide">Daybook <kbd>D</kbd></span></a
               >`
             }
             <a class="bar" id="to-find" href="/?find=" aria-label="Find"

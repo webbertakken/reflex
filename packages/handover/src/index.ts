@@ -139,7 +139,17 @@ export { MeasurementPage, type MeasuredStep } from './measurement-page.ts'
 export type { RoundTold } from './round-told.ts'
 export type { MeasurementRow } from './measurement-told.ts'
 export type { RoundsLine } from './rounds-line.ts'
+export {
+  DaybookPage,
+  type DaybookAsked,
+  type DaybookView,
+  type NotesOfProject,
+  type RepairOfDay,
+} from './daybook-page.ts'
+export { NotesOfKindPage } from './notes-of-kind-page.ts'
+export { NoteTold } from './note-told.ts'
 export { NowherePage, type WayOn, type WordOfAddress } from './nowhere-page.ts'
+export { ProblemName } from './problem-name.ts'
 export { ProblemPage } from './problem-page.ts'
 export type { Face } from '@reflex/messages'
 export { State } from './state.ts'
