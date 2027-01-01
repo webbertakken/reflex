@@ -10,6 +10,8 @@ const HOUR = 3_600_000
 
 const DAYS = Course.days
 
+const DAYS_IN_YEAR = 7 * Course.weeks
+
 /** The longest time that is held against the one before it, which began and ends so many days earlier. */
 const LONGEST = 30
 
@@ -37,6 +39,30 @@ const forEachDoer = <Counted>(counted: (doer: Doer) => Counted): ByDoer<Counted>
 
 const countsIn = (row: Row): ByDoer<number> => forEachDoer((doer) => Column.number(row, doer))
 
+/** What they did in one of several hours, days or weeks, of which the first one is 0. */
+type DoneIn = { readonly nth: number; readonly by: ByDoer<number> }
+
+type Counts = readonly [nth: number, person: number, pipeline: number, agent: number]
+
+/** An event with what each of its days or hours brought. So it is one row, and not one for each of those. */
+const EACH = `json_group_array(json_array(nth, person, pipeline, agent)) AS each`
+
+const areCounts = (value: object): value is readonly Counts[] => Array.isArray(value)
+
+const eachIn = (row: Row): readonly DoneIn[] =>
+  Column.json(row, 'each', areCounts).map(([nth, person, pipeline, agent]) => ({
+    nth,
+    by: { person, pipeline, agent },
+  }))
+
+const lineOf = (many: number, each: readonly DoneIn[], doer: Doer): readonly number[] =>
+  Course.line(
+    many,
+    each.map(({ nth, by }) => [nth, by[doer]]),
+  )
+
+const didAny = (each: readonly DoneIn[], doer: Doer): boolean => each.some(({ by }) => by[doer] > 0)
+
 const eventIn = (row: Row): ProjectEvent => {
   const [category, action, type] = [
     Column.text(row, 'category'),
@@ -44,17 +70,6 @@ const eventIn = (row: Row): ProjectEvent => {
     Column.text(row, 'type'),
   ]
   return type === '' ? [category, action] : [category, action, type]
-}
-
-/** What one of them did in each hour, or none when that was nothing. */
-const hoursOf = (
-  each: readonly { readonly nth: number; readonly by: ByDoer<number> }[],
-  doer: Doer,
-): readonly number[] => {
-  const its = new Map(each.map(({ nth, by }) => [nth, by[doer]]))
-  return each.some(({ by }) => by[doer] > 0)
-    ? Array.from({ length: Course.hours + 1 }, (_, nth) => its.get(nth) ?? 0)
-    : []
 }
 
 /** What each day brought of each event with this list of them. */
@@ -124,18 +139,42 @@ export const DailyEvents = {
     of: (now: number, year: YearTold): readonly EventByDay[] => {
       const today = Day.of(new Date(now))
       const first = today - DAYS + 1
-      const counted = new Map<string, Map<number, ByDoer<number>>>()
-      const rows = sql.run(
-        `SELECT day, json_array(category, action, type) AS event, person, pipeline, agent
-        FROM events WHERE day >= ? AND day <= ? AND person + pipeline + agent > 0`,
-        first,
-        today,
-      )
-      for (const row of rows) {
-        const event = Column.text(row, 'event')
-        const its = counted.get(event) ?? new Map<number, ByDoer<number>>()
-        counted.set(event, its.set(Column.number(row, 'day'), countsIn(row)))
-      }
+      const weeks = year === 'by the week' ? Course.weeks : 1
+      const daysInOne = DAYS_IN_YEAR / weeks
+      const lately = sql
+        .run(
+          `SELECT category, action, type, ${EACH}
+          FROM (SELECT *, day - ?1 AS nth FROM events
+            WHERE day BETWEEN ?1 AND ?2 AND person + pipeline + agent > 0)
+          GROUP BY category, action, type`,
+          first,
+          today,
+        )
+        .map((row) => {
+          const days = eachIn(row)
+          const ofYear = days.map(({ nth, by }) => ({
+            nth: weeks - 1 - Math.floor((DAYS - 1 - nth) / daysInOne),
+            by,
+          }))
+          return { event: eventIn(row), days, ofYear }
+        })
+      /** What came in the rest of the year, of which no day is told by itself. */
+      const before = sql
+        .run(
+          `SELECT category, action, type, ?4 - 1 - CAST((?1 - day) / ?3 AS INTEGER) AS nth,
+            sum(person) AS person, sum(pipeline) AS pipeline, sum(agent) AS agent
+          FROM events WHERE day > ?1 - ${DAYS_IN_YEAR} AND day < ?2 AND person + pipeline + agent > 0
+          GROUP BY category, action, type, nth`,
+          today,
+          first,
+          daysInOne,
+          weeks,
+        )
+        .map((row) => {
+          const ofYear = [{ nth: Column.number(row, 'nth'), by: countsIn(row) }]
+          return { event: eventIn(row), days: [], ofYear }
+        })
+      const inYear = ByEvent.of([...lately, ...before], ({ event }) => [event])
 
       /** What came on that day before this hour, of each event that came at this hour or later. */
       const earlierOn = (ago: number): ReadonlyMap<string, ByDoer<number>> =>
@@ -149,78 +188,58 @@ export const DailyEvents = {
             )
             .map((row) => [Column.text(row, 'event'), countsIn(row)]),
         )
-      const weeks = year === 'by the week' ? Course.weeks : 1
-      const daysInYear = 7 * Course.weeks
-      const inYear = ByEvent.of(
-        sql.run(
-          `SELECT category, action, type, CAST((?1 - day) / ?2 AS INTEGER) AS ago,
-            sum(person) AS person, sum(pipeline) AS pipeline, sum(agent) AS agent
-          FROM events WHERE day > ?1 - ?3 AND day <= ?1 AND person + pipeline + agent > 0
-          GROUP BY category, action, type, ago`,
-          today,
-          daysInYear / weeks,
-          daysInYear,
-        ),
-        (row) => [eventIn(row)],
-      )
-      const running = Math.floor(now / HOUR)
-      const inHours = new Map<string, { readonly nth: number; readonly by: ByDoer<number> }[]>()
-      for (const row of sql.run(
-        `SELECT * FROM (SELECT json_array(category, action, type) AS event,
-          day * ${HOURS} + hour - ?1 AS nth,
-          lead(earlier.person, 1, events.person) OVER its - earlier.person AS person,
-          lead(earlier.pipeline, 1, events.pipeline) OVER its - earlier.pipeline AS pipeline,
-          lead(earlier.agent, 1, events.agent) OVER its - earlier.agent AS agent
-        FROM earlier JOIN events USING (day, category, action, type)
-        WHERE day BETWEEN ?2 AND ?3
-        WINDOW its AS (PARTITION BY day, category, action, type ORDER BY hour))
-        WHERE nth BETWEEN 0 AND ${Course.hours}`,
-        running - Course.hours,
-        Day.of(new Date(now - Course.hours * HOUR)),
-        today,
-      )) {
-        const event = Column.text(row, 'event')
-        inHours.set(event, [
-          ...(inHours.get(event) ?? []),
-          { nth: Column.number(row, 'nth'), by: countsIn(row) },
-        ])
-      }
       const until = { 0: earlierOn(0), 1: earlierOn(1), 7: earlierOn(7), 30: earlierOn(LONGEST) }
+
+      const inHours = new Map(
+        sql
+          .run(
+            `SELECT event, ${EACH} FROM (SELECT json_array(category, action, type) AS event,
+              day * ${HOURS} + hour - ?1 AS nth,
+              lead(earlier.person, 1, events.person) OVER its - earlier.person AS person,
+              lead(earlier.pipeline, 1, events.pipeline) OVER its - earlier.pipeline AS pipeline,
+              lead(earlier.agent, 1, events.agent) OVER its - earlier.agent AS agent
+            FROM earlier JOIN events USING (day, category, action, type)
+            WHERE day BETWEEN ?2 AND ?3
+            WINDOW its AS (PARTITION BY day, category, action, type ORDER BY hour))
+            WHERE nth BETWEEN 0 AND ${Course.hours} GROUP BY event`,
+            Math.floor(now / HOUR) - Course.hours,
+            Day.of(new Date(now - Course.hours * HOUR)),
+            today,
+          )
+          .map((row) => [Column.text(row, 'event'), eachIn(row)]),
+      )
 
       const came = ProjectEvent.all(list).filter((event) => inYear.at(event).length > 0)
       const [known, gone] = [KnownEvents.in(sql).since(came), FormerWords.in(sql).eventsGone()]
 
       // Of most events two of the three did nothing, and one nothing for all goes to the page only once.
       const nothing: Course = {
-        days: Array.from({ length: DAYS }, () => 0),
+        days: Course.line(DAYS, []),
         untilHour: { 0: 0, 1: 0, 7: 0, 30: 0 },
         hours: [],
-        year: Array.from({ length: weeks }, () => 0),
+        year: Course.line(weeks, []),
       }
 
       return came.map((event) => {
         const [category, action, type = ''] = event
         const key = JSON.stringify([category, action, type])
-        const its = counted.get(key)
-        const itsYear = new Map(
-          inYear.at(event).map((row) => [Column.number(row, 'ago'), countsIn(row)]),
-        )
+        const its = inYear.at(event)
+        const ofYear = its.flatMap((one) => one.ofYear)
+        const daysOf = its.flatMap((one) => one.days)
+        const hours = inHours.get(key) ?? []
 
-        const at = (ago: keyof typeof until, doer: Doer): number =>
-          (until[ago].get(key) ?? its?.get(today - ago))?.[doer] ?? 0
-        const courseOf = (doer: Doer): Course => ({
-          days: Array.from({ length: DAYS }, (_, nth) => its?.get(first + nth)?.[doer] ?? 0),
-          untilHour: { 0: at(0, doer), 1: at(1, doer), 7: at(7, doer), 30: at(30, doer) },
-          hours: hoursOf(inHours.get(key) ?? [], doer),
-          year: Array.from(
-            { length: weeks },
-            (_, nth) => itsYear.get(weeks - 1 - nth)?.[doer] ?? 0,
-          ),
-        })
-        const did = [...itsYear.values()]
-        const by = forEachDoer((doer) =>
-          did.some((counts) => counts[doer] > 0) ? courseOf(doer) : nothing,
-        )
+        const courseOf = (doer: Doer): Course => {
+          const days = lineOf(DAYS, daysOf, doer)
+          const at = (ago: keyof typeof until): number =>
+            until[ago].get(key)?.[doer] ?? Number(days[DAYS - 1 - ago])
+          return {
+            days,
+            untilHour: { 0: at(0), 1: at(1), 7: at(7), 30: at(30) },
+            hours: didAny(hours, doer) ? lineOf(Course.hours + 1, hours, doer) : [],
+            year: lineOf(weeks, ofYear, doer),
+          }
+        }
+        const by = forEachDoer((doer) => (didAny(ofYear, doer) ? courseOf(doer) : nothing))
         const words = JSON.stringify(event)
         return { event, by, knownSince: known.get(words) ?? null, leftAt: gone.get(words) ?? null }
       })

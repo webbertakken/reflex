@@ -13,16 +13,18 @@ const many = <T>(count: number, one: (nth: number) => T): T[] =>
 
 const words = { ours: "can't load [file]", theirs: 'not your file: [file]' }
 
-/** A project with so many problems of each owner, two events that came and so many that never did. */
-const project = ({ ours = 1, theirs = 0, events = 1, former = 0, isNamed = true }) => {
+/** A project with so many problems of each owner, which came so often, two events that came and so many that never did. */
+const project = ({ ours = 1, theirs = 0, often = 1, events = 1, former = 0, isNamed = true }) => {
   const sql = memory()
   const asked = { statements: 0, rows: 0 }
   const queries = new Map<string, Parameters<typeof sql.run>>()
+  const times = new Map<string, number>()
   const counting: typeof sql = {
     ...sql,
     run: (statement, ...values) => {
       const rows = sql.run(statement, ...values)
       queries.set(statement, [statement, ...values])
+      times.set(statement, (times.get(statement) ?? 0) + 1)
       asked.statements += 1
       asked.rows += rows.length
       return rows
@@ -51,23 +53,33 @@ const project = ({ ours = 1, theirs = 0, events = 1, former = 0, isNamed = true 
     kept.take(JSON.stringify(message), start - 100 * DAY)
   }
 
-  const tell = (errors: readonly object[]): void => {
+  const tell = (errors: readonly object[], at: number): void => {
     const came = [
       ['ticket', 'buy', 'kind-0'],
       ['ticket', 'buy', 'kind-1'],
     ]
     const message = { place: 'browser', version: '1.0.0', by: 'person', runs: 1, errors }
-    kept.take(JSON.stringify({ ...message, events: came }), start)
+    kept.take(JSON.stringify({ ...message, events: came }), at)
   }
-  tell([
+  const errors = [
     ...many(ours, (page) => ({ step: `/page/${page}`, words: words.ours })),
     ...many(theirs, (page) => ({ step: `/page/${page}`, words: words.theirs })),
-  ])
+  ]
+  for (const minute of many(often, (nth) => nth)) tell(errors, start + minute * MINUTE)
 
   const askedBy = (work: () => unknown) => {
     Object.assign(asked, { statements: 0, rows: 0 })
     work()
     return { ...asked }
+  }
+  /** How often this asks for the lines of code of a problem, and so for all of that problem. */
+  const problemsReadBy = (work: () => unknown): number => {
+    times.clear()
+    work()
+    return [...times].reduce(
+      (sum, [query, count]) => sum + (/FROM spots/.test(query) ? count : 0),
+      0,
+    )
   }
   /** How the database goes about all that this asks of it. */
   const plansOf = (work: () => unknown): readonly string[] => {
@@ -78,7 +90,7 @@ const project = ({ ours = 1, theirs = 0, events = 1, former = 0, isNamed = true 
       .flatMap(([query, ...values]) => sql.run(`EXPLAIN QUERY PLAN ${query}`, ...values))
       .map((row) => Column.text(row, 'detail'))
   }
-  return { ...kept, askedBy, plansOf }
+  return { ...kept, askedBy, problemsReadBy, plansOf }
 }
 
 // docs/specs/004-interface-design/pages.md, "How fast"
@@ -93,6 +105,13 @@ describe('what a page reads', () => {
       })
 
     expect(pages(lots).statements).toBe(pages(few).statements)
+  })
+
+  it('reads each problem that goes on once, to put it in its place and to show it', () => {
+    const { news, happenedThere, problemsReadBy } = project({ ours: 5, often: 30 })
+
+    expect(problemsReadBy(() => news(now - DAY, now, 5))).toBe(5)
+    expect(problemsReadBy(() => happenedThere(now))).toBe(5)
   })
 
   it('reads nothing of each event that never came', () => {

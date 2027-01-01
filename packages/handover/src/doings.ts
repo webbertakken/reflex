@@ -187,18 +187,20 @@ export const Doings = {
     const kindOf = PageName.ofKind(names)
     const today = Day.of(new Date(clock.now))
 
-    const lately = daily.map(({ event, by }) => ({
-      event,
-      by: {
-        person: lastOf(by.person, span),
-        agent: lastOf(by.agent, span),
-        pipeline: lastOf(by.pipeline, span),
-      },
-    }))
-    const done = (events: readonly ProjectEvent[]): ByDoers => {
-      const those = new Set(events)
-      return together(lately.filter(({ event }) => those.has(event)).map(({ by }) => by))
-    }
+    const lately = new Map(
+      daily.map(({ event, by }): [ProjectEvent, ByDoers] => [
+        event,
+        {
+          person: lastOf(by.person, span),
+          agent: lastOf(by.agent, span),
+          pipeline: lastOf(by.pipeline, span),
+        },
+      ]),
+    )
+    const done = (events: readonly ProjectEvent[]): ByDoers =>
+      together(
+        [...new Set(events)].map((event) => lately.get(event)).filter((by) => by !== undefined),
+      )
     const doingOf = ({ name, events }: Pick<CalledTogether, 'name' | 'events'>): Doing => {
       const by = done(events)
       return { name: capital(name), by, count: countOf(by) }
@@ -211,9 +213,13 @@ export const Doings = {
         return called.event(event)
       },
     }))
+    const allOf = (events: readonly ProjectEvent[]) => {
+      const asked = new Set(events)
+      return all.filter(({ event }) => asked.has(event))
+    }
     const withoutFew = (group: CalledGroup) =>
       ByFew.apart(group, {
-        those: (events) => all.filter(({ event }) => events.includes(event)),
+        those: allOf,
         now: (course) => lastOf(course, span),
         // Where agents do the work as well, nobody has to come for it.
         came: typeof counts === 'string' ? people && people.course : null,
@@ -253,9 +259,7 @@ export const Doings = {
     const knownDays = Math.min(span, today - Day.of(new Date(began ?? clock.now)) + 1)
     const ofAll = Course.sum(all.map(({ course }) => course))
     const lateOf = (total: readonly ProjectEvent[]): readonly string[] => {
-      const course = Course.sum(
-        all.filter(({ event }) => total.includes(event)).map((one) => one.course),
-      )
+      const course = Course.sum(allOf(total).map((one) => one.course))
       const late = FirstCame.late(course, ofAll, knownDays, clock.now)
       return late === null ? [] : [late]
     }
@@ -297,7 +301,7 @@ export const Doings = {
       .filter(({ holds }) => holds.some(({ count }) => count > 0))
     if (came.length === 0) return null
 
-    const byAll = together(lately.filter(({ event }) => !isVisit(event)).map(({ by }) => by))
+    const byAll = done(known.filter((event) => !isVisit(event)))
     const doers = DOERS.filter((doer) => byAll[doer] > 0)
     const used = new Set(
       daily
