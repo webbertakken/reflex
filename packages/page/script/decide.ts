@@ -126,6 +126,8 @@ const decide = async (form: HTMLFormElement, sentBy: HTMLElement | null): Promis
 export const decideHere = (): void => {
   document.addEventListener('submit', (event) => {
     if (!(event.target instanceof HTMLFormElement) || event.target.method !== 'post') return
+    // What somebody writes opens on a page of its own.
+    if (event.target.matches('.write form, .take-back')) return
     event.preventDefault()
     void decide(event.target, event.submitter)
   })

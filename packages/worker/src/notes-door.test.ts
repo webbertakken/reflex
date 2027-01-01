@@ -80,6 +80,34 @@ describe('a note at the door', () => {
     expect((await within('PUT', 'notes/1', ''))[0]).toBe(405)
   })
 
+  it('stands beside a number, a measurement and a report as well', async () => {
+    const { write, within, post } = await start()
+    await post({ ...visit, events: [['page', 'open']] })
+    const report = {
+      id: 'report-of-ada',
+      kind: 'bug',
+      title: 'It jumps',
+      reporter: { id: 'u', name: 'Ada', kind: 'guest' },
+    }
+    await within('POST', 'reports', report)
+    const round = {
+      commit: 'a'.repeat(40),
+      committed: '2026-12-25T10:00:00Z',
+      at: '2026-12-25T11:00:00Z',
+      pushed: true,
+      measurements: [{ group: 'Maps', name: 'Opening', is: 5, unit: 'ms' }],
+    }
+    expect((await within('POST', 'rounds', round))[0]).toBe(200)
+
+    for (const about of ['happened/page/open', 'reports/1', 'measured/maps-opening']) {
+      expect((await within('GET', about))[1]).not.toContain('In the daybook')
+      expect((await write({ says: 'The tram did it.', about: [about] }))[0]).toBe(201)
+      expect((await within('GET', about))[1]).toContain('The tram did it.')
+      const [, html] = await within('GET', about, undefined, asPage)
+      expect(html).toContain('<h2 id="notes">What was written about it</h2>')
+    }
+  })
+
   it('needs the key of the makers', async () => {
     const { within } = await start()
     const site = { authorization: "Bearer mona's site" }
@@ -102,6 +130,22 @@ describe('a note at the door', () => {
     await write({ says: 'So.' })
     expect(await within('DELETE', 'notes/1')).toEqual([200, 'It is taken back.'])
     expect((await within('GET', 'notes/1'))[0]).toBe(404)
+  })
+})
+
+describe('a project that only has notes', () => {
+  it('waits for its first message, and leads to its daybook', async () => {
+    const { ask, put } = open()
+    await put({ users: 'visits' })
+    const at = '/mona/harbour'
+    expect((await ask(at, { headers: asPage }))[1]).not.toContain('id="to-daybook"')
+    expect((await ask(at, { headers: mona }))[1]).not.toContain('- daybook')
+    const body = JSON.stringify({ id: 'note-of-ada', says: 'So.' })
+    await ask(`${at}/notes`, { method: 'POST', headers: mona, body })
+    expect((await ask(at, { headers: asPage }))[1]).toContain('id="to-daybook"')
+    expect((await ask(at, { headers: mona }))[1]).toContain(
+      '- daybook: reflex show mona/harbour/days',
+    )
   })
 })
 

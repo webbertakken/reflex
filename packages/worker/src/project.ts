@@ -14,7 +14,7 @@ import {
   type ReportsAsked,
 } from '@reflex/ledger'
 import type { Round } from '@reflex/measuring'
-import type { NoteKind } from '@reflex/notes'
+import type { NoteKind, Signal } from '@reflex/notes'
 import { note } from '@reflex/strangers'
 import { DurableObject } from 'cloudflare:workers'
 import versions from 'virtual:versions'
@@ -228,6 +228,10 @@ export class Project extends DurableObject<Env> {
 
   note(number: number) {
     return this.#ledger.kept()?.notes.one(number) ?? null
+  }
+
+  notesAbout(about: Signal) {
+    return this.#ledger.kept()?.notes.about(about) ?? null
   }
 
   lastNote() {

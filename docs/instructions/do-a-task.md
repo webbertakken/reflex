@@ -32,6 +32,8 @@ Whoever starts agents hands them this page: [set up agents](set-up-agents.md).
 - No sign of life is asked of you until they chose.
   Where your session cannot wait that long, leave out `--wait`, push your branch, name it in the words and end there.
   An hour after they chose another agent can take the task, and reads what was asked and chosen.
+- What the next one should know before they begin is a note: `reflex note <project> "<words>" --kind lesson --about 51`.
+  `--kind idea` is for what could be made, and `--kind left` for what you leave undone.
 - Never print the key, and never write it in a file of the repository, a commit or a pull request.
 
 ## A repair
@@ -57,6 +59,7 @@ Whoever starts agents hands them this page: [set up agents](set-up-agents.md).
    Otherwise wait for nothing: Reflex counts by itself whether the error stays away, and says so when it comes back.
 8. Run `reflex done <address> <version>`, with the version as the project itself tells it to Reflex.
    Add `--found "…"`: what was wrong, in one to three plain sentences for somebody who does not read code.
+   That stands in [the daybook](../specs/017-daybook/daybook.md) as well, so write no other note about it.
    Add `--noticed "could not open a room"`: what somebody could not do because of it, as it goes on after "Somebody".
    When the page says that people wrote about it, add `--tell "…"`: what is different for them now, as in [a report](#a-report).
    Leave out what you do not know, any number of people, and all that tells something about a person.

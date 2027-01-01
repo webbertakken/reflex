@@ -189,6 +189,7 @@ tbody th a:hover { text-decoration: underline 1.5px; text-underline-offset: 4px;
 }
 @media (max-width: 920px) { #as-text { display: none } }
 @media (max-width: 430px) { .top:has(#to-daybook) { gap: 4px } .top:has(#to-daybook) .bar { padding: 0 8px } }
+@media (max-width: 350px) { .since summary { display: block; max-width: 112px; line-height: 44px; overflow: hidden; text-overflow: ellipsis } }
 @media (max-width: 380px) { .top { gap: 4px } .top > .logo { font-size: 0; gap: 0 } }
 @media (prefers-reduced-motion: no-preference) {
   .sheet { transition: opacity .15s, translate .15s } @starting-style { .sheet:popover-open { opacity: 0; translate: 0 6px } }
@@ -203,6 +204,7 @@ export const styleOfProject = inOneLine(LANES_STYLE + PROJECT_STYLE)
 
 /** What the page of a problem looks like besides, which no other page has to bring. */
 export const styleOfDaybook = inOneLine(DAYBOOK_STYLE)
+export const styleOfBeside = inOneLine(BESIDE_STYLE)
 export const styleOfProblem = inOneLine(PROBLEM_STYLE + BESIDE_STYLE)
 
 /** The same of a report, which stands on a ground as a problem does, and the list of them. */

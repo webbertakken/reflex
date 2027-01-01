@@ -31,6 +31,7 @@ It comes in [the package](../009-sending/package.md), and works nothing out: it 
 | `reflex note <project> <words>`                  | writes a note into the daybook                                  |
 | `… [--title <words>] [--kind <kind>]`            | and what it is called, and whether it is a lesson, an idea …    |
 | `… [--about <address>]`                          | and which problem, event or version it is about                 |
+| `reflex note <its address> --about <address>`    | says that later; `--undo` takes it back within the hour         |
 | `reflex maps <project> <version> <folder>`       | hands over the source maps of a site, without its code          |
 
 - An address is what a text calls a thing by, such as `mona/harbour/51/errors`, or the link to its page.
@@ -75,6 +76,7 @@ Reflex itself still [runs no agent](../../adr/0001-the-platform-runs-no-agents.m
   The folder is what the site shows at its root, so each file has the path that a browser knows it by.
 - `measured` sends [a round](../015-measurements/measurements.md#how-it-comes-in).
   A workflow does so each time that it measures.
+- `note` needs no name of an agent, and says it where there is one.
 - `why` is what a person asks, so no agent does it by itself.
   All else that a person decides is on a page alone.
 

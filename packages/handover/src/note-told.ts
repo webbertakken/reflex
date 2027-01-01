@@ -33,7 +33,7 @@ export type NoteTold = {
 const HOUR = 3_600_000
 
 /** So many letters of its words stand for a note without a name. */
-const MOST_OF_A_TITLE = 90
+const MOST_OF_A_TITLE = 60
 
 const KINDS: Readonly<Record<NoteKind, string>> = {
   lesson: 'Lesson',

@@ -23,7 +23,7 @@ import {
   type CameOf,
   type FindAsked,
 } from '@reflex/handover'
-import { FactAt, type Heard } from '@reflex/ledger'
+import { FactAt, type News } from '@reflex/ledger'
 import { PageHtml, type KnownFaces, type Setting } from '@reflex/page'
 import type { Noted } from '@reflex/strangers'
 import type { AccountsInside } from './accounts-inside.ts'
@@ -40,6 +40,7 @@ import { StillRenewing, WorkerIsOlder } from './same-code.ts'
 import { noProject, nothingHere, say, wantsHtml } from './say.ts'
 import type { Maker } from './way-in.ts'
 import { whyOf } from './why-of.ts'
+import { withNotes } from './with-notes.ts'
 
 const MARKDOWN = 'text/markdown; charset=utf-8'
 const JSON_TYPE = 'application/json'
@@ -129,7 +130,7 @@ type Behind = {
 /** What a project waits for that never told anything by itself. */
 const awaited = (
   { name, since }: Reached,
-  { onlyChecked }: Heard,
+  { onlyChecked, hasNotes }: Pick<News, 'onlyChecked' | 'hasNotes'>,
   { url, maker }: Asked,
   clock: Clock,
 ): Written => {
@@ -139,8 +140,16 @@ const awaited = (
     { project: name, since, onlyChecked },
   )
   return {
-    text: () => PageText.ofAwaited(page),
-    html: (setting) => PageHtml.ofAwaited(name, page, setting),
+    text: () =>
+      [
+        PageText.ofAwaited(page),
+        ...(hasNotes ? [`- daybook: reflex show ${name}/days\n`] : []),
+      ].join('\n'),
+    html: (setting) =>
+      PageHtml.ofAwaited(name, page, {
+        ...setting,
+        daybook: hasNotes ? `/${name}/days` : undefined,
+      }),
   }
 }
 
@@ -159,6 +168,8 @@ export const Pages = {
     note,
   }: Behind) => {
     const reach = reaching(project)
+
+    const beside = withNotes(reach)
 
     const askAll: AskAll = async (reached, ask) => {
       const answers = await Promise.all(
@@ -365,13 +376,18 @@ export const Pages = {
     /** What somebody reported. */
     const report = (name: string, number: number, asked: Asked): Promise<Response> =>
       inBothWays(asked, async (_, clock) => {
-        const found = await reach(name, asked)?.report(number)
-        return found
-          ? {
+        const found = (await reach(name, asked)?.report(number)) ?? null
+        return (
+          found &&
+          beside(
+            { name, asked, clock },
+            { is: 'report', number },
+            {
               text: () => ReportText.of(name, found, clock),
               html: (setting) => PageHtml.ofReport(ReportPage.of(name, found, clock), setting),
-            }
-          : null
+            },
+          )
+        )
       })
 
     /** All that people reported, or what has some words. */
@@ -439,10 +455,15 @@ export const Pages = {
         if (others.length > 0) {
           const page = HappenedEventPage.of(name, found, words, span, clock)
           return (
-            page && {
-              text: () => PageText.ofHappenedEvent(page),
-              html: (setting) => PageHtml.ofHappenedEvent(page, setting),
-            }
+            page &&
+            beside(
+              { name, asked, clock },
+              { is: 'event', words },
+              {
+                text: () => PageText.ofHappenedEvent(page),
+                html: (setting) => PageHtml.ofHappenedEvent(page, setting),
+              },
+            )
           )
         }
         const group = HappenedGroupPage.of(name, found, first, span, clock)
@@ -508,7 +529,7 @@ export const Pages = {
       account,
       project: projectPage,
       happenedAt,
-      measuredAt: MeasuredPages.of({ reach, inBothWays }),
+      measuredAt: MeasuredPages.of({ reach, inBothWays, withNotes: beside }),
       daybook: DaybookPages.of({ reach, askAll, inBothWays }),
       everywhere: new Map([
         ['/_/happened', everywhere(PageHtml.ofHappenedEverywhere)],

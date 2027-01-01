@@ -181,7 +181,7 @@ describe('the notes of a day', () => {
       rest: 'And so on.',
     })
     expect(titleOf('All of it.')).toMatchObject({ title: 'All of it', rest: '' })
-    expect(titleOf('tram '.repeat(40))?.title).toMatch(/^(tram ){18}…$/)
+    expect(titleOf('tram '.repeat(40))?.title).toMatch(/^(tram ){12}…$/)
   })
 
   it('that are worth keeping stand by their kind, the last first', () => {

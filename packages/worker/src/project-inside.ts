@@ -45,7 +45,7 @@ import type {
 } from '@reflex/ledger'
 import type { Round } from '@reflex/measuring'
 import type { Face } from '@reflex/messages'
-import type { NoteKind } from '@reflex/notes'
+import type { NoteKind, Signal } from '@reflex/notes'
 import type { Picture } from '@reflex/reports'
 import type { AgentSays } from './agent-act.ts'
 
@@ -143,6 +143,8 @@ export type ProjectInside = {
   readonly nameInNote: (number: number, text: string) => Promise<Done | Refused | null>
   readonly takeBackNote: (number: number) => Promise<Done | Refused | null>
   readonly note: (number: number) => Promise<NoteKept | null>
+  /** What names this signal, the last first. */
+  readonly notesAbout: (about: Signal) => Promise<readonly NoteKept[] | null>
   readonly lastNote: () => Promise<number | null>
   readonly dayOfNotes: (asked: DayAsked) => Promise<DayWhole | null>
   readonly notesOfKind: (
