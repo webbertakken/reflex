@@ -20,6 +20,21 @@ const whole = {
 
 const read = (sent: unknown) => Vocabulary.read(JSON.stringify(sent))
 
+describe('Vocabulary.again', () => {
+  it.each([[whole], [{ users: 'visits' }]])(
+    'reads %j as it was read before it was kept',
+    (sent) => {
+      expect({ read: Vocabulary.again(JSON.stringify(sent)) }).toEqual(read(sent))
+    },
+  )
+
+  it.each(['null', '[]', '{}', '{"users":7}'])('takes no %s, which was never read', (text) => {
+    expect(() => Vocabulary.again(text)).toThrow(
+      'the vocabulary that is kept: users has to be there',
+    )
+  })
+})
+
 describe('Vocabulary.read', () => {
   it('reads all that a project may tell', () => {
     expect(read(whole)).toEqual({ read: whole })

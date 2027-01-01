@@ -39,6 +39,12 @@ const all = (list: EventList): ProjectEvent[] =>
     ),
   )
 
+const isList = (sent: unknown): sent is readonly unknown[] => Array.isArray(sent)
+
+/** What stands in a list by this word, and nothing by a word that every object knows. */
+const under = <Listed>(list: Readonly<Record<string, Listed>>, word: unknown): Listed | undefined =>
+  typeof word === 'string' && Object.hasOwn(list, word) ? list[word] : undefined
+
 /** What the events name that a site tells by itself. */
 export type OfVisit = 'part' | 'page'
 
@@ -50,9 +56,15 @@ export const ProjectEvent = {
     category === 'visit' && (action === 'part' || action === 'page') ? action : null,
 
   /** Tells whether something is an event of this list, word for word; anything else is refused. */
-  among: <List extends EventList>(list: List) => {
-    const events = new Set(all(list).map((event) => JSON.stringify(event)))
-
-    return (event: unknown): event is EventOf<List> => events.has(JSON.stringify(event))
-  },
+  among:
+    <List extends EventList>(list: List) =>
+    (event: unknown): event is EventOf<List> => {
+      if (!isList(event)) return false
+      const [category, action, type, ...more] = event
+      const actions = under<EventList[string]>(list, category)
+      const types = actions && under(actions, action)
+      if (types === undefined || more.length > 0) return false
+      if (event.length < 3) return types.length === 0 || types.includes('')
+      return typeof type === 'string' && type !== '' && types.includes(type)
+    },
 } as const

@@ -57,6 +57,27 @@ const open = (all?: object, began?: number) => keptIn(memory(), all, began)
 
 const always = { from: 0, to: at('2100-01-01T00:00') }
 
+// docs/specs/003-system-architecture/architecture.md, "While nobody asks"
+describe('a ledger that is opened again', () => {
+  it('reads its vocabulary once, and looks up twice whether its tables are there', () => {
+    const sql = memory()
+    keptIn(sql)
+    const asked: string[] = []
+    const noting: Sql = {
+      ...sql,
+      run: (statement, ...values) => {
+        asked.push(statement)
+        return sql.run(statement, ...values)
+      },
+    }
+
+    expect(Ledger.open(noting, { atHome: false }).kept()?.vocabulary).toEqual(vocabulary)
+    expect(asked.filter((one) => one.includes('FROM about'))).toHaveLength(1)
+    expect(asked.filter((one) => one.includes('FROM sqlite_master'))).toHaveLength(2)
+    expect(asked).toHaveLength(5)
+  })
+})
+
 describe('a ledger', () => {
   it('keeps nothing before its project has a vocabulary', () => {
     const sql = memory()
