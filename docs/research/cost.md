@@ -60,9 +60,9 @@ A Reflex at Cloudflare on 27 December 2026, asked 200 times over one connection 
 ### A message that wakes its project
 
 Cloudflare puts the object of a project to sleep some seconds after its last question, and the next one wakes it.
-These are the minutes in which one message came to Runa, and so found it asleep, on 1 January 2027:
+These are the minutes in which one message came to LiveDoc, and so found it asleep, on 1 January 2027:
 
-| A message to Runa                     | Processor     | Rows read |
+| A message to LiveDoc                  | Processor     | Rows read |
 | ------------------------------------- | ------------- | --------- |
 | that found it awake                   | about 0.5 ms  |           |
 | that woke it, by the code of that day | 3.0 to 5.1 ms | 158       |
@@ -74,25 +74,31 @@ These are the minutes in which one message came to Runa, and so found it asleep,
 
 ### The pages of a hosted Reflex
 
-Each was asked 40 times, and this is the time from the question to the first byte, half of the time, on 1 January 2027:
+Each was asked 40 times in the evening of 1 January 2027.
+This is the time from the question to the first byte, half of the time:
 
 | Page                                          | Time   |
 | --------------------------------------------- | ------ |
-| the first page, of eight projects             | 150 ms |
-| minis.gg, with 21,000 events and 105 problems | 370 ms |
-| LiveDoc, with 10,000 events                   | 190 ms |
-| Spinner                                       | 170 ms |
-| Runa, with 200 events                         | 95 ms  |
+| the first page, of eight projects             | 140 ms |
+| minis.gg, with 21,000 events and 105 problems | 250 ms |
+| what happened in minis.gg                     | 190 ms |
+| what happened in all projects                 | 310 ms |
+| LiveDoc, with 10,000 events                   | 115 ms |
+| Spinner                                       | 105 ms |
+| Runa, with 200 events                         | 60 ms  |
 
-- So a page of a project with many events is far over [the 100 ms](../specs/004-interface-design/pages.md#how-fast) that we want.
-  At home half of it for minis.gg is the object of the project, and half the Worker, which holds each of the 1,400
-  events that came against the days before it to find what changed.
-- By the code of that morning minis.gg took 760 ms, LiveDoc 480 and Spinner 320.
-  The Worker made groups of events that no such page shows, and summed each event up to six times.
-- What the object does for it grows by the day, for each event has a row for each day on which it came.
-  Minis.gg adds 2,000 of those a day. At home its object took 68 ms to say what happened there in its four days.
-  With 60 days like the last one, which I made up, that is 117 ms, and with a year of them 430 ms.
-  More than half of those 430 ms adds up the days before the last 60.
+- So a page of a project with many events is still over [the 100 ms](../specs/004-interface-design/pages.md#how-fast)
+  that we want. For minis.gg its object takes some 110 ms of the processor at Cloudflare, and the Worker some 80.
+- By the code of that afternoon minis.gg took 320 to 420 ms, what happened there 280 to 380, and what happened in all
+  projects 450 to 610. LiveDoc took 170 to 200 ms, Spinner 160 and Runa 100. Three things made the difference:
+  - The Worker compares only what came often enough for a change: 211 of the 1,468 events that came to minis.gg.
+  - A page asks its project once, where it asked twice.
+  - What several parts of a page ask of the database is read once. Of 704 statements for minis.gg 388 were asked before.
+- These times differ by the minute: minis.gg took 230 to 280 ms in five rounds that evening, and 410 ms in the first
+  minute after the deploy.
+- What the object does for a page grows by the day, for each event has a row for each day on which it came.
+  Minis.gg adds 2,000 of those a day. At home its object takes 62 ms to say what happened there in its four days.
+  With 60 days like the last one, which I made up, that is 100 ms, and with a year of them 310 ms.
 
 ## Log lines at full size
 
