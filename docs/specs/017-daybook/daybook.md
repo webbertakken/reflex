@@ -82,9 +82,8 @@ Why it is in Reflex: [a note is written once](../../adr/0019-a-note-is-written-o
 - The page of a problem, a report, an event and a measurement has the notes that name it, the last one first.
   They stand below what Reflex counted, as **What was written about it**.
 - Each has its title, its words, when it was written, and the way to its day.
-- What an agent said at the end of a repair stands on [the way of
-  that](../004-interface-design/parts.md#the-way-of-a-repair),
-  and not among these.
+- What an agent said at the end of a repair is not among these, for it stands on
+  [the way of that](../004-interface-design/parts.md#the-way-of-a-repair).
 - Nothing says that what a note tells is the cause. It stands beside the count, and a reader judges.
 - A signal without a note has no such part.
 
