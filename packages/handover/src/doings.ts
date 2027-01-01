@@ -10,6 +10,7 @@ import {
 import { ByFew } from './by-few.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { Courses } from './courses.ts'
 import { FirstCame } from './first-came.ts'
 import { nounOf } from './group-answer.ts'
 import { capital } from './handover.ts'
@@ -117,6 +118,17 @@ const sharesOf = ({ by, count }: Doing): readonly string[] => {
 /** That a page was opened is told as what people came for, unless it is a step on the way to something. */
 const isVisit = (event: ProjectEvent): boolean => ProjectEvent.visited(event) !== null
 
+/** Those that begin with another one. In their order each of them follows on the shortest that it begins with. */
+const withAnotherInFront = (names: readonly string[]): ReadonlySet<string> => {
+  const found = new Set<string>()
+  let shortest: string | null = null
+  for (const name of names.toSorted()) {
+    if (shortest !== null && name !== shortest && name.startsWith(shortest)) found.add(name)
+    else shortest = name
+  }
+  return found
+}
+
 /** What its makers named, and nobody ever did: first what they hope for. */
 const unusedIn = (
   { names }: EventNames,
@@ -130,11 +142,10 @@ const unusedIn = (
       events.every(([category]) => category !== 'visit') &&
       !events.some(isOfTiming),
   )
-  const all = free.map(({ name }) => name)
   // One type of what another name is for is not worth a word where that is told as a whole.
-  const isOfAnother = (name: string) => all.some((one) => one !== name && name.startsWith(one))
+  const ofAnother = withAnotherInFront(free.map(({ name }) => name))
   return free
-    .filter(({ name, events }) => !events.some(isUsed) && !isOfAnother(name))
+    .filter(({ name, events }) => !events.some(isUsed) && !ofAnother.has(name))
     .toSorted((one, other) => Number(other.more === 'good') - Number(one.more === 'good'))
     .map(({ name }) => name)
 }
@@ -193,10 +204,12 @@ export const Doings = {
       return { name: capital(name), by, count: countOf(by) }
     }
 
-    const all = daily.map(({ event, by }) => ({
+    const all = Courses.of(daily).map(({ event, course }) => ({
       event,
-      course: Course.sum(Object.values(by)),
-      is: called.event(event),
+      course,
+      get is() {
+        return called.event(event)
+      },
     }))
     const withoutFew = (group: CalledGroup) =>
       ByFew.apart(group, {

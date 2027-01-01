@@ -91,7 +91,7 @@ const freshIn = (
 const namesOf = (those: readonly TimingTold[]): readonly string[] => those.map(({ name }) => name)
 
 const timingsIn = ({ timings }: Happenings): HappenedPage['timings'] => {
-  const all = timings.map(({ told }) => told)
+  const all = timings().map(({ told }) => told)
   if (all.length === 0) return null
 
   const known = all.filter(({ now }) => now !== null)
@@ -175,12 +175,13 @@ export const HappenedPage = {
   /** The same of what was worked out already. */
   told: (project: string, there: HappenedThere, its: Happenings, clock: Clock): HappenedPage => {
     const { span } = its.stretch
-    const { all, changed, groups, releases, until } = its
+    const { all, changed, releases, until } = its
+    const groups = its.groups()
     const stories = Stories.of(its)
     const answers = groups.map(GroupAnswer.of)
     const vital = VitalSaid.of(its)
     const lead = stories.find(Stories.isNews) ?? null
-    const timings = its.timings.map(({ told }) => told)
+    const timings = its.timings().map(({ told }) => told)
     const { errors, erred } = its
     const isYoung = its.stretch.isYoung
 

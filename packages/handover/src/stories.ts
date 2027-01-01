@@ -160,7 +160,7 @@ const badOf = (its: Happenings): readonly Story[] => {
         count: its.counted(course).now,
       })),
     )
-    const group = its.groups.find(({ events }) => events.includes(first.at))
+    const group = its.groups().find(({ events }) => events.includes(first.at))
     const isTogether = one.kinds.length > 1
     const madeOf = isTogether && kinds !== null ? say`${MadeOf.says(kinds)}.` : null
     const when = whenOf(each, now)
@@ -211,7 +211,7 @@ const changedOf = (its: Happenings): readonly Story[] => {
   const ofVital = new Set(VitalSaid.eventsOf(its)).difference(bad)
   const storyOf = ({ at, kinds, madeOf, ...one }: ChangedTogether): Story => {
     const events = at === null ? kinds : [at]
-    const group = its.groups.find((other) => events.some((event) => other.events.includes(event)))
+    const group = its.groups().find((other) => events.some((event) => other.events.includes(event)))
     const { says } = one.counts
     return {
       ...one,

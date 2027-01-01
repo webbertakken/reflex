@@ -1,4 +1,4 @@
-import { Day, ProjectEvent, type Period } from '@reflex/counting'
+import { Day, onceFor, ProjectEvent, type Period } from '@reflex/counting'
 import { Called, type CalledGroup, type EventNames, type Vocabulary } from '@reflex/messages'
 import { BadLately, type BadFelt } from './bad-lately.ts'
 import { EventsLately } from './events-lately.ts'
@@ -83,8 +83,10 @@ const byHour = (from: number, rows: readonly { began: number; count: number }[])
 /** Where a problem stands: nothing of one that is only counted is told. */
 export type StandsNow = 'open' | 'mended' | 'only counted'
 
+type Group = CalledGroup | undefined
+
 /** What the makers call its events, and the group that is counted, or none where that is who came. */
-type Chosen = { readonly its: EventNames; readonly group: CalledGroup | undefined }
+type Chosen = { readonly its: EventNames; readonly group: Group }
 
 /** What its makers chose to be counted: who came, or the first group that says so. */
 const chosenOf = (counted: Vocabulary['users'], groups: readonly CalledGroup[]) =>
@@ -238,10 +240,15 @@ export const Pulse = {
       }
     }
 
+    /** A project may have twenty thousand events, and each page asks for this more than once. */
+    const groupIn = onceFor((its: EventNames): Group =>
+      counted === 'repositories' || its.groups.length === 0
+        ? undefined
+        : chosenOf(counted, Called.by(its).groups(ProjectEvent.all(events))),
+    )
     const chosen = (): Chosen => {
       const its = names.all()
-      if (counted === 'repositories' || its.groups.length === 0) return { its, group: undefined }
-      return { its, group: chosenOf(counted, Called.by(its).groups(ProjectEvent.all(events))) }
+      return { its, group: groupIn(its) }
     }
 
     const vital = (now: number, { its, group }: Chosen): Vital => {

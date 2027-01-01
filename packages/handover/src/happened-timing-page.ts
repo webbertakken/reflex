@@ -60,7 +60,7 @@ export const HappenedTimingPage = {
     clock: Clock,
   ): HappenedTimingPage | null => {
     const its = Happenings.of(project, there, span, clock)
-    const timing = its.timings.find(({ told }) => told.name === name)
+    const timing = its.timings().find(({ told }) => told.name === name)
     if (timing === undefined) return null
 
     const { told, says, saysMore, ranges, shares, good, bounds, inTime } = timing

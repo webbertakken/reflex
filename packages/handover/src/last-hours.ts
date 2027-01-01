@@ -1,6 +1,7 @@
-import { Course, type ProjectEvent } from '@reflex/counting'
+import type { ProjectEvent } from '@reflex/counting'
 import type { HappenedThere } from '@reflex/ledger'
 import type { Clock } from './clock.ts'
+import { Courses } from './courses.ts'
 
 const HOUR = 3_600_000
 const HOURS = 24
@@ -27,8 +28,7 @@ export const LastHours = {
   ): LastHours => ({
     from: now - (now % HOUR) - (HOURS - 1) * HOUR,
     knownFrom: Math.max(began ?? now, hoursKeptSince ?? 0),
-    events: daily.flatMap(({ event, by }) => {
-      const { hours } = Course.sum(Object.values(by))
+    events: Courses.of(daily).flatMap(({ event, by, course: { hours } }) => {
       // Of what came before those the hours are not kept.
       return hours.length === 0
         ? []

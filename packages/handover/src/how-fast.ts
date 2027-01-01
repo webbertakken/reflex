@@ -78,7 +78,11 @@ const isWorse = ({ rating, verdict }: OnScale): boolean => rating === 'poor' || 
 /** How fast a project is: docs/specs/004-interface-design/pages.md, "The page of a project". */
 export const HowFast = {
   /** Null where nothing that is timed came with a bound for good and for poor. */
-  of: ({ timings, within }: Happenings, { names }: Pick<EventNames, 'names'>): HowFast | null => {
+  of: (
+    { timings: timingsOf, within }: Happenings,
+    { names }: Pick<EventNames, 'names'>,
+  ): HowFast | null => {
+    const timings = timingsOf()
     // How long something bad lasted is told where that is.
     const ofBad = new Set(names.map(({ lasts }) => lasts))
 
