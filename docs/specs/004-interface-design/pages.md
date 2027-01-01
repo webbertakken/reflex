@@ -696,3 +696,4 @@ What broke says at which second, for whoever runs this Reflex finds it in the lo
 - The first page is one document of at most 64 KB before it is compressed, readable without any script (default).
 - Its typefaces and its script are files of their own, which a browser asks for once.
 - It answers within 100 ms at the server, and a press answers within 100 ms on the screen (default).
+- What a page reads grows with what came and what it shows, and never with what a project could tell.

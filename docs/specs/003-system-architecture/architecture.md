@@ -97,6 +97,14 @@
   That project does not answer, and every other one does.
 - A change never changes again once it is on `main`, for some tables have had it already.
 
+### While nobody asks
+
+- Cloudflare puts an object to sleep some seconds after the last question, and the next one wakes it.
+  So most messages of a quiet project wake it, and what that takes is most of what they take.
+- A project that wakes reads its vocabulary once, as it was read when its makers handed it over.
+- It makes nothing of the events and the sentences in it before something asks for one of them.
+  A vocabulary may have twenty thousand events, and a message tells one or two.
+
 ### While a new version comes
 
 - For some seconds after a deploy the object of a project still runs the code before it, while the Worker runs the new one.

@@ -576,25 +576,23 @@ export type Kept = ReturnType<typeof keptOf>
 export const Ledger = {
   /** Opens the ledger in a database, which stays empty until a vocabulary is published. */
   open: (sql: Sql, setting: Setting) => {
-    const updated = Schema.isThere(sql) ? Schema.update(sql) : null
+    const isThere = Schema.isThere(sql)
+    const updated = isThere ? Schema.update(sql) : null
 
-    const vocabularyNow = (): Vocabulary => {
-      const about = onlyRow(sql.run(`SELECT vocabulary FROM about`))
-      const reading = Vocabulary.read(Column.text(about, 'vocabulary'))
-      if ('refused' in reading) throw new Error(`the vocabulary that is kept: ${reading.refused}`)
-      return reading.read
+    const aboutNow = () => {
+      const row = onlyRow(sql.run(`SELECT vocabulary, began FROM about`))
+      const vocabulary = Vocabulary.again(Column.text(row, 'vocabulary'))
+      return { vocabulary, began: Column.number(row, 'began') }
     }
 
-    const load = (): Kept | null => {
-      const [about] = Schema.isThere(sql) ? sql.run(`SELECT * FROM about`) : []
-      if (about === undefined) return null
-
+    const load = (): Kept => {
+      const { vocabulary, began } = aboutNow()
       // An older version goes on telling what it always told, and that is known by the same words.
-      const all = Words.addedTo(vocabularyNow(), FormerWords.in(sql).all())
-      return keptOf(sql, setting, all, Column.number(about, 'began'))
+      const all = Words.addedTo(vocabulary, FormerWords.in(sql).all())
+      return keptOf(sql, setting, all, began)
     }
 
-    let kept = load()
+    let kept = isThere ? load() : null
 
     return {
       /** From which number its tables came to which, or null when they were up to date. */
@@ -610,7 +608,7 @@ export const Ledger = {
 
         sql.whole(() => {
           if (kept === null) Schema.create(sql)
-          else FormerWords.in(sql).change(vocabularyNow(), reading.read, now)
+          else FormerWords.in(sql).change(aboutNow().vocabulary, reading.read, now)
           const all = Words.addedTo(reading.read, FormerWords.in(sql).all())
           KnownEvents.in(sql).keep(ProjectEvent.all(all.events), now)
           sql.run(

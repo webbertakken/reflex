@@ -8,6 +8,10 @@ const list = {
 
 const isOurs = ProjectEvent.among(list)
 
+const throughTheList = (): never => {
+  throw new Error('it went through the list')
+}
+
 describe('ProjectEvent.all', () => {
   it('names every event of a list', () => {
     expect(ProjectEvent.all(list)).toEqual([
@@ -43,6 +47,22 @@ describe('ProjectEvent.among', () => {
     ['nothing at all', undefined],
   ])('refuses %s', (_, event) => {
     expect(isOurs(event)).toBe(false)
+  })
+
+  it('takes an action without a type only where its list has that too', () => {
+    const either = ProjectEvent.among({ Page: { Opened: ['', 'Home'] } })
+
+    expect(either(['Page', 'Opened'])).toBe(true)
+    expect(either(['Page', 'Opened', 'Home'])).toBe(true)
+    expect(either(['Page', 'Opened', ''])).toBe(false)
+  })
+
+  // architecture.md, "While nobody asks"
+  it('goes through no list before it is asked, for one may have twenty thousand events', () => {
+    const closed = new Proxy(list, { ownKeys: throughTheList })
+
+    expect(ProjectEvent.among(closed)(['Video', 'Paused'])).toBe(true)
+    expect(() => ProjectEvent.all(closed)).toThrow('it went through the list')
   })
 
   it('refuses everything when the list is empty', () => {

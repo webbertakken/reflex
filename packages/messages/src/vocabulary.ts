@@ -51,7 +51,29 @@ const vocabulary = fields({
   sentences: v.optional(listOf(sentence, MOST), []),
 })
 
+/** All that the makers may leave out. */
+const WITHOUT: Omit<Vocabulary, 'users'> = {
+  events: {},
+  steps: [],
+  platforms: [],
+  ways: {},
+  sentences: [],
+}
+
+const wasRead = (sent: unknown): sent is Pick<Vocabulary, 'users'> & Partial<Vocabulary> =>
+  sent instanceof Object && 'users' in sent && typeof sent.users === 'string'
+
 export const Vocabulary = {
+  /**
+   * The same of a text that was read before it was kept. A project reads it each time that somebody
+   * asks it something after a pause, so no word of it is looked at again.
+   */
+  again: (text: string): Vocabulary => {
+    const kept: unknown = JSON.parse(text)
+    if (!wasRead(kept)) throw new Error('the vocabulary that is kept: users has to be there')
+    return { ...WITHOUT, ...kept }
+  },
+
   /** Reads what the makers of a project hand to Reflex. They wrote it, so any part may be named. */
   read: Reader.ofJson(vocabulary, () => true) satisfies (text: string) => Reading<Vocabulary>,
 } as const
