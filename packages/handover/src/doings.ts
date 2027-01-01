@@ -184,8 +184,10 @@ export const Doings = {
         pipeline: lastOf(by.pipeline, span),
       },
     }))
-    const done = (events: readonly ProjectEvent[]): ByDoers =>
-      together(lately.filter(({ event }) => events.includes(event)).map(({ by }) => by))
+    const done = (events: readonly ProjectEvent[]): ByDoers => {
+      const those = new Set(events)
+      return together(lately.filter(({ event }) => those.has(event)).map(({ by }) => by))
+    }
     const doingOf = ({ name, events }: Pick<CalledTogether, 'name' | 'events'>): Doing => {
       const by = done(events)
       return { name: capital(name), by, count: countOf(by) }
@@ -225,9 +227,10 @@ export const Doings = {
     }
 
     const known = daily.map(({ event }) => event)
+    const endsOf = called.endsIn(known)
     const endedOf = (those: readonly CalledTogether[]): string | null => {
       const [ended] = those.flatMap(({ name, events }) => {
-        const ends = called.endsOf(name, known).map(doingOf)
+        const ends = endsOf(name).map(doingOf)
         return ends.length === 0 ? [] : [{ began: countOf(done(events)), ends }]
       })
       return ended === undefined ? null : endedIn(ended.began, ended.ends)

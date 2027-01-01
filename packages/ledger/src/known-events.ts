@@ -19,11 +19,14 @@ export const KnownEvents = {
       )
     },
 
-    /** Each by its words in JSON. */
-    since: (): ReadonlyMap<string, number> =>
+    /** Each of these by its words in JSON. A project may have twenty thousand others. */
+    since: (events: readonly ProjectEvent[]): ReadonlyMap<string, number> =>
       new Map(
         sql
-          .run(`SELECT event, since FROM known_events`)
+          .run(
+            `SELECT event, since FROM json_each(?) CROSS JOIN known_events ON event = value`,
+            JSON.stringify(events.map((event) => JSON.stringify(event))),
+          )
           .map((row) => [Column.text(row, 'event'), Column.number(row, 'since')]),
       ),
   }),

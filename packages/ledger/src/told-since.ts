@@ -1,9 +1,6 @@
-import { Change, Day, type ProjectEvent } from '@reflex/counting'
+import { ByEvent, Change, Day, type ProjectEvent } from '@reflex/counting'
 
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
-
-const isOfOne = (one: ProjectEvent, other: ProjectEvent): boolean =>
-  one[0] === other[0] && one[1] === other[1]
 
 /** Since when each part of a sum could be told: docs/specs/006-counting/changes.md, "What is compared". */
 export const ToldSince = {
@@ -33,9 +30,14 @@ export const ToldSince = {
           [...counts].some(([one, each]) => one < day && Number(each[nth]) > 0)
         )
       })
+      const those = new Set(told)
+      const others = ByEvent.of(
+        told.filter((one) => gone.has(JSON.stringify(one))),
+        (one) => [one],
+      )
       // What was told by other kinds was told.
       const isTold = (event: ProjectEvent): boolean =>
-        told.some((one) => one === event || (isOfOne(one, event) && gone.has(JSON.stringify(one))))
+        those.has(event) || others.within([event[0], event[1]]).length > 0
       const late = events.map((event, nth) => (isTold(event) ? 0 : Number(now[nth])))
       return sumOf(late) <= Change.mayBeToldLate * sumOf(now)
     },

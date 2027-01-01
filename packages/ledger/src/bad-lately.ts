@@ -1,4 +1,4 @@
-import { Day, ProjectEvent, type EventList } from '@reflex/counting'
+import { ByEvent, Day, ProjectEvent, type EventList } from '@reflex/counting'
 import { BLANK, Called, HowBad, type EventNames } from '@reflex/messages'
 import { EventsLately } from './events-lately.ts'
 import { LeftEvents, type LeftEvent } from './left-events.ts'
@@ -68,16 +68,12 @@ export const BadLately = {
       ): { readonly bad: BadLately | null; readonly felt: readonly BadFelt[] } => {
         const called = Called.by(names)
         const all = ProjectEvent.all(list).filter((one) => !called.isOfTiming(one))
+        const found = ByEvent.of(all, (one) => [one])
         const bad = names.names
           .filter(({ more, name }) => more === 'bad' && !name.includes(BLANK))
           .map(({ name, events }) => ({
             name,
-            events: all.filter(([category, action, type]) =>
-              events.some(
-                (one) =>
-                  one[0] === category && one[1] === action && (one.length < 3 || one[2] === type),
-              ),
-            ),
+            events: [...new Set(events.flatMap(found.within))],
           }))
         const those = [...new Set(bad.flatMap(({ events }) => events))]
         if (those.length === 0) return { bad: null, felt: [] }

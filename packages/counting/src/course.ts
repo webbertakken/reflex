@@ -43,6 +43,15 @@ export type ToldAnew = {
 
 const sumOf = (counts: readonly number[]): number => counts.reduce((sum, one) => sum + one, 0)
 
+/** What they come to in each of so many places. A page sums thousands, so it makes one list for all of them. */
+const sumsOf = (many: number, each: readonly (readonly number[])[]): readonly number[] => {
+  const sums = Array.from({ length: many }, () => 0)
+  for (const counts of each) {
+    for (let nth = 0; nth < many; nth++) sums[nth] = Number(sums[nth]) + (counts[nth] ?? 0)
+  }
+  return sums
+}
+
 export const Course = {
   days: DAYS,
   hours: HOURS,
@@ -63,22 +72,19 @@ export const Course = {
       sumOf(all.map(({ untilHour }) => untilHour[ago]))
 
     const known = all.flatMap(({ knownSince }) => knownSince ?? [])
+    const inHours = all.map(({ hours }) => hours).filter((hours) => hours.length > 0)
 
     return {
       ...(known.length > 0 && { knownSince: Math.min(...known) }),
-      days: all.reduce<readonly number[]>(
-        (sums, { days }) => sums.map((sum, nth) => sum + Number(days[nth])),
-        Array.from({ length: DAYS }, () => 0),
+      days: sumsOf(
+        DAYS,
+        all.map(({ days }) => days),
       ),
       untilHour: { 0: until(0), 1: until(1), 7: until(7), 30: until(30) },
-      hours: all.reduce<readonly number[]>(
-        (sums, { hours }) =>
-          hours.length === 0 ? sums : hours.map((one, nth) => one + (sums[nth] ?? 0)),
-        [],
-      ),
-      year: all.reduce<readonly number[]>(
-        (sums, { year }) => sums.map((sum, nth) => sum + (year[nth] ?? 0)),
-        Array.from({ length: WEEKS }, () => 0),
+      hours: sumsOf(inHours.at(-1)?.length ?? 0, inHours),
+      year: sumsOf(
+        WEEKS,
+        all.map(({ year }) => year),
       ),
     }
   },
