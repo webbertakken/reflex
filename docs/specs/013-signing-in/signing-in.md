@@ -63,7 +63,8 @@ At home nobody signs in, for that Reflex answers its own machine alone.
 - A page that stands open when its session ends says so in its bar, and leads to signing in again.
 - The foot of every page names who is signed in and leads to signing out.
   That goes for this browser with its frames, or for everywhere.
-- Whoever shows more than 60 sessions a minute that are none is a stranger until that minute is over.
+- A session that is none is asked after 60 times a minute at most, and whoever shows it is a stranger.
+  That counts for each session by itself: whatever others show at the same address shuts nobody out.
 - Every request is held against the accounts anew, so whoever is taken out of one is out at the next thing they ask.
   Taking somebody off `REFLEX_PEOPLE` only keeps them from opening another one.
 

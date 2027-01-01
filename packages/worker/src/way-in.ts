@@ -132,27 +132,32 @@ export const WayIn = {
     ): Promise<Response> =>
       page(status, WayInHtml.ofSignIn({ ...why, button, to, isFramed }, files))
 
-    /** Finds what somebody shows, unless whoever is there showed too much already that is nothing. */
-    const unlessGuessed = async <Found>(
-      request: Request,
+    /**
+     * Finds what a key or a session opens, unless that one opened nothing too often already. Each counts
+     * by itself and never by where it came from, or a stranger could shut out all who share an address.
+     */
+    const unlessSpent = async <Found>(
+      digest: string,
       find: () => Promise<Found | null>,
     ): Promise<Found | null> => {
-      const address = addressOf(request)
-      if (guessers.isSpent(address)) return null
+      if (guessers.isSpent(digest)) return null
 
       const found = await find()
-      if (found === null) guessers.waitOf(address)
+      if (found === null) guessers.waitOf(digest)
       return found
     }
 
-    const openedBy = async (key: string, project: string | null) =>
-      accounts.openedBy(await Key.digestOf(key), now(), project)
+    const openedBy = async (key: string, project: string | null) => {
+      const digest = await Key.digestOf(key)
+      return unlessSpent(digest, async () => accounts.openedBy(digest, now(), project))
+    }
 
     const cameInBy = async (request: Request, url: URL): Promise<SignedIn | null> => {
       const token = SessionCookie.read(request.headers.get('cookie'))
       if (signIn === null || token === null || !isAskedHere(request, url)) return null
 
-      const cameIn = await unlessGuessed(request, async () => accounts.comesIn(token, now()))
+      const digest = await Key.digestOf(token)
+      const cameIn = await unlessSpent(digest, async () => accounts.comesIn(token, now()))
       if (cameIn === null) return null
       const isIn = cameIn.accounts.length > 0 || signIn.mayOpen(cameIn.person.number)
       return isIn ? { by: 'person', token, ...cameIn } : null
@@ -167,7 +172,7 @@ export const WayIn = {
       if (key === null) return { maker: await cameInBy(request, url), site: null }
 
       const project = Address.read(url.pathname, false)?.project ?? null
-      const opened = await unlessGuessed(request, () => openedBy(key, project))
+      const opened = await openedBy(key, project)
       if (opened === null) return { maker: null, site: null }
       return opened.by === 'makers'
         ? { maker: { by: 'key', accounts: [opened.account] }, site: null }
@@ -183,7 +188,7 @@ export const WayIn = {
       if (key === null) return false
 
       const opens = await keys.recall(`${await Key.digestOf(key)} ${project}`, async () => {
-        const opened = await unlessGuessed(request, () => openedBy(key, project))
+        const opened = await openedBy(key, project)
         return opened && [opened.account.name, ...opened.account.formerly]
       })
       return opens?.includes(account) ?? false

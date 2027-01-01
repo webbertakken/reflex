@@ -78,7 +78,7 @@ export type Inside = {
   readonly keys: Remembered<readonly string[]>
   /** Counts what comes without a key. */
   readonly strangers: Strangers
-  /** Counts the keys and the sessions that are shown and are none. */
+  /** Counts how often each key and each session is shown that is none. */
   readonly guessers: Strangers
   /** Counts what each key and each session asks, for all of them ask one list. */
   readonly callers: Strangers
