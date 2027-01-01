@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Ledger } from './ledger.ts'
 import { memory } from './memory.ts'
+import { Column } from './sql.ts'
 
 const MINUTE = 60_000
 const DAY = 86_400_000
@@ -13,13 +14,15 @@ const many = <T>(count: number, one: (nth: number) => T): T[] =>
 const words = { ours: "can't load [file]", theirs: 'not your file: [file]' }
 
 /** A project with so many problems of each owner, two events that came and so many that never did. */
-const project = ({ ours = 1, theirs = 0, events = 1 }) => {
+const project = ({ ours = 1, theirs = 0, events = 1, former = 0, isNamed = true }) => {
   const sql = memory()
   const asked = { statements: 0, rows: 0 }
+  const queries = new Map<string, Parameters<typeof sql.run>>()
   const counting: typeof sql = {
     ...sql,
     run: (statement, ...values) => {
       const rows = sql.run(statement, ...values)
+      queries.set(statement, [statement, ...values])
       asked.statements += 1
       asked.rows += rows.length
       return rows
@@ -41,14 +44,19 @@ const project = ({ ours = 1, theirs = 0, events = 1 }) => {
 
   const names = [{ name: 'Tickets', means: 'Somebody bought one.', events: [['ticket', 'buy']] }]
   const groups = [{ name: 'Sales', means: 'What people buy.', holds: ['Tickets'] }]
-  kept.takeNames(JSON.stringify({ names, groups }))
+  if (isNamed) kept.takeNames(JSON.stringify({ names, groups }))
+
+  for (const version of many(former, (nth) => `0.${nth}.0`)) {
+    const message = { place: 'browser', version, by: 'person', runs: 1 }
+    kept.take(JSON.stringify(message), start - 100 * DAY)
+  }
 
   const tell = (errors: readonly object[]): void => {
     const came = [
       ['ticket', 'buy', 'kind-0'],
       ['ticket', 'buy', 'kind-1'],
     ]
-    const message = { place: 'server', version: '1.0.0', by: 'person', runs: 1, errors }
+    const message = { place: 'browser', version: '1.0.0', by: 'person', runs: 1, errors }
     kept.take(JSON.stringify({ ...message, events: came }), start)
   }
   tell([
@@ -61,7 +69,16 @@ const project = ({ ours = 1, theirs = 0, events = 1 }) => {
     work()
     return { ...asked }
   }
-  return { ...kept, askedBy }
+  /** How the database goes about all that this asks of it. */
+  const plansOf = (work: () => unknown): readonly string[] => {
+    queries.clear()
+    work()
+    return [...queries.values()]
+      .filter(([query]) => /^\s*(?:SELECT|WITH)/.test(query))
+      .flatMap(([query, ...values]) => sql.run(`EXPLAIN QUERY PLAN ${query}`, ...values))
+      .map((row) => Column.text(row, 'detail'))
+  }
+  return { ...kept, askedBy, plansOf }
 }
 
 // docs/specs/004-interface-design/pages.md, "How fast"
@@ -87,6 +104,24 @@ describe('what a page reads', () => {
       })
 
     expect(pages(lots)).toEqual(pages(few))
+  })
+
+  it('reads nothing of a version that nobody runs any more', () => {
+    const isNamed = false
+    const [few, lots] = [project({ former: 1, isNamed }), project({ former: 40, isNamed })]
+    const pages = (of: typeof few) =>
+      of.askedBy(() => {
+        of.settle(now)
+        of.news(now - DAY, now, 4)
+      })
+
+    expect(pages(lots)).toEqual(pages(few))
+  })
+
+  it('looks at the errors of one problem for what only that one has', () => {
+    const { settle, plansOf } = project({ ours: 3 })
+
+    expect(plansOf(() => settle(now)).filter((plan) => plan.startsWith('SCAN errors'))).toEqual([])
   })
 
   it('has one nothing for all who did nothing, which goes to the page once', () => {

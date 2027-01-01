@@ -81,14 +81,21 @@ const HARM = `coalesce((SELECT harm FROM steps_called WHERE steps_called.step = 
 const OUTSIDE_RUNS = `(SELECT outside_runs FROM steps_called WHERE steps_called.step = problems.step)
   AS outside_runs`
 
+/** A test that ran says nothing of how long a version did without an error. */
+const NOT_ONLY_TESTED = `NOT (test > 0 AND person + pipeline + agent = 0)`
+
+/** From when until when a version told something in a place since the first error. */
+const TOLD = `, max(came_out, ?3, (SELECT min(began) FROM runs
+    WHERE runs.place = ?2 AND version = name AND ${NOT_ONLY_TESTED})) AS told_from,
+  (SELECT last FROM runs
+    WHERE runs.place = ?2 AND version = name AND ${NOT_ONLY_TESTED}
+    ORDER BY began DESC LIMIT 1) AS told_to`
+
 /** From when until when a version told something, or nothing where that was a test alone. */
 const toldIn = (row: Row): Pick<InVersion, 'told'> => {
   const from = Column.orNull(row, 'told_from')
   return from === null ? {} : { told: { from, to: Column.number(row, 'told_to') } }
 }
-
-/** A test that ran says nothing of how long a version did without an error. */
-const NOT_ONLY_TESTED = `NOT (test > 0 AND person + pipeline + agent = 0)`
 
 export const Problems = {
   in: (sql: Sql, vocabulary: Pick<Vocabulary, 'sentences'>) => {
@@ -120,12 +127,8 @@ export const Problems = {
               WHERE runs.place = ?2 AND version = name ORDER BY began DESC LIMIT 1), 0)
             - coalesce((SELECT person + pipeline + agent FROM runs
               WHERE runs.place = ?2 AND version = name AND began < ?3
-              ORDER BY began DESC LIMIT 1), 0) AS runs,
-            max(came_out, ?3, (SELECT min(began) FROM runs
-              WHERE runs.place = ?2 AND version = name AND ${NOT_ONLY_TESTED})) AS told_from,
-            (SELECT last FROM runs
-              WHERE runs.place = ?2 AND version = name AND ${NOT_ONLY_TESTED}
-              ORDER BY began DESC LIMIT 1) AS told_to
+              ORDER BY began DESC LIMIT 1), 0) AS runs
+            ${place === 'server' ? TOLD : ''}
           FROM versions WHERE versions.place = ?2 AND heard >= ?3 ORDER BY came_out, name`,
           number,
           place,
