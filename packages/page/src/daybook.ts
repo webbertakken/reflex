@@ -33,7 +33,7 @@ const shortOf = (note: NoteTold, when = note.time): Html =>
     <div class="says">${noteWords(note.says)}</div>
     <p class="from">
       ${nameOf(note.project)}
-      <a href="${note.to}">${note.isAllTitle ? 'The note' : note.title}</a>
+      <a href="${note.to}">${note.title}</a>
       <span>${when}</span>
     </p>
   </li>`
@@ -154,7 +154,7 @@ const leafOf = ({ note, before, after, repairs }: NonNullable<DaybookPage['chose
       <span>${note.kind !== null && html`${note.kind}, `}${note.time}, by ${note.by}</span>
       ${aboutOf(note)}
     </p>
-    ${!note.isAllTitle && html`<div class="says">${noteWords(note.says)}</div>`}
+    ${note.rest !== '' && html`<div class="says">${noteWords(note.rest)}</div>`}
     ${
       repairs.length > 0 &&
       html`<ul class="tie">
@@ -253,14 +253,17 @@ const readOf = (page: DaybookPage): Html => {
     : html`<div class="book">${contentsOf(page, chosen.note)}${leafOf(chosen)}</div>`
 }
 
+const silentOf = (projects: readonly string[]): readonly Html[] =>
+  projects.map((project) => html`<p class="silent">${Sentence.name(project)} did not answer.</p>`)
+
 /** A day of the daybook: docs/specs/017-daybook/daybook.md, "The page of a day". */
 export const daybookOf = (page: DaybookPage): Html =>
   html`${headOf(page)}${page.mayWrite && page.project !== null && writeOf(page.project)}${
     page.view === 'kept' ? keptOf(page) : readOf(page)
-  }${page.silent.map((project) => html`<p class="silent">${Sentence.name(project)} did not answer.</p>`)}`
+  }${silentOf(page.silent)}`
 
 /** Every note of one kind. */
-export const notesOf = ({ says, others, notes, older }: NotesOfKindPage): Html =>
+export const notesOf = ({ says, others, notes, older, silent }: NotesOfKindPage): Html =>
   html`<h1>${Wording.text(says)}</h1>
     <nav class="views" aria-label="Kinds">
       ${others.map(({ name, to, isIt }) => html`<a href="${to}" ${isIt && html`aria-current="page"`}>${name}</a>`)}
@@ -270,7 +273,8 @@ export const notesOf = ({ says, others, notes, older }: NotesOfKindPage): Html =
         ${notes.map((note) => shortOf(note, `${note.day}, ${note.time}`))}
       </ul>
     </section>
-    ${older !== null && html`<p class="older"><a href="${older}">Older ones</a></p>`}`
+    ${older !== null && html`<p class="older"><a href="${older}">Older ones</a></p>`}
+    ${silentOf(silent)}`
 
 /** What was written about something, where that stands: docs/specs/017-daybook/daybook.md, "Beside a signal". */
 export const notesBeside = (notes: readonly NoteTold[]): Html =>
@@ -279,7 +283,7 @@ export const notesBeside = (notes: readonly NoteTold[]): Html =>
       (note) =>
         html`<li>
           <h3>${note.title}</h3>
-          ${!note.isAllTitle && noteWords(note.says)}
+          ${note.rest !== '' && noteWords(note.rest)}
           <p class="quiet">
             ${note.day}, ${note.time}. <a href="${note.to}">The daybook of that day</a>
           </p>

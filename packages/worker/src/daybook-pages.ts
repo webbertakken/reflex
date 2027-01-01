@@ -1,4 +1,10 @@
-import { DaybookPage, NotesOfKindPage, NoteTold, type Clock } from '@reflex/handover'
+import {
+  DaybookPage,
+  NotesOfKindPage,
+  NoteTold,
+  type Clock,
+  type NotesList,
+} from '@reflex/handover'
 import { PageHtml } from '@reflex/page'
 import { reachedBy, type Asked, type reaching } from './asked.ts'
 import type { AskAll, InBothWays, Written } from './pages.ts'
@@ -28,19 +34,18 @@ export const DaybookPages = {
       return clock.date(Math.max(...moments, moments.length === 0 ? clock.now : 0))
     }
 
-    const list = (project: string | null, which: string, asked: Asked): Promise<Response> =>
+    const list = (project: string | null, which: NotesList, asked: Asked): Promise<Response> =>
       inBothWays(asked, async ({ before }, clock): Promise<Written | null> => {
-        const kind = NotesOfKindPage.kindOf(which)
         const reached = among(project, asked)
-        if (kind === null || reached.length === 0) return null
+        if (reached.length === 0) return null
 
         const until = before ?? clock.now + 1
         const answers = await askAll(reached, (one) =>
-          one.notesOfKind(kind, until, NotesOfKindPage.asks),
+          one.notesOfKind(NotesOfKindPage.kindOf(which), until, NotesOfKindPage.asks),
         )
         const page = NotesOfKindPage.of(
           { project, list: which },
-          answers.map(({ name, said }) => ({ project: name, notes: said ?? [] })),
+          answers.map(({ name, said }) => ({ project: name, notes: said })),
           clock,
         )
         return {
@@ -70,7 +75,7 @@ export const DaybookPages = {
       })
 
     const at = (project: string | null, which: string | undefined, asked: Asked) =>
-      which !== undefined && NotesOfKindPage.kindOf(which) !== null
+      which !== undefined && NotesOfKindPage.isOne(which)
         ? list(project, which, asked)
         : day(project, which ?? null, asked)
 

@@ -146,7 +146,7 @@ export {
   type NotesOfProject,
   type RepairOfDay,
 } from './daybook-page.ts'
-export { NotesOfKindPage } from './notes-of-kind-page.ts'
+export { NotesOfKindPage, type NotesList } from './notes-of-kind-page.ts'
 export { NoteTold } from './note-told.ts'
 export { NowherePage, type WayOn, type WordOfAddress } from './nowhere-page.ts'
 export { ProblemName } from './problem-name.ts'

@@ -224,19 +224,21 @@ export const Notes = {
         Column.orNull(onlyRow(sql.run(`SELECT max(at) AS at FROM ${ALL}`)), 'at'),
 
       day: ({ begins, nth }: DayAsked): DayKept => {
-        const [from = 0, until = 0] = begins.slice(nth)
+        const [from, until] = [Number(begins[nth]), Number(begins[nth + 1])]
         const moments = sql
           .run(
             `SELECT at FROM ${ALL} WHERE at >= ? AND at < ?`,
-            begins.at(0) ?? 0,
-            begins.at(-1) ?? 0,
+            Math.min(...begins),
+            Math.max(...begins),
           )
           .map((row) => Column.number(row, 'at'))
         return {
-          each: begins.slice(0, -1).map((began, at) => {
-            const ends = begins[at + 1] ?? began
-            return moments.filter((moment) => moment >= began && moment < ends).length
-          }),
+          each: begins
+            .slice(1)
+            .map(
+              (ends, at) =>
+                moments.filter((moment) => moment >= Number(begins[at]) && moment < ends).length,
+            ),
           notes: all(`WHERE at >= ? AND at < ? ${IN_ORDER}`, from, until),
           repairs: repairsOut(from, until),
         }

@@ -16,6 +16,7 @@ import {
   since,
   tram,
   why,
+  quiet,
 } from './night.ts'
 import { PageText } from './page-text.ts'
 import { Wording } from './wording.ts'
@@ -132,7 +133,18 @@ const waitingOf = (...answers: Answer[]) => {
 const errorsOf = (number: number) => ({ problem: number, name: 'errors' }) as const
 
 // pages.md, "In every state"
+/** A project in whose daybook somebody wrote. */
+const wrote = (project: string) => ({ project, most: 1000, news: { ...quiet, hasNotes: true } })
+
 describe('the first page', () => {
+  it('leads to the daybook once anybody wrote in that', () => {
+    expect(pageOf({ ...wrote('tram'), news: quiet }).daybook).toBeNull()
+    expect(pageOf(wrote('tram')).daybook).toBe('/tram/days')
+    const both = [wrote('tram'), { ...wrote('ferry'), news: null }]
+    expect(pageOf(...both).daybook).toBe('/_/days')
+    expect(textOf(...both)).toContain('- daybook: /_/days')
+  })
+
   it('is short when nothing needs anybody, and still tells how each project is', () => {
     expect(textOf(answer('ferry', {}))).toBe(`# All is well. Nothing needs you.
 
