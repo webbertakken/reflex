@@ -52,23 +52,26 @@ How other software shows a view of Reflex: in a frame, as it shows a video.
 
 ## How fast
 
-What it may cost, and what it does cost, measured on 27 December 2026 in Chromium 161.
+What it may cost, and what it does cost, measured on 1 January 2027 in Chromium.
 A slow phone is a sixth of a fast processor, on a connection of 1.6 Mbit/s that takes 150 ms there and back.
 
-|                                                        | At most           | Measured               |
-| ------------------------------------------------------ | ----------------- | ---------------------- |
-| the first view at a host                               | 5 requests, 80 KB | 4 requests, 73 KB      |
-| each one after that                                    | 1 request, 50 KB  | 1 request, 16 to 26 KB |
-| first paint on a desktop                               | 100 ms            | 20 to 76 ms            |
-| first paint on a slow phone, the first time            | 500 ms            | 364 to 424 ms          |
-| first paint on a slow phone, after that                | 300 ms            | 248 to 260 ms          |
-| the page hears a press on a slow phone, the first time | 700 ms            | 584 to 622 ms          |
-| a choice is answered on a slow phone                   | 500 ms            | 376 ms                 |
-| twelve frames at once, until the last one is drawn     | 300 ms            | 97 to 117 ms           |
-| twelve frames that nobody sees yet                     | nothing           | nothing                |
+|                                                        | At most           | Measured                |
+| ------------------------------------------------------ | ----------------- | ----------------------- |
+| the first view at a host                               | 5 requests, 80 KB | 4 requests, 70 to 94 KB |
+| each one after that                                    | 1 request, 50 KB  | 1 request, 22 to 46 KB  |
+| first paint on a desktop                               | 100 ms            | 20 to 48 ms             |
+| first paint on a slow phone, the first time            | 500 ms            | 392 to 552 ms           |
+| first paint on a slow phone, after that                | 300 ms            | 312 to 388 ms           |
+| the page hears a press on a slow phone, the first time | 700 ms            | 632 to 720 ms           |
+| a choice is answered on a slow phone                   | 500 ms            | 437 ms                  |
+| twelve frames at once, until the last one is drawn     | 300 ms            | 188 ms                  |
+| twelve frames that nobody sees yet                     | nothing           | nothing                 |
 
 - The bytes are those that a Reflex at home sends, which packs nothing.
-  At Cloudflare a page travels as 5 to 7 KB.
+  Packed as Cloudflare packs them, the pages of a project are 12 to 17 KB, and the first page of eight projects is 37 KB.
+  Two thirds of that are the pictures of those projects, which each first page brings along anew.
+- Three things are over what they may cost: the first view of the page of a project, and on a slow phone the first
+  paint and the moment at which it hears a press.
 - `packages/worker/smoke/framed.test.ts` holds the requests and the bytes on every change.
   A machine of others is too uneven to hold milliseconds.
 - A frame with `loading="lazy"` is loaded once it comes near the screen, and one that is not displayed is not loaded.

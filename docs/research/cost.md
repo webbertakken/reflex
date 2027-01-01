@@ -1,6 +1,6 @@
 # What does a message cost, and how long does it take?
 
-Measured on 26 December 2026 with `yarn workspace @reflex/worker measure`, on `workerd` 1.20261217.1.
+Measured on 1 January 2027 with `yarn workspace @reflex/worker measure 100000 1000`, on `workerd` 1.20261217.1.
 
 ## The rows of a message
 
@@ -10,36 +10,39 @@ Measured on 26 December 2026 with `yarn workspace @reflex/worker measure`, on `w
 
 | A message                                                  | Rows written | Rows read | A million of them, written |
 | ---------------------------------------------------------- | ------------ | --------- | -------------------------- |
-| a visit, by somebody who was here yesterday                | 3            | 6         | $3.00                      |
-| a visit, by somebody new                                   | 5            | 8         | $5.00                      |
-| what a visit tells later, with two events                  | 3            | 7         | $3.00                      |
-| a run of a tool, in a repository that ran before           | 2            | 7         | $2.00                      |
-| the first run of a repository in a month, in three folders | 6            | 9         | $6.00                      |
-| a thousand requests that a server answered                 | 1            | 3         | $1.00                      |
-| a visit with an error that is known                        | 5            | 10        | $5.00                      |
-| a visit with an error that nobody saw before               | 11           | 10        | $11.00                     |
-| the first message of an hour                               | 5            | 7         | $5.00                      |
+| a visit, by somebody who was here yesterday                | 4            | 11        | $4.00                      |
+| a visit, by somebody new                                   | 6            | 13        | $6.00                      |
+| what a visit tells later, with two events                  | 4            | 14        | $4.00                      |
+| a run of a tool, in a repository that ran before           | 3            | 12        | $3.00                      |
+| the first run of a repository in a month, in three folders | 7            | 14        | $7.00                      |
+| a thousand requests that a server answered                 | 2            | 5         | $2.00                      |
+| a visit with an error that is known                        | 6            | 15        | $6.00                      |
+| a visit with an error that nobody saw before               | 12           | 49        | $12.00                     |
+| the first message of an hour                               | 7            | 16        | $7.00                      |
 
+- One of those rows counts the message itself, for what [an account may use](../specs/014-accounts/accounts.md#what-it-may-cost).
+  Only the first thousand of a month write it each time. Of more than that one in ten does, and then one in a hundred.
+  So of a project that tells a million messages a month nearly each costs one row less than it says here.
 - A million messages ask for a million requests of the Worker (0.30 dollars) and of the object (0.15) as well.
-- So a million messages cost 2 to 6 dollars, and most of it is rows.
+- So a million messages cost 1 to 6 dollars, and most of it is rows.
 - The paid plan includes 50 million rows and a million requests of objects each month.
   So a million messages in a month cost nothing more than the plan does: worked out from the prices, not seen on a bill.
 
 ## The time of a message
 
-A Reflex at home, after a month of 100,000 messages, on a machine that had two to three times as much to do as it could:
+A Reflex at home, after a month of 100,000 messages, with its data on the disk:
 
-| Asked                                 | Half   | 95 %    | 99 %    | Processor |
-| ------------------------------------- | ------ | ------- | ------- | --------- |
-| nothing: an address that is not there | 0.5 ms | 4.4 ms  | 11.0 ms | 0.3 ms    |
-| a message, with its data in memory    | 1.6 ms | 5.4 ms  | 11.3 ms | 1.1 ms    |
-| a message, with its data on the disk  | 8.4 ms | 19.9 ms | 36.2 ms | 1.5 ms    |
-| the first page                        | 6.2 ms | 20.9 ms | 58.3 ms | 5.4 ms    |
+| Asked                                 | Half    | 95 %    | 99 %    | Processor |
+| ------------------------------------- | ------- | ------- | ------- | --------- |
+| nothing: an address that is not there | 0.9 ms  | 1.5 ms  | 1.9 ms  | 0.8 ms    |
+| a message                             | 4.3 ms  | 6.2 ms  | 8.0 ms  | 1.5 ms    |
+| the first page                        | 34.7 ms | 44.8 ms | 63.0 ms | 35.7 ms   |
 
-- A message takes the processor about 1 ms, of which the ledger takes a quarter.
+- A message takes the processor about 1.5 ms, of which half is the request itself.
 - The rest of the wait is the disk: every answer waits until it is written down.
-  Writing 4 KB to that disk for certain took 4 ms at the time, and 10 ms once in twenty times.
-- We want 95 % of the messages answered within 5 ms. Here an empty answer took almost as long, so it is not proven.
+- We want 95 % of the messages answered within 5 ms, and here it is 6.
+- On 26 December the first page took 5.4 ms of the processor. Since then it says what each project is there for,
+  what its makers call bad and whether an error stopped by itself, and it judges that for each open problem.
 
 A Reflex at Cloudflare on 27 December 2026, asked 200 times over one connection from 20 ms away:
 
@@ -53,6 +56,36 @@ A Reflex at Cloudflare on 27 December 2026, asked 200 times over one connection 
   The object writes to several places before it answers, and that is most of it: worked out from what it does at home.
 - 5 ms there would take an answer before anything is kept, and then a message could be lost without a word.
   Nobody waits for that answer: a tool, a page and a site go on without it. So it stays as it is.
+
+### A message that wakes its project
+
+Cloudflare puts the object of a project to sleep some seconds after its last question, and the next one wakes it.
+These are the minutes in which one message came to Runa, and so found it asleep, on 1 January 2027:
+
+| A message to Runa                     | Processor     | Rows read |
+| ------------------------------------- | ------------- | --------- |
+| that found it awake                   | about 0.5 ms  |           |
+| that woke it, by the code of that day | 3.0 to 5.1 ms | 158       |
+| that woke it, by the code before it   | 17 to 32 ms   | 233       |
+
+- It is asked something about twice a minute, and about half of that wakes it.
+- What made the difference is that waking goes through none of the vocabulary:
+  [while nobody asks](../specs/003-system-architecture/architecture.md#while-nobody-asks).
+
+### The pages of a hosted Reflex
+
+Each was asked 20 times, and this is the time from the question to the first byte, half of the time, on 1 January 2027:
+
+| Page                                          | Time   |
+| --------------------------------------------- | ------ |
+| the first page, of eight projects             | 133 ms |
+| minis.gg, with 21,000 events and 105 problems | 641 ms |
+| LiveDoc, with 10,000 events                   | 411 ms |
+| Runa, with 200 events                         | 104 ms |
+
+- So a page of a project with many events is far over [the 100 ms](../specs/004-interface-design/pages.md#how-fast) that we want.
+  In a profile of minis.gg more than half of it is the Worker, which holds each event that came against the days before
+  it, also those that it does not show.
 
 ## Log lines at full size
 
