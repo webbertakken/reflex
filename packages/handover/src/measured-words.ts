@@ -76,9 +76,19 @@ const rowOf = (one: OverKept): MeasuredTold => {
 const openOf = ({ over }: Pick<MeasuredProblem, 'over'>): readonly SpellKept[] =>
   over.map(({ standing }) => standing.spell).filter(({ ended }) => ended === null)
 
+/** Rounds without its repair, or not known to have it, count for no proof of that. */
+const provenBy = (measured: MeasuredProblem, { state }: ProblemInNews['standing']) => {
+  const open = openOf(measured)
+  return state === 'repaired' ? open.map((spell) => ({ ...spell, within: 0 })) : open
+}
+
 /** What its rounds tell besides: how many prove its end, whether the machine explains it, and its swing. */
-const knownOf = ({ over, furthest }: MeasuredWhole): readonly Wording[] => {
-  const open = openOf({ over })
+const knownOf = (
+  measured: MeasuredWhole,
+  standing: ProblemInNews['standing'],
+): readonly Wording[] => {
+  const { furthest } = measured
+  const open = provenBy(measured, standing)
   return [
     open.length === 0 ? null : MeasuredKnown.proof(open),
     furthest && MeasuredKnown.machine(furthest.standing, furthest.lately),
@@ -138,13 +148,17 @@ export const MeasuredWords = {
       : say`The repair is in ${its}, and no round has it yet.`
   },
 
-  there: (measured: MeasuredWhole, clock: Clock): MeasuredThere => {
+  there: (
+    measured: MeasuredWhole,
+    standing: ProblemInNews['standing'],
+    clock: Clock,
+  ): MeasuredThere => {
     const { furthest } = measured
     const spell = firstOf(measured)?.standing.spell
     return {
       rows: measured.over.map(rowOf),
       range: spell === undefined ? null : Commits.range(spell),
-      known: knownOf(measured),
+      known: knownOf(measured, standing),
       of: furthest && {
         name: furthest.name,
         rounds: furthest.lately

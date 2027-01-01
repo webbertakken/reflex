@@ -188,6 +188,7 @@ One value over the budget says little.
   The commit may be written short.
 - Until a round has that commit, the rounds of commits made after the agent named it count (default).
   So an agent sends a round of its own commit, once that is on the main branch.
+  Before such a round came, the page counts none towards the proof.
 - One of them that is over does not undo the repair, and the count of rounds begins anew.
   When it is over for longer than chance explains, by the rule above and since that commit, the problem is back.
 - It is the promise of [proven](../007-problems/problems.md#proven).
