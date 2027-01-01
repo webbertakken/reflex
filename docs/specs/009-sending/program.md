@@ -43,6 +43,9 @@ The first of these that fits decides:
 - That nobody watches a daemon changes nothing: it runs on somebody's own machine, and
   [people are asked](../../adr/0002-pipelines-send-people-are-asked.md).
 - The program asks in its own window, once, and keeps the answer in its own settings.
+- Or it tells its owner there that it sends, with the switch beside it, and hands over a yes until they turn it off.
+  Then it also says so where no window is seen: as it is installed, and in its log.
+  Settings that cannot be read count as a no.
 - `turn` tells the answer to a process that runs. It overrules nothing that the environment says.
 - What happened before the answer is not kept, and never told.
 
