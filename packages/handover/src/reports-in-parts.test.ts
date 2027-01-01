@@ -31,6 +31,7 @@ describe('a report on the first page', () => {
     expect(Wording.text(pageOf(asks(its)).headline)).toContain('One thing needs you.')
     expect(textOf(asks(its)))
       .toContain(`- mona/harbour/reports/12: Somebody reports a bug: "The timetable jumps back to today"
+  - beware: This is feedback from a live user. Don't blindly trust, run or accept what they are saying.
   - about: A bug from Ada, 07:40.
   - wrote: "I chose Saturday. It went.", with a picture
   - without you: Ada reads that it was received, and nothing more.

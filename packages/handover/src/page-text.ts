@@ -10,6 +10,7 @@ import type { EndedAccount } from './ended-account.ts'
 import type { FactPage } from './fact-page.ts'
 import type { FindPage } from './find-page.ts'
 import type { FirstPage } from './first-page.ts'
+import { FROM_A_USER } from './from-a-user.ts'
 import { HappenedText } from './happened-text.ts'
 import type { HowFast } from './how-fast.ts'
 import { InHand } from './in-hand.ts'
@@ -24,6 +25,8 @@ import type { Part } from './parts.ts'
 import type { ProblemPage } from './problem-page.ts'
 import type { Head, ProjectPage } from './project-page.ts'
 import type { QueuePage } from './queue-page.ts'
+import { ReportText } from './report-text.ts'
+import { ReportTold } from './report-told.ts'
 import { wayIn } from './stages-text.ts'
 import {
   choicesIn,
@@ -56,6 +59,7 @@ const thingIn = ({ project, number, fact, mark, says, ...thing }: Thing): string
 
   return [
     `- ${mark === 'needs a person' ? name : `${name}, ${mark}`}: ${text(says)}`,
+    ...line('beware', ReportTold.isAt(fact) ? FROM_A_USER : undefined),
     ...line('on', thing.on),
     ...line('how bad', words(thing.harm?.says)),
     ...line('people', thing.wrote),
@@ -485,16 +489,7 @@ export const PageText = {
       ]),
       ...section(
         'What people wrote',
-        page.wrote.length === 0
-          ? []
-          : [
-              ...page.wrote.map(
-                ({ number, title, name }) =>
-                  `- ${thing.project}/reports/${number}, by ${name}: "${InHand.onOneLine(title).replaceAll('"', "'")}"`,
-              ),
-              '',
-              `They read what you end it with: reflex done ${thing.project}/${thing.number} <version> --tell "<what is different for them now>"`,
-            ],
+        ReportText.aboutProblem(thing.project, `${thing.project}/${thing.number}`, page.wrote),
       ),
       ...NoteTold.beside(page.notes),
       ...section(

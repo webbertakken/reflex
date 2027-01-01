@@ -36,6 +36,9 @@ export type ReportShown = {
 export const ReportTold = {
   within: withinOf,
 
+  /** Whether what lies there within a project is a report. */
+  isAt: (within: string | undefined): boolean => within?.startsWith('reports/') === true,
+
   nameOf,
 
   /** As in `A bug from Ada, 08:29`. */
