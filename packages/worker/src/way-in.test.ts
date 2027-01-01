@@ -171,6 +171,19 @@ describe('somebody who is signed in already', () => {
     expect((await browse('/mona/harbour')).status).toBe(200)
   })
 
+  it('is let in however many sessions somebody makes up at the same address', async () => {
+    const { signIn, browse, jar } = await withMona()
+    await signIn()
+    const own = String(jar.get('__Host-reflex-session'))
+    for (let nth = 0; nth < 100; nth++) {
+      jar.set('__Host-reflex-session', String(nth).padStart(64, '0'))
+      await browse('/mona/harbour')
+    }
+
+    jar.set('__Host-reflex-session', own)
+    expect((await browse('/mona/harbour')).status).toBe(200)
+  })
+
   it('gets no pass once the session is over', async () => {
     const { signIn, browse } = await withMona({ hasNoPass: true })
     await signIn()

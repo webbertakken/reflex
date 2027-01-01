@@ -14,7 +14,7 @@ import type { SignIn } from './way-in.ts'
 /** What strangers sent within this minute. */
 const strangers = Strangers.count(Date.now)
 
-/** Who showed a key or a session within this minute that is none. */
+/** How often each key and each session was shown within this minute that is none. */
 const guessers = Strangers.count(Date.now)
 
 /** What each key and each session asked within this minute. */

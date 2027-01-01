@@ -234,6 +234,19 @@ describe('a stranger at a hosted Reflex', () => {
     expect((await reflex.put(vocabulary, headers))[0]).toBe(429)
   })
 
+  // Where nothing stands before it that says from where somebody asks, all of them are at one address.
+  it.each([{}, from('192.0.2.1')])('shuts nobody out who has a key: %j', async (at) => {
+    const reflex = open()
+    await reflex.put(vocabulary)
+    for (let nth = 0; nth < 100; nth++) {
+      await reflex.put(vocabulary, { ...at, authorization: `Bearer a guess ${nth}` })
+    }
+
+    expect((await reflex.put(vocabulary, { ...at, authorization: 'Bearer a guess' }))[0]).toBe(429)
+    expect(await reflex.put(vocabulary, { ...at, ...mona })).toEqual([204, ''])
+    expect(await send(reflex, 1, { ...at, ...mona })).toEqual([204])
+  })
+
   it('is none who shows a key of the account that the message is for', async () => {
     const reflex = open()
     reflex.openAccount('hubot')
