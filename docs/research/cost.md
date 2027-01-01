@@ -74,18 +74,25 @@ These are the minutes in which one message came to Runa, and so found it asleep,
 
 ### The pages of a hosted Reflex
 
-Each was asked 20 times, and this is the time from the question to the first byte, half of the time, on 1 January 2027:
+Each was asked 40 times, and this is the time from the question to the first byte, half of the time, on 1 January 2027:
 
 | Page                                          | Time   |
 | --------------------------------------------- | ------ |
-| the first page, of eight projects             | 133 ms |
-| minis.gg, with 21,000 events and 105 problems | 641 ms |
-| LiveDoc, with 10,000 events                   | 411 ms |
-| Runa, with 200 events                         | 104 ms |
+| the first page, of eight projects             | 150 ms |
+| minis.gg, with 21,000 events and 105 problems | 370 ms |
+| LiveDoc, with 10,000 events                   | 190 ms |
+| Spinner                                       | 170 ms |
+| Runa, with 200 events                         | 95 ms  |
 
 - So a page of a project with many events is far over [the 100 ms](../specs/004-interface-design/pages.md#how-fast) that we want.
-  In a profile of minis.gg more than half of it is the Worker, which holds each event that came against the days before
-  it, also those that it does not show.
+  At home half of it for minis.gg is the object of the project, and half the Worker, which holds each of the 1,400
+  events that came against the days before it to find what changed.
+- By the code of that morning minis.gg took 760 ms, LiveDoc 480 and Spinner 320.
+  The Worker made groups of events that no such page shows, and summed each event up to six times.
+- What the object does for it grows by the day, for each event has a row for each day on which it came.
+  Minis.gg adds 2,000 of those a day. At home its object took 68 ms to say what happened there in its four days.
+  With 60 days like the last one, which I made up, that is 117 ms, and with a year of them 430 ms.
+  More than half of those 430 ms adds up the days before the last 60.
 
 ## Log lines at full size
 
