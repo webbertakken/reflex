@@ -703,4 +703,5 @@ What broke says at which second, for whoever runs this Reflex finds it in the lo
 - It answers within 100 ms at the server, and a press answers within 100 ms on the screen (default).
 - What a page reads grows with what came and what it shows, and never with what a project could tell.
 - What only some pages show is worked out where one of them asks for it, and once for all parts that tell it.
+- A page asks a project once for all that it tells, and what several of its parts ask of the ledger is read once.
 - Only what came often enough [for a change](../006-counting/changes.md) is held against the time before.

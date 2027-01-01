@@ -41,6 +41,7 @@ import {
   type ProjectWhole,
 } from './news.ts'
 import { Notes } from './notes.ts'
+import { OneReading } from './one-reading.ts'
 import { PeopleCame, type YearTold } from './people-came.ts'
 import { ProblemsReported } from './problems-reported.ts'
 import { Problems, type ErrorsOfHours, type ProblemBegun } from './problems.ts'
@@ -148,7 +149,7 @@ export type RoundsTaken = { readonly taken: readonly Taken[]; readonly toTell: b
 
 /** What is kept of a project with this vocabulary, since the moment at which that began. */
 const keptOf = (
-  sql: Sql,
+  sql: OneReading,
   {
     atHome,
     chance = Math.random,
@@ -444,6 +445,9 @@ const keptOf = (
         return outcome
       }),
 
+    /** Does this work, in which what several parts of it ask alike is read once. */
+    atOnce: sql.atOnce,
+
     /** Notes which repairs are proven by now. The first message of an hour does so as well. */
     settle: (now: number): void => sql.whole(() => repairs.settle(now)),
 
@@ -586,7 +590,8 @@ export type Kept = ReturnType<typeof keptOf>
 /** All that Reflex keeps of one project. */
 export const Ledger = {
   /** Opens the ledger in a database, which stays empty until a vocabulary is published. */
-  open: (sql: Sql, setting: Setting) => {
+  open: (database: Sql, setting: Setting) => {
+    const sql = OneReading.of(database)
     const isThere = Schema.isThere(sql)
     const updated = isThere ? Schema.update(sql) : null
 
