@@ -193,7 +193,7 @@ export const Repairs = {
     const closeByItself = (number: number, now: number): void => {
       const problem = asItIs(problems.get(number))
       const { state } = problem.standing
-      if ((state !== 'new' && state !== 'back') || !Problem.isMadeBy(problem.sentence)) return
+      if (state !== 'new' && state !== 'back') return
 
       const stop = Stopped.of({ versions: problem.versions, rate: Rates.of(sql, problem, now) })
       if (stop?.is !== 'only in older versions') return
@@ -203,11 +203,10 @@ export const Repairs = {
     }
 
     /** What autofix sends: every problem that nobody decided about, and that did not stop. */
-    const forAutofix = (now: number): number[] =>
-      autofix.undecided(now).filter((number) => {
-        const problem = problems.get(number)
-        return Problem.isMadeBy(problem.sentence) && isGoingOn(problem, now)
-      })
+    const forAutofix = (now: number): readonly number[] =>
+      problems
+        .madeByProject(autofix.undecided(now))
+        .filter((number) => isGoingOn(problems.get(number), now))
 
     /** Puts them on the queue as far as there is room, and says whether any went. */
     const sendOpen = (now: number): boolean => {
@@ -330,7 +329,9 @@ export const Repairs = {
       /** Judges every repair that waits for its proof, and closes what is over without one. */
       settle: (now: number): void => {
         for (const kept of tasks.toJudge()) weigh(kept, now)
-        for (const number of closings.mayClose(now - MONTH)) closeByItself(number, now)
+        for (const number of problems.madeByProject(closings.mayClose(now - MONTH))) {
+          closeByItself(number, now)
+        }
       },
 
       happened: (since: number): Happened => ({

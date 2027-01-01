@@ -1,5 +1,5 @@
 import { Day, ProjectEvent, type Period } from '@reflex/counting'
-import { Called, type CalledGroup, type Vocabulary } from '@reflex/messages'
+import { Called, type CalledGroup, type EventNames, type Vocabulary } from '@reflex/messages'
 import { BadLately, type BadFelt } from './bad-lately.ts'
 import { EventsLately } from './events-lately.ts'
 import { FormerWords } from './former-words.ts'
@@ -83,6 +83,9 @@ const byHour = (from: number, rows: readonly { began: number; count: number }[])
 /** Where a problem stands: nothing of one that is only counted is told. */
 export type StandsNow = 'open' | 'mended' | 'only counted'
 
+/** What the makers call its events, and the group that is counted, or none where that is who came. */
+type Chosen = { readonly its: EventNames; readonly group: CalledGroup | undefined }
+
 /** What its makers chose to be counted: who came, or the first group that says so. */
 const chosenOf = (counted: Vocabulary['users'], groups: readonly CalledGroup[]) =>
   groups.find((group) => group.called !== null) ??
@@ -153,7 +156,8 @@ export const Pulse = {
       return [...before.filter((day) => users.isWhole({ day }, now)), today]
     }
 
-    const ofGroup = ({ name, called, total }: CalledGroup, now: number): Vital => {
+    const ofGroup = ({ name, called, total }: CalledGroup, its: EventNames, now: number): Vital => {
+      const calledBy = Called.by(its)
       const today = Day.of(new Date(now))
       const counts = eventsLately.since(today - DAYS + 1, total)
       const none = total.map(() => 0)
@@ -161,7 +165,7 @@ export const Pulse = {
       const laterOn = (day: Day) => eventsLately.laterOn(day, now, total)
       const [later, laterBefore] = [laterOn(today - 1), laterOn(today - 2)]
       const cameNow = on(today).map((count, nth) => count + Number(later[nth]))
-      const told = ToldSince.of(total, known.since(), counts, former.eventsGone())
+      const told = ToldSince.of(total, known.since(total), counts, former.eventsGone())
 
       const days = wholeDays(now)
       const inTurn = days.filter(
@@ -173,7 +177,7 @@ export const Pulse = {
       const lately = sumOf(cameNow)
       return {
         counts: { group: name, called },
-        more: Called.moreOfAll(total.map((one) => Called.by(names.all()).event(one).more)),
+        more: Called.moreOfAll(total.map((one) => calledBy.event(one).more)),
         each: inTurn.map((day) => sumOf(on(day))),
         ...(lately <= 1 && { onTime: eventsLately.onTime(today - DAYS + 1, total) }),
         lately: {
@@ -234,37 +238,38 @@ export const Pulse = {
       }
     }
 
-    const chosen = (): CalledGroup | undefined => {
-      const called = names.all()
-      if (counted === 'repositories' || called.groups.length === 0) return undefined
-      return chosenOf(counted, Called.by(called).groups(ProjectEvent.all(events)))
+    const chosen = (): Chosen => {
+      const its = names.all()
+      if (counted === 'repositories' || its.groups.length === 0) return { its, group: undefined }
+      return { its, group: chosenOf(counted, Called.by(its).groups(ProjectEvent.all(events))) }
     }
 
-    const vital = (now: number, group: CalledGroup | undefined): Vital => {
+    const vital = (now: number, { its, group }: Chosen): Vital => {
       if (counted === 'repositories') return ofRepositories(now)
-      return group === undefined ? ofDays(now) : ofGroup(group, now)
+      return group === undefined ? ofDays(now) : ofGroup(group, its, now)
     }
 
     /** What it is there for, and what its makers call bad beside that. */
-    const badNow = (now: number): Pick<Pulse, 'vital' | 'bad' | 'felt'> => {
-      const group = chosen()
-      const its = vital(now, group)
-      const thereFor = { events: group?.total ?? [], count: its.lately && its.lately.now }
-      return { vital: its, ...badLately.of(now, names.all(), thereFor) }
+    const badOf = (now: number, those: Chosen): Pick<Pulse, 'vital' | 'bad' | 'felt'> => {
+      const thereFor = vital(now, those)
+      const { lately } = thereFor
+      const counts = { events: those.group?.total ?? [], count: lately && lately.now }
+      return { vital: thereFor, ...badLately.of(now, those.its, counts) }
     }
 
     return {
       counts: (): Vital['counts'] => {
-        const group = chosen()
+        const { group } = chosen()
         return group === undefined ? counted : { group: group.name, called: group.called }
       },
 
-      bad: badNow,
+      bad: (now: number) => badOf(now, chosen()),
 
       of: (now: number, standsNow: (problem: number) => StandsNow): Pulse => {
-        const [from, group] = [beganAt(now), chosen()]
+        const [from, those] = [beganAt(now), chosen()]
+        const { group } = those
         return {
-          ...badNow(now),
+          ...badOf(now, those),
           from,
           ran: ranSince(from),
           did: group === undefined ? null : eventsLately.inHours(from, group.total),

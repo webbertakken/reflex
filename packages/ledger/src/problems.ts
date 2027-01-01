@@ -170,6 +170,17 @@ export const Problems = {
         )
         .filter((row) => Problem.isMadeBy(sentenceOf(row)))
 
+    /** Those of them that are no error of a user, which may be most of all and have nothing to be read for. */
+    const madeByProject = (numbers: readonly number[]): readonly number[] => {
+      const those = sql.run(
+        `SELECT number, place, step, words FROM json_each(?) CROSS JOIN problems ON number = value`,
+        JSON.stringify(numbers),
+      )
+      return those
+        .filter((row) => Problem.isMadeBy(sentenceOf(row)))
+        .map((row) => Column.number(row, 'number'))
+    }
+
     const find = (number: number): ProblemKept | null => {
       const [row] = sql.run(
         `SELECT *, ${CALLED}, ${HARM}, ${OUTSIDE_RUNS} FROM problems WHERE number = ?`,
@@ -201,6 +212,7 @@ export const Problems = {
     return {
       find,
       sentenceOf,
+      madeByProject,
 
       /** A problem that the ledger itself knows of. */
       get: (number: number): ProblemKept => {

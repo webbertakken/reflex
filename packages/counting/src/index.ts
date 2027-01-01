@@ -1,3 +1,4 @@
+export { ByEvent } from './by-event.ts'
 export { Change, type Compared, type SpanOfDays } from './change.ts'
 export { Course, type Lately } from './course.ts'
 export { Day } from './day.ts'
