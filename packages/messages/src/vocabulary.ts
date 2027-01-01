@@ -64,6 +64,10 @@ const wasRead = (sent: unknown): sent is Pick<Vocabulary, 'users'> & Partial<Voc
   sent instanceof Object && 'users' in sent && typeof sent.users === 'string'
 
 export const Vocabulary = {
+  /** Whether a project with it can only tell that it ran. */
+  isEmpty: ({ events, steps, sentences }: Vocabulary): boolean =>
+    Object.keys(events).length + steps.length + sentences.length === 0,
+
   /**
    * The same of a text that was read before it was kept. A project reads it each time that somebody
    * asks it something after a pause, so no word of it is looked at again.

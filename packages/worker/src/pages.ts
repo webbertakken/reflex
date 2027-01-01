@@ -503,7 +503,9 @@ export const Pages = {
         inBothWays(asked, async ({ days }, clock) => {
           const answers = await askAll(reachedBy(asked), (one) => one.happenedThere(days === 365))
           const page = HappenedEverywherePage.of(
-            answers.map(({ name, said }) => ({ project: name, there: said })),
+            answers
+              .filter(({ said }) => said?.hasOnlyNotes !== true)
+              .map(({ name, said }) => ({ project: name, there: said })),
             days ?? 1,
             clock,
           )

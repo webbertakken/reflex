@@ -70,6 +70,8 @@ export type News = Happened &
     readonly reports: ReportsInNews
     /** Whether anybody ever wrote a note. */
     readonly hasNotes: boolean
+    /** Whether that is all there is to it, for its makers named nothing that it may tell. */
+    readonly hasOnlyNotes: boolean
     /** Whether each problem goes to an agent by itself. */
     readonly isAutofixed: boolean
     /** How many messages came in this month. */
@@ -372,7 +374,7 @@ export const News = {
       whys: whys.since(since, most),
       trusts: trusts(),
       reports: reports.inNews(most),
-      hasNotes: Notes.areThere(sql),
+      ...Notes.standing(sql, vocabulary),
       isAutofixed: isAutofixed(),
       pulse: pulse.of(now, standsNow),
     })

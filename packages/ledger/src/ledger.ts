@@ -40,6 +40,7 @@ import {
   type ProblemWhole,
   type ProjectWhole,
 } from './news.ts'
+import { Notes } from './notes.ts'
 import { PeopleCame, type YearTold } from './people-came.ts'
 import { ProblemsReported } from './problems-reported.ts'
 import { Problems, type ErrorsOfHours, type ProblemBegun } from './problems.ts'
@@ -116,6 +117,8 @@ export type HappenedThere = Heard & {
   readonly erred: readonly ErrorsOfProblem[]
   /** How what is measured stands, or null without any. */
   readonly measured: MeasuredBriefly | null
+  /** Whether there is nothing to it but its daybook. */
+  readonly hasOnlyNotes: boolean
 }
 
 /** When the errors of one problem came, and on which pages it was ever met, the most met first. */
@@ -523,6 +526,7 @@ const keptOf = (
       people: people.until(now, year),
       ...errorsUntil(now),
       measured: measuredBriefly.now(now),
+      hasOnlyNotes: Notes.standing(sql, vocabulary).hasOnlyNotes,
     }),
 
     /** Keeps what the makers measured. It counts as a message, by how much that is. */

@@ -1,3 +1,4 @@
+import { Vocabulary } from '@reflex/messages'
 import { Note, Signal, type NoteKind } from '@reflex/notes'
 import type { MessagesTaken, TooMany } from './messages-taken.ts'
 import type { Done, Refused } from './repairs.ts'
@@ -92,8 +93,11 @@ const refuse = (refused: string): Refused => ({ refused })
 
 /** What agents and people wrote about their work: docs/specs/017-daybook/daybook.md. */
 export const Notes = {
-  /** Whether there is any. */
-  areThere: (sql: Sql): boolean => sql.run(`SELECT 1 FROM ${ALL} LIMIT 1`).length > 0,
+  /** Whether there is any, and whether its project can tell nothing else. */
+  standing: (sql: Sql, vocabulary: Vocabulary) => {
+    const hasNotes = sql.run(`SELECT 1 FROM ${ALL} LIMIT 1`).length > 0
+    return { hasNotes, hasOnlyNotes: hasNotes && Vocabulary.isEmpty(vocabulary) }
+  },
 
   in: (sql: Sql, messages: ReturnType<typeof MessagesTaken.in>, isThere: IsThere) => {
     const all = (where: string, ...values: readonly (string | number)[]): readonly NoteKept[] =>
