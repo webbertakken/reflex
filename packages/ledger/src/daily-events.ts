@@ -72,6 +72,9 @@ const eventIn = (row: Row): ProjectEvent => {
   return type === '' ? [category, action] : [category, action, type]
 }
 
+const keyOf = ([category, action, type = '']: ProjectEvent): string =>
+  JSON.stringify([category, action, type])
+
 /** What each day brought of each event with this list of them. */
 export const DailyEvents = {
   in: (sql: Sql, list: EventList) => ({
@@ -107,13 +110,16 @@ export const DailyEvents = {
     hoursKeptSince: (now: number): number | null => {
       const last = onlyRow(
         sql.run(
-          `SELECT max(CASE WHEN day = kept.hour / ${HOURS} THEN kept.hour
-          ELSE coalesce(first.hour, ${HOURS}) + day * ${HOURS} END) AS hour FROM events
-        CROSS JOIN (SELECT min(day * ${HOURS} + hour) AS hour FROM earlier) AS kept
-        LEFT JOIN (SELECT day, category, action, type, min(hour) AS hour, person + pipeline + agent AS came
-          FROM earlier WHERE day >= ?1 GROUP BY day, category, action, type) AS first
-          USING (day, category, action, type)
-        WHERE day >= ?1 AND person + pipeline + agent > 0 AND (first.hour IS NULL OR came > 0)`,
+          `SELECT max(CASE first WHEN -1 THEN NULL ELSE
+            CASE day WHEN kept / ${HOURS} THEN kept ELSE coalesce(first, ${HOURS}) + day * ${HOURS} END
+          END) AS hour
+          FROM (SELECT day,
+            -- Nothing came before the first hour of what is known from its beginning.
+            (SELECT iif(person + pipeline + agent > 0, hour, -1) FROM earlier
+              WHERE (day, category, action, type) = (events.day, events.category, events.action, events.type)
+              ORDER BY hour LIMIT 1) AS first,
+            (SELECT min(day * ${HOURS} + hour) FROM earlier WHERE day = (SELECT min(day) FROM earlier)) AS kept
+            FROM events WHERE day >= ? AND person + pipeline + agent > 0)`,
           Day.of(new Date(now - Course.hours * HOUR)),
         ),
       )
@@ -190,24 +196,35 @@ export const DailyEvents = {
         )
       const until = { 0: earlierOn(0), 1: earlierOn(1), 7: earlierOn(7), 30: earlierOn(LONGEST) }
 
-      const inHours = new Map(
+      /** What had come of each event on that day before each hour that is known. */
+      const beforeHours = new Map(
         sql
           .run(
-            `SELECT event, ${EACH} FROM (SELECT json_array(category, action, type) AS event,
-              day * ${HOURS} + hour - ?1 AS nth,
-              lead(earlier.person, 1, events.person) OVER its - earlier.person AS person,
-              lead(earlier.pipeline, 1, events.pipeline) OVER its - earlier.pipeline AS pipeline,
-              lead(earlier.agent, 1, events.agent) OVER its - earlier.agent AS agent
-            FROM earlier JOIN events USING (day, category, action, type)
-            WHERE day BETWEEN ?2 AND ?3
-            WINDOW its AS (PARTITION BY day, category, action, type ORDER BY hour))
-            WHERE nth BETWEEN 0 AND ${Course.hours} GROUP BY event`,
-            Math.floor(now / HOUR) - Course.hours,
+            `SELECT category, action, type, ${EACH}
+            FROM (SELECT *, day * ${HOURS} + hour AS nth FROM earlier WHERE day BETWEEN ? AND ?)
+            GROUP BY category, action, type`,
             Day.of(new Date(now - Course.hours * HOUR)),
             today,
           )
-          .map((row) => [Column.text(row, 'event'), eachIn(row)]),
+          .map((row) => [keyOf(eventIn(row)), eachIn(row)]),
       )
+      const firstHour = Math.floor(now / HOUR) - Course.hours
+      /** An hour brought what had come before the next one, or in the whole day, without what had come before it. */
+      const inHours = (key: string, days: readonly DoneIn[]): readonly DoneIn[] => {
+        const each = (beforeHours.get(key) ?? []).toSorted((one, other) => one.nth - other.nth)
+        return each.flatMap(({ nth: hour, by }, at) => {
+          if (hour < firstHour || hour > firstHour + Course.hours) return []
+          const day = Math.floor(hour / HOURS)
+          const next = each[at + 1]
+          const later =
+            next !== undefined && next.nth < (day + 1) * HOURS
+              ? next
+              : days.find(({ nth }) => nth === day - first)
+          return later === undefined
+            ? []
+            : [{ nth: hour - firstHour, by: forEachDoer((doer) => later.by[doer] - by[doer]) }]
+        })
+      }
 
       const came = ProjectEvent.all(list).filter((event) => inYear.at(event).length > 0)
       const [known, gone] = [KnownEvents.in(sql).since(came), FormerWords.in(sql).eventsGone()]
@@ -221,12 +238,11 @@ export const DailyEvents = {
       }
 
       return came.map((event) => {
-        const [category, action, type = ''] = event
-        const key = JSON.stringify([category, action, type])
+        const key = keyOf(event)
         const its = inYear.at(event)
         const ofYear = its.flatMap((one) => one.ofYear)
         const daysOf = its.flatMap((one) => one.days)
-        const hours = inHours.get(key) ?? []
+        const hours = inHours(key, daysOf)
 
         const courseOf = (doer: Doer): Course => {
           const days = lineOf(DAYS, daysOf, doer)
