@@ -28,6 +28,18 @@ version 2.0, adopted on 7 October 2024.
 - Software on somebody's equipment that calls an address on the network falls under it (33).
 - Whether a rented build machine is such equipment is not said in so many words; a user may own or rent it (19).
 
+## What Dutch law adds
+
+[Telecommunicatiewet, article 11.7a](https://wetten.overheid.nl/BWBR0009950/), as in force since 15 August 2026,
+read on 31 December 2026.
+
+- Paragraph 1 is the consent rule.
+- Paragraph 3 under b lifts it for learning about the quality or effectiveness of a delivered service of the
+  information society, when that has no or little effect on privacy.
+- It does not say whether a program that somebody installs is such a service.
+- The EU's directive has no such exception, so another country need not have it.
+- Terms in a README are no consent: [GDPR, article 7](https://gdpr-info.eu/art-7-gdpr/) wants the request to stand apart.
+
 ## Why a hash is not enough
 
 - One core of an ordinary machine makes 2.2 million SHA-256 hashes of names a second.

@@ -5,6 +5,7 @@
 - In a pipeline a project sends, unless that is turned off.
 - At a terminal it asks once and remembers the answer; until then it sends nothing.
 - Where there is no pipeline and nobody to ask, it sends nothing (default).
+- [A program with a window](program.md#who-is-asked) may tell its owner instead of asking, and send at once.
 - What a test starts sends nothing (default).
 - [A tool](tool.md#who-is-asked) has these rules in the order in which they decide.
 
