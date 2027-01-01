@@ -20,3 +20,4 @@ Follow the references below only as needed; never upfront.
 - ./0016-autofix-sends-every-problem-once.md - when asking which problems go to an agent without a person, and why
 - ./0017-what-no-list-has-is-left-out.md - when asking what becomes of a message with a word that the vocabulary lacks
 - ./0018-a-report-is-sent-whole.md - when words or a picture of a person would come into Reflex
+- ./0019-a-note-is-written-once.md - when what agents write about their work would be kept elsewhere, or be guessed at

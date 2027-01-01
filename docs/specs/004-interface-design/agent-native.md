@@ -6,13 +6,14 @@ How a new page is designed from this: [designing a surface](../../instructions/d
 ## What changed
 
 - A dashboard helped a person find out what was wrong, where and why. An agent does that now.
-- Five acts are left to a person:
+- Six acts are left to a person:
   1. say go, or not;
   2. answer what only a person can: taste, money, risk;
   3. judge whether a repair is to be believed;
   4. wonder about something nobody asked yet;
-  5. set the bounds of what may go without them.
-- What serves none of these five has no place on a page.
+  5. set the bounds of what may go without them;
+  6. remember what was done and learned.
+- What serves none of these six has no place on a page.
 
 ## 1. Attention is what is scarce
 
