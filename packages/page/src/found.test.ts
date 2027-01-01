@@ -18,6 +18,7 @@ const found = {
   lastMessage: now - 2000,
   problems: { all: 9, first: [problem(51)] },
   measurements: { all: 0, first: [] },
+  notes: { all: 0, first: [] },
   pages: { all: 0, first: [] },
   since: null,
   events: {

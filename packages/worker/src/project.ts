@@ -10,9 +10,11 @@ import {
   type Stretches,
   type MapOfFile,
   type NewTask,
+  type DayAsked,
   type ReportsAsked,
 } from '@reflex/ledger'
 import type { Round } from '@reflex/measuring'
+import type { NoteKind } from '@reflex/notes'
 import { note } from '@reflex/strangers'
 import { DurableObject } from 'cloudflare:workers'
 import versions from 'virtual:versions'
@@ -209,6 +211,39 @@ export class Project extends DurableObject<Env> {
 
   reports(asked: ReportsAsked) {
     return this.#ledger.kept()?.reports.list(asked) ?? null
+  }
+
+  /** Keeps what somebody wrote about their work. */
+  takeNote(text: string, most: number) {
+    return this.#ledger.kept()?.notes.take(text, Date.now(), most) ?? null
+  }
+
+  nameInNote(number: number, text: string) {
+    return this.#ledger.kept()?.notes.name(number, text) ?? null
+  }
+
+  takeBackNote(number: number) {
+    return this.#ledger.kept()?.notes.takeBack(number, Date.now()) ?? null
+  }
+
+  note(number: number) {
+    return this.#ledger.kept()?.notes.one(number) ?? null
+  }
+
+  lastNote() {
+    return this.#ledger.kept()?.notes.last() ?? null
+  }
+
+  /** What was written on a day, and the repairs that came out on it. */
+  dayOfNotes(asked: DayAsked) {
+    const now = Date.now()
+    const kept = this.#ledger.kept()
+    kept?.settle(now)
+    return kept?.notes.day(asked) ?? null
+  }
+
+  notesOfKind(kind: NoteKind, before: number, most: number) {
+    return this.#ledger.kept()?.notes.ofKind(kind, before, most) ?? null
   }
 
   /** All that is kept of it, for its makers to take along. */

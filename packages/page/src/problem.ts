@@ -5,6 +5,7 @@ import {
   type Thing,
   type Trend,
 } from '@reflex/handover'
+import { notesBeside } from './daybook.ts'
 import { dots } from './dots.ts'
 import { faceOf, hasFace } from './faces.ts'
 import { html, type Html } from './html.ts'
@@ -201,13 +202,23 @@ const partsOf = (page: ProblemPage, rowOf: (why: Thing) => Html): readonly Told[
               <p class="quiet">They read what its repair is ended with.</p>`,
           } as const,
         ]),
+    ...(page.notes.length === 0
+      ? []
+      : [
+          {
+            id: 'notes',
+            icon: 'pages',
+            name: 'What was written about it',
+            within: notesBeside(page.notes),
+          } as const,
+        ]),
     ...(written.length === 0
       ? []
       : [
           {
             id: 'written',
             icon: 'lines',
-            name: 'What was written',
+            name: 'In the log lines',
             within: html`<ul>
               ${written.map(({ says, to }) => html`<li><a class="more-of" href="${to}">${says}</a></li>`)}
             </ul>`,

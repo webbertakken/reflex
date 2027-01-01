@@ -393,6 +393,26 @@ export const CHANGES: readonly (readonly (string | ((sql: Sql) => void))[])[] = 
     `CREATE INDEX reports_by_problem ON reports (problem) WHERE problem IS NOT NULL`,
     `ALTER TABLE answers ADD COLUMN undone INTEGER`,
   ],
+  [
+    `CREATE TABLE notes (
+      number INTEGER PRIMARY KEY,
+      id TEXT NOT NULL UNIQUE,
+      at INTEGER NOT NULL,
+      came INTEGER NOT NULL,
+      kind TEXT NOT NULL,
+      title TEXT,
+      says TEXT NOT NULL,
+      agent TEXT
+    )`,
+    `CREATE INDEX notes_by_time ON notes (at)`,
+    `CREATE INDEX notes_by_kind ON notes (kind, at) WHERE kind <> ''`,
+    `CREATE TABLE note_signals (
+      signal TEXT NOT NULL,
+      note INTEGER NOT NULL,
+      PRIMARY KEY (signal, note)
+    ) WITHOUT ROWID`,
+    `CREATE INDEX signals_by_note ON note_signals (note)`,
+  ],
 ]
 
 /** The number of tables that do not know it: those of before number 4 are told apart by a column. */

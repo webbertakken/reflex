@@ -25,6 +25,7 @@ const wayOf = (about: Partial<ProblemWhole['problem']>, done: ProblemWhole['hist
       users: 'visits',
       written: [],
       wrote: [],
+      notes: [],
     },
     clock,
   )

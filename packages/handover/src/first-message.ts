@@ -13,9 +13,11 @@ export const FirstMessage = {
     lastMessage,
     measured,
     reports,
-  }: Pick<News, 'lastMessage' | 'measured' | 'reports'>): boolean =>
+    hasNotes,
+  }: Pick<News, 'lastMessage' | 'measured' | 'reports' | 'hasNotes'>): boolean =>
     lastMessage === null &&
     measured === null &&
+    !hasNotes &&
     // Whoever was written to has something to read.
     Object.values(reports).every(({ all }) => all === 0),
 

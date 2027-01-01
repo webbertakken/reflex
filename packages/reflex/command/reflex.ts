@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { access, constants, glob, readFile, writeFile } from 'node:fs/promises'
+import { access, constants, glob, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { delimiter, join, resolve, sep } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { setTimeout as wait } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import own from '../package.json' with { type: 'json' }
 import type { Written } from '../src/command/command.ts'
+import type { Waiting } from '../src/command/note.ts'
 import { run } from '../src/command/run.ts'
 import { mapNamedIn, scriptsWithMaps } from '../src/command/source-map.ts'
 
@@ -45,6 +47,32 @@ const writtenIn = async (file: string, what: Written): Promise<unknown> => {
 }
 
 const bytesIn = (file: string): Promise<string> => readFile(file, 'base64')
+
+/** Notes that no Reflex took yet, for whoever wrote them alone: they may hold what Reflex would blank. */
+const WAITING = join(
+  process.env['XDG_STATE_HOME'] ?? join(homedir(), '.local', 'state'),
+  'reflex',
+  'notes',
+)
+const waiting: Waiting = {
+  keep: async (words) => {
+    await mkdir(WAITING, { recursive: true, mode: 0o700 })
+    const file = `${Date.now()}-${randomBytes(3).toString('hex')}.json`
+    await writeFile(join(WAITING, file), words, { mode: 0o600 })
+  },
+  all: async () => {
+    const files = await readdir(WAITING).catch(() => [])
+    return Promise.all(
+      files
+        .toSorted((one, other) => one.localeCompare(other))
+        .map(async (file) => ({
+          file,
+          text: await readFile(join(WAITING, file), 'utf8'),
+        })),
+    )
+  },
+  drop: (file) => rm(join(WAITING, file), { force: true }),
+}
 
 /** What git says in the folder in which this runs, or null when it says no. */
 const git = (...words: readonly string[]): Promise<string | null> =>
@@ -104,6 +132,7 @@ process.exitCode = await run(process.argv.slice(2), {
   bytesIn,
   write: (file, bytes) => writeFile(file, bytes),
   git,
+  waiting,
   say: (words) => process.stdout.write(`${words}\n`),
   complain: (words) => process.stderr.write(`${words}\n`),
   wait: (time, stop) =>

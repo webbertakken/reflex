@@ -19,6 +19,7 @@ import { Front } from './front.ts'
 import { handedOver } from './handed-over.ts'
 import { LinesDoor } from './lines-door.ts'
 import { MapsDoor } from './maps-door.ts'
+import { NotesDoor } from './notes-door.ts'
 import { NowherePages } from './nowhere-pages.ts'
 import { OWN_NAMES } from './own-names.ts'
 import { Pages, type PageFiles } from './pages.ts'
@@ -381,6 +382,17 @@ export const Door = {
       note,
     })
 
+    const notesAt = NotesDoor.of({
+      project,
+      one: pages.daybook.one,
+      keyless,
+      sentBy,
+      tooMany,
+      now,
+      zone,
+      note,
+    })
+
     /** What has all projects on one page. */
     const everywhere = new Map<string, (asked: Asked) => Promise<Response>>([
       ...pages.everywhere,
@@ -426,10 +438,15 @@ export const Door = {
     const inProject = async (name: string, within: string, asked: Asked): Promise<Response> => {
       const { request } = asked
       const named =
-        byWord.get(within) ?? reportsAt(within) ?? mapsAt(within) ?? lines?.within(within)
+        byWord.get(within) ??
+        reportsAt(within) ??
+        notesAt(within) ??
+        mapsAt(within) ??
+        lines?.within(within)
       if (named !== undefined) return named(name, asked)
 
-      const lookAt = pages.happenedAt(within) ?? pages.measuredAt(within)
+      const lookAt =
+        pages.happenedAt(within) ?? pages.measuredAt(within) ?? pages.daybook.within(within)
       if (lookAt !== null && request.method === 'GET') return lookAt(name, asked)
       const onQueue = QUEUE.exec(within)
       if (onQueue !== null) return ofQueue(name, onQueue.groups?.['task'], asked)
@@ -480,8 +497,8 @@ export const Door = {
       if (url.pathname === '/queue') return isGet ? pages.queue(asked, null) : isRead()
       const signing = await wayIn.answer(request, url, maker)
       if (signing !== null) return signing
-      const ofAll = everywhere.get(url.pathname)
-      if (ofAll !== undefined && isGet) return ofAll(asked)
+      const ofAll = everywhere.get(url.pathname) ?? pages.daybook.ofAll(url.pathname)
+      if (ofAll && isGet) return ofAll(asked)
       if (url.pathname.startsWith('/_/') && isGet) return file(url.pathname)
 
       if (address === null) return nothingHere()

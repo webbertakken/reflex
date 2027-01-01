@@ -14,6 +14,7 @@ const foundIn = (project: string, found: Partial<FoundHere> = {}): FoundIn => ({
     pages: NONE,
     events: NONE,
     measurements: NONE,
+    notes: NONE,
     since: null,
     ...found,
   },

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { Command, START_ONE, type Written } from './command.ts'
+import { Note, type Waiting } from './note.ts'
 import { Pictures, type Files } from './pictures.ts'
 import { roundsHere, type Git } from './round-here.ts'
 import { withoutCode } from './source-map.ts'
@@ -22,6 +23,8 @@ export type Around = {
   /** The vocabulary, the names or the rounds that a file holds, or undefined when it holds none. */
   readonly writtenIn: (file: string, what: Written) => Promise<unknown>
   readonly git: Git
+  /** The notes that nobody took yet. */
+  readonly waiting: Waiting
   readonly say: (words: string) => void
   readonly complain: (words: string) => void
   readonly nameOfItsOwn: () => string
@@ -29,7 +32,7 @@ export type Around = {
   Pick<AroundWork, 'has' | 'start' | 'steps' | 'wait' | 'now'>
 
 /** How it ends: it was done, it was not, or the command is wrong. */
-type End = 0 | 1 | 2
+export type End = 0 | 1 | 2
 
 const HOME = 'http://localhost:8787'
 
@@ -135,7 +138,7 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
     }
   }
 
-  const endWith = (answer: Answer | null): End => {
+  const endWith = (answer: Pick<Answer, 'status' | 'words'> | null): End => {
     if (answer !== null && answer.status < 300) {
       say(answer.words)
       return 0
@@ -160,7 +163,7 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
       .catch(() => null)
     return answer?.ok
       ? outcomeOf(await Pictures.keep(into, answer, around))
-      : endWith(answer && { status: answer.status, words: await answer.text(), again: null })
+      : endWith(answer && { status: answer.status, words: await answer.text() })
   }
 
   const post = (path: string, body: string) => ask(path, { method: 'POST', body })
@@ -319,6 +322,8 @@ export const run = async (args: readonly string[], around: Around): Promise<End>
   }
 
   if (isOfMakers(command)) return handOverAny(command)
+  if ('notes' in command || 'note' in command)
+    return Note.run(command, { ...around, origin: reflex.origin, ask, endWith })
   if ('works' in command) return work(command.works, { ...around, ask })
   if ('reads' in command) {
     const answer = await ask(command.reads)

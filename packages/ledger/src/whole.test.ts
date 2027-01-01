@@ -42,6 +42,7 @@ describe('all that is known of a problem', () => {
       history: [],
       written: [],
       wrote: [],
+      notes: [],
       whys: [],
       users: 'visits',
     })

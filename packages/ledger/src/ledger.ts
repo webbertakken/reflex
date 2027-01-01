@@ -17,6 +17,7 @@ import type { AutofixTurn } from './autofix.ts'
 import { Batches } from './batches.ts'
 import { courseOf } from './course-of-moments.ts'
 import { DailyEvents, type EventByDay } from './daily-events.ts'
+import { Daybook } from './daybook.ts'
 import { EventsFound } from './events-found.ts'
 import { Events } from './events.ts'
 import { Faces } from './faces.ts'
@@ -184,6 +185,7 @@ const keptOf = (
   const measuredBriefly = MeasuredBriefly.in(sql)
   const untold = Untold.in(sql, vocabulary)
   const facts = Facts.in(sql, vocabulary, users)
+  const notes = Daybook.in(sql, messages, vocabulary, repairs)
   const formerWords = FormerWords.in(sql)
   const leftOutLately = LeftOutLately.in(sql)
   const read = Message.reader(vocabulary, { atHome })
@@ -376,6 +378,7 @@ const keptOf = (
           ...whole,
           written: logs.ofProblem(number),
           wrote: reports.about(number),
+          notes: notes.about({ is: 'problem', number }),
           ...(changesAt === undefined ? {} : { changesAt }),
         }
       )
@@ -496,6 +499,9 @@ const keptOf = (
       forgetReporter: reports.forgetReporter,
     },
 
+    /** What agents and people wrote about their work, and what came out meanwhile. */
+    notes,
+
     runs: (place: Place, span: Span): ByCause => runs.during(place, span),
 
     /** All that the page of the project tells, with at most so many problems in each state. */
@@ -560,6 +566,7 @@ const keptOf = (
       ...news.find(words, now, most),
       ...eventsFound(words, now, most),
       measurements: news.measured.find(words, now, most),
+      notes: notes.find(words, most),
     }),
 
     /** Who used the project in this time, or null when that was not seen whole. */

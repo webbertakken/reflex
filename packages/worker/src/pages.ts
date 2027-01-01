@@ -29,6 +29,7 @@ import type { Noted } from '@reflex/strangers'
 import type { AccountsInside } from './accounts-inside.ts'
 import { Address, type Reached } from './address.ts'
 import { accountsOf, reachedBy, reaching, type Asked } from './asked.ts'
+import { DaybookPages } from './daybook-pages.ts'
 import { LinesPages } from './lines-pages.ts'
 import { Looked } from './looked.ts'
 import { MeasuredPages } from './measured-pages.ts'
@@ -508,6 +509,7 @@ export const Pages = {
       project: projectPage,
       happenedAt,
       measuredAt: MeasuredPages.of({ reach, inBothWays }),
+      daybook: DaybookPages.of({ reach, askAll, inBothWays }),
       everywhere: new Map([
         ['/_/happened', everywhere(PageHtml.ofHappenedEverywhere)],
         ['/_/field', everywhere(PageHtml.ofFieldEverywhere)],

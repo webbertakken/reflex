@@ -62,6 +62,7 @@ describe('the page of a problem', () => {
       {
         written: [{ number: 12, all: 337, last: now - 120_000 }],
         wrote: [],
+        notes: [],
         problem: problem(51, { hours: hoursOf({ 18: 7 }, { 20: 2 }), ...about }),
         history: [
           { at, did: { does: 'take', agent: 'mender-1' } },

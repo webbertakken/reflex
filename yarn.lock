@@ -650,6 +650,7 @@ __metadata:
     "@reflex/lines": "workspace:*"
     "@reflex/measuring": "workspace:*"
     "@reflex/messages": "workspace:*"
+    "@reflex/notes": "workspace:*"
     "@reflex/problems": "workspace:*"
     "@reflex/reports": "workspace:*"
     "@reflex/tasks": "workspace:*"
@@ -664,6 +665,7 @@ __metadata:
     "@reflex/lines": "workspace:*"
     "@reflex/measuring": "workspace:*"
     "@reflex/messages": "workspace:*"
+    "@reflex/notes": "workspace:*"
     "@reflex/problems": "workspace:*"
     "@reflex/reports": "workspace:*"
     "@reflex/spots": "workspace:*"
@@ -695,6 +697,17 @@ __metadata:
     "@reflex/problems": "workspace:*"
     "@reflex/reading": "workspace:*"
     "@reflex/spots": "workspace:*"
+    valibot: "npm:^1.6.0"
+  languageName: unknown
+  linkType: soft
+
+"@reflex/notes@workspace:*, @reflex/notes@workspace:packages/notes":
+  version: 0.0.0-use.local
+  resolution: "@reflex/notes@workspace:packages/notes"
+  dependencies:
+    "@reflex/lines": "workspace:*"
+    "@reflex/problems": "workspace:*"
+    "@reflex/reading": "workspace:*"
     valibot: "npm:^1.6.0"
   languageName: unknown
   linkType: soft
@@ -778,6 +791,7 @@ __metadata:
     "@reflex/lines": "workspace:*"
     "@reflex/measuring": "workspace:*"
     "@reflex/messages": "workspace:*"
+    "@reflex/notes": "workspace:*"
     "@reflex/page": "workspace:*"
     "@reflex/problems": "workspace:*"
     "@reflex/reading": "workspace:*"

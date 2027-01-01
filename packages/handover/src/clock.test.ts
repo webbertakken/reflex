@@ -95,3 +95,28 @@ describe('Clock.span', () => {
     expect(Clock.span(span)).toBe(told)
   })
 })
+
+describe('a day', () => {
+  const amsterdam = Clock.at(Date.parse('2026-12-31T23:30:00Z'), 'Europe/Amsterdam')
+
+  it('is called in an address by the calendar of its reader', () => {
+    expect(amsterdam.date(amsterdam.now)).toBe('2027-01-01')
+  })
+
+  it.each([
+    ['2026-12-31', '2026-12-30T23:00:00Z'],
+    ['2026-07-01', '2026-06-30T22:00:00Z'],
+    // Summer time begins and ends in the night after these began.
+    ['2026-03-29', '2026-03-28T23:00:00Z'],
+    ['2026-03-30', '2026-03-29T22:00:00Z'],
+    ['2026-10-25', '2026-10-24T22:00:00Z'],
+    ['2026-10-26', '2026-10-25T23:00:00Z'],
+  ])('begins at its own midnight, also as the clocks change: %s', (date, began) => {
+    expect(new Date(amsterdam.begins(date))).toEqual(new Date(began))
+  })
+
+  it('begins later in the west', () => {
+    const pier = Clock.at(amsterdam.now, 'America/New_York')
+    expect(new Date(pier.begins('2026-12-31'))).toEqual(new Date('2026-12-31T05:00:00Z'))
+  })
+})

@@ -105,6 +105,8 @@ export type {
 export type { AboutProblem, PageOfErrors, ProblemKept, RanOn } from './problems.ts'
 export type { CameBy, WaysLately } from './repositories.ts'
 export type { AnswerKept } from './report-answers.ts'
+export type { DayWhole, NoteAnswered } from './daybook.ts'
+export type { DayAsked, NoteKept, NotesFound } from './notes.ts'
 export type {
   AnswerOfPerson,
   Joining,

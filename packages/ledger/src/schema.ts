@@ -400,6 +400,25 @@ const TABLES = [
     points INTEGER NOT NULL, -- of the reports that are not kept any more
     PRIMARY KEY (reporter, kind)
   ) WITHOUT ROWID`,
+
+  `CREATE TABLE notes (
+    number INTEGER PRIMARY KEY,
+    id TEXT NOT NULL UNIQUE, -- that its writer gave it
+    at INTEGER NOT NULL, -- when it was written
+    came INTEGER NOT NULL,
+    kind TEXT NOT NULL, -- lesson, idea, left or said, and empty for what was done
+    title TEXT,
+    says TEXT NOT NULL,
+    agent TEXT -- null of a person
+  )`,
+  `CREATE INDEX notes_by_time ON notes (at)`,
+  `CREATE INDEX notes_by_kind ON notes (kind, at) WHERE kind <> ''`,
+  `CREATE TABLE note_signals (
+    signal TEXT NOT NULL, -- its address behind the project, such as 51
+    note INTEGER NOT NULL,
+    PRIMARY KEY (signal, note)
+  ) WITHOUT ROWID`,
+  `CREATE INDEX signals_by_note ON note_signals (note)`,
 ]
 
 const NEWEST = CHANGES.length + 1

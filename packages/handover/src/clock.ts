@@ -38,6 +38,10 @@ export type Clock = {
   readonly time: (at: number) => string
   /** As in `24 December`, whichever day it is today. */
   readonly day: (at: number) => string
+  /** The same as it stands in an address: `2026-12-24`. */
+  readonly date: (at: number) => string
+  /** When such a day began for this reader. */
+  readonly begins: (date: string) => number
   /** As in `14:03:56.123`, for somebody who knows the day. */
   readonly second: (at: number) => string
   /** As in `24 December, 14:00`. */
@@ -77,6 +81,7 @@ export const Clock = {
     // Sweden writes a day as 2026-12-26, which can be read again and begins with the year.
     const day = new Intl.DateTimeFormat('sv-SE', { timeZone: zone })
 
+    const aheadAt = (at: number) => Date.parse(`${day.format(at)}T${second.format(at)}Z`) - at
     const today = day.format(now)
     const daysFromToday = (at: number) => (Date.parse(day.format(at)) - Date.parse(today)) / DAY
     const dateOf = (at: number) => {
@@ -102,6 +107,14 @@ export const Clock = {
       time: (at) => time.format(at),
 
       day: dateOf,
+
+      date: (at) => day.format(at),
+
+      begins: (on) => {
+        // How far ahead it was in the middle of the night tells when that was, also as the clocks change.
+        const midnight = Date.parse(on)
+        return midnight - aheadAt(midnight - aheadAt(midnight))
+      },
 
       second: (at) => second.format(at),
 
