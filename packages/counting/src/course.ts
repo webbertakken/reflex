@@ -67,6 +67,16 @@ export const Course = {
   hours: HOURS,
   weeks: WEEKS,
 
+  /** So many hours, days or weeks, with these counts in their places and none in all others. */
+  line: (
+    many: number,
+    counts: readonly (readonly [nth: number, count: number])[],
+  ): readonly number[] => {
+    const line = NOTHING.slice(0, many)
+    for (const [nth, count] of counts) line[nth] = Number(line[nth]) + count
+    return line
+  },
+
   /** How often it happened in the whole year. */
   inYear: ({ year }: Course): number => sumOf(year),
 

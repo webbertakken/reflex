@@ -277,9 +277,17 @@ export const News = {
 
     /** The problems by their state, each with the first of them. */
     const standings = (since: number, now: number, most: number) => {
+      // One is asked for to put them in order, and again to be shown, and nothing changes meanwhile.
+      const met = new Map<number, ProblemNow>()
+      const getOnce = (number: number): ProblemNow => {
+        const problem = met.get(number) ?? get(number)
+        met.set(number, problem)
+        return problem
+      }
+
       const those = candidates(since, now).map((one) => {
         if (!one.rate.goesOn) return { ...one, isMetOn: false }
-        const problem = get(one.number)
+        const problem = getOnce(one.number)
         const rate = unlessStopped(one.rate, problem.versions)
         return { ...one, rate, isMetOn: rate.goesOn && !Met.isByFew(problem) }
       })
@@ -305,7 +313,9 @@ export const News = {
         )
         return {
           all: all.length,
-          first: inOrder.slice(0, most).map(({ number, rate }) => inNews(get(number), rate, now)),
+          first: inOrder
+            .slice(0, most)
+            .map(({ number, rate }) => inNews(getOnce(number), rate, now)),
         }
       }
       const pressing = (state: ProblemState): number =>
@@ -314,7 +324,7 @@ export const News = {
       const asOpen = (number: number): ProblemInNews | null => {
         const isOpen = standsNow(number) !== 'mended'
         const one = those.find((other) => isOpen && other.number === number)
-        return one === undefined ? null : inNews(get(number), one.rate, now)
+        return one === undefined ? null : inNews(getOnce(number), one.rate, now)
       }
       return { inState, standsNow, asOpen, pressing }
     }
