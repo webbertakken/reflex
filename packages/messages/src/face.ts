@@ -19,8 +19,12 @@ const TOO_LARGE = `has to be at most ${MOST_OF_A_PICTURE / KILOBYTE} KB`
 
 const DATA = /^data:image\/(?<kind>png|svg\+xml);base64,(?<bytes>[A-Za-z0-9+/]+={0,2})$/
 
-/** How each of them begins. An SVG may have its declaration and what its makers wrote before it. */
-const AN_SVG = /^(?:\s|<\?xml[^>]*\?>|<!--[^]*?-->|<!DOCTYPE svg[^>]*>)*<svg[\s>]/
+/**
+ * How each of them begins. An SVG may have its declaration and what its makers wrote before it. A
+ * comment ends at its first `-->` and nowhere else, or a row of them could be read in so many ways
+ * that it never ends.
+ */
+const AN_SVG = /^(?:\s|<\?xml[^>]*\?>|<!--(?:(?!-->)[^])*-->|<!DOCTYPE svg[^>]*>)*<svg[\s>]/
 const BEGINS = {
   png: (bytes: string): boolean => bytes.startsWith('\u0089PNG\r\n\u001A\n'),
   'svg+xml': (bytes: string): boolean => AN_SVG.test(bytes),

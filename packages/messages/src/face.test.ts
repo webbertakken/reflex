@@ -38,6 +38,14 @@ describe('the face of a project', () => {
     expect(read(face)).toHaveProperty('refused', expect.stringContaining(`${field} has to be`))
   })
 
+  // Each more would take twice as long if a comment could end at the end of another one.
+  it('is refused at once, however many comments its picture begins with', () => {
+    expect(read({ name: 'Harbour', picture: svg('<!---->'.repeat(30)) })).toHaveProperty('refused')
+    expect(
+      read({ name: 'Harbour', picture: svg(`${'<!-- -->'.repeat(900)}${SVG}`) }),
+    ).toHaveProperty('read')
+  })
+
   it('has a picture of at most 8 KB', () => {
     expect(read({ name: 'Harbour', picture: svg(SVG.padEnd(8192)) })).toHaveProperty('read')
     expect(read({ name: 'Harbour', picture: svg(SVG.padEnd(8200)) })).toEqual({
