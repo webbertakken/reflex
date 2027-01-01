@@ -85,6 +85,18 @@ describe('what is told by its kinds since a moment', () => {
     ])
   })
 
+  it('goes by its kinds once those were told the day before as well', () => {
+    const since = ferry.now - 40 * HOUR
+    const tin = known(['crane', 'waited', 'Tin'], until(40, 10), LONG_AGO)
+    const coal = ferry.hourly(
+      ...Array.from({ length: 17 }, () => 10),
+      ...Array.from({ length: 24 }, () => 200),
+    )
+    const daily = [known(['crane', 'waited', 'Coal'], coal, since), { ...tin, leftAt: since }]
+
+    expect(newsOf(daily).map(({ at }) => at)).toEqual(['crane/waited/Coal', 'crane/waited/Tin'])
+  })
+
   it('is no news where nobody has a name for all of it', () => {
     const daily = waited(20, 200)
     const there = ferry.thereWith({ daily, names: { names: [], groups: [] } })

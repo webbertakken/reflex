@@ -40,6 +40,21 @@ describe('what is held against what', () => {
     expect(Change.of(course(1, [], { 0: 1, 30: 0 }), 30)).toMatchObject({ now: 30, was: 29 })
   })
 
+  it('goes through the days for its steps only where somebody asks for those', () => {
+    const { hours, untilHour } = byHour(1, [4, 5, 6])
+    const asked = {
+      hours,
+      untilHour,
+      get days(): never {
+        throw new Error('the days were asked for')
+      },
+    }
+    const its = Change.ofHours(asked, 24)
+
+    expect(its.now).toBe(36)
+    expect(() => its.steps).toThrow('the days were asked for')
+  })
+
   it('is so many hours against the same ones of the day before', () => {
     const hours = byHour(1, [4, 5, 6])
 

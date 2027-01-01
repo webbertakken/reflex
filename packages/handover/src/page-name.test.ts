@@ -5,6 +5,13 @@ const nameOf = PageName.by({ names: [], groups: [] })
 
 // docs/specs/006-counting/names.md, "A page"
 describe('the name of a page', () => {
+  it('is looked up once in all names, whichever part of a page asks', () => {
+    const names = { names: [], groups: [] }
+
+    expect(PageName.by(names)).toBe(PageName.by(names))
+    expect(PageName.ofKind(names)).toBe(PageName.ofKind(names))
+  })
+
   it('is the best that the words of its path say', () => {
     const paths = {
       '/': 'Home',

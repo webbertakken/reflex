@@ -31,14 +31,16 @@ export const kindsTogether = (
     means: means.includes(BLANK) ? null : means,
     of: new Set(events.map((event) => event.slice(0, 2).join('/'))),
   }))
-  const wholeOf = ({ event, is }: OneThere) =>
-    wholes
-      .filter(({ name, of }) => of.has(event.slice(0, 2).join('/')) && isKindOf(is.name, name))
+  const wholeOf = ({ event, is }: OneThere) => {
+    const action = event.slice(0, 2).join('/')
+    return wholes
+      .filter(({ name, of }) => of.has(action) && isKindOf(is.name, name))
       .toSorted(
         (one, other) =>
           one.name.length - other.name.length ||
           Number(one.means === null) - Number(other.means === null),
       )[0]
+  }
 
   const keyed = all.map((one) => ({ one, whole: wholeOf(one) }))
   const keyOf = ({ one, whole }: (typeof keyed)[number]) => whole?.name ?? one.at

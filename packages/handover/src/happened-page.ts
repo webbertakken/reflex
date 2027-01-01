@@ -74,8 +74,9 @@ const freshIn = (
   { bySelf, isEarly, named }: Happenings,
   span: DaysOfPage,
 ): HappenedPage['fresh'] => {
+  if (isEarly) return null
   const those = bySelf.filter(({ compared }) => compared.isNew && compared.now > 0)
-  if (isEarly || those.length === 0) return null
+  if (those.length === 0) return null
   const days = span < 30 ? 2 * span : span
   const others = those.length - MOST
   return {

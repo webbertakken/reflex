@@ -3,9 +3,9 @@ import type { HappenedThere } from '@reflex/ledger'
 import { Answered } from './answered.ts'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
+import { addressOf } from './event-address.ts'
 import { capital } from './handover.ts'
 import {
-  addressOf,
   Happenings,
   type DaysOfPage,
   type Doer,
