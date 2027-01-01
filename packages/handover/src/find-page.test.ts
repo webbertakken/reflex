@@ -20,6 +20,17 @@ const foundIn = (project: string, found: Partial<FoundHere> = {}): FoundIn => ({
   },
 })
 
+/** What somebody wrote so many minutes ago. */
+const wrote = (key: string, kind: 'lesson' | null = null) => ({
+  key,
+  at: now - Number(key) * 60_000,
+  kind,
+  title: `Note ${key}`,
+  says: 'The tram kept the day.',
+  agent: null,
+  about: [],
+})
+
 /** A problem that brings so many errors in this time. */
 const costing = (number: number, errors: number, during = HOUR) =>
   problem(number, { rate: rateOf(errors, during) })
@@ -246,6 +257,20 @@ describe('what was found', () => {
 
     const chosen = FindPage.of(asking('mona', { kind: 'problems' }), answers, clock)
     expect(problemsOf(chosen)).toHaveLength(4)
+  })
+
+  it('is a note as well, the last one first, with its kind and its day', () => {
+    const page = pageOf(
+      'tram',
+      foundIn('harbour', { notes: { all: 7, first: [wrote('9', 'lesson')] } }),
+      foundIn('ferry', { notes: { all: 1, first: [wrote('2')] } }),
+    )
+    expect(Wording.text(page.says)).toBe('8 notes have "tram".')
+    expect(page.notes.map(({ name, says }) => [name, Wording.text(says)])).toEqual([
+      ['Note 2', '26 December'],
+      ['Note 9', 'Lesson, 26 December'],
+    ])
+    expect(PageText.ofFound(page)).toContain('- 6 more notes: add &kind=notes')
   })
 
   it('says so when it is nothing, and which project has nearly that name', () => {

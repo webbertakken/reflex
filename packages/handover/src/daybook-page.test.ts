@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Clock } from './clock.ts'
 import { DaybookPage, type DaybookAsked } from './daybook-page.ts'
 import { now, problem } from './night.ts'
-import { NotesOfKindPage } from './notes-of-kind-page.ts'
+import { NotesOfKindPage, type NotesList } from './notes-of-kind-page.ts'
 import { Wording } from './wording.ts'
 
 const clock = Clock.at(now, 'UTC')
@@ -163,6 +163,8 @@ describe('the notes of a day', () => {
       { number: 52, to: '/harbour/52', mark: 'failed', stands: 'did not hold' },
     ])
     expect(page.chosen?.repairs).toMatchObject([{ number: 51 }])
+    const proven = pageOf({ harbour: day({ repairs: [repair(51, 'proven')] }) })
+    expect(proven.repairs).toMatchObject([{ stands: 'proven' }])
     expect(page.chosen?.note.about).toEqual([
       { name: 'problem 51', to: '/harbour/51' },
       { name: '1.4.3', to: null },
@@ -173,11 +175,12 @@ describe('the notes of a day', () => {
   })
 
   it('are called by their beginning where nobody named them', () => {
-    expect(titleOf('The **tram** kept it. And so on.')).toMatchObject({
+    expect(titleOf('The **tram** kept it. So.')?.rest).toBe('The **tram** kept it. So.')
+    expect(titleOf('The tram kept it. And so on.')).toMatchObject({
       title: 'The tram kept it',
-      isAllTitle: false,
+      rest: 'And so on.',
     })
-    expect(titleOf('All of it.')).toMatchObject({ title: 'All of it', isAllTitle: true })
+    expect(titleOf('All of it.')).toMatchObject({ title: 'All of it', rest: '' })
     expect(titleOf('tram '.repeat(40))?.title).toMatch(/^(tram ){18}…$/)
   })
 
@@ -215,8 +218,11 @@ describe('the text of a day', () => {
   })
 })
 
-const listOf = (its: readonly NoteKept[], list = 'lessons', project: string | null = null) =>
-  NotesOfKindPage.of({ project, list }, [{ project: 'harbour', notes: its }], clock)
+const listOf = (
+  its: readonly NoteKept[] | null,
+  list: NotesList = 'lessons',
+  project: string | null = null,
+) => NotesOfKindPage.of({ project, list }, [{ project: 'harbour', notes: its }], clock)
 
 // docs/specs/017-daybook/daybook.md, "To find something again"
 describe('the list of one kind', () => {
@@ -228,7 +234,11 @@ describe('the list of one kind', () => {
     expect(NotesOfKindPage.text(page)).toContain(`- more: ${page.older}&as=text`)
   })
 
-  it.each([
+  it('names who did not answer', () => {
+    expect(NotesOfKindPage.text(listOf(null))).toContain('harbour did not answer.')
+  })
+
+  it.each<[NotesList, number, string]>([
     ['lessons', 1, '1 lesson.'],
     ['left', 2, '2 things left undone.'],
     ['said', 2, '2 things that somebody said.'],
@@ -244,6 +254,7 @@ describe('the list of one kind', () => {
 
   it('is there for each kind alone', () => {
     expect(NotesOfKindPage.kindOf('lessons')).toBe('lesson')
-    expect(NotesOfKindPage.kindOf('rants')).toBeNull()
+    expect(NotesOfKindPage.isOne('left')).toBe(true)
+    expect(NotesOfKindPage.isOne('rants')).toBe(false)
   })
 })

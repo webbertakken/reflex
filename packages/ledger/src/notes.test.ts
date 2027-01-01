@@ -20,7 +20,8 @@ const visit = (version: string, more: object = {}) =>
 
 /** A ledger with problem 1, which an agent has. */
 const open = () => {
-  const ledger = Ledger.open(memory(), { atHome: false })
+  const sql = memory()
+  const ledger = Ledger.open(sql, { atHome: false })
   ledger.publish(JSON.stringify(vocabulary), now - 3 * DAY)
   const kept = ledger.kept()
   if (kept === null) throw new Error('nothing is kept')
@@ -36,7 +37,7 @@ const open = () => {
     kept.take(visit(version), now - HOUR)
   }
   const today = () => kept.notes.day({ begins: [midnight - DAY, midnight, midnight + DAY], nth: 1 })
-  return { kept, write, mend, today }
+  return { sql, kept, write, mend, today }
 }
 
 // docs/specs/017-daybook/daybook.md
@@ -129,9 +130,12 @@ describe('what an agent found at the end of a repair', () => {
     expect(kept.whole(1, now)?.notes).toEqual([])
   })
 
-  it('says that it did not hold once an error came in spite of it', () => {
-    const { mend, today, kept } = open()
+  it('says whether it was proven, and that it did not hold once an error came in spite of it', () => {
+    const { sql, mend, today, kept } = open()
     mend()
+    sql.run(`UPDATE tasks SET proven = ?`, now)
+    expect(today().repairs).toMatchObject([{ stands: 'proven' }])
+    sql.run(`UPDATE tasks SET proven = NULL`)
     kept.take(visit('1.4.3', { errors: [{ step: 'pull' }] }), now)
     expect(today().repairs).toMatchObject([{ stands: 'failed' }])
   })

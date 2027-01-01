@@ -32,12 +32,21 @@ describe('a note at the door', () => {
     const told = { says: 'The tram kept the day.', title: 'The day', kind: 'lesson', about: ['1'] }
     expect(await write(told)).toEqual([201, 'Kept as mona/harbour/notes/1.'])
     expect(logged.at(-1)).toMatchObject({ what: 'a note came', project: 'mona/harbour' })
+    const same = JSON.stringify({ id: 'the-same-one', says: 'Once.' })
+    await within('POST', 'notes', same)
+    expect(await within('POST', 'notes', same)).toEqual([200, 'Kept as mona/harbour/notes/2.'])
     expect(JSON.stringify(logged)).not.toContain('tram')
 
     const [, text] = await within('GET', 'notes/1')
     expect(text).toContain('### The day\n')
     expect(text).toContain('- about mona/harbour/1\n')
     expect((await within('GET', '1'))[1]).toContain('## In the daybook')
+    const [, problem] = await within('GET', '1', undefined, asPage)
+    expect(problem).toContain('What was written about it')
+    expect((await ask('/mona/harbour', { headers: asPage }))[1]).toContain('id="to-daybook"')
+    expect((await ask('/mona/harbour', { headers: mona }))[1]).toContain(
+      'reflex show mona/harbour/days',
+    )
     for (const book of ['/mona/harbour/days', '/mona/harbour/days/2026-12-26', '/_/days'])
       expect((await ask(book, { headers: mona }))[1]).toContain('The tram kept the day.')
   })
@@ -57,10 +66,12 @@ describe('a note at the door', () => {
   })
 
   it('is refused when it is wrong, too long, or of a project that is not there', async () => {
-    const { write, within, logged } = await start()
+    const { write, within, logged, ask } = await start()
     expect(await write({ says: 'So.', about: ['9'] })).toEqual([400, 'there is no 9'])
     expect(logged.at(-1)).toMatchObject({ level: 'warn', why: 'there is no 9' })
     expect((await write({ says: 'So.' }, 'harbor'))[0]).toBe(404)
+    const about = { method: 'POST', headers: mona, body: '{"about":["1"]}' }
+    expect((await ask('/mona/harbor/notes/1', about))[0]).toBe(404)
     expect((await write({ says: 'x'.repeat(70_000) }))[0]).toBe(413)
     expect((await within('POST', 'notes/1', 'x'.repeat(70_000)))[0]).toBe(413)
     expect((await within('POST', 'notes/1', { about: ['1'] }))[0]).toBe(409)

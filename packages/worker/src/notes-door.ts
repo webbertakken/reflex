@@ -35,9 +35,9 @@ const isForm = ({ headers }: Request): boolean =>
 /** What stands in a form as a note. The same words on one day are one note, for a form can be sent twice. */
 const noteIn = async (words: string, name: string, day: string): Promise<string> => {
   const form = new URLSearchParams(words)
-  const [says, kind] = [form.get('says') ?? '', form.get('kind') ?? '']
+  const [says, kind] = [form.get('says'), form.get('kind')]
   const id = await Key.digestOf([name, day, kind, says].join('\n'))
-  return JSON.stringify({ id, says, ...(kind !== '' && { kind }) })
+  return JSON.stringify({ id, says, ...(kind && { kind }) })
 }
 
 const answerOf = (name: string, { number, offers }: NoteAnswered): string => {

@@ -15,8 +15,8 @@ export type NoteTold = {
   readonly to: string
   /** What it is called, or how it begins where its writer gave it no name. */
   readonly title: string
-  /** Whether all of its words are its title already. */
-  readonly isAllTitle: boolean
+  /** What its words say besides the title, which is empty where that is all. */
+  readonly rest: string
   /** To the letter. */
   readonly says: string
   /** As in `Lesson`, or null of what was done. */
@@ -42,12 +42,17 @@ const KINDS: Readonly<Record<NoteKind, string>> = {
   said: 'Said by a person',
 }
 
-/** Its first sentence, as far as there is room for that. */
-const beginningOf = (says: string): string => {
-  const [first = ''] = says.split(/(?<=[.!?:])\s|\n/, 1)
+/**
+ * Its first sentence, and what follows that. One that a title cannot hold as it is, for it is long or
+ * has code or a link in it, stands there whole as well.
+ */
+const beginningOf = (says: string): Pick<NoteTold, 'title' | 'rest'> => {
+  const [first = ''] = says.split(/(?<=[.!?])\s|\n/, 1)
   const plain = first.replaceAll(/\*\*|`/g, '').replace(/[.:]$/, '')
-  if (plain.length <= MOST_OF_A_TITLE) return plain
-  return `${plain.slice(0, MOST_OF_A_TITLE).replace(/\s+\S*$/, '')} …`
+  if (plain.length > MOST_OF_A_TITLE)
+    return { title: `${plain.slice(0, MOST_OF_A_TITLE).replace(/\s+\S*$/, '')} …`, rest: says }
+  const isPlain = !/\*\*|`|https?:/.test(first)
+  return { title: plain, rest: isPlain ? says.slice(first.length).trim() : says }
 }
 
 const aboutIn =
@@ -62,18 +67,14 @@ const aboutIn =
   }
 
 export const NoteTold = {
-  kind: (kind: NoteKind): string => KINDS[kind],
-
   of: (project: string, note: NoteKept, clock: Clock, days = `/${project}/days`): NoteTold => {
     const { key, at, kind, says, agent, about } = note
-    const title = note.title ?? beginningOf(says)
     const opens = new URLSearchParams({ note: `${project}/${key}` })
     return {
       project,
       key,
       to: `${days}/${clock.date(at)}?${opens}`,
-      title,
-      isAllTitle: title === says.replace(/\.$/, ''),
+      ...(note.title === null ? beginningOf(says) : { title: note.title, rest: says }),
       says,
       kind: kind && KINDS[kind],
       time: clock.time(at),

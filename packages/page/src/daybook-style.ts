@@ -23,6 +23,7 @@ main h2 { color: var(--ink); font-size: 21px; margin: 0 0 6px } main article.lea
 .older { padding: 18px 0 } .older a { display: inline-block; padding: 10px 0; color: var(--key) }
 @media (max-width: 1100px) { .day-head, .two { grid-template-columns: minmax(0, 1fr) } .book { grid-template-columns: 280px minmax(0, 1fr); gap: 0 40px } }
 @media (max-width: 820px) { .book { grid-template-columns: minmax(0, 1fr) } .leaf { order: -1; position: static; margin-bottom: 34px } .leaf h2 { font-size: 26px } .leaf .says { font-size: 17px } .large .says { font-size: 22px } .days a { min-height: 76px } .views a, .contents li a, .contents summary { min-height: 44px } .contents li a { display: flex; align-items: center } .contents .kind { margin-right: .3em; flex: none } .turn { flex-direction: column; gap: 8px } .turn a { min-height: 44px } }
+@media (max-width: 480px) { .days { display: grid; grid-template-columns: 24px repeat(7, minmax(0, 1fr)); gap: 8px 3px } .days .earlier { grid-row: span 2; padding: 0 } .days a { min-height: 56px; gap: 4px } .days svg { height: 32px } }
 `
 
 /** What was written about something, on the page of that. */

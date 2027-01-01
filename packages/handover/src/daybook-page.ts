@@ -196,7 +196,7 @@ export const DaybookPage = {
     if (!isDay || onDate(date, 0) !== date || date > clock.date(clock.now)) return null
     const dates = datesAround(date, clock)
     return {
-      begins: [...dates, onDate(dates.at(-1) ?? date, 1)].map(clock.begins),
+      begins: [...dates, onDate(String(dates.at(-1)), 1)].map(clock.begins),
       nth: dates.indexOf(date),
     }
   },
