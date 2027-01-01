@@ -108,15 +108,17 @@ export const Runs = {
 
     /** How often all versions in a place ran, by the hour. */
     during: (place: Place, { from, to }: Span): ByCause => {
+      // A version that nobody ran since has the same totals at both ends.
       const totalsBefore = (moment: number): ByCause =>
         sql
           .run(
             `SELECT person, pipeline, agent, test FROM versions JOIN runs
               ON runs.place = versions.place AND version = name AND began =
                 (SELECT max(began) FROM runs WHERE place = ?1 AND version = name AND began < ?2)
-            WHERE versions.place = ?1`,
+            WHERE versions.place = ?1 AND heard >= ?3`,
             place,
             moment,
+            from,
           )
           .map(countsIn)
           .reduce(

@@ -33,22 +33,21 @@ const rateIn = (row: Row, first: number, now: number): Rate => {
   return { ...rate, goesOn: GoingOn.is(Column.number(row, 'in_a_day'), rate) }
 }
 
+/** How many of these errors each problem had in the last day and in the last 30, and its longest pause. */
+const countedOf = (errors: string): string => `
+  SELECT problem, sum(came - before_a_day) AS in_a_day, sum(came - before_a_month) AS in_a_month,
+    max(last_began) AS last_began, max(coalesce(max(pause), 0), 0) AS pause
+  FROM (
+    SELECT problem, max(came) AS came, max(began) AS last_began, max(pause) AS pause,
+      coalesce(max(came) FILTER (WHERE began < ?1), 0) AS before_a_day,
+      coalesce(max(came) FILTER (WHERE began < ?2), 0) AS before_a_month
+    FROM ${Pauses.withPauses(errors)} GROUP BY problem, version
+  ) GROUP BY problem`
+
 /** How often the errors of a problem come. */
 export const Rates = {
-  /**
-   * How many errors each problem had in the last day and in the last 30, and its longest pause, as
-   * a table for a statement that is given these two moments first.
-   */
-  COUNTED: `counted AS (
-    SELECT problem, sum(came - before_a_day) AS in_a_day, sum(came - before_a_month) AS in_a_month,
-      max(last_began) AS last_began, max(coalesce(max(pause), 0), 0) AS pause
-    FROM (
-      SELECT problem, max(came) AS came, max(began) AS last_began, max(pause) AS pause,
-        coalesce(max(came) FILTER (WHERE began < ?1), 0) AS before_a_day,
-        coalesce(max(came) FILTER (WHERE began < ?2), 0) AS before_a_month
-      FROM ${Pauses.withPauses('errors')} GROUP BY problem, version
-    ) GROUP BY problem
-  )`,
+  /** What was counted of every problem, as a table for a statement that is given these two moments first. */
+  COUNTED: `counted AS (${countedOf('errors')})`,
 
   moments: (now: number) => [now - DAY, now - MONTH] as const,
 
@@ -59,7 +58,7 @@ export const Rates = {
     rateIn(
       onlyRow(
         sql.run(
-          `WITH ${Rates.COUNTED} SELECT * FROM counted WHERE problem = ?3`,
+          countedOf('(SELECT * FROM errors WHERE problem = ?3)'),
           ...Rates.moments(now),
           problem.number,
         ),
