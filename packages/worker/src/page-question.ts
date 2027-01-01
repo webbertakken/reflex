@@ -12,6 +12,8 @@ const read = Reader.by(
       v.picklist(FindPage.kinds, `has to be one of ${FindPage.kinds.join(', ')}`),
     ),
     in: v.exactOptional(shortText),
+    /** The older ones of a list, which begin before this. */
+    before: v.exactOptional(v.pipe(v.string(), v.regex(/^\d{1,15}$/, 'has to be a number'))),
     days: v.exactOptional(v.picklist(['1', '7', '30', '365'], 'has to be 1, 7, 30 or 365')),
     as: v.exactOptional(v.picklist(['text'], 'has to be text')),
   }),
