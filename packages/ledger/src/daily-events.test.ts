@@ -214,6 +214,20 @@ describe('what each day brought', () => {
     expect(earlier()).toBe(0)
   })
 
+  it('has no hours of a day on which only tests did it, where an older Reflex kept one', () => {
+    const { tell, sql, daily } = told({ '2026-12-28T08:10': [day] })
+    tell('2026-12-29T08:10', [day], 'test')
+    sql.run(
+      `INSERT INTO earlier (day, category, action, type, hour, person, pipeline, agent)
+      VALUES (?, 'ticket', 'buy', 'day', 8, 0, 0, 0)`,
+      at('2026-12-29T00:00') / 86_400_000,
+    )
+
+    const [bought] = daily('2026-12-29T10:00')
+    expect(bought?.by.person.days).toEqual(until(1, 0))
+    expect(some(bought?.by.person.hours)).toEqual([[22, 1]])
+  })
+
   it('keeps one row an hour of an event for as long as it is held against, and no longer', () => {
     const { tell, earlier } = told({
       '2026-11-29T08:10': [day, day, back],
