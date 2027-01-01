@@ -1,4 +1,4 @@
-import type { Course } from '@reflex/counting'
+import { onceFor, type Course } from '@reflex/counting'
 import { HeldAgainst } from './held-against.ts'
 import type { DaysOfPage, Stretch } from './stretch.ts'
 
@@ -14,7 +14,7 @@ export type Counting = {
 
 export const Counting = {
   by: (stretch: Stretch, spans: readonly (readonly [DaysOfPage, string])[]): Counting => {
-    const counted = (course: Course, days = stretch.span): HeldAgainst => {
+    const countedIn = (course: Course, days: DaysOfPage): HeldAgainst => {
       const many = stretch.alone(course, days)
       if (stretch.isEarly(days)) return HeldAgainst.alone(many)
       const compared = stretch.compared(course, days)
@@ -28,6 +28,10 @@ export const Counting = {
         ? HeldAgainst.whole(compared)
         : HeldAgainst.inPart(many, compared, partly)
     }
+    /** Several parts of a page tell how often the same thing came. */
+    const inSpan = onceFor((course: Course) => countedIn(course, stretch.span))
+    const counted = (course: Course, days = stretch.span): HeldAgainst =>
+      days === stretch.span ? inSpan(course) : countedIn(course, days)
     return {
       stretch,
       counted,

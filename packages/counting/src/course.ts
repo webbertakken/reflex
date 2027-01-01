@@ -1,3 +1,5 @@
+import { onceFor } from './once-for.ts'
+
 /** Twice 30 days, so that the last 30 can be held against those before them. */
 const DAYS = 60
 
@@ -62,6 +64,15 @@ const sumsOf = (many: number, each: readonly (readonly number[])[]): readonly nu
   return sums
 }
 
+/** Nearly everything is done by people alone, and then agents and the makers' own work share one course without anything. */
+const isNothing = onceFor(
+  ({ days, untilHour, hours, year }: Course): boolean =>
+    hours.length === 0 &&
+    untilHour[0] + untilHour[1] + untilHour[7] + untilHour[30] === 0 &&
+    !year.some((count) => count !== 0) &&
+    !days.some((count) => count !== 0),
+)
+
 export const Course = {
   days: DAYS,
   hours: HOURS,
@@ -81,30 +92,32 @@ export const Course = {
   inYear: ({ year }: Course): number => sumOf(year),
 
   /** What several things come to together, of which each may be told since another moment. */
-  together: (all: readonly Course[]): Course => ({
-    ...Course.sum(all),
-    of: all.flatMap((one) => one.of ?? [one]),
-  }),
+  together: (all: readonly Course[]): Course => {
+    const [only, ...others] = all
+    if (only !== undefined && others.length === 0) return only
+    return { ...Course.sum(all), of: all.flatMap((one) => one.of ?? [one]) }
+  },
 
   /** What some of them come to together, such as those of persons and of agents. */
   sum: (all: readonly Course[]): Course => {
+    const those = all.filter((one) => !isNothing(one))
     const until = (ago: keyof Course['untilHour']): number =>
-      sumOf(all.map(({ untilHour }) => untilHour[ago]))
+      sumOf(those.map(({ untilHour }) => untilHour[ago]))
 
     const known = all.flatMap(({ knownSince }) => knownSince ?? [])
-    const inHours = all.map(({ hours }) => hours).filter((hours) => hours.length > 0)
+    const inHours = those.map(({ hours }) => hours).filter((hours) => hours.length > 0)
 
     return {
       ...(known.length > 0 && { knownSince: Math.min(...known) }),
       days: sumsOf(
         DAYS,
-        all.map(({ days }) => days),
+        those.map(({ days }) => days),
       ),
       untilHour: { 0: until(0), 1: until(1), 7: until(7), 30: until(30) },
       hours: sumsOf(inHours.at(-1)?.length ?? 0, inHours),
       year: sumsOf(
         WEEKS,
-        all.map(({ year }) => year),
+        those.map(({ year }) => year),
       ),
     }
   },

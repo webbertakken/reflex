@@ -1,4 +1,4 @@
-import { Change, Course, Day, type Compared, type SpanOfDays } from '@reflex/counting'
+import { Change, Course, Day, onceFor, type Compared, type SpanOfDays } from '@reflex/counting'
 import type { Clock } from './clock.ts'
 import { Count } from './count.ts'
 import { Times } from './times.ts'
@@ -41,11 +41,24 @@ const none = (many: number): readonly number[] => Array.from({ length: many }, (
 const hourOf = (moment: number): number => Math.floor(moment / HOUR)
 
 /** What it is the sum of, for each of those may be told since another moment. */
-const partsOf = (course: Course): readonly Course[] =>
-  [...Map.groupBy(new Set(course.of ?? [course]), ({ kindOf }) => kindOf)].flatMap(
+const partsOf = (course: Course): readonly Course[] => {
+  // Most of what a page tells is one thing, which never had other kinds.
+  if (course.of === undefined && course.kindOf === undefined) return [course]
+  return [...Map.groupBy(new Set(course.of ?? [course]), ({ kindOf }) => kindOf)].flatMap(
     // All kinds of something are what it was before it had any.
     ([kindOf, its]) => (its.length === kindOf?.many ? [kindOf.all] : its),
   )
+}
+
+/** The same, where somebody knows whether it is new. Its steps are still worked out only where somebody asks. */
+const knownAs = (its: Omit<Compared, 'isNew'>, isNew: boolean): Compared => ({
+  now: its.now,
+  was: its.was,
+  isNew,
+  get steps() {
+    return its.steps
+  },
+})
 
 /**
  * The time that a page is about: how much of it is known, what it is held against, and what its
@@ -108,13 +121,13 @@ export const Stretch = {
     }
 
     /** How many hours have the same ones of the day before beside them in which it was told already. */
-    const besideOne = (one: Course): number => {
+    const besideOne = onceFor((one: Course): number => {
       const from = toldFrom(one)
       // The hour of its first message counts as a whole one.
       return from === null
         ? beside
         : Math.max(0, Math.min(beside, running - from + 1 - DAY_OF_HOURS))
-    }
+    })
 
     /**
      * The same of nearly all of a sum. What a version began to tell this night did not come "none"
@@ -131,7 +144,7 @@ export const Stretch = {
       if (days === 1) {
         const many = besideOf(parts)
         const its = Change.ofHours(course, many)
-        return { ...its, isNew: many < FEWEST_HOURS || (age < YOUNG && its.was === 0) }
+        return knownAs(its, many < FEWEST_HOURS || (age < YOUNG && its.was === 0))
       }
       const isWithin = (moment: number): boolean =>
         Day.of(new Date(moment)) > today - 2 * heldFor(days)
@@ -140,8 +153,15 @@ export const Stretch = {
         (Change.of(one, heldFor(days)).isNew && (!one.knownSince || isWithin(one.knownSince)))
       const newFirst = parts.toSorted((one, other) => Number(isNewOf(other)) - Number(isNewOf(one)))
       const one = firstToMatter(newFirst, days)
-      return { ...Change.of(course, heldFor(days)), isNew: one !== undefined && isNewOf(one) }
+      return knownAs(Change.of(course, heldFor(days)), one !== undefined && isNewOf(one))
     }
+
+    /**
+     * At least as often as it came in both of the times that are compared. This is sooner known than
+     * what each of them brought, and most of what comes is too little for a change.
+     */
+    const atMostInBoth = ({ days, hours }: Course): number =>
+      sumOf(span === 1 ? hours : days.slice(-2 * heldFor(span)))
 
     /**
      * How often each of these came before, which are all told by one thing, or null while not all of
@@ -222,6 +242,7 @@ export const Stretch = {
       /** As in `on 27 December`. */
       began: firstDay === today ? 'today' : `on ${Times.name({ day: firstDay }, now)}`,
       compared,
+      atMostInBoth,
       eachBefore,
       alone,
 

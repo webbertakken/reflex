@@ -1,6 +1,6 @@
 import { Change, Course, Day, onceFor, type Compared, ProjectEvent } from '@reflex/counting'
 import type { EventByDay, HappenedThere } from '@reflex/ledger'
-import { BLANK, Called, type CalledEvent, type CalledGroup } from '@reflex/messages'
+import { Called, type CalledEvent, type CalledGroup } from '@reflex/messages'
 import { Version } from '@reflex/problems'
 import { BadTold } from './bad-told.ts'
 import { ByFew } from './by-few.ts'
@@ -10,11 +10,13 @@ import { Count } from './count.ts'
 import { Counting, type InSpan } from './counting.ts'
 import { Courses } from './courses.ts'
 import { EachDid } from './each-did.ts'
+import { addressOf } from './event-address.ts'
 import { capital, Handover } from './handover.ts'
 import { HeldAgainst, type SideBySide } from './held-against.ts'
 import { HowMuch } from './how-much.ts'
 import { kindsOf } from './kinds.ts'
 import { inWords } from './made-of.ts'
+import { NamedWholes } from './named-wholes.ts'
 import { onceAsked } from './once-asked.ts'
 import { PageName } from './page-name.ts'
 import { Releases, type Release } from './releases.ts'
@@ -166,10 +168,6 @@ export type OneThere = {
 
 export type GroupThere = HappenedGroup & { readonly course: Course }
 
-/** Where an event is, behind the page of what happens. */
-export const addressOf = (event: ProjectEvent): string =>
-  event.map((word) => encodeURIComponent(String(word))).join('/')
-
 const verdictOf = (more: CalledEvent['more'], { now, was }: Compared): Verdict => {
   if (more === null) return 'neither'
   return now > was === (more === 'good') ? 'better' : 'worse'
@@ -239,20 +237,22 @@ export const Happenings = {
 
     /** Where agents do the work as well, nobody has to come for it. */
     const came = typeof whatCounts === 'string' ? (whoCame?.course ?? null) : null
-    const comparedOf = (course: Course, by: OneThere['by']): Compared => ({
+    const comparedOf = onceFor(({ course, by }: Pick<OneThere, 'course' | 'by'>): Compared => ({
       ...stretch.compared(course, span),
       each: EachDid.of(by, came, span),
-    })
+    }))
 
-    const all: readonly OneThere[] = Courses.of(daily).map(({ event, by, course }) => ({
-      event,
-      at: addressOf(event),
-      by,
-      course,
-      compared: comparedOf(course, by),
-      // Every one of them is compared, and few are shown.
+    const all: readonly OneThere[] = Courses.of(daily).map((one) => ({
+      event: one.event,
+      at: addressOf(one.event),
+      by: one.by,
+      course: one.course,
+      // A project may have thousands of them, of which a page compares and shows few.
+      get compared() {
+        return comparedOf(one)
+      },
       get is() {
-        return isCalled(event)
+        return isCalled(one.event)
       },
       isWhole: false,
     }))
@@ -264,20 +264,13 @@ export const Happenings = {
     /** Those that say something by themselves, unlike a range of a timing. */
     const bySelf = all.filter(({ event }) => !called.isOfTiming(event))
 
+    const { kindsAt } = NamedWholes.of(bySelf, names)
+
     /** All kinds of something as one event, or null where nobody named that as a whole. */
     const wholeOf = (at: string): OneThere | null => {
-      const isNamed = names.names.some(
-        ({ name, events: [event, ...others] }) =>
-          event !== undefined &&
-          others.length === 0 &&
-          addressOf(event) === at &&
-          !name.includes(BLANK),
-      )
-      const kinds = bySelf.filter((one) => one.at === at || one.at.startsWith(`${at}/`))
+      const kinds = kindsAt(at)
       const [first] = kinds
-      if (!isNamed || first === undefined || kinds.every(({ event }) => event.length === 2)) {
-        return null
-      }
+      if (first === undefined) return null
       const [category, action] = first.event
       const course = Course.together(kinds.map((one) => one.course))
       const of = (doer: keyof OneThere['by']) => Course.sum(kinds.map(({ by }) => by[doer]))
@@ -287,7 +280,7 @@ export const Happenings = {
         at,
         by,
         course,
-        compared: comparedOf(course, by),
+        compared: comparedOf({ course, by }),
         is: called.event([category, action]),
         isWhole: true,
       }
@@ -353,7 +346,11 @@ export const Happenings = {
       return BadTold.became(now, { ...after, count: counted(Course.together(those)).now })
     }
 
-    const ofOthers = Change.swingOfOthers(bySelf.map(({ compared }) => compared))
+    /** Those of which enough came for a change, so that no other one has to be compared. */
+    const enough = onceAsked(() =>
+      bySelf.filter(({ course }) => Change.isEnough(stretch.atMostInBoth(course))),
+    )
+    const ofOthers = onceAsked(() => Change.swingOfOthers(enough().map(({ compared }) => compared)))
 
     /** All that is told of one event, of which something is to be said that began so long ago. */
     const told = (one: OneThere, beganAgo: number) => {
@@ -363,7 +360,7 @@ export const Happenings = {
       const daysAgo = today - Day.of(new Date(from))
       return {
         project,
-        swings: Change.swings(compared, ofOthers),
+        swings: Change.swings(compared, ofOthers()),
         at,
         name: is.name,
         means: is.means,
@@ -398,15 +395,15 @@ export const Happenings = {
       }
     }
     /** What has other kinds than before is held against that time by all of them. */
-    const wholes = [...Map.groupBy(bySelf, ({ event }) => addressOf([event[0], event[1]]))].flatMap(
-      ([at, kinds]) =>
-        kinds.every(({ course, compared }) => course.kindOf !== undefined && compared.isNew)
-          ? (wholeOf(at) ?? [])
-          : [],
-    )
+    const wholes = () => {
+      const toldAnew = bySelf.filter(({ course }) => course.kindOf !== undefined)
+      return [...Map.groupBy(toldAnew, ({ event }) => addressOf([event[0], event[1]]))].flatMap(
+        ([at, kinds]) => (kinds.every(({ compared }) => compared.isNew) ? (wholeOf(at) ?? []) : []),
+      )
+    }
     const furthest = isEarly(span)
       ? []
-      : Change.among([...bySelf, ...wholes], ({ compared }) => compared).map(changedOf)
+      : Change.among([...enough(), ...wholes()], ({ compared }) => compared).map(changedOf)
     const changed = inOrder(furthest)
 
     const togetherAt = (at: string): ChangedBeside | null => {

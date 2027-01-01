@@ -41,10 +41,36 @@ describe('the sum of some courses', () => {
     ])
   })
 
+  it('is what one of them did where the others did nothing', () => {
+    const nothing = course(0, { hours: [] })
+    const one = course(3)
+
+    expect(Course.sum([nothing, one, nothing])).toEqual(one)
+    expect(Course.sum([nothing, one, nothing]).days).toBe(one.days)
+    expect(Course.sum([nothing, nothing])).toEqual(nothing)
+  })
+
   it('is known since the first moment at which any of them was', () => {
     const known = [2000, null, 1000].map((knownSince) => course(1, { knownSince }))
 
     expect(Course.sum([course(1)])).not.toHaveProperty('knownSince')
     expect(Course.sum(known).knownSince).toBe(1000)
+  })
+})
+
+describe('several things together', () => {
+  it('are the sum of each, and say of which', () => {
+    const [one, other, third] = [course(1), course(2), course(4)]
+
+    expect(Course.together([one, Course.together([other, third])])).toEqual({
+      ...course(7),
+      of: [one, other, third],
+    })
+  })
+
+  it('are that thing where there is one', () => {
+    const one = course(3)
+
+    expect(Course.together([one])).toBe(one)
   })
 })

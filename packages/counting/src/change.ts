@@ -115,14 +115,19 @@ const stepsUntil = (days: readonly number[], span: SpanOfDays, ago: number): rea
 const BEFORE_THE_HOURS = 2
 
 /** So many hours until the running one, and the same hours of the day before. */
-const byHour = (
+const hoursOf = (
   { hours }: Lately,
   many: number,
-): readonly (readonly [now: number, was: number])[] =>
-  Array.from({ length: many }, (_, nth) => {
-    const at = Course.hours + 1 - many + nth
-    return [hours[at] ?? 0, hours[at - DAY_OF_HOURS] ?? 0]
-  })
+): readonly [now: readonly number[], was: readonly number[]] => {
+  const [from, to] = [Course.hours + 1 - many, Course.hours + 1]
+  return [hours.slice(from, to), hours.slice(from - DAY_OF_HOURS, to - DAY_OF_HOURS)]
+}
+
+/** The same in pairs. */
+const byHour = (course: Lately, many: number): readonly (readonly [now: number, was: number])[] => {
+  const [now, was] = hoursOf(course, many)
+  return now.map((count, nth) => [count, Number(was[nth])])
+}
 
 /** Which events happen more or less often than before: docs/specs/006-counting/changes.md. */
 export const Change = {
@@ -131,11 +136,13 @@ export const Change = {
 
   /** Holds the last hours, 24 at most and the running one among them, against the same ones of the day before. */
   ofHours: (course: Lately, many: number): Omit<Compared, 'isNew'> => {
-    const each = byHour(course, many)
+    const [now, was] = hoursOf(course, many)
     return {
-      now: sum(each.map(([now]) => now)),
-      was: sum(each.map(([, before]) => before)),
-      steps: stepsUntil(course.days, 1, BEFORE_THE_HOURS),
+      now: sum(now),
+      was: sum(was),
+      get steps() {
+        return stepsUntil(course.days, 1, BEFORE_THE_HOURS)
+      },
     }
   },
 
@@ -180,9 +187,14 @@ export const Change = {
       now: sum(until(today).slice(0, -1)) + untilHour[0],
       was,
       isNew: isKnownBefore ? began > today - 2 * span : was === 0,
-      steps: stepsUntil(days, span, span),
+      get steps() {
+        return stepsUntil(days, span, span)
+      },
     }
   },
+
+  /** Whether so many in both times together are enough for a change. */
+  isEnough: (count: number): boolean => count >= FEWEST,
 
   /** How many times its usual swing it went, or that of others while it has none of its own. */
   swings,

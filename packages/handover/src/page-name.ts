@@ -1,4 +1,4 @@
-import type { ProjectEvent } from '@reflex/counting'
+import { onceFor, type ProjectEvent } from '@reflex/counting'
 import { BLANK as OF_EACH, JoinedWords, type EventNames } from '@reflex/messages'
 import { capital } from './capital.ts'
 import { withoutWhole } from './made-of.ts'
@@ -49,10 +49,10 @@ const byPath = (kind: 'part' | 'page', path: string): string => {
 const isPathOf = (name: string, path: string | undefined): boolean =>
   path !== undefined && path.startsWith('/') && path.length > 1 && name.includes(path)
 
-/** What people call a page of a site, or a part of it: docs/specs/006-counting/names.md, "A page". */
+/** What people call a page of a site, or a part of it: docs/specs/006-counting/names.md, "A page". Each part of a page asks the same names. */
 export const PageName = {
   /** Its makers name it by its event alone. A name for many pages is that of none. */
-  by: ({ names }: EventNames): ((kind: 'part' | 'page', path: string) => string) => {
+  by: onceFor(({ names }: EventNames): ((kind: 'part' | 'page', path: string) => string) => {
     const own = new Map(
       names.flatMap(({ events, name }) => {
         const [event, ...others] = events
@@ -61,7 +61,7 @@ export const PageName = {
       }),
     )
     return (kind, path) => own.get(JSON.stringify(['visit', kind, path])) ?? byPath(kind, path)
-  },
+  }),
 
   /** The same where nothing around it says in which part it is, so that a page that has no name but there has that of its part. */
   alone: (names: EventNames): ((path: string) => string) => {
@@ -75,7 +75,7 @@ export const PageName = {
   },
 
   /** What a kind of event is called: as its makers call it alone, as the page whose path ends in it, such as that of a tool, or by its words. */
-  ofKind: (all: EventNames): ((event: ProjectEvent) => string | undefined) => {
+  ofKind: onceFor((all: EventNames): ((event: ProjectEvent) => string | undefined) => {
     const { names } = all
     const ofPage = PageName.alone(all)
     const titles = new Map(
@@ -111,7 +111,7 @@ export const PageName = {
                 ? inWords(kind)
                 : JoinedWords.apart(kind)))
     }
-  },
+  }),
 
   /** Whether a page is all that its part is, as far as its words say. */
   isItself: (path: string): boolean => wordsOf(path).length < 2,

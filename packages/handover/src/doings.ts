@@ -206,17 +206,21 @@ export const Doings = {
       return { name: capital(name), by, count: countOf(by) }
     }
 
-    const all = Courses.of(daily).map(({ event, course }) => ({
-      event,
-      course,
-      get is() {
-        return called.event(event)
-      },
-    }))
-    const allOf = (events: readonly ProjectEvent[]) => {
-      const asked = new Set(events)
-      return all.filter(({ event }) => asked.has(event))
-    }
+    const courses = Courses.of(daily)
+    const placeOf = new Map(courses.map((one, nth) => [one.event, { one, nth }]))
+    /** In the order in which they stand there. */
+    const allOf = (events: readonly ProjectEvent[]) =>
+      [...new Set(events)]
+        .map((event) => placeOf.get(event))
+        .filter((place) => place !== undefined)
+        .toSorted((one, other) => one.nth - other.nth)
+        .map(({ one: { event, course } }) => ({
+          event,
+          course,
+          get is() {
+            return called.event(event)
+          },
+        }))
     const withoutFew = (group: CalledGroup) =>
       ByFew.apart(group, {
         those: allOf,
@@ -257,7 +261,7 @@ export const Doings = {
 
     // Of a day everything is told by the hour, and what began within it is said there.
     const knownDays = Math.min(span, today - Day.of(new Date(began ?? clock.now)) + 1)
-    const ofAll = Course.sum(all.map(({ course }) => course))
+    const ofAll = Course.sum(courses.map(({ course }) => course))
     const lateOf = (total: readonly ProjectEvent[]): readonly string[] => {
       const course = Course.sum(allOf(total).map((one) => one.course))
       const late = FirstCame.late(course, ofAll, knownDays, clock.now)

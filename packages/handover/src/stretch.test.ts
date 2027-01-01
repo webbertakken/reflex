@@ -52,6 +52,23 @@ describe('the time that a page is about', () => {
     expect(keptFor(60).within).toBe('in 24 hours')
   })
 
+  it.each([1, 7, 30, 365] as const)(
+    'knows at most how much came in both times of %i days',
+    (span) => {
+      const its = began(400 * 24, span)
+      for (const one of [
+        course(0, 1),
+        course(3, 9, 0, 4),
+        hourly(2, 0, 7),
+        course(0),
+        ofHours(49, 1),
+      ]) {
+        const { now: came, was } = its.compared(one, span)
+        expect(its.atMostInBoth(one)).toBeGreaterThanOrEqual(came + was)
+      }
+    },
+  )
+
   it('is a day until a week can be compared', () => {
     expect(Stretch.atFirst(null, clock)).toBe(1)
     expect(Stretch.atFirst(now - 13 * 24 * HOUR, clock)).toBe(1)
