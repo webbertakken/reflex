@@ -2,7 +2,6 @@ import { Key } from '@reflex/accounts'
 import { Choice, ForAgent, Wording, type Decided } from '@reflex/handover'
 import type { TooMany } from '@reflex/ledger'
 import { Vocabulary } from '@reflex/messages'
-import { FetchedAhead, stylesWith } from '@reflex/page'
 import { SessionCookie } from '@reflex/sign-in'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
 import { AboutIn } from './about-in.ts'
@@ -12,7 +11,6 @@ import { Address } from './address.ts'
 import { AgentAct } from './agent-act.ts'
 import { AnswerPage } from './answer-page.ts'
 import { reaching, type Asked, type SentBy } from './asked.ts'
-import { boundsOf } from './bounds.ts'
 import { cameFrom } from './came-from.ts'
 import { Decision } from './decision.ts'
 import { Front } from './front.ts'
@@ -87,6 +85,8 @@ export type Inside = {
   readonly exports: Strangers
   /** The origins of the software that may show a page in a frame. */
   readonly framedBy: readonly string[]
+  /** What a page may do. */
+  readonly bounds: () => Promise<string>
   readonly now: () => number
   /** The time zone of whoever reads, when they name none. */
   readonly zone: string
@@ -141,15 +141,13 @@ export const Door = {
     callers,
     exports,
     framedBy,
+    bounds,
     now,
     zone,
     project,
     files,
     note,
   }: Inside) => {
-    const inPage = { styles: stylesWith(files.paths), rules: [FetchedAhead.rules] }
-    const bounds = boundsOf(inPage, framedBy)
-
     const wayIn = WayIn.of({
       atHome,
       signIn,

@@ -1,6 +1,7 @@
 import { GitHub, People } from '@reflex/sign-in'
 import { note, Strangers } from '@reflex/strangers'
 import versions from 'virtual:versions'
+import { boundsOfPages } from './bounds.ts'
 import { Door, type Taken } from './door.ts'
 import type { Env } from './env.ts'
 import { pageFiles } from './files.ts'
@@ -26,6 +27,9 @@ const exports = Strangers.count(Date.now, 3)
 /** Where messages went within this minute, and by which keys they came. */
 const places = Remembered.of<Taken>(Date.now)
 const keys = Remembered.of<readonly string[]>(Date.now)
+
+/** What a page may do, which stays the same while this Worker runs. */
+const boundsFor = boundsOfPages(pageFiles.paths)
 
 /** For so long somebody waits who can be told something else meanwhile. */
 const SOON = 1500
@@ -83,7 +87,7 @@ const signIn = (env: Env): SignIn | null => {
 
 export default {
   fetch: (request: Request, env: Env): Promise<Response> => {
-    const patience = patienceOf(request)
+    const [patience, frames] = [patienceOf(request), framedBy(env)]
     const door = Door.of({
       atHome: env.AT_HOME === 'yes',
       keepsLines: keepsLines(env),
@@ -100,7 +104,8 @@ export default {
       guessers,
       callers,
       exports,
-      framedBy: framedBy(env),
+      framedBy: frames,
+      bounds: () => boundsFor(frames),
       now: Date.now,
       zone: env.AT_HOME === 'yes' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
       project: (object, isOneOfSeveral = false) =>

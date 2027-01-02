@@ -20,7 +20,7 @@ type Behind = {
   readonly atHome: boolean
   readonly files: Files
   /** What a page may do. */
-  readonly bounds: Promise<string>
+  readonly bounds: () => Promise<string>
   readonly now: () => number
   readonly zone: string
 }
@@ -68,7 +68,7 @@ export const AnswerPage = {
       const { status } = answer
       const headers = new Headers(answer.headers)
       headers.set('content-type', 'text/html; charset=utf-8')
-      headers.set('content-security-policy', await bounds)
+      headers.set('content-security-policy', await bounds())
       headers.set('vary', 'accept')
       const page = WayInHtml.ofAnswer(
         {

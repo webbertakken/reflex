@@ -24,7 +24,7 @@ type Behind = {
   /** What somebody sent, and who they are once all of it is here. */
   readonly sentBy: SentBy
   /** What a page may do. */
-  readonly bounds: Promise<string>
+  readonly bounds: () => Promise<string>
   readonly files: Files
   readonly now: () => number
   readonly note: (noted: Noted) => void
@@ -169,7 +169,7 @@ export const AccountDoor = {
             ),
             {
               'content-type': 'text/html; charset=utf-8',
-              'content-security-policy': await bounds,
+              'content-security-policy': await bounds(),
             },
           )
         if (request.method !== 'POST') return page(200, Name.proposedFor(person.name), null)

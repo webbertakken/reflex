@@ -5,6 +5,7 @@ import { memory } from '@reflex/ledger/memory'
 import { note, Strangers, type Noted } from '@reflex/strangers'
 import { AccountsInside } from './accounts-inside.ts'
 import { AgentAct } from './agent-act.ts'
+import { boundsOfPages } from './bounds.ts'
 import { Decision } from './decision.ts'
 import { Door, type Inside } from './door.ts'
 import type { PageFiles } from './pages.ts'
@@ -148,6 +149,7 @@ export const open = ({
   else openAccount('mona')
   const [account, begins] = atHome ? ['', ''] : ['mona', '/mona']
 
+  const boundsFor = boundsOfPages(files.paths)
   const door = Door.of({
     atHome,
     keepsLines,
@@ -157,6 +159,7 @@ export const open = ({
     places: Remembered.of(() => clock.now),
     keys: Remembered.of(() => clock.now),
     framedBy,
+    bounds: () => boundsFor(framedBy),
     strangers: Strangers.count(() => clock.now),
     guessers: Strangers.count(() => clock.now),
     callers: Strangers.count(() => clock.now, 600),
