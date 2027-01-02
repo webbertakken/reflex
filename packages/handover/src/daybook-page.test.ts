@@ -117,6 +117,25 @@ describe('the days above it', () => {
   })
 })
 
+const lastOf = (...answers: (DayWhole | null)[]) => DaybookPage.lastWritten(answers, clock)
+
+/** A project with so many notes on each of the last days. */
+const wrote = (...each: number[]) =>
+  day({ each: [...Array.from({ length: 14 - each.length }, () => 0), ...each] })
+
+describe('the day at which it opens', () => {
+  it('is the last one of a fortnight on which any project has a note', () => {
+    expect(lastOf(wrote(2, 0, 0), null, wrote(1, 0))).toBe(
+      new Date(Date.parse(today) - 24 * HOUR).toISOString().slice(0, 10),
+    )
+    expect(lastOf(wrote(2, 0, 0), wrote(1))).toBe(today)
+  })
+
+  it('is not known of a fortnight without any', () => {
+    expect(lastOf(wrote(), null)).toBeNull()
+  })
+})
+
 describe('the notes of a day', () => {
   it('stand by their project, that with the most first, and a few of each are open', () => {
     const page = pageOf({ ferry: day({ notes: notes(4, 90) }), harbour: day({ notes: notes(20) }) })

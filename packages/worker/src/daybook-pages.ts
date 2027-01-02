@@ -5,7 +5,9 @@ import {
   type Clock,
   type NotesList,
 } from '@reflex/handover'
+import type { DayAsked } from '@reflex/ledger'
 import { PageHtml } from '@reflex/page'
+import type { Reached } from './address.ts'
 import { reachedBy, type Asked, type reaching } from './asked.ts'
 import type { AskAll, InBothWays, Written } from './pages.ts'
 import { say, wantsHtml } from './say.ts'
@@ -27,11 +29,29 @@ const among = (project: string | null, asked: Asked) =>
 /** What was written, a day at a time: docs/specs/017-daybook/daybook.md. */
 export const DaybookPages = {
   of: ({ reach, askAll, inBothWays }: Behind) => {
+    /** What each project says of a day. */
+    const bookOf = async (date: string, days: DayAsked, reached: readonly Reached[]) => ({
+      date,
+      answers: await askAll(reached, (one) => one.dayOfNotes(days)),
+    })
+
     /** The last day on which anybody wrote, or else today. */
-    const lastDay = async (project: string | null, asked: Asked, clock: Clock): Promise<string> => {
-      const answers = await askAll(among(project, asked), (one) => one.lastNote())
+    const lastDay = async (reached: readonly Reached[], clock: Clock): Promise<string> => {
+      const answers = await askAll(reached, (one) => one.lastNote())
       const moments = answers.flatMap(({ said }) => (said === null ? [] : [said]))
       return clock.date(Math.max(...moments, moments.length === 0 ? clock.now : 0))
+    }
+
+    /** The book of that day. That of today tells which one it is, unless nobody wrote for a fortnight. */
+    const lastBook = async (
+      ofToday: Awaited<ReturnType<typeof bookOf>>,
+      reached: readonly Reached[],
+      clock: Clock,
+    ) => {
+      const said = ofToday.answers.map((one) => one.said)
+      const last = DaybookPage.lastWritten(said, clock) ?? (await lastDay(reached, clock))
+      const days = last === ofToday.date ? null : DaybookPage.days(last, clock)
+      return days === null ? ofToday : bookOf(last, days, reached)
     }
 
     const list = (project: string | null, which: NotesList, asked: Asked): Promise<Response> =>
@@ -58,14 +78,15 @@ export const DaybookPages = {
       inBothWays(asked, async ({ note, view }, clock): Promise<Written | null> => {
         const reached = among(project, asked)
         if (project !== null && reached.length === 0) return null
-        const date = which ?? (await lastDay(project, asked, clock))
+        const date = which ?? clock.date(clock.now)
         const days = DaybookPage.days(date, clock)
         if (days === null) return null
 
-        const answers = await askAll(reached, (one) => one.dayOfNotes(days))
+        const asItIs = await bookOf(date, days, reached)
+        const book = which === null ? await lastBook(asItIs, reached, clock) : asItIs
         const page = DaybookPage.of(
-          { project, date, view, note },
-          answers.map(({ name, said }) => ({ project: name, day: said })),
+          { project, date: book.date, view, note },
+          book.answers.map(({ name, said }) => ({ project: name, day: said })),
           clock,
         )
         return {
