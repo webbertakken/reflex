@@ -63,6 +63,19 @@ describe('since when a page tells', () => {
   })
 })
 
+describe('a look at a page that was written before', () => {
+  it('is older than the last one only where that was at a newer page', () => {
+    const cookie = `reflex-looked=${start}.${start + HOUR}`
+    const isAfter = (written: number, cookies: string | null = cookie) =>
+      Looked.isAfter(cookies, written, start + 2 * HOUR)
+
+    expect(isAfter(start + HOUR - 1)).toBe(true)
+    expect(isAfter(start + HOUR)).toBe(false)
+    expect(isAfter(start, null)).toBe(false)
+    expect(isAfter(start, 'reflex-looked=now.then')).toBe(false)
+  })
+})
+
 describe('the cookie of a look', () => {
   it('holds two moments, for no script and no other site to read', () => {
     expect(Looked.now(null, start, true)).toBe(
