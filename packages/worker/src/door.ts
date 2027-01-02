@@ -2,7 +2,7 @@ import { Key } from '@reflex/accounts'
 import { Choice, ForAgent, Wording, type Decided } from '@reflex/handover'
 import type { TooMany } from '@reflex/ledger'
 import { Vocabulary } from '@reflex/messages'
-import { stylesWith } from '@reflex/page'
+import { FetchedAhead, stylesWith } from '@reflex/page'
 import { SessionCookie } from '@reflex/sign-in'
 import { sentText, type Noted, type Strangers } from '@reflex/strangers'
 import { AboutIn } from './about-in.ts'
@@ -32,6 +32,7 @@ import {
   askAgain,
   beingRenewed,
   GUARDS,
+  lettingGo,
   noProject,
   nothingChanged,
   nothingHere,
@@ -146,7 +147,8 @@ export const Door = {
     files,
     note,
   }: Inside) => {
-    const bounds = boundsOf(stylesWith(files.paths), framedBy)
+    const inPage = { styles: stylesWith(files.paths), rules: [FetchedAhead.rules] }
+    const bounds = boundsOf(inPage, framedBy)
 
     const wayIn = WayIn.of({
       atHome,
@@ -527,13 +529,11 @@ export const Door = {
       if (coming.is === 'message') return message(coming.of, request, coming.isKnown)
       if (coming.is === 'question') {
         const { asked } = coming
-        return nowhere(
-          await question(
-            asked,
-            Address.ofToday(address, asked.maker?.accounts ?? (asked.site ? [asked.site] : [])),
-          ),
-          asked,
-        )
+        const its = asked.maker?.accounts ?? (asked.site ? [asked.site] : [])
+        const answered = nowhere(await question(asked, Address.ofToday(address, its)), asked)
+        return request.method === 'GET' || asked.maker === null
+          ? answered
+          : lettingGo(await answered)
       }
       return coming.isKnown
         ? accountDoor.setUp(coming.account, request)

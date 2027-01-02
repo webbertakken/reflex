@@ -42,6 +42,12 @@ export const tooLong = (most: number, note: (noted: Noted) => void): Response =>
   return say(413, `This takes at most ${most / 1024} KB.`)
 }
 
+/** What somebody just did is on the next page, so a browser lets go of each that it fetched before that. */
+export const lettingGo = (answer: Response): Response => {
+  answer.headers.set('clear-site-data', '"prefetchCache"')
+  return answer
+}
+
 /** How many things that were left out of a message are named in its answer. */
 const MOST_WHYS = 5
 

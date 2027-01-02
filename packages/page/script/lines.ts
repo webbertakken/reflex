@@ -1,3 +1,4 @@
+import { askAnewIfOld } from './ahead.ts'
 import { offerToCopyHere } from './copying.ts'
 import { all, first } from './dom.ts'
 import { findHere } from './find.ts'
@@ -7,6 +8,7 @@ import { closeMenus } from './menus.ts'
 import { drawTime } from './strip.ts'
 import { tellZone } from './zone.ts'
 
+askAnewIfOld()
 const { open: find } = findHere()
 closeMenus()
 offerToCopyHere()

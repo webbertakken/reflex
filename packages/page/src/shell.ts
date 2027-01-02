@@ -1,6 +1,7 @@
 import { Fact, type NoteTold } from '@reflex/handover'
 import { isAwaited } from './awaited.ts'
 import { notesBelow } from './daybook.ts'
+import { FetchedAhead } from './fetched-ahead.ts'
 import { html, type Html } from './html.ts'
 import { KnownBy, type KnownFaces } from './known-by.ts'
 import { Logo } from './logo.ts'
@@ -49,6 +50,8 @@ export type Setting = {
   readonly asked: Readonly<Record<string, string>>
   /** The time zone of its times. */
   readonly zone: string
+  /** When it was written, for a browser may show it some minutes later. */
+  readonly at?: number
   /** Who reads it, by their name at GitHub, once they signed in. */
   readonly signedInAs?: string | undefined
   /** The names of the accounts that they are in. At home there are none. */
@@ -207,6 +210,7 @@ const around = (
   {
     files,
     zone,
+    at,
     signedInAs,
     accounts = [],
     mayOpen = false,
@@ -215,13 +219,19 @@ const around = (
   }: Setting,
 ): Html =>
   html`<!doctype html>
-    <html lang="en-GB" data-zone="${zone}" ${accounts.length === 1 && html`data-one`}>
+    <html
+      lang="en-GB"
+      data-zone="${zone}"
+      ${at !== undefined && html`data-at="${at}"`}
+      ${accounts.length === 1 && html`data-one`}
+    >
       <head>
         ${headOf(title, files)}${stylesFor({ look, isTimed, main })}${
           notes.length > 0 && styled(styleOfBeside)
         }
         <link rel="preload" href="${files.mono}" as="font" type="font/woff2" crossorigin />
         <script type="module" src="${scriptOf(look, files)}"></script>
+        ${FetchedAhead.inPage}
       </head>
       <body>
         <header class="top">

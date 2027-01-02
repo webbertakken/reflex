@@ -4,21 +4,27 @@ const digestOf = async (text: string): Promise<string> => {
   return btoa(String.fromCodePoint(...new Uint8Array(bytes)))
 }
 
+const namedBy = async (texts: readonly string[]): Promise<string> =>
+  (await Promise.all(texts.map(digestOf))).map((digest) => `'sha256-${digest}'`).join(' ')
+
+/** What stands in a page itself, and may: its styles, and what a browser may fetch ahead. */
+type Within = { readonly styles: readonly string[]; readonly rules?: readonly string[] }
+
 /**
  * What the page may do: ask this Reflex alone, show no script or style but its own, and stand in these
  * frames. `own` is where Reflex is, once other software hands its pages on from an address of its own.
  */
 export const boundsOf = async (
-  styles: readonly string[],
+  { styles, rules = [] }: Within,
   framedBy: readonly string[],
   own: string | null = null,
 ): Promise<string> => {
   const [here, frames] = own === null ? ["'self'", framedBy] : [own, ["'self'", ...framedBy]]
-  const digests = await Promise.all(styles.map(digestOf))
+  const [named, ahead] = await Promise.all([namedBy(styles), namedBy(rules)])
   return [
     "default-src 'none'",
-    `style-src ${digests.map((digest) => `'sha256-${digest}'`).join(' ')}`,
-    `script-src ${here}`,
+    `style-src ${named}`,
+    `script-src ${here}${ahead && ` ${ahead}`}`,
     `font-src ${here}`,
     `connect-src ${here}`,
     `img-src data: ${here}`,

@@ -87,6 +87,7 @@ A slow phone is a sixth of a fast processor, on a connection of 1.6 Mbit/s that 
   Where it keeps none, the page is drawn once more with the zone in its address.
 - **Light and dark** follow what the other software says of the frame, by `color-scheme` on it, or else the system.
 - **Focus**: a page takes the focus only when somebody presses something in it, and its keys work only then.
+- **No page is fetched ahead** of a press on its link, for browsers do that for pages of their own alone.
 - **Links** lead to other pages in the same frame, and the way back is that of the browser (default).
 - **Height** is what the other software gives it, and the page scrolls within that.
   Every page can be read from 320 pixels on.
