@@ -60,6 +60,15 @@ describe('a page behind another server', () => {
       expect(bounds).toContain(`'sha256-${await digestOf(String(style))}'`)
   })
 
+  it('has nothing fetched ahead, nor lets go of what that software fetched', async () => {
+    const { get, resolve } = await start()
+    const answer = await resolve({ origin: 'https://desk.example' })
+
+    expect(await (await get()).text()).not.toContain('speculationrules')
+    expect(answer.status).toBe(303)
+    expect(answer.headers.get('clear-site-data')).toBeNull()
+  })
+
   it('remembers a look under that path', async () => {
     const { get } = await start()
     const [cookie] = (await get(front, '/')).headers.getSetCookie()

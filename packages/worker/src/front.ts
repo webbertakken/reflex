@@ -1,3 +1,4 @@
+import { FetchedAhead } from '@reflex/page'
 import { boundsOf } from './bounds.ts'
 
 /** Software that hands the pages on, from a path of its own: docs/specs/004-interface-design/embedded.md, "Behind another server". */
@@ -18,7 +19,7 @@ const inStyle = (style: string, { under }: Front): string =>
   style.replaceAll('url(/', `url(${under}/`)
 
 const inPage = (html: string, front: Front): string =>
-  html
+  FetchedAhead.without(html)
     .replaceAll(ADDRESSES, ` $1="${front.under}/`)
     .replaceAll(STYLE, (_, style: string) => `<style>${inStyle(style, front)}</style>`)
     .replace('<html ', `<html data-under="${front.under}" `)
@@ -58,6 +59,8 @@ export const Front = {
     framedBy: readonly string[],
   ): Promise<Response> => {
     const headers = new Headers(answer.headers)
+    // What lies ready at that address is of other software.
+    headers.delete('clear-site-data')
     const { origin, under } = front
     const to = headers.get('location')
     if (to?.startsWith('/') === true) headers.set('location', `${under}${to}`)
@@ -73,7 +76,7 @@ export const Front = {
     const html = inPage(await answer.text(), front)
     headers.set(
       'content-security-policy',
-      await boundsOf(stylesIn(html), framedBy, `${origin}${under}/`),
+      await boundsOf({ styles: stylesIn(html) }, framedBy, `${origin}${under}/`),
     )
     return new Response(html, { status: answer.status, headers })
   },

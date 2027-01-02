@@ -705,3 +705,15 @@ What broke says at which second, for whoever runs this Reflex finds it in the lo
 - What only some pages show is worked out where one of them asks for it, and once for all parts that tell it.
 - A page asks a project once for all that it tells, and what several of its parts ask of the ledger is read once.
 - Only what came often enough [for a change](../006-counting/changes.md) is held against the time before.
+
+### Before it is opened
+
+- Each page tells the browser which others it may fetch before they are opened. One that cannot do that changes nothing.
+  - What a project is, what happens in it, its daybook and how fast it is: once a pointer rests on a link to them.
+    Those take the longest, and a page has few links to them.
+  - Any single thing, such as a problem: as its link is pressed, for a page may have fifty of them.
+- They are on a list, for a new address may be one that does something.
+  The first page is not on it, for it remembers [when somebody looked](agent-native.md).
+- No page shows what is not true any more.
+  One that lay ready for more than 10 seconds is asked for anew as it is opened (default).
+  What somebody decides makes the browser let go of all that it fetched before that.
