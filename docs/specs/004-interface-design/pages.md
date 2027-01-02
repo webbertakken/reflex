@@ -709,11 +709,12 @@ What broke says at which second, for whoever runs this Reflex finds it in the lo
 ### Before it is opened
 
 - Each page tells the browser which others it may fetch before they are opened. One that cannot do that changes nothing.
-  - What a project is, what happens in it, its daybook and how fast it is: once a pointer rests on a link to them.
-    Those take the longest, and a page has few links to them.
+  - The first page, and what a project is, what happens in it, its daybook and how fast it is: once a pointer rests on
+    a link to them. Those take the longest, and a page has few links to them.
   - Any single thing, such as a problem: as its link is pressed, for a page may have fifty of them.
 - They are on a list, for a new address may be one that does something.
-  The first page is not on it, for it remembers [when somebody looked](agent-native.md).
+- To fetch the first page is no [look](agent-native.md) at it.
+  Once somebody sees it, it tells so by itself, with the moment at which it was written.
 - No page shows what is not true any more.
   One that lay ready for more than 10 seconds is asked for anew as it is opened (default).
   What somebody decides makes the browser let go of all that it fetched before that.

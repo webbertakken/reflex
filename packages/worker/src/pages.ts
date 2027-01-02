@@ -94,6 +94,9 @@ const isLook = ({ headers }: Request, { pathname, searchParams }: URL): boolean 
   headers.get('reflex-peeks') === null &&
   headers.get('sec-fetch-dest') !== 'iframe'
 
+/** Whether a browser only fetches it, for somebody who may open it next. */
+const isAhead = ({ headers }: Request): boolean => headers.get('sec-purpose') === 'prefetch'
+
 /** What happens in a project, and behind it one group of its events by name, or an event by its words. */
 const HAPPENED = /^happened(?:\/(?<at>.+))?$/
 
@@ -261,11 +264,13 @@ export const Pages = {
       if (question.read.asText || !wantsHtml(request))
         return say(status, written.text(faces), { 'content-type': MARKDOWN, vary: 'accept' })
 
+      const [isLooked, isOnlyFetched] = [isLook(request, url), isAhead(request)]
       const setting = {
         files,
         asked: Object.fromEntries(searchParams),
         zone: question.read.zone,
         at,
+        tellsLook: isLooked && isOnlyFetched,
         signedInAs: asked.maker.by === 'person' ? asked.maker.person.name : undefined,
         accounts: accountsOf(asked),
         mayOpen: mayOpen(asked.maker),
@@ -276,9 +281,10 @@ export const Pages = {
         'content-type': 'text/html; charset=utf-8',
         'content-security-policy': await bounds,
         vary: 'accept',
-        ...(isLook(request, url) && {
-          'set-cookie': Looked.now(cookies, at, protocol === 'https:'),
-        }),
+        ...(isLooked &&
+          !isOnlyFetched && {
+            'set-cookie': Looked.now(cookies, at, protocol === 'https:'),
+          }),
       })
     }
 
@@ -322,8 +328,24 @@ export const Pages = {
         status: cameOf !== null && 'refused' in cameOf ? 409 : 200,
       })
 
-    const firstPage = (asked: Asked): Promise<Response> =>
-      inBothWays(asked, async ({ since, find }, clock) => {
+    /** What a page tells that was fetched ahead, once somebody sees it: when that was written. */
+    const look = async (asked: Asked, written: string): Promise<Response> => {
+      if (asked.maker === null) return keyless(asked)
+      const at = /^\d{1,15}$/.test(written) ? Number(written) : Infinity
+      if (at > now()) return say(400, 'A look is at a page that was written already.')
+
+      const cookies = asked.request.headers.get('cookie')
+      if (Looked.isAfter(cookies, at, now())) return say(204, '')
+      return say(204, '', {
+        'set-cookie': Looked.now(cookies, at, asked.url.protocol === 'https:'),
+      })
+    }
+
+    const firstPage = (asked: Asked): Promise<Response> => {
+      const looked = asked.request.headers.get('reflex-looked')
+      if (looked !== null) return look(asked, looked)
+
+      return inBothWays(asked, async ({ since, find }, clock) => {
         const reached = reachedBy(asked)
         if (find !== null) return foundBy(find, reached, clock)
 
@@ -349,6 +371,7 @@ export const Pages = {
           html: (setting) => PageHtml.of(page, setting),
         }
       })
+    }
 
     const fact = (name: string, at: FactAt, asked: Asked): Promise<Response> =>
       inBothWays(asked, async (_, clock) => {

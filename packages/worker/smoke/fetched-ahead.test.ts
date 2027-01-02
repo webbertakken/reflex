@@ -15,8 +15,8 @@ afterAll(() => browser.close())
 
 const run = { place: 'machine', version: '1.0.4', by: 'pipeline' }
 
-/** The first page of a Reflex with a problem, and the link to what happens on it. */
-const open = async () => {
+/** A page of a Reflex with a problem, and a link on it: by itself the first page, and that to what happens. */
+const open = async ({ at = '/', to = '#to-happened' } = {}) => {
   const reflex = await Reflex.start(await Reflex.newFolder())
   onTestFinished(reflex.stop)
   await reflex.ask('PUT', '/harbour', { body: { users: 'visits', steps: ['fetch'] } })
@@ -28,15 +28,22 @@ const open = async () => {
   const page = await context.newPage()
   const faults: string[] = []
   page.on('console', (said) => said.type() === 'error' && faults.push(said.text()))
-  await page.goto(reflex.address)
+  await page.goto(new URL(at, reflex.address).href)
 
   const told = await context.newCDPSession(page)
   await told.send('Preload.enable')
   const ready = new Promise<void>((resolve) => {
     told.on('Preload.prefetchStatusUpdated', ({ status }) => status === 'Ready' && resolve())
   })
-  const link = page.locator('#to-happened')
+  const link = page.locator(to)
   return { page, context, faults, link, restOnIt: () => Promise.all([ready, link.hover()]) }
+}
+
+/** The moment in the cookie of the last look, if there was any. */
+const lastLookOf = async (page: Page): Promise<number> => {
+  const cookies = await page.context().cookies()
+  const looked = cookies.find(({ name }) => name === 'reflex-looked')
+  return Number(looked?.value.split('.')[1] ?? 0)
 }
 
 /** How the page that is open came, and when it was written. */
@@ -79,6 +86,19 @@ describe('a page that is fetched ahead', { timeout: 20_000 }, () => {
     )
 
     expect(await howItCame(page)).toMatchObject({ wasAhead: false })
+  })
+
+  it('is the first page too, which takes it for a look only once somebody sees it', async () => {
+    const { page, link, faults, restOnIt } = await open({ at: '/harbour', to: '.logo' })
+    await restOnIt()
+    expect(await lastLookOf(page)).toBe(0)
+
+    await link.click()
+    await page.getByRole('heading', { level: 1 }).waitFor()
+    const { wasAhead, written } = await howItCame(page)
+    await expect.poll(() => lastLookOf(page)).toBe(written)
+    expect(wasAhead).toBe(true)
+    expect(faults).toEqual([])
   })
 
   it('is none from before a choice that its reader made since', async () => {

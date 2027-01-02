@@ -12,6 +12,10 @@ describe('what a browser may fetch ahead', () => {
     expect(FetchedAhead.rules).not.toMatch(/"[^"]*[()\\][^"]*"/)
   })
 
+  it('is the first page as well, but none of what is found there', () => {
+    expect(FetchedAhead.rules).toContain('{"href_matches":{"pathname":"/","search":""}}')
+  })
+
   it('stands to the letter in a page, and can be left out of it', () => {
     const page = `<head>${FetchedAhead.inPage.html}</head>`
 

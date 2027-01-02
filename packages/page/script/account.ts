@@ -1,4 +1,4 @@
-import { askAnewIfOld } from './ahead.ts'
+import { openFetchedAhead } from './ahead.ts'
 import { watchBeginning } from './beginning.ts'
 import { offerToCopyHere } from './copying.ts'
 import { all } from './dom.ts'
@@ -6,7 +6,7 @@ import { findHere } from './find.ts'
 import { listenToKeys } from './keys.ts'
 import { tellZone } from './zone.ts'
 
-askAnewIfOld()
+openFetchedAhead()
 offerToCopyHere()
 listenToKeys(findHere().open)
 // A page that shows a secret is never asked for again, for it would come back without it.
