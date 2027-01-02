@@ -1,5 +1,5 @@
 import { Change, Course, Day, onceFor, type Compared, ProjectEvent } from '@reflex/counting'
-import type { EventByDay, HappenedThere } from '@reflex/ledger'
+import type { EventByDay, HappenedThere, WhatHappened } from '@reflex/ledger'
 import { Called, type CalledEvent, type CalledGroup } from '@reflex/messages'
 import { Version } from '@reflex/problems'
 import { BadTold } from './bad-told.ts'
@@ -200,9 +200,9 @@ export const Happenings = {
       problems,
       counts: whatCounts,
       people: whoCame,
-      errors,
-      erred,
-    }: HappenedThere,
+      errors = Course.sum([]),
+      erred = [],
+    }: WhatHappened & Partial<HappenedThere>,
     span: DaysOfPage,
     clock: Clock,
   ) => {

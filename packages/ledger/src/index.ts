@@ -27,6 +27,7 @@ export {
   type Counted,
   type ErrorsOfProblem,
   type HappenedThere,
+  type WhatHappened,
   type Kept,
   type RoundsTaken,
   type Uses,

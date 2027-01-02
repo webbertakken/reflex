@@ -270,12 +270,15 @@ export class Project extends DurableObject<Env> {
     return this.#look((kept, now) => kept.fact(fact, now))
   }
 
-  /** All that its own page tells. */
+  /** What its own page tells of what happened there, which says nothing of how it stands. */
+  whatHappened() {
+    const kept = this.#ledger.kept()
+    return kept && kept.atOnce(() => kept.whatHappened(Date.now()))
+  }
+
+  /** All else that its own page tells. */
   whole() {
-    return this.#look((kept, now) => ({
-      found: kept.project(now, MOST_ON_ITS_PAGE),
-      there: kept.happenedThere(now),
-    }))
+    return this.#look((kept, now) => kept.project(now, MOST_ON_ITS_PAGE))
   }
 
   /** All that the page of what happens tells. */

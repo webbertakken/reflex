@@ -97,7 +97,7 @@ const weightOf = (told: Told, leftOut: number): number => {
 }
 
 /** What happens in a project, by the day, and in a year. */
-export type HappenedThere = Heard & {
+export type WhatHappened = Heard & {
   readonly daily: readonly EventByDay[]
   readonly names: EventNames
   /** The hour of its first event, or null before that. */
@@ -112,6 +112,10 @@ export type HappenedThere = Heard & {
   readonly counts: Vital['counts']
   /** Who came to a site, or null of a project without pages. */
   readonly people: PeopleCame | null
+}
+
+/** The same with what went wrong meanwhile and how fast it was, of which the page of a project tells in its own way. */
+export type HappenedThere = WhatHappened & {
   /** How many errors came. */
   readonly errors: Lately
   /** The same of each problem of which any came lately, that with the most in all first. */
@@ -255,6 +259,19 @@ const keptOf = (
     }))
     return { errors: Course.sum(erred.map(({ came }) => came)), erred }
   }
+
+  /** What the page of a project tells of that. */
+  const whatHappened = (now: number, year: YearTold = 'in one number'): WhatHappened => ({
+    daily: dailyEvents.of(now, year),
+    names: namesOfEvents.all(),
+    ...runs.heard(),
+    began: dailyEvents.began(),
+    hoursKeptSince: dailyEvents.hoursKeptSince(now),
+    versions: versions.since(now - Course.days * DAY),
+    problems: problems.begunSince(now - Course.days * DAY),
+    counts: news.counts(),
+    people: people.until(now, year),
+  })
 
   return {
     vocabulary,
@@ -517,17 +534,11 @@ const keptOf = (
     /** Every version that came out since then, the first one first. */
     versionsSince: (moment: number): readonly Version[] => versions.since(moment),
 
+    whatHappened,
+
     /** What the page of what happens tells: docs/specs/004-interface-design/pages.md. */
-    happenedThere: (now: number, year: YearTold = 'in one number'): HappenedThere => ({
-      daily: dailyEvents.of(now, year),
-      names: namesOfEvents.all(),
-      ...runs.heard(),
-      began: dailyEvents.began(),
-      hoursKeptSince: dailyEvents.hoursKeptSince(now),
-      versions: versions.since(now - Course.days * DAY),
-      problems: problems.begunSince(now - Course.days * DAY),
-      counts: news.counts(),
-      people: people.until(now, year),
+    happenedThere: (now: number, year?: YearTold): HappenedThere => ({
+      ...whatHappened(now, year),
       ...errorsUntil(now),
       measured: measuredBriefly.now(now),
       hasOnlyNotes: Notes.standing(sql, vocabulary).hasOnlyNotes,

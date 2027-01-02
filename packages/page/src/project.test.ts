@@ -277,7 +277,7 @@ describe('the page of a project', () => {
     const crowd = { ...whole, onlyCounted: { all: 20, first: [problem(5)] } }
     const daily = [ferry.event(['visit', 'part', '/news'], ferry.course(0, 7)), ferry.sent]
     const at = Clock.at(ferry.now, 'UTC')
-    const html = htmlOf(ProjectPage.of('ferry', crowd, ferry.thereWith({ daily }), at))
+    const html = htmlOf(ProjectPage.of('ferry', crowd, ferry.thereWith({ daily, counts }), at))
 
     expect(namesIn(html)).toEqual([
       'autofix-name',
@@ -302,7 +302,7 @@ describe('the page of a project', () => {
     const of = (counts: News['pulse']['vital']['counts']) => {
       const vital = { ...pulse.vital, counts }
       const whole = wholeOf({ ...news, pulse: { ...pulse, vital } }, {}, [problem(5)])
-      return htmlOf(ProjectPage.of('ferry', whole, there, at))
+      return htmlOf(ProjectPage.of('ferry', whole, { ...there, counts }, at))
     }
     const [site, tool] = [of('visitors'), of({ group: 'Sending', called: null })]
 

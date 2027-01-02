@@ -63,10 +63,8 @@ export const projectOn = (sql: Sql, atHome: boolean): ProjectInside => {
     news: async (since) => ledger.kept()?.news(since, now, 4) ?? null,
     fact: async (fact) => ledger.kept()?.fact(fact, now) ?? null,
     find: async (words, most) => ledger.kept()?.find(words, now, most) ?? null,
-    whole: async () => {
-      const kept = ledger.kept()
-      return kept && { found: kept.project(now, 12), there: kept.happenedThere(now) }
-    },
+    whatHappened: async () => ledger.kept()?.whatHappened(now) ?? null,
+    whole: async () => ledger.kept()?.project(now, 12) ?? null,
     happenedThere: async (isByWeek) =>
       ledger.kept()?.happenedThere(now, isByWeek ? 'by the week' : 'in one number') ?? null,
     measured: async () => ledger.kept()?.measured.all(now) ?? null,
