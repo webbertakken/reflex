@@ -47,8 +47,8 @@ A Reflex at home, after a month of 100,000 messages, with its data on the disk:
   | nothing: an address that is not there | 1.58 ms | 0.64 ms |
   | a message                             | 2.02 ms | 1.28 ms |
 
-- At Cloudflare the Worker took 2.7 ms for half of its requests in the hour before, and 1.5 ms in the 20 minutes after.
-  Nearly all of those are messages.
+- At Cloudflare the Worker took 2.7 ms for half of its requests in the hour before, and 1.4 ms in the one after.
+  Most of those are messages.
 - The rest of the wait is the disk: every answer waits until it is written down.
 - We want 95 % of the messages answered within 5 ms, and here it is 6.
 - On 26 December the first page took 5.4 ms of the processor. Since then it says what each project is there for,
@@ -75,7 +75,8 @@ A Reflex at Cloudflare on 27 December 2026, asked 200 times over one connection 
   Outside of Amsterdam about one of five requests met one, and most of those are messages.
 - So what hears a message is [a file without the pages](../specs/003-system-architecture/architecture.md#one-worker).
   At home a start went from 31 to 11 ms, half of 11 in three turns.
-  At Cloudflare the half went from 56 to some 35 ms, over the first 16 minutes in which there was one.
+  At Cloudflare the half went from 56 to 30 ms, over 43 minutes in which there was one.
+- A Worker that only ever hears messages takes 2 MB of memory, and took 8.
 - Somebody who asks for a page from a Worker that just started waits as long as before, for that reads the rest as well.
 
 ### A message that wakes its project
@@ -134,6 +135,21 @@ This is the time from the question to the first byte, half of the time:
 - For its first page after a rest the object of Runa took 48 to 109 ms of the processor at Cloudflare, and then 14.
 - So since that day the page of a project is begun
   [while its object still works](../specs/004-interface-design/pages.md#how-fast).
+  Nobody can tell that from before at Cloudflare: of 27 pages right after a first view, LiveDoc went from 212 to 194 ms,
+  Spinner from 193 to 231, and the two others stayed.
+- Such a page likely waits longer for its data on the way from the object to the Worker than for the work on it:
+  worked out, for the more an object sends, the longer its answer takes beyond the processor.
+  These are of what happened in a project, asked 8 times in a minute on 2 January 2027, as Cloudflare tells them.
+  What the object sends was weighed at home, with the data of the day before:
+
+  | Project | What the object sends | Its processor | Until that has come |
+  | ------- | --------------------- | ------------- | ------------------- |
+  | Runa    | 40 KB                 | 11 to 20 ms   | 36 to 43 ms         |
+  | Spinner | 266 KB                | 22 to 35 ms   | 115 to 126 ms       |
+  | LiveDoc | 782 KB                | 15 to 21 ms   | 107 to 165 ms       |
+
+  Of the 755 KB that LiveDoc sends for its own page 716 are the names of its events, and most of those never came.
+
 - These times differ by the minute: minis.gg took 230 to 280 ms in five rounds that evening, and 410 ms in the first
   minute after the deploy.
 - Somebody who presses a link waits less than that, for
