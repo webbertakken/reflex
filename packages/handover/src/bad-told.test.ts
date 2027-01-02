@@ -1,4 +1,5 @@
 import { Day } from '@reflex/counting'
+import { HowBad } from '@reflex/messages'
 import { describe, expect, it } from 'vitest'
 import { BadTold } from './bad-told.ts'
 
@@ -32,6 +33,23 @@ describe('what became of what went wrong', () => {
     expect(BadTold.became(189, null)).toBeNull()
     expect(BadTold.became(1, { count: 1, says, others: null })).toBeNull()
   })
+})
+
+describe('how often it went wrong', () => {
+  it.each([
+    [12.3, true, '225 times in 24 hours, about one to every 12 turns'],
+    [0.9, true, '225 times in 24 hours'],
+    [12.3, false, '225 times in 24 hours'],
+    // It got done after all, so it is no share of what never did.
+    [HowBad.LATE, true, '225 times in 24 hours'],
+  ])(
+    'is one in %d of what the project is there for, where that is known',
+    (among, isOfVital, words) => {
+      const counts = { group: 'Turns', called: ['turn', 'turns'] as const }
+
+      expect(BadTold.often({ count: 225, among, isOfVital }, counts)).toBe(words)
+    },
+  )
 })
 
 describe('asking why it happened', () => {

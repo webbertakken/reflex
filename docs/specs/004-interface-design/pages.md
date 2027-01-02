@@ -348,6 +348,7 @@ A project has news from its first hour on.
   "Jobs waited for the machine, 354 times. Tests 187, Drawings 112."
 - Under the first sentence stands of how many that was, "About one to every 11 turns".
   Behind it stands from when on it is known whether that is more than usual.
+  Of what was only late no share is told, for it got done after all.
 - Whoever presses there finds out why, or sees when it came.
 - Each says in which hour most of it came, where that is twice as much as in the others.
 - The hour that runs is counted, so that whoever sends a first event finds it there at once.

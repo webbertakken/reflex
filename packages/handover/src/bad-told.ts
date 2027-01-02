@@ -1,5 +1,6 @@
 import { Day, type ProjectEvent } from '@reflex/counting'
 import { FactAt, type BadLately, type Vital } from '@reflex/ledger'
+import { HowBad } from '@reflex/messages'
 import { Count } from './count.ts'
 import { VitalWords } from './vital-words.ts'
 
@@ -43,8 +44,9 @@ export const BadTold = {
     counts: Vital['counts'],
   ): string => {
     const each = Math.round(among)
-    const share =
-      isOfVital && each > 1 ? `, about one to every ${each} ${VitalWords.namesOf(counts)[1]}` : ''
+    // What was only late got done after all, so nobody lost one in so many by it.
+    const isShare = isOfVital && among !== HowBad.LATE && each > 1
+    const share = isShare ? `, about one to every ${each} ${VitalWords.namesOf(counts)[1]}` : ''
     return `${Count.of(count, 'time')} in 24 hours${share}`
   },
 
