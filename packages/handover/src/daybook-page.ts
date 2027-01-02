@@ -201,6 +201,12 @@ export const DaybookPage = {
     }
   },
 
+  /** The last day of the fortnight until today on which anybody wrote, by what each ledger says of today. */
+  lastWritten: (answers: readonly (DayWhole | null)[], clock: Clock): string | null =>
+    datesAround(clock.date(clock.now), clock).findLast((_, nth) =>
+      answers.some((day) => Number(day?.each[nth]) > 0),
+    ) ?? null,
+
   of: (asked: DaybookAsked, answers: readonly DayOfProject[], clock: Clock): DaybookPage => {
     const { project, date, view } = asked
     const list = listOf(project)

@@ -5,8 +5,8 @@ const asPage = { ...mona, accept: 'text/html' }
 const form = { ...mona, 'content-type': 'application/x-www-form-urlencoded' }
 
 /** A project with problem 51 as its number 1, and who asks something within it. */
-const start = async () => {
-  const its = open()
+const start = async (setting?: Parameters<typeof open>[0]) => {
+  const its = open(setting)
   await its.put(vocabulary)
   await its.post({ ...visit, errors: [{ step: 'pull' }] })
   const within = (method: string, path: string, body?: unknown, headers: HeadersInit = mona) =>
@@ -227,6 +227,22 @@ describe('the daybook', () => {
     expect((await within('GET', 'days'))[1]).toContain('# Nothing was written today.')
     await write({ says: 'So.', at: '2026-12-20T08:00:00Z' })
     expect((await within('GET', 'days'))[1]).toContain('# One note was written on 20 December.')
+  })
+
+  it('asks when somebody wrote last only where nobody did for a fortnight', async () => {
+    let asked = 0
+    const written = Date.parse('2026-11-01T08:00:00Z')
+    const lastNote = async () => ((asked += 1), written)
+    const { write, within } = await start({ broken: { lastNote } })
+
+    await write({ says: 'So.', at: new Date(written).toISOString() })
+    expect((await within('GET', 'days'))[1]).toContain('# One note was written on 1 November.')
+    expect(asked).toBe(1)
+    await write({ says: 'So.', at: '2026-12-20T08:00:00Z' })
+    expect((await within('GET', 'days'))[1]).toContain('# One note was written on 20 December.')
+    await write({ says: 'So.' })
+    expect((await within('GET', 'days'))[1]).toContain('# One note was written today.')
+    expect(asked).toBe(1)
   })
 
   it('lists every note of one kind', async () => {

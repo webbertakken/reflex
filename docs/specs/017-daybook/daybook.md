@@ -93,6 +93,7 @@ Why it is in Reflex: [a note is written once](../../adr/0019-a-note-is-written-o
 It is at `/mona/harbour/days/2026-12-31` for one project, and at `/_/days/2026-12-31` for all projects of its reader.
 `/_/days` is the last day on which anybody wrote. **Daybook** in the bar leads there, and so does `D`,
 from the first page and from that of a project, once anybody wrote a note.
+Each project is asked for today at once, and what it says of the fortnight until today tells which day that is.
 
 - **The first sentence** is made from counts: "Ten repairs came out on 31 December."
   Where none did it says how many notes there are.
