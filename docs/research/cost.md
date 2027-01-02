@@ -99,6 +99,20 @@ This is the time from the question to the first byte, half of the time:
   Just woken, its object did the first page for minis.gg in 89 ms of the processor at home, and does it in 51.
   For LiveDoc that went from 67 to 47 ms.
 - The daybook took 215 ms when it first asked each project for its last day, and then for that day.
+- All of those were asked 30 times in a row, when all code had run before. A person opens one page after a rest, and then
+  most of it runs for the first time. This is half of 6 first views, each after a minute of rest or more, and of the
+  18 right after them, on 2 January 2027 from a machine that was busier than in that night:
+
+  | Page     | The first view | Right after it |
+  | -------- | -------------- | -------------- |
+  | minis.gg | 415 ms         | 310 ms         |
+  | LiveDoc  | 374 ms         | 169 ms         |
+  | Spinner  | 276 ms         | 174 ms         |
+  | Runa     | 180 ms         | 105 ms         |
+
+- For its first page after a rest the object of Runa took 48 to 109 ms of the processor at Cloudflare, and then 14.
+- So since that day the page of a project is begun
+  [while its object still works](../specs/004-interface-design/pages.md#how-fast).
 - These times differ by the minute: minis.gg took 230 to 280 ms in five rounds that evening, and 410 ms in the first
   minute after the deploy.
 - Somebody who presses a link waits less than that, for
