@@ -707,6 +707,7 @@ What broke says at which second, for whoever runs this Reflex finds it in the lo
 - A page asks a project once for all that it tells, and what several of its parts ask of the ledger is read once.
 - Only the page of a project asks twice, both at the same moment: first what happened there, then how it stands.
   The first is most of the work for the page, and that is done while the project still works out the second.
+  So the project lets its first answer leave before it begins with the second.
 - Only what came often enough [for a change](../006-counting/changes.md) is held against the time before.
 
 ### Before it is opened

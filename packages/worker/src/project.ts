@@ -276,8 +276,12 @@ export class Project extends DurableObject<Env> {
     return kept && kept.atOnce(() => kept.whatHappened(Date.now()))
   }
 
-  /** All else that its own page tells. */
-  whole() {
+  /**
+   * All else that its own page tells. It is asked in one breath with what happened, and an answer only
+   * leaves once nothing else is to be done. So that one goes first, or the page would wait for both.
+   */
+  async whole() {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0))
     return this.#look((kept, now) => kept.project(now, MOST_ON_ITS_PAGE))
   }
 

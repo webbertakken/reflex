@@ -4,5 +4,5 @@
     "lib": ["ES2025", "ESNext.TypedArrays", "DOM"],
     "types": ["node"]
   },
-  "include": ["."]
+  "include": [".", "../src/*.d.ts"]
 }
