@@ -135,8 +135,8 @@ This is the time from the question to the first byte, half of the time:
 - For its first page after a rest the object of Runa took 48 to 109 ms of the processor at Cloudflare, and then 14.
 - So since that day the page of a project is begun
   [while its object still works](../specs/004-interface-design/pages.md#how-fast).
-  Nobody can tell that from before at Cloudflare: of 27 pages right after a first view, LiveDoc went from 212 to 194 ms,
-  Spinner from 193 to 231, and the two others stayed.
+  At Cloudflare that cannot be told from before. Right after a first view minis.gg went from 353 to 328 ms and Runa from
+  131 to 114, but LiveDoc from 167 to 194 and Spinner from 199 to 231, on two afternoons of a busy machine.
 - Such a page likely waits longer for its data on the way from the object to the Worker than for the work on it:
   worked out, for the more an object sends, the longer its answer takes beyond the processor.
   These are of what happened in a project, asked 8 times in a minute on 2 January 2027, as Cloudflare tells them.
