@@ -4,6 +4,7 @@
   "name": "reflex",
   "main": "dist/worker.js",
   "no_bundle": true,
+  "rules": [{ "type": "ESModule", "globs": ["**/*.js"] }],
   "compatibility_date": "2026-12-01",
   // Anybody can name the address of a listener, so it is asked as anybody else would ask it.
   "compatibility_flags": ["global_fetch_strictly_public"],

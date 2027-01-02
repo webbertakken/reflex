@@ -25,7 +25,11 @@ const config :Workerd.Config = (
 );
 
 const reflex :Workerd.Worker = (
-  modules = [(name = "worker.js", esModule = embed "worker.js")],
+  modules = [
+    (name = "worker.js", esModule = embed "worker.js"),
+    (name = "shared.js", esModule = embed "shared.js"),
+    (name = "at-the-door.js", esModule = embed "at-the-door.js"),
+  ],
   compatibilityDate = "2026-12-01",
   bindings = [
     (name = "AT_HOME", text = "with keys"),

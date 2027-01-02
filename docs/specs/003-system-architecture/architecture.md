@@ -5,7 +5,9 @@
 - Reflex is one Worker: it takes messages, serves the pages, answers the command-line tool and calls webhooks.
 - It runs on Cloudflare, or on any machine with `workerd`:
   [one Worker everywhere](../../adr/0006-one-worker-everywhere.md).
-- It is one file: the typefaces and the script of the page lie in it.
+- It is three files. Two of them are a third of it: what the object of a project and that of the accounts do.
+  The third is what the Worker answers, with the pages, the typefaces and the scripts in it.
+  It is read once the Worker is asked something, so an object that starts anew reads the first two alone.
 - `packages/worker/smoke` proves the second on every change.
   It starts a Reflex in `workerd`, asks it something, and starts it anew.
 - A project is there once its makers handed over its [vocabulary](../009-sending/messages.md#the-vocabulary).

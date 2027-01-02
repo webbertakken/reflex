@@ -22,7 +22,7 @@ it('begins the page of a project before that works out how it stands', async () 
     ...config,
     cwd: resolve(import.meta.dirname, '..'),
     input: 'smoke/watched-project.ts',
-    output: { ...config.output, file: join(folder, 'dist/worker.js') },
+    output: { ...config.output, dir: join(folder, 'dist') },
   })
   const watched = await Reflex.start(await Reflex.newFolder(), folder)
   onTestFinished(watched.stop)

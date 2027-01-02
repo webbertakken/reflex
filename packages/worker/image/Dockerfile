@@ -13,7 +13,7 @@ RUN apt-get update \
 
 WORKDIR /reflex
 COPY --from=workerd workerd ./
-COPY dist/worker.js image/reflex.capnp image/start.sh ./
+COPY dist/*.js image/reflex.capnp image/start.sh ./
 
 # Nobody, as Unraid numbers it, so that its files belong to whom those of other containers do.
 USER 99:100
