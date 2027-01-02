@@ -360,7 +360,7 @@ describe('the page of an account', () => {
       drawn({ setting: { accounts, signedInAs: 'mona', mayOpen: accounts.length > 1 } }),
     )
 
-    expect(one).toMatch(/<html lang="en-GB" data-zone="UTC" +data-one>/)
+    expect(one).toMatch(/<html lang="en-GB" data-zone="UTC" +data-one *>/)
     expect(two).toMatch(/<html lang="en-GB" data-zone="UTC" +>/)
     expect(one).toContain('<a href="/mona/harbour"><span class="its">mona/</span>harbour</a>')
     expect(one).toContain('<a href="/mona">Account mona</a>')
