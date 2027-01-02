@@ -155,7 +155,7 @@ describe('an answer in a few words, in a browser', () => {
     const page = AnswerPage.of({
       atHome: true,
       files,
-      bounds: Promise.resolve("default-src 'none'"),
+      bounds: async () => "default-src 'none'",
       now: () => now,
       zone: 'UTC',
     })

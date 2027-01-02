@@ -115,7 +115,7 @@ const SLOW = 500
 type Behind = {
   readonly files: Setting['files']
   /** What a page may do. */
-  readonly bounds: Promise<string>
+  readonly bounds: () => Promise<string>
   /** Whether this Reflex keeps log lines. */
   readonly keepsLines: boolean
   /** One of several is waited for no longer than the others can wait. */
@@ -279,7 +279,7 @@ export const Pages = {
       }
       return say(status, written.html(setting), {
         'content-type': 'text/html; charset=utf-8',
-        'content-security-policy': await bounds,
+        'content-security-policy': await bounds(),
         vary: 'accept',
         ...(isLooked &&
           !isOnlyFetched && {

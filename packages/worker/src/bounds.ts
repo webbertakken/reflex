@@ -1,3 +1,5 @@
+import { FetchedAhead, stylesWith, type Files } from '@reflex/page'
+
 /** The digest of a text, as a rule for a page names one. */
 const digestOf = async (text: string): Promise<string> => {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
@@ -32,4 +34,14 @@ export const boundsOf = async (
     "base-uri 'none'",
     `frame-ancestors ${frames.length === 0 ? "'none'" : frames.join(' ')}`,
   ].join('; ')
+}
+
+/**
+ * The same for every page of Reflex itself. All their styles are gone through for it, so that is done
+ * once a first page is written, and never for a message.
+ */
+export const boundsOfPages = (files: Files) => {
+  let known: string | null = null
+  return async (framedBy: readonly string[]): Promise<string> =>
+    (known ??= await boundsOf({ styles: stylesWith(files), rules: [FetchedAhead.rules] }, framedBy))
 }

@@ -36,7 +36,7 @@ type Behind = {
   readonly keys: Remembered<readonly string[]>
   readonly guessers: Strangers
   /** What a page may do. */
-  readonly bounds: Promise<string>
+  readonly bounds: () => Promise<string>
   readonly files: Files
   readonly now: () => number
   readonly note: (noted: Noted) => void
@@ -103,7 +103,7 @@ export const WayIn = {
     ): Promise<Response> =>
       say(status, words, {
         'content-type': 'text/html; charset=utf-8',
-        'content-security-policy': await bounds,
+        'content-security-policy': await bounds(),
         vary: 'accept',
         ...headers,
       })
