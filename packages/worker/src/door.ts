@@ -1,5 +1,4 @@
-import type { Noted, Strangers } from '@reflex/strangers'
-import { sentText } from '@reflex/strangers'
+import { sentText, type Noted, type Strangers } from '@reflex/strangers'
 import type { AccountsInside } from './accounts-inside.ts'
 import { Address, type OfProject } from './address.ts'
 import { Front } from './front.ts'
