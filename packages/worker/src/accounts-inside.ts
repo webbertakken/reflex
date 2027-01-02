@@ -180,6 +180,29 @@ export const AccountsInside = {
 
       nextToGo: accounts.nextToGo,
 
+      hasFarAway: (): boolean => accounts.fromBefore().length > 0,
+
+      /**
+       * Has every project moved that was there before the accounts, to an object near to this one. It
+       * says when that has to be tried again, or null when all of them are near.
+       */
+      bringNear: async (
+        move: (object: string) => Promise<string>,
+        now: number,
+        note: (noted: Noted) => void,
+      ): Promise<number | null> => {
+        for (const object of accounts.fromBefore()) {
+          try {
+            accounts.isMoved(object, await move(object))
+            note({ level: 'info', what: 'a project was moved near', project: object })
+          } catch (error) {
+            const what = 'a project was not moved near'
+            note({ level: 'error', what, project: object, why: whyOf(error) })
+          }
+        }
+        return accounts.fromBefore().length > 0 ? now + HOUR : null
+      },
+
       /** Opens an account with these two keys for whoever runs this Reflex, or sets what one may use. */
       setUp: (
         name: string,
@@ -215,5 +238,5 @@ type Answering<Self> = {
 
 /** The same from elsewhere, where every answer comes later. Only its own alarm clears anything. */
 export type AccountsInside = Answering<
-  Omit<ReturnType<typeof AccountsInside.on>, 'clear' | 'nextToGo'>
+  Omit<ReturnType<typeof AccountsInside.on>, 'clear' | 'nextToGo' | 'hasFarAway' | 'bringNear'>
 >

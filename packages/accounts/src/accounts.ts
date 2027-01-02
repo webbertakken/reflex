@@ -594,6 +594,20 @@ export const Accounts = {
         return { name: project, object, since: now }
       },
 
+      /**
+       * The objects that are called as their project is. Those were there before the accounts, and live
+       * wherever their first message came from.
+       */
+      fromBefore: (): readonly string[] =>
+        sql
+          .run(`SELECT object FROM projects WHERE object = name AND ended IS NULL ORDER BY nth`)
+          .map((row) => Column.text(row, 'object')),
+
+      /** Another object keeps a project from now on. */
+      isMoved: (from: string, to: string): void => {
+        sql.run(`UPDATE projects SET object = ? WHERE object = ?`, to, from)
+      },
+
       ...Ending.in(sql, idOf),
     }
   },

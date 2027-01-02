@@ -10,6 +10,8 @@ declare module 'cloudflare:workers' {
     readonly id: { readonly name?: string }
     /** Keeps it awake until this is over, though whoever asked has an answer already. */
     waitUntil(work: Promise<unknown>): void
+    /** Whoever else asks waits until this is over. When it throws, the object begins anew. */
+    blockConcurrencyWhile<Result>(work: () => Promise<Result>): Promise<Result>
     readonly storage: {
       readonly sql: {
         /** In bytes. */
