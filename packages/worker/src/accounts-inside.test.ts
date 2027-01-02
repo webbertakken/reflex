@@ -98,3 +98,39 @@ describe('what is changed in an account', () => {
     })
   })
 })
+
+/** An account with a project that is called as its object is, and one from later. */
+const withOneFromBefore = () => {
+  const [inside, logged] = [AccountsInside.on(memory()), [] as Noted[]]
+  inside.openOwn('mona', mona, now)
+  inside.enlist('mona', 'harbour', now, 'harbour')
+  inside.enlist('mona', 'tram', now)
+  const note = (noted: Noted) => void logged.push(noted)
+  const bringNear = (move: (object: string) => Promise<string>) => inside.bringNear(move, now, note)
+  return { inside, logged, bringNear, place: () => inside.takes('mona', 'harbour')?.object }
+}
+
+// docs/specs/003-system-architecture/architecture.md, "Where an object lives"
+describe('a project that was there before the accounts', () => {
+  it('is moved to another object, and no other project is', async () => {
+    const { inside, logged, bringNear, place } = withOneFromBefore()
+    expect(inside.hasFarAway()).toBe(true)
+    const moved: string[] = []
+
+    expect(await bringNear(async (object) => `near ${moved.push(object)}`)).toBeNull()
+    expect(moved).toEqual(['harbour'])
+    expect(place()).toBe('near 1')
+    expect(inside.hasFarAway()).toBe(false)
+    expect(logged).toEqual([
+      { level: 'info', what: 'a project was moved near', project: 'harbour' },
+    ])
+  })
+
+  it('stays where it is when it cannot be moved, and is tried again an hour later', async () => {
+    const { logged, bringNear, place } = withOneFromBefore()
+
+    expect(await bringNear(() => Promise.reject(new Error('it is too large')))).toBe(now + HOUR)
+    expect(place()).toBe('harbour')
+    expect(logged).toMatchObject([{ level: 'error', what: 'a project was not moved near' }])
+  })
+})

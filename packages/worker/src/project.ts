@@ -25,10 +25,12 @@ import { Decision } from './decision.ts'
 import type { Env } from './env.ts'
 import { LinesSetting } from './lines-setting.ts'
 import { Listener } from './listener.ts'
-import type { AboutTask } from './project-inside.ts'
+import { MovedTo } from './moved-to.ts'
+import type { AboutTask, ProjectInside } from './project-inside.ts'
 import { SameCode } from './same-code.ts'
 import { sqlOf } from './sql-of.ts'
 import { streamOf } from './stream-of.ts'
+import { WholeDatabase, type Part } from './whole-database.ts'
 
 const DAY = 86_400_000
 
@@ -37,6 +39,12 @@ const MOST_OF_A_STATE = 4
 
 /** How many bytes may be there when source maps come, so that there is always room for what is told. */
 const MOST_WITH_MAPS = 1024 ** 3
+
+/** How many bytes another object can be handed at once: a message between two may have 32 MB. */
+const MOST_TO_MOVE = 16 * 1024 ** 2
+
+/** For how long all of it is still here after it was moved, for whoever has to go back. */
+const KEPT_AFTER_MOVE = 30 * DAY
 
 /** The same of its own page. */
 const MOST_ON_ITS_PAGE = 12
@@ -48,10 +56,11 @@ const MOST_ON_ITS_PAGE = 12
  */
 export class Project extends DurableObject<Env> {
   readonly #lines = LinesSetting.read(this.env)
-  readonly #ledger = Ledger.open(sqlOf(this.ctx.storage), {
-    atHome: this.env.AT_HOME === 'yes' || this.env.AT_HOME === 'with keys',
-    linesFor: this.#lines.keptFor,
-  })
+  readonly #sql = sqlOf(this.ctx.storage)
+  #ledger = this.#open()
+
+  /** The object that keeps all of this by now, or null while this one does. */
+  #movedTo = MovedTo.read(this.#sql)
 
   /** Whether it is telling somebody of a new task already. */
   #isTelling = false
@@ -65,8 +74,17 @@ export class Project extends DurableObject<Env> {
     note({ level: 'info', what })
   }
 
+  #open() {
+    return Ledger.open(this.#sql, {
+      atHome: this.env.AT_HOME === 'yes' || this.env.AT_HOME === 'with keys',
+      linesFor: this.#lines.keptFor,
+    })
+  }
+
   /** Does one of the things below for a Worker that came with the same code as this. */
   ask(version: string, method: string, asked: readonly unknown[]) {
+    // Whoever still asks here looked at the list before it was moved, and reads the other name there next time.
+    if (this.#movedTo !== null) return { runs: { version: 'moved', built: 0 } }
     return SameCode.answer(
       this,
       { version: versions.project, built: versions.built },
@@ -98,7 +116,34 @@ export class Project extends DurableObject<Env> {
     return outcome
   }
 
-  async take(text: string, most: number, hasKey: boolean) {
+  /** Hands all that it keeps to another object, and says which one has it. That never changes again. */
+  moveTo(object: string): Promise<string> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      if (this.#movedTo !== null) return this.#movedTo
+      const size = this.ctx.storage.sql.databaseSize
+      if (size > MOST_TO_MOVE)
+        throw new Error(`it has ${size} bytes, and ${MOST_TO_MOVE} can be moved`)
+
+      await this.env.PROJECT.getByName(object).takeOver(WholeDatabase.of(this.#sql))
+      MovedTo.write(this.#sql, object)
+      this.#movedTo = object
+      await this.ctx.storage.setAlarm(Date.now() + KEPT_AFTER_MOVE)
+      return object
+    })
+  }
+
+  /** Keeps all that another object kept, in the place of nothing. */
+  async takeOver(parts: readonly Part[]) {
+    WholeDatabase.into(this.#sql, parts)
+    this.#ledger = this.#open()
+    await this.#wakeToForget()
+  }
+
+  async take(text: string, most: number, hasKey: boolean): ReturnType<ProjectInside['take']> {
+    // For a minute a Worker remembers where messages go, and none of them may be lost.
+    if (this.#movedTo !== null) {
+      return this.env.PROJECT.getByName(this.#movedTo).take(text, most, hasKey)
+    }
     const kept = this.#ledger.kept()
     if (kept === null) return null
 
@@ -325,6 +370,10 @@ export class Project extends DurableObject<Env> {
   }
 
   async alarm() {
+    if (this.#movedTo !== null) {
+      await this.empty()
+      return
+    }
     await this.#forget()
     note({ level: 'info', what: 'whatever was 30 days old is forgotten' })
     await this.#tell()

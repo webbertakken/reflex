@@ -14,6 +14,19 @@
 - When the same happens often within a minute, it writes the first ten times down, then the 100th, the 1,000th and on.
   Those tell how many times it was by then, so nobody can fill the log, and nothing goes unseen (default).
 
+## Where an object lives
+
+- A Durable Object lives for good near to whoever asked it first, and a page of all projects waits for the furthest.
+- So the object of a new project is asked first by that of the accounts, which every question goes through anyway.
+  A pipeline in America that hands over the first vocabulary no longer has its project live there.
+- A project from before there were accounts is known by its own name, and lives wherever its first message came from.
+  The accounts have it moved near by themselves, once, where Reflex is hosted.
+  - Its object hands over all that it keeps, answers nobody meanwhile, and says from then on where it went.
+  - A message that still comes to it is handed on. Any other question waits until it is asked of the new one.
+  - The former one keeps all of it for 30 days, for whoever has to go back, and then it is empty (default).
+  - One with more than 16 MB is not moved, for that much goes in one message (default).
+    It is written down, and tried again every hour.
+
 ## The rules
 
 - The rules are pure functions in `packages/`, one package for each concept, and none of them knows Cloudflare.

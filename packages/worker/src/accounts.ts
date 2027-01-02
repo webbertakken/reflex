@@ -13,6 +13,17 @@ import { sqlOf } from './sql-of.ts'
 export class Accounts extends DurableObject<Env> {
   readonly #inside = AccountsInside.on(sqlOf(this.ctx.storage))
 
+  constructor(...[ctx, env]: ConstructorParameters<typeof DurableObject<Env>>) {
+    super(ctx, env)
+    if (this.#hasFarAway()) ctx.waitUntil(this.#wakeAt(Date.now()))
+  }
+
+  /** Whether a project may live far from here. At home all of them are on one machine. */
+  #hasFarAway(): boolean {
+    const { AT_HOME: atHome } = this.env
+    return atHome !== 'yes' && atHome !== 'with keys' && this.#inside.hasFarAway()
+  }
+
   /** Does one of the things below for a Worker that came with the same code as this. */
   ask(version: string, method: string, asked: readonly unknown[]) {
     return SameCode.answer(
@@ -38,8 +49,10 @@ export class Accounts extends DurableObject<Env> {
     return this.#inside.heard(object)
   }
 
-  enlist(account: string, project: string, now: number) {
-    return this.#inside.enlist(account, project, now)
+  async enlist(account: string, project: string, now: number) {
+    const enlisted = this.#inside.enlist(account, project, now)
+    if ('object' in enlisted) await this.#callNear(enlisted.object)
+    return enlisted
   }
 
   setUp(name: string, how: SettingUp, digests: Readonly<Record<KeyOf, string>>, now: number) {
@@ -60,10 +73,27 @@ export class Accounts extends DurableObject<Env> {
     return outcome
   }
 
-  /** Empties what was ended so long ago that nobody can take it back. */
+  /** Empties what was ended so long ago that nobody can take it back, and moves near what is far away. */
   async alarm() {
+    const again = this.#hasFarAway() ? await this.#bringNear() : null
     const empty = (object: string) => this.env.PROJECT.getByName(object).empty()
-    await this.#wakeAt(await this.#inside.clear(empty, Date.now(), note))
+    const next = await this.#inside.clear(empty, Date.now(), note)
+    const soonest = Math.min(again ?? Infinity, next ?? Infinity)
+    await this.#wakeAt(soonest === Infinity ? null : soonest)
+  }
+
+  #bringNear() {
+    const move = async (object: string) => {
+      const near = crypto.randomUUID()
+      await this.#callNear(near)
+      return this.env.PROJECT.getByName(object).moveTo(near)
+    }
+    return this.#inside.bringNear(move, Date.now(), note)
+  }
+
+  /** An object lives for good near to whoever asks it first, and every page waits for the furthest. */
+  async #callNear(object: string) {
+    await this.env.PROJECT.getByName(object).face()
   }
 
   async #wakeAt(moment: number | null) {
