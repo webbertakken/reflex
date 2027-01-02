@@ -38,7 +38,17 @@ A Reflex at home, after a month of 100,000 messages, with its data on the disk:
 | a message                             | 4.3 ms  | 6.2 ms  | 8.0 ms  | 1.5 ms    |
 | the first page                        | 34.7 ms | 44.8 ms | 63.0 ms | 35.7 ms   |
 
-- A message takes the processor about 1.5 ms, of which half is the request itself.
+- That was with a Worker that went through the styles of all pages for every request, 159 KB of them, to say what a page
+  may do. It no longer does that [for a message](../specs/003-system-architecture/architecture.md#one-worker).
+  Both on 2 January 2027 after a month of 20,000 messages, half of three turns on a machine that was far busier:
+
+  | Processor                             | Before  | Since   |
+  | ------------------------------------- | ------- | ------- |
+  | nothing: an address that is not there | 1.58 ms | 0.64 ms |
+  | a message                             | 2.02 ms | 1.28 ms |
+
+- At Cloudflare the Worker took 2.7 ms for half of its requests in the hour before, and 1.5 ms in the 20 minutes after.
+  Nearly all of those are messages.
 - The rest of the wait is the disk: every answer waits until it is written down.
 - We want 95 % of the messages answered within 5 ms, and here it is 6.
 - On 26 December the first page took 5.4 ms of the processor. Since then it says what each project is there for,
@@ -56,6 +66,17 @@ A Reflex at Cloudflare on 27 December 2026, asked 200 times over one connection 
   The object writes to several places before it answers, and that is most of it: worked out from what it does at home.
 - 5 ms there would take an answer before anything is kept, and then a message could be lost without a word.
   Nobody waits for that answer: a tool, a page and a site go on without it. So it stays as it is.
+
+### A Worker that starts anew
+
+- Cloudflare starts the Worker anew all day long, and tells how much of the processor that takes.
+  On 31 December 2026 it was 110 seconds, and answering all 36,000 requests took 146.
+- One start took some 55 ms, so there were about 2,000 of them: worked out, for Cloudflare does not count them.
+  Outside of Amsterdam about one of five requests met one, and most of those are messages.
+- So what hears a message is [a file without the pages](../specs/003-system-architecture/architecture.md#one-worker).
+  At home a start went from 31 to 11 ms, half of 11 in three turns.
+  At Cloudflare the half went from 56 to some 35 ms, over the first 16 minutes in which there was one.
+- Somebody who asks for a page from a Worker that just started waits as long as before, for that reads the rest as well.
 
 ### A message that wakes its project
 
