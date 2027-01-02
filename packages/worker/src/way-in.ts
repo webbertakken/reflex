@@ -2,10 +2,10 @@ import { Key, type AccountSeen } from '@reflex/accounts'
 import { AsksIn } from '@reflex/handover'
 import { WayInHtml, type Files } from '@reflex/page'
 import { Attempt, GitHub, SessionCookie } from '@reflex/sign-in'
-import { sentText, type Noted, type Strangers } from '@reflex/strangers'
+import { sentText, type Noted } from '@reflex/strangers'
 import type { AccountsInside, CameIn } from './accounts-inside.ts'
 import { Address } from './address.ts'
-import type { Remembered } from './remembered.ts'
+import { keyIn, type KeysShown } from './keys-shown.ts'
 import { say, wantsHtml } from './say.ts'
 
 /** All that somebody may reach here. */
@@ -32,9 +32,7 @@ type Behind = {
   /** Null where nobody can sign in, and only keys open anything. */
   readonly signIn: SignIn | null
   readonly accounts: AccountsInside
-  /** What the account is called and was, that a key opens which came with a message. */
-  readonly keys: Remembered<readonly string[]>
-  readonly guessers: Strangers
+  readonly shown: KeysShown
   /** What a page may do. */
   readonly bounds: () => Promise<string>
   readonly files: Files
@@ -45,26 +43,6 @@ type Behind = {
 const BACK = '/_/signed-in'
 const LET_IN = '/_/let-in'
 const MOST_OF_A_CHOICE = 1024
-
-const digestOf = async (text: string): Promise<Uint8Array> =>
-  new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
-
-/** Whether two texts are the same. How long it takes tells nothing about either. */
-const isSame = async (one: string, other: string): Promise<boolean> => {
-  const [first, second] = await Promise.all([digestOf(one), digestOf(other)])
-  return first.every((byte, at) => byte === second[at])
-}
-
-/** The key that a program shows. */
-export const keyIn = ({ headers }: Request): string | null =>
-  /^Bearer (.+)$/.exec(headers.get('authorization') ?? '')?.[1] ?? null
-
-/** Whether a program shows this key. */
-export const shows = async (request: Request, key: string | null): Promise<boolean> =>
-  key !== null && (await isSame(keyIn(request) ?? '', key))
-
-/** Cloudflare writes the IP address down, and so does a proxy before any other `workerd`. */
-export const addressOf = ({ headers }: Request): string => headers.get('cf-connecting-ip') ?? ''
 
 /** A browser sends its cookie along with whatever any page asks for, and names the origin of that page. */
 const isAskedHere = ({ method, headers }: Request, { origin }: URL): boolean =>
@@ -95,7 +73,7 @@ const WHAT_IT_IS =
 
 /** How somebody gets in: docs/specs/013-signing-in/signing-in.md. */
 export const WayIn = {
-  of: ({ atHome, signIn, accounts, keys, guessers, bounds, files, now, note }: Behind) => {
+  of: ({ atHome, signIn, accounts, shown, bounds, files, now, note }: Behind) => {
     const page = async (
       status: number,
       words: string,
@@ -132,32 +110,12 @@ export const WayIn = {
     ): Promise<Response> =>
       page(status, WayInHtml.ofSignIn({ ...why, button, to, isFramed }, files))
 
-    /**
-     * Finds what a key or a session opens, unless that one opened nothing too often already. Each counts
-     * by itself and never by where it came from, or a stranger could shut out all who share an address.
-     */
-    const unlessSpent = async <Found>(
-      digest: string,
-      find: () => Promise<Found | null>,
-    ): Promise<Found | null> => {
-      if (guessers.isSpent(digest)) return null
-
-      const found = await find()
-      if (found === null) guessers.waitOf(digest)
-      return found
-    }
-
-    const openedBy = async (key: string, project: string | null) => {
-      const digest = await Key.digestOf(key)
-      return unlessSpent(digest, async () => accounts.openedBy(digest, now(), project))
-    }
-
     const cameInBy = async (request: Request, url: URL): Promise<SignedIn | null> => {
       const token = SessionCookie.read(request.headers.get('cookie'))
       if (signIn === null || token === null || !isAskedHere(request, url)) return null
 
       const digest = await Key.digestOf(token)
-      const cameIn = await unlessSpent(digest, async () => accounts.comesIn(token, now()))
+      const cameIn = await shown.unlessSpent(digest, async () => accounts.comesIn(token, now()))
       if (cameIn === null) return null
       const isIn = cameIn.accounts.length > 0 || signIn.mayOpen(cameIn.person.number)
       return isIn ? { by: 'person', token, ...cameIn } : null
@@ -172,26 +130,11 @@ export const WayIn = {
       if (key === null) return { maker: await cameInBy(request, url), site: null }
 
       const project = Address.read(url.pathname, false)?.project ?? null
-      const opened = await openedBy(key, project)
+      const opened = await shown.openedBy(key, project)
       if (opened === null) return { maker: null, site: null }
       return opened.by === 'makers'
         ? { maker: { by: 'key', accounts: [opened.account] }, site: null }
         : { maker: null, site: opened.account }
-    }
-
-    /**
-     * Whether a message comes with a key of the account that it goes to. That is remembered for a
-     * minute for each project, for it only says how many of them are taken, and where a key is used.
-     */
-    const isOf = async (account: string, project: string, request: Request): Promise<boolean> => {
-      const key = keyIn(request)
-      if (key === null) return false
-
-      const opens = await keys.recall(`${await Key.digestOf(key)} ${project}`, async () => {
-        const opened = await openedBy(key, project)
-        return opened && [opened.account.name, ...opened.account.formerly]
-      })
-      return opens?.includes(account) ?? false
     }
 
     /** What whoever is not let in reads. */
@@ -304,7 +247,6 @@ export const WayIn = {
     return {
       whoAsks,
 
-      isOf,
       refuse,
 
       /** Answers what belongs to signing in, and nothing else. */

@@ -1,61 +1,22 @@
-import { Key } from '@reflex/accounts'
-import { Choice, ForAgent, Wording, type Decided } from '@reflex/handover'
-import type { TooMany } from '@reflex/ledger'
-import { Vocabulary } from '@reflex/messages'
-import { SessionCookie } from '@reflex/sign-in'
-import { sentText, type Noted, type Strangers } from '@reflex/strangers'
-import { AboutIn } from './about-in.ts'
-import { AccountDoor, OPENING } from './account-door.ts'
+import type { Noted, Strangers } from '@reflex/strangers'
+import { sentText } from '@reflex/strangers'
 import type { AccountsInside } from './accounts-inside.ts'
-import { Address } from './address.ts'
-import { AgentAct } from './agent-act.ts'
-import { AnswerPage } from './answer-page.ts'
-import { reaching, type Asked, type SentBy } from './asked.ts'
-import { cameFrom } from './came-from.ts'
-import { Decision } from './decision.ts'
+import { Address, type OfProject } from './address.ts'
 import { Front } from './front.ts'
-import { handedOver } from './handed-over.ts'
-import { LinesDoor } from './lines-door.ts'
-import { MapsDoor } from './maps-door.ts'
-import { NotesDoor } from './notes-door.ts'
-import { NowherePages } from './nowhere-pages.ts'
+import { KeysShown } from './keys-shown.ts'
+import { Limits } from './limits.ts'
 import { OWN_NAMES } from './own-names.ts'
-import { Pages, type PageFiles } from './pages.ts'
 import type { ProjectInside } from './project-inside.ts'
+import type { Questions } from './questions.ts'
 import type { Remembered } from './remembered.ts'
-import { ReportsDoor } from './reports-door.ts'
-import { roundsDoor } from './rounds-door.ts'
 import { StillRenewing, WorkerIsOlder } from './same-code.ts'
-import {
-  askAgain,
-  beingRenewed,
-  GUARDS,
-  lettingGo,
-  noProject,
-  nothingChanged,
-  nothingHere,
-  onlyRead,
-  say,
-  taken,
-  tooLong,
-  wantsHtml,
-} from './say.ts'
-import { TakenAlong } from './taken-along.ts'
-import { addressOf, keyIn, shows, WayIn, type Maker, type SignedIn, type SignIn } from './way-in.ts'
+import { askAgain, beingRenewed, noProject, say, taken, tooLong, wantsHtml } from './say.ts'
+import type { SignIn } from './way-in.ts'
 import { whyOf } from './why-of.ts'
 
-const KILOBYTE = 1024
-
-/** How many bytes there may be of each: docs/specs/009-sending/messages.md, "What is refused". */
-const MOST = 64 * KILOBYTE
-const MOST_WITH_LOGS = 1024 * KILOBYTE
-const MOST_OF_A_VOCABULARY = 1024 * KILOBYTE
-const MOST_OF_A_DECISION = KILOBYTE
-/** 2,000 letters of any script, as a form writes them down. */
-const MOST_OF_AN_ANSWER = 32 * KILOBYTE
-const MOST_OF_AN_ACT = 32 * KILOBYTE
-/** The same with a picture of 1 MB for whoever reported it. */
-const MOST_FOR_A_REPORTER = 1536 * KILOBYTE
+/** How many bytes a message may have: docs/specs/009-sending/messages.md, "What is refused". */
+const MOST = 64 * 1024
+const MOST_WITH_LOGS = 1024 * 1024
 
 /** Where the messages of a project go, and how many a month may. */
 export type Taken = { readonly object: string; readonly most: number }
@@ -85,133 +46,25 @@ export type Inside = {
   readonly exports: Strangers
   /** The origins of the software that may show a page in a frame. */
   readonly framedBy: readonly string[]
-  /** What a page may do. */
-  readonly bounds: () => Promise<string>
   readonly now: () => number
   /** The time zone of whoever reads, when they name none. */
   readonly zone: string
   /** The project that this object keeps. One that nothing names is never asked anything, or it would exist. */
   readonly project: (object: string, isOneOfSeveral?: boolean) => ProjectInside
-  readonly files: PageFiles
   readonly note: (noted: Noted) => void
 }
 
-/** A project by its address, and nothing within it. */
-type OfProject = { readonly account: string; readonly project: string }
-
-/** What somebody comes for, and whether a key or a session says who they are. */
-type Coming = { readonly isKnown: boolean } & (
-  | { readonly is: 'message'; readonly of: OfProject }
-  /** Of an account, by whoever runs this Reflex. */
-  | { readonly is: 'setting up'; readonly account: string }
-  | { readonly is: 'question'; readonly asked: Asked }
-)
-
-/** What lies behind this within a project is for agents: `queue` itself, and each task on it. */
-const QUEUE = /^queue(?:\/(?<task>.+))?$/
-
-const isRead = (): Response => say(405, 'The queue is only read here.', { allow: 'GET' })
-
-/** Whether a browser sends this from the page of another site. Whoever is no browser tells no origin. */
-const isFromElsewhere = (request: Request, url: URL): boolean => {
-  const origin = request.headers.get('origin')
-  return origin !== null && origin !== url.origin
-}
-
-/** Until the next day begins, or the next month, in the time of UTC. */
-const secondsLeftOf = (what: TooMany['tooMany'], now: number): number => {
-  const at = new Date(now)
-  const [year, month, day] = [at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()]
-  const next = what === 'today' ? Date.UTC(year, month, day + 1) : Date.UTC(year, month + 1)
-  return Math.ceil((next - now) / 1000)
+type Behind = Inside & {
+  /** What answers all but a message. With its pages it is most of Reflex, so it is not there before it is needed. */
+  readonly questions: () => Promise<Questions>
 }
 
 /** The way in to a Reflex, for projects, for their makers and for agents. */
 export const Door = {
-  of: ({
-    atHome,
-    keepsLines,
-    key,
-    signIn,
-    accounts,
-    places,
-    keys,
-    strangers,
-    guessers,
-    callers,
-    exports,
-    framedBy,
-    bounds,
-    now,
-    zone,
-    project,
-    files,
-    note,
-  }: Inside) => {
-    const wayIn = WayIn.of({
-      atHome,
-      signIn,
-      accounts,
-      keys,
-      guessers,
-      bounds,
-      files: files.paths,
-      now,
-      note,
-    })
-    const keyless = ({ request, url }: Asked): Promise<Response> => wayIn.refuse(request, url)
-    const reach = reaching(project)
-    /** Whether somebody may open an account by themselves, for each opens one. */
-    const mayOpen = (maker: Maker | null): maker is SignedIn =>
-      maker?.by === 'person' && !maker.hasOpened && signIn?.mayOpen(maker.person.number) === true
-    const pages = Pages.of({
-      files: files.paths,
-      bounds,
-      project,
-      accounts,
-      mayOpen,
-      keepsLines,
-      now,
-      zone,
-      keyless,
-      note,
-    })
-    const sentBy: SentBy = async (asked, most) => {
-      const words = await sentText(asked.request, most)
-      return { ...asked, words, ...(await wayIn.whoAsks(asked.request, asked.url)) }
-    }
-    const nowhere = NowherePages.of({ accounts, inBothWays: pages.inBothWays, keepsLines, now })
-    const asPage = AnswerPage.of({ atHome, files: files.paths, bounds, now, zone })
-    const accountDoor = AccountDoor.of({
-      accounts,
-      pages,
-      keyless,
-      sentBy,
-      bounds,
-      files: files.paths,
-      now,
-      note,
-    })
-
-    /** How long whoever shows this key or session has to wait, by what it is known as and never by itself. */
-    const waitOfCaller = async (request: Request): Promise<number> => {
-      const shown = keyIn(request) ?? SessionCookie.read(request.headers.get('cookie'))
-      return shown === null ? 0 : callers.waitOf(await Key.digestOf(shown))
-    }
-    const tooOften = (wait: number): Response => {
-      note({ level: 'warn', what: 'a key or a session asked more than it may in a minute' })
-      return say(429, `This takes ${callers.mostAMinute} requests a minute with a key.`, {
-        'retry-after': `${wait}`,
-      })
-    }
-
-    const tooMany = ({ tooMany: when }: TooMany, name: string): Response => {
-      const what = `a project told more than it may ${when}`
-      note({ level: 'warn', what, project: name })
-      return say(429, `This project told all that it may ${when}.`, {
-        'retry-after': `${secondsLeftOf(when, now())}`,
-      })
-    }
+  of: ({ questions, ...inside }: Behind) => {
+    const { atHome, keepsLines, accounts, places, framedBy, project, note } = inside
+    const shown = KeysShown.of(inside)
+    const limits = Limits.of(inside)
 
     const message = async (
       { account, project: its }: OfProject,
@@ -225,10 +78,10 @@ export const Door = {
       const name = Address.nameOf(account, its)
       let wait = 0
       const goesTo = await places.recall(name, async () => {
-        wait = isKnown ? await waitOfCaller(request) : 0
+        wait = isKnown ? await limits.waitOfCaller(request) : 0
         return wait > 0 ? null : accounts.takes(account, its)
       })
-      if (wait > 0) return tooOften(wait)
+      if (wait > 0) return limits.tooOften(wait)
       const outcome =
         goesTo &&
         (await project(goesTo.object).take(words, keepsLines ? Infinity : goesTo.most, isKnown))
@@ -245,268 +98,12 @@ export const Door = {
         })
         return say(400, outcome.refused)
       }
-      if ('tooMany' in outcome) return tooMany(outcome, name)
+      if ('tooMany' in outcome) return limits.tooMany(outcome, name)
       if (outcome.unmapped !== null) {
         const what = 'no source map or no key tells where an error arose'
         note({ level: 'warn', what, project: name, why: outcome.unmapped })
       }
       return taken(outcome.leftOut, name, note)
-    }
-
-    const vocabulary = async (
-      { account, project: its }: OfProject,
-      asked: Asked,
-    ): Promise<Response> => {
-      if (asked.maker === null) return keyless(asked)
-
-      const { words, maker } = await sentBy(asked, MOST_OF_A_VOCABULARY)
-      if (words === null) return tooLong(MOST_OF_A_VOCABULARY, note)
-      if (!maker?.accounts.some((one) => one.name === account)) return nothingHere()
-
-      // A vocabulary that nobody can read leaves no project behind.
-      const reading = Vocabulary.read(words)
-      if ('refused' in reading) return say(400, reading.refused)
-      const enlisted = await accounts.enlist(account, its, now())
-      if ('refused' in enlisted) return nothingChanged(enlisted)
-
-      await project(enlisted.object).publish(words)
-      const name = Address.nameOf(account, its)
-      note({ level: 'info', what: 'a vocabulary was published', project: name })
-      return say(204, '')
-    }
-
-    const file = (path: string): Response => {
-      const found = files.at(path)
-      if (found === null) return nothingHere()
-
-      // Its address changes with it, so whoever has it never has to ask again.
-      const headers = {
-        'content-type': found.type,
-        'cache-control': 'public, max-age=31536000, immutable',
-      }
-      return new Response(found.bytes, { headers: { ...GUARDS, ...headers } })
-    }
-
-    const decision = async (
-      name: string,
-      about: Decided['about'],
-      asked: Asked,
-    ): Promise<Response> => {
-      const { request, url } = asked
-      if (asked.maker === null) return keyless(asked)
-
-      const isOfReport = typeof about === 'object' && 'report' in about
-      const most = isOfReport ? MOST_OF_AN_ANSWER : MOST_OF_A_DECISION
-      const sent = await sentBy(asked, most)
-      if (sent.words === null) return tooLong(most, note)
-
-      const { maker } = sent
-      const question = Decision.read(about, sent.words)
-      if ('refused' in question) return say(400, question.refused)
-
-      const decided = question.read
-      const outcome = await reach(name, sent)?.decide(decided)
-      if (!outcome) return noProject()
-
-      const what = `a person decided: ${Decision.named(decided)}`
-      if ('refused' in outcome) {
-        note({ level: 'warn', what, project: name, why: outcome.refused })
-        return nothingChanged(outcome)
-      }
-      const by = maker?.by === 'person' && { who: maker.person.number }
-      note({ level: 'info', what, project: name, ...by })
-      const follows = Choice.follows(decided)
-      return wantsHtml(request)
-        ? say(303, follows, { location: cameFrom(request, url, atHome) })
-        : say(200, follows)
-    }
-
-    /** What an agent does with a task. A person does nothing here, nor an agent anywhere else. */
-    const act = async (name: string, within: string, asked: Asked): Promise<Response> => {
-      if (asked.maker === null) return keyless(asked)
-
-      const about = AboutIn.task(within)
-      if (about === null) return nothingHere()
-      const most = AboutIn.isReport(about) ? MOST_FOR_A_REPORTER : MOST_OF_AN_ACT
-      const sent = await sentBy(asked, most)
-      if (sent.words === null) return tooLong(most, note)
-
-      const reading = AgentAct.read(sent.words)
-      if ('refused' in reading) return say(400, reading.refused)
-
-      const outcome = await reach(name, sent)?.act(about, reading.read)
-      if (!outcome) return noProject()
-
-      const what = `an agent said: ${reading.read.does}`
-      if ('refused' in outcome) {
-        note({ level: 'warn', what, project: name, why: outcome.refused })
-        return nothingChanged(outcome)
-      }
-      note({ level: 'info', what, project: name })
-      const stands = Wording.text(
-        ForAgent.stands(`${name}/${within}`, outcome.task, {
-          isOfFault: typeof about === 'object' && 'fault' in about,
-          ...outcome,
-        }),
-      )
-      return say(ForAgent.isAsking(outcome.task) ? 202 : 200, stands)
-    }
-
-    type OfProjectByName = (name: string, asked: Asked) => Promise<Response>
-    const lines = keepsLines
-      ? LinesDoor.of({ pages: pages.ofLines, decision, reach, keyless, sentBy, note })
-      : null
-
-    /**
-     * What lies within a project under one word. All that is written down of it is a page of lines at
-     * home, and a file elsewhere.
-     */
-    const byWord = new Map<string, OfProjectByName>([
-      ...handedOver({ project, keyless, sentBy, note }),
-      ['rounds', roundsDoor({ project, keyless, sentBy, tooMany, note })],
-      ...(keepsLines
-        ? []
-        : ([
-            [TakenAlong.at, onlyRead(TakenAlong.by({ exports, reach, keyless, now, note }))],
-          ] as const)),
-    ])
-
-    const mapsAt = MapsDoor.of({ project, keyless, sentBy, tooMany, note })
-    const reportsAt = ReportsDoor.of({
-      project,
-      list: pages.reports,
-      keyless,
-      sentBy,
-      tooMany,
-      secondsLeft: () => secondsLeftOf('today', now()),
-      note,
-    })
-
-    const notesAt = NotesDoor.of({
-      project,
-      one: pages.daybook.one,
-      keyless,
-      sentBy,
-      tooMany,
-      now,
-      zone,
-      note,
-    })
-
-    /** What has all projects on one page. */
-    const everywhere = new Map<string, (asked: Asked) => Promise<Response>>([
-      ...pages.everywhere,
-      ...(lines?.everywhere ?? []),
-    ])
-
-    const ofProject = async (its: OfProject, asked: Asked): Promise<Response> => {
-      const { method } = asked.request
-      if (method === 'GET') return pages.project(Address.nameOf(its.account, its.project), asked)
-      if (method === 'PUT') return vocabulary(its, asked)
-      return say(405, 'A project takes a message or a vocabulary.', { allow: 'GET, POST, PUT' })
-    }
-
-    const ofQueue = async (
-      name: string,
-      task: string | undefined,
-      asked: Asked,
-    ): Promise<Response> => {
-      const { method } = asked.request
-      if (task === undefined) return method === 'GET' ? pages.queue(asked, name) : isRead()
-      return method === 'POST'
-        ? act(name, task, asked)
-        : say(405, `This takes what an agent does. Read it at /${name}/${task}.`, { allow: 'POST' })
-    }
-
-    /** A problem, a fact, a report or a setting: what it is, and what a person decides about it. */
-    const aboutOne = async (name: string, within: string, asked: Asked): Promise<Response> => {
-      const { method } = asked.request
-      const about = AboutIn.task(within)
-      const decides = Decision.isSetting(within) ? within : about
-      if (decides === null) return nothingHere()
-      if (method === 'POST') return decision(name, decides, asked)
-      if (method !== 'GET' || about === null) {
-        return say(405, 'This takes what a person decides.', { allow: 'POST' })
-      }
-      if (typeof about === 'number') return pages.problem(name, about, asked)
-      return AboutIn.isReport(about)
-        ? pages.report(name, about.report, asked)
-        : pages.fact(name, about, asked)
-    }
-
-    /** What lies behind the name of a project: its logs, its source maps, its queue, its problems, trust and autofix. */
-    const inProject = async (name: string, within: string, asked: Asked): Promise<Response> => {
-      const { request } = asked
-      const named =
-        byWord.get(within) ??
-        reportsAt(within) ??
-        notesAt(within) ??
-        mapsAt(within) ??
-        lines?.within(within)
-      if (named !== undefined) return named(name, asked)
-
-      const lookAt =
-        pages.happenedAt(within) ?? pages.measuredAt(within) ?? pages.daybook.within(within)
-      if (lookAt !== null && request.method === 'GET') return lookAt(name, asked)
-      const onQueue = QUEUE.exec(within)
-      if (onQueue !== null) return ofQueue(name, onQueue.groups?.['task'], asked)
-      return aboutOne(name, within, asked)
-    }
-
-    /** What somebody comes for, and whether it is known who they are. */
-    const comingFor = async (
-      request: Request,
-      url: URL,
-      address: Address | null,
-    ): Promise<Coming> => {
-      if (request.method === 'POST' && address?.project && address.within === null) {
-        const { account, project: its } = address
-        const isKnown = atHome || (await wayIn.isOf(account, its, request))
-        return { is: 'message', of: { account, project: its }, isKnown }
-      }
-      if (request.method === 'PUT' && address?.project === null) {
-        return { is: 'setting up', account: address.account, isKnown: await shows(request, key) }
-      }
-      const { maker, site } = await wayIn.whoAsks(request, url)
-      const isOfSite = site !== null && address?.within?.startsWith('reports') === true
-      const isKnown = maker !== null || isOfSite
-      return { is: 'question', asked: { request, url, maker, site }, isKnown }
-    }
-
-    /** What nobody may, whatever it is: send more than there may be, or speak for another site. */
-    const refusal = (request: Request, url: URL, isKnown: boolean): Response | null => {
-      const wait = isKnown ? 0 : strangers.waitOf(addressOf(request))
-      if (wait > 0) {
-        note({ level: 'warn', what: 'a stranger sent more than there may be in a minute' })
-        return say(429, `This takes ${strangers.mostAMinute} requests a minute without a key.`, {
-          'retry-after': `${wait}`,
-        })
-      }
-      if (request.method === 'GET' || !isFromElsewhere(request, url)) return null
-      note({ level: 'warn', what: 'a page of another site spoke for a project' })
-      return say(403, 'A page of another site may not speak for a project.')
-    }
-
-    const question = async (asked: Asked, address: Address | null): Promise<Response> => {
-      const { request, url, maker } = asked
-      const isGet = request.method === 'GET'
-      const isNew = url.pathname === '/' && isGet && maker?.accounts.length === 0
-      if ((isNew || url.pathname === OPENING) && mayOpen(maker))
-        return accountDoor.open(maker, request, url)
-      if (url.pathname === '/' && isGet) return pages.first(asked)
-      if (url.pathname === '/queue') return isGet ? pages.queue(asked, null) : isRead()
-      const signing = await wayIn.answer(request, url, maker)
-      if (signing !== null) return signing
-      const ofAll = everywhere.get(url.pathname) ?? pages.daybook.ofAll(url.pathname)
-      if (ofAll && isGet) return ofAll(asked)
-      if (url.pathname.startsWith('/_/') && isGet) return file(url.pathname)
-
-      if (address === null) return nothingHere()
-      if (address.project === null) return accountDoor.answer(address.account, asked)
-      const { account, project: its, within } = address
-      return within === null
-        ? ofProject({ account, project: its }, asked)
-        : inProject(Address.nameOf(account, its), within, asked)
     }
 
     const answer = async (request: Request): Promise<Response> => {
@@ -516,26 +113,17 @@ export const Door = {
         return say(421, 'This Reflex is at home, and answers there alone.')
       }
       const address = Address.read(url.pathname, atHome)
-      const isMessage = request.method === 'POST' && address?.project && address.within === null
-      const wait = atHome || isMessage ? 0 : await waitOfCaller(request)
-      if (wait > 0) return tooOften(wait)
-
-      const coming = await comingFor(request, url, address)
-      const refused = refusal(request, url, coming.isKnown)
-      if (refused !== null) return refused
-
-      if (coming.is === 'message') return message(coming.of, request, coming.isKnown)
-      if (coming.is === 'question') {
-        const { asked } = coming
-        const its = asked.maker?.accounts ?? (asked.site ? [asked.site] : [])
-        const answered = nowhere(await question(asked, Address.ofToday(address, its)), asked)
-        return request.method === 'GET' || asked.maker === null
-          ? answered
-          : lettingGo(await answered)
+      if (request.method === 'POST' && address?.project && address.within === null) {
+        const { account, project: its } = address
+        const isKnown = atHome || (await shown.isOf(account, its, request))
+        return (
+          limits.refusal(request, url, isKnown) ??
+          message({ account, project: its }, request, isKnown)
+        )
       }
-      return coming.isKnown
-        ? accountDoor.setUp(coming.account, request)
-        : wayIn.refuse(request, url)
+      const wait = atHome ? 0 : await limits.waitOfCaller(request)
+      if (wait > 0) return limits.tooOften(wait)
+      return (await questions()).answer(request, url, address)
     }
 
     const brokenBy =
@@ -548,11 +136,19 @@ export const Door = {
         note({ level: 'error', what: 'something broke', why: whyOf(error) })
         return say(500, 'Something broke here. It is written down.')
       }
-    const answered = async (request: Request): Promise<Response> =>
-      asPage(request, await answer(request).catch(brokenBy(request)))
 
-    const behindFront = async (request: Request, front: Front): Promise<Response> =>
-      Front.leaving(await answered(Front.entering(request, front)), front, framedBy)
+    /** What is refused in a few words is a page for somebody with a browser. */
+    const answered = async (request: Request): Promise<Response> => {
+      const answers = await answer(request).catch(brokenBy(request))
+      return answers.status < 400 || !wantsHtml(request)
+        ? answers
+        : (await questions()).asPage(request, answers)
+    }
+
+    const behindFront = async (request: Request, front: Front): Promise<Response> => {
+      const answers = await answered(Front.entering(request, front))
+      return (await questions()).leaving(answers, front, framedBy)
+    }
 
     return async (request: Request): Promise<Response> => {
       const front = Front.of(request)

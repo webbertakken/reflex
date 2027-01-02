@@ -8,6 +8,9 @@ export type Address = {
   readonly within: string | null
 }
 
+/** A project by its address, and nothing within it. */
+export type OfProject = { readonly account: string; readonly project: string }
+
 /** A project that somebody may reach: what every page and text calls it by, and the object that keeps it. */
 export type Reached = {
   readonly name: string

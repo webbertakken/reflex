@@ -3,7 +3,7 @@ import { build, type OutputChunk } from 'rolldown'
 import { beforeAll, describe, expect, it } from 'vitest'
 import config from '../rolldown.config.ts'
 
-/** The files that are read once the Worker starts, for an object as well, and not only as somebody asks. */
+/** The files that are read as it starts, and not only once somebody asks for more. */
 const readAtStart = (files: ReadonlyMap<string, OutputChunk>): readonly OutputChunk[] => {
   const read = new Set(['worker.js'])
   for (const name of read) files.get(name)?.imports.forEach((one) => read.add(one))
@@ -11,7 +11,7 @@ const readAtStart = (files: ReadonlyMap<string, OutputChunk>): readonly OutputCh
 }
 
 // docs/specs/003-system-architecture/architecture.md, "One Worker"
-describe('an object that starts anew', () => {
+describe('a Worker or an object that starts anew', () => {
   let read: readonly OutputChunk[] = []
 
   beforeAll(async () => {
@@ -22,14 +22,15 @@ describe('an object that starts anew', () => {
     )
   })
 
-  it('reads no page, for it never writes one', () => {
+  it('reads no page, for a message and an object never need one', () => {
     const parts = read.flatMap(({ moduleIds }) => moduleIds)
 
-    expect(parts.some((part) => part.endsWith('/worker/src/project.ts'))).toBe(true)
+    for (const its of ['project', 'accounts', 'door'])
+      expect(parts.some((part) => part.endsWith(`/worker/src/${its}.ts`))).toBe(true)
     expect(parts.filter((part) => /\/packages\/page\/|virtual:files/.test(part))).toEqual([])
   })
 
-  it('reads a third of the Worker at most', () => {
+  it('reads a third of Reflex at most', () => {
     const bytes = read.reduce((sum, { code }) => sum + code.length, 0)
 
     expect(bytes).toBeLessThan(330_000)
