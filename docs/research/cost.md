@@ -74,28 +74,43 @@ These are the minutes in which one message came to LiveDoc, and so found it asle
 
 ### The pages of a hosted Reflex
 
-Each was asked 40 times in the evening of 1 January 2027.
+Each was asked 30 times in the night to 2 January 2027.
 This is the time from the question to the first byte, half of the time:
 
 | Page                                          | Time   |
 | --------------------------------------------- | ------ |
-| the first page, of eight projects             | 140 ms |
-| minis.gg, with 21,000 events and 105 problems | 250 ms |
+| the first page, of eight projects             | 135 ms |
+| minis.gg, with 22,000 events and 105 problems | 210 ms |
 | what happened in minis.gg                     | 190 ms |
-| what happened in all projects                 | 310 ms |
-| LiveDoc, with 10,000 events                   | 115 ms |
+| what happened in all projects                 | 280 ms |
+| LiveDoc, with 10,000 events                   | 100 ms |
 | Spinner                                       | 105 ms |
-| Runa, with 200 events                         | 60 ms  |
+| Runa, with 200 events                         | 55 ms  |
+| the daybook of all projects                   | 130 ms |
 
 - So a page of a project with many events is still over [the 100 ms](../specs/004-interface-design/pages.md#how-fast)
   that we want. For minis.gg its object takes some 110 ms of the processor at Cloudflare, and the Worker some 80.
-- By the code of that afternoon minis.gg took 320 to 420 ms, what happened there 280 to 380, and what happened in all
+- By the code of the afternoon before minis.gg took 320 to 420 ms, what happened there 280 to 380, and what happened in all
   projects 450 to 610. LiveDoc took 170 to 200 ms, Spinner 160 and Runa 100. Three things made the difference:
   - The Worker compares only what came often enough for a change: 211 of the 1,468 events that came to minis.gg.
   - A page asks its project once, where it asked twice.
   - What several parts of a page ask of the database is read once. Of 704 statements for minis.gg 388 were asked before.
+- A project looks up the events of a name in its vocabulary, and goes through no others.
+  Just woken, its object did the first page for minis.gg in 89 ms of the processor at home, and does it in 51.
+  For LiveDoc that went from 67 to 47 ms.
+- The daybook took 215 ms when it first asked each project for its last day, and then for that day.
 - These times differ by the minute: minis.gg took 230 to 280 ms in five rounds that evening, and 410 ms in the first
   minute after the deploy.
+- Somebody who presses a link waits less than that, for
+  [a page may be fetched before it is opened](../specs/004-interface-design/pages.md#before-it-is-opened).
+  These are from the press to the first paint in Chromium on a desktop, half of ten times, after a rest of 300 ms:
+
+  | Page opened                          | Not fetched ahead | Fetched ahead |
+  | ------------------------------------ | ----------------- | ------------- |
+  | minis.gg                             | 296 ms            | 85 ms         |
+  | a problem of it                      | 93 ms             | 33 ms         |
+  | minis.gg, by a tap on a small screen | 277 ms            | 213 ms        |
+
 - What the object does for a page grows by the day, for each event has a row for each day on which it came.
   Minis.gg adds 2,000 of those a day. At home its object takes 62 ms to say what happened there in its four days.
   With 60 days like the last one, which I made up, that is 100 ms, and with a year of them 310 ms.
