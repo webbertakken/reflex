@@ -10,6 +10,7 @@ import { Decision } from './decision.ts'
 import { Door, type Inside } from './door.ts'
 import type { PageFiles } from './pages.ts'
 import type { ProjectInside } from './project-inside.ts'
+import { Questions } from './questions.ts'
 import { Remembered } from './remembered.ts'
 import { streamOf } from './stream-of.ts'
 
@@ -150,7 +151,7 @@ export const open = ({
   const [account, begins] = atHome ? ['', ''] : ['mona', '/mona']
 
   const boundsFor = boundsOfPages(files.paths)
-  const door = Door.of({
+  const inside: Inside = {
     atHome,
     keepsLines,
     key,
@@ -159,7 +160,6 @@ export const open = ({
     places: Remembered.of(() => clock.now),
     keys: Remembered.of(() => clock.now),
     framedBy,
-    bounds: () => boundsFor(framedBy),
     strangers: Strangers.count(() => clock.now),
     guessers: Strangers.count(() => clock.now),
     callers: Strangers.count(() => clock.now, 600),
@@ -174,9 +174,17 @@ export const open = ({
     },
     now: () => clock.now,
     zone: 'Europe/Amsterdam',
-    files,
     note: (noted) => {
       logged.push(noted)
+    },
+  }
+  const questions = Questions.of({ ...inside, files, bounds: () => boundsFor(framedBy) })
+  let timesAsked = 0
+  const door = Door.of({
+    ...inside,
+    questions: async () => {
+      timesAsked += 1
+      return questions
     },
   })
   const host = atHome ? 'http://localhost:8787' : 'https://reflex.example'
@@ -198,6 +206,8 @@ export const open = ({
 
   return {
     door,
+    /** How often it needed more than it takes to hear a message. */
+    timesAsked: () => timesAsked,
     ask,
     post,
     put,

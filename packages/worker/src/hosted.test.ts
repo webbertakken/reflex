@@ -19,6 +19,7 @@ describe('the settings of a hosted Reflex', () => {
   const {
     observability,
     compatibility_flags: flags,
+    rules,
     durable_objects: { code_update_strategy: update, ...objects },
     ...others
   } = v.parse(OF_HOSTED, settingsIn('hosted.jsonc'))
@@ -27,6 +28,10 @@ describe('the settings of a hosted Reflex', () => {
   it('are those of one at home, which alone is told that it is there', () => {
     expect(vars).toEqual({ AT_HOME: 'yes' })
     expect(hosted).toEqual(home)
+  })
+
+  it('send all files of the Worker along, which `workerd` finds by itself', () => {
+    expect(rules).toEqual([{ type: 'ESModule', globs: ['**/*.js'] }])
   })
 
   it('have it ask a listener as anybody else would, for anybody can name one', () => {

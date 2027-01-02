@@ -9,7 +9,7 @@ export default defineConfig({
       // The Worker's own objects run in `workerd` alone, where packages/worker/smoke tries them.
       exclude: [
         '**/index.ts',
-        'packages/worker/src/{accounts,files,project,sql-of}.ts',
+        'packages/worker/src/{accounts,files,project,sql-of,with-pages}.ts',
         // What only the tests use.
         'packages/handover/src/{night,rounds-story}.ts',
         'packages/ledger/src/reported.ts',

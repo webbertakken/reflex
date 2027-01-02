@@ -28,7 +28,7 @@ const reflex :Workerd.Worker = (
   modules = [
     (name = "worker.js", esModule = embed "worker.js"),
     (name = "shared.js", esModule = embed "shared.js"),
-    (name = "at-the-door.js", esModule = embed "at-the-door.js"),
+    (name = "with-pages.js", esModule = embed "with-pages.js"),
   ],
   compatibilityDate = "2026-12-01",
   bindings = [
