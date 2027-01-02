@@ -31,6 +31,8 @@ export const HowBad = {
 
   UNKNOWN,
 
+  LATE,
+
   FEWEST,
 
   /** Whether it hits enough of what the project is there for, of which there was so much. */
