@@ -447,12 +447,17 @@ export const Pages = {
     const projectPage = (name: string, asked: Asked): Promise<Response> =>
       inBothWays(asked, async (_, clock) => {
         const its = reachedBy(asked).find((one) => one.name === name)
-        const whole = its && (await project(its.object).whole())
-        if (!its || !whole) return null
-        const { found, there } = whole
-        if (FirstMessage.isAwaited(found.news)) return awaited(its, found.news, asked, clock)
+        if (its === undefined) return null
+        const inside = project(its.object)
+        // It says the one before the other, and the page is begun while it still works out the other.
+        const [begun, whole] = await Promise.all([
+          inside.whatHappened().then((there) => there && ProjectPage.begun(name, there, clock)),
+          inside.whole(),
+        ])
+        if (begun === null || whole === null) return null
+        if (FirstMessage.isAwaited(whole.news)) return awaited(its, whole.news, asked, clock)
 
-        const page = ProjectPage.of(name, found, there, clock)
+        const page = begun(whole)
         return {
           text: () => PageText.ofProject(page),
           html: (setting) => PageHtml.ofProject(page, setting),

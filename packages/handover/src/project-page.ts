@@ -1,5 +1,5 @@
 import { Period } from '@reflex/counting'
-import type { HappenedThere, News, ProblemInNews, ProjectWhole, UsedIn } from '@reflex/ledger'
+import type { News, ProblemInNews, ProjectWhole, UsedIn, WhatHappened } from '@reflex/ledger'
 import { Autofix, type AutofixTold } from './autofix.ts'
 import { Broken, CameFor } from './came-for.ts'
 import type { Clock } from './clock.ts'
@@ -12,6 +12,7 @@ import { HowFast } from './how-fast.ts'
 import { LastHours } from './last-hours.ts'
 import { LeftOutTold } from './left-out-told.ts'
 import { MeasuredShort } from './measured-short.ts'
+import { onceAsked } from './once-asked.ts'
 import { PageName } from './page-name.ts'
 import { Parts, type Part } from './parts.ts'
 import { ProjectTop } from './project-top.ts'
@@ -220,7 +221,7 @@ const monthsIn = (months: readonly UsedIn[], who: Who, now: number): ProjectPage
 const withPages = (
   parts: readonly Part[],
   problems: readonly ProblemInNews[],
-  names: HappenedThere['names'],
+  names: WhatHappened['names'],
 ): readonly Part[] => {
   const nameOf = PageName.alone(names)
   const on = new Map(
@@ -242,85 +243,100 @@ const withPages = (
 const UNREPAIRED = ['new', 'asking', 'back', 'waiting', 'in hand'] as const
 
 export const ProjectPage = {
-  of: (project: string, whole: ProjectWhole, there: HappenedThere, clock: Clock): ProjectPage => {
-    const { news, onlyCounted } = whole
-    const { users, lastMessage } = news
-    const { months, weeks, days } = whole.usedOverTime
-    const { parts, needYou } = Parts.of([{ project, news }], { most: MOST, isAlone: true }, clock)
+  /** The page at once, of a project that said all of it. */
+  of: (project: string, whole: ProjectWhole, there: WhatHappened, clock: Clock): ProjectPage =>
+    ProjectPage.begun(project, there, clock)(whole),
+
+  /**
+   * What happened there is most of the work, and needs nothing of how the project stands. So it is done
+   * while the project still says that: docs/specs/004-interface-design/pages.md, "How fast".
+   */
+  begun: (
+    project: string,
+    there: WhatHappened,
+    clock: Clock,
+  ): ((whole: ProjectWhole) => ProjectPage) => {
     const its = Happenings.of(project, there, DAYS_LATELY, clock)
+    const ofDay = onceAsked(() => Happenings.of(project, there, 1, clock))
     // What got worse since yesterday can be told long before a week can be held against another.
     const span = Stretch.atFirst(there.began, clock)
-    const recent = span === DAYS_LATELY ? its : Happenings.of(project, there, span, clock)
+    const recent = span === DAYS_LATELY ? its : ofDay()
     const changed = ShortNews.of(recent)
     const lastHours = LastHours.in(there, clock)
-    const isForItsPages = typeof news.pulse.vital.counts === 'string'
-    const badly = WentBadly.of(
-      lastHours,
-      {
-        ...there,
-        felt: news.pulse.felt,
-        thereFor: VitalSaid.thereFor(its, news.pulse.vital.lately?.now ?? null),
-      },
-      clock,
-      isForItsPages ? MOST_BAD_OF_SITE : undefined,
-    )
-    const top = ProjectTop.of(project, whole, its, clock, Parts.shownOf(parts))
-    const problems = [...Object.values(news.problems), onlyCounted].flatMap(({ first }) => first)
-    const unrepaired = UNREPAIRED.flatMap((state) => news.problems[state].first)
-    const broken = Broken.by(
-      unrepaired.map((one) => ({ ...one, pages: one.pages.map(({ page }) => page) })),
-    )
     // Of what has visits or repositories too little comes in one day.
+    const isForItsPages = typeof there.counts === 'string'
     const said = isForItsPages ? DAYS_LATELY : 1
-    const cameFor = CameFor.of(
-      said === DAYS_LATELY ? its : Happenings.of(project, there, said, clock),
-      there.names,
-      broken,
-    )
-    return {
-      project,
-      hasNotes: whole.news.hasNotes,
-      top,
-      says: ProjectTop.says(project, top),
-      needs: needYou === 0 ? null : Handover.needs(needYou),
-      autofix: Autofix.of(whole.autofix),
-      leftOut: LeftOutTold.of(news.leftOut, clock),
-      reported: whole.reported === 0 ? null : `${Count.of(whole.reported, 'report')} from people`,
-      parts: withPages(
-        [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
-        problems,
-        there.names,
-      ),
-      badly: badly !== null && badly.rows.length > 0 ? badly : null,
-      fast: HowFast.of(its, there.names),
-      isForItsPages,
-      cameFor,
-      doings: Doings.of(there, clock, said),
-      changed,
-      measured: news.measured && MeasuredShort.says(news.measured, clock),
-      months: monthsIn(months, users, clock.now),
-      tables: [
-        ...tableOf('By the month', months, users, clock.now),
-        ...tableOf('By the week', weeks, users, clock.now),
-        ...waysIn(whole.ways, clock.now),
-        ...tableOf('By the day', days, users, clock.now),
-      ],
-      foot: [
-        // A silent one says so at the top, and of what is only measured none ever comes.
-        ...(top.lane.health === 'silent' || lastMessage === null
-          ? []
-          : [Handover.lastCame(news, clock)]),
-        ...(recent.isEarly && recent.all.length > 0
-          ? [
-              say`What changed is told once there is enough to compare: ${recent.stretch.canBeCompared}.`,
-            ]
-          : []),
-        // Where an error came it would deny what stands at the top.
-        ...(badly?.rows.length === 0 && top.lane.health === 'well'
-          ? [say`Nothing went badly in 24 hours.`]
-          : []),
-        ...(months.length === 0 ? [say`Who comes back is told once a whole month is over.`] : []),
-      ],
+    const cameIn = said === DAYS_LATELY ? its : ofDay()
+    const fast = HowFast.of(its, there.names)
+    const doings = Doings.of(there, clock, said)
+
+    return (whole) => {
+      const { news, onlyCounted } = whole
+      const { users, lastMessage } = news
+      const { months, weeks, days } = whole.usedOverTime
+      const { parts, needYou } = Parts.of([{ project, news }], { most: MOST, isAlone: true }, clock)
+      const badly = WentBadly.of(
+        lastHours,
+        {
+          ...there,
+          felt: news.pulse.felt,
+          thereFor: VitalSaid.thereFor(its, news.pulse.vital.lately?.now ?? null),
+        },
+        clock,
+        isForItsPages ? MOST_BAD_OF_SITE : undefined,
+      )
+      const top = ProjectTop.of(project, whole, its, clock, Parts.shownOf(parts))
+      const problems = [...Object.values(news.problems), onlyCounted].flatMap(({ first }) => first)
+      const unrepaired = UNREPAIRED.flatMap((state) => news.problems[state].first)
+      const broken = Broken.by(
+        unrepaired.map((one) => ({ ...one, pages: one.pages.map(({ page }) => page) })),
+      )
+      const cameFor = CameFor.of(cameIn, there.names, broken)
+      return {
+        project,
+        hasNotes: whole.news.hasNotes,
+        top,
+        says: ProjectTop.says(project, top),
+        needs: needYou === 0 ? null : Handover.needs(needYou),
+        autofix: Autofix.of(whole.autofix),
+        leftOut: LeftOutTold.of(news.leftOut, clock),
+        reported: whole.reported === 0 ? null : `${Count.of(whole.reported, 'report')} from people`,
+        parts: withPages(
+          [...parts, ...Parts.onlyCounted(project, onlyCounted, clock)],
+          problems,
+          there.names,
+        ),
+        badly: badly !== null && badly.rows.length > 0 ? badly : null,
+        fast,
+        isForItsPages,
+        cameFor,
+        doings,
+        changed,
+        measured: news.measured && MeasuredShort.says(news.measured, clock),
+        months: monthsIn(months, users, clock.now),
+        tables: [
+          ...tableOf('By the month', months, users, clock.now),
+          ...tableOf('By the week', weeks, users, clock.now),
+          ...waysIn(whole.ways, clock.now),
+          ...tableOf('By the day', days, users, clock.now),
+        ],
+        foot: [
+          // A silent one says so at the top, and of what is only measured none ever comes.
+          ...(top.lane.health === 'silent' || lastMessage === null
+            ? []
+            : [Handover.lastCame(news, clock)]),
+          ...(recent.isEarly && recent.all.length > 0
+            ? [
+                say`What changed is told once there is enough to compare: ${recent.stretch.canBeCompared}.`,
+              ]
+            : []),
+          // Where an error came it would deny what stands at the top.
+          ...(badly?.rows.length === 0 && top.lane.health === 'well'
+            ? [say`Nothing went badly in 24 hours.`]
+            : []),
+          ...(months.length === 0 ? [say`Who comes back is told once a whole month is over.`] : []),
+        ],
+      }
     }
   },
 } as const
