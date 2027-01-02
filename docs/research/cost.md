@@ -103,7 +103,7 @@ This is the time from the question to the first byte, half of the time:
   minute after the deploy.
 - Somebody who presses a link waits less than that, for
   [a page may be fetched before it is opened](../specs/004-interface-design/pages.md#before-it-is-opened).
-  These are from the press to the first paint in Chromium on a desktop, half of ten times, after a rest of 300 ms:
+  These are from the press to the first paint in Chromium on a desktop, half of ten times (six for the tap), after a rest of 300 ms:
 
   | Page opened                          | Not fetched ahead | Fetched ahead |
   | ------------------------------------ | ----------------- | ------------- |
