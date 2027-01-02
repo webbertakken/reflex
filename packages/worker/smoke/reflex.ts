@@ -37,14 +37,13 @@ type Asked = { readonly body?: unknown; readonly headers?: Record<string, string
 export const Reflex = {
   build: async (): Promise<void> => {
     const folder = await built
-    const file = join(folder, 'dist/worker.js')
-    await build({ ...config, cwd: worker, output: { ...config.output, file } })
+    await build({ ...config, cwd: worker, output: { ...config.output, dir: join(folder, 'dist') } })
     await cp(join(worker, 'wrangler.jsonc'), join(folder, 'wrangler.jsonc'))
   },
 
-  /** The runtime by itself, and the Worker once it is built, for whatever starts them in another way. */
+  /** The runtime by itself, and the files of the Worker once it is built, for whatever starts them in another way. */
   runtime: workerd,
-  workerFile: async (): Promise<string> => join(await built, 'dist/worker.js'),
+  workerFiles: async (): Promise<string> => join(await built, 'dist'),
 
   newFolder: () => mkdtemp(join(tmpdir(), 'reflex-')),
 

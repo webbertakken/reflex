@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { chmod, copyFile, mkdir, mkdtemp, readFile, symlink } from 'node:fs/promises'
+import { chmod, copyFile, cp, mkdir, mkdtemp, readFile, symlink } from 'node:fs/promises'
 import type { IncomingMessage } from 'node:http'
 import { request } from 'node:https'
 import { tmpdir } from 'node:os'
@@ -18,7 +18,7 @@ export const Started = {
     const folder = await mkdtemp(join(tmpdir(), 'reflex-image-'))
     for (const file of ['reflex.capnp', 'start.sh'])
       await copyFile(join(image, file), join(folder, file))
-    await copyFile(await Reflex.workerFile(), join(folder, 'worker.js'))
+    await cp(await Reflex.workerFiles(), folder, { recursive: true })
     await symlink(Reflex.runtime, join(folder, 'workerd'))
     await chmod(join(folder, 'start.sh'), 0o755)
     await mkdir(join(folder, 'data'))
