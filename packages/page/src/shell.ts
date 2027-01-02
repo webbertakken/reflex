@@ -52,6 +52,8 @@ export type Setting = {
   readonly zone: string
   /** When it was written, for a browser may show it some minutes later. */
   readonly at?: number
+  /** Whether it was only fetched ahead, and so has to tell once somebody looks at it. */
+  readonly tellsLook?: boolean
   /** Who reads it, by their name at GitHub, once they signed in. */
   readonly signedInAs?: string | undefined
   /** The names of the accounts that they are in. At home there are none. */
@@ -211,6 +213,7 @@ const around = (
     files,
     zone,
     at,
+    tellsLook = false,
     signedInAs,
     accounts = [],
     mayOpen = false,
@@ -223,6 +226,7 @@ const around = (
       lang="en-GB"
       data-zone="${zone}"
       ${at !== undefined && html`data-at="${at}"`}
+      ${tellsLook && html`data-ahead`}
       ${accounts.length === 1 && html`data-one`}
     >
       <head>

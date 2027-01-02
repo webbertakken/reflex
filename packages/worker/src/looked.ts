@@ -30,6 +30,10 @@ export const Looked = {
     return now - looked.last < HOUR ? looked.since : looked.last
   },
 
+  /** Whether they saw a page that is newer than one that was written at this moment. */
+  isAfter: (cookies: string | null, written: number, now: number): boolean =>
+    (read(cookies, now)?.last ?? 0) > written,
+
   /** The `Set-Cookie` that remembers a look. */
   now: (cookies: string | null, now: number, isSecure: boolean): string =>
     `reflex-looked=${Looked.since(cookies, now)}.${now}; Max-Age=${LASTS}; Path=/; HttpOnly; SameSite=Lax${isSecure ? '; Secure' : ''}`,

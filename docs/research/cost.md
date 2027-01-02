@@ -103,13 +103,15 @@ This is the time from the question to the first byte, half of the time:
   minute after the deploy.
 - Somebody who presses a link waits less than that, for
   [a page may be fetched before it is opened](../specs/004-interface-design/pages.md#before-it-is-opened).
-  These are from the press to the first paint in Chromium on a desktop, half of ten times (six for the tap), after a rest of 300 ms:
+  These are from the press to the first paint in Chromium on a desktop, half of ten times (six for the tap, and twenty
+  for the first page, on a machine that was far busier), after a rest of 300 ms:
 
-  | Page opened                          | Not fetched ahead | Fetched ahead |
-  | ------------------------------------ | ----------------- | ------------- |
-  | minis.gg                             | 296 ms            | 85 ms         |
-  | a problem of it                      | 93 ms             | 33 ms         |
-  | minis.gg, by a tap on a small screen | 277 ms            | 213 ms        |
+  | Page opened                           | Not fetched ahead | Fetched ahead |
+  | ------------------------------------- | ----------------- | ------------- |
+  | minis.gg                              | 296 ms            | 85 ms         |
+  | a problem of it                       | 93 ms             | 33 ms         |
+  | minis.gg, by a tap on a small screen  | 277 ms            | 213 ms        |
+  | the first page, from that of minis.gg | 358 ms            | 210 ms        |
 
 - What the object does for a page grows by the day, for each event has a row for each day on which it came.
   Minis.gg adds 2,000 of those a day. At home its object takes 62 ms to say what happened there in its four days.
